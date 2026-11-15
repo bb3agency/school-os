@@ -408,7 +408,7 @@ def test_FR_PLT_005_audit_chain_is_kept_until_its_retention(
 def _place_active_hold(admin: Engine, tenant_id: uuid.UUID) -> uuid.UUID:
     """A synthetic hold on the whole ``messages`` class, approved by a second member."""
     with admin.begin() as c:
-        users = list(
+        users: list[uuid.UUID] = list(
             c.execute(
                 text(
                     "SELECT user_id FROM core.memberships WHERE tenant_id = :t "
@@ -444,16 +444,16 @@ def _lift(admin: Engine, hold_id: uuid.UUID) -> None:
 
 def _audit_summaries(tenant_id: uuid.UUID, action: str) -> list[dict[str, Any]]:
     with platform_session() as s:
-        return [
-            dict(r)
-            for r in s.execute(
+        rows: list[dict[str, Any]] = list(
+            s.execute(
                 text(
                     "SELECT summary FROM platform.audit_events WHERE subject_tenant_id = :t "
                     "AND action = :a ORDER BY seq"
                 ),
                 {"t": tenant_id, "a": action},
             ).scalars()
-        ]
+        )
+        return [dict(r) for r in rows]
 
 
 def test_FR_PLT_031_operators_see_a_count_of_holds_and_the_request_keeps_it(
