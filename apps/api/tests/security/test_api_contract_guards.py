@@ -364,6 +364,8 @@ _SECRET_NAME = re.compile(
 
 # Response fields whose names look like secrets, with the reason they may be returned.
 RESPONSE_FIELD_ALLOWLIST = {
+    # ADR-0061 (FR-ENQ-032): a stage or lost-reason code in the admission counts.
+    "app.admissions.schemas.CountOut.key": "stage or lost-reason code",
     # FC-07 (FR-COMP-024..045): inspection pack catalogue and item codes.
     "app.compliance.packs_schemas.InspectionPackOut.pack_key": "inspection pack code",
     "app.compliance.packs_schemas.InspectionPackDetailOut.pack_key": "inspection pack code",
