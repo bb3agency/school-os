@@ -42,6 +42,7 @@ MessagePurpose = Literal[
     "optin_stopped",
     "school_closure",
     "school_reopening",
+    "late_arrival",
 ]
 
 
@@ -169,6 +170,22 @@ class MessagingSettingsIn(_In):
         description="IST dates without automatic messages (absence alerts, fee reminders); "
         "omitted or null keeps the current list.",
     )
+    contact_changes_enabled: bool | None = Field(
+        default=None,
+        description="FP-06 (FR-MSG-076): change-of-number slips and requests from WhatsApp; "
+        "omitted or null keeps the current value (off by default).",
+    )
+    absence_replies_enabled: bool | None = Field(
+        default=None,
+        description='FP-09 (FR-MSG-066): absence alerts carry the quick replies "On leave, '
+        'school knows" and "Please call me" (once Meta approved the new template version). '
+        "Omitted or null keeps the current value; off by default.",
+    )
+    late_alerts_enabled: bool | None = Field(
+        default=None,
+        description="FP-09 (FR-MSG-074): a late arrival message for today's late marks, at the "
+        "absence alert time. Omitted or null keeps the current value; off by default.",
+    )
 
 
 class MessagingSettingsOut(_Out):
@@ -183,9 +200,17 @@ class MessagingSettingsOut(_Out):
     default_daily_cap: int | None
     office_phone: str | None
     no_message_dates: list[dt.date]
+    contact_changes_enabled: bool
     utility_rate_inr: str
     gst_percent: str
     version: int
+    absence_replies_enabled: bool = False
+    absence_replies_template_ready: bool = Field(
+        default=False,
+        description="Whether Meta approved the absence alert version with quick replies for this "
+        "school; until then absence alerts go out without buttons even with the switch on.",
+    )
+    late_alerts_enabled: bool = False
 
 
 # --- opt-ins ----------------------------------------------------------------------------------
@@ -341,6 +366,11 @@ class SpendLineOut(_Out):
         description="The configured rate used (utility_out_of_window, utility_in_window, "
         "service_above_free_tier, marketing); null when SchoolOS has no rate for the category."
     )
+    window: Literal["in_window", "out_of_window"] = Field(
+        description="in_window: sent inside the parent's 24-hour customer service window (a "
+        "service message, a message Meta priced as free_customer_service or free_entry_point, or "
+        "a reply-only template); out_of_window otherwise (FR-MSG-086)."
+    )
     purpose: str = Field(
         description="optin_confirm, school_notice, absence_alert, fee_reminder, fee_receipt, "
         "optin_stopped, or auto_reply (the daily automatic reply)."
@@ -352,12 +382,23 @@ class SpendLineOut(_Out):
     estimated_cost_inr: str = Field(description="Rupees incl. GST (billable and pending).")
 
 
+class SpendWindowOut(_Out):
+    """One month's messages inside or outside the customer service window (FR-MSG-086)."""
+
+    sent: int
+    billable: int
+    pending: int
+    estimated_cost_inr: str = Field(description="Rupees incl. GST (billable and pending).")
+
+
 class SpendMonthOut(_Out):
     month: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}$", description="IST calendar month.")
     sent: int
     billable: int
     pending: int
     estimated_cost_inr: str = Field(description="Rupees incl. GST, paid by the school to Meta.")
+    in_window: SpendWindowOut
+    out_of_window: SpendWindowOut
     lines: list[SpendLineOut]
 
 
@@ -366,6 +407,18 @@ class SpendRateOut(_Out):
     inr: str = Field(description="Rupees per charged message before GST.")
     verified: bool = Field(description="Checked against Meta's INR rate card.")
     used: bool = Field(description="False for a category SchoolOS never sends (marketing).")
+    effective_from: dt.date = Field(description="First day the rate applies (FR-MSG-087).")
+
+
+class SpendEarlierRateOut(_Out):
+    rate: str = Field(description="utility_in_window, service_above_free_tier, ...")
+    inr: str = Field(
+        description="Rupees per charged message before GST; 0 when Meta did not charge it then."
+    )
+    verified: bool
+    effective_from: dt.date = Field(
+        description="First day the rate applied; it ended when the next dated rate began."
+    )
 
 
 class MessagingSpendOut(_Out):
@@ -374,6 +427,10 @@ class MessagingSpendOut(_Out):
     months: list[SpendMonthOut] = Field(description="Newest month first, empty months included.")
     gst_percent: str
     rates: list[SpendRateOut]
+    earlier_rates: list[SpendEarlierRateOut] = Field(
+        description="Rates that applied before the current ones; a month is priced at the "
+        "rates in force on its first day (FR-MSG-087)."
+    )
     rates_checked_on: dt.date
     next_rate_change: dt.date = Field(
         description="The next 1 Jan, 1 Apr, 1 Jul or 1 Oct after the rates were checked."
@@ -407,7 +464,32 @@ __all__ = [
     "OptinEntryOut",
     "OptinIn",
     "SectionOptinSummaryOut",
+    "SpendEarlierRateOut",
     "SpendLineOut",
     "SpendMonthOut",
     "SpendRateOut",
+    "SpendWindowOut",
 ]
+
+
+# --- absence replies (FP-09; FR-MSG-066..075) ---------------------------------------------------
+
+AbsenceReplyCode = Literal["on_leave", "call_me"]
+
+
+class AbsenceReplyOut(_Out):
+    """A parent's quick reply to one absence message: a code, never free text. ``on_leave``
+    means the parent says the school knows about the leave (the school checks; it is not
+    permission), ``call_me`` that the parent asks the class teacher to call."""
+
+    student_id: uuid.UUID
+    absent_on: dt.date
+    reply_code: AbsenceReplyCode
+    replied_at: dt.datetime
+    task_id: uuid.UUID | None = Field(
+        description='The class teacher\'s task a "Please call me" created, when there is one.'
+    )
+
+
+class AbsenceRepliesOut(_Out):
+    items: list[AbsenceReplyOut]

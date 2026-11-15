@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Final, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field, model_validator
 
@@ -41,13 +41,23 @@ class SelectionRule(ConfigModel):
     max_recall_loss_points: float = Field(ge=0, le=100)
 
 
+ModelId = Annotated[str, Field(pattern=MODEL_ID_PATTERN)]
+IndiaLocation = Literal["asia-south1", "asia-south2"]
+"""The India regions of ``app.core.config.INDIA_GCP_LOCATIONS`` (config modules stay pure)."""
+
+
 class Candidate(ConfigModel):
-    provider: Literal["voyage", "self_hosted"]
+    provider: Literal["voyage", "vertex", "self_hosted"]
     """``voyage``: network provider (sub-processor outside India, disclosed; gateway only).
-    ``self_hosted``: open-source multilingual model in ap-south-1 (residency, no per-call cost)."""
+    ``vertex``: Gemini embeddings on Vertex AI, the LLM roles' sub-processor and service identity
+    (FA-03; gateway only). ``self_hosted``: open-source multilingual model in ap-south-1
+    (residency, no per-call cost; no implementation yet)."""
     model: str | None = Field(default=None, pattern=MODEL_ID_PATTERN)
     """Set by the evaluation; a candidate without a model cannot be selected."""
     dimensions: Dimensions
+    eval_models: tuple[ModelId, ...] = ()
+    """The ADR-0006 comparison's shortlist for this candidate (``make eval-embeddings-live``);
+    never read by product code and never a selection."""
 
 
 class Batching(ConfigModel):
@@ -82,6 +92,41 @@ class VoyageHttp(ConfigModel):
     read_timeout_s: float = Field(gt=0, le=300)
 
 
+class VertexTaskTypes(ConfigModel):
+    """Vertex ``task_type`` per ``input_type`` (asymmetric retrieval embeddings)."""
+
+    document: str = Field(pattern=r"^[A-Z][A-Z_]{2,63}$")
+    query: str = Field(pattern=r"^[A-Z][A-Z_]{2,63}$")
+
+
+class VertexEmbeddingsHttp(ConfigModel):
+    """The Vertex AI embeddings endpoint (``knowledge/gateway/embeddings_vertex.py``; FA-03)."""
+
+    regional_endpoint: str = Field(pattern=r"^https://\{location\}-[a-z0-9.\-]+$")
+    api_version: Literal["v1"]
+    location: IndiaLocation
+    """An India region only: product traffic goes to an India endpoint (docs/08 §1)."""
+    location_verified: bool
+    """Whether the model's availability in ``location`` has been confirmed (FA-03: not yet).
+    While false, staging/prod refuse to build the provider."""
+    max_texts_per_request: int = Field(ge=1, le=250)
+    """Inputs per ``:predict`` request (``gemini-embedding-001``: one); a provider call with more
+    texts is split into several requests."""
+    auto_truncate: bool
+    normalize: bool
+    """L2-normalise returned vectors (Google's advice for a reduced output dimensionality)."""
+    task_types: VertexTaskTypes
+    connect_timeout_s: float = Field(gt=0, le=30)
+    read_timeout_s: float = Field(gt=0, le=300)
+
+    def url(self, project: str, model: str) -> str:
+        base = self.regional_endpoint.format(location=self.location)
+        return (
+            f"{base}/{self.api_version}/projects/{project}/locations/{self.location}"
+            f"/publishers/google/models/{model}:predict"
+        )
+
+
 class Fake(ConfigModel):
     """The deterministic offline provider (local/CI, eval stubs); never selected by evaluation."""
 
@@ -104,6 +149,7 @@ class EmbeddingsConfig(ConfigModel):
     batching: Batching
     retry: Retry
     voyage: VoyageHttp
+    vertex: VertexEmbeddingsHttp
     fake: Fake
     selection_rule: SelectionRule
     candidates: dict[str, Candidate]

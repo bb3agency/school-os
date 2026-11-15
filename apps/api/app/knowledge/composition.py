@@ -4,13 +4,15 @@
 need:
 
 - **Embeddings:** ``select_embeddings_provider`` (``SOS_KB_PROVIDER_MODE``: the offline fake in
-  local/CI, the ADR-0006 selection built by ``gateway.build_voyage_provider`` in live mode)
+  local/CI, the ADR-0006 selection built by ``gateway.build_voyage_provider`` or
+  ``gateway.build_vertex_provider`` in live mode)
   wrapped in :class:`CachingTenantEmbedder` with the ``kb.embedding_cache`` adapter
   (:class:`SqlEmbeddingCache`).
 - **Retrieval:** :class:`HybridRetriever` and :class:`DocumentSearch` (query embedding + ACL keys),
   with ``retrieval.yaml`` as overridden by ``SOS_KB_CONTEXTUAL_CHUNKS`` / ``SOS_KB_RERANK``
   (:func:`retrieval_config`) and, when reranking is on, the reranker ``select_reranker`` picks
-  (the offline fake in fake mode, ``gateway.build_voyage_reranker`` in live mode).
+  (the offline fake in fake mode, ``gateway.build_voyage_reranker`` or
+  ``gateway.build_vertex_reranker`` in live mode).
 - **Gateway:** ``build_gateway`` with :class:`SchoolAiPolicy` (school setting AND the
   ``kb.ask.enabled`` flag; budget from tenancy) and :class:`LedgerMeteringSink`
   (``kb.llm_calls``). Its rate-limit counters follow the process KV store (``authz.kv``).
@@ -52,10 +54,12 @@ from app.knowledge.config.retrieval import RetrievalConfig, load_retrieval_confi
 from app.knowledge.config.tools import ToolsConfig, load_tools_config
 from app.knowledge.embeddings import CachingTenantEmbedder, select_embeddings_provider
 from app.knowledge.gateway.budget import BudgetGuard
+from app.knowledge.gateway.embeddings_vertex import build_vertex_provider
 from app.knowledge.gateway.embeddings_voyage import build_voyage_provider
 from app.knowledge.gateway.factory import build_gateway
 from app.knowledge.gateway.gateway import Gateway
 from app.knowledge.gateway.metering import MeteringSink
+from app.knowledge.gateway.rerank_vertex import build_vertex_reranker
 from app.knowledge.gateway.rerank_voyage import build_voyage_reranker
 from app.knowledge.gateway.transport import Transport
 from app.knowledge.ingestion import runtime as ingestion_runtime
@@ -146,14 +150,20 @@ def build_runtime(
     provider = provider or select_embeddings_provider(
         settings.resolved_kb_provider_mode,
         emb,
-        network={"voyage": partial(build_voyage_provider, settings=settings, http=emb.voyage)},
+        network={
+            "voyage": partial(build_voyage_provider, settings=settings, http=emb.voyage),
+            "vertex": partial(build_vertex_provider, settings=settings, http=emb.vertex),
+        },
     )
     embedder = CachingTenantEmbedder(provider, emb, SqlEmbeddingCache())
     rcfg = retrieval or retrieval_config(settings)
     reranker = select_reranker(
         settings.resolved_kb_provider_mode,
         rcfg.rerank,
-        network={"voyage": partial(build_voyage_reranker, settings=settings)},
+        network={
+            "voyage": partial(build_voyage_reranker, settings=settings),
+            "vertex": partial(build_vertex_reranker, settings=settings),
+        },
     )
     search = DocumentSearch(
         retriever=HybridRetriever(rcfg, reranker=reranker),

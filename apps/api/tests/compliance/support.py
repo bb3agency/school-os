@@ -160,6 +160,38 @@ def pack(admin: Engine, school: Any) -> uuid.UUID:
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 
 
+def pack_file(admin: Engine, school: Any) -> uuid.UUID:
+    """A queued combined PDF of a pack of ``school`` (FR-COMP-071), inserted directly."""
+    pid = pack(admin, school)
+    fid = uuid.uuid4()
+    owner = school.people["owner"]
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO ops.exports (id, tenant_id, kind, layout_version, formats, language, "
+                "scope, student_ids, student_count, status, requested_by, "
+                "requested_by_membership) VALUES (:i, :t, 'inspection_pack', 1, ARRAY['pdf'], "
+                "'en', CAST(:s AS jsonb), '{}', 0, 'queued', :u, :m)"
+            ),
+            {
+                "i": fid,
+                "t": school.tenant_id,
+                "s": f'{{"pack_id": "{pid}", "registers": []}}',
+                "u": owner.user_id,
+                "m": owner.membership_id,
+            },
+        )
+    return fid
+
+
+def b_pack_file(admin: Engine, w: Any) -> uuid.UUID:
+    """A pack PDF of school B (BOLA: school A's callers get 404)."""
+    if "bola_inspection_pack_file" not in w.b.ids:
+        w.b.ids["bola_inspection_pack_file"] = pack_file(admin, w.b)
+    value: uuid.UUID = w.b.ids["bola_inspection_pack_file"]
+    return value
+
+
 def b_certificate(admin: Engine, w: Any) -> uuid.UUID:
     """A certificate of school B (BOLA: school A's callers get 404)."""
     if "bola_compliance_certificate" not in w.b.ids:
@@ -179,9 +211,12 @@ def b_pack(admin: Engine, w: Any) -> uuid.UUID:
 
 
 def b_object(admin: Engine, w: Any, template: str) -> uuid.UUID:
-    """School B's object for a compliance route: a pack on the pack routes, else a certificate."""
+    """School B's object for a compliance route: a pack on the pack routes, a pack PDF on the
+    pack file routes, else a certificate."""
     if "{pack_id}" in template:
         return b_pack(admin, w)
+    if "{export_id}" in template:
+        return b_pack_file(admin, w)
     return b_certificate(admin, w)
 
 
@@ -232,14 +267,37 @@ def matrix_specs() -> dict[tuple[str, str], Any]:
             None,
             {},
         ),
+        # FR-COMP-071..073 (D88): the pack as one PDF (a pack without registers).
+        ("POST", f"{BASE}/inspection-packs/{{pack_id}}/pdf"): lambda w, r, a: (
+            f"{BASE}/inspection-packs/{pack(a, w.a)}/pdf",
+            None,
+            {"Idempotency-Key": uuid.uuid4().hex},
+        ),
+        ("GET", f"{BASE}/inspection-pack-files/{{export_id}}"): lambda w, r, a: (
+            f"{BASE}/inspection-pack-files/{pack_file(a, w.a)}",
+            None,
+            {},
+        ),
+        ("GET", f"{BASE}/inspection-pack-files/{{export_id}}/download-url"): lambda w, r, a: (
+            f"{BASE}/inspection-pack-files/{pack_file(a, w.a)}/download-url",
+            None,
+            {},
+        ),
     }
 
 
 MATRIX_CREATES = frozenset({f"{BASE}/certificates", f"{BASE}/inspection-packs"})
+# Accepted (202): the combined pack PDF is made in the background.
+MATRIX_ACCEPTED = frozenset({f"{BASE}/inspection-packs/{{pack_id}}/pdf"})
+# Guard passed: the file is still queued (409 export_not_ready).
+MATRIX_STATUS: dict[tuple[str, str], int] = {
+    ("GET", f"{BASE}/inspection-pack-files/{{export_id}}/download-url"): 409,
+}
 
 # BOLA: valid bodies for the writes on school B's certificate (FR-COMP-018).
 BOLA_PREFIX = f"{BASE}/"
 BOLA_BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     ("PUT", f"{BASE}/certificates/{{certificate_id}}"): {"label": "Changed by A"},
     ("POST", f"{BASE}/certificates/{{certificate_id}}:remove"): None,
+    ("POST", f"{BASE}/inspection-packs/{{pack_id}}/pdf"): None,
 }

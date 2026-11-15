@@ -13,6 +13,7 @@ import type {
   Export,
   PurposeConsentFormsCreate,
   ReadinessSlipsCreate,
+  SchemeAttendancePdfCreate,
 } from "./types";
 
 /**
@@ -22,7 +23,9 @@ import type {
 export type PdfJobRequest =
   | { kind: "readiness_slips"; body: ReadinessSlipsCreate }
   | { kind: "apaar_consent_forms"; body: ConsentFormsCreate }
-  | { kind: "consent_forms"; body: PurposeConsentFormsCreate };
+  | { kind: "consent_forms"; body: PurposeConsentFormsCreate }
+  // FR-COMP-074 (D88): a scheme's attendance lists of several sections in one PDF.
+  | { kind: "scheme_attendance"; body: SchemeAttendancePdfCreate };
 
 /**
  * The PDF of a print job: polls the export while the worker makes it, then offers the
@@ -144,9 +147,13 @@ export function PdfJobButton({
             ? await unwrap(
                 api.POST("/api/v1/exports/apaar-consent-forms", { headers, body: request.body }),
               )
-            : await unwrap(
-                api.POST("/api/v1/exports/consent-forms", { headers, body: request.body }),
-              );
+            : request.kind === "scheme_attendance"
+              ? await unwrap(
+                  api.POST("/api/v1/exports/scheme-attendance", { headers, body: request.body }),
+                )
+              : await unwrap(
+                  api.POST("/api/v1/exports/consent-forms", { headers, body: request.body }),
+                );
       intent.succeeded();
       setExportId(created.id);
       void queryClient.invalidateQueries({ queryKey: EXPORT_KEYS.all });

@@ -175,6 +175,7 @@ class FakeMessagingProvider:
                 "language": message.language,
                 "values": list(message.body_values),
                 "url_suffix": message.url_suffix,
+                "quick_replies": list(message.quick_reply_payloads),
             },
         )
 

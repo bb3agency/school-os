@@ -242,6 +242,21 @@ permissions:
     description: "See marks (class teachers: their sections)"
     sensitivity: sensitive
     step_up: false
+  # FT-02 subject catalogue and subject-teacher marks (ADR-0060; FR-MRK-026..): the reach of the
+  # two marks.subject.* permissions is the member's subject allocations (section x subject),
+  # never the membership's class/section scopes and never the whole school.
+  marks.subject.record:
+    description: "Enter and import marks only for the sections and subjects allocated to you (subject teachers; ADR-0060)"
+    sensitivity: sensitive
+    step_up: false
+  marks.subject.read:
+    description: "See marks only for the sections and subjects allocated to you (subject teachers; ADR-0060)"
+    sensitivity: sensitive
+    step_up: false
+  subject.allocate:
+    description: Choose which teacher teaches which subject in which section (subject allocation; not a timetable)
+    sensitivity: normal
+    step_up: false
   # FT-08 year-end progression pack (D85; 0090_year_end; FR-YRE-*): school-wide only.
   year_result.read:
     description: See annual results, held-back decisions and the UDISE+ progression sheet

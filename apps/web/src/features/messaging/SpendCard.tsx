@@ -19,6 +19,8 @@ import { KEYS, type Account } from "./data";
  * FP-11 (FR-MSG-031..034; ADR-0043 amendment of 2026-11-09): "Messages and estimated Meta cost"
  * per month from what Meta reported on its status webhooks, and the banner for a school whose
  * WhatsApp account is not billed in rupees before Meta's cutoff. Counts and rupees only.
+ * FR-MSG-086..088 (D88): each month split into messages inside and outside the parent's 24-hour
+ * customer service window, priced at the rates in force that month.
  */
 
 /** GET /api/v1/messaging/spend. */
@@ -45,6 +47,21 @@ const PURPOSES = new Set([
   "auto_reply",
 ]);
 const CATEGORIES = new Set(["utility", "service", "marketing", "authentication"]);
+
+type SpendWindow = Spend["months"][number]["in_window"];
+
+/** "12 messages, ₹1.38": one window of one month (FR-MSG-088). */
+function WindowCell({ value, locale }: { value: SpendWindow; locale: Locale }) {
+  const t = useTranslations("messaging.spend");
+  return (
+    <>
+      {t("windowCell", {
+        sent: formatCount(value.sent, locale) ?? "",
+        cost: formatInr(value.estimated_cost_inr, locale) ?? "",
+      })}
+    </>
+  );
+}
 
 /** "2026-11" → "November 2026" in the reader's language (IST calendar month). */
 function monthLabel(month: string, locale: Locale): string {
@@ -111,6 +128,7 @@ function Breakdown({ month, locale }: { month: Spend["months"][number]; locale: 
           <Tr>
             <Th>{t("columns.purpose")}</Th>
             <Th>{t("columns.category")}</Th>
+            <Th>{t("columns.window")}</Th>
             <Th numeric>{t("columns.sent")}</Th>
             <Th numeric>{t("columns.charged")}</Th>
             <Th numeric>{t("columns.pending")}</Th>
@@ -119,7 +137,7 @@ function Breakdown({ month, locale }: { month: Spend["months"][number]; locale: 
         </THead>
         <TBody>
           {month.lines.map((item) => (
-            <Tr key={`${item.pricing_category}-${item.purpose}`}>
+            <Tr key={`${item.pricing_category}-${item.purpose}-${item.window}`}>
               <Td>
                 {item.purpose === "auto_reply"
                   ? t("autoReply")
@@ -131,8 +149,8 @@ function Breakdown({ month, locale }: { month: Spend["months"][number]; locale: 
                 {CATEGORIES.has(item.pricing_category)
                   ? t(`categories.${item.pricing_category}` as "categories.utility")
                   : item.pricing_category}
-                {item.rate === "utility_in_window" ? ` (${t("inWindow")})` : ""}
               </Td>
+              <Td>{item.window === "in_window" ? t("windows.in") : t("windows.out")}</Td>
               <Td numeric>{formatCount(item.sent, locale)}</Td>
               <Td numeric>{formatCount(item.billable, locale)}</Td>
               <Td numeric>{formatCount(item.pending, locale)}</Td>
@@ -142,6 +160,14 @@ function Breakdown({ month, locale }: { month: Spend["months"][number]; locale: 
         </TBody>
       </Table>
     </TableScroll>
+  );
+}
+
+/** The latest `effective_from` among the current rates: months before it used earlier rates. */
+function earliestCurrent(spend: Spend): string {
+  return spend.rates.reduce(
+    (latest, rate) => (rate.effective_from > latest ? rate.effective_from : latest),
+    "",
   );
 }
 
@@ -169,6 +195,8 @@ function SpendBody({ spend }: { spend: Spend }) {
               <Th numeric>{t("columns.sent")}</Th>
               <Th numeric>{t("columns.charged")}</Th>
               <Th numeric>{t("columns.pending")}</Th>
+              <Th numeric>{t("columns.inWindow")}</Th>
+              <Th numeric>{t("columns.outOfWindow")}</Th>
               <Th numeric>{t("columns.cost")}</Th>
             </Tr>
           </THead>
@@ -181,6 +209,12 @@ function SpendBody({ spend }: { spend: Spend }) {
                 <Td numeric>{formatCount(item.sent, locale)}</Td>
                 <Td numeric>{formatCount(item.billable, locale)}</Td>
                 <Td numeric>{formatCount(item.pending, locale)}</Td>
+                <Td numeric>
+                  <WindowCell value={item.in_window} locale={locale} />
+                </Td>
+                <Td numeric>
+                  <WindowCell value={item.out_of_window} locale={locale} />
+                </Td>
                 <Td numeric>{formatInr(item.estimated_cost_inr, locale)}</Td>
               </Tr>
             ))}
@@ -211,6 +245,14 @@ function SpendBody({ spend }: { spend: Spend }) {
             date: formatDate(spend.rates_checked_on) ?? "",
           })}
         </li>
+        <li>{t("noteWindows")}</li>
+        {spend.earlier_rates.length > 0 ? (
+          <li>
+            {t("noteDatedRates", {
+              date: formatDate(earliestCurrent(spend)) ?? "",
+            })}
+          </li>
+        ) : null}
         <li>
           {t("noteService", {
             free: formatCount(spend.service_free_per_month, locale) ?? "",

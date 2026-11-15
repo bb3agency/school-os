@@ -59,6 +59,8 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/fees\/cheques\/deposit-slip\/print$/i,
   /^\/bff\/api\/v1\/students\/[0-9a-f-]{36}\/apaar-consent\/form$/i,
   /^\/bff\/api\/v1\/sections\/[0-9a-f-]{36}\/(apaar-consent-forms|join-slips)$/i,
+  // FP-06 (FR-MSG-077): the change-of-number slip for one guardian.
+  /^\/bff\/api\/v1\/guardians\/[0-9a-f-]{36}\/contact-change-slip$/i,
   /^\/bff\/api\/v1\/consents\/forms$/i,
   /^\/bff\/api\/v1\/privacy\/templates\/[a-z_]{1,40}\/preview$/i,
   /^\/bff\/api\/v1\/privacy\/requests\/[0-9a-f-]{36}\/letters\/[a-z_]{1,40}$/i,

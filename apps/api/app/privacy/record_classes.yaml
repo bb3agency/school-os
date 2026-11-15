@@ -62,6 +62,17 @@ classes:
     erasure: no_personal_data
     source: Set up by the school
 
+  subject_catalogue:
+    label: Subject catalogue and subject teachers
+    owner: academics
+    tables: [sis.subjects, sis.subject_allocations]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: Which subjects each class studies and which teacher teaches which subject in a section; nothing about a student.
+    erasure: no_personal_data
+    source: SchoolOS board defaults (unverified) and the school's own entries
+
   school_structure:
     label: Academic years, classes, sections and school keys
     owner: tenancy
@@ -437,6 +448,27 @@ classes:
     basis: The kind and time of a reply (such as STOP); reply text is never stored.
     erasure: allowed_after_retention
     source: Sent by parents to the school's WhatsApp number
+
+  contact_changes:
+    label: Requests to change a WhatsApp number
+    owner: messaging
+    tables: [msg.contact_changes]
+    classification: C3
+    docs_row: Contact change requests
+    retention: 13 months after the slip was printed; the new number erased when the request is decided or expires
+    basis: Evidence of a parent's request to use a new number and the office's decision (FP-06).
+    erasure: allowed
+    source: Printed by the school office; the new number sent by the parent on WhatsApp
+  message_replies:
+    label: Answers to absence messages
+    owner: messaging
+    tables: [msg.absence_replies]
+    classification: C2
+    docs_row: Absence message answers
+    retention: 13 months (with the message it answers)
+    basis: A parent's tapped answer to an absence message (on leave with the school's knowledge, or please call me), used only to follow up the child's attendance; typed text is never stored.
+    erasure: allowed
+    source: Tapped by parents on the school's WhatsApp absence message
 
   messaging_setup:
     label: WhatsApp set-up

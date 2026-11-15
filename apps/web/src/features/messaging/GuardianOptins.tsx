@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
@@ -12,6 +13,7 @@ import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
+import { contactSlipHref } from "./contacts-data";
 import {
   CATEGORIES,
   KEYS,
@@ -189,6 +191,7 @@ function GuardianBlock({
   canSetLanguage: boolean;
 }) {
   const t = useTranslations("messaging.optins");
+  const tc = useTranslations("messaging.contacts");
   const optins = useGuardianOptins(guardian.id);
   if (optins.status === "loading") return <p className="text-sm text-ink-muted">{t("loading")}</p>;
   if (optins.status !== "ready") return null;
@@ -208,6 +211,19 @@ function GuardianBlock({
         <span className="flex flex-wrap gap-1">
           {canRecord && data.has_mobile ? (
             <RecordDialog guardianId={guardian.id} data={data} />
+          ) : null}
+          {canRecord ? (
+            // FP-06 (FR-MSG-077): the parent sends the slip's code from the new number; the
+            // office approves the change on Messages → Number changes.
+            <a
+              href={contactSlipHref(guardian.id)}
+              target="_blank"
+              rel="noopener"
+              title={tc("slipHint")}
+              className={buttonClasses("ghost", "sm")}
+            >
+              {tc("printSlip")}
+            </a>
           ) : null}
           {canSetLanguage ? <LanguageDialog studentId={studentId} guardian={guardian} /> : null}
         </span>

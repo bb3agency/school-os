@@ -347,6 +347,9 @@ ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
         # M5: attendance, marks and insights are not owner permissions (08 PRV-004).
         ("GET", "/api/v1/sections/{section_id}/attendance"),
         ("GET", "/api/v1/sections/{section_id}/attendance/month"),
+        # FP-09: absence replies need attendance.read too.
+        ("GET", "/api/v1/sections/{section_id}/absence-replies"),
+        ("GET", "/api/v1/students/{student_id}/absence-replies"),
         ("POST", "/api/v1/sections/{section_id}/attendance"),
         ("POST", "/api/v1/sections/{section_id}/attendance/sheet"),
         ("GET", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"),
@@ -384,6 +387,10 @@ ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
         # ADR-0043: recording WhatsApp opt-ins is not an owner permission (docs/07 §6.2).
         ("POST", "/api/v1/guardians/{guardian_id}/optins"),
         ("GET", "/api/v1/sections/{section_id}/join-slips"),
+        # FP-06: change-of-number slips and decisions need messaging.optin.record.
+        ("GET", "/api/v1/guardians/{guardian_id}/contact-change-slip"),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve"),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:reject"),
         # R3-1D: readiness.calendar.manage is not an owner permission (docs/07 §6.2).
         ("POST", "/api/v1/tasks/{task_id}/portal-event"),
     ),
@@ -1077,7 +1084,40 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     "policy_id": lambda w: _safety().b_id(_ADMIN[0], w, "/api/v1/compliance/policies/"),
     # FP-02 follow-up (FR-MSG-060): an urgent closure message of school B.
     "closure_id": lambda w: _b_closure(_ADMIN[0], w),
+    # FP-06 (FR-MSG-081): a change-of-number slip of school B.
+    "change_id": lambda w: _b_contact_change(_ADMIN[0], w),
 }
+
+
+def _b_contact_change(admin: Engine, w: Any) -> uuid.UUID:
+    """An issued change-of-number slip of school B (a code hash only)."""
+    if "bola_contact_change" not in w.b.ids:
+        change_id = uuid.uuid4()
+        with admin.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO msg.contact_changes (id, tenant_id, guardian_id, code_hash, "
+                    "categories, expires_at) VALUES (:i, :t, :g, sha256(convert_to(:k, 'UTF8')), "
+                    "ARRAY['notices'], now() + interval '14 days')"
+                ),
+                {
+                    "i": change_id,
+                    "t": w.b.tenant_id,
+                    "g": SW.ensure_students(w)["b_gb"],
+                    "k": change_id.hex,
+                },
+            )
+        w.b.ids["bola_contact_change"] = change_id
+    value: uuid.UUID = w.b.ids["bola_contact_change"]
+    return value
+
+
+BODIES.update(
+    {
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve"): None,
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:reject"): {"reason": "other"},
+    }
+)
 
 
 def _b_brief(admin: Engine, w: Any) -> uuid.UUID:
@@ -1284,6 +1324,27 @@ ACTOR[("PUT", "/api/v1/sections/{section_id}/board-candidates")] = "principal"
 ACTOR.update(dict.fromkeys(_gaps().BOLA_BODIES, "principal"))
 
 
+def _subjects() -> ModuleType:
+    """tests/academics/subjects_security_support.py (FT-02 subject catalogue and allocations)."""
+    name = "sos_test_subjects_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "subjects_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FT-02 (ADR-0060): ``subject_id`` is a catalogue subject of school B; subject.allocate and
+# exam.manage (allocations, free-text mapping) are the principal's, not the owner's.
+PARAM_TO_B["subject_id"] = lambda w: _subjects().b_subject(w)
+BODIES.update(_subjects().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_subjects().BOLA_PRINCIPAL, "principal"))
+
+
 def _b_id(template: str, w: Any) -> uuid.UUID:
     """School B's object for ``template``: ``request_id`` is a privacy request on the privacy
     routes (R3-1A) and a break-glass request elsewhere."""
@@ -1308,6 +1369,13 @@ QUERY: dict[tuple[str, str], dict[str, str]] = {
     ("GET", "/api/v1/sections/{section_id}/attendance/month"): {"month": "2026-09"},
     ("GET", "/api/v1/imports/{import_id}/preset-mapping"): {"preset": "register-excel"},
     ("GET", "/api/v1/sections/{section_id}/join-slips"): {"categories": "notices"},
+    ("GET", "/api/v1/guardians/{guardian_id}/contact-change-slip"): {"categories": "notices"},
+    # FP-09 (FR-MSG-071, FR-MSG-072): parents' quick replies to absence messages.
+    ("GET", "/api/v1/sections/{section_id}/absence-replies"): {"on_date": "2026-11-02"},
+    ("GET", "/api/v1/students/{student_id}/absence-replies"): {
+        "date_from": "2026-11-02",
+        "date_to": "2026-11-02",
+    },
     ("GET", "/api/v1/academic-years/{year_id}/calendar/month"): {"month": "2026-11"},
     **_disclosure().BOLA_QUERY,
 }
@@ -1942,3 +2010,77 @@ def test_SEC_001_conversation_and_memory_lists_never_show_other_school(
     memories = api.call(owner, "GET", "/api/v1/knowledge/memories")
     assert memories.status_code == 200
     assert str(b_memory) not in {m["id"] for m in memories.json()["data"]}
+
+
+# --- FT-02 (ADR-0060): a subject teacher reaches only their allocated section and subject -----
+
+
+def test_SEC_015_subject_teacher_reaches_only_allocated_section_and_subject(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The world's teacher is allocated class X ``Maths`` in 10A. Another section's marks are
+    404 like a random section (read and write), another subject of 10A is refused per entry
+    (422 ``subject_not_allocated``) and never shown, and school B's section is 404."""
+    subjects = _subjects()
+    subjects.world_subject(world)
+    other = subjects.world_other_subject(world)
+    ids = SW.ensure_students(world)
+    teacher = world.person("teacher")
+    exam_id = _m5().world_exam(world)
+
+    def marks(section: uuid.UUID | str) -> str:
+        return f"/api/v1/sections/{section}/exams/{exam_id}/marks"
+
+    def entry(student: str, **extra: Any) -> dict[str, Any]:
+        return {
+            "entries": [
+                {"student_id": str(ids[student]), "max_marks": "50", "marks": "10", **extra}
+            ]
+        }
+
+    for section in (world.a.ids["section_9a"], world.a.ids["section_9c"]):
+        hidden = api.call(teacher, "GET", marks(section))
+        random = api.call(teacher, "GET", marks(uuid.uuid4()))
+        assert hidden.status_code == random.status_code == 404, hidden.text
+        assert hidden.json()["detail"] == random.json()["detail"]
+        write = api.call(teacher, "POST", marks(section), json=entry("s9a", subject="Maths"))
+        assert write.status_code == 404, write.text
+        history = api.call(teacher, "GET", marks(section) + "/history")
+        assert history.status_code == 404
+    before = W.audit_events(admin_engine, world.a.tenant_id, "marks.recorded")
+    refused = api.call(
+        teacher,
+        "POST",
+        marks(world.a.ids["section_10a"]),
+        json=entry("s10a", subject="Synthetic", subject_id=str(other)),
+    )
+    assert refused.status_code == 422, refused.text
+    assert [e["code"] for e in refused.json()["errors"]] == ["subject_not_allocated"]
+    assert W.audit_events(admin_engine, world.a.tenant_id, "marks.recorded") == before
+    ok = api.call(
+        teacher, "POST", marks(world.a.ids["section_10a"]), json=entry("s10a", subject="maths")
+    )
+    assert ok.status_code == 200, ok.text
+    # Another recorder writes the other subject; the teacher's grid never shows it.
+    principal = world.person("principal")
+    other_write = api.call(
+        principal,
+        "POST",
+        marks(world.a.ids["section_10a"]),
+        json=entry("s10a", subject="Synthetic Science"),
+    )
+    assert other_write.status_code == 200, other_write.text
+    grid = api.call(teacher, "GET", marks(world.a.ids["section_10a"]))
+    assert grid.status_code == 200
+    body = grid.json()
+    assert body["subject_scope"] == "allocated"
+    assert [c["subject"] for c in body["columns"]] == ["Maths"]
+    shown = {m["subject"] for s in body["students"] for m in s["marks"]}
+    assert shown <= {"Maths"}
+    assert all(s["percent"] is None for s in body["students"])
+    b_section = api.call(teacher, "GET", marks(world.b.ids["section_10a"]))
+    assert b_section.status_code == 404
+    attendance = api.call(
+        teacher, "GET", f"/api/v1/sections/{world.a.ids['section_10a']}/attendance"
+    )
+    assert attendance.status_code == 403  # lead default D88: no attendance read

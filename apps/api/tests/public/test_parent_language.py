@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import Engine
 
 from app.apaar import service as apaar
+from app.core import telugu_review
 from app.core.db import tenant_session
 from app.core.languages import telugu_enabled
 from app.tenancy import service as tenancy
@@ -151,3 +152,49 @@ def test_FR_LANG_006_apaar_form_language_follows_the_school_unless_set(
     assert (back.json()["form_language"], back.json()["effective_language"]) == (None, "te")
     events = W.audit_events(admin_engine, school.tenant_id, "apaar.settings.updated")
     assert events[-1]["summary"] == {"form_language": None, "previous_form_language": "en"}
+
+
+# --- FP-10 go-live guard (FR-LANG-010; D23), Telugu switched on ---------------------------------
+
+
+@pytest.mark.usefixtures("telugu_on")
+def test_FR_LANG_010_telugu_school_language_waits_for_the_review(
+    school: Any, api: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = school.people["owner"]
+    etag = api.call(owner, "GET", "/api/v1/tenant").headers["ETag"]
+    refused = _patch(api, owner, {"parent_language": "te"}, etag)
+    assert refused.status_code == 409, refused.text
+    assert refused.headers["content-type"].startswith("application/problem+json")
+    assert refused.json()["code"] == "telugu_texts_unreviewed"
+    assert W.audit_events(admin_engine, school.tenant_id, "tenant.settings_updated") == []
+    # Once every parent-facing Telugu text is reviewed (and unchanged), the school may switch.
+    monkeypatch.setattr(telugu_review, "unreviewed_keys", lambda keys=None: [])
+    res = _patch(api, owner, {"parent_language": "te"}, etag)
+    assert res.status_code == 200, res.text
+    assert res.json()["settings"]["parent_language"] == "te"
+    assert res.json()["parent_language_unreviewed"] == []
+
+
+@pytest.mark.usefixtures("telugu_on")
+def test_FR_LANG_010_telugu_guardian_language_waits_for_the_review(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    student, guardian = P.student_with_guardian(school)
+    path = f"/api/v1/students/{student}/guardians/{guardian}"
+    version = SW.version(admin_engine, "sis.guardians", guardian)
+
+    def set_language(language: str) -> Any:
+        return api.call(
+            school.people["office_admin"],
+            "PATCH",
+            path,
+            json={"preferred_language": language},
+            headers={"If-Match": f'W/"{version}"'},
+        )
+
+    refused = set_language("te")
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["code"] == "telugu_texts_unreviewed"
+    english = set_language("en")
+    assert english.status_code == 200, english.text

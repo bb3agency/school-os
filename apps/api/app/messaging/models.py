@@ -111,6 +111,11 @@ class MessagingSettings(Base):
     no_message_dates: Mapped[list[dt.date]] = mapped_column(
         ARRAY(Date), server_default=text("'{}'")
     )
+    # 0107_contact_changes: change-of-number slips and requests (FP-06; default off).
+    contact_changes_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # 0109_absence_replies (FP-09, FR-MSG-066, FR-MSG-074): both off by default.
+    absence_replies_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    late_alerts_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     updated_by: Mapped[uuid.UUID | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
@@ -162,6 +167,39 @@ class JoinCode(Base):
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 
 
+class ContactChange(Base):
+    """A printed change-of-number slip and the request it becomes (0107_contact_changes; FP-06).
+
+    The code as SHA-256 only; the old number as blind index and last four digits; the new number
+    encrypted only while the request is pending."""
+
+    __tablename__ = "contact_changes"
+    __table_args__ = (UniqueConstraint("tenant_id", "id"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    guardian_id: Mapped[uuid.UUID]
+    code_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    status: Mapped[str] = mapped_column(Text, server_default=text("'issued'"))
+    expires_at: Mapped[dt.datetime]
+    old_phone_bidx: Mapped[bytes | None] = mapped_column(LargeBinary)
+    old_phone_key_version: Mapped[int | None] = mapped_column(Integer)
+    old_last4: Mapped[str | None] = mapped_column(Text)
+    new_phone_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    new_last4: Mapped[str | None] = mapped_column(Text)
+    requested_at: Mapped[dt.datetime | None]
+    decide_by: Mapped[dt.datetime | None]
+    decided_by: Mapped[uuid.UUID | None]
+    decided_by_membership: Mapped[uuid.UUID | None]
+    decided_at: Mapped[dt.datetime | None]
+    reject_reason: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
 class Message(Base):
     """One message to one guardian (no text: template, version, language and encrypted
     variables only; the phone as its blind index and last four digits)."""
@@ -194,6 +232,7 @@ class Message(Base):
     attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     billable: Mapped[bool | None] = mapped_column(Boolean)
     pricing_category: Mapped[str | None] = mapped_column(Text)
+    pricing_type: Mapped[str | None] = mapped_column(Text)
     queued_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     sent_at: Mapped[dt.datetime | None]
     delivered_at: Mapped[dt.datetime | None]
@@ -248,9 +287,39 @@ class ProviderEvent(Base):
     processed_at: Mapped[dt.datetime | None]
 
 
+class AbsenceReply(Base):
+    """A parent's quick reply to one absence message (FP-09, migration 0109_absence_replies;
+    FR-MSG-068): a code only, never free text. One row per message; a later tap changes the
+    code and ``replied_at``."""
+
+    __tablename__ = "absence_replies"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "message_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    message_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    guardian_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID | None]
+    absent_on: Mapped[dt.date] = mapped_column(Date)
+    reply_code: Mapped[str] = mapped_column(Text)
+    first_replied_at: Mapped[dt.datetime]
+    replied_at: Mapped[dt.datetime]
+    task_id: Mapped[uuid.UUID | None]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
 __all__ = [
     "SCHEMA",
+    "AbsenceReply",
     "Account",
+    "ContactChange",
     "InboundEvent",
     "JoinCode",
     "Message",

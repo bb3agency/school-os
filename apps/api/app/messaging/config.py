@@ -22,6 +22,8 @@ OPTIN_CATEGORIES: Final[tuple[OptinCategory, ...]] = get_args(OptinCategory)
 Language = Literal["en", "te"]
 LANGUAGES: Final[tuple[Language, ...]] = get_args(Language)
 Keyword = Literal["stop", "join", "other"]
+ReplyCode = Literal["on_leave", "call_me"]
+REPLY_CODES: Final[tuple[ReplyCode, ...]] = get_args(ReplyCode)
 
 
 class _Model(BaseModel):
@@ -125,6 +127,35 @@ class ReachConfig(_Model):
     not_opened_hours: int = Field(ge=1, le=240)
     # Most students listed in one follow-up list (a section or a broadcast audience).
     max_list_rows: int = Field(ge=10, le=5000)
+    # FP-10 (FR-LANG-013, FR-LANG-014; lead default, PO to confirm): the per-language rows count
+    # the category's messages of this many days and suppress any count below min_count.
+    language_window_days: int = Field(default=90, ge=7, le=400)
+    min_count: int = Field(default=5, ge=1, le=50)
+
+
+RejectReason = Literal["not_the_parent", "number_not_confirmed", "duplicate", "other"]
+REJECT_REASONS: Final[tuple[RejectReason, ...]] = get_args(RejectReason)
+
+
+class ContactChangeConfig(_Model):
+    """FP-06 (FR-MSG-076..085; lead decision D88, PO to confirm): change-of-number slips and the
+    requests a ``JOIN <code>`` from the new number makes."""
+
+    # A change-of-number code is valid this many days (shorter than a join slip's 30).
+    code_days: int = Field(ge=1, le=60)
+    # A request not decided this many days after the parent sent it expires.
+    decide_days: int = Field(ge=1, le=90)
+    # Most requests one WhatsApp number may make in 24 hours (code guessing, mistakes).
+    max_requests_per_number_per_day: int = Field(ge=1, le=10)
+    # Slips and requests are deleted this many days after they were printed.
+    keep_days: int = Field(ge=30, le=800)
+    # "Numbers to check" (FR-MSG-084): messages failed in the last ``check_window_days`` with a
+    # Meta error that means the number is wrong, or the last ``check_after_failures`` finished
+    # messages to the guardian's current number all failed.
+    check_window_days: int = Field(ge=7, le=395)
+    check_error_codes: tuple[int, ...] = Field(min_length=1, max_length=20)
+    check_after_failures: int = Field(ge=2, le=10)
+    max_list_rows: int = Field(ge=10, le=5000)
 
 
 ClosureReason = Literal["weather", "government_order", "local_situation", "other"]
@@ -176,6 +207,19 @@ class Rate(_Model):
     inr: Decimal = Field(gt=0, le=10)
     verified: bool
     used: bool = True
+    effective_from: dt.date
+    """The first day this rate applies (FR-MSG-087): months before it use ``earlier_rates``."""
+    source: str = Field(min_length=10, max_length=400)
+
+
+class EarlierRate(_Model):
+    """A rate that applied before the current one (FR-MSG-087): from ``effective_from`` up to the
+    next dated rate of the same key. ``inr`` may be 0 (a category Meta did not charge then)."""
+
+    rate: RateKey
+    inr: Decimal = Field(ge=0, le=10)
+    effective_from: dt.date
+    verified: bool
     source: str = Field(min_length=10, max_length=400)
 
 
@@ -185,7 +229,11 @@ class CostConfig(_Model):
     rate_change_months: tuple[int, ...] = Field(min_length=1, max_length=12)
     service_free_per_month: int = Field(ge=0, le=1_000_000)
     in_window_purposes: frozenset[str]
+    in_window_pricing_types: frozenset[str] = Field(min_length=1)
+    """Meta's per-message ``pricing.type`` values that mean the message went inside an open
+    customer service (or free entry point) window (FR-MSG-086)."""
     rates: dict[RateKey, Rate]
+    earlier_rates: tuple[EarlierRate, ...] = ()
 
     @field_validator("rate_change_months")
     @classmethod
@@ -200,6 +248,35 @@ class CostConfig(_Model):
         if set(value) != set(RATE_KEYS):
             raise ValueError(f"cost.rates must list {', '.join(RATE_KEYS)}")
         return value
+
+    @model_validator(mode="after")
+    def _dated(self) -> CostConfig:
+        seen: set[tuple[str, dt.date]] = set()
+        for earlier in self.earlier_rates:
+            key = (earlier.rate, earlier.effective_from)
+            if key in seen:
+                raise ValueError(f"cost.earlier_rates repeats {earlier.rate} from {key[1]}")
+            seen.add(key)
+            if earlier.effective_from >= self.rates[earlier.rate].effective_from:
+                raise ValueError(
+                    f"cost.earlier_rates {earlier.rate} must start before the current rate"
+                )
+        return self
+
+    def rate_on(self, key: RateKey, day: dt.date) -> Decimal:
+        """Rupees per charged message of ``key`` before GST in force on ``day`` (FR-MSG-087):
+        the dated rate with the latest ``effective_from`` on or before ``day``; a day before every
+        dated rate takes the oldest one known."""
+        current = self.rates[key]
+        dated = sorted(
+            [(r.effective_from, r.inr) for r in self.earlier_rates if r.rate == key]
+            + [(current.effective_from, current.inr)]
+        )
+        chosen = dated[0][1]
+        for start, inr in dated:
+            if start <= day:
+                chosen = inr
+        return chosen
 
     @property
     def utility_rate_inr(self) -> Decimal:
@@ -227,6 +304,7 @@ class RetentionConfig(_Model):
     messages_days: int = Field(ge=30, le=3650)
     message_vars_days: int = Field(ge=1, le=3650)
     join_codes_after_expiry_days: int = Field(ge=0, le=365)
+    absence_replies_days: int = Field(ge=30, le=3650)
     purge_batch_size: int = Field(ge=1, le=100_000)
 
 
@@ -235,6 +313,28 @@ class InboxConfig(_Model):
     batch_size: int = Field(ge=1, le=5000)
     # Meta retries for 7 days (168 h); older events are replays (YM-03).
     max_event_age_hours: int = Field(ge=168, le=24 * 60)
+
+
+class AbsenceRepliesConfig(_Model):
+    """FP-09 (FR-MSG-066..075; ADR-0043 amendment of 2026-11-15): the quick replies of the
+    ``absence_alert`` template version that carries them."""
+
+    template_version: int = Field(ge=2, le=99)
+    fallback_version: int = Field(ge=1, le=99)
+    payload_prefix: str = Field(pattern=r"^[A-Z_]{3,20}$")
+    call_me_task_due_days: int = Field(ge=0, le=7)
+    reply_window_days: int = Field(ge=1, le=14)
+    max_range_days: int = Field(ge=1, le=62)
+
+    @model_validator(mode="after")
+    def _versions(self) -> AbsenceRepliesConfig:
+        if self.fallback_version >= self.template_version:
+            raise ValueError("absence_replies.fallback_version must be below template_version")
+        return self
+
+    def payload(self, code: ReplyCode) -> str:
+        """The quick-reply payload sent with the template for ``code`` (static, no ids)."""
+        return self.payload_prefix + code.upper()
 
 
 class MessagingConfig(_Model):
@@ -252,6 +352,8 @@ class MessagingConfig(_Model):
     automatic: AutomaticConfig
     reach: ReachConfig
     closures: ClosureConfig
+    contact_changes: ContactChangeConfig
+    absence_replies: AbsenceRepliesConfig
 
     @model_validator(mode="after")
     def _age_inside_dedupe(self) -> MessagingConfig:
@@ -309,19 +411,34 @@ def classify(text: str | None, button_payload: str | None = None) -> tuple[Keywo
     return "other", None
 
 
+def reply_code(button_payload: str | None) -> ReplyCode | None:
+    """The absence reply a quick-reply payload stands for (FP-09, FR-MSG-068), else ``None``.
+    Only the exact payloads SchoolOS sent count: a typed text never becomes a reply."""
+    if not button_payload:
+        return None
+    cfg = load_config().absence_replies
+    return next((c for c in REPLY_CODES if cfg.payload(c) == button_payload), None)
+
+
 __all__ = [
     "CLOSURE_REASONS",
     "LANGUAGES",
     "OPTIN_CATEGORIES",
     "RATE_KEYS",
+    "REJECT_REASONS",
+    "REPLY_CODES",
     "ClosureConfig",
     "ClosureReason",
+    "ContactChangeConfig",
     "Keyword",
     "Language",
     "MessagingConfig",
     "OptinCategory",
     "Rate",
     "RateKey",
+    "RejectReason",
+    "ReplyCode",
     "classify",
     "load_config",
+    "reply_code",
 ]

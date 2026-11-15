@@ -728,16 +728,40 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             k=uuid.uuid4().hex,
             g=ids["guardian"],
         )
+        # FP-06 (0107_contact_changes): a printed change-of-number slip.
+        _run(
+            c,
+            "INSERT INTO msg.contact_changes (id, tenant_id, guardian_id, code_hash, categories, "
+            "expires_at) VALUES (:i, :t, :g, sha256(convert_to(:k, 'UTF8')), "
+            "ARRAY['notices'], now() + interval '14 days')",
+            i=uuid.uuid4(),
+            t=t,
+            k=uuid.uuid4().hex,
+            g=ids["guardian"],
+        )
+        msg_message = uuid.uuid4()
         _run(
             c,
             "INSERT INTO msg.messages (id, tenant_id, purpose, kind, language, guardian_id, "
             "student_id, source_type, source_id, dedupe_key, status) VALUES (:i, :t, "
             "'optin_stopped', 'text', 'en', :g, :s, 'inbound', :e, 'stop', 'sent')",
-            i=uuid.uuid4(),
+            i=msg_message,
             t=t,
             g=ids["guardian"],
             s=ids["student"],
             e=msg_event,
+        )
+        # FP-09 (0109_absence_replies): a parent's quick reply to that message (a code only).
+        _run(
+            c,
+            "INSERT INTO msg.absence_replies (id, tenant_id, message_id, student_id, guardian_id, "
+            "absent_on, reply_code, first_replied_at, replied_at) VALUES (:i, :t, :m, :s, :g, "
+            "current_date, 'call_me', now(), now())",
+            i=uuid.uuid4(),
+            t=t,
+            m=msg_message,
+            g=ids["guardian"],
+            s=ids["student"],
         )
         _run(
             c,
@@ -1206,6 +1230,36 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             y=ids["year1"],
             c=ids["class"],
             u=u["user"],
+        )
+        # FT-02 (0106_subject_catalogue): a catalogue subject, its teacher in the section, and
+        # the paper above linked to it.
+        subject = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.subjects (id, tenant_id, academic_year_id, class_id, code, name, "
+            "created_by, updated_by) VALUES (:i, :t, :y, :c, 'MAT', 'Mathematics', :u, :u)",
+            i=subject,
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.subject_allocations (id, tenant_id, membership_id, section_id, "
+            "subject_id, created_by) VALUES (:i, :t, :m, :sec, :subj, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+            sec=ids["section"],
+            subj=subject,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "UPDATE sis.exam_marks SET subject_id = :subj WHERE id = :m",
+            subj=subject,
+            m=mark,
         )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(

@@ -60,8 +60,12 @@ templates:
       body: "కొత్త నోటీసు ({{1}}): {{2}}. పూర్తి నోటీసు చదవడానికి కింద ఉన్న బటన్ నొక్కండి."
       url_label: నోటీసు చదవండి
 
+  # FP-09 (FR-MSG-066..068; ADR-0043 amendment of 2026-11-15, Proposed pending privacy review):
+  # version 3 adds two quick replies. Sent only when the school turned absence replies on and
+  # Meta approved version 3 for it; otherwise version 2 (legacy below) is sent. The wording says
+  # the school will check: a tap is never permission for leave. No free text is collected.
   absence_alert:
-    version: 2
+    version: 3
     purpose: absence_alert
     category: utility
     optin_category: attendance
@@ -70,12 +74,19 @@ templates:
       - {name: child_first_name, max_length: 40}
       - {name: date, max_length: 20}
     buttons: []
+    quick_replies: [on_leave, call_me]
     en:
       reviewed: true
-      body: "Attendance update from {{1}}: {{2}} was marked absent on {{3}} at the time of this message. Please contact the school office if this is not right."
+      body: "Attendance update from {{1}}: {{2}} was marked absent on {{3}} at the time of this message. If the school already knows about this leave, tap \"On leave, school knows\": the school will check, it is not permission for leave. Tap \"Please call me\" if you want the class teacher to call you."
+      quick_reply_labels:
+        on_leave: On leave, school knows
+        call_me: Please call me
     te:
       reviewed: false
-      body: "హాజరు సమాచారం ({{1}}): ఈ సందేశం పంపిన సమయానికి {{2}} ను {{3}} తేదీన గైర్హాజరుగా నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+      body: "హాజరు సమాచారం ({{1}}): ఈ సందేశం పంపిన సమయానికి {{2}} ను {{3}} తేదీన గైర్హాజరుగా నమోదు చేశారు. ఈ సెలవు గురించి పాఠశాలకు ముందే తెలిసి ఉంటే \"సెలవు, పాఠశాలకు తెలుసు\" నొక్కండి: పాఠశాల దీనిని తనిఖీ చేస్తుంది, ఇది సెలవు అనుమతి కాదు. తరగతి ఉపాధ్యాయులు మీకు ఫోన్ చేయాలంటే \"నాకు ఫోన్ చేయండి\" నొక్కండి."
+      quick_reply_labels:
+        on_leave: సెలవు, పాఠశాలకు తెలుసు
+        call_me: నాకు ఫోన్ చేయండి
 
   fee_reminder:
     version: 2
@@ -161,6 +172,46 @@ templates:
       reviewed: false
       body: "సమాచారం ({{1}}): పాఠశాల {{2}} న మళ్ళీ తెరుచుకుంటుంది. ప్రశ్నలు ఉంటే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
 
+  # FP-09 (FR-MSG-074; ADR-0043 amendment of 2026-11-15): the late arrival message, behind the
+  # school's own switch (msg.settings.late_alerts_enabled, off). Sent with the absence alerts for
+  # today's `late` marks to guardians opted in for attendance. Needs Meta's approval per school.
+  late_arrival:
+    version: 1
+    purpose: late_arrival
+    category: utility
+    optin_category: attendance
+    variables:
+      - {name: school_name, max_length: 60}
+      - {name: child_first_name, max_length: 40}
+      - {name: date, max_length: 20}
+    buttons: []
+    en:
+      reviewed: true
+      body: "Attendance update from {{1}}: {{2}} was marked late on {{3}}. Please contact the school office if this is not right."
+    te:
+      reviewed: false
+      body: "హాజరు సమాచారం ({{1}}): {{2}} ను {{3}} తేదీన ఆలస్యంగా వచ్చినట్లు నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+
+legacy:
+  # FR-MSG-067: the version without buttons, still sent to schools that did not turn absence
+  # replies on (or whose version 3 is not approved yet). Same purpose and variables.
+  absence_alert:
+    - version: 2
+      purpose: absence_alert
+      category: utility
+      optin_category: attendance
+      variables:
+        - {name: school_name, max_length: 60}
+        - {name: child_first_name, max_length: 40}
+        - {name: date, max_length: 20}
+      buttons: []
+      en:
+        reviewed: true
+        body: "Attendance update from {{1}}: {{2}} was marked absent on {{3}} at the time of this message. Please contact the school office if this is not right."
+      te:
+        reviewed: false
+        body: "హాజరు సమాచారం ({{1}}): ఈ సందేశం పంపిన సమయానికి {{2}} ను {{3}} తేదీన గైర్హాజరుగా నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+
 texts:
   optin_stopped:
     en:
@@ -176,6 +227,15 @@ texts:
     te:
       reviewed: false
       body: "ఈ నంబర్ నుండి పాఠశాల సందేశాలు మాత్రమే వస్తాయి; ఇక్కడ పంపిన జవాబులను ఎవరూ చదవరు. ప్రశ్నల కోసం దయచేసి పాఠశాల కార్యాలయానికి {office_phone} నంబర్‌కు ఫోన్ చేయండి."
+  # FP-09 (FR-MSG-069): the one reply to a stored absence quick reply (inside the window the
+  # parent's tap opened). It repeats that the school will check.
+  absence_reply_thanks:
+    en:
+      reviewed: true
+      body: "Thank you. Your answer is shown to the class teacher of {school_name}; the school will check it."
+    te:
+      reviewed: false
+      body: "ధన్యవాదాలు. మీ జవాబు {school_name} తరగతి ఉపాధ్యాయులకు కనిపిస్తుంది; పాఠశాల దీనిని తనిఖీ చేస్తుంది."
   auto_reply_no_phone:
     en:
       reviewed: true
@@ -183,6 +243,14 @@ texts:
     te:
       reviewed: false
       body: "ఈ నంబర్ నుండి పాఠశాల సందేశాలు మాత్రమే వస్తాయి; ఇక్కడ పంపిన జవాబులను ఎవరూ చదవరు. ప్రశ్నల కోసం దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+  # FP-06 (FR-MSG-079): the answer to a JOIN from a new number with a change-of-number code.
+  contact_change_received:
+    en:
+      reviewed: true
+      body: "We got your request to use this number for messages from {school_name}. The school office will check it and then confirm on this number."
+    te:
+      reviewed: false
+      body: "{school_name} నుండి సందేశాల కోసం ఈ నంబర్‌ను ఉపయోగించాలన్న మీ అభ్యర్థన మాకు అందింది. పాఠశాల కార్యాలయం దానిని పరిశీలించి, ఈ నంబర్‌కే నిర్ధారణ పంపుతుంది."
 
 slip:
   en:
@@ -209,5 +277,33 @@ slip:
     step_scan: మీ ఫోన్ కెమెరాతో కోడ్‌ను స్కాన్ చేయండి, లేదా ఈ లింక్ తెరవండి
     step_send: "మీ సొంత WhatsApp నంబర్ నుండి ఈ సందేశం పంపండి:"
     voluntary: చేరడం మీ ఇష్టం. పాఠశాలలో మీ పిల్లల స్థానం దీనిపై ఆధారపడదు.
+    valid_until: కోడ్ చెల్లుబాటు గడువు
+    footer: పాఠశాల తన సొంత WhatsApp నంబర్ నుండి SchoolOS ద్వారా ఈ సందేశాలు పంపుతుంది.
+
+# FP-06 (FR-MSG-077): the "change of number" slip the office prints for one guardian. The parent
+# sends JOIN <code> from the NEW number; the office approves the change before it is used.
+contact_slip:
+  en:
+    reviewed: true
+    title: Change your WhatsApp number for school messages
+    for_parents_of: For the parents of
+    intro: "Use this slip to give the school your new mobile number for WhatsApp messages."
+    current_number: "Number the school has now ends in"
+    no_number: The school has no mobile number for you yet.
+    step_scan: Scan the code with your phone camera, or open this link
+    step_send: "Send this message from your NEW WhatsApp number:"
+    after: The school office will check your request. Messages go to the new number only after the office confirms it.
+    valid_until: Code valid until
+    footer: The school sends these messages from its own WhatsApp number through SchoolOS.
+  te:
+    reviewed: false
+    title: పాఠశాల సందేశాల కోసం మీ WhatsApp నంబర్ మార్చండి
+    for_parents_of: వీరి తల్లిదండ్రుల కోసం
+    intro: "WhatsApp సందేశాల కోసం మీ కొత్త మొబైల్ నంబర్‌ను పాఠశాలకు ఇవ్వడానికి ఈ స్లిప్ ఉపయోగించండి."
+    current_number: "పాఠశాల వద్ద ఉన్న నంబర్ చివరి అంకెలు"
+    no_number: పాఠశాల వద్ద ఇంకా మీ మొబైల్ నంబర్ లేదు.
+    step_scan: మీ ఫోన్ కెమెరాతో కోడ్‌ను స్కాన్ చేయండి, లేదా ఈ లింక్ తెరవండి
+    step_send: "మీ కొత్త WhatsApp నంబర్ నుండి ఈ సందేశం పంపండి:"
+    after: పాఠశాల కార్యాలయం మీ అభ్యర్థనను పరిశీలిస్తుంది. కార్యాలయం నిర్ధారించిన తర్వాతే కొత్త నంబర్‌కు సందేశాలు వస్తాయి.
     valid_until: కోడ్ చెల్లుబాటు గడువు
     footer: పాఠశాల తన సొంత WhatsApp నంబర్ నుండి SchoolOS ద్వారా ఈ సందేశాలు పంపుతుంది.

@@ -11,6 +11,7 @@ import type { components } from "@schoolos/api-client";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
+import { f4Answer, isF4Subject, lastF4Write, resetF4 } from "./f4-api";
 import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
@@ -883,6 +884,7 @@ async function startApi(): Promise<Server> {
       resetSheets();
       resetR3();
       resetF3();
+      resetF4();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -892,6 +894,9 @@ async function startApi(): Promise<Server> {
     }
     if (url.pathname === "/__e2e/r3/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastR3Write()));
+    }
+    if (url.pathname === "/__e2e/f4/last-write" && method === "GET") {
+      return send(response, 200, JSON.stringify(lastF4Write()));
     }
     if (url.pathname === "/__e2e/r2/receipt-request" && method === "GET") {
       return send(response, 200, JSON.stringify(lastReceiptRequest()));
@@ -956,11 +961,21 @@ async function startApi(): Promise<Server> {
     const publicToken = request.headers["x-sos-public-token"];
     // The F3 principal shares the R2 cashier's counter and the R1 office admin's school.
     const f3 = isF3Subject(subject);
+    // The F4 subjects share the R1 office admin's school too (the profile's student).
+    const f4 = isF4Subject(subject);
+    const idempotencyKey = request.headers["idempotency-key"];
     const [status, answer] = r3Decorate(
       method,
       url.pathname,
       subject,
-      f3Answer(method, url, subject, body) ??
+      f4Answer(
+        method,
+        url,
+        subject,
+        body,
+        typeof idempotencyKey === "string" ? idempotencyKey : null,
+      ) ??
+        f3Answer(method, url, subject, body) ??
         r3Answer(method, url, subject, body) ??
         askAnswer(method, url.pathname, body) ??
         r2Answer(
@@ -971,7 +986,7 @@ async function startApi(): Promise<Server> {
           typeof publicToken === "string" ? publicToken : undefined,
         ) ??
         // The R3 subjects share the R1 office admin's canned school (readiness, students).
-        r1Answer(method, url, isR3SchoolSubject(subject) || f3 ? OFFICE : subject, body) ??
+        r1Answer(method, url, isR3SchoolSubject(subject) || f3 || f4 ? OFFICE : subject, body) ??
         journeyAnswer(method, url, subject, body) ??
         apiAnswer(method, url.pathname, subject),
     );

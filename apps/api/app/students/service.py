@@ -68,6 +68,7 @@ from app.core.ids import new_id
 from app.core.languages import Language, telugu_text
 from app.core.logging import get_context, get_logger
 from app.core.records import RecordTable
+from app.core.telugu_guard import ensure_telugu_reviewed
 from app.core.textnorm import comparison_key
 from app.documents import service as documents
 from app.identity import service as identity
@@ -2566,6 +2567,15 @@ def add_guardian(
     return _guardian_out(guardian, data.relationship, data.is_primary, reveal=reveal)
 
 
+def _guard_guardian_language(
+    session: Session, guardian_id: uuid.UUID, language: Language | None
+) -> None:
+    """FP-10 go-live guard (FR-LANG-010): Telugu for a guardian only once the parent-facing
+    Telugu texts are reviewed (while Telugu is switched on)."""
+    if language == "te" and guardian_language(session, guardian_id) != "te":
+        ensure_telugu_reviewed("this guardian's language")
+
+
 def update_guardian(
     session: Session,
     ctx: UserContext,
@@ -2609,6 +2619,7 @@ def update_guardian(
     if data.full_name is not None:
         values.update(full_name=data.full_name, full_name_norm=comparison_key(data.full_name))
     if "preferred_language" in fields:
+        _guard_guardian_language(session, guardian_id, data.preferred_language)
         values["preferred_language"] = data.preferred_language
     values.update(
         _guardian_secret_columns(
@@ -2653,6 +2664,72 @@ def update_guardian(
     _touch(session, student, _definitions(session))
     reveal = _can_reveal(session, ctx, student_id, structure)
     return _guardian_out(guardian, link.relationship, link.is_primary, reveal=reveal)
+
+
+def change_guardian_phone(
+    session: Session, ctx: UserContext, guardian_id: uuid.UUID, phone: str, *, source: str
+) -> None:
+    """Set a guardian's mobile number from an approved request (FP-06, FR-MSG-082: the
+    messaging module's contact change requests, decided by ``ctx``). Same rules as a phone
+    change through :func:`update_guardian`: the caller needs ``student.update_nonidentity``
+    (and basic read) for every student the guardian is linked to (403
+    ``guardian_update_not_allowed`` when it reaches none, ``guardian_shared_out_of_scope`` when
+    it reaches only some; 404 for a guardian without students), the number is encrypted
+    with its blind index, the change is audited ``guardian.updated`` (field names and the
+    ``source`` code, never the number) and the guardian's open parent links are revoked
+    (FR-PUB-007). Runs in the caller's transaction."""
+    clean = normalize_phone(phone)
+    structure = _structure(session)
+    student_ids = repo.guardian_student_ids(session, guardian_id)
+    reached = [
+        sid
+        for sid in student_ids
+        if all(_in_scope(session, ctx, sid, perm, structure) for perm in (READ, UPDATE))
+    ]
+    if not student_ids:
+        raise NotFound("Guardian not found")
+    if not reached:
+        # The caller (messaging) already reached the guardian with its own permission.
+        raise Forbidden(
+            "You cannot change this guardian's details. Ask the office to approve the request.",
+            code="guardian_update_not_allowed",
+        )
+    if len(reached) < len(student_ids):
+        raise Forbidden(
+            "This guardian is also linked to a student outside your classes. Ask the office "
+            "to change their details.",
+            code="guardian_shared_out_of_scope",
+        )
+    guardian = repo.get_guardian(session, guardian_id)
+    if guardian is None:
+        raise NotFound("Guardian not found")
+    values = _guardian_secret_columns(
+        session, guardian_id, phone=clean, address=None, set_phone=True, set_address=False
+    )
+    with _db_errors():
+        updated = repo.update_guardian(
+            session, guardian_id, expected_version=guardian.version, values=values
+        )
+    if updated is None:
+        raise PreconditionFailed("The guardian was changed by someone else. Reload and try again.")
+    _audit(
+        session,
+        action="guardian.updated",
+        resource_type="guardian",
+        resource_id=guardian_id,
+        summary={
+            "student_ids": sorted(str(s) for s in reached),
+            "fields": ["phone"],
+            "source": source,
+        },
+    )
+    # A link sent to the old number must stop working (FR-PUB-007, ADR-0046 decision 5).
+    public.revoke_for_guardian(session, guardian_id, reason="phone_changed")
+    defs = _definitions(session)
+    for student_id in reached:
+        student = repo.get_student(session, student_id, lock=True)
+        if student is not None:
+            _touch(session, student, defs)
 
 
 def remove_guardian(
@@ -3659,6 +3736,8 @@ def set_guardian_language_from_parent_page(
         return False
     if _language(guardian.preferred_language) == language:
         return False
+    if language == "te":
+        ensure_telugu_reviewed("chosen for messages")  # FR-LANG-010
     with _db_errors():
         updated = repo.update_guardian(
             session,

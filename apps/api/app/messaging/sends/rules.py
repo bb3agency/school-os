@@ -116,8 +116,9 @@ def too_late(
     purpose: str, queued_at: dt.datetime, now: dt.datetime, *, max_queue_hours: int
 ) -> bool:
     """A queued message that would arrive too late is skipped (``too_late``): an absence alert
-    after its own IST day, anything else after ``max_queue_hours``."""
-    if purpose == "absence_alert":
+    (or a late arrival message, FP-09) after its own IST day, anything else after
+    ``max_queue_hours``."""
+    if purpose in ("absence_alert", "late_arrival"):
         return ist_today(queued_at) != ist_today(now)
     return now - queued_at > dt.timedelta(hours=max_queue_hours)
 

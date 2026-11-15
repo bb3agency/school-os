@@ -222,6 +222,8 @@ routes:
   # R3-1D (FR-RDY-003): the portal calendar shows each event's readiness counts
   GET /api/v1/dq/calendar: [readiness_reads, readiness_school]
   POST /api/v1/academic-years/{year_id}/promotions:preview: [heavy_jobs]
+  # FT-02 (FR-MRK-036): the subject mapping preview counts every free-text mark of the year
+  POST /api/v1/academic-years/{year_id}/subject-mapping/preview: [search]
   # R2-3G: a broadcast preview reads every guardian of the chosen sections
   POST /api/v1/notices/{notice_id}/broadcasts/preview: [search]
   # FP-13: the privacy notice preview makes a parent notice and the same broadcast preview
@@ -270,6 +272,10 @@ routes:
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views
   GET /api/v1/reports/enrolment-statistics/print: [render]
   GET /api/v1/scheme-packs/attendance/print: [render]
+  # FC-07/FO-11/FO-12 follow-up (D88): packs as one PDF (print jobs; one render per part)
+  POST /api/v1/exports/scheme-attendance: [exports, render]
+  POST /api/v1/compliance/inspection-packs/{pack_id}/pdf: [exports, render]
+  GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
   # support tickets
   POST /api/v1/support/tickets: [support_tickets]
   POST /api/v1/platform/support/tickets: [support_tickets]
@@ -277,6 +283,8 @@ routes:
   POST /api/v1/messages/search: [search]
   POST /api/v1/messaging/join-slips: [render]
   GET /api/v1/sections/{section_id}/join-slips: [render]
+  # FP-06 (FR-MSG-077): the change-of-number slip (one guardian, a new code each time).
+  GET /api/v1/guardians/{guardian_id}/contact-change-slip: [render]
   # --- R3-1A privacy requests (ADR-0048): request search, letters and notices as print views,
   # access reports and notice PDFs as exports
   POST /api/v1/privacy/requests/search: [search]

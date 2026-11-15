@@ -22,6 +22,8 @@ from app.compliance.packs_page import STYLE_CSP
 from app.compliance.packs_schemas import (
     InspectionPackCreate,
     InspectionPackDetailOut,
+    InspectionPackDownloadOut,
+    InspectionPackFileOut,
     InspectionPackOut,
     InspectionReadinessOut,
 )
@@ -74,6 +76,50 @@ def generate_inspection_pack(
 def get_inspection_pack(ctx: Reader, db: TenantDB, pack_id: uuid.UUID) -> InspectionPackDetailOut:
     """One pack as it was made (permission ``compliance.read``)."""
     return packs.get_pack(db, ctx, pack_id)
+
+
+@router.post(
+    "/inspection-packs/{pack_id}/pdf", response_model=InspectionPackFileOut, status_code=202
+)
+def request_inspection_pack_pdf(
+    ctx: Reader, db: TenantDB, pack_id: uuid.UUID, idem: IdempotencyDep
+) -> Response:
+    """Download the pack as one PDF (FR-COMP-071, FR-COMP-072): the index, the registers the
+    pack includes, the Appendix IX page and the parents' privacy notice, made in the background
+    (202; poll ``GET /compliance/inspection-pack-files/{export_id}``). Certificate copies stay
+    in Documents. Permission ``compliance.read``; a pack with registers also needs
+    ``register.read`` (403) and a recent MFA sign-in (428). Audited (``export.requested``).
+    Accepts ``Idempotency-Key``."""
+    return idem.run(
+        db,
+        None,
+        lambda: packs.request_pdf(db, ctx, pack_id),
+        status_code=202,
+        headers=lambda item: {
+            "Location": f"/api/v1/compliance/inspection-pack-files/{item.export_id}"
+        },
+    )
+
+
+@router.get("/inspection-pack-files/{export_id}", response_model=InspectionPackFileOut)
+def get_inspection_pack_file(
+    ctx: Reader, db: TenantDB, export_id: uuid.UUID
+) -> InspectionPackFileOut:
+    """The state of a pack's combined PDF (permission ``compliance.read``; FR-COMP-073)."""
+    return packs.pdf_state(db, export_id)
+
+
+@router.get(
+    "/inspection-pack-files/{export_id}/download-url", response_model=InspectionPackDownloadOut
+)
+def get_inspection_pack_file_download_url(
+    ctx: Reader, db: TenantDB, export_id: uuid.UUID
+) -> InspectionPackDownloadOut:
+    """A link (5 minutes) to a ready combined PDF (permission ``compliance.read``; a pack with
+    registers also needs ``register.read`` and a recent MFA sign-in). Errors (409):
+    ``export_not_ready``, ``export_failed``, ``export_expired``. Audited
+    (``export.downloaded``)."""
+    return packs.pdf_download(db, ctx, export_id)
 
 
 @router.get(

@@ -32,6 +32,7 @@ import {
   ProvisioningStatus,
   ResumeProvisioningAction,
 } from "./ProvisioningStatus";
+import { LegalHoldsWarning, useLegalHolds } from "./LegalHolds";
 import { OffboardingProgress } from "./OffboardingProgress";
 import { MonoTime, SchoolStatusPill, TierTag } from "./pills";
 import { TicketTable } from "./SupportScreens";
@@ -74,6 +75,12 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
   );
   const school = detail.status === "ready" ? detail.data : null;
   const invalidate = [PK.tenants, PK.dashboard, PK.deployments] as const;
+  // FR-PLT-031: the request and approve dialogs warn about legal holds in force (a count).
+  const holds = useLegalHolds(
+    schoolId,
+    can("platform.tenants.offboard") &&
+      (school?.tenant_status === "active" || school?.tenant_status === "suspended"),
+  );
 
   const tabs = SCHOOL_TABS.map((id) => ({
     id,
@@ -207,7 +214,12 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
               )
             }
           >
-            {(errors) => <ReasonField error={errors.reason} label={t("offboardReason")} />}
+            {(errors) => (
+              <>
+                <LegalHoldsWarning holds={holds} />
+                <ReasonField error={errors.reason} label={t("offboardReason")} />
+              </>
+            )}
           </ActionDialog>
         ) : null}
         {can("platform.tenants.offboard") && offboardPending ? (
@@ -251,7 +263,9 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
                 }),
               )
             }
-          />
+          >
+            {() => <LegalHoldsWarning holds={holds} />}
+          </ActionDialog>
         ) : null}
         {can("platform.audit.read") ? (
           <ButtonLink href={`/platform/audit?school=${schoolId}`} variant="ghost">
@@ -387,7 +401,11 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
         </Alert>
       ) : null}
       {school ? (
-        <OffboardingProgress school={school} canOffboard={can("platform.tenants.offboard")} />
+        <OffboardingProgress
+          school={school}
+          canOffboard={can("platform.tenants.offboard")}
+          meId={meId}
+        />
       ) : null}
       {school ? (
         <ProvisioningStatus

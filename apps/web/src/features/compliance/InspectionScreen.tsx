@@ -41,6 +41,7 @@ import {
   type PackItem,
   type ReadinessPack,
 } from "./packs-data";
+import { PackPdfButton } from "./PackPdf";
 
 const STATE_VARIANTS: Record<ItemState, PillVariant> = {
   ready: "positive",
@@ -368,6 +369,11 @@ function PackLog() {
           <span className="sr-only"> ({t("newTab")})</span>
         </a>
       ),
+    },
+    {
+      key: "pdf",
+      header: t("colPdf"),
+      cell: (row) => <PackPdfButton packId={row.id} label={row.pack_label} />,
     },
   ];
   return (

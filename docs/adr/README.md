@@ -81,7 +81,7 @@ FR-…, NFR-…, SEC-…, PRV-…; docs sections affected.
 | [ADR-0003](ADR-0003-pool-tenancy-rls.md) | Pool multi-tenancy with row-level security | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0013, ADR-0015 |
 | [ADR-0004](ADR-0004-technology-stack.md) | Technology stack | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0014 |
 | [ADR-0005](ADR-0005-llm-gateway-and-provider.md) | LLM gateway and provider (Anthropic Claude) | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0033 |
-| [ADR-0006](ADR-0006-embeddings-by-evaluation.md) | Embeddings provider chosen by evaluation | Accepted (recorded retroactively 2026-09-26) |
+| [ADR-0006](ADR-0006-embeddings-by-evaluation.md) | Embeddings provider chosen by evaluation | Accepted (recorded retroactively 2026-09-26); amendment 2026-11-15 (Vertex AI candidates, FA-03) Proposed |
 | [ADR-0007](ADR-0007-no-aadhaar-storage.md) | Never store Aadhaar numbers | Accepted (recorded retroactively 2026-09-26) |
 | [ADR-0008](ADR-0008-tools-not-text-to-sql.md) | Read-only typed tools instead of text-to-SQL | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0034 |
 | [ADR-0009](ADR-0009-aws-india-hosting.md) | Host on AWS in India | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0015 |
@@ -134,3 +134,4 @@ FR-…, NFR-…, SEC-…, PRV-…; docs sections affected.
 | [ADR-0057](ADR-0057-board-sync-and-protected-windows.md) | Board codes reach the control plane (daily collector) and protected exam windows come from the portal calendar (amends ADR-0020; D78) | Accepted (lead, 2026-11-08; owner may revisit; D78) |
 | [ADR-0058](ADR-0058-signed-heartbeat-answer.md) | The heartbeat answer is signed and carries flags, the AI answer allowance and a billing summary (W3-05; docs/16 §19 Q5, Q7, Q19) | Accepted (lead, 2026-11-08; owner may revisit; D79) |
 | [ADR-0059](ADR-0059-legal-holds.md) | Legal holds suspend retention and erasure for a student or a record class (maker-checker, review dates; FC-12) | Accepted (lead, 2026-11-09; owner may revisit; D84) |
+| [ADR-0060](ADR-0060-subject-teacher-marks-scope.md) | Subject teachers reach marks through subject allocations (section x subject): `marks.subject.*` and `subject.allocate`, not a new grant mode (FT-02) | Accepted (lead, 2026-11-15; owner may revisit; D88, PO to confirm) |

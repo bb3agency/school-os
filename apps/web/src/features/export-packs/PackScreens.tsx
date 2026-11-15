@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
@@ -40,6 +40,7 @@ import {
   type SchemeCertificates,
   type StatsQuery,
 } from "./api";
+import { PdfJobButton } from "@/features/exports/PdfJobButton";
 
 /** Print: check first (step-up, nothing audited), then open the API page in a new tab. */
 function PrintAction({ check, href }: { check: () => Promise<unknown>; href: string }) {
@@ -417,12 +418,84 @@ function SchemeForm({
         </Alert>
       )}
       {scheme ? <p className="max-w-3xl text-sm text-ink-muted">{scheme.note}</p> : null}
+      {canRead && schemeKey ? (
+        <OnePdfCard sections={sections} schemeKey={schemeKey} fromDate={fromDate} toDate={toDate} />
+      ) : null}
       {query ? (
         <LoadGate data={list}>
           {(data) => <AttendanceCard data={data} query={query} canIssue={canIssue} />}
         </LoadGate>
       ) : null}
     </div>
+  );
+}
+
+/** The render budget of one PDF (API `max_combined_parts`, FR-COMP-074). */
+export const MAX_PDF_SECTIONS = 12;
+
+/**
+ * FR-COMP-074 (D88): the attendance lists of several sections for the scheme and period above
+ * as one PDF, made in the background like the other print jobs (it then also shows on the
+ * exports page). At most 12 sections in one PDF.
+ */
+function OnePdfCard({
+  sections,
+  schemeKey,
+  fromDate,
+  toDate,
+}: {
+  sections: readonly { value: string; label: string }[];
+  schemeKey: string;
+  fromDate: string;
+  toDate: string;
+}) {
+  const t = useTranslations("schemePacks.onePdf");
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  const hintId = useId();
+  const tooMany = chosen.length > MAX_PDF_SECTIONS;
+  function toggle(id: string) {
+    setChosen((current) =>
+      current.includes(id) ? current.filter((v) => v !== id) : [...current, id],
+    );
+  }
+  return (
+    <Card title={t("title")} description={t("body", { max: MAX_PDF_SECTIONS })}>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-ink">{t("sections")}</legend>
+        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {sections.map((section) => (
+            <label key={section.value} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={chosen.includes(section.value)}
+                onChange={() => toggle(section.value)}
+              />
+              {section.label}
+            </label>
+          ))}
+        </div>
+        <p id={hintId} className="text-sm text-ink-muted" role={tooMany ? "alert" : undefined}>
+          {tooMany
+            ? t("tooMany", { max: MAX_PDF_SECTIONS })
+            : t("chosen", { count: chosen.length })}
+        </p>
+        {chosen.length > 0 && !tooMany ? (
+          <PdfJobButton
+            label={t("make")}
+            describedBy={hintId}
+            request={{
+              kind: "scheme_attendance",
+              body: {
+                scheme_key: schemeKey,
+                section_ids: [...chosen],
+                from_date: fromDate,
+                to_date: toDate,
+              },
+            }}
+          />
+        ) : null}
+      </fieldset>
+    </Card>
   );
 }
 

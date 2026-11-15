@@ -376,8 +376,28 @@ def _m5_section(w: Any, suffix: str = "") -> str:
     return f"/api/v1/sections/{w.a.ids['section_9a']}{suffix}"
 
 
-def _m5_marks(w: Any, suffix: str = "") -> str:
+def _m5_marks(w: Any, suffix: str = "", role: str | None = None) -> str:
+    """The exam's marks of 9A; for the subject teacher (FT-02, ADR-0060) the marks of 10A,
+    where the world's teacher is allocated the class X subject ``Maths``."""
+    if role == "teacher":
+        _subjects().world_subject(w)
+        section = w.a.ids["section_10a"]
+        return f"/api/v1/sections/{section}/exams/{IN.world_exam(w)}/marks{suffix}"
     return _m5_section(w, f"/exams/{IN.world_exam(w)}/marks{suffix}")
+
+
+def _subjects() -> ModuleType:
+    """tests/academics/subjects_security_support.py (FT-02 subject catalogue and allocations)."""
+    name = "sos_test_subjects_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "subjects_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
 
 
 def _m5_sheet(kind: str) -> Builder:
@@ -390,12 +410,13 @@ def _m5_sheet(kind: str) -> Builder:
             path = _m5_section(w, "/attendance/sheet")
         else:
             data = b"Adm No,Maths\nMax marks,50\n"
-            path = _m5_marks(w, "/sheet")
+            path = _m5_marks(w, "/sheet", r)
+        section = _subjects().marks_section_key(r) if kind != "attendance" else "section_9a"
         doc = D.make_document(
             a,
             w.a.tenant_id,
             w.a.people[r].user_id,
-            acl=[("section", str(w.a.ids["section_9a"]))],
+            acl=[("section", str(w.a.ids[section]))],
             purpose="import_file",
             doc_type="import_file",
             data=data,
@@ -2147,16 +2168,17 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("GET", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"): lambda w, r, a: (
-        _m5_marks(w),
+        _m5_marks(w, "", r),
         None,
         {},
     ),
+    # FT-02 (ADR-0060): the subject teacher writes their allocated subject in 10A.
     ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"): lambda w, r, a: (
-        _m5_marks(w),
+        _m5_marks(w, "", r),
         {
             "entries": [
                 {
-                    "student_id": str(_m5_s9a(w)),
+                    "student_id": str(SW.ensure_students(w)[_subjects().marks_student_key(r)]),
                     "subject": "Maths",
                     "max_marks": "50",
                     "marks": "20",
@@ -2216,7 +2238,7 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("GET", "/api/v1/sections/{section_id}/exams/{exam_id}/marks/history"): lambda w, r, a: (
-        _m5_marks(w, "/history"),
+        _m5_marks(w, "/history", r),
         None,
         {},
     ),
@@ -2727,6 +2749,18 @@ SPECS.update(
             None,
             {},
         ),
+        # FP-09 (FR-MSG-071, FR-MSG-072): parents' quick replies; attendance.read, scope.
+        ("GET", "/api/v1/sections/{section_id}/absence-replies"): lambda w, r, a: (
+            _m5_section(w, f"/absence-replies?on_date={_m5_day()}"),
+            None,
+            {},
+        ),
+        ("GET", "/api/v1/students/{student_id}/absence-replies"): lambda w, r, a: (
+            f"/api/v1/students/{_m5_s9a(w)}/absence-replies"
+            f"?date_from={_m5_day()}&date_to={_m5_day()}",
+            None,
+            {},
+        ),
         ("POST", "/api/v1/messages/search"): lambda w, r, a: (
             "/api/v1/messages/search",
             {"guardian_id": str(_msg_guardian(w))},
@@ -2900,7 +2934,54 @@ def _closure_row(w: Any, a: Engine) -> uuid.UUID:
 
 # --- R2-3J: manual fee reminders, a receipt on WhatsApp, notice withdrawal ---------------------
 
+
 # Guard passed; the service refuses: manual fee reminders also need finance.read (FR-MSG-025).
+# FP-06 (FR-MSG-076..085): change-of-number slips, decisions and the numbers to check.
+def _contact_slip(w: Any, r: str, a: Engine) -> Request:
+    _msg().connect(w.a)
+    _msg().contact_changes_on(w.a)
+    guardian = SW.ensure_students(w)["g9a"]
+    return f"/api/v1/guardians/{guardian}/contact-change-slip?categories=notices", None, {}
+
+
+def _contact_decision(verb: str) -> Builder:
+    def build(w: Any, r: str, a: Engine) -> Request:
+        change_id, version = _msg().pending_contact_change(w.a)
+        body = {"reason": "other"} if verb == "reject" else None
+        return (
+            f"/api/v1/messaging/contact-changes/{change_id}:{verb}",
+            body,
+            _if_match(version),
+        )
+
+    return build
+
+
+SPECS.update(
+    {
+        ("GET", "/api/v1/guardians/{guardian_id}/contact-change-slip"): _contact_slip,
+        ("GET", "/api/v1/messaging/contact-changes"): lambda w, r, a: (
+            "/api/v1/messaging/contact-changes",
+            None,
+            {},
+        ),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve"): _contact_decision(
+            "approve"
+        ),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:reject"): _contact_decision(
+            "reject"
+        ),
+        ("GET", "/api/v1/messaging/numbers-to-check"): lambda w, r, a: (
+            "/api/v1/messaging/numbers-to-check",
+            None,
+            {},
+        ),
+    }
+)
+# Approving also changes the guardian record: the students service checks
+# student.update_nonidentity for every linked student (FR-MSG-082).
+CONTACT_APPROVE = ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve")
+
 REMINDER_ROUTES = frozenset(
     {("POST", "/api/v1/fees/reminders/preview"), ("POST", "/api/v1/fees/reminders")}
 )
@@ -3207,6 +3288,7 @@ def _gaps() -> ModuleType:
 
 
 SPECS.update(_gaps().matrix_specs())
+SPECS.update(_subjects().matrix_specs())  # FT-02 (ADR-0060)
 
 
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
@@ -3397,6 +3479,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
     }
     if method == "POST" and path in accepted | _privacy().MATRIX_ACCEPTED | (
         _consents().MATRIX_ACCEPTED
+        | _compliance().MATRIX_ACCEPTED
+        | _export_packs().MATRIX_ACCEPTED
     ):
         return 202
     if (method, path) in _udise().MATRIX_STATUS:
@@ -3405,10 +3489,14 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_fix_letters().MATRIX_STATUS[(method, path)])  # FA-08: no board difference
     if (method, path) in _gaps().MATRIX_STATUS:
         return int(_gaps().MATRIX_STATUS[(method, path)])  # FA-06: guard passed, no such gap
+    if (method, path) in _subjects().MATRIX_STATUS:
+        return int(_subjects().MATRIX_STATUS[(method, path)])  # FT-02: nothing to map
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:
         return int(_disclosure().MATRIX_STATUS[(method, path)])
+    if (method, path) in _compliance().MATRIX_STATUS:
+        return int(_compliance().MATRIX_STATUS[(method, path)])  # FR-COMP-073: still queued
     if (method, path) in _consents().MATRIX_STATUS:
         return int(_consents().MATRIX_STATUS[(method, path)])
     if method == "POST" and path in (
@@ -3417,6 +3505,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _compliance().MATRIX_CREATES
         | _export_packs().MATRIX_CREATES
         | _safety().MATRIX_CREATES
+        | _subjects().MATRIX_CREATES
     ):
         return 201
     if (method, path) in _privacy().MATRIX_STATUS:
@@ -3522,6 +3611,8 @@ def test_SEC_003_role_route_matrix(
     also = _consents().ALSO_NEEDS.get(key)
     if also is not None and granted and also not in held:
         expected = 403  # R3-1B: recording a withdrawal also needs consent.record (FR-DPDP-026)
+    if key == CONTACT_APPROVE and granted and "student.update_nonidentity" not in held:
+        expected = 403  # FP-06: approving needs the guardian edit permission (FR-MSG-082)
     if key in REMINDER_ROUTES and granted and "finance.read" not in held:
         expected = 403  # R2-3J: the fees service checks finance.read (FR-MSG-025)
     grant = system_roles()[role].grant(guard.sos_permission)

@@ -36,8 +36,9 @@ never downloads one.
 from __future__ import annotations
 
 import hashlib
+import io
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
@@ -74,6 +75,7 @@ class PdfConfig(BaseModel):
     version: int = Field(ge=1)
     timeout_ms: int = Field(ge=1000, le=300_000)
     chromium_sandbox: bool
+    max_combined_parts: int = Field(ge=1, le=50)
 
 
 @lru_cache(maxsize=1)
@@ -258,6 +260,43 @@ def render_document(document: PrintDocument, renderer: PdfRenderer | None = None
     return chosen.render(document.html)
 
 
+def merge_pdfs(blobs: Sequence[bytes]) -> bytes:
+    """Join PDFs SchoolOS printed itself, in order, into one file (FR-COMP-071; pypdfium2, the
+    PDFium build of ADR-0027). Only Chromium output reaches this, never an uploaded file."""
+    if len(blobs) == 1:
+        return blobs[0]
+    import pypdfium2 as pdfium  # noqa: PLC0415 - loaded only by the workers that join PDFs
+
+    out = pdfium.PdfDocument.new()
+    try:
+        for blob in blobs:
+            part = pdfium.PdfDocument(blob)
+            try:
+                out.import_pages(part)
+            finally:
+                part.close()
+        buffer = io.BytesIO()
+        out.save(buffer)
+    except pdfium.PdfiumError as exc:
+        raise RenderError("pdf_merge_failed") from exc
+    finally:
+        out.close()
+    return buffer.getvalue()
+
+
+def render_documents(
+    documents: Sequence[PrintDocument], renderer: PdfRenderer | None = None
+) -> bytes:
+    """Print each page separately (its own styles) and join them into one PDF, in order. At
+    most ``max_combined_parts`` pages (the render budget of one print job)."""
+    if not documents:
+        raise ValueError("nothing to print")
+    if len(documents) > load_config().max_combined_parts:
+        raise RenderError("too_many_parts")
+    chosen = renderer or get_renderer()
+    return merge_pdfs([render_document(d, chosen) for d in documents])
+
+
 def default_renderer() -> PdfRenderer:
     cfg = load_config()
     env = get_settings().env
@@ -322,7 +361,9 @@ __all__ = [
     "get_image_renderer",
     "get_renderer",
     "load_config",
+    "merge_pdfs",
     "render_document",
+    "render_documents",
     "set_image_renderer",
     "set_renderer",
 ]

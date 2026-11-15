@@ -257,7 +257,9 @@
         "classroom": "Classroom",
         "fees": "Fees",
         "privacy": "Privacy"
-      }
+      },
+      "subjects": "Subjects",
+      "subjectTeachers": "Subject teachers"
     },
     "home": {
       "title": "Home",
@@ -1040,6 +1042,21 @@
         "approved": "Approved by a second operator",
         "done": "Done:",
         "waiting": "Waiting:"
+      },
+      "legalHolds": {
+        "title": "{count, plural, one {# legal hold is} other {{shown} legal holds are}} in force at this school",
+        "blocks": "The school's data will not be deleted while holds are in force. The school lifts them in its privacy settings, or two operators approve an override with a reason.",
+        "overridden": "Two operators approved deleting the data although holds are in force.",
+        "notCounted": "Legal holds on a dedicated host are not counted here. Ask the school to confirm none is in force before the teardown.",
+        "requestOverride": "Override legal holds",
+        "requestOverrideTitle": "Delete the data although legal holds are in force?",
+        "requestOverrideBody": "Only when the holds no longer apply and the school cannot lift them itself, for example a court order that has ended. A second operator must approve.",
+        "reason": "Why the holds no longer stop the deletion",
+        "approveOverride": "Approve override",
+        "approveOverrideTitle": "Approve deleting the data although legal holds are in force?",
+        "approveOverrideBody": "{count, plural, one {# hold was} other {# holds were}} in force when this was asked for. Reason given: {reason}",
+        "overridePending": "An override is waiting for a second operator until {date}.",
+        "twoPersonNote": "Two-person rule: the operator who asks cannot approve. The approval is recorded in the school's audit log."
       },
       "offboarding": {
         "eyebrow": "Offboarding",
@@ -2218,7 +2235,14 @@
       "not_in_scheme": "This is not in the board's list for this class. Choose one from the list.",
       "not_for_this_class": "This board does not apply to this class. Choose another board.",
       "board_code_required": "Enter the board's code, for example 184 or HINDI.",
-      "board_codes_required": "Enter the board's subject codes separated by commas, for example 041,086,087."
+      "board_codes_required": "Enter the board's subject codes separated by commas, for example 041,086,087.",
+      "subject_code_taken": "This class already has a subject with this code or name. Choose another code.",
+      "subject_name_taken": "This class already has a subject with this name or code. Choose another name.",
+      "subject_name_invalid": "Type a subject name with letters or numbers.",
+      "unknown_subject": "Choose a subject from this class's subject list.",
+      "subject_not_allocated": "You don't teach this subject in this section.",
+      "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
+      "unknown_class": "Choose a class of this school."
     },
     "api": {
       "year_result_changed": {
@@ -4507,7 +4531,8 @@
       "student_list": "Student list",
       "readiness_slips": "Parent verification slips",
       "apaar_consent_forms": "APAAR consent forms",
-      "consent_forms": "Consent forms"
+      "consent_forms": "Consent forms",
+      "scheme_attendance": "Scheme attendance lists"
     },
     "format": {
       "xlsx": "Excel (XLSX)",
@@ -8062,7 +8087,8 @@
         "subjectRequired": "Type the subject name.",
         "maxInvalid": "Type the maximum marks as a number above 0 (at most 1000).",
         "marksInvalid": "Some marks are not numbers between 0 and the maximum. Fix them or type AB for absent.",
-        "nothingEntered": "Type at least one student's marks."
+        "nothingEntered": "Type at least one student's marks.",
+        "subjectChoose": "Choose the subject."
       },
       "cellInvalid": "Type a number from 0 to {max}, or AB.",
       "position": "Student {current, number} of {total, number}",
@@ -8071,7 +8097,8 @@
       "keyboardHint": "Press Enter or the down arrow to go to the next student.",
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
-      "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change."
+      "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
+      "chooseSubject": "Choose a subject"
     },
     "import": {
       "title": "Add marks from a sheet",
@@ -8120,6 +8147,11 @@
         "when": "When",
         "reason": "Reason"
       }
+    },
+    "subjectTeacher": {
+      "noneTitle": "No subjects are given to you yet",
+      "noneBody": "Ask the principal or the exam coordinator to choose you as the teacher of your subjects on the Subject teachers page.",
+      "scopeNote": "You see and enter only the subjects you teach in this section. The overall percentage is shown to the class teacher."
     }
   },
   "insights": {
@@ -8425,8 +8457,11 @@
         "subject_too_long": "The subject name is longer than 60 characters.",
         "unknown_student": "Not a student of this section.",
         "before_enrolment": "Before the student joined this section.",
+        "unknown_subject": "Not a subject of this class. Use the subject's name or code from the subject list.",
+        "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
         "other": "Check this cell."
-      }
+      },
+      "closest": "Did you mean {subject}?"
     },
     "problems": {
       "not_in_section": "Some students are not in this section. Reload the page and try again.",
@@ -8459,7 +8494,9 @@
       "not_utf8": "Save the CSV file as UTF-8 and try again.",
       "no_worksheet": "The file has no sheet with data.",
       "before_enrolment": "A date is before the student joined this section. Remove that day for the student.",
-      "other": "Check the values and try again."
+      "other": "Check the values and try again.",
+      "subject_not_allocated": "Some marks are for a subject you don't teach in this section. Choose one of your subjects.",
+      "unknown_subject": "This class has a subject list. Choose a subject from it, or ask the office to add the subject."
     },
     "errors": {
       "flag_closed": {
@@ -8476,6 +8513,12 @@
       },
       "review_not_after_today": "Choose a review date after today.",
       "review_too_far": "Choose a review date within the next 60 days."
+    },
+    "replies": {
+      "on_leave": "Parent: on leave, school knows",
+      "call_me": "Parent asked for a call",
+      "flagTitle": "Parents' answers to absence messages",
+      "checkNote": "\"On leave\" is what the parent says. It is not leave permission: check it before you record leave."
     }
   },
   "tally": {
@@ -9169,13 +9212,19 @@
         "notices_enabled": "School notices",
         "absence_alerts_enabled": "Absence alerts",
         "fee_reminders_enabled": "Fee reminders",
-        "fee_receipts_enabled": "Fee receipts"
+        "fee_receipts_enabled": "Fee receipts",
+        "contact_changes_enabled": "Number change requests",
+        "absence_replies_enabled": "Absence alert answers",
+        "late_alerts_enabled": "Late arrival alerts"
       },
       "switchHint": {
         "notices_enabled": "Approved notices, when the office chooses to send one.",
         "absence_alerts_enabled": "Once a day, for children marked absent.",
         "fee_reminders_enabled": "Before and after due dates.",
-        "fee_receipts_enabled": "Right after a receipt is issued."
+        "fee_receipts_enabled": "Right after a receipt is issued.",
+        "contact_changes_enabled": "Parents send a code from a new number; the office approves the change before it is used.",
+        "absence_replies_enabled": "Parents can tap \"On leave, school knows\" or \"Please call me\" on an absence alert. Only the tap is kept, never a typed message. The class teacher sees it and gets a task to call. Turn on only after your privacy review.",
+        "late_alerts_enabled": "At the absence alert time, for children marked late."
       },
       "allOff": "All off",
       "absenceTime": "Absence alerts at",
@@ -9192,7 +9241,8 @@
       "saved": "Saved.",
       "discard": "Discard changes",
       "noMessageDates": "Days without automatic messages",
-      "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts and fee reminders are not sent on these days."
+      "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts and fee reminders are not sent on these days.",
+      "repliesWaiting": "Absence alerts go out without the answer buttons until Meta approves the new message for your number. Select Sync now in the message list to check."
     },
     "optins": {
       "title": "WhatsApp messages",
@@ -9273,7 +9323,8 @@
         "fee_receipt": "Fee receipt",
         "optin_stopped": "Stop confirmation",
         "school_closure": "School closure",
-        "school_reopening": "School reopening"
+        "school_reopening": "School reopening",
+        "late_arrival": "Late arrival alert"
       },
       "languages": {
         "en": "English",
@@ -9516,7 +9567,8 @@
       },
       "jobs": {
         "absence_alerts": "Absence alerts",
-        "fee_reminders": "Fee reminders"
+        "fee_reminders": "Fee reminders",
+        "late_alerts": "Late arrival alerts"
       },
       "emptyTitle": "No automatic messages yet",
       "emptyBody": "Runs appear here once absence alerts or fee reminders are switched on.",
@@ -9603,21 +9655,30 @@
         "sent": "Sent",
         "charged": "Charged",
         "pending": "Not priced yet",
-        "cost": "Estimated cost"
+        "cost": "Estimated cost",
+        "window": "When sent",
+        "inWindow": "Inside the 24-hour window",
+        "outOfWindow": "Outside the window"
       },
+      "windows": {
+        "in": "Inside the parent's 24-hour window",
+        "out": "Outside the parent's window"
+      },
+      "windowCell": "{sent} messages, {cost}",
       "categories": {
         "utility": "Utility",
         "service": "Service (reply)",
         "marketing": "Marketing",
         "authentication": "Authentication"
       },
-      "inWindow": "reply to the parent",
       "autoReply": "Automatic reply",
       "recheckTitle": "Meta may have changed its rates",
       "recheckBody": "Meta can change rates on {date}. These estimates still use the rates checked on {checked}; SchoolOS will update them.",
       "noteEstimate": "Estimates include {gst}% GST. Messages Meta has not priced yet are counted as charged.",
       "noteRates": "Meta's rates were checked on {date}.",
       "noteRatesUnverified": "Rates were last checked on {date} from published summaries, not yet against Meta's rupee rate card.",
+      "noteWindows": "Inside the window means the message went within 24 hours of the parent's own message to the school, as Meta reported it; every other message is outside the window.",
+      "noteDatedRates": "Months before {date} are priced at the rates Meta charged then.",
       "noteService": "Since 1 October 2026 Meta charges every utility message, also when the parent wrote first, and replies above {free} a month. Automatic replies are counted for the last {days} days only."
     },
     "reach": {
@@ -9668,6 +9729,20 @@
           "not_sent": "Not sent",
           "failed": "Failed",
           "not_opened": "Not opened"
+        }
+      },
+      "languages": {
+        "title": "Languages parents read in",
+        "description": "Guardians who agreed to these messages, by the language they receive them in, and the messages of the last {days} days. Counts only; counts below {min} are not shown.",
+        "caption": "Guardians and messages per language",
+        "fewer": "Fewer than {min}",
+        "openedCell": "{opened} ({percent}%)",
+        "columns": {
+          "language": "Language",
+          "optedIn": "Guardians who agreed",
+          "chose": "Chose it themselves",
+          "sent": "Messages sent",
+          "opened": "Opened"
         }
       }
     },
@@ -9733,6 +9808,62 @@
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
       }
+    },
+    "contacts": {
+      "open": "Number changes",
+      "title": "Number changes",
+      "description": "Parents who asked to use a new WhatsApp number, and numbers where messages keep failing. A number changes only when you approve it.",
+      "noAccessTitle": "You cannot see number changes",
+      "noAccessBody": "Ask the office or the principal for access.",
+      "off": "Number change requests are off. Turn them on in Settings → WhatsApp.",
+      "pendingTitle": "Waiting for a decision",
+      "pendingCaption": "Requests to change a WhatsApp number",
+      "pendingEmptyTitle": "No requests waiting",
+      "pendingEmptyBody": "When a parent sends the code from a change-of-number slip, the request appears here.",
+      "columns": {
+        "guardian": "Parent",
+        "students": "Children",
+        "numbers": "Number",
+        "requested": "Asked on",
+        "actions": "Decision",
+        "reason": "Why",
+        "failed": "Failed messages"
+      },
+      "numberChange": "Ending {old} → ending {new}",
+      "numberNew": "No number → ending {new}",
+      "onRecord": "Another parent already has this number.",
+      "hidden": "Not in your classes",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Approved. The new number gets messages from now on.",
+      "rejected": "Rejected. Nothing changed for this family.",
+      "rejectTitle": "Reject this request?",
+      "rejectBody": "The family's number stays as it is. Choose why.",
+      "rejectReason": "Reason",
+      "rejectReasons": {
+        "not_the_parent": "Not the parent",
+        "number_not_confirmed": "The family did not confirm this number",
+        "duplicate": "Already handled",
+        "other": "Other reason"
+      },
+      "approveTitle": "Approve the new number?",
+      "approveBody": "The parent's number changes to the one ending {new}. Links sent to the old number stop working, and WhatsApp messages go to the new number.",
+      "cancel": "Cancel",
+      "checkTitle": "Numbers to check",
+      "checkDescription": "Messages to these numbers keep failing. Check the number with the family, or print a change-of-number slip.",
+      "checkCaption": "Parents whose WhatsApp number may be wrong",
+      "checkEmptyTitle": "No numbers to check",
+      "checkEmptyBody": "Messages to every parent's number are getting through.",
+      "checkReasons": {
+        "number_not_on_whatsapp": "Not on WhatsApp",
+        "repeated_failures": "Last messages failed"
+      },
+      "endsIn": "Ending {last4}",
+      "openSlip": "Slip printed",
+      "openPending": "Request waiting",
+      "printSlip": "Print change-of-number slip",
+      "slipHint": "The parent sends the code on the slip from the new number. You approve the change here.",
+      "truncated": "Only the first rows are shown."
     }
   },
   "fees": {
@@ -13588,7 +13719,16 @@
         "printAria": "Print the index of {name}",
         "newTab": "opens in a new tab",
         "emptyTitle": "No packs made yet",
-        "emptyBody": "Choose an inspection above and make the pack before the visit."
+        "emptyBody": "Choose an inspection above and make the pack before the visit.",
+        "colPdf": "One PDF"
+      },
+      "pdf": {
+        "make": "Download as one PDF",
+        "making": "Making the PDF. This can take a minute.",
+        "download": "Download PDF",
+        "failed": "The PDF could not be made.",
+        "expired": "The PDF was deleted.",
+        "again": "Make it again"
       }
     }
   },
@@ -13685,6 +13825,14 @@
     "refusal": {
       "not_found": "Not issued: outside your classes",
       "other": "Not issued: check the student's record"
+    },
+    "onePdf": {
+      "title": "All chosen sections in one PDF",
+      "body": "The attendance lists of the scheme and period above, each section on its own pages, in one PDF. Up to {max} sections at a time.",
+      "sections": "Sections",
+      "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
+      "tooMany": "Choose at most {max} sections for one PDF.",
+      "make": "Download as one PDF"
     }
   },
   "completeness": {
@@ -14103,6 +14251,136 @@
       "payOnline": "Pay online",
       "payOnlineLabel": "Pay online: invoice {number}",
       "payNote": "\"Pay online\" opens SchoolOS's secure Razorpay page in a new tab for the amount still to pay. The invoice shows as paid here once Razorpay confirms the payment."
+    }
+  },
+  "subjects": {
+    "title": "Subjects",
+    "description": "The subjects each class studies this year, with their maximum marks. Marks are entered against these subjects.",
+    "year": "Academic year",
+    "noClassesTitle": "No classes yet",
+    "noClassesBody": "Add the school's classes on School structure first.",
+    "noSubjects": "No subjects yet.",
+    "boardOf": "Board: {board}",
+    "tableLabel": "Subjects of {class}",
+    "columns": {
+      "state": "Notes",
+      "actions": "Actions"
+    },
+    "state": {
+      "retired": "Retired",
+      "optional": "Optional",
+      "inUse": "Used in marks",
+      "default": "From board defaults, check it"
+    },
+    "fields": {
+      "code": "Code",
+      "codeHint": "Up to 12 letters or numbers, for example MAT.",
+      "name": "Subject name",
+      "maxMarks": "Maximum marks",
+      "language": "Language group",
+      "optional": "Optional subject (not every student takes it)",
+      "retired": "Retired (hide it from new marks)"
+    },
+    "language": {
+      "none": "Not a language",
+      "first_language": "First language",
+      "second_language": "Second language",
+      "third_language": "Third language"
+    },
+    "add": {
+      "trigger": "Add a subject",
+      "title": "Add a subject",
+      "description": "Add a subject to one class for this academic year.",
+      "class": "Class",
+      "chooseClass": "Choose a class",
+      "save": "Add subject"
+    },
+    "edit": {
+      "trigger": "Edit",
+      "triggerFor": "Edit {name}",
+      "title": "Edit {name}",
+      "description": "Change the subject. You can retire it instead of deleting it.",
+      "inUse": "Marks already use this subject, so its code and name cannot change. You can still change the maximum marks or retire it.",
+      "save": "Save subject"
+    },
+    "defaults": {
+      "title": "Start from the board's subjects",
+      "description": "Add the usual subjects of your board to every class that does not have them yet. Subjects you already have are never changed.",
+      "board": "Board",
+      "schoolBoard": "Each class's board (from school settings)",
+      "boards": {
+        "BSEAP": "AP State Board",
+        "CBSE": "CBSE",
+        "CISCE": "CISCE"
+      },
+      "add": "Add the board's subjects",
+      "unverified": "These lists are a starting point and have not been checked against this year's board notices. Check each class and change what differs.",
+      "result": "{added, plural, =0 {No subjects were added: every class already has them.} one {Added # subject} other {Added # subjects}}{added, plural, =0 {} other { to {classes, plural, one {# class} other {# classes}}.}}",
+      "skipped": "{count, plural, one {# class was left out because its board is not known: choose a board above.} other {# classes were left out because their board is not known: choose a board above.}}"
+    },
+    "mapping": {
+      "title": "Old subject names in marks",
+      "description": "Marks typed before the subject list keep the subject name as it was typed. Link each one to a subject of the list. Nothing changes until you confirm, and the marks themselves stay the same.",
+      "none": "All marks of this year use the subject list.",
+      "item": "“{text}” in {class}: {papers, plural, one {# mark} other {# marks}} in {exams, plural, one {# exam} other {# exams}}.",
+      "target": "Subject for “{text}”",
+      "chooseSubject": "Choose a subject",
+      "noCatalogue": "This class has no subject list yet. Add its subjects first.",
+      "preview": "Check what changes",
+      "previewText": "{papers, plural, one {# mark} other {# marks}} in {exams, plural, one {# exam} other {# exams}} will be shown under {subject} ({locked, plural, =0 {no locked exams} one {# locked exam} other {# locked exams}}; the marks stay the same).",
+      "conflicts": "{count, plural, one {# student already has} other {# students already have}} a mark for this subject in the same exam. Correct those marks first; nothing is merged.",
+      "confirm": "{count, plural, one {Link # mark} other {Link # marks}}",
+      "done": "{count, plural, one {Linked # mark} other {Linked # marks}} of “{text}”.",
+      "truncated": "More old subject names exist than are shown. Link these first, then come back."
+    },
+    "teachers": {
+      "title": "Subject teachers",
+      "description": "For each section, choose who enters the marks of each subject. This is not a timetable.",
+      "noAccessTitle": "You can't choose subject teachers",
+      "noAccessBody": "The principal and the exam coordinator choose subject teachers.",
+      "year": "Academic year",
+      "section": "Section",
+      "chooseSection": "Choose a section",
+      "pickTitle": "Choose a section",
+      "pickBody": "Choose a section to see its subjects and teachers.",
+      "sectionTitle": "Subjects and teachers",
+      "sectionDescription": "A teacher sees and enters only the marks of the subjects chosen for them here. Subject teachers do not see attendance.",
+      "tableLabel": "Subjects and teachers of {section}",
+      "subject": "Subject",
+      "teacher": "Teacher",
+      "teacherFor": "Teacher of {subject}",
+      "nobody": "No subject teacher",
+      "alsoTaughtBy": "Also: {names}",
+      "formerMember": "a former member",
+      "noTeachers": "Nobody has the Teacher role yet. Give teachers that role on Users and roles.",
+      "noSubjectsTitle": "This class has no subjects yet",
+      "noSubjectsBody": "Add the class's subjects first, then choose their teachers.",
+      "toSubjects": "Open subjects",
+      "save": "Save teachers",
+      "discard": "Undo changes",
+      "saved": "Saved. Teachers see their subjects the next time they open Marks."
+    },
+    "errors": {
+      "subject_in_use": {
+        "title": "This subject is used in marks",
+        "body": "Its code and name cannot change any more. Add a new subject and retire this one if the name is wrong."
+      },
+      "subject_changed": {
+        "title": "Someone else changed this subject",
+        "body": "Close the dialog to see their change, then edit it again."
+      },
+      "nothing_to_map": {
+        "title": "Nothing to link",
+        "body": "There are no marks with this subject name any more."
+      },
+      "mapping_conflict": {
+        "title": "Some students have both marks",
+        "body": "A student has a mark under the old name and under the subject in the same exam. Correct those marks on the Marks page first; nothing is merged."
+      },
+      "mapping_changed": {
+        "title": "The marks changed",
+        "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
+      }
     }
   }
 }

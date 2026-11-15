@@ -30,6 +30,9 @@ export const PERM = {
   examUnlock: "exam.unlock",
   marksRead: "marks.read",
   marksRecord: "marks.record",
+  // FT-02 (ADR-0060): marks of the allocated (section, subject) pairs only.
+  marksSubjectRead: "marks.subject.read",
+  marksSubjectRecord: "marks.subject.record",
   insightsRead: "insights.read",
   insightsNote: "insights.note",
   insightsAct: "insights.act",
@@ -74,6 +77,8 @@ export type MarksGrid = S["MarksGridOut"];
 export type MarkIn = S["MarkIn-Input"];
 export type MarksSheet = S["MarksSheetOut"];
 export type SheetIssue = S["SheetIssueOut"];
+export type MarksColumn = S["MarksColumnOut"];
+export type MyAllocations = S["MyAllocationsOut"];
 export type ActionKind = S["ActionIn"]["kind"];
 export type CloseReason = S["CloseIn"]["reason"];
 export type EraseReason = S["EraseIn"]["reason"];
@@ -136,6 +141,7 @@ export const KEYS = {
   marks: (section: string, exam: string) => ["staff", "marks", section, exam] as const,
   marksHistory: (section: string, exam: string) =>
     ["staff", "marks", section, exam, "history"] as const,
+  myAllocations: ["staff", "subject-allocations", "mine"] as const,
 } as const;
 
 /** `W/"3"` for If-Match (the API's ETag format). */
@@ -353,6 +359,46 @@ export function useMarks(section: string, exam: string, enabled: boolean): Loada
   return toLoadable(query);
 }
 
+/** FT-02 (FR-MRK-034): the subject teacher's own (section, subject) pairs this year. */
+export function useMyAllocations(enabled: boolean): Loadable<MyAllocations> {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: KEYS.myAllocations,
+    queryFn: () => unwrap(api.GET("/api/v1/subject-allocations/mine")),
+    enabled,
+    retry,
+  });
+  return toLoadable(query);
+}
+
+/**
+ * The grid's subject columns (FR-MRK-033): the API's `columns` (catalogue subjects first), or
+ * the stored subjects of an older answer.
+ */
+export function marksColumns(grid: MarksGrid): MarksColumn[] {
+  if (grid.columns && grid.columns.length > 0) return grid.columns;
+  return grid.subjects.map((subject) => ({
+    subject,
+    subject_id: null,
+    code: null,
+    max_marks: null,
+    optional: false,
+  }));
+}
+
+/** A student's mark for a column: by catalogue subject, else by name whatever its case. */
+export function markFor(
+  row: MarksGrid["students"][number],
+  column: Pick<MarksColumn, "subject" | "subject_id">,
+): MarksGrid["students"][number]["marks"][number] | undefined {
+  const name = column.subject.toLowerCase();
+  return row.marks.find(
+    (mark) =>
+      (column.subject_id != null && mark.subject_id === column.subject_id) ||
+      mark.subject.toLowerCase() === name,
+  );
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A 12-digit number never goes into a note (the API refuses full Aadhaar numbers too). */
@@ -491,4 +537,68 @@ export function useMarksHistory(
     retry,
   });
   return toLoadable(query);
+}
+
+// --- FP-09 parents' answers to absence messages (FR-MSG-071, FR-MSG-072) ------------------------
+export type AbsenceReply = S["AbsenceReplyOut"];
+export type AbsenceReplyCode = AbsenceReply["reply_code"];
+
+export const REPLY_KEYS = {
+  day: (section: string, date: string) =>
+    ["staff", "absence-replies", "day", section, date] as const,
+  student: (student: string, from: string, to: string) =>
+    ["staff", "absence-replies", "student", student, from, to] as const,
+} as const;
+
+/**
+ * GET /sections/{id}/absence-replies (attendance.read, scope): the tapped answers to a day's
+ * absence messages, keyed by student. Empty where WhatsApp is not offered (404
+ * module_unavailable) or the school has not turned replies on: the chips are extra, never a
+ * reason to block the register.
+ */
+export function useDayReplies(
+  section: string,
+  date: string,
+  enabled: boolean,
+): Record<string, AbsenceReply> {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: REPLY_KEYS.day(section, date),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/sections/{section_id}/absence-replies", {
+          params: { path: { section_id: section }, query: { on_date: date } },
+        }),
+      ),
+    enabled: enabled && section !== "" && date !== "",
+    retry,
+  });
+  const out: Record<string, AbsenceReply> = {};
+  for (const item of query.data?.items ?? []) {
+    // Two guardians may answer: a request for a call wins over "on leave".
+    if (out[item.student_id]?.reply_code !== "call_me") out[item.student_id] = item;
+  }
+  return out;
+}
+
+/** GET /students/{id}/absence-replies (attendance.read, scope): answers between two dates. */
+export function useStudentReplies(
+  student: string,
+  from: string,
+  to: string,
+  enabled: boolean,
+): readonly AbsenceReply[] {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: REPLY_KEYS.student(student, from, to),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/students/{student_id}/absence-replies", {
+          params: { path: { student_id: student }, query: { date_from: from, date_to: to } },
+        }),
+      ),
+    enabled: enabled && student !== "" && from !== "" && to !== "" && from <= to,
+    retry,
+  });
+  return query.data?.items ?? [];
 }

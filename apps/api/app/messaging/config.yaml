@@ -67,7 +67,7 @@ sending:
   # Absence alerts and receipts may go out only until this IST time (the school's quiet hours
   # start later for the other purposes; FR-MSG-011).
   early_close: "20:00"
-  early_close_purposes: [absence_alert, fee_receipt]
+  early_close_purposes: [absence_alert, fee_receipt, late_arrival]
   # A queued message older than this is skipped (``too_late``) instead of being sent late; an
   # absence alert never goes out after its own IST day.
   max_queue_hours: 48
@@ -92,6 +92,11 @@ broadcasts:
 reach:
   not_opened_hours: 48
   max_list_rows: 2000
+  # FP-10 (FR-LANG-013, FR-LANG-014; lead default, PO to confirm): per-language counts and open
+  # rates in the coverage view count the last language_window_days of messages; any count below
+  # min_count shows as suppressed. No names, counts only.
+  language_window_days: 90
+  min_count: 5
 
 # Urgent closure message (FP-02; FR-MSG-047..055; ADR-0043 amendment of 2026-11-09). Lead
 # decision D85, PO to confirm: the principal (message.closure.send, step-up) may send the
@@ -157,32 +162,73 @@ cost:
   # parent opened); every other template is priced as sent outside a window (the estimate cannot
   # see whether a parent happened to write in the last 24 hours).
   in_window_purposes: [optin_confirm]
+  # Meta's per-message pricing.type values (stored from status webhooks, FR-MSG-086) that mean the
+  # message went inside an open customer service window (or a free entry point window): such a
+  # message is counted in-window whatever its purpose.
+  in_window_pricing_types: [free_customer_service, free_entry_point]
+  # Each rate applies from effective_from (FR-MSG-087); a month is priced at the rates in force
+  # on its first day (Meta changes rates only on the 1st of a quarter). Rates that applied before
+  # the current ones are listed under earlier_rates.
   rates:
     utility_out_of_window:
       inr: "0.115"
       verified: false
+      effective_from: 2025-07-01
       source: "Secondary sources (baat.ai, Monty Mobile, 2026); not checked against Meta's INR rate card."
     utility_in_window:
       inr: "0.115"
       verified: false
+      effective_from: 2026-10-01
       source: "Charged from 1 Oct 2026 (Meta pricing docs, read 2026-11-09); rate assumed equal to the utility rate until checked against Meta's INR rate card."
     service_above_free_tier:
       inr: "0.115"
       verified: false
+      effective_from: 2026-10-01
       source: "Charged above the free tier from 1 Oct 2026 (Meta pricing docs, read 2026-11-09); no INR service rate found in the sources read, placeholder equal to the utility rate."
     marketing:
       inr: "0.8631"
       verified: false
       used: false
+      effective_from: 2025-07-01
       source: "Secondary sources; SchoolOS never sends marketing templates (BR-18). Kept so a message Meta bills as marketing is still estimated."
+  earlier_rates:
+    - rate: utility_in_window
+      inr: "0"
+      effective_from: 2025-07-01
+      verified: false
+      source: "Utility templates inside an open customer service window were free until 30 Sep 2026 (Meta per-message pricing, 1 Jul 2025)."
+    - rate: service_above_free_tier
+      inr: "0"
+      effective_from: 2025-07-01
+      verified: false
+      source: "Free-form replies inside the customer service window were free until 30 Sep 2026 (Meta per-message pricing, 1 Jul 2025)."
 
 # Retention (docs/05 §13, FR-MSG-023). Days.
+# Contact update requests (FP-06; FR-MSG-076..085; ADR-0043 amendment of 2026-11-15, Proposed
+# pending privacy review). Lead decision D88, PO to confirm: the office prints a "change of
+# number" slip for one guardian; the parent sends JOIN <code> from the new number; the request
+# changes the guardian's number only when a staff member approves it. Off per school by default
+# (msg.settings.contact_changes_enabled).
+contact_changes:
+  code_days: 14
+  decide_days: 30
+  max_requests_per_number_per_day: 3
+  keep_days: 395
+  check_window_days: 90
+  # 131026: the number is not on WhatsApp; 133010: the number is not registered.
+  check_error_codes: [131026, 133010]
+  check_after_failures: 3
+  max_list_rows: 2000
+
 retention:
   provider_events_days: 30
   inbound_events_days: 90
   messages_days: 395
   message_vars_days: 180
   join_codes_after_expiry_days: 30
+  # FP-09 (FR-MSG-073; record class message_replies): a parent's answer to an absence message
+  # is kept as long as the message it answers (13 months).
+  absence_replies_days: 395
   purge_batch_size: 1000
 
 # Inbox processing: events not processed after this many attempts are marked failed.
@@ -194,3 +240,21 @@ inbox:
   # replay of a captured body. Must stay below retention.provider_events_days (the inbox dedupe
   # covers everything younger).
   max_event_age_hours: 192
+
+# FP-09 absence alert replies (FR-MSG-066..075; ADR-0043 amendment of 2026-11-15, Proposed
+# pending privacy review; lead decision D88, PO to confirm). Behind the school's switch
+# msg.settings.absence_replies_enabled (default off). With the switch on, absence alerts use
+# template_version (quick replies "On leave, school knows" / "Please call me") once Meta approved
+# it for the school; otherwise, and for schools that did not switch, fallback_version (no
+# buttons). A tap comes back with payload_prefix + the code in upper case (static: no ids); the
+# reply is linked to the absence message through Meta's context id. No free text is stored.
+absence_replies:
+  template_version: 3
+  fallback_version: 2
+  payload_prefix: SOS_REPLY_
+  # "Please call me" creates a task for the class teacher due this many days after the reply.
+  call_me_task_due_days: 0
+  # A tap on an absence message older than this many days (from the absence date) is not stored.
+  reply_window_days: 7
+  # Longest date range one request may list.
+  max_range_days: 62

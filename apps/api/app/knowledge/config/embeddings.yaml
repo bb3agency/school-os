@@ -37,6 +37,30 @@ voyage:
   connect_timeout_s: 5
   read_timeout_s: 30
 
+# The Vertex AI network provider (app/knowledge/gateway/embeddings_vertex.py; FA-03, ADR-0006
+# amendment 2026-11-15, FR-KB-098..FR-KB-101). Same Google Cloud project and service identity as
+# the Gemini LLM roles (SOS_LLM_GCP_PROJECT, SOS_LLM_GCP_CREDENTIALS_*; invariant 10); no new
+# secret. Used only when SOS_KB_PROVIDER_MODE=live AND `selected` names a vertex candidate with a
+# model, or by the ADR-0006 comparison run (make eval-embeddings-live). Request shape
+# (POST .../publishers/google/models/{model}:predict) as documented by Google on 2026-11-09:
+# re-check model IDs, per-request limits and task types on the day of the live run.
+vertex:
+  regional_endpoint: https://{location}-aiplatform.googleapis.com
+  api_version: v1
+  location: asia-south1
+  # Google's locations page lists the Gemini embedding models in its Asia Pacific table, but the
+  # Mumbai availability cell did not render (2026-11-09): UNVERIFIED. While false, staging/prod
+  # refuse to build this provider; the comparison run (local, synthetic data) may use it.
+  location_verified: false
+  max_texts_per_request: 1     # gemini-embedding-001 on Vertex: one input text per predict call
+  auto_truncate: false         # an over-long chunk fails instead of being silently cut
+  normalize: true              # Google: normalise vectors of a reduced output dimensionality
+  task_types:
+    document: RETRIEVAL_DOCUMENT
+    query: RETRIEVAL_QUERY
+  connect_timeout_s: 5
+  read_timeout_s: 30
+
 # The offline deterministic provider (SOS_KB_PROVIDER_MODE=fake: local, CI, eval stubs).
 fake:
   model: sos-fake-ngram-1024-v1
@@ -46,6 +70,9 @@ selection_rule:
   prefer_dimensions: 512
   max_recall_loss_points: 2.0
 
+# Each candidate's `model` stays null until the owner approves an evaluation result (ADR-0006);
+# `eval_models` is the shortlist the comparison run (make eval-embeddings-live) embeds with, at
+# `dimensions` and at selection_rule.prefer_dimensions. Nothing here selects anything.
 candidates:
   # Default candidate: a Voyage multilingual model (Voyage 4 generation: 1024 dims by default,
   # also 256/512/2048). Model ID to be pinned by the evaluation run (ADR-0006 "Evaluation
@@ -55,6 +82,7 @@ candidates:
     provider: voyage
     model: null
     dimensions: 1024
+    eval_models: [voyage-4, voyage-4-lite, voyage-4-large]
   # Alternative: an open-source multilingual model self-hosted in ap-south-1 (shortlist in
   # ADR-0006: BAAI/bge-m3, intfloat/multilingual-e5-large; both 1024 dims). No provider
   # implementation yet: selecting it refuses to start until one exists.
@@ -62,3 +90,14 @@ candidates:
     provider: self_hosted
     model: null
     dimensions: 1024
+    eval_models: [bge-m3]
+  # FA-03: Google's Gemini embedding model on Vertex AI (asia-south1, unverified; see `vertex`).
+  # Same AI sub-processor as the LLM roles (Google Cloud, docs/08 §1): selecting it adds no
+  # vendor. gemini-embedding-001 makes 3072 dims by default and accepts a smaller
+  # outputDimensionality (Matryoshka), so 1024 and 512 are both evaluated. Not selected: the
+  # choice is the owner's, after the live evaluation (lead default D88).
+  vertex_gemini:
+    provider: vertex
+    model: null
+    dimensions: 1024
+    eval_models: [gemini-embedding-001]

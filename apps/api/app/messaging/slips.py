@@ -82,7 +82,7 @@ def join_link(whatsapp_number: str, code: str) -> str:
     return f"https://wa.me/{digits}?text={quote('JOIN ' + code)}"
 
 
-def _qr(link: str) -> str:
+def qr_svg(link: str) -> str:
     return str(segno.make(link, error="m").svg_inline(scale=4, border=2, omitsize=True))
 
 
@@ -99,7 +99,7 @@ def _slip(school: str, number: str, slip: Slip) -> str:
         f"<p>{e(text.get('categories_intro'))}</p><ul>{items}</ul>"
         f'<p>{e(text.get("step_send"))}</p><p><span class="send">JOIN {e(slip.code)}</span></p>'
         f'<p class="small">{e(text.get("voluntary"))}</p></div>'
-        f'<div class="qr">{_qr(link)}<p class="small">{e(text.get("step_scan"))}</p>'
+        f'<div class="qr">{qr_svg(link)}<p class="small">{e(text.get("step_scan"))}</p>'
         f'<p class="link">{e(link)}</p>'
         f'<p class="small">{e(text.get("valid_until"))}: '
         f"{slip.valid_until.strftime('%d/%m/%Y')}</p></div>"
@@ -119,4 +119,4 @@ def render(*, school_name: str, whatsapp_number: str, slips: Sequence[Slip]) -> 
     )
 
 
-__all__ = ["STYLE_CSP", "Slip", "join_link", "render"]
+__all__ = ["STYLE", "STYLE_CSP", "Slip", "join_link", "qr_svg", "render"]

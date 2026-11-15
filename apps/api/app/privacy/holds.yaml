@@ -44,6 +44,7 @@ retention_jobs:
   public.purge_handles: {record_class: public_links, scope: class}
   messaging.purge_expired: {record_class: messages, scope: class}
   messaging.purge_expired.inbound: {record_class: message_inbound, scope: class}
+  messaging.purge_expired.replies: {record_class: message_replies, scope: class}
   fees.purge_payment_events: {record_class: provider_inboxes, scope: class}
   fees.erase_upi_narrations: {record_class: bank_statements, scope: class}
   privacy.breach_purge: {record_class: breach_records, scope: class}

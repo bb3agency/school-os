@@ -28,6 +28,8 @@ import {
   todayIst,
   useAttendanceDay,
   useAttendanceMonth,
+  useDayReplies,
+  type AbsenceReply,
   type AttendanceDay,
   type AttendanceEntry,
   type AttendanceSheet,
@@ -44,6 +46,7 @@ import {
   type AttendanceDraft,
   type AttendanceDraftEntry,
 } from "./attendance-draft";
+import { ReplyChip } from "./AbsenceReplies";
 import { LoadGate, ProblemList, SectionPicker } from "./parts";
 import { SheetImport } from "./SheetImport";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
@@ -97,9 +100,12 @@ function DayForm({
   canRecord,
   owner,
   onUnsavedChange,
+  replies = {},
 }: {
   day: AttendanceDay;
   canRecord: boolean;
+  /** FP-09 (FR-MSG-071): parents' tapped answers to this day's absence messages, by student. */
+  replies?: Readonly<Record<string, AbsenceReply>>;
   /** The signed-in membership (drafts are kept per person); null until /me has loaded. */
   owner: string | null;
   /** How many students' statuses are not saved yet (0 once saved or unmounted). */
@@ -431,6 +437,11 @@ function DayForm({
                   </span>
                   <span className="min-w-0 font-semibold break-words text-ink">{name}</span>
                 </span>
+                {replies[id] && row.status === "absent" ? (
+                  <span className="ps-11">
+                    <ReplyChip reply={replies[id]} />
+                  </span>
+                ) : null}
                 {theirs ? (
                   <span className="ps-11 text-sm text-ink-muted">
                     {td("savedNow", { status: t(`status.${theirs}`) })}
@@ -773,6 +784,8 @@ export function AttendanceScreen() {
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const day = useAttendanceDay(section, date, allowed && view === "day");
+  // FP-09 (FR-MSG-071): parents' tapped answers next to the absences (empty when none).
+  const replies = useDayReplies(section, date, allowed && view === "day");
   // XA-05: statuses not saved yet in the day form, and the switch waiting for an answer.
   const [unsaved, setUnsaved] = useState(0);
   const [held, setHeld] = useState<(() => void) | null>(null);
@@ -871,6 +884,7 @@ export function AttendanceScreen() {
                     canRecord={canRecord}
                     owner={owner}
                     onUnsavedChange={onUnsavedChange}
+                    replies={replies}
                   />
                 )}
               </LoadGate>

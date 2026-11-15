@@ -1799,6 +1799,8 @@ def hold_scope(session: Session, record_class: str) -> holds.HoldScope:
 
 
 holds.register_provider(hold_scope)
+# Offboarding asks only how many holds are in force (FR-PLT-031; ADR-0059 follow-up, D88).
+holds.register_counter(holds_service.active_count)
 
 
 def tenant_data_counts(session: Session) -> dict[str, int]:

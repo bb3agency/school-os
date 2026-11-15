@@ -16,6 +16,7 @@ to its school by the WABA id handle; events are stored, then 200. Both are pinne
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from typing import Annotated, Any
 
@@ -27,7 +28,9 @@ from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep, IfMatch, OptionalIfMatch, etag
 from app.messaging import service
 from app.messaging.config import OptinCategory
+from app.messaging.contacts import api as contacts_api
 from app.messaging.schemas import (
+    AbsenceRepliesOut,
     EmbeddedSignupIn,
     GuardianOptinsOut,
     JoinSlipsIn,
@@ -66,6 +69,7 @@ OptinReader = Annotated[UserContext, Depends(require_any(service.READ, service.R
 Recorder = Annotated[UserContext, Depends(require(service.RECORD))]
 Reader = Annotated[UserContext, Depends(require(service.READ))]
 SchoolReader = Annotated[UserContext, Depends(require(service.READ, scope="school"))]
+AttendanceReader = Annotated[UserContext, Depends(require("attendance.read"))]
 
 _UNAVAILABLE: dict[int | str, dict[str, Any]] = {
     404: {"description": "``module_unavailable`` on a dedicated host or with messaging off."}
@@ -318,6 +322,42 @@ def section_summary(ctx: Reader, db: TenantDB, section_id: uuid.UUID) -> Section
     return service.section_summary(db, ctx, section_id)
 
 
+@router.get(
+    "/sections/{section_id}/absence-replies",
+    response_model=AbsenceRepliesOut,
+    responses=_UNAVAILABLE,
+)
+def section_absence_replies(
+    ctx: AttendanceReader,
+    db: TenantDB,
+    section_id: uuid.UUID,
+    on_date: Annotated[dt.date, Query(description="The absence date (IST).")],
+) -> AbsenceRepliesOut:
+    """Parents' answers to that day's WhatsApp absence messages for the section's students
+    (FP-09, FR-MSG-071; ``attendance.read``, scope; 404 outside it): the tapped code only
+    (``on_leave``: the parent says the school knows about the leave, the school checks;
+    ``call_me``: the parent asks the class teacher to call), never typed text."""
+    return service.section_absence_replies(db, ctx, section_id, on_date)
+
+
+@router.get(
+    "/students/{student_id}/absence-replies",
+    response_model=AbsenceRepliesOut,
+    responses=_UNAVAILABLE,
+)
+def student_absence_replies(
+    ctx: AttendanceReader,
+    db: TenantDB,
+    student_id: uuid.UUID,
+    date_from: Annotated[dt.date, Query(description="First absence date (IST).")],
+    date_to: Annotated[dt.date, Query(description="Last absence date (IST).")],
+) -> AbsenceRepliesOut:
+    """One student's answers to absence messages between two dates, oldest first (FP-09,
+    FR-MSG-072: shown on the 3-day absence flag; ``attendance.read``, scope; 404 outside it;
+    422 ``before_date_from`` / ``range_too_long`` past 62 days)."""
+    return service.student_absence_replies(db, ctx, student_id, date_from, date_to)
+
+
 @router.post("/messages/search", response_model=MessagingMessagePage, responses=_UNAVAILABLE)
 def search_messages(ctx: Reader, db: TenantDB, body: MessagingSearchIn) -> MessagingMessagePage:
     """Message history and delivery log, newest first: purpose, template, language, status
@@ -380,6 +420,8 @@ def meta_webhook(delivery: MetaDelivery) -> Response:
 
 # R2-3G sending: broadcasts, reports, automatic messages, link revocation.
 router.include_router(sends_api.router)
+# FP-06 contact update requests: slips, decisions, numbers to check.
+router.include_router(contacts_api.router)
 
 
 __all__ = ["router", "webhook_router"]

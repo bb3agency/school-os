@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "AbsenceRepliesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AbsenceReplyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AbsenceRepliesOut",
+        "type": "object"
+      },
+      "AbsenceReplyOut": {
+        "description": "A parent's quick reply to one absence message: a code, never free text. ``on_leave``\nmeans the parent says the school knows about the leave (the school checks; it is not\npermission), ``call_me`` that the parent asks the class teacher to call.",
+        "properties": {
+          "absent_on": {
+            "format": "date",
+            "title": "Absent On",
+            "type": "string"
+          },
+          "replied_at": {
+            "format": "date-time",
+            "title": "Replied At",
+            "type": "string"
+          },
+          "reply_code": {
+            "enum": [
+              "on_leave",
+              "call_me"
+            ],
+            "title": "Reply Code",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The class teacher's task a \"Please call me\" created, when there is one.",
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "student_id",
+          "absent_on",
+          "reply_code",
+          "replied_at",
+          "task_id"
+        ],
+        "title": "AbsenceReplyOut",
+        "type": "object"
+      },
       "AcademicYearCreate": {
         "additionalProperties": false,
         "properties": {
@@ -2569,46 +2635,37 @@
         "title": "AiQuotaAlertOut",
         "type": "object"
       },
-      "AllocationIn": {
-        "additionalProperties": false,
+      "AllocationOut": {
         "properties": {
-          "amount": {
+          "display_name": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "type": "number"
-              },
-              {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
-                "type": "string"
-              }
-            ],
-            "title": "Amount"
-          },
-          "head_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Head Id"
+            "description": "None: no longer an active member",
+            "title": "Display Name"
           },
-          "instalment_no": {
-            "maximum": 24.0,
-            "minimum": 1.0,
-            "title": "Instalment No",
-            "type": "integer"
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
           }
         },
         "required": [
-          "instalment_no",
-          "amount"
+          "subject_id",
+          "membership_id",
+          "display_name"
         ],
-        "title": "AllocationIn",
+        "title": "AllocationOut",
         "type": "object"
       },
       "AnnouncementBrief": {
@@ -4300,6 +4357,12 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "absence_replies_enabled": {
+            "default": false,
+            "description": "FP-09 (FR-MSG-066): absence alerts with quick replies",
+            "title": "Absence Replies Enabled",
+            "type": "boolean"
+          },
           "fee_receipts_enabled": {
             "title": "Fee Receipts Enabled",
             "type": "boolean"
@@ -4311,6 +4374,12 @@
           },
           "fee_reminders_enabled": {
             "title": "Fee Reminders Enabled",
+            "type": "boolean"
+          },
+          "late_alerts_enabled": {
+            "default": false,
+            "description": "FP-09 (FR-MSG-074): late arrival messages at the absence time",
+            "title": "Late Alerts Enabled",
             "type": "boolean"
           },
           "no_message_dates": {
@@ -11297,6 +11366,51 @@
         "title": "ClassSection",
         "type": "object"
       },
+      "ClassSubjectsOut": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "BSEAP",
+                  "CBSE",
+                  "CISCE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The board whose defaults apply to the class, if known",
+            "title": "Board"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "class_id",
+          "label",
+          "board",
+          "subjects"
+        ],
+        "title": "ClassSubjectsOut",
+        "type": "object"
+      },
       "ClassUpdate": {
         "additionalProperties": false,
         "description": "The code is immutable (exports and registers refer to it).",
@@ -13999,6 +14113,280 @@
         "title": "ConsentViewOut",
         "type": "object"
       },
+      "ContactChangeOut": {
+        "description": "A change-of-number slip and the request it became (FR-MSG-081). ``old_last4``: the\nnumber the school had when the slip was printed; ``new_last4``: the number the parent wrote\nfrom. ``number_on_record``: another guardian of the school already has the new number (a\npending request only).",
+        "properties": {
+          "categories": {
+            "items": {
+              "enum": [
+                "notices",
+                "attendance",
+                "fees"
+              ],
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "decide_by": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decide By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "new_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Last4"
+          },
+          "number_on_record": {
+            "title": "Number On Record",
+            "type": "boolean"
+          },
+          "old_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Last4"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_the_parent",
+                  "number_not_confirmed",
+                  "duplicate",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Reason"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "status": {
+            "enum": [
+              "issued",
+              "pending",
+              "approved",
+              "rejected",
+              "superseded",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/ContactStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "guardian_id",
+          "guardian_name",
+          "relationship",
+          "students",
+          "categories",
+          "status",
+          "old_last4",
+          "new_last4",
+          "number_on_record",
+          "issued_at",
+          "expires_at",
+          "requested_at",
+          "decide_by",
+          "decided_at",
+          "decided_by_name",
+          "reject_reason",
+          "version"
+        ],
+        "title": "ContactChangeOut",
+        "type": "object"
+      },
+      "ContactChangePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContactChangeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "title": "ContactChangePage",
+        "type": "object"
+      },
+      "ContactChangeRejectIn": {
+        "additionalProperties": false,
+        "description": "Why the office refused the request (a code; no free text about the family).",
+        "properties": {
+          "reason": {
+            "enum": [
+              "not_the_parent",
+              "number_not_confirmed",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ContactChangeRejectIn",
+        "type": "object"
+      },
+      "ContactStudentOut": {
+        "properties": {
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "class_section"
+        ],
+        "title": "ContactStudentOut",
+        "type": "object"
+      },
       "ContentLine": {
         "properties": {
           "key": {
@@ -14251,6 +14639,20 @@
             "title": "Guardians Opted In",
             "type": "integer"
           },
+          "languages": {
+            "description": "FP-10 per-language counts (FR-LANG-013, FR-LANG-014), English first.",
+            "items": {
+              "$ref": "#/components/schemas/LanguageReachOut"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "min_count": {
+            "default": 5,
+            "description": "Counts below this are suppressed (null).",
+            "title": "Min Count",
+            "type": "integer"
+          },
           "sections": {
             "items": {
               "$ref": "#/components/schemas/SectionCoverageOut"
@@ -14264,6 +14666,12 @@
           },
           "students_reached": {
             "title": "Students Reached",
+            "type": "integer"
+          },
+          "window_days": {
+            "default": 90,
+            "description": "Days of messages the language rows count.",
+            "title": "Window Days",
             "type": "integer"
           }
         },
@@ -18256,7 +18664,8 @@
               "student_list",
               "readiness_slips",
               "apaar_consent_forms",
-              "consent_forms"
+              "consent_forms",
+              "scheme_attendance"
             ],
             "title": "Kind",
             "type": "string"
@@ -18758,7 +19167,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/AllocationIn"
+                  "$ref": "#/components/schemas/app__fees__schemas__AllocationIn"
                 },
                 "maxItems": 300,
                 "type": "array"
@@ -21619,6 +22028,53 @@
         "title": "FormatSourceOut",
         "type": "object"
       },
+      "FreeTextSubjectOut": {
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "exams": {
+            "title": "Exams",
+            "type": "integer"
+          },
+          "papers": {
+            "title": "Papers",
+            "type": "integer"
+          },
+          "subject_text": {
+            "description": "The free-text subject as first typed",
+            "title": "Subject Text",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectBriefOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The closest catalogue subject of the class (never applied without a confirmation)"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_label",
+          "subject_text",
+          "papers",
+          "exams",
+          "suggestion"
+        ],
+        "title": "FreeTextSubjectOut",
+        "type": "object"
+      },
       "GrantOut": {
         "description": "A support-access request and, once decided, its grant.\n\n``status``: requested (waiting for the school) \u00b7 approved (emergency access confirmed by two\nSchoolOS staff, not yet usable) \u00b7 active (support can read until ``expires_at``) \u00b7 expired \u00b7\nrevoked (ended by the school) \u00b7 denied. ``operator_display_name`` is the SchoolOS employee\nwho asked; ``membership_id`` is their temporary access in this school.",
         "properties": {
@@ -23299,6 +23755,23 @@
           "version"
         ],
         "title": "HoldOut",
+        "type": "object"
+      },
+      "HoldOverrideIn": {
+        "additionalProperties": false,
+        "description": "Why the school's data may be deleted although legal holds are in force (FR-PLT-033).",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "HoldOverrideIn",
         "type": "object"
       },
       "IgnoreIn": {
@@ -25834,6 +26307,108 @@
         "title": "InspectionPackDetailOut",
         "type": "object"
       },
+      "InspectionPackDownloadOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "description": "Presigned link, valid at most 5 minutes.",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename",
+          "content_type"
+        ],
+        "title": "InspectionPackDownloadOut",
+        "type": "object"
+      },
+      "InspectionPackFileOut": {
+        "description": "The combined PDF of a pack (FR-COMP-071..073): its state, no file link.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the file is deleted.",
+            "title": "Expires At"
+          },
+          "export_id": {
+            "format": "uuid",
+            "title": "Export Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "export_id",
+          "status",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "expires_at"
+        ],
+        "title": "InspectionPackFileOut",
+        "type": "object"
+      },
       "InspectionPackItemOut": {
         "properties": {
           "applicable": {
@@ -28223,6 +28798,85 @@
         "title": "KnowledgeGapSummaryOut",
         "type": "object"
       },
+      "LanguageReachOut": {
+        "description": "FP-10 measure (FR-LANG-013, FR-LANG-014): guardians opted in for the category per\nlanguage they receive messages in, and the category's WhatsApp messages to them in the last\n``window_days`` with how many were opened (read on WhatsApp or the parent link opened).\nCounts only, no names; a count below ``min_count`` is ``null`` (suppressed), and so is the\nopen rate while either of its counts is.",
+        "properties": {
+          "guardians_chose": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of those, guardians who chose the language themselves (guardian record or the parent opt-in page) instead of following the school's parent language.",
+            "title": "Guardians Chose"
+          },
+          "guardians_opted_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardians Opted In"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "messages_opened": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages Opened"
+          },
+          "messages_sent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages Sent"
+          },
+          "open_rate_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Rate Percent"
+          }
+        },
+        "required": [
+          "language",
+          "guardians_opted_in",
+          "guardians_chose",
+          "messages_sent",
+          "messages_opened",
+          "open_rate_percent"
+        ],
+        "title": "LanguageReachOut",
+        "type": "object"
+      },
       "LateFeeRule": {
         "additionalProperties": false,
         "description": "``flat_per_instalment``: ``amount`` once per overdue instalment after ``grace_days``.\n``per_day``: ``amount`` per day after ``grace_days`` up to ``cap`` per instalment. Never\ncompounding (FR-FEE-009).",
@@ -28481,6 +29135,52 @@
           "written_off"
         ],
         "title": "LeftWithDuesRow",
+        "type": "object"
+      },
+      "LegalHoldsOut": {
+        "description": "Legal holds in force in a school, as a count only (FR-PLT-031; ADR-0059, ADR-0020\namendment of D88). No hold, student or reason is ever shown to the control plane.",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Holds in force (active or awaiting their lift).",
+            "title": "Active"
+          },
+          "available": {
+            "description": "False for a dedicated host: its holds live on the host and are not counted here (check with the school before the teardown).",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "blocks_deletion": {
+            "description": "The deletion job will not start: holds are in force and no override was approved by two operators.",
+            "title": "Blocks Deletion",
+            "type": "boolean"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "available",
+          "active",
+          "blocks_deletion",
+          "checked_at"
+        ],
+        "title": "LegalHoldsOut",
         "type": "object"
       },
       "LinkEnvelopeOut": {
@@ -29031,6 +29731,19 @@
             "minLength": 1,
             "title": "Subject",
             "type": "string"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The catalogue subject (FT-02, FR-MRK-032). When sent it wins over ``subject``, which is then stored as the catalogue name. Without it a subject naming a catalogue subject (name or code, any case) is linked to it.",
+            "title": "Subject Id"
           }
         },
         "required": [
@@ -29090,6 +29803,19 @@
             "minLength": 1,
             "title": "Subject",
             "type": "string"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The catalogue subject (FT-02, FR-MRK-032). When sent it wins over ``subject``, which is then stored as the catalogue name. Without it a subject naming a catalogue subject (name or code, any case) is linked to it.",
+            "title": "Subject Id"
           }
         },
         "required": [
@@ -29133,6 +29859,19 @@
             "title": "Subject",
             "type": "string"
           },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The catalogue subject; None for a free-text paper",
+            "title": "Subject Id"
+          },
           "version": {
             "default": 1,
             "description": "The mark's version. Send it back as ``expected_version`` so a save does not overwrite someone else's change.",
@@ -29160,6 +29899,65 @@
           "updated"
         ],
         "title": "MarkedReadOut",
+        "type": "object"
+      },
+      "MarksColumnOut": {
+        "description": "One subject column of the grid (FT-02, FR-MRK-033).",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "max_marks": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The catalogue's default maximum marks",
+            "title": "Max Marks"
+          },
+          "optional": {
+            "default": false,
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: a free-text subject not in the catalogue",
+            "title": "Subject Id"
+          }
+        },
+        "required": [
+          "subject",
+          "subject_id",
+          "code",
+          "max_marks"
+        ],
+        "title": "MarksColumnOut",
         "type": "object"
       },
       "MarksCompletenessCell": {
@@ -29333,6 +30131,14 @@
       },
       "MarksGridOut": {
         "properties": {
+          "columns": {
+            "description": "The subject columns: the class's catalogue subjects in order, then any other subject stored for the exam; a subject teacher gets their allocated subjects only",
+            "items": {
+              "$ref": "#/components/schemas/MarksColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "exam": {
             "$ref": "#/components/schemas/ExamOut"
           },
@@ -29345,6 +30151,16 @@
             },
             "title": "Students",
             "type": "array"
+          },
+          "subject_scope": {
+            "default": "all",
+            "description": "``allocated``: the caller is a subject teacher of this section and sees and writes only their subjects (ADR-0060)",
+            "enum": [
+              "all",
+              "allocated"
+            ],
+            "title": "Subject Scope",
+            "type": "string"
           },
           "subjects": {
             "items": {
@@ -29448,7 +30264,7 @@
                 "type": "null"
               }
             ],
-            "description": "Overall percentage over the subjects with marks (absent papers left out)",
+            "description": "Overall percentage over the subjects with marks (absent papers left out); None for a subject teacher, who sees only their subjects (FR-MRK-033)",
             "title": "Percent"
           },
           "student": {
@@ -30269,7 +31085,8 @@
               "fee_receipt",
               "optin_stopped",
               "school_closure",
-              "school_reopening"
+              "school_reopening",
+              "late_arrival"
             ],
             "title": "Purpose",
             "type": "string"
@@ -30471,7 +31288,8 @@
                   "fee_receipt",
                   "optin_stopped",
                   "school_closure",
-                  "school_reopening"
+                  "school_reopening",
+                  "late_arrival"
                 ],
                 "type": "string"
               },
@@ -30553,6 +31371,30 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "absence_replies_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FP-09 (FR-MSG-066): absence alerts carry the quick replies \"On leave, school knows\" and \"Please call me\" (once Meta approved the new template version). Omitted or null keeps the current value; off by default.",
+            "title": "Absence Replies Enabled"
+          },
+          "contact_changes_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FP-06 (FR-MSG-076): change-of-number slips and requests from WhatsApp; omitted or null keeps the current value (off by default).",
+            "title": "Contact Changes Enabled"
+          },
           "daily_cap": {
             "anyOf": [
               {
@@ -30573,6 +31415,18 @@
           "fee_reminders_enabled": {
             "title": "Fee Reminders Enabled",
             "type": "boolean"
+          },
+          "late_alerts_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FP-09 (FR-MSG-074): a late arrival message for today's late marks, at the absence alert time. Omitted or null keeps the current value; off by default.",
+            "title": "Late Alerts Enabled"
           },
           "no_message_dates": {
             "anyOf": [
@@ -30643,6 +31497,21 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "absence_replies_enabled": {
+            "default": false,
+            "title": "Absence Replies Enabled",
+            "type": "boolean"
+          },
+          "absence_replies_template_ready": {
+            "default": false,
+            "description": "Whether Meta approved the absence alert version with quick replies for this school; until then absence alerts go out without buttons even with the switch on.",
+            "title": "Absence Replies Template Ready",
+            "type": "boolean"
+          },
+          "contact_changes_enabled": {
+            "title": "Contact Changes Enabled",
+            "type": "boolean"
+          },
           "daily_cap": {
             "anyOf": [
               {
@@ -30676,6 +31545,11 @@
           "gst_percent": {
             "title": "Gst Percent",
             "type": "string"
+          },
+          "late_alerts_enabled": {
+            "default": false,
+            "title": "Late Alerts Enabled",
+            "type": "boolean"
           },
           "no_message_dates": {
             "items": {
@@ -30731,6 +31605,7 @@
           "default_daily_cap",
           "office_phone",
           "no_message_dates",
+          "contact_changes_enabled",
           "utility_rate_inr",
           "gst_percent",
           "version"
@@ -30745,6 +31620,14 @@
             "description": "Automatic replies are counted only this many days back (their retention).",
             "title": "Auto Reply Days",
             "type": "integer"
+          },
+          "earlier_rates": {
+            "description": "Rates that applied before the current ones; a month is priced at the rates in force on its first day (FR-MSG-087).",
+            "items": {
+              "$ref": "#/components/schemas/SpendEarlierRateOut"
+            },
+            "title": "Earlier Rates",
+            "type": "array"
           },
           "gst_percent": {
             "title": "Gst Percent",
@@ -30790,6 +31673,7 @@
           "months",
           "gst_percent",
           "rates",
+          "earlier_rates",
           "rates_checked_on",
           "next_rate_change",
           "rates_recheck_due",
@@ -31307,6 +32191,51 @@
           "not_needed"
         ],
         "title": "MovementTotals",
+        "type": "object"
+      },
+      "MyAllocationOut": {
+        "properties": {
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectOut"
+          }
+        },
+        "required": [
+          "section",
+          "subject"
+        ],
+        "title": "MyAllocationOut",
+        "type": "object"
+      },
+      "MyAllocationsOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/MyAllocationOut"
+            },
+            "title": "Allocations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "allocations"
+        ],
+        "title": "MyAllocationsOut",
         "type": "object"
       },
       "MyPoliciesOut": {
@@ -32335,6 +33264,122 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "NumberToCheckOut": {
+        "description": "A guardian whose current number looks wrong (FR-MSG-084): the last messages to it failed.\nThe office checks the number with the family or prints a change-of-number slip.",
+        "properties": {
+          "failed_count": {
+            "title": "Failed Count",
+            "type": "integer"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "last_failed_at": {
+            "format": "date-time",
+            "title": "Last Failed At",
+            "type": "string"
+          },
+          "open_change_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "issued",
+                  "pending"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Change Status"
+          },
+          "phone_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Last4"
+          },
+          "reason": {
+            "enum": [
+              "number_not_on_whatsapp",
+              "repeated_failures"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/ContactStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "guardian_name",
+          "relationship",
+          "students",
+          "phone_last4",
+          "reason",
+          "failed_count",
+          "last_failed_at",
+          "open_change_status"
+        ],
+        "title": "NumberToCheckOut",
+        "type": "object"
+      },
+      "NumbersToCheckOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NumberToCheckOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "title": "NumbersToCheckOut",
+        "type": "object"
+      },
       "OAuthCallbackIn": {
         "additionalProperties": false,
         "properties": {
@@ -32534,6 +33579,90 @@
               }
             ],
             "title": "Failed Step"
+          },
+          "hold_override_approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Override Approved At"
+          },
+          "hold_override_approved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Override Approved By"
+          },
+          "hold_override_holds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Legal holds in force when the override was asked for.",
+            "title": "Hold Override Holds"
+          },
+          "hold_override_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Override Reason"
+          },
+          "hold_override_request_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A hold override not approved by then has expired (two_person_request_ttl).",
+            "title": "Hold Override Request Expires At"
+          },
+          "hold_override_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Override Requested At"
+          },
+          "hold_override_requested_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Override Requested By"
           },
           "host_teardown_reference": {
             "anyOf": [
@@ -43474,7 +44603,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/AllocationIn"
+                  "$ref": "#/components/schemas/app__fees__schemas__AllocationIn"
                 },
                 "maxItems": 300,
                 "type": "array"
@@ -46122,6 +47251,45 @@
         "title": "SchemeAttendanceListOut",
         "type": "object"
       },
+      "SchemeAttendancePdfCreate": {
+        "additionalProperties": false,
+        "description": "One scheme's attendance lists of several sections for one period as one PDF\n(FR-COMP-074). At most 12 sections (the render budget, ``pdf.yaml`` max_combined_parts).",
+        "properties": {
+          "from_date": {
+            "format": "date",
+            "title": "From Date",
+            "type": "string"
+          },
+          "scheme_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "section_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Section Ids",
+            "type": "array"
+          },
+          "to_date": {
+            "format": "date",
+            "title": "To Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme_key",
+          "section_ids",
+          "from_date",
+          "to_date"
+        ],
+        "title": "SchemeAttendancePdfCreate",
+        "type": "object"
+      },
       "SchemeAttendanceStudentOut": {
         "properties": {
           "admission_no": {
@@ -46946,6 +48114,53 @@
         "title": "SearchResultOut",
         "type": "object"
       },
+      "SectionAllocationsOut": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationOut"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "section",
+          "subjects",
+          "allocations"
+        ],
+        "title": "SectionAllocationsOut",
+        "type": "object"
+      },
+      "SectionAllocationsWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "allocations": {
+            "description": "Every (subject, teacher) pair of the section; replaces the section's list",
+            "items": {
+              "$ref": "#/components/schemas/app__academics__subject_schemas__AllocationIn"
+            },
+            "maxItems": 200,
+            "title": "Allocations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allocations"
+        ],
+        "title": "SectionAllocationsWrite",
+        "type": "object"
+      },
       "SectionCountsOut": {
         "properties": {
           "counts": {
@@ -47308,7 +48523,8 @@
           "job": {
             "enum": [
               "absence_alerts",
-              "fee_reminders"
+              "fee_reminders",
+              "late_alerts"
             ],
             "title": "Job",
             "type": "string"
@@ -47875,6 +49091,18 @@
             "description": "1-based column (A = 1); None for the whole row",
             "title": "Column"
           },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For ``unknown_subject``: the closest subject of the class's catalogue (FR-MRK-038); None when nothing is close",
+            "title": "Hint"
+          },
           "row": {
             "title": "Row",
             "type": "integer"
@@ -48240,6 +49468,38 @@
         "title": "SnapshotOut",
         "type": "object"
       },
+      "SpendEarlierRateOut": {
+        "properties": {
+          "effective_from": {
+            "description": "First day the rate applied; it ended when the next dated rate began.",
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "inr": {
+            "description": "Rupees per charged message before GST; 0 when Meta did not charge it then.",
+            "title": "Inr",
+            "type": "string"
+          },
+          "rate": {
+            "description": "utility_in_window, service_above_free_tier, ...",
+            "title": "Rate",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rate",
+          "inr",
+          "verified",
+          "effective_from"
+        ],
+        "title": "SpendEarlierRateOut",
+        "type": "object"
+      },
       "SpendLineOut": {
         "description": "Messages of one month, Meta pricing category and purpose: counts and rupees only.",
         "properties": {
@@ -48289,11 +49549,21 @@
             "description": "Messages handed to Meta.",
             "title": "Sent",
             "type": "integer"
+          },
+          "window": {
+            "description": "in_window: sent inside the parent's 24-hour customer service window (a service message, a message Meta priced as free_customer_service or free_entry_point, or a reply-only template); out_of_window otherwise (FR-MSG-086).",
+            "enum": [
+              "in_window",
+              "out_of_window"
+            ],
+            "title": "Window",
+            "type": "string"
           }
         },
         "required": [
           "pricing_category",
           "rate",
+          "window",
           "purpose",
           "sent",
           "billable",
@@ -48315,6 +49585,9 @@
             "title": "Estimated Cost Inr",
             "type": "string"
           },
+          "in_window": {
+            "$ref": "#/components/schemas/SpendWindowOut"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/SpendLineOut"
@@ -48327,6 +49600,9 @@
             "pattern": "^[0-9]{4}-[0-9]{2}$",
             "title": "Month",
             "type": "string"
+          },
+          "out_of_window": {
+            "$ref": "#/components/schemas/SpendWindowOut"
           },
           "pending": {
             "title": "Pending",
@@ -48343,6 +49619,8 @@
           "billable",
           "pending",
           "estimated_cost_inr",
+          "in_window",
+          "out_of_window",
           "lines"
         ],
         "title": "SpendMonthOut",
@@ -48350,6 +49628,12 @@
       },
       "SpendRateOut": {
         "properties": {
+          "effective_from": {
+            "description": "First day the rate applies (FR-MSG-087).",
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
           "inr": {
             "description": "Rupees per charged message before GST.",
             "title": "Inr",
@@ -48375,9 +49659,40 @@
           "rate",
           "inr",
           "verified",
-          "used"
+          "used",
+          "effective_from"
         ],
         "title": "SpendRateOut",
+        "type": "object"
+      },
+      "SpendWindowOut": {
+        "description": "One month's messages inside or outside the customer service window (FR-MSG-086).",
+        "properties": {
+          "billable": {
+            "title": "Billable",
+            "type": "integer"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST (billable and pending).",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent",
+          "billable",
+          "pending",
+          "estimated_cost_inr"
+        ],
+        "title": "SpendWindowOut",
         "type": "object"
       },
       "SplitPart": {
@@ -49779,6 +51094,553 @@
         "title": "StudentYearsOut",
         "type": "object"
       },
+      "SubjectBriefOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "SubjectBriefOut",
+        "type": "object"
+      },
+      "SubjectCatalogueOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSubjectsOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "defaults_verified": {
+            "description": "False: the board defaults are unverified starting points (D3)",
+            "title": "Defaults Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "defaults_verified",
+          "classes"
+        ],
+        "title": "SubjectCatalogueOut",
+        "type": "object"
+      },
+      "SubjectCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,11}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "language_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "first_language",
+                  "second_language",
+                  "third_language"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Group"
+          },
+          "max_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,7}0*$)\\d{0,4}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "default": "100",
+            "title": "Max Marks"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "optional": {
+            "default": false,
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "required": [
+          "class_id",
+          "code",
+          "name"
+        ],
+        "title": "SubjectCreate",
+        "type": "object"
+      },
+      "SubjectDefaultsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "BSEAP",
+                  "CBSE",
+                  "CISCE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Use this board's defaults for every chosen class; default the class's board (school settings) or the school's only board",
+            "title": "Board"
+          },
+          "class_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only these classes; default every class",
+            "title": "Class Ids"
+          }
+        },
+        "title": "SubjectDefaultsIn",
+        "type": "object"
+      },
+      "SubjectDefaultsOut": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "classes": {
+            "description": "Classes that got at least one subject",
+            "title": "Classes",
+            "type": "integer"
+          },
+          "skipped_no_board": {
+            "description": "Classes left out because their board is not known (choose a board)",
+            "title": "Skipped No Board",
+            "type": "integer"
+          },
+          "verified": {
+            "description": "False: the defaults are unverified starting points (D3)",
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "added",
+          "classes",
+          "skipped_no_board",
+          "verified"
+        ],
+        "title": "SubjectDefaultsOut",
+        "type": "object"
+      },
+      "SubjectMappingConfirm": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "expected_papers": {
+            "description": "``papers`` from the preview (412 when it changed)",
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Expected Papers",
+            "type": "integer"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_text": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Subject Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "subject_text",
+          "subject_id",
+          "expected_papers"
+        ],
+        "title": "SubjectMappingConfirm",
+        "type": "object"
+      },
+      "SubjectMappingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_text": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Subject Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "subject_text",
+          "subject_id"
+        ],
+        "title": "SubjectMappingIn",
+        "type": "object"
+      },
+      "SubjectMappingOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeTextSubjectOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "truncated": {
+            "description": "More free-text subjects exist than listed",
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "items",
+          "truncated"
+        ],
+        "title": "SubjectMappingOut",
+        "type": "object"
+      },
+      "SubjectMappingPreviewOut": {
+        "properties": {
+          "conflicts": {
+            "description": "Students who already have a paper of the catalogue subject in the same exam: the mapping is refused until these are corrected",
+            "title": "Conflicts",
+            "type": "integer"
+          },
+          "exams": {
+            "title": "Exams",
+            "type": "integer"
+          },
+          "locked_exams": {
+            "description": "Of those exams, the locked ones (no value changes)",
+            "title": "Locked Exams",
+            "type": "integer"
+          },
+          "papers": {
+            "description": "Papers that would be linked and renamed",
+            "title": "Papers",
+            "type": "integer"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectBriefOut"
+          }
+        },
+        "required": [
+          "subject",
+          "papers",
+          "exams",
+          "locked_exams",
+          "conflicts"
+        ],
+        "title": "SubjectMappingPreviewOut",
+        "type": "object"
+      },
+      "SubjectMappingResultOut": {
+        "properties": {
+          "exams": {
+            "title": "Exams",
+            "type": "integer"
+          },
+          "mapped": {
+            "title": "Mapped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mapped",
+          "exams"
+        ],
+        "title": "SubjectMappingResultOut",
+        "type": "object"
+      },
+      "SubjectOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "in_use": {
+            "description": "Marks point at it (its code and name can no longer change)",
+            "title": "In Use",
+            "type": "boolean"
+          },
+          "language_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "first_language",
+                  "second_language",
+                  "third_language"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Group"
+          },
+          "max_marks": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Max Marks",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "optional": {
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "retired": {
+            "description": "Hidden from new marks; existing marks keep pointing at it",
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "source": {
+            "description": "``default``: added from the board defaults (unverified); ``school``: added by the school",
+            "enum": [
+              "default",
+              "school"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "class_id",
+          "code",
+          "name",
+          "max_marks",
+          "optional",
+          "language_group",
+          "position",
+          "source",
+          "retired",
+          "in_use",
+          "version"
+        ],
+        "title": "SubjectOut",
+        "type": "object"
+      },
+      "SubjectUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,11}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "language_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "first_language",
+                  "second_language",
+                  "third_language"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``\"\"`` clears it",
+            "title": "Language Group"
+          },
+          "max_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,7}0*$)\\d{0,4}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Marks"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "optional": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optional"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "retired": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired"
+          }
+        },
+        "title": "SubjectUpdate",
+        "type": "object"
+      },
       "SubscriptionOut": {
         "properties": {
           "ai_bundle_from": {
@@ -50534,7 +52396,8 @@
             "enum": [
               "manual",
               "circular",
-              "portal_calendar"
+              "portal_calendar",
+              "parent_reply"
             ],
             "title": "Source",
             "type": "string"
@@ -51713,6 +53576,41 @@
           "status"
         ],
         "title": "TcRequestStatusIn",
+        "type": "object"
+      },
+      "TeacherOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name"
+        ],
+        "title": "TeacherOut",
+        "type": "object"
+      },
+      "TeachersOut": {
+        "properties": {
+          "teachers": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherOut"
+            },
+            "title": "Teachers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "teachers"
+        ],
+        "title": "TeachersOut",
         "type": "object"
       },
       "TemplateCreate": {
@@ -57358,6 +59256,27 @@
         "title": "YearResultsWriteOut",
         "type": "object"
       },
+      "app__academics__subject_schemas__AllocationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_id",
+          "membership_id"
+        ],
+        "title": "AllocationIn",
+        "type": "object"
+      },
       "app__admin__schemas__MemberOut": {
         "description": "A staff member shown next to a record: membership id and display name only (``null``\nwhen the account is no longer visible).",
         "properties": {
@@ -57543,6 +59462,48 @@
           "filename"
         ],
         "title": "DownloadUrlOut",
+        "type": "object"
+      },
+      "app__fees__schemas__AllocationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "head_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Id"
+          },
+          "instalment_no": {
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Instalment No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instalment_no",
+          "amount"
+        ],
+        "title": "AllocationIn",
         "type": "object"
       },
       "app__identity__schemas__MeOut": {
@@ -58913,6 +60874,469 @@
         "tags": [
           "students",
           "promotions"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/subject-mapping": {
+      "get": {
+        "description": "Free-text subjects of the year's marks per class with their papers and exams and the\nclosest catalogue subject as a suggestion (``exam.manage``; FR-MRK-036). Nothing changes.",
+        "operationId": "subject_mapping_candidates_api_v1_academic_years__year_id__subject_mapping_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectMappingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Subject Mapping Candidates",
+        "tags": [
+          "attendance and marks"
+        ]
+      },
+      "post": {
+        "description": "Map the free-text papers to the catalogue subject after the preview (``exam.manage``;\nFR-MRK-037): linked and renamed, marks values untouched (also in locked exams). 409\n``nothing_to_map``, ``mapping_conflict``; 412 ``mapping_changed`` when the papers differ\nfrom ``expected_papers``. Accepts ``Idempotency-Key``. Audited ``marks.subjects_mapped``.",
+        "operationId": "apply_subject_mapping_api_v1_academic_years__year_id__subject_mapping_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectMappingConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectMappingResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Apply Subject Mapping",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/subject-mapping/preview": {
+      "post": {
+        "description": "What mapping one free-text subject of a class to a catalogue subject would change:\npapers, exams, locked exams and conflicts (``exam.manage``; FR-MRK-036). Stores nothing.\n422 ``unknown_class``, ``unknown_subject``. Accepts ``Idempotency-Key``.",
+        "operationId": "preview_subject_mapping_api_v1_academic_years__year_id__subject_mapping_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectMappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectMappingPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Subject Mapping",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/subjects": {
+      "get": {
+        "description": "The year's subject catalogue per class: code, name, default maximum marks, optional\nflag, language group, retired or not, in use or not (``student.read_basic``; FR-MRK-026).\n404 for another school's year.",
+        "operationId": "subject_catalogue_of_year_api_v1_academic_years__year_id__subjects_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this class",
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this class",
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectCatalogueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Subject Catalogue Of Year",
+        "tags": [
+          "attendance and marks"
+        ]
+      },
+      "post": {
+        "description": "Add a subject to a class's catalogue for the year (``tenant.structure.manage``;\nFR-MRK-028). 422 ``unknown_class``, ``subject_code_taken``, ``subject_name_taken`` (names\nand codes of a class are distinct whatever their case and spacing), ``too_many_subjects``.\nAccepts ``Idempotency-Key``. Audited ``subject.created``.",
+        "operationId": "add_subject_api_v1_academic_years__year_id__subjects_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add Subject",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/subjects/defaults": {
+      "post": {
+        "description": "Add the board's default subjects (unverified starting points, ``verified`` false) to the\nyear's classes (``tenant.structure.manage``; FR-MRK-027). Never overwrites: a default whose\ncode or name the class already has is left out, so a repeat adds nothing. Classes whose\nboard is unknown are counted in ``skipped_no_board`` (send ``board``). Audited\n``subject.defaults_added``.",
+        "operationId": "add_default_subjects_api_v1_academic_years__year_id__subjects_defaults_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectDefaultsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectDefaultsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add Default Subjects",
+        "tags": [
+          "attendance and marks"
         ]
       }
     },
@@ -64898,6 +67322,142 @@
         ]
       }
     },
+    "/api/v1/compliance/inspection-pack-files/{export_id}": {
+      "get": {
+        "description": "The state of a pack's combined PDF (permission ``compliance.read``; FR-COMP-073).",
+        "operationId": "get_inspection_pack_file_api_v1_compliance_inspection_pack_files__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Inspection Pack File",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/inspection-pack-files/{export_id}/download-url": {
+      "get": {
+        "description": "A link (5 minutes) to a ready combined PDF (permission ``compliance.read``; a pack with\nregisters also needs ``register.read`` and a recent MFA sign-in). Errors (409):\n``export_not_ready``, ``export_failed``, ``export_expired``. Audited\n(``export.downloaded``).",
+        "operationId": "get_inspection_pack_file_download_url_api_v1_compliance_inspection_pack_files__export_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPackDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Inspection Pack File Download Url",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/compliance/inspection-packs": {
       "get": {
         "description": "The packs the office made, newest first (permission ``compliance.read``).",
@@ -65143,6 +67703,74 @@
           }
         },
         "summary": "Inspection Pack Index",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/inspection-packs/{pack_id}/pdf": {
+      "post": {
+        "description": "Download the pack as one PDF (FR-COMP-071, FR-COMP-072): the index, the registers the\npack includes, the Appendix IX page and the parents' privacy notice, made in the background\n(202; poll ``GET /compliance/inspection-pack-files/{export_id}``). Certificate copies stay\nin Documents. Permission ``compliance.read``; a pack with registers also needs\n``register.read`` (403) and a recent MFA sign-in (428). Audited (``export.requested``).\nAccepts ``Idempotency-Key``.",
+        "operationId": "request_inspection_pack_pdf_api_v1_compliance_inspection_packs__pack_id__pdf_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pack_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pack Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Inspection Pack Pdf",
         "tags": [
           "compliance"
         ]
@@ -72355,6 +74983,72 @@
           }
         },
         "summary": "Create Readiness Slips Export",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports/scheme-attendance": {
+      "post": {
+        "description": "Download a scheme's attendance lists as one PDF (FR-COMP-074): up to 12 sections for\none period, each section on its own pages as the print view prints it. ``attendance.read``\nin every section's scope (404 outside it), ``student.read_basic`` and a recent MFA sign-in\n(428). Made in the background (202); the export at ``Location`` shows its status and gives a\ndownload link like other exports (audited). Errors (422): ``unknown_scheme``,\n``invalid_period``, ``date_out_of_range``, ``future_date``, ``too_many_sections``,\n``no_students``, ``too_many_students``. Accepts ``Idempotency-Key``.",
+        "operationId": "create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemeAttendancePdfCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Scheme Attendance Pdf",
         "tags": [
           "exports"
         ]
@@ -81623,6 +84317,99 @@
         ]
       }
     },
+    "/api/v1/guardians/{guardian_id}/contact-change-slip": {
+      "get": {
+        "description": "Print a \"change of number\" slip for one guardian: a new single-use code (valid 14 days)\nthe parent sends as ``JOIN <code>`` from the new WhatsApp number, the last four digits of\nthe number the school has now, a QR code for the school's WhatsApp number (FR-MSG-077,\nFR-MSG-078; ``messaging.optin.record``, the guardian's student in scope). The guardian's\nolder unused slip stops working. Errors: 404; 409 ``contact_changes_off``,\n``messaging_not_connected``. Audited.",
+        "operationId": "contact_change_slip_api_v1_guardians__guardian_id__contact_change_slip_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guardian_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Guardian Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Categories the new number is opted into once the office approves.",
+            "in": "query",
+            "name": "categories",
+            "required": true,
+            "schema": {
+              "description": "Categories the new number is opted into once the office approves.",
+              "items": {
+                "enum": [
+                  "notices",
+                  "attendance",
+                  "fees"
+                ],
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "title": "Categories",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 slip"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Contact Change Slip",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/guardians/{guardian_id}/optins": {
       "get": {
         "description": "A guardian's WhatsApp opt-in state per category (notices, attendance, fees), whether it\nis for the guardian's current number, the full history with methods and recorders, and the\nguardian's message language (``message.read`` or ``messaging.optin.record``; class\nteachers: guardians of their sections' students). ``ETag``: the number of decisions.",
@@ -87269,6 +90056,262 @@
         ]
       }
     },
+    "/api/v1/messaging/contact-changes": {
+      "get": {
+        "description": "Change-of-number slips and requests, newest first (FR-MSG-081; ``messaging.optin.record``;\nclass teachers: guardians of their sections' students). Each item: the guardian and the\nstudents the reader may read, both numbers as their last four digits only, whether another\nguardian already has the new number, dates and the decision.",
+        "operationId": "list_contact_changes_api_v1_messaging_contact_changes_get",
+        "parameters": [
+          {
+            "description": "Default ``pending``; ``all`` lists every status.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "issued",
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "superseded",
+                    "expired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "all",
+                  "type": "string"
+                }
+              ],
+              "default": "pending",
+              "description": "Default ``pending``; ``all`` lists every status.",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Contact Changes",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/contact-changes/{change_id}:approve": {
+      "post": {
+        "description": "Approve a pending request (FR-MSG-082; ``messaging.optin.record`` and\n``student.update_nonidentity`` for every student of the guardian; ``If-Match``). In one\ntransaction: the guardian's phone becomes the new number (audited ``guardian.updated``),\ntheir open parent links are revoked, the slip's categories are opted in for the new number\n(``whatsapp_join``), and a confirmation is sent to it. Errors: 403\n``guardian_update_not_allowed``, ``guardian_shared_out_of_scope``; 404; 409\n``contact_change_not_pending``, ``contact_change_stale``; 412.",
+        "operationId": "approve_contact_change_api_v1_messaging_contact_changes__change_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Contact Change",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/contact-changes/{change_id}:reject": {
+      "post": {
+        "description": "Reject a pending request with a reason code (FR-MSG-082; ``messaging.optin.record``;\n``If-Match``): the guardian record is not touched and the new number is erased. Errors:\n404; 409 ``contact_change_not_pending``; 412.",
+        "operationId": "reject_contact_change_api_v1_messaging_contact_changes__change_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactChangeRejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reject Contact Change",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/messaging/coverage": {
       "get": {
         "description": "Opt-in coverage per section of the current year for one category: students, students\nwith at least one guardian WhatsApp reaches, guardians opted in and without a mobile number\n(FR-MSG-039, FR-MSG-040; ``message.read``; class teachers: their sections). Counts only.",
@@ -87410,6 +90453,56 @@
         },
         "summary": "Join Slips",
         "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/numbers-to-check": {
+      "get": {
+        "description": "Guardians whose current number looks wrong from the delivery log (FR-MSG-084;\n``message.read``, class teachers: their sections): the last message failed because the\nnumber is not on WhatsApp, or the last three finished messages all failed. Each item: the\nguardian and students the reader may read, the number's last four digits, the reason, how\nmany messages failed and when, and an open change-of-number slip or request. Not audited.",
+        "operationId": "numbers_to_check_api_v1_messaging_numbers_to_check_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersToCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Numbers To Check",
+        "tags": [
+          "messaging",
           "messaging"
         ]
       }
@@ -96489,6 +99582,74 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenant_id}/offboarding/legal-holds": {
+      "get": {
+        "description": "How many legal holds the school has in force (FR-PLT-031; ADR-0059): a count only, read\nin the school's own session; never a hold, student or reason. ``blocks_deletion``: the\ndeletion job waits until the school lifts them or two operators approve an override.\n``available`` is false for a dedicated host (its holds live on the host).",
+        "operationId": "get_offboarding_legal_holds_api_v1_platform_tenants__tenant_id__offboarding_legal_holds_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalHoldsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Offboarding Legal Holds",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenant_id}/offboarding:approve": {
       "post": {
         "description": "Two-person rule step 2: a different operator (409 ``same_operator`` otherwise).",
@@ -96708,6 +99869,152 @@
           }
         },
         "summary": "Confirm Offboarding Teardown",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override": {
+      "post": {
+        "description": "Two-person rule, step 1 (FR-PLT-033): ask to delete the school's data although legal\nholds are in force, with a reason (10-500 characters). Only before the deletion starts.\n409 ``not_offboarding``, ``not_shared``, ``invalid_state``, ``no_legal_holds``,\n``already_requested``, ``override_already_approved``.",
+        "operationId": "request_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldOverrideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Offboarding Hold Override",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
+      "post": {
+        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the\nschool's own audit chain.",
+        "operationId": "approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Offboarding Hold Override",
         "tags": [
           "platform"
         ]
@@ -102477,6 +105784,89 @@
         ]
       }
     },
+    "/api/v1/sections/{section_id}/absence-replies": {
+      "get": {
+        "description": "Parents' answers to that day's WhatsApp absence messages for the section's students\n(FP-09, FR-MSG-071; ``attendance.read``, scope; 404 outside it): the tapped code only\n(``on_leave``: the parent says the school knows about the leave, the school checks;\n``call_me``: the parent asks the class teacher to call), never typed text.",
+        "operationId": "section_absence_replies_api_v1_sections__section_id__absence_replies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The absence date (IST).",
+            "in": "query",
+            "name": "on_date",
+            "required": true,
+            "schema": {
+              "description": "The absence date (IST).",
+              "format": "date",
+              "title": "On Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceRepliesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Absence Replies",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/sections/{section_id}/apaar-consent-forms": {
       "get": {
         "description": "APAAR consent forms for a section of the current year, one A4 page per student\n(permission ``apaar.consent.read`` or ``apaar.consent.record``; class teachers: their\nsections). Errors: ``no_forms`` / ``too_many_forms`` (409). The print is audited.",
@@ -103143,7 +106533,7 @@
     },
     "/api/v1/sections/{section_id}/exams/{exam_id}/marks": {
       "get": {
-        "description": "The section's marks for one exam with each student's overall percentage\n(``marks.read``).",
+        "description": "The section's marks for one exam with each student's overall percentage\n(``marks.read``). A subject teacher (``marks.subject.read``) gets only the columns of the\nsubjects allocated to them in the section (``subject_scope`` ``allocated``, no overall\npercentage; FR-MRK-033); any other section is 404. ``columns`` lists the class's catalogue\nsubjects in order, then other subjects stored for the exam.",
         "operationId": "section_marks_api_v1_sections__section_id__exams__exam_id__marks_get",
         "parameters": [
           {
@@ -103219,7 +106609,7 @@
         ]
       },
       "post": {
-        "description": "Save marks per student and subject with the maximum marks, or absent, all or nothing\n(``marks.record``). 422 ``not_in_section``, ``marks_over_max``, ``absent_has_no_marks``,\n``exam_other_year``...; an entry may carry ``expected_version`` (the mark's ``version``):\n412 ``marks_changed`` when someone else changed that mark since, and nothing is saved. 409\n``exam_locked`` when the exam is locked (FR-MRK-009). Changes of stored marks are kept in\nthe marks history with the optional ``reason`` (FR-MRK-012).",
+        "description": "Save marks per student and subject with the maximum marks, or absent, all or nothing\n(``marks.record``; a subject teacher with ``marks.subject.record``: their allocated\nsubjects only, 422 ``subject_not_allocated`` per entry, 404 for any other section;\nFR-MRK-032). In a class with a subject catalogue a new paper must name a catalogue subject\n(name or code, or ``subject_id``; 422 ``unknown_subject``) and is stored under its catalogue\nname. 422 ``not_in_section``, ``marks_over_max``, ``absent_has_no_marks``,\n``exam_other_year``...; an entry may carry ``expected_version`` (the mark's ``version``):\n412 ``marks_changed`` when someone else changed that mark since, and nothing is saved. 409\n``exam_locked`` when the exam is locked (FR-MRK-009). Changes of stored marks are kept in\nthe marks history with the optional ``reason`` (FR-MRK-012).",
         "operationId": "record_marks_api_v1_sections__section_id__exams__exam_id__marks_post",
         "parameters": [
           {
@@ -103307,7 +106697,7 @@
     },
     "/api/v1/sections/{section_id}/exams/{exam_id}/marks/history": {
       "get": {
-        "description": "Every change of the section's marks for one exam, newest first (``marks.read``;\nFR-MRK-013): previous and new value, who, when, the reason and whether it was after the\nexam was first locked.",
+        "description": "Every change of the section's marks for one exam, newest first (``marks.read``;\nFR-MRK-013): previous and new value, who, when, the reason and whether it was after the\nexam was first locked. A subject teacher sees the changes of their subjects only.",
         "operationId": "marks_history_api_v1_sections__section_id__exams__exam_id__marks_history_get",
         "parameters": [
           {
@@ -103385,7 +106775,7 @@
     },
     "/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet": {
       "post": {
-        "description": "Read an uploaded marks sheet (``marks.record``): row 1 admission or roll number and\nsubjects, row 2 maximum marks, then one row per student (``AB`` = absent). Returns entries\nand problems; stores no marks; the file is deleted once read. 409 ``exam_locked`` for a\nlocked exam.",
+        "description": "Read an uploaded marks sheet (``marks.record``): row 1 admission or roll number and\nsubjects, row 2 maximum marks, then one row per student (``AB`` = absent). Returns entries\nand problems; stores no marks; the file is deleted once read. 409 ``exam_locked`` for a\nlocked exam. In a class with a subject catalogue each subject header must name a catalogue\nsubject (name or code) the caller may write: other columns are left out with the issue\n``unknown_subject`` (``hint``: the closest catalogue subject) or ``subject_not_allocated``\n(FR-MRK-038).",
         "operationId": "preview_marks_sheet_api_v1_sections__section_id__exams__exam_id__marks_sheet_post",
         "parameters": [
           {
@@ -103729,6 +107119,150 @@
         "summary": "Section Summary",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/subject-allocations": {
+      "get": {
+        "description": "The section's catalogue subjects and who teaches each (``subject.allocate``;\nFR-MRK-030). Not a timetable. 404 for another school's section.",
+        "operationId": "section_subject_allocations_api_v1_sections__section_id__subject_allocations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionAllocationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Subject Allocations",
+        "tags": [
+          "attendance and marks"
+        ]
+      },
+      "put": {
+        "description": "Replace the section's (subject, teacher) list, all or nothing (``subject.allocate``;\nFR-MRK-031). 422 ``unknown_subject``, ``not_a_subject_teacher``, ``duplicate_entry`` per\nentry. Audited ``subject.allocations_set``.",
+        "operationId": "set_section_subject_allocations_api_v1_sections__section_id__subject_allocations_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionAllocationsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionAllocationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Section Subject Allocations",
+        "tags": [
+          "attendance and marks"
         ]
       }
     },
@@ -104580,6 +108114,101 @@
         "summary": "Update Student",
         "tags": [
           "students"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/absence-replies": {
+      "get": {
+        "description": "One student's answers to absence messages between two dates, oldest first (FP-09,\nFR-MSG-072: shown on the 3-day absence flag; ``attendance.read``, scope; 404 outside it;\n422 ``before_date_from`` / ``range_too_long`` past 62 days).",
+        "operationId": "student_absence_replies_api_v1_students__student_id__absence_replies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First absence date (IST).",
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "description": "First absence date (IST).",
+              "format": "date",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last absence date (IST).",
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "description": "Last absence date (IST).",
+              "format": "date",
+              "title": "Date To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceRepliesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Student Absence Replies",
+        "tags": [
+          "messaging"
         ]
       }
     },
@@ -106595,6 +110224,176 @@
         "summary": "Verify Value",
         "tags": [
           "students"
+        ]
+      }
+    },
+    "/api/v1/subject-allocations/mine": {
+      "get": {
+        "description": "The caller's own (section, subject) pairs in the current year (``marks.subject.read``\nor ``marks.subject.record``; FR-MRK-034).",
+        "operationId": "my_subject_allocations_api_v1_subject_allocations_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAllocationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My Subject Allocations",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/subject-allocations/teachers": {
+      "get": {
+        "description": "Members who can be allocated a subject: active members whose roles grant\n``marks.subject.record`` (the teacher role by default), by name (``subject.allocate``;\nFR-MRK-030).",
+        "operationId": "subject_teachers_api_v1_subject_allocations_teachers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Subject Teachers",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/subjects/{subject_id}": {
+      "patch": {
+        "description": "Change a subject (``tenant.structure.manage``; FR-MRK-029): maximum marks, optional flag,\nlanguage group, order, retired; code and name only while no marks use it (409\n``subject_in_use``). ``If-Match`` is honoured when sent (412 ``subject_changed``). Audited\n``subject.updated``.",
+        "operationId": "update_subject_api_v1_subjects__subject_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subject_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subject Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Subject",
+        "tags": [
+          "attendance and marks"
         ]
       }
     },

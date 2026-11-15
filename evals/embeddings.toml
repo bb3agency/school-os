@@ -1,0 +1,21 @@
+# ADR-0006 embeddings comparison (FA-03; docs/06 §13.14; FR-KB-105..FR-KB-107).
+# Report-only: nothing here fails `make eval`. The numbers decide nothing by themselves: the owner
+# selects a candidate after reading the live report (lead default D88). The 512-dimension rule
+# (prefer 512 when its Recall@10 loss against 1024 is under N points) is read from the
+# application's embeddings.yaml `selection_rule` and passed in by the runner.
+
+[comparison]
+k = 10
+# Questions whose expected sources are all documents (vector search covers documents; record
+# fields are answered by the record tools). Leakage probes, refusals and the injection set are
+# never part of a recall comparison.
+categories = ["documents", "mixed_lang", "temporal"]
+batch_size = 16              # texts per embed() call (latency is measured per call)
+# The vector top-N sent to a reranker is retrieval.yaml rerank.candidates (passed by the runner).
+
+# ADR-0006 "Proposed decision rule" (2026-09-27), evaluated per variant for the report only.
+[decision_rule]
+min_recall_at_10 = 0.90
+min_mrr_at_10 = 0.70
+max_locale_gap_points = 5.0         # Telugu and code-mixed each within 5 points of English
+residency_tolerance_points = 2.0    # prefer India residency within 2 points of the best

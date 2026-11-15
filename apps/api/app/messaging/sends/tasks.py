@@ -108,6 +108,7 @@ def send_sweep() -> dict[str, int]:
 def _automatic(tenant_id: uuid.UUID) -> None:
     now = dt.datetime.now(dt.UTC)
     service.run_absence_alerts(tenant_id, now)
+    service.run_late_alerts(tenant_id, now)
     service.run_fee_reminders(tenant_id, now)
 
 

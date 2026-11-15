@@ -8,6 +8,7 @@ Webhook bodies are synthetic Meta-shaped fixtures signed with the synthetic app 
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import secrets
@@ -24,6 +25,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
+from app.messaging import repository as mrepo
 from app.messaging import runtime, service
 from app.messaging.providers.fake import STATE
 from app.messaging.schemas import ManualConnectIn
@@ -118,6 +120,49 @@ def guardian(
     return student, guardian_id, mobile
 
 
+def contact_changes_on(school: Any) -> None:
+    """FP-06: the school's change-of-number switch on (off by default)."""
+    owner = school.people["owner"]
+    with tenant_session(school.tenant_id, owner.user_id) as db:
+        row = service._ensure_settings(db)
+        mrepo.update_settings(db, row.id, {"contact_changes_enabled": True})
+
+
+def pending_contact_change(school: Any) -> tuple[uuid.UUID, int]:
+    """FP-06: a fresh guardian of 9A with a pending change-of-number request from a synthetic
+    new number (made by the inbound path itself). Returns (request id, version)."""
+    from app.messaging.contacts import inbound
+    from app.messaging.contacts import repository as contacts
+    from app.students import service as students
+
+    connect(school)
+    contact_changes_on(school)
+    _, guardian_id, _ = guardian(school)
+    code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
+    new = synthetic_mobile()
+    with tenant_session(school.tenant_id) as db:
+        old = students.guardian_phone_index(db, guardian_id)
+        assert old is not None
+        row = contacts.insert(
+            db,
+            id=uuid.uuid4(),
+            guardian_id=guardian_id,
+            code_hash=inbound.code_hash(code),
+            categories=["notices"],
+            status="issued",
+            expires_at=mrepo.now(db) + dt.timedelta(days=14),
+            old_phone_bidx=old.digest,
+            old_phone_key_version=old.key_version,
+            old_last4=old.last4,
+        )
+        proposal = inbound.propose(db, code, new, students.phone_index(db, new).digest)
+        assert proposal is not None
+        assert proposal.outcome == "contact_change_requested"
+        fresh = contacts.get(db, row.id)
+        assert fresh is not None
+        return fresh.id, fresh.version
+
+
 def opt_in(api: Any, who: Any, guardian_id: uuid.UUID, category: str = "notices", **kw: Any) -> Any:
     body = {
         "category": category,
@@ -168,7 +213,7 @@ def status(
         "status": state,
         "timestamp": str(ts if ts is not None else int(time.time())),
         "recipient_id": "919000000000",
-        "pricing": {"billable": True, "category": "utility"},
+        "pricing": {"billable": True, "category": "utility", "type": "regular"},
     }
     if code is not None:
         item["errors"] = [{"code": code, "title": "Synthetic error"}]
@@ -216,6 +261,7 @@ def fake_sent() -> list[dict[str, Any]]:
 
 __all__ = [
     "connect",
+    "contact_changes_on",
     "deliver_webhook",
     "disconnect",
     "envelope",
@@ -225,6 +271,7 @@ __all__ = [
     "live_account",
     "opt_in",
     "owner_ctx",
+    "pending_contact_change",
     "post",
     "rows",
     "secret",

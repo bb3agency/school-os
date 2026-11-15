@@ -329,6 +329,7 @@ export const SCHOOL_AREAS = {
     "school.structure",
     "school.users.roles",
     "schoolCalendar",
+    "subjects",
     "ui",
     "validation",
     "yearEnd.promotion",

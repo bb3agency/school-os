@@ -21,6 +21,7 @@ from app.core.errors import DomainError, PreconditionFailed, ValidationFailed
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
 from app.messaging.models import (
+    AbsenceReply,
     Account,
     InboundEvent,
     JoinCode,
@@ -682,7 +683,8 @@ def _ist_month(column: Any) -> Any:
 
 def spend_groups(session: Session, since: dt.datetime) -> list[Any]:
     """Messages handed to Meta since ``since``, counted by IST month, kind, purpose, Meta's
-    pricing category, billable flag and whether they failed (counts only, FR-MSG-032)."""
+    pricing category and type, billable flag and whether they failed (counts only, FR-MSG-032,
+    FR-MSG-086)."""
     month = _ist_month(Message.sent_at).label("month")
     failed = (Message.status == "failed").label("failed")
     stmt = (
@@ -691,13 +693,14 @@ def spend_groups(session: Session, since: dt.datetime) -> list[Any]:
             Message.kind,
             Message.purpose,
             Message.pricing_category,
+            Message.pricing_type,
             Message.billable,
             failed,
             func.count().label("n"),
         )
         .where(Message.sent_at.is_not(None), Message.sent_at >= since)
         .group_by(month, Message.kind, Message.purpose, Message.pricing_category)
-        .group_by(Message.billable, failed)
+        .group_by(Message.pricing_type, Message.billable, failed)
     )
     return list(session.execute(stmt))
 
@@ -743,6 +746,13 @@ def export_tables(session: Session) -> list[RecordTable]:
             Message.__table__,
             name="messaging_messages",
             exclude=("phone_bidx", "phone_key_version", "vars_ciphertext", "public_handle_id"),
+        ),
+        # FP-09 (FR-MSG-073): parents' quick replies to absence messages (codes only).
+        dump_table(
+            session,
+            AbsenceReply.__table__,
+            name="messaging_absence_replies",
+            order_by=("absent_on", "id"),
         ),
     ]
 

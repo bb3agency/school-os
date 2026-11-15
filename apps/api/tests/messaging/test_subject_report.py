@@ -20,6 +20,7 @@ from app.core.ids import new_id
 from app.core.subjects import ErasureOutcome, ReportSection, Subject
 from app.messaging import repository as repo
 from app.messaging import service
+from app.messaging.models import AbsenceReply
 from app.students import service as students
 
 pytestmark = pytest.mark.db
@@ -69,6 +70,26 @@ def _stop_from(school: Any, guardian: uuid.UUID) -> None:
         )
 
 
+def _reply(school: Any, message: uuid.UUID, student: uuid.UUID, guardian: uuid.UUID) -> None:
+    """FP-09: a synthetic quick reply to the absence message (a code only)."""
+    now = dt.datetime.now(dt.UTC)
+    with tenant_session(school.tenant_id) as db:
+        db.add(
+            AbsenceReply(
+                id=new_id(),
+                tenant_id=school.tenant_id,
+                message_id=message,
+                student_id=student,
+                guardian_id=guardian,
+                section_id=None,
+                absent_on=dt.date.fromisoformat(TODAY),
+                reply_code="on_leave",
+                first_replied_at=now,
+                replied_at=now,
+            )
+        )
+
+
 def _seed(world: Any, api: Any) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     """A student and guardian opted in to notices and attendance, with one message each way.
     Returns (student, guardian, message)."""
@@ -115,13 +136,15 @@ def _current(admin: Engine, guardian: uuid.UUID) -> dict[str, str]:
 def test_FR_DPDP_009_messaging_guardian_report_has_optins_messages_and_reply_kinds(
     world: Any, api: Any
 ) -> None:
-    student, guardian, _ = _seed(world, api)
+    student, guardian, message = _seed(world, api)
     _, other_guardian, _ = _seed(world, api)
     _stop_from(world.a, guardian)
+    _reply(world.a, message, student, guardian)
 
     sections = _report(world.a, Subject("guardian", guardian))
 
-    assert {s.class_key for s in sections} == _classes()
+    # FP-06: the number change section appears only for a guardian with a slip or request.
+    assert {s.class_key for s in sections} == _classes() - {"contact_changes"}
     by_key = {s.class_key: s for s in sections}
     optins = by_key["message_optins"]
     assert optins.columns == ("Category", "Decision", "Decided on", "How")
@@ -134,6 +157,9 @@ def test_FR_DPDP_009_messaging_guardian_report_has_optins_messages_and_reply_kin
     assert messages.rows[0][0] == "Absence alert"
     assert messages.rows[0][2] == "Queued"
     assert by_key["message_inbound"].rows == (("STOP", "1"),)
+    answers = by_key["message_replies"]  # FP-09 (FR-MSG-073): the tapped answer only
+    assert answers.columns == ("Absence date", "Answer", "Answered on")
+    assert [r[1] for r in answers.rows] == ["On leave, the school knows (the school checks)"]
     rendered = repr(sections)
     assert CHILD not in rendered  # the variables are never shown
     assert str(other_guardian) not in rendered
@@ -158,6 +184,29 @@ def test_FR_DPDP_009_messaging_report_is_empty_for_unknown_or_members(world: Any
     assert _report(world.a, Subject("guardian", uuid.uuid4())) == []
     assert _report(world.a, Subject("student", uuid.uuid4())) == []
     assert _report(world.a, Subject("member", world.person("principal").membership_id)) == []
+
+
+def test_FR_MSG_073_absence_replies_in_the_student_report_and_erased(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    student, guardian, message = _seed(world, api)
+    _reply(world.a, message, student, guardian)
+
+    sections = _report(world.a, Subject("student", student))
+    assert [s.class_key for s in sections] == ["messages", "message_replies"]
+
+    keys = {"message_replies"}
+    dry = _erase(world.a, Subject("student", student), keys, dry_run=True)
+    assert {o.class_key: o.count for o in dry} == {"message_replies": 1}
+    done = _erase(world.a, Subject("student", student), keys, dry_run=False)
+    assert {o.class_key: o.count for o in done} == {"message_replies": 1}
+    left = M.rows(
+        admin_engine,
+        "SELECT count(*) AS n FROM msg.absence_replies WHERE message_id = :m",
+        m=message,
+    )
+    assert left[0]["n"] == 0
+    assert _vars_held(admin_engine, message)  # the message itself is another class
 
 
 def test_FR_DPDP_013_messaging_dry_run_counts_and_changes_nothing(

@@ -20,6 +20,7 @@ export type ClosureReason = (typeof CLOSURE_REASONS)[number];
 type S = components["schemas"];
 export type Coverage = S["CoverageOut"];
 export type SectionCoverage = S["SectionCoverageOut"];
+export type LanguageReach = S["LanguageReachOut"];
 export type GuardianReach = S["GuardianReachOut"];
 export type NotReached = S["NotReachedOut"];
 export type NotReachedStudent = S["NotReachedStudentOut"];

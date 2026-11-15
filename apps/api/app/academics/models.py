@@ -1,5 +1,5 @@
 """Attendance, exams, marks and school calendar tables (migrations 0035_student_insights,
-0084_exam_lock_enrol, 0089_school_calendar; docs/05 §6.4).
+0084_exam_lock_enrol, 0089_school_calendar, 0106_subject_catalogue; docs/05 §6.4).
 
 Typed mappings for queries only; DDL (RLS, CHECKs, composite FKs, column grants, the offboarding
 purge policy) lives in the migration.
@@ -66,6 +66,8 @@ class ExamMark(Base):
     student_id: Mapped[uuid.UUID]
     section_id: Mapped[uuid.UUID]
     subject: Mapped[str] = mapped_column(Text)
+    # FT-02 (0106): the catalogue subject; None for free-text papers not mapped yet.
+    subject_id: Mapped[uuid.UUID | None]
     max_marks: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     marks: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     absent: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
@@ -164,6 +166,46 @@ class YearResultRow(Base):
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
 
+class Subject(Base):
+    """A subject of a class in one academic year (FT-02, FR-MRK-026)."""
+
+    __tablename__ = "subjects"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    class_id: Mapped[uuid.UUID]
+    code: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    max_marks: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    optional: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    language_group: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    source: Mapped[str] = mapped_column(Text, server_default=text("'school'"))
+    retired_at: Mapped[dt.datetime | None]
+    created_by: Mapped[uuid.UUID]
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class SubjectAllocation(Base):
+    """Teacher membership x section x subject (FT-02, FR-MRK-030; not a timetable)."""
+
+    __tablename__ = "subject_allocations"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    membership_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID]
+    subject_id: Mapped[uuid.UUID]
+    created_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+
+
 __all__ = [
     "AttendanceMark",
     "CalendarEntry",
@@ -171,5 +213,7 @@ __all__ = [
     "ExamMark",
     "ExamMarkHistory",
     "SchoolCalendar",
+    "Subject",
+    "SubjectAllocation",
     "YearResultRow",
 ]

@@ -38,6 +38,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import re
 import secrets
 import uuid
 from collections import Counter
@@ -70,13 +71,16 @@ from app.core.ids import new_id
 from app.core.languages import Language, parent_language
 from app.core.logging import get_context, get_logger
 from app.core.records import RecordTable
+from app.core.telugu_review import telugu_blocked
 from app.documents import service as documents
 from app.identity import service as identity
 from app.messaging import catalogue as cat
 from app.messaging import eligibility as rules
+from app.messaging import replies, slips, spend
 from app.messaging import repository as repo
-from app.messaging import slips, spend
 from app.messaging.config import OPTIN_CATEGORIES, OptinCategory, load_config
+from app.messaging.contacts import inbound as contact_inbound
+from app.messaging.contacts import repository as contact_repo
 from app.messaging.models import (
     Account,
     Message,
@@ -93,6 +97,7 @@ from app.messaging.providers import (
 )
 from app.messaging.runtime import settings as messaging_settings
 from app.messaging.schemas import (
+    AbsenceRepliesOut,
     CategoryCounts,
     CategoryStateOut,
     EmbeddedSignupIn,
@@ -166,6 +171,8 @@ ops.register_outbox_route(PROVISION_EVENT, PROVISION_TASK)
 ops.register_outbox_route(INBOX_EVENT, INBOX_TASK)
 
 log = get_logger(__name__)
+
+_PRICING_TYPE: Final = re.compile(r"[a-z0-9_]{1,40}")  # msg.messages CHECK (0106)
 
 
 # --- errors -----------------------------------------------------------------------------------
@@ -319,7 +326,9 @@ def _currency_state(account: Account) -> str:
 
 def _template_out(row: MessageTemplate) -> MessagingTemplateOut:
     try:
-        reviewed = cat.template(row.template_key).text(row.language).reviewed  # type: ignore[arg-type]
+        reviewed = (
+            cat.template(row.template_key, row.template_version).text(row.language).reviewed  # type: ignore[arg-type]
+        )
     except KeyError:
         reviewed = False
     state = rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
@@ -686,7 +695,7 @@ def _ensure_template_rows(session: Session, account_id: uuid.UUID) -> None:
             "provider_name": cat.provider_name(key, item.version, language),
             "status": "not_created",
         }
-        for key, item in cat.catalogue().templates.items()
+        for key, item in cat.template_versions()
         for language in ("en", "te")
     ]
     repo.ensure_template_rows(session, account_id, rows)
@@ -708,7 +717,12 @@ def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str
             if row.status != "not_created":
                 continue
             try:
-                components = cat.build_components(row.template_key, row.language, base_url)  # type: ignore[arg-type]
+                components = cat.build_components(
+                    row.template_key,
+                    row.language,  # type: ignore[arg-type]
+                    base_url,
+                    row.template_version,
+                )
                 info = provider.create_template(
                     token,
                     account.waba_id,
@@ -716,6 +730,8 @@ def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str
                     language=cat.meta_language(row.language),  # type: ignore[arg-type]
                     components=components,
                 )
+            except KeyError:
+                continue  # a version no longer in the catalogue is never created
             except ValueError:
                 repo.update_template(session, row.id, {"error_code": "public_base_url_unset"})
                 counts["failed"] += 1
@@ -886,9 +902,13 @@ def _settings_out(session: Session, row: MessagingSettings) -> MessagingSettings
         default_daily_cap=cfg.default_daily_cap(account.messaging_limit if account else None),
         office_phone=row.office_phone,
         no_message_dates=sorted(row.no_message_dates or []),
+        contact_changes_enabled=bool(row.contact_changes_enabled),
         utility_rate_inr=str(cfg.cost.utility_rate_inr),
         gst_percent=str(cfg.cost.gst_percent),
         version=row.version,
+        absence_replies_enabled=row.absence_replies_enabled,
+        absence_replies_template_ready=replies.template_ready(session),
+        late_alerts_enabled=row.late_alerts_enabled,
     )
 
 
@@ -911,9 +931,11 @@ def get_messaging_settings(session: Session, ctx: UserContext) -> MessagingSetti
             ),
             office_phone=None,
             no_message_dates=[],
+            contact_changes_enabled=False,
             utility_rate_inr=str(load_config().cost.utility_rate_inr),
             gst_percent=str(load_config().cost.gst_percent),
             version=0,
+            absence_replies_template_ready=replies.template_ready(session),
         )
     return _settings_out(session, row)
 
@@ -938,6 +960,7 @@ def get_spend(session: Session, ctx: UserContext, months: int) -> MessagingSpend
             billable=r.billable,
             failed=bool(r.failed),
             count=int(r.n),
+            pricing_type=r.pricing_type,
         )
         for r in repo.spend_groups(session, since)
     ]
@@ -1012,6 +1035,22 @@ def update_messaging_settings(
             sorted(set(data.no_message_dates))
             if data.no_message_dates is not None
             else sorted(row.no_message_dates or [])
+        ),
+        "contact_changes_enabled": (
+            data.contact_changes_enabled
+            if data.contact_changes_enabled is not None
+            else bool(row.contact_changes_enabled)
+        ),
+        # FP-09 (FR-MSG-066, FR-MSG-074): omitted keeps the current value.
+        "absence_replies_enabled": (
+            data.absence_replies_enabled
+            if data.absence_replies_enabled is not None
+            else row.absence_replies_enabled
+        ),
+        "late_alerts_enabled": (
+            data.late_alerts_enabled
+            if data.late_alerts_enabled is not None
+            else row.late_alerts_enabled
         ),
         "updated_by": ctx.user_id,
     }
@@ -1439,22 +1478,28 @@ def queue_message(
     broadcast_id: uuid.UUID | None = None,
     next_attempt_at: dt.datetime | None = None,
     audit_each: bool = True,
+    template_version: int | None = None,
 ) -> QueuedMessage | None:
     """Queue one message to a guardian (idempotent per purpose, source, guardian and dedupe
     key; ``None`` when it exists). Template purposes take the catalogue variables (encrypted on
     the row, never logged); ``optin_stopped`` is a free-form text. Language: the guardian's,
     else the school's parent language; Telugu falls back to English when the Telugu template is
-    not usable (``language_fallback``, FR-LANG-004). ``variables_by_language`` (R2-3G): the
+    not usable (``language_fallback``, FR-LANG-004) or, while Telugu is switched on, its Telugu
+    text is not reviewed (FR-LANG-011). ``variables_by_language`` (R2-3G): the
     variables per language when they differ (a notice title); a language missing there falls
     back to English. ``broadcast_id`` / ``next_attempt_at``: the notice broadcast and the
-    earliest send time. Audit ``messaging.message.queued`` (``audit_each``)."""
+    earliest send time. ``template_version``: the catalogue version to send; by default the one
+    :func:`app.messaging.replies.sending_version` picks (FP-09: ``absence_alert`` version 3 with
+    quick replies only for schools that turned replies on). Audit ``messaging.message.queued``
+    (``audit_each``)."""
     own = students.guardian_language(session, guardian_id) if guardian_id else None
     language: Language = parent_language(tenancy.parent_language(session), own)
     fallback = False
     template_key: str | None = None
-    template_version: int | None = None
     if text_key is None:
-        item = cat.template(purpose)
+        if template_version is None:
+            template_version = replies.sending_version(session, purpose)
+        item = cat.template(purpose, template_version)
         template_key, template_version = purpose, item.version
         account = repo.live_account(session)
         if language == "te" and account is not None:
@@ -1466,13 +1511,18 @@ def queue_message(
             )
             if not rules.template_usable(state):
                 language, fallback = "en", True
+        if language == "te" and telugu_blocked([f"messaging.template.{purpose}"]):
+            language, fallback = "en", True  # FP-10 go-live guard (FR-LANG-011)
         if variables_by_language is not None:
             if language not in variables_by_language:
                 language, fallback = "en", True
             variables = variables_by_language[language]
-        values = cat.check_variables(purpose, variables or {})
+        values = cat.check_variables(purpose, variables or {}, template_version)
     else:
+        template_version = None
         values = []
+        if language == "te" and telugu_blocked([f"messaging.text.{text_key}"]):
+            language, fallback = "en", True  # FP-10 go-live guard (FR-LANG-011)
     phone = students.guardian_phone_index(session, guardian_id) if guardian_id else None
     message_id = new_id()
     vars_blob = (
@@ -1570,7 +1620,7 @@ def _prepare(
             message.template_version or 1,
             message.language,
         )
-        category = cat.template(message.template_key).optin_category
+        category = cat.template(message.template_key, message.template_version).optin_category
     template_state = (
         rules.TemplateState(
             template_row.status, template_row.provider_category, template_row.paused_by_sos
@@ -1615,13 +1665,16 @@ def _prepare(
                     row_id=message.id,
                 )
             )
-        buttons = cat.template(message.template_key).buttons
+        buttons = cat.template(message.template_key, message.template_version).buttons
         template = TemplateMessage(
             name=template_row.provider_name,
             language=cat.meta_language(message.language),  # type: ignore[arg-type]
             body_values=values,
             url_suffix=url_suffix if "url" in buttons else None,
             url_button_index=buttons.index("url") if "url" in buttons else None,
+            quick_reply_payloads=replies.quick_reply_payloads(
+                message.template_key, message.template_version
+            ),
         )
     return _Prepared(
         message_id=message.id,
@@ -2055,6 +2108,9 @@ def _apply_status(session: Session, payload: Mapping[str, Any], counts: Counter[
     category = payload.get("pricing_category")
     if isinstance(category, str) and category.isascii():
         values["pricing_category"] = category.lower()[:40]
+    pricing_type = payload.get("pricing_type")
+    if isinstance(pricing_type, str) and _PRICING_TYPE.fullmatch(pricing_type.lower()):
+        values["pricing_type"] = pricing_type.lower()  # FR-MSG-086
     repo.update_message(session, message.id, values)
     counts[new] += 1
     return "processed"
@@ -2131,6 +2187,60 @@ def _join(
     return "joined", row.guardian_id
 
 
+def _apply_absence_reply(
+    session: Session,
+    inbound_id: uuid.UUID,
+    *,
+    payload: Mapping[str, Any],
+    guardian_ids: Sequence[uuid.UUID],
+    today: dt.date,
+    wa_id: str,
+    school: str,
+    outbox: _Outbox,
+) -> bool:
+    """FP-09 (FR-MSG-068): a quick-reply tap on an absence alert; only its code is stored.
+    False when it is not stored, so the caller answers it like any other message."""
+    result = replies.apply_reply(session, dict(payload), list(guardian_ids), today)
+    if not result.stored:
+        log.info("messaging.absence_reply.not_stored", outcome=result.outcome)
+        return False
+    if result.outcome == "absence_reply":
+        own_language = students.guardian_language(session, guardian_ids[0])
+        thanks_in = parent_language(tenancy.parent_language(session), own_language)
+        outbox.replies.append(
+            (wa_id, cat.render_text("absence_reply_thanks", thanks_in, school_name=school))
+        )
+    repo.mark_inbound(
+        session, inbound_id, replied=result.outcome == "absence_reply", outcome=result.outcome
+    )
+    return True
+
+
+def _apply_contact_proposal(
+    session: Session,
+    inbound_id: uuid.UUID,
+    *,
+    payload: Mapping[str, Any],
+    mobile: str,
+    phone_digest: bytes,
+    wa_id: str,
+    school: str,
+    outbox: _Outbox,
+) -> bool:
+    """FP-06 (FR-MSG-079): a change-of-number code proposes the sender's number. False when the
+    code is not a live change-of-number code."""
+    proposal = contact_inbound.propose(session, payload.get("code"), mobile, phone_digest)
+    if proposal is None:
+        return False
+    if proposal.reply:
+        own = students.guardian_language(session, proposal.guardian_id)
+        language = parent_language(tenancy.parent_language(session), own)
+        reply = cat.render_text("contact_change_received", language, school_name=school)
+        outbox.replies.append((wa_id, reply))
+    repo.mark_inbound(session, inbound_id, replied=proposal.reply, outcome=proposal.outcome)
+    return True
+
+
 def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
     session: Session,
     event_id: uuid.UUID,
@@ -2155,6 +2265,17 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         received_at=repo.now(session),
     )
     school = tenancy.school_display_name(session)
+    if kind == "reply" and _apply_absence_reply(
+        session,
+        inbound.id,
+        payload=payload,
+        guardian_ids=guardian_ids,
+        today=today,
+        wa_id=wa_id,
+        school=school,
+        outbox=outbox,
+    ):
+        return "processed"  # otherwise answered like any other message below
     if kind == "stop":
         if not guardian_ids:
             repo.mark_inbound(session, inbound.id, replied=False, outcome="unknown_number")
@@ -2196,6 +2317,17 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
             return "processed"
         if outcome in ("join_other_number", "join_before_stop"):
             repo.mark_inbound(session, inbound.id, replied=False, outcome=outcome)
+            return "processed"
+        if outcome == "join_code_invalid" and _apply_contact_proposal(
+            session,
+            inbound.id,
+            payload=payload,
+            mobile=mobile,
+            phone_digest=index.digest,
+            wa_id=wa_id,
+            school=school,
+            outbox=outbox,
+        ):
             return "processed"
         # A join without a valid code is answered like any other message.
     # Any other message: at most one automatic reply a day per number (FR-MSG-018).
@@ -2379,6 +2511,26 @@ def process_inbox(tenant_id: uuid.UUID) -> dict[str, int]:  # noqa: PLR0912 - on
     return dict(totals)
 
 
+# --- absence replies, staff reads (FP-09; FR-MSG-071, FR-MSG-072) -----------------------------
+
+
+def section_absence_replies(
+    session: Session, ctx: UserContext, section_id: uuid.UUID, on_date: dt.date
+) -> AbsenceRepliesOut:
+    """Parents' quick replies to a day's absence messages in a section (``attendance.read``,
+    scope; 404 ``module_unavailable`` where messaging is not offered)."""
+    ensure_available()
+    return replies.section_replies(session, ctx, section_id, on_date)
+
+
+def student_absence_replies(
+    session: Session, ctx: UserContext, student_id: uuid.UUID, date_from: dt.date, date_to: dt.date
+) -> AbsenceRepliesOut:
+    """One student's quick replies between two absence dates (``attendance.read``, scope)."""
+    ensure_available()
+    return replies.student_replies(session, ctx, student_id, date_from, date_to)
+
+
 # --- retention (FR-MSG-023) -------------------------------------------------------------------
 
 
@@ -2387,21 +2539,28 @@ _HELD_BY: Final[dict[str, tuple[str, str]]] = {
     "provider_events": ("messaging.purge_expired.inbound", "message_inbound"),
     "inbound_events": ("messaging.purge_expired.inbound", "message_inbound"),
     "message_vars": ("messaging.purge_expired", "messages"),
+    "absence_replies": ("messaging.purge_expired.replies", "message_replies"),
     "messages": ("messaging.purge_expired", "messages"),
 }
 
 
 def purge_expired(tenant_id: uuid.UUID) -> dict[str, int]:
     """Daily: provider events 30 days after processing, inbound kinds after 90 days, message
-    variables after 180 days, messages after 13 months, expired join codes (docs/05 §13)."""
+    variables after 180 days, messages after 13 months, expired join codes, expired and old
+    contact change requests (docs/05 §13)."""
     cfg = load_config().retention
     out: Counter[str] = Counter()
     jobs: list[tuple[str, Callable[[Session, dt.datetime, int], int], int]] = [
         ("provider_events", repo.purge_provider_events, cfg.provider_events_days),
         ("inbound_events", repo.purge_inbound, cfg.inbound_events_days),
+        ("absence_replies", replies.purge_expired, cfg.absence_replies_days),
         ("message_vars", repo.erase_message_vars, cfg.message_vars_days),
         ("messages", repo.purge_messages, cfg.messages_days),
         ("join_codes", repo.purge_join_codes, cfg.join_codes_after_expiry_days),
+        # FP-06 (FR-MSG-083): open slips and requests past their date expire (the pending
+        # number erased); every slip and request is deleted ``keep_days`` after printing.
+        ("contact_changes_expired", lambda s, at, _n: contact_repo.expire_due(s, at), 0),
+        ("contact_changes", contact_repo.purge_before, load_config().contact_changes.keep_days),
     ]
     for name, job, days in jobs:
         held_class = _HELD_BY.get(name)
@@ -2444,8 +2603,8 @@ def account_block(session: Session, template_key: str) -> str | None:
     state = rules.AccountState(account.status, account.currency) if account else None
     template = None
     if account is not None:
-        item = cat.template(template_key)
-        row = repo.template_for(session, account.id, template_key, item.version, "en")
+        version = replies.sending_version(session, template_key)
+        row = repo.template_for(session, account.id, template_key, version, "en")
         template = (
             rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
             if row
@@ -2464,12 +2623,13 @@ def account_block(session: Session, template_key: str) -> str | None:
 
 
 def telugu_usable(session: Session, template_key: str) -> bool:
-    """Whether the Telugu version of ``template_key`` is approved and usable now."""
+    """Whether the Telugu version of ``template_key`` is approved and usable now (and, while
+    Telugu is switched on, reviewed: FP-10, FR-LANG-011)."""
     account = repo.live_account(session)
-    if account is None:
+    if account is None or telugu_blocked([f"messaging.template.{template_key}"]):
         return False
-    item = cat.template(template_key)
-    row = repo.template_for(session, account.id, template_key, item.version, "te")
+    version = replies.sending_version(session, template_key)
+    row = repo.template_for(session, account.id, template_key, version, "te")
     state = (
         rules.TemplateState(row.status, row.provider_category, row.paused_by_sos) if row else None
     )
@@ -2512,6 +2672,19 @@ def reencrypt_batch(
         )
         repo.set_event_payload(session, event.id, blob)
         done += 1
+    for change in contact_repo.stale_ciphertexts(session, target_version, limit - done):
+        # FP-06: a pending request's new number (C3) under the old key version.
+        blob = crypto.reencrypt_value(
+            session,
+            bytes(change.new_phone_ciphertext or b""),
+            table=contact_inbound.TABLE,
+            column=contact_inbound.COLUMN,
+            row_id=change.id,
+            key_version=target_version,
+            keyring=keyring,
+        )
+        contact_repo.set_values(session, change.id, {"new_phone_ciphertext": blob})
+        done += 1
     for optin in repo.stale_optin_indexes(session, target_version, limit - done):
         still_same = _for_current_number(session, optin.guardian_id, optin)
         fresh = (
@@ -2544,6 +2717,8 @@ _PURGE = purging.PurgeTables(
     deleted=(
         "msg.provider_events",
         "msg.inbound_events",
+        # 0109_absence_replies: replies reference messages, tasks and guardians
+        "msg.absence_replies",
         "msg.messages",
         # 0061_messaging_sends: messages reference broadcasts
         "msg.send_runs",
@@ -2552,6 +2727,8 @@ _PURGE = purging.PurgeTables(
         "msg.closure_reopenings",
         # 0093_msg_reach_closure: closure messages reference closures by source id only
         "msg.closures",
+        # 0107_contact_changes: change-of-number slips and requests (FK to guardians only)
+        "msg.contact_changes",
         "msg.join_codes",
         "msg.optins",
         "msg.settings",

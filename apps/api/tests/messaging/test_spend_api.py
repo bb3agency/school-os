@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import Engine, text
 
 from app.messaging import runtime
+from app.messaging.config import load_config
 from app.messaging.spend import month_starts
 
 pytestmark = pytest.mark.db
@@ -34,11 +35,15 @@ def _label(day: dt.date) -> str:
 @pytest.fixture(scope="module")
 def priced(world: Any, admin_engine: Engine) -> dt.date:
     """School A: 6 charged notices, 2 free, 1 not priced yet, 1 failed; 3 charged join
-    confirmations; 1 STOP confirmation Meta reported free."""
+    confirmations; 1 STOP confirmation Meta reported free; 1 charged receipt Meta priced as sent
+    inside the parent's customer service window (FR-MSG-086)."""
     month = _month()
     sent_at = dt.datetime.combine(month + dt.timedelta(days=9), dt.time(10, 0), tzinfo=IST)
     source = uuid.uuid4()
-    row = tuple[str, str, str | None, bool | None, str]
+    row = (
+        tuple[str, str, str | None, bool | None, str]
+        | tuple[str, str, str | None, bool | None, str, str]
+    )
     notice: row = ("school_notice", "template", None, None, "sent")
     rows: list[row] = (
         [("school_notice", "template", "utility", True, "delivered")] * 6
@@ -47,20 +52,24 @@ def priced(world: Any, admin_engine: Engine) -> dt.date:
         + [("school_notice", "template", None, None, "failed")]
         + [("optin_confirm", "template", "utility", True, "delivered")] * 3
         + [("optin_stopped", "text", "service", False, "delivered")]
+        + [("fee_receipt", "template", "utility", True, "read", "free_customer_service")]
     )
     with admin_engine.begin() as c:
         c.execute(
             text("DELETE FROM msg.messages WHERE tenant_id = :t AND source_type = 'spend_test'"),
             {"t": world.a.tenant_id},
         )
-        for n, (purpose, kind, category, billable, status) in enumerate(rows):
+        for n, values in enumerate(rows):
+            purpose, kind, category, billable, status = values[:5]
+            pricing_type = values[5] if len(values) > 5 else None
             template = purpose if kind == "template" else None
             c.execute(
                 text(
                     "INSERT INTO msg.messages (id, tenant_id, purpose, kind, template_key, "
                     "template_version, language, source_type, source_id, dedupe_key, status, "
-                    "sent_at, billable, pricing_category, failed_at) VALUES (:id, :t, :p, :k, "
-                    ":tk, :tv, 'en', 'spend_test', :s, :d, :st, :at, :b, :c, "
+                    "sent_at, billable, pricing_category, pricing_type, failed_at) "
+                    "VALUES (:id, :t, "
+                    ":p, :k, :tk, :tv, 'en', 'spend_test', :s, :d, :st, :at, :b, :c, :pt, "
                     "CASE WHEN :st = 'failed' THEN CAST(:at AS timestamptz) END)"
                 ),
                 {
@@ -76,6 +85,7 @@ def priced(world: Any, admin_engine: Engine) -> dt.date:
                     "at": sent_at,
                     "b": billable,
                     "c": category,
+                    "pt": pricing_type,
                 },
             )
     return month
@@ -108,12 +118,16 @@ def test_FR_MSG_032_school_wide_readers_see_the_monthly_estimate(
     assert (confirms["billable"], confirms["rate"]) == (3, "utility_in_window")
     stopped = lines[("service", "optin_stopped")]
     assert (stopped["free"], stopped["estimated_cost_inr"]) == (1, "0.00")
-    assert month["sent"] == 14
-    rates = {r["rate"]: r for r in body["rates"]}
+    receipt = lines[("utility", "fee_receipt")]
+    assert (receipt["window"], receipt["rate"]) == ("in_window", "utility_in_window")
+    assert month["sent"] == 15
+    assert (month["in_window"]["sent"], month["out_of_window"]["sent"]) == (5, 10)
+    # The month is priced at the rates in force on its first day (FR-MSG-087).
+    cost = load_config().cost
     gst = 1 + float(body["gst_percent"]) / 100
-    expected = round(7 * float(rates["utility_out_of_window"]["inr"]) * gst, 2) + round(
-        3 * float(rates["utility_in_window"]["inr"]) * gst, 2
-    )
+    out_rate = float(cost.rate_on("utility_out_of_window", priced))
+    in_rate = float(cost.rate_on("utility_in_window", priced))
+    expected = round(7 * out_rate * gst, 2) + round(3 * in_rate * gst, 2) + round(in_rate * gst, 2)
     assert float(month["estimated_cost_inr"]) == pytest.approx(expected)
     assert body["rates_checked_on"]
     assert body["next_rate_change"] > body["rates_checked_on"]

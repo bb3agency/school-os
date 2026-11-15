@@ -20,6 +20,13 @@ One ``platform.offboarding_runs`` row per school, created in the approval transa
 - The certificate (content hash + PDF under the control-plane prefix) is stored in the same
   platform transaction that sets the school ``deleted``; its school-chain copy is queued.
 - A year after completion the retained school audit chain is deleted (:func:`purge_expired_audit`).
+- Legal holds (FR-PLT-031..034; ADR-0059 follow-up; lead default D88): the control plane sees
+  only the number of holds in force, through ``tenancy.tenant_active_legal_holds`` (the school's
+  own ``tenant_session``; ADR-0020 amendment). While it is above zero the shared-tier deletion
+  job does not start (the run stays ``scheduled``, ``last_error`` ``legal_hold_active``, audited
+  once as ``tenant.deletion_held``), unless two operators recorded an override with a reason
+  (:func:`request_hold_override`, :func:`approve_hold_override`; the offboarding two-person
+  rules). A dedicated host's holds live on the host and are not counted here.
 """
 
 from __future__ import annotations
@@ -41,7 +48,7 @@ from app.core.logging import get_logger
 from app.core.pdf import PdfRenderer, RenderError, get_renderer
 from app.platform import models as m
 from app.platform import repository as repo
-from app.platform import tenant_audit
+from app.platform import tenant_audit, two_person
 from app.platform.common import SYSTEM, Actor, audit_platform, db_errors, must, now
 from app.platform.deletion_certificate import (
     OffboardingConfig,
@@ -55,6 +62,7 @@ from app.platform.invoice_storage import InvoiceStore, get_invoice_store
 from app.platform.schemas import (
     CertificateDownloadOut,
     DeletionCertificateOut,
+    LegalHoldsOut,
     OffboardingOut,
 )
 from app.tenancy import service as tenancy
@@ -63,6 +71,11 @@ log = get_logger(__name__)
 
 R = m.offboarding_runs
 C = m.deletion_certificates
+
+OFFBOARD_PERMISSION = "platform.tenants.offboard"
+HOLD_ACTIVE = "legal_hold_active"
+# A hold override may be asked for and approved only before the deletion starts.
+HOLD_OVERRIDE_STATES = ("awaiting_export", "scheduled")
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,9 +122,17 @@ def view(
     cfg = offboarding_config()
     open_ = run["state"] != "completed"
     leased = run["lease_expires_at"] is not None and run["lease_expires_at"] > at
+    pending_override = (
+        run["hold_override_requested_at"] is not None and run["hold_override_approved_at"] is None
+    )
     return OffboardingOut.model_validate(
         {
             **dict(run),
+            "hold_override_request_expires_at": (
+                two_person.expires_at(run["hold_override_requested_at"])
+                if pending_override
+                else None
+            ),
             "overdue": open_ and at > run["deadline_at"],
             "due_soon": open_ and at > run["deadline_at"] - dt.timedelta(days=cfg.due_soon_days),
             "in_progress": leased,
@@ -129,6 +150,163 @@ def get_offboarding(tenant_id: uuid.UUID) -> OffboardingOut:
             raise Conflict("This school is not being offboarded.", code="not_offboarding")
         out = view(run, _certificate(s, tenant_id), at=now())
     return must(out)
+
+
+# --- legal holds (FR-PLT-031..034) ---------------------------------------------------------------
+
+
+def active_legal_holds(tenant_id: uuid.UUID, tier: str) -> int | None:
+    """Holds in force in a shared-tier school (count only); ``None`` for a dedicated host."""
+    if tier != "shared":
+        return None
+    return tenancy.tenant_active_legal_holds(tenant_id)
+
+
+def legal_holds(tenant_id: uuid.UUID) -> LegalHoldsOut:
+    """FR-PLT-031: how many legal holds are in force in the school, before and during
+    offboarding. A count only; not audited (no personal data, nothing changes)."""
+    with platform_session() as s:
+        dep = repo.get_by(s, m.deployments, m.deployments.c.tenant_id == tenant_id)
+        if dep is None:
+            raise NotFound("School not found")
+        run = _run(s, tenant_id)
+    active = active_legal_holds(tenant_id, dep["mode"])
+    overridden = run is not None and run["hold_override_approved_at"] is not None
+    return LegalHoldsOut(
+        tenant_id=tenant_id,
+        available=active is not None,
+        active=active,
+        blocks_deletion=bool(active) and not overridden,
+        checked_at=now(),
+    )
+
+
+def _override_run(s: Session, tenant_id: uuid.UUID) -> RowMapping:
+    if repo.get_by(s, m.deployments, m.deployments.c.tenant_id == tenant_id) is None:
+        raise NotFound("School not found")
+    run = _run(s, tenant_id, for_update=True)
+    if run is None:
+        raise Conflict("This school is not being offboarded.", code="not_offboarding")
+    if run["tier"] != "shared":
+        raise Conflict("A dedicated host's legal holds are not counted here.", code="not_shared")
+    if run["state"] not in HOLD_OVERRIDE_STATES:
+        raise Conflict("The deletion has already started.", code="invalid_state")
+    if run["hold_override_approved_at"] is not None:
+        raise Conflict("The override was already approved.", code="override_already_approved")
+    return run
+
+
+def request_hold_override(actor: Actor, tenant_id: uuid.UUID, reason: str) -> OffboardingOut:
+    """FR-PLT-033, step 1 (operator A): ask to delete the school's data although legal holds
+    are in force, with a reason. 409 ``no_legal_holds`` when none is in force,
+    ``already_requested`` while a request is live (an expired one is replaced). Audited
+    ``tenant.legal_hold_override_requested`` (the count; the reason stays on the run)."""
+    with platform_session() as s, db_errors():
+        run = _override_run(s, tenant_id)
+        if run["hold_override_requested_by"] is not None and not two_person.is_expired(
+            run["hold_override_requested_at"]
+        ):
+            raise Conflict("An override was already requested.", code="already_requested")
+        count = tenancy.tenant_active_legal_holds(tenant_id)
+        if count == 0:
+            raise Conflict("No legal hold is in force.", code="no_legal_holds")
+        at = now()
+        repo.update_row(
+            s,
+            R,
+            run["id"],
+            {
+                "hold_override_requested_by": actor.operator_id,
+                "hold_override_requested_at": at,
+                "hold_override_reason": reason,
+                "hold_override_holds": count,
+                "updated_at": at,
+            },
+        )
+        audit_platform(
+            s,
+            actor,
+            "tenant.legal_hold_override_requested",
+            "tenant",
+            tenant_id,
+            {"active_legal_holds": count},
+            tenant_id=tenant_id,
+        )
+    return get_offboarding(tenant_id)
+
+
+def approve_hold_override(actor: Actor, tenant_id: uuid.UUID) -> OffboardingOut:
+    """FR-PLT-033, step 2: a DIFFERENT operator approves (409 ``same_operator``; DB CHECK) under
+    the offboarding two-person rules (``request_expired``, ``requester_not_authorised``,
+    ``approver_not_eligible``). Audited ``tenant.legal_hold_override_approved`` on the control
+    plane and in the school's own chain (kept a year after deletion)."""
+    with platform_session() as s, db_errors():
+        run = _override_run(s, tenant_id)
+        first = run["hold_override_requested_by"]
+        if first is None:
+            raise Conflict("No override was requested.", code="not_requested")
+        if first == actor.operator_id:
+            raise Conflict("A different operator must approve.", code="same_operator")
+        two_person.check_second_step(
+            s,
+            first_operator_id=first,
+            approver_id=actor.operator_id,
+            permission=OFFBOARD_PERMISSION,
+            requested_at=run["hold_override_requested_at"],
+        )
+        count = tenancy.tenant_active_legal_holds(tenant_id)
+        at = now()
+        repo.update_row(
+            s,
+            R,
+            run["id"],
+            {"hold_override_approved_by": actor.operator_id, "hold_override_approved_at": at},
+        )
+        summary = {"active_legal_holds": count}
+        audit_platform(
+            s,
+            actor,
+            "tenant.legal_hold_override_approved",
+            "tenant",
+            tenant_id,
+            {**summary, "requested_by": str(first)},
+            tenant_id=tenant_id,
+        )
+        tenant_audit.enqueue(s, tenant_id, actor, "tenant.legal_hold_override_approved", summary)
+    tenant_audit.deliver_now(tenant_id)
+    return get_offboarding(tenant_id)
+
+
+def _held(run: RowMapping, lease: uuid.UUID, count: int) -> str:
+    """The deletion waits for the holds (FR-PLT-032): release the lease; audit only the first
+    time (``last_error`` changes), so a run waiting for weeks does not fill the audit log."""
+    tenant_id = run["tenant_id"]
+    first = run["last_error"] != HOLD_ACTIVE
+    _fenced(
+        run["id"],
+        lease,
+        {
+            "failed_step": "inventory",
+            "last_error": HOLD_ACTIVE,
+            "lease_id": None,
+            "lease_expires_at": None,
+        },
+        (
+            lambda s: audit_platform(
+                s,
+                SYSTEM,
+                "tenant.deletion_held",
+                "tenant",
+                tenant_id,
+                {"active_legal_holds": count},
+                tenant_id=tenant_id,
+            )
+        )
+        if first
+        else None,
+    )
+    log.warning("platform.offboarding.legal_hold_active", tenant_id=str(tenant_id), holds=count)
+    return "held"
 
 
 def confirm_export(
@@ -277,6 +455,9 @@ def advance(tenant_id: uuid.UUID) -> str:
     step = "inventory"
     try:
         if run["state"] == "scheduled":
+            holds = tenancy.tenant_active_legal_holds(tenant_id)
+            if holds and run["hold_override_approved_at"] is None:
+                return _held(run, lease, holds)
             inv = tenancy.tenant_data_inventory(tenant_id)
             run = _fenced(
                 run["id"],

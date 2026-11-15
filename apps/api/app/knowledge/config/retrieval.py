@@ -14,18 +14,20 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Final, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import Field, field_validator, model_validator
 
 from app.knowledge.config._base import CONFIG_DIR, MODEL_ID_PATTERN, ConfigModel, read_yaml
 
 PATH: Final = CONFIG_DIR / "retrieval.yaml"
+ModelId = Annotated[str, Field(pattern=MODEL_ID_PATTERN)]
 
 OnOff = Literal["off", "on"]
 RerankProvider = Literal["off", "voyage", "vertex"]
-"""``vertex`` (Vertex AI ranking) is a named candidate without an implementation yet: selecting
-it in live mode refuses to start (docs/06 §6 as built)."""
+"""``vertex``: the Vertex AI ranking API (``gateway/rerank_vertex.py``; FA-03). Its model stays
+null until an evaluation chooses one, and its availability in an India location is unverified
+(``rerank.vertex.location_verified``), so live mode refuses it in staging/prod for now."""
 
 
 def _on_off(value: object) -> object:
@@ -104,6 +106,33 @@ class VoyageRerank(ConfigModel):
     model: str | None = Field(default=None, pattern=MODEL_ID_PATTERN)
     """Chosen by evaluation (docs/06 §13.6); live mode refuses to start while it is null."""
     connect_timeout_s: float = Field(gt=0, le=30)
+    eval_models: tuple[ModelId, ...] = ()
+    """Shortlist of the comparison run (``make eval-embeddings-live``); never a selection."""
+
+
+class VertexRerank(ConfigModel):
+    """The Vertex AI ranking API (Discovery Engine ``rankingConfigs/*:rank``; FA-03)."""
+
+    endpoint: str = Field(pattern=r"^https://[a-z0-9.\-]+(:[0-9]{1,5})?$")
+    api_version: Literal["v1"]
+    location: str = Field(pattern=r"^(global|[a-z]+(-[a-z]+[0-9]+)?)$")
+    location_verified: bool
+    """Whether ranking in an India location is confirmed (FA-03: not yet; the documented location
+    is ``global``). While false, staging/prod refuse to build the reranker."""
+    ranking_config: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
+    model: str | None = Field(default=None, pattern=MODEL_ID_PATTERN)
+    """Chosen by evaluation (docs/06 §13.6); live mode refuses to start while it is null."""
+    max_records: int = Field(ge=1, le=1000)
+    """Records per request (the provider's documented limit)."""
+    connect_timeout_s: float = Field(gt=0, le=30)
+    eval_models: tuple[ModelId, ...] = ()
+    """Shortlist of the comparison run (``make eval-embeddings-live``); never a selection."""
+
+    def url(self, project: str) -> str:
+        return (
+            f"{self.endpoint}/{self.api_version}/projects/{project}/locations/{self.location}"
+            f"/rankingConfigs/{self.ranking_config}:rank"
+        )
 
 
 class Rerank(ConfigModel):
@@ -118,6 +147,7 @@ class Rerank(ConfigModel):
     include_context: bool
     """Send the context header and chunk context before the passage text."""
     voyage: VoyageRerank
+    vertex: VertexRerank
 
     @field_validator("provider", mode="before")
     @classmethod

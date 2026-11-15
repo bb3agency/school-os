@@ -33,6 +33,7 @@ import {
   type FlagAction,
   type FlagDetail,
 } from "./data";
+import { FlagReplies } from "./AbsenceReplies";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";
 
 const NOTE_MAX = 1000;
@@ -62,8 +63,23 @@ export function ActionLog({ actions, label }: { actions: readonly FlagAction[]; 
   return <Timeline items={items} label={label} />;
 }
 
+/** FP-09 (FR-MSG-072): the absence dates a flag's evidence names (ISO dates), else null. */
+export function replyRange(flag: Pick<FlagDetail, "indicator" | "evidence">): {
+  from: string;
+  to: string;
+} | null {
+  if (flag.indicator !== "attendance") return null;
+  const from = flag.evidence?.from;
+  const to = flag.evidence?.to;
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (typeof from !== "string" || typeof to !== "string") return null;
+  return iso.test(from) && iso.test(to) && from <= to ? { from, to } : null;
+}
+
 function FlagFacts({ flag }: { flag: FlagDetail }) {
   const t = useTranslations("insights");
+  const can = useStaffCan();
+  const range = replyRange(flag);
   const rows: [string, ReactNode][] = [
     [
       t("detail.raisedOn"),
@@ -115,6 +131,14 @@ function FlagFacts({ flag }: { flag: FlagDetail }) {
           <FlagReason flag={flag} />
         </p>
       </div>
+      {range ? (
+        <FlagReplies
+          studentId={flag.student.id}
+          from={range.from}
+          to={range.to}
+          enabled={can(PERM.attendanceRead)}
+        />
+      ) : null}
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">

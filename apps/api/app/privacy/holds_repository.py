@@ -85,6 +85,12 @@ def effective(session: Session, record_class: str) -> tuple[bool, frozenset[uuid
     return whole, students
 
 
+def count_effective(session: Session) -> int:
+    """Holds in force (active or awaiting their lift) in the current school (FR-PLT-031)."""
+    stmt = select(func.count()).where(LegalHold.status.in_(EFFECTIVE))
+    return int(session.execute(stmt).scalar_one())
+
+
 def student_held(session: Session, student_id: uuid.UUID) -> bool:
     stmt = select(func.count()).where(
         LegalHold.status.in_(EFFECTIVE), LegalHold.student_id == student_id
@@ -188,6 +194,7 @@ def export_tables(session: Session) -> list[RecordTable]:
 __all__ = [
     "EFFECTIVE",
     "OPEN",
+    "count_effective",
     "current_tenant_id",
     "due_for_reminder",
     "effective",

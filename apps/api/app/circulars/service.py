@@ -850,7 +850,7 @@ def _task_out(
 ) -> TaskOut:
     if names is None:
         names = identity.member_display_names(
-            session, [task.owner_membership_id, task.created_by_membership]
+            session, [m for m in (task.owner_membership_id, task.created_by_membership) if m]
         )
     shows_source = task.citation is not None and task.document_id is not None
     if shows_source and visible_docs is None:
@@ -959,7 +959,8 @@ def list_tasks(
     more = len(rows) > limit
     rows = rows[:limit]
     names = identity.member_display_names(
-        session, {m for t in rows for m in (t.owner_membership_id, t.created_by_membership)}
+        session,
+        {m for t in rows for m in (t.owner_membership_id, t.created_by_membership) if m},
     )
     docs = {t.document_id for t in rows if t.document_id is not None and t.citation is not None}
     visible = {d for d in docs if documents.is_visible(session, ctx, d)}
@@ -1326,6 +1327,62 @@ def upsert_portal_task(
             "owner_membership_id": task.owner_membership_id,
         },
         system=True,
+    )
+    return task.id
+
+
+PARENT_REPLY_SOURCE: Final = "parent_reply"
+
+
+def create_parent_reply_task(
+    session: Session,
+    *,
+    title: str,
+    details: str | None,
+    due_on: dt.date,
+    owner_membership_id: uuid.UUID,
+) -> uuid.UUID:
+    """A task SchoolOS creates when a parent taps "Please call me" on an absence message
+    (``app.messaging``, FP-09, FR-MSG-070): ``source = parent_reply``, no creator (nobody signed
+    in made it), owned by the section's class teacher. ``title`` names no student (Ask's due
+    tasks show titles, D74); ``details`` may. Audited as the system (``task.created``) and the
+    owner is told in the app (``task.assigned``)."""
+    task = repo.insert_task(
+        session,
+        {
+            "id": new_id(),
+            "title": _cut(title, rules().tasks.max_title_chars),
+            "details": _cut(details, 2000) if details else None,
+            "owner_membership_id": owner_membership_id,
+            "due_on": due_on,
+            "status": "open",
+            "source": PARENT_REPLY_SOURCE,
+            "portal_event_key": None,
+            "document_id": None,
+            "created_by": None,
+            "created_by_membership": None,
+        },
+    )
+    _audit(
+        session,
+        "task.created",
+        "task",
+        task.id,
+        {
+            "source": PARENT_REPLY_SOURCE,
+            "document_id": None,
+            "owner_membership_id": task.owner_membership_id,
+        },
+        system=True,
+    )
+    notifications.notify(
+        session,
+        tenant_id=task.tenant_id,
+        recipients=[task.owner_membership_id],
+        template_key="task.assigned",
+        params={"task_id": str(task.id)},
+        resource_id=task.id,
+        dedupe_key=f"task.assigned:{task.id}:{task.owner_membership_id}:{task.version}",
     )
     return task.id
 
@@ -2228,6 +2285,7 @@ __all__ = [
     "assignees",
     "confirm_suggestion",
     "create_notice",
+    "create_parent_reply_task",
     "create_task",
     "dismiss_suggestion",
     "download_url",

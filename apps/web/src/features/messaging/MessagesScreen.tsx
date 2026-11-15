@@ -366,6 +366,11 @@ export function MessagesScreen({
                 {t("closures.open")}
               </ButtonLink>
             ) : null}
+            {can(RECORD) || allowed ? (
+              <ButtonLink href="/messages/numbers" variant="secondary">
+                {t("contacts.open")}
+              </ButtonLink>
+            ) : null}
             {can(RECORD) ? (
               <ButtonLink href="/messages/slips" variant="secondary">
                 {t("slips.open")}

@@ -128,6 +128,16 @@ class SchemeAttendanceListOut(_Out):
     students: list[SchemeAttendanceStudentOut]
 
 
+class SchemeAttendancePdfCreate(_In):
+    """One scheme's attendance lists of several sections for one period as one PDF
+    (FR-COMP-074). At most 12 sections (the render budget, ``pdf.yaml`` max_combined_parts)."""
+
+    scheme_key: SchemeKey
+    section_ids: list[uuid.UUID] = Field(min_length=1, max_length=12)
+    from_date: dt.date
+    to_date: dt.date
+
+
 class SchemeCertificatesIn(_In):
     """Issue one study or bonafide certificate per chosen student for a scheme (FR-EXP-024).
     ``purpose_note`` defaults to the scheme's."""
