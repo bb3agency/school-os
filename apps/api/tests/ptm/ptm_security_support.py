@@ -21,7 +21,13 @@ from sqlalchemy import Engine, text
 from app.authz.context import Scopes, UserContext
 from app.core.db import tenant_session
 from app.ptm import service as ptm
-from app.ptm.schemas import PtmEventWrite, PtmPackIn, PtmSlotsGenerateIn
+from app.ptm.schemas import (
+    PtmEventWrite,
+    PtmPackIn,
+    PtmSlotEntryIn,
+    PtmSlotsGenerateIn,
+    PtmSlotsWrite,
+)
 
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 Builder = Callable[[Any, str, Engine], Request]
@@ -36,6 +42,24 @@ PACK_FILE = "/api/v1/ptm-pack-files/{export_id}"
 PACK_DOWNLOAD = PACK_FILE + "/download-url"
 INVITE_PREVIEW = EVENT + "/invitations/preview"
 INVITES = EVENT + "/invitations"
+
+
+def _sw() -> Any:
+    """tests/students/student_world.py, as the security suites load it (one module instance)."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    name = "sos_test_student_world"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "student_world.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
 
 
 def _today() -> dt.date:
@@ -73,8 +97,9 @@ def _write(section_id: uuid.UUID, *, title: str = "Synthetic matrix PTM") -> Ptm
 def _meeting(school: Any) -> uuid.UUID:
     actor = _setup_ctx(school.tenant_id, school.people["owner"])
     with tenant_session(school.tenant_id, actor.user_id) as db:
+        # No slot generation for the shared 9A: other suites may have passed its 120-student
+        # limit; the students the matrix uses get a slot of their own (ensure_slot).
         out = ptm.create_event(db, actor, _write(school.ids["section_9a"]))
-        ptm.generate_slots(db, actor, out.id, school.ids["section_9a"], PtmSlotsGenerateIn())
     return out.id
 
 
@@ -97,37 +122,34 @@ def world_pack_file(w: Any) -> uuid.UUID:
 
 
 def world_slots_section(w: Any, admin: Engine) -> tuple[uuid.UUID, uuid.UUID]:
-    """A meeting for an empty section of its own (school A), so generating slots never meets
-    the per-section limit however many 9A students other suites add (FR-PTM-008)."""
+    """A meeting for school A's small section 9P (one student) with its slots made, so slot
+    generation and attendance never meet the per-section limit however many 9A students other
+    suites add (FR-PTM-008). Returns ``(ptm_id, section_id)``."""
     if "f7_ptm_slots" not in w.a.ids:
-        section_id = uuid.uuid4()
-        with admin.begin() as c:
-            c.execute(
-                text(
-                    "INSERT INTO core.sections (id, tenant_id, class_id, academic_year_id, name) "
-                    "VALUES (:s, :t, :c, :y, 'PTM matrix')"
-                ),
-                {
-                    "s": section_id,
-                    "t": w.a.tenant_id,
-                    "c": w.a.ids["class_ix"],
-                    "y": w.a.ids["year"],
-                },
-            )
+        section_id, _ = _sw().small_section(w, admin)
         actor = _setup_ctx(w.a.tenant_id, w.a.people["owner"])
         with tenant_session(w.a.tenant_id, actor.user_id) as db:
             out = ptm.create_event(db, actor, _write(section_id, title="Synthetic matrix slots"))
+            ptm.generate_slots(db, actor, out.id, section_id, PtmSlotsGenerateIn())
         w.a.ids["f7_ptm_slots"] = (out.id, section_id)
     value: tuple[uuid.UUID, uuid.UUID] = w.a.ids["f7_ptm_slots"]
     return value
 
 
-def ensure_slots(w: Any) -> None:
-    """Every 9A student of school A on the roll now has a slot (other suites add students)."""
+def ensure_slot(w: Any, student_id: uuid.UUID) -> None:
+    """``student_id`` (a 9A student of school A) has a slot in the shared meeting."""
     ptm_id = world_meeting(w)
     actor = _setup_ctx(w.a.tenant_id, w.a.people["owner"])
     with tenant_session(w.a.tenant_id, actor.user_id) as db:
-        ptm.generate_slots(db, actor, ptm_id, w.a.ids["section_9a"], PtmSlotsGenerateIn())
+        ptm.assign_slots(
+            db,
+            actor,
+            ptm_id,
+            w.a.ids["section_9a"],
+            PtmSlotsWrite(
+                entries=[PtmSlotEntryIn(student_id=student_id, starts_at=dt.time(10, 0))]
+            ),
+        )
 
 
 def b_meeting(w: Any) -> uuid.UUID:
@@ -206,7 +228,7 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
 
     def attendance(w: Any, r: str, a: Engine) -> Request:
         kid = student(w)
-        ensure_slots(w)
+        ensure_slot(w, kid)
         return (
             section(w, "/attendance"),
             {"entries": [{"student_id": str(kid), "attended": True}]},

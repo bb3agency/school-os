@@ -59,6 +59,8 @@ PERMISSION = {
     "step_up": False,
     "is_platform": False,
 }
+# The shape later revisions' tests read (tests/exports/test_access_migration.py _later_keys).
+NEW_PERMISSIONS = (PERMISSION,)
 UPSERT = sa.text(
     """
     INSERT INTO core.permissions (key, description, sensitivity, step_up, is_platform)

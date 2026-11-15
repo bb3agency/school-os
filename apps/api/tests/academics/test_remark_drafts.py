@@ -28,7 +28,7 @@ from app.academics.report_card_schemas import ClassSchemeWrite, RemarkIn, Remark
 from app.academics.schemas import ExamCreate, MarkIn, MarksWrite
 from app.academics.subject_schemas import SubjectDefaultsIn
 from app.core.db import tenant_session
-from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.knowledge import composition, remark_drafts
 from app.knowledge.gateway import fake_circulars
 from app.knowledge.remark_draft_schemas import RemarkDraftsIn
@@ -234,8 +234,8 @@ def test_FR_RC_037_only_the_class_teacher_of_the_section_drafts(
     _lock_all(own)
     with pytest.raises(NotFound):
         _draft(own, S.ct_ctx(own, "ct9c", "section_9c"))
-    with pytest.raises(Forbidden):
-        _draft(own, S.principal_ctx(own))
+    # D89: the principal holds report_card.remark school-wide, so it may draft any section.
+    assert _draft(own, S.principal_ctx(own)).drafting == "phrase_bank"
     with pytest.raises(ValidationFailed) as err:
         _draft(own, student_ids=[own.ids["c1"]])
     assert err.value.errors[0]["code"] == "not_in_section"

@@ -53,6 +53,24 @@ DOWNLOAD = "/api/v1/report-cards/{card_id}/download-url"
 RENDER = "/api/v1/report-cards/{card_id}/render"
 
 
+def _sw() -> Any:
+    """tests/students/student_world.py, as the security suites load it (one module instance)."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    name = "sos_test_student_world"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "student_world.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def _setup_ctx(tenant_id: uuid.UUID, person: Any) -> UserContext:
     """Set-up only: school-wide exam permissions as the given member."""
     return UserContext(
@@ -326,8 +344,9 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
             None,
             {},
         ),
+        # The small section 9P (one student): the shared 9A may pass the 120-student batch limit.
         ("POST", GENERATE): lambda w, r, a: (
-            section(w, suffix="/report-cards"),
+            (_sw().small_section(w, a), section(w, "section_9p", "/report-cards"))[1],
             {"period": "T2"},
             {"Idempotency-Key": uuid.uuid4().hex},
         ),

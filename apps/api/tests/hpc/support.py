@@ -40,6 +40,24 @@ Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 Builder = Callable[[Any, str, Engine], Request]
 
 
+def _sw() -> Any:
+    """tests/students/student_world.py, as the security suites load it (one module instance)."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    name = "sos_test_student_world"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "student_world.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def _load(name: str, path: Path) -> ModuleType:
     if name not in sys.modules:
         spec = importlib.util.spec_from_file_location(name, path)
@@ -341,8 +359,9 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
             {},
         ),
         ("GET", PROGRESS): lambda w, r, a: (section(w, "/hpc/progress?term=T1"), None, {}),
+        # The small section 9P (one student): the shared 9A may pass the 120-student batch limit.
         ("POST", GENERATE): lambda w, r, a: (
-            section(w, "/hpc-cards"),
+            (_sw().small_section(w, a), section(w, "/hpc-cards", "section_9p"))[1],
             {"term": "T2"},
             {"Idempotency-Key": uuid.uuid4().hex},
         ),
