@@ -31,6 +31,7 @@ import PlatformFlagsPage from "./[locale]/platform/flags/page";
 import PlatformIncidentsPage from "./[locale]/platform/incidents/page";
 import PlatformGroupsPage from "./[locale]/platform/groups/page";
 import PlatformFleetPage from "./[locale]/platform/fleet/page";
+import PlatformWhatsAppRelayPage from "./[locale]/platform/whatsapp-relay/page";
 import PlatformInvoicesPage from "./[locale]/platform/invoices/page";
 import PlatformOperatorsPage from "./[locale]/platform/operators/page";
 import PlatformDashboardPage from "./[locale]/platform/page";
@@ -139,6 +140,12 @@ const pages: PageCase[] = [
     name: "fleet",
     title: (m) => m.platform.fleet.title,
     render: () => PlatformFleetPage({ searchParams: noSearch() }),
+  },
+  // ADR-0072: the WhatsApp relay of dedicated schools.
+  {
+    name: "whatsapp relay",
+    title: (m) => m.platform.whatsappRelay.title,
+    render: () => <PlatformWhatsAppRelayPage />,
   },
   {
     name: "announcements",

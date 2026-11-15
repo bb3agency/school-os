@@ -99,6 +99,24 @@ valkey_user_passwords() {
   done
 }
 
+# ADR-0072 (FR-DED-002, FR-DED-003): the parent host's origin, derived from host.env so it has one
+# source. Empty SOS_PARENT_HOST = no parent pages (prints an empty value). The parent host must be a
+# host name of its own: never the staff host or the school's custom domain (both carry staff
+# cookies), never a URL. Prints the compose env line.
+parent_base_url_line() {
+  local host="${SOS_PARENT_HOST:-}" custom="${SOS_CUSTOM_DOMAIN:-}"
+  host="${host,,}"
+  if [[ -z $host ]]; then
+    echo "SOS_PARENT_BASE_URL="
+    return 0
+  fi
+  [[ $host =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$ ]] ||
+    die "SOS_PARENT_HOST must be a host name (no scheme, port or path)"
+  [[ $host != "${SOS_PUBLIC_HOST,,}" ]] || die "SOS_PARENT_HOST must differ from SOS_PUBLIC_HOST"
+  [[ $host != "${custom,,}" ]] || die "SOS_PARENT_HOST must differ from SOS_CUSTOM_DOMAIN"
+  echo "SOS_PARENT_BASE_URL=https://$host"
+}
+
 # Compose env = host config + release image pins + secrets (0600, root only).
 render_compose_env() {
   local release_dir="${1:-$(active_release_dir)}"
@@ -113,8 +131,9 @@ render_compose_env() {
     [[ $(grep -c . <<<"$line") -eq 1 ]] || die "release.env must set $name exactly once"
     [[ $line =~ ^${name}=[^[:space:]@]+@sha256:[0-9a-f]{64}$ ]] || die "$name must be pinned by digest (@sha256:...)"
   done
-  local tmp valkey_users
+  local tmp valkey_users parent_line
   valkey_users="$(valkey_user_passwords)" || die "cannot derive the Valkey ACL passwords"
+  parent_line="$(parent_base_url_line)" || die "invalid SOS_PARENT_HOST"
   tmp="$(mktemp "$SOS_ETC/.compose.env.XXXXXX")"
   chmod 0600 "$tmp"
   {
@@ -123,6 +142,7 @@ render_compose_env() {
     echo "SOS_VERSION=$SOS_VERSION"
     # CI pins images by digest: SOS_API_IMAGE=<registry>/schoolos/api:<version>@sha256:...
     echo "$pins"
+    echo "$parent_line"
     if [[ ${SOS_WALG_ENABLED:-false} == "true" ]]; then
       echo "SOS_PG_ARCHIVE_MODE=on"
     fi

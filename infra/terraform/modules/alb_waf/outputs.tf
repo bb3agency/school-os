@@ -34,7 +34,7 @@ output "web_target_group_arn_suffix" {
 }
 
 output "api_target_group_arn" {
-  description = "API target group (fleet heartbeat and/or Tally edge routes; null when neither is exposed)."
+  description = "API target group (fleet heartbeat, Tally edge and/or webhook routes; null when none is exposed)."
   value       = local.api_routed ? aws_lb_target_group.api[0].arn : null
 }
 

@@ -37,6 +37,7 @@ export type ErrorNamespace =
   | "messaging"
   | "platform.announcements"
   | "platform.groups"
+  | "platform.whatsappRelay"
   | "payments"
   | "platform.invoices.payments"
   | "invoicePayments"

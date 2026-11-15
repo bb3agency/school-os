@@ -8,6 +8,7 @@ output "dns_instructions" {
   value = compact([
     "${var.domain}. A ${module.host.public_ip}${var.route53_zone_id == null ? "" : " (managed in Route 53)"}",
     var.custom_domain == "" ? "" : "${var.custom_domain}. A ${module.host.public_ip} (school creates this at its DNS provider)",
+    var.parent_host == "" ? "" : "${var.parent_host}. A ${module.host.public_ip}${var.parent_host_in_zone && var.route53_zone_id != null ? " (managed in Route 53)" : " (create this at the DNS provider of its domain)"}",
   ])
 }
 

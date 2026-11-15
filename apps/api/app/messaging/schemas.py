@@ -109,6 +109,9 @@ class MessagingTemplateOut(_Out):
     reviewed: bool
     usable: bool
     last_synced_at: dt.datetime | None
+    # ADR-0072 (FR-DED-020): the URL button points at another parent origin than today's
+    # SOS_PUBLIC_BASE_URL; sends are skipped (template_origin_changed) until it is made again.
+    origin_changed: bool = False
 
 
 class MessagingAccountOut(_Out):

@@ -186,3 +186,42 @@ run "incident_clock_alarms_are_fed_by_the_worker_logs" {
     error_message = "Incident clock metrics live in the security namespace no task role may write."
   }
 }
+
+# ADR-0070, ADR-0072 (FR-DED-028..030, SEC-053): the WhatsApp relay's refused pulls, expired
+# deliveries and stale hosts alarm the alarm topic from the services' own log lines.
+run "whatsapp_relay_alarms_are_fed_by_the_service_logs" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for key, spec in {
+        whatsapp_relay_rejected = { event = "fleet.whatsapp_relay.rejected", group = var.api_log_group_name }
+        whatsapp_relay_expired  = { event = "fleet.whatsapp_relay.expired", group = var.worker_log_group_name }
+        whatsapp_relay_stale    = { event = "fleet.whatsapp_relay.stale", group = var.worker_log_group_name }
+      } :
+      aws_cloudwatch_log_metric_filter.security[key].log_group_name == spec.group
+      && aws_cloudwatch_log_metric_filter.security[key].pattern == "{ $.event = \"${spec.event}\" }"
+      && aws_cloudwatch_log_metric_filter.security[key].metric_transformation[0].name == aws_cloudwatch_metric_alarm.security[key].metric_name
+      && aws_cloudwatch_log_metric_filter.security[key].metric_transformation[0].namespace == aws_cloudwatch_metric_alarm.security[key].namespace
+      && aws_cloudwatch_metric_alarm.security[key].namespace != var.custom_metric_namespace
+    ])
+    error_message = "Each relay alarm reads the metric its service's log line produces, in the security namespace."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.security["whatsapp_relay_expired"].threshold == 1
+      && aws_cloudwatch_metric_alarm.security["whatsapp_relay_stale"].threshold == 1
+      && aws_cloudwatch_metric_alarm.security["whatsapp_relay_stale"].period == 900
+      && aws_cloudwatch_metric_alarm.security["whatsapp_relay_rejected"].threshold == var.whatsapp_relay_rejections_per_15min
+    )
+    error_message = "Any expired or stale line alarms; refused pulls alarm above their threshold."
+  }
+
+  assert {
+    condition = length(setsubtract(toset([
+      "sos-test-whatsapp-relay-rejected", "sos-test-whatsapp-relay-expired", "sos-test-whatsapp-relay-stale",
+    ]), toset(output.alarm_names))) == 0
+    error_message = "Missing a WhatsApp relay alarm."
+  }
+}

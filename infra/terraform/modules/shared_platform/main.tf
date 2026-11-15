@@ -17,6 +17,9 @@ locals {
   # Known at plan time (the bucket name is), so tests can check the task-role resources (W3-06).
   files_arn = "arn:aws:s3:::${module.s3.files_bucket}"
 
+  # The ALB forwards some machine paths straight to the API (heartbeat, Tally edge, webhooks).
+  api_on_alb = var.expose_fleet_heartbeat || var.expose_tally_edge || var.expose_webhooks
+
   image = {
     api    = "${module.ecr.repository_urls["api"]}:${var.release_version}"
     worker = "${module.ecr.repository_urls[var.worker_image_repository]}:${var.release_version}"
@@ -315,6 +318,7 @@ module "alb" {
   waf_rate_limit_per_5min = var.waf_rate_limit_per_5min
   expose_fleet_heartbeat  = var.expose_fleet_heartbeat
   expose_tally_edge       = var.expose_tally_edge
+  expose_webhooks         = var.expose_webhooks
   log_kms_key_arn         = local.kms_logs
   tags                    = var.tags
 }
@@ -608,10 +612,11 @@ module "api" {
 
   ingress_from_security_groups = merge(
     { web = module.web.security_group_id },
-    var.expose_fleet_heartbeat || var.expose_tally_edge ? { alb = module.alb.security_group_id } : {},
+    local.api_on_alb ? { alb = module.alb.security_group_id } : {},
   )
-  # The ALB reaches the API only for the fleet heartbeat and /api/v1/edge/tally/* (D61).
-  attach_load_balancer           = var.expose_fleet_heartbeat || var.expose_tally_edge
+  # The ALB reaches the API only for the fleet heartbeat and relay pull, /api/v1/edge/tally/* (D61)
+  # and the provider webhooks /api/v1/webhooks/* (ADR-0072).
+  attach_load_balancer           = local.api_on_alb
   load_balancer_target_group_arn = module.alb.api_target_group_arn
   service_connect = {
     namespace_arn     = module.cluster.service_connect_namespace_arn

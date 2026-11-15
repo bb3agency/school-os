@@ -2292,6 +2292,46 @@ Information only (owner decision D16, as for fees before exams): SchoolOS shows 
 
 *As built (wave F9, 2026-11-16):* FR-ATT-036..060 are built and tested (`tests/academics/test_eligibility.py`, `test_eligibility_migration.py`, the security suites, `apps/web/src/features/attendance-eligibility`). Lead defaults (PO to confirm): leave does not count as attended; the watch margin is 5 points; IX and XI are optional; the principal's recommendation is needed before "sent".
 
+
+### 3.54 Parent pages and WhatsApp follow-ups on dedicated hosts (FR-DED-001..030) (ADR-0072; wave F9)
+
+A dedicated school's parent pages, certificate checks and disclosure page are served by its own host on a parent host name of their own; URL-button templates remember the origin they point at; the shared ALB routes the webhooks to the API; the relay gets an operator screen and alarms.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-DED-001 | A dedicated host MAY have one parent host (`parent_host` in `modules/dedicated_host` and `envs/dedicated-template`, host.env `SOS_PARENT_HOST`; default empty = no parent pages); a lower-case host name without scheme, port or path, different from `public_host` and `custom_domain` (Terraform validation); its A record is made in Route 53 only with `parent_host_in_zone`. | T |
+| FR-DED-002 | `deploy/dedicated/compose.yaml` MUST give the api, worker, beat and migrate containers `SOS_PUBLIC_BASE_URL` and `SOS_VERIFY_BASE_URL`, and the web `PUBLIC_BASE_URL` and `VERIFY_BASE_URL`, all from the one derived `SOS_PARENT_BASE_URL`; only Caddy gets `SOS_PARENT_HOST`. Every container MUST start in prod with and without a parent host (empty = unset). | T |
+| FR-DED-003 | `scripts/lib.sh` (`parent_base_url_line`, called by `render_compose_env`) MUST derive `SOS_PARENT_BASE_URL=https://<parent host>` (lower case) and stop with an error for a value that is not a host name or equals the platform host or the custom domain. | T |
+| FR-DED-004 | In staging/prod on a dedicated host, `SOS_VERIFY_BASE_URL` MUST equal `SOS_PUBLIC_BASE_URL` when both are set (one parent origin; D29's separate verify host stays the shared tier's rule). | T |
+| FR-DED-005 | In staging/prod on a dedicated host, the parent and verify origins MUST NOT be on the host of `SOS_CONTROL_PLANE_URL` or `SOS_WHATSAPP_RELAY_CALLBACK_URL` (never the shared tier). | T |
+| FR-DED-006 | The host's Caddyfile MUST serve the parent host in the same site as the staff names, and every matcher on `SOS_PARENT_HOST` MUST use a default that never matches, so an empty value widens nothing. | T |
+| FR-DED-007 | On the parent host Caddy MUST proxy only `/p`, `/p/*`, `/v`, `/v/*`, `/d/*` and `/_next/static/*`, to the web only (never the API), without `X-Service-Token`, with a 64 KB body limit, and answer 404 for everything else. | T |
+| FR-DED-008 | The Tally edge-agent routes and the staff handle MUST NOT answer on the parent host. | T |
+| FR-DED-009 | Responses on the parent host MUST carry HSTS without `includeSubDomains` or `preload`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, `X-Frame-Options: DENY`; the web adds the strict public CSP, `no-store` and the rest of SEC-036 as on the shared tier. | T |
+| FR-DED-010 | The host's access log MUST record `/p/<token>` as `/p/REDACTED`; the existing query redactions stay. | T |
+| FR-DED-011 | The web MUST refuse a parent or verify origin equal to the staff origin or to the school's custom domain (`SOS_CUSTOM_DOMAIN`), serve the public and verification pages only on the parent host and staff pages only on the staff names. | T |
+| FR-DED-012 | Public handles of a dedicated school MUST stay in the host's `core.public_handles` and be resolved there (`core.resolve_public_handle`); no new handle kind, definer function or control-plane table. | I |
+| FR-DED-013 | `modules/alb_waf` `expose_webhooks` (default false; on in staging and prod through `modules/shared_platform`) MUST forward only `GET` and `POST` on `/api/v1/webhooks/*` to the API target group; nothing else of the API is opened by it. | T |
+| FR-DED-014 | The webhook listener rule MUST refuse to plan unless `waf_webhook_path_prefix` covers `/api/v1/webhooks/` (the per-IP `rate-limit-webhook` rule). | T |
+| FR-DED-015 | While webhooks are routed, only `AWSManagedRulesCommonRuleSet` and `AWSManagedRulesSQLiRuleSet` MUST skip the webhook prefix (scope-down); the other managed groups and every rate rule still apply. Without routed webhooks no managed group has a scope-down. | T |
+| FR-DED-016 | The shared ECS API service MUST accept the ALB and be attached to the API target group whenever the heartbeat, Tally or webhook routes are exposed. | I |
+| FR-DED-017 | Each webhook route MUST keep its own guard (`require_webhook_signature`, `require_meta_verify_token`, `public_routes.yaml`) and stay 404 until its own switch is on (ADR-0047 unchanged). | T |
+| FR-DED-018 | Migration `0128_dedicated_public` MUST add `msg.templates.url_origin` (nullable, origin shape CHECK `templates_url_origin_format`, in the app's UPDATE grant), expand-only with a downgrade. | T |
+| FR-DED-019 | Creating a URL-button template MUST record the parent origin it points at; a template without a URL button records none. The hourly template sync MUST queue the creation of URL-button templates waiting with `public_base_url_unset` once `SOS_PUBLIC_BASE_URL` is set, and queue nothing otherwise. | T |
+| FR-DED-020 | A URL-button template whose recorded origin is not today's origin MUST NOT be used: sends are skipped `template_origin_changed`, and the template list marks it `origin_changed` and not `usable`. | T |
+| FR-DED-021 | Templates created before 0128 (origin unknown) MUST be used as before. | T |
+| FR-DED-022 | Re-creating a template made for another origin is an operator runbook step (no automatic edit of a live Meta template). | I |
+| FR-DED-023 | `GET /api/v1/platform/whatsapp-relay` (`platform.fleet.read`, keyset-paged) MUST list every dedicated deployment that is not decommissioned with its relay: enabled, WABA id, callback URL, host key fingerprint, last pull, waiting count, oldest waiting, server switch, `stale`, school name and code and deployment status; no shared deployment; ids, counts and a fingerprint only. | T |
+| FR-DED-024 | A route MUST be `stale` when enabled and its host has not pulled for `whatsapp_relay.stale_after_seconds` (900 s, `billing.yaml`), counted from the switch-on while it never pulled; a switched-off route is never stale. | T |
+| FR-DED-025 | The operator screen `/platform/whatsapp-relay` MUST show each row's state (off; on, host not connected yet; host stopped pulling; on), WABA id, host key and last pull, warn when the relay server is off and when hosts stopped pulling, and hide switches from operators without `platform.fleet.manage`. | T |
+| FR-DED-026 | "Switch on" MUST ask for the WABA id (digits 5-32, checked before sending), need step-up, explain `waba_in_use` and show the callback URL to put in the host's settings. | T |
+| FR-DED-027 | "Switch off" MUST need step-up and say how many waiting events are deleted unread. | T |
+| FR-DED-028 | The relay purge job MUST log `fleet.whatsapp_relay.stale` once per stale route (deployment id, minutes, whether it ever pulled; nothing else) and report the count with the deleted count. | T |
+| FR-DED-029 | `modules/observability` MUST alarm the alarm topic from metric filters in the security namespace: `whatsapp-relay-rejected` (API log, `fleet.whatsapp_relay.rejected`, at least `whatsapp_relay_rejections_per_15min` = 10 in 15 min), `whatsapp-relay-expired` (worker log, `fleet.whatsapp_relay.expired`, any in an hour), `whatsapp-relay-stale` (worker log, `fleet.whatsapp_relay.stale`, any in 15 min). | T |
+| FR-DED-030 | Before a dedicated host sets `parent_host` in production or a real account applies `expose_webhooks`, the security review (SEC-036, SEC-053, ADR-0072 decision 6) MUST be recorded as passed. | I |
+
+*As built (wave F9, 2026-11-16):* all built. Tests: `apps/api/tests/deploy/test_dedicated_parent_pages.py`, `tests/deploy/test_tally_edge_exposure.py`, `tests/deploy/test_security_log_events.py`, `tests/messaging/test_dedicated_templates.py`, `tests/platform/test_whatsapp_relay_list.py`, the tftests of `alb_waf`, `dedicated_host` and `observability`, web `features/platform/relay/relay.test.tsx`, `lib/public-surface.test.ts`.
+
 ---
 
 ## 4. Non-functional requirements

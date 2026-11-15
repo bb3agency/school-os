@@ -349,6 +349,10 @@ def _template_out(row: MessageTemplate) -> MessagingTemplateOut:
     except KeyError:
         reviewed = False
     state = rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
+    try:
+        origin_changed = _stale_url_origin(row, row.template_key, row.template_version)
+    except KeyError:
+        origin_changed = False
     return MessagingTemplateOut(
         template_key=row.template_key,
         template_version=row.template_version,
@@ -359,8 +363,9 @@ def _template_out(row: MessageTemplate) -> MessagingTemplateOut:
         paused_by_sos=row.paused_by_sos,
         rejected_reason=row.rejected_reason,
         reviewed=reviewed,
-        usable=rules.template_usable(state),
+        usable=rules.template_usable(state) and not origin_changed,
         last_synced_at=row.last_synced_at,
+        origin_changed=origin_changed,
     )
 
 
@@ -721,9 +726,12 @@ def _ensure_template_rows(session: Session, account_id: uuid.UUID) -> None:
 def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str, int]:
     """Create the catalogue's templates (both languages) in the school's WABA (FR-MSG-006).
     Already created ones are left alone; a failure is kept on the row (``error_code``) and the
-    next sync or provisioning retries. Audit ``messaging.template.created`` (counts)."""
+    next sync or provisioning retries. A template with a URL button records the parent origin
+    it points at (``url_origin``, ADR-0072; FR-DED-018). Audit ``messaging.template.created``
+    (counts)."""
     counts: Counter[str] = Counter()
     base_url = messaging_settings().public_base_url
+    origin = cat.url_origin(base_url)
     with tenant_session(tenant_id) as session:
         account = repo.get_account(session, account_id, lock=True)
         if account is None or account.status == "disconnected":
@@ -766,6 +774,11 @@ def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str
                     "provider_category": (info.category or "UTILITY").upper()[:40],
                     "error_code": None,
                     "last_synced_at": repo.now(session),
+                    "url_origin": (
+                        origin
+                        if cat.has_url_button(row.template_key, row.template_version)
+                        else None
+                    ),
                 },
             )
             counts["created"] += 1
@@ -837,8 +850,12 @@ def _apply_template_state(
 
 def sync_templates(tenant_id: uuid.UUID) -> dict[str, int]:
     """Hourly and on request: read every template's status and category from Meta
-    (FR-MSG-006, FR-MSG-007)."""
+    (FR-MSG-006, FR-MSG-007). URL-button templates still waiting for the parent origin
+    (``public_base_url_unset``) are queued for creation once ``SOS_PUBLIC_BASE_URL`` is set, for
+    example when a dedicated host gets its parent host after the school connected (ADR-0072;
+    FR-DED-019)."""
     counts: Counter[str] = Counter()
+    base_url = messaging_settings().public_base_url
     with tenant_session(tenant_id) as session:
         account = repo.live_account(session, lock=True)
         if account is None:
@@ -849,7 +866,14 @@ def sync_templates(tenant_id: uuid.UUID) -> dict[str, int]:
             log.warning("messaging.template_sync_failed", tenant_id=tenant_id, error_code=exc.code)
             return {"failed": 1}
         by_name = {(t.name, t.language): t for t in found}
-        for row in repo.templates_of(session, account.id):
+        rows = repo.templates_of(session, account.id)
+        if base_url and any(
+            row.status == "not_created" and row.error_code == "public_base_url_unset"
+            for row in rows
+        ):
+            ops.enqueue_event(session, PROVISION_EVENT, {"account_id": account.id})
+            counts["provisioning"] += 1
+        for row in rows:
             info = by_name.get((row.provider_name, cat.meta_language(row.language)))  # type: ignore[arg-type]
             if info is None:
                 continue
@@ -1617,6 +1641,16 @@ def _optin_state(
     return rules.OptinState(row.status, _for_current_number(session, guardian_id, row))
 
 
+def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bool:
+    """ADR-0072 (FR-DED-020): a URL-button template created for another parent origin than
+    today's ``SOS_PUBLIC_BASE_URL`` would send the parent to a host that no longer serves the
+    page (a school moved to its own host, a renamed parent host). Rows created before 0128
+    (origin unknown) are accepted as before."""
+    if row.url_origin is None or not cat.has_url_button(key, version):
+        return False
+    return row.url_origin != cat.url_origin(messaging_settings().public_base_url)
+
+
 def _prepare(
     session: Session,
     message: Message,
@@ -1666,6 +1700,10 @@ def _prepare(
     )
     if reason is not None:
         return reason
+    if template_row is not None and message.template_key is not None:
+        stale = _stale_url_origin(template_row, message.template_key, message.template_version)
+        if stale:
+            return "template_origin_changed"
     to = rules.whatsapp_number(phone)
     if account is None or to is None:  # pragma: no cover - skip_reason refused both
         return "messaging_not_connected" if account is None else "no_mobile_number"

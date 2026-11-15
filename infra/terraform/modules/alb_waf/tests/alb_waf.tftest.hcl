@@ -186,8 +186,8 @@ run "api_not_routed_by_default" {
   command = plan
 
   assert {
-    condition     = length(aws_lb_target_group.api) == 0 && length(aws_lb_listener_rule.fleet_heartbeat) == 0 && length(aws_lb_listener_rule.tally_edge) == 0
-    error_message = "The API is internal unless the fleet heartbeat or the Tally edge routes are explicitly exposed."
+    condition     = length(aws_lb_target_group.api) == 0 && length(aws_lb_listener_rule.fleet_heartbeat) == 0 && length(aws_lb_listener_rule.tally_edge) == 0 && length(aws_lb_listener_rule.webhooks) == 0
+    error_message = "The API is internal unless the fleet heartbeat, the Tally edge routes or the webhooks are explicitly exposed."
   }
 }
 
@@ -259,6 +259,92 @@ run "tally_edge_exposes_only_its_path" {
     ]) == 1
     error_message = "The per-IP machine rate rule covers /api/v1/edge/ (WAF, before the signature checks)."
   }
+}
+
+# ADR-0047 decision 4, ADR-0070, ADR-0072 (FR-DED-013..017; docs/10 §11.2): provider webhooks reach
+# the API only on /api/v1/webhooks/*, only with GET (Meta's challenge) and POST, behind the per-IP
+# webhook rate rule; the body-inspecting managed groups skip that prefix only while it is routed.
+run "webhooks_not_routed_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_lb_listener_rule.webhooks) == 0
+    error_message = "The webhooks stay on the web/BFF default action (which refuses them) unless expose_webhooks is set."
+  }
+
+  assert {
+    condition = alltrue([
+      for r in aws_wafv2_web_acl.this.rule :
+      length(one(one(r.statement).managed_rule_group_statement).scope_down_statement) == 0
+      if startswith(r.name, "AWSManagedRules")
+    ])
+    error_message = "Without routed webhooks every managed rule group inspects every request."
+  }
+}
+
+run "webhooks_expose_only_their_prefix" {
+  command = plan
+
+  variables {
+    expose_webhooks = true
+  }
+
+  assert {
+    condition     = flatten([for c in aws_lb_listener_rule.webhooks[0].condition : [for p in c.path_pattern : tolist(p.values)]]) == ["/api/v1/webhooks/*"]
+    error_message = "Only /api/v1/webhooks/* reaches the API; no wider /api/v1 pattern."
+  }
+
+  assert {
+    condition     = toset(flatten([for c in aws_lb_listener_rule.webhooks[0].condition : [for m in c.http_request_method : tolist(m.values)]])) == toset(["GET", "POST"])
+    error_message = "GET for Meta's subscription challenge, POST for deliveries; nothing else."
+  }
+
+  assert {
+    condition     = one(aws_lb_listener_rule.webhooks[0].action).type == "forward" && length(aws_lb_target_group.api) == 1 && length(aws_vpc_security_group_egress_rule.api) == 1
+    error_message = "The rule forwards to the API target group."
+  }
+
+  assert {
+    condition     = length(aws_lb_listener_rule.fleet_heartbeat) == 0 && length(aws_lb_listener_rule.tally_edge) == 0 && one(aws_lb_listener.https.default_action).type == "forward"
+    error_message = "Exposing the webhooks opens nothing else of the API."
+  }
+
+  assert {
+    condition = toset([
+      for r in aws_wafv2_web_acl.this.rule : r.name
+      if startswith(r.name, "AWSManagedRules") && length(one(one(r.statement).managed_rule_group_statement).scope_down_statement) == 1
+    ]) == toset(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"])
+    error_message = "Only the Common and SQLi groups (body rules) skip the webhook prefix; IP reputation, known bad inputs and Linux still run."
+  }
+
+  assert {
+    condition = alltrue([
+      for r in aws_wafv2_web_acl.this.rule :
+      one(one(one(one(one(one(r.statement).managed_rule_group_statement).scope_down_statement).not_statement).statement).byte_match_statement).search_string == "/api/v1/webhooks/"
+      if contains(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"], r.name)
+    ])
+    error_message = "The scope-down excludes exactly the webhook prefix."
+  }
+
+  assert {
+    condition = one([
+      for r in aws_wafv2_web_acl.this.rule :
+      one(one(one(one(r.statement).rate_based_statement).scope_down_statement).byte_match_statement).search_string
+      if r.name == "rate-limit-webhook"
+    ]) == "/api/v1/webhooks/"
+    error_message = "The per-IP webhook rate rule covers the routed prefix."
+  }
+}
+
+run "webhooks_need_the_webhook_rate_rule" {
+  command = plan
+
+  variables {
+    expose_webhooks         = true
+    waf_webhook_path_prefix = "/api/v1/hooks/"
+  }
+
+  expect_failures = [aws_lb_listener_rule.webhooks]
 }
 
 # Exposing the edge routes without a per-IP rate rule over them is refused.

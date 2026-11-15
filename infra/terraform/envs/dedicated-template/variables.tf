@@ -71,6 +71,18 @@ variable "custom_domain" {
   default     = ""
 }
 
+variable "parent_host" {
+  description = "Optional host name of the school's parent link pages (ADR-0072), e.g. parents.svhs-guntur.schoolos.in (under the platform zone: set parent_host_in_zone) or parents.svhs.edu.in (the school creates the A record). Empty = no parent pages."
+  type        = string
+  default     = ""
+}
+
+variable "parent_host_in_zone" {
+  description = "parent_host is a name under route53_zone_id: Terraform creates its A record."
+  type        = bool
+  default     = false
+}
+
 variable "acme_email" {
   description = "ACME (Let's Encrypt) contact email."
   type        = string

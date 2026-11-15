@@ -41,7 +41,7 @@ def _block(text: str, header: str) -> str:
 
 def _caddy_site() -> str:
     text = CADDYFILE.read_text(encoding="utf-8")
-    return _block(text, "{$SOS_PUBLIC_HOST} {$SOS_CUSTOM_DOMAIN}")
+    return _block(text, "{$SOS_PUBLIC_HOST} {$SOS_CUSTOM_DOMAIN} {$SOS_PARENT_HOST}")
 
 
 def _top_level_lines(block: str) -> list[str]:
@@ -70,6 +70,8 @@ def test_tally_edge_caddy_routes_only_the_agent_prefix_to_the_api() -> None:
     matcher = _block(site, "@tally_edge {")
     paths = re.findall(r"(?m)^\s*path\s+(.+)$", matcher)
     assert paths == [f"{PREFIX}/*"], paths
+    # ADR-0072: never on the parent host.
+    assert re.search(r"(?m)^\s*not host \{\$SOS_PARENT_HOST:[a-z.-]+\}$", matcher)
     methods = set(re.search(r"(?m)^\s*method\s+(.+)$", matcher).group(1).split())  # type: ignore[union-attr]
     assert methods == _agent_methods() == {"GET", "POST", "PUT"}
 
@@ -80,13 +82,14 @@ def test_tally_edge_caddy_routes_only_the_agent_prefix_to_the_api() -> None:
 
 def test_tally_edge_caddy_proxies_nothing_else_of_the_api() -> None:
     site = _caddy_site()
-    # Only two upstreams in the whole file, and the api only inside the edge handle.
+    # Three upstreams in the whole file (the parent host's and the staff hosts' web, the edge
+    # handle's api), and the api only inside the edge handle.
     upstreams = re.findall(r"reverse_proxy\s+(\S+)", site)
-    assert sorted(upstreams) == ["api:8000", "web:3000"], upstreams
+    assert sorted(upstreams) == ["api:8000", "web:3000", "web:3000"], upstreams
     top = _top_level_lines(site)
     assert not any(line.startswith("reverse_proxy") for line in top), "proxy outside a handle"
     handles = [line for line in top if line.startswith("handle")]
-    assert handles == ["handle @tally_edge {", "handle {"], handles
+    assert handles == ["handle @parent_site {", "handle @tally_edge {", "handle @staff_site {"]
     # No other matcher names the API.
     api_matchers = re.findall(r"(?m)^\s*(?:path|path_regexp)\s+[^\n]*?/api/v1[^\n]*$", site)
     assert all("/api/v1/edge/tally/*" in m or "/api/v1/fleet" in m for m in api_matchers), (
@@ -95,7 +98,7 @@ def test_tally_edge_caddy_proxies_nothing_else_of_the_api() -> None:
 
 
 def test_tally_edge_caddy_keeps_fleet_and_metrics_hidden() -> None:
-    web = _block(_caddy_site(), "handle {")
+    web = _block(_caddy_site(), "handle @staff_site {")
     assert re.search(r"@internal path /api/v1/fleet /api/v1/fleet/\* /metrics /metrics/\*", web)
     assert 'respond @internal "Not found" 404' in web
 
@@ -106,7 +109,7 @@ def test_tally_edge_caddy_body_limit_matches_the_agent() -> None:
     assert size, "no request_body limit on the edge routes"
     assert size.group(1) == "1MiB"  # 1048576 bytes, binary unit
     assert agent_auth.MAX_BODY_BYTES == 1024 * 1024
-    web = _block(_caddy_site(), "handle {")
+    web = _block(_caddy_site(), "handle @staff_site {")
     assert re.search(r"request_body\s*\{\s*max_size\s+25MB\s*\}", web)
 
 
@@ -155,10 +158,11 @@ def test_tally_edge_alb_rule_routes_only_the_agent_prefix() -> None:
     assert paths[0].strip() == f'"{PREFIX}/*"'
     assert {m.strip('" ') for m in paths[1].split(",")} == _agent_methods()
     assert "aws_lb_target_group.api[0].arn" in rule
-    # The only path patterns that forward to the API.
+    # The only path patterns that forward to the API (the webhooks since ADR-0072).
     assert sorted(re.findall(r'path_pattern\s*\{\s*values\s*=\s*\[\s*"([^"]+)"', text)) == [
         "/api/v1/edge/tally/*",
         "/api/v1/fleet/heartbeat",
+        "/api/v1/webhooks/*",
     ]
     https = _resource(text, "aws_lb_listener", "https")
     assert "aws_lb_target_group.web.arn" in https  # default stays the web/BFF

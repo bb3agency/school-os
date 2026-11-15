@@ -1116,7 +1116,21 @@ A dedicated school gets the same WhatsApp parent messages as a shared one. Meta'
 
 **US-4003** · As the school's privacy contact, I want parents' numbers and messages that pass through SchoolOS's shared deployment to be unreadable there, kept for at most 72 hours and deleted once my host has them, so that the control plane never holds my families' data. [FR-MSG-092, FR-MSG-093, FR-MSG-096..FR-MSG-098, FR-MSG-100, FR-MSG-103, FR-MSG-104]
 
-*As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default.
+*As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default. *Wave F9 (C44):* the operator screen `/platform/whatsapp-relay` is built.
+
+#### C44 · Parent pages and WhatsApp follow-ups on dedicated hosts (ADR-0072; wave F9)
+
+A dedicated school's parents open the same notice, receipt, dues, opt-in, closure, Autopay and report card pages as on the shared tier, served by the school's own host on a parent host name of its own; the school's WhatsApp templates with a "Read notice" button work there. Operators run the relay from a screen and are alarmed when a host stops collecting.
+
+**US-4401** · As the owner of a dedicated-tier school, I want parents to open notices, receipts, dues and report cards from WhatsApp on my own server, so that the premium tier has the parent pages of the shared one and none of my data passes through SchoolOS's shared servers. [FR-DED-001..FR-DED-012]
+
+**US-4402** · As the office admin of a dedicated school that connected WhatsApp before its parent pages were set up, I want the messages with a button to become usable by themselves once the parent address exists, and never to send a parent to an old address, so that nobody has to re-connect WhatsApp. [FR-DED-018..FR-DED-022]
+
+**US-4403** · As a SchoolOS operator, I want one screen listing every dedicated school with its WhatsApp relay state, account, host key and last collection, where I can switch the relay on or off with a fresh sign-in, so that I can run the relay school by school. [FR-DED-023..FR-DED-027]
+
+**US-4404** · As SchoolOS on-call, I want an alarm when a school's server stops collecting its WhatsApp events, when events expire unread, or when relay requests are refused, and the shared tier's webhooks routed to the API behind their limits, so that parents' replies are not lost silently. [FR-DED-013..FR-DED-017, FR-DED-028..FR-DED-030]
+
+*As built (wave F9, 2026-11-16):* US-4401..US-4404 are built (deploy files, API guards, migration `0130_dedicated_public`, `GET /api/v1/platform/whatsapp-relay`, the operator screen `/platform/whatsapp-relay`, Terraform in `alb_waf`, `dedicated_host`, `observability`, `shared_platform`). Parent pages stay off on a host until its `parent_host` is set; the security review is the release gate.
 
 #### C41 · CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (ADR-0071; wave F9; lead defaults, PO to confirm)
 

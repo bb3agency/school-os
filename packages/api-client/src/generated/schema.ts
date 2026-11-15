@@ -13111,6 +13111,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/whatsapp-relay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Whatsapp Relays
+         * @description Every live dedicated deployment with its WhatsApp relay (FR-DED-023, FR-DED-024): on or
+         *     off, WABA id, host key fingerprint, last pull, waiting deliveries and whether the host
+         *     stopped pulling (``stale``). Newest deployment first, keyset-paged.
+         */
+        get: operations["list_whatsapp_relays_api_v1_platform_whatsapp_relay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/privacy/admission-notices": {
         parameters: {
             query?: never;
@@ -34595,6 +34617,11 @@ export interface components {
             language: "en" | "te";
             /** Last Synced At */
             last_synced_at: string | null;
+            /**
+             * Origin Changed
+             * @default false
+             */
+            origin_changed: boolean;
             /** Paused By Sos */
             paused_by_sos: boolean;
             /** Provider Category */
@@ -35896,6 +35923,13 @@ export interface components {
             data: components["schemas"]["ReceiptListItem"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** Page[RelayRouteListItem] */
+        Page_RelayRouteListItem_: {
+            /** Data */
+            data: components["schemas"]["RelayRouteListItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** Page[RoleOut] */
         Page_RoleOut_: {
@@ -41271,6 +41305,57 @@ export interface components {
             request_nonce: string;
         };
         /**
+         * RelayRouteListItem
+         * @description One dedicated deployment in the operator's relay list (FR-DED-023).
+         */
+        RelayRouteListItem: {
+            /** Callback Url */
+            callback_url?: string | null;
+            /**
+             * Deployment Id
+             * Format: uuid
+             */
+            deployment_id: string;
+            /** Deployment Status */
+            deployment_status: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Host Key Fingerprint */
+            host_key_fingerprint?: string | null;
+            /** Host Key Registered At */
+            host_key_registered_at?: string | null;
+            /** Last Pull At */
+            last_pull_at?: string | null;
+            /** Oldest Pending At */
+            oldest_pending_at?: string | null;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /** School Name */
+            school_name: string;
+            /**
+             * Server Enabled
+             * @default false
+             */
+            server_enabled: boolean;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Tenant Code */
+            tenant_code: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Waba Id */
+            waba_id?: string | null;
+        };
+        /**
          * RelayRouteOut
          * @description One dedicated deployment's relay, for the operator (ids, counts, a fingerprint).
          */
@@ -41302,6 +41387,11 @@ export interface components {
              * @default false
              */
             server_enabled: boolean;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
             /**
              * Tenant Id
              * Format: uuid
@@ -80074,6 +80164,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanLimitAlertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_whatsapp_relays_api_v1_platform_whatsapp_relay_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RelayRouteListItem_"];
                 };
             };
             /** @description Validation Error */

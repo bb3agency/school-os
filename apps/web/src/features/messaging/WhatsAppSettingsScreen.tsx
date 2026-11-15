@@ -405,6 +405,10 @@ function TemplatesCard({
                     {item.paused_by_sos ? (
                       <Pill variant="negative">{t("pausedBySchoolOs")}</Pill>
                     ) : null}
+                    {/* ADR-0072: made for another parent page address; sends are skipped. */}
+                    {item.origin_changed ? (
+                      <Pill variant="negative">{t("originChanged")}</Pill>
+                    ) : null}
                   </span>
                 </Td>
                 <Td>

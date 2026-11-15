@@ -10,6 +10,7 @@ import base64
 import ipaddress
 import json
 import re
+from collections.abc import Mapping
 from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
@@ -321,6 +322,9 @@ class Settings(BaseSettings):
         "whatsapp_relay_private_key",
         "whatsapp_relay_callback_url",
         "meta_webhook_verify_token",
+        # ADR-0072: the parent origin, empty on a dedicated host without a parent host.
+        "public_base_url",
+        "verify_base_url",
         mode="before",
     )
     @classmethod
@@ -666,6 +670,8 @@ class Settings(BaseSettings):
             and origins["SOS_PUBLIC_BASE_URL"] == origins["SOS_VERIFY_BASE_URL"]
         ):
             raise ValueError("SOS_VERIFY_BASE_URL must differ from SOS_PUBLIC_BASE_URL (D29)")
+        if self.is_production_like and self.deployment_mode is not DeploymentMode.SHARED:
+            self._guard_dedicated_public_origins(origins)
         token = self.meta_webhook_verify_token
         if token is not None and self.is_production_like:
             value = token.get_secret_value()
@@ -673,6 +679,29 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "SOS_META_WEBHOOK_VERIFY_TOKEN must be a random value of 32 or more "
                     f"characters in {self.env}"
+                )
+
+    def _guard_dedicated_public_origins(self, origins: Mapping[str, str]) -> None:
+        """ADR-0072 (FR-DED-004, FR-DED-005): a dedicated school's parent pages, certificate
+        checks and disclosure page live on **one** parent host of its own host (the host's
+        Caddy, ``SOS_PARENT_HOST``), never on the shared tier: the parent origin may not be the
+        control plane's host or the relay's (both shared), and ``SOS_VERIFY_BASE_URL`` equals
+        ``SOS_PUBLIC_BASE_URL`` when both are set (D29's separate ``verify.`` host is the
+        shared tier's)."""
+        if len(origins) == 2 and origins["SOS_PUBLIC_BASE_URL"] != origins["SOS_VERIFY_BASE_URL"]:
+            raise ValueError(
+                "On a dedicated host SOS_VERIFY_BASE_URL must equal SOS_PUBLIC_BASE_URL "
+                "(the school's parent host, ADR-0072)"
+            )
+        shared_hosts = {
+            (urlsplit(url).hostname or "").lower()
+            for url in (self.control_plane_url, self.whatsapp_relay_callback_url)
+            if url
+        }
+        for name, origin in origins.items():
+            if (urlsplit(origin).hostname or "").lower() in shared_hosts:
+                raise ValueError(
+                    f"{name} must be the school's own parent host, never the shared tier (ADR-0072)"
                 )
 
     @property

@@ -449,3 +449,59 @@ run "dlm_role_trusts_only_this_account" {
     error_message = "The DLM trust policy pins aws:SourceAccount (confused deputy)."
   }
 }
+
+# ADR-0072 (FR-DED-001..003): parent pages on a dedicated host are off until parent_host is set; the
+# name reaches Caddy through host.env, and it is never one of the staff app's origins.
+run "parent_host_off_by_default" {
+  command = apply
+
+  assert {
+    condition     = strcontains(aws_instance.host.user_data, "SOS_PARENT_HOST=\n") && length(aws_route53_record.parent_host) == 0
+    error_message = "Without parent_host, host.env has an empty SOS_PARENT_HOST and no DNS record is made."
+  }
+}
+
+run "parent_host_reaches_host_env" {
+  command = apply
+
+  variables {
+    parent_host         = "parents.demo-school.example.test"
+    parent_host_in_zone = true
+    route53_zone_id     = "Z0123456789ABCDEFGHIJ"
+  }
+
+  assert {
+    condition     = strcontains(aws_instance.host.user_data, "SOS_PARENT_HOST=parents.demo-school.example.test\n")
+    error_message = "host.env carries SOS_PARENT_HOST (scripts/lib.sh derives the parent origin from it)."
+  }
+
+  assert {
+    condition     = length(aws_route53_record.parent_host) == 1 && aws_route53_record.parent_host[0].name == "parents.demo-school.example.test"
+    error_message = "A parent host under the platform zone gets its A record."
+  }
+
+  assert {
+    condition     = output.files_cors_rules[0].allowed_origins == toset(["https://demo-school.example.test"])
+    error_message = "The parent host never uploads: it is not a files bucket CORS origin."
+  }
+}
+
+run "parent_host_is_not_a_staff_origin" {
+  command = plan
+
+  variables {
+    parent_host = "demo-school.example.test"
+  }
+
+  expect_failures = [var.parent_host]
+}
+
+run "parent_host_is_a_bare_host_name" {
+  command = plan
+
+  variables {
+    parent_host = "https://parents.demo-school.example.test/p"
+  }
+
+  expect_failures = [var.parent_host]
+}

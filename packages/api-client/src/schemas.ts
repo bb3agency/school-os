@@ -106,6 +106,8 @@ export type Deployment = Schemas["DeploymentOut"];
 export type DeploymentPatch = Schemas["DeploymentPatch"];
 export type HeartbeatKey = Schemas["HeartbeatKeyOut"];
 export type FleetVersion = Schemas["FleetVersionOut"];
+/** GET /platform/whatsapp-relay (ADR-0070, ADR-0072): a dedicated deployment and its relay. */
+export type WhatsAppRelayRoute = Schemas["RelayRouteListItem"];
 export type Announcement = Schemas["AnnouncementOut"];
 export type AnnouncementInput = Schemas["AnnouncementIn"];
 export type AnnouncementSeverity = NonNullable<AnnouncementInput["severity"]>;

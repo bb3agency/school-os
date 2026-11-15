@@ -58,7 +58,7 @@ only on the internal network, where the BFF calls it with the signed service tok
 |---|---|
 | AWS account (normally prod) and region guard | `aws_account_id` in `schools/<code>.tfvars` |
 | `school_code`, `deployment_id`, `tenant_id` (from the platform panel: Provision school → Dedicated) | tfvars |
-| Platform host name (`domain`), optional school `custom_domain`, `acme_email` | tfvars |
+| Platform host name (`domain`), optional school `custom_domain`, optional `parent_host` (parent link pages, certificate checks and the disclosure page on an origin of their own, ADR-0072), `acme_email` | tfvars |
 | Release `release_version` + `bundle_sha256` (from CI release notes) | tfvars |
 | Shared prod outputs: `buckets.artifacts` (`artifacts_bucket`), `kms_key_arns.artifacts` (`artifacts_kms_key_arn`: the artifacts bucket's own key, never the data key), `alarm_topic_arn` (`security_alarm_topic_arn`: the host's security alarms), `control_plane_url` | tfvars |
 | Heartbeat key ID + key (shown once by the panel); when the school has AI: the Vertex AI credential JSON `SOS_LLM_GCP_CREDENTIALS_JSON` (workload identity config, ADR-0033; docs/10 §11.1) and, only for an Anthropic fallback role, the Anthropic API key (ZDR organisation) | Secrets Manager, after apply |
@@ -95,6 +95,7 @@ start-up checks. `apps/api/tests/deploy/test_env_contract.py` fails CI if a name
    ```
 4. **DNS:** `terraform output dns_instructions`. Create the platform A record, or let Route 53 do it.
    The school adds an A record for its custom domain (a CNAME to the platform name also works).
+   With `parent_host` set, its A record too (`parent_host_in_zone = true` lets Route 53 make it); Caddy serves only `/p`, `/v` and `/d` there.
    Caddy then gets certificates automatically (ACME HTTP-01/TLS-ALPN).
 5. **Bootstrap:** cloud-init installs Docker, hardening, the AWS CLI and the ECR credential helper, then fetches
    and verifies the bundle and runs `scripts/bootstrap-host.sh`. That script mounts the data volume, installs

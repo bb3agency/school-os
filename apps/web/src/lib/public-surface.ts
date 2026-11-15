@@ -110,7 +110,19 @@ export function publicOrigins(env: Env = process.env): PublicOrigins | null {
   const shared = appHost === publicHost;
   // One origin for both surfaces only on a local loopback http run.
   if (shared && !(pub.protocol === "http:" && loopback)) return null;
+  // ADR-0072: on a dedicated host the school's custom domain is a staff origin too.
+  if (isCustomDomain(pub.hostname, env)) return null;
   return { publicHost, appHost, shared, secure: pub.protocol === "https:" };
+}
+
+/**
+ * ADR-0072 (FR-DED-011): a dedicated host serves the staff app on its platform host name and on
+ * the school's optional custom domain (`SOS_CUSTOM_DOMAIN`); both carry staff cookies, so neither
+ * may be the parent or verification origin.
+ */
+function isCustomDomain(hostname: string, env: Env): boolean {
+  const custom = (env.SOS_CUSTOM_DOMAIN ?? "").trim().toLowerCase();
+  return custom !== "" && hostname.toLowerCase() === custom;
 }
 
 export function isPublicPath(pathname: string): boolean {
@@ -148,6 +160,7 @@ export function verifyOrigin(env: Env = process.env): VerifyOrigin | null {
   const verifyHost = url.host.toLowerCase();
   const sharedWithApp = app !== null && app.host.toLowerCase() === verifyHost;
   if (sharedWithApp && !(url.protocol === "http:" && loopback)) return null;
+  if (isCustomDomain(url.hostname, env)) return null;
   return { verifyHost, sharedWithApp, secure: url.protocol === "https:" };
 }
 

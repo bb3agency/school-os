@@ -302,6 +302,11 @@ whatsapp_relay:
   pull_interval_seconds: 30
   max_rounds: 10
   purge_interval_seconds: 600
+  # ADR-0072 (FR-DED-024, FR-DED-028): an enabled route whose host has not pulled for this long
+  # is "stale" in the operator list and logged fleet.whatsapp_relay.stale by the purge job (the
+  # CloudWatch alarm on stale pulls). 30 pulls missed; the fleet marks a host unreachable after
+  # 20 minutes, so this fires first and points at the relay.
+  stale_after_seconds: 900
   # HMAC direction labels (ADR-0058 amendment, CP-03): request and answer of a relay pull.
   request_label: rlq
   answer_label: rla

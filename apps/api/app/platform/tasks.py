@@ -65,8 +65,9 @@ def check_staleness() -> dict[str, int]:
 
 @shared_task(name="fleet.whatsapp_relay_purge", acks_late=True)
 def whatsapp_relay_purge() -> dict[str, int]:
-    """FR-MSG-100 (ADR-0070): sealed relay deliveries past their TTL are deleted unread."""
-    return {"deleted": whatsapp_relay.purge_expired()}
+    """FR-MSG-100 (ADR-0070): sealed relay deliveries past their TTL are deleted unread; routes
+    whose host stopped pulling are logged for the stale-pull alarm (FR-DED-028)."""
+    return {"deleted": whatsapp_relay.purge_expired(), "stale": whatsapp_relay.report_stale()}
 
 
 @shared_task(name="announcements.publish", acks_late=True, ignore_result=True)
