@@ -276,6 +276,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics/print",
       "/bff/api/v1/scheme-packs/attendance/print",
       `/bff/api/v1/compliance/inspection-packs/${id}/index`,
+      // FT-04 (FR-RC-014): report-card print views.
+      `/bff/api/v1/report-card-batches/${id}/print`,
+      `/bff/api/v1/report-cards/${id}/print`,
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();

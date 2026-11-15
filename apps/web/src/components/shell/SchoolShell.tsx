@@ -168,6 +168,13 @@ export function SchoolShell({
           icon: "clipboard",
         },
         {
+          // FT-03 / FT-04 (D89): results, remarks and printed report cards.
+          href: "/report-cards",
+          label: t("reportCards.nav"),
+          permission: ["report_card.read", "report_card.remark", "report_card.generate"],
+          icon: "file",
+        },
+        {
           // FT-08 (FR-YRE-019): year-end results and the UDISE+ progression sheet.
           href: "/year-end",
           label: t("yearEnd.nav"),
