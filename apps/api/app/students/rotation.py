@@ -125,6 +125,10 @@ CIPHERTEXT_COLUMNS: Final[tuple[tuple[str, str], ...]] = (
     # registers their re-encryption).
     ("ops.breach_records", "description_ciphertext"),
     ("ops.breach_records", "containment_ciphertext"),
+    # ADR-0061 (0110_admissions_enquiries): an enquiry's guardian name and phone
+    # (app.admissions registers their re-encryption).
+    ("sis.admission_enquiries", "guardian_name_ciphertext"),
+    ("sis.admission_enquiries", "phone_ciphertext"),
     # FC-12 (ADR-0059): the legal hold's case or letter reference.
     ("ops.legal_holds", "reference_ciphertext"),
     # R3-1A (0066_privacy_requests): request texts, notes, responses and nominee details
