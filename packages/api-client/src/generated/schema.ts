@@ -37602,6 +37602,8 @@ export interface components {
             responded_on: string | null;
             /** Response Text */
             response_text: string | null;
+            /** Staff Member Id */
+            staff_member_id?: string | null;
             /**
              * Status
              * @enum {string}
@@ -37613,7 +37615,7 @@ export interface components {
              * Subject Kind
              * @enum {string}
              */
-            subject_kind: "student" | "guardian" | "member";
+            subject_kind: "student" | "guardian" | "member" | "staff";
             /** Subject Label */
             subject_label: string;
             /** Verification Method */
@@ -37691,7 +37693,7 @@ export interface components {
              * Subject Kind
              * @enum {string}
              */
-            subject_kind: "student" | "guardian" | "member";
+            subject_kind: "student" | "guardian" | "member" | "staff";
             /** Subject Label */
             subject_label: string;
         };
@@ -37717,13 +37719,18 @@ export interface components {
         };
         /**
          * PrivacySubjectIn
-         * @description Exactly one of the three ids.
+         * @description Exactly one of the four ids.
          */
         PrivacySubjectIn: {
             /** Guardian Id */
             guardian_id?: string | null;
             /** Membership Id */
             membership_id?: string | null;
+            /**
+             * Staff Member Id
+             * @description A person in the staff register (``ops.staff_members.id``), with or without a login (wave F9, FR-STF-041); 422 ``not_found`` for an unknown id.
+             */
+            staff_member_id?: string | null;
             /** Student Id */
             student_id?: string | null;
         };

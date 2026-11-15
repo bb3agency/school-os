@@ -10,11 +10,16 @@
 - ``ops.tally_export_settings.sponsor_party`` (``sponsor`` default | ``student``) and
   ``sponsor_ledgers`` (sponsor id -> Tally ledger name) (FR-TALLY-031..035): the party of a
   receipt a sponsor paid (FM-11) in the voucher export.
+- ``ops.privacy_requests.staff_member_id`` (FR-STF-041..045): subject kind ``staff``, a person in
+  the staff register with or without a login (composite FK to ``ops.staff_members``, set to
+  null if the entry goes, like a deleted guardian). The subject-kind, one-subject and
+  adult-nomination CHECKs are rebuilt from 0066's definitions with the new kind.
 
-Expand-only (invariant 12). Downgrade drops the new columns (the choices are lost; the
-disclosure falls back to memberships, sponsor receipts to the family's party) and deletes
-``ptm_cancelled`` messages (as the owner, FORCE lifted for that statement and restored in the
-same transaction) before narrowing the CHECK.
+Expand-only (invariant 12). Downgrade refuses while privacy requests about staff register
+subjects exist (they cannot be expressed below this revision); otherwise it drops the new
+columns (the choices are lost; the disclosure falls back to memberships, sponsor receipts to the
+family's party) and deletes ``ptm_cancelled`` messages (as the owner, FORCE lifted for that
+statement and restored in the same transaction) before narrowing the CHECK.
 
 Revision ID: 0128_followups
 Revises: 0127_whatsapp_relay
@@ -23,6 +28,7 @@ Create Date: 2026-11-16
 
 from __future__ import annotations
 
+import sqlalchemy as sa
 from alembic import op
 
 revision = "0128_followups"
@@ -50,6 +56,55 @@ ALTER TABLE ops.tally_export_settings
 GRANT UPDATE (sponsor_party, sponsor_ledgers) ON ops.tally_export_settings TO sos_app;
 """
 
+# 0066_privacy_requests' definitions, with the staff register subject (wave F9).
+PRIVACY_SQL = r"""
+ALTER TABLE ops.privacy_requests
+  ADD COLUMN staff_member_id uuid,
+  ADD CONSTRAINT privacy_requests_staff_member_fk FOREIGN KEY (tenant_id, staff_member_id)
+    REFERENCES ops.staff_members (tenant_id, id) ON DELETE SET NULL (staff_member_id);
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_subject_kind_check;
+ALTER TABLE ops.privacy_requests ADD CONSTRAINT privacy_requests_subject_kind_check
+  CHECK (subject_kind IN ('student','guardian','member','staff'));
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_one_subject;
+ALTER TABLE ops.privacy_requests ADD CONSTRAINT privacy_requests_one_subject CHECK (
+  (subject_kind = 'student' AND student_id IS NOT NULL AND guardian_id IS NULL
+     AND membership_id IS NULL AND staff_member_id IS NULL)
+  OR (subject_kind = 'guardian' AND student_id IS NULL AND membership_id IS NULL
+     AND staff_member_id IS NULL)
+  OR (subject_kind = 'member' AND membership_id IS NOT NULL AND student_id IS NULL
+     AND guardian_id IS NULL AND staff_member_id IS NULL)
+  OR (subject_kind = 'staff' AND student_id IS NULL AND guardian_id IS NULL
+     AND membership_id IS NULL));
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_nomination_adults;
+ALTER TABLE ops.privacy_requests ADD CONSTRAINT privacy_requests_nomination_adults CHECK
+  (kind <> 'nomination' OR subject_kind IN ('guardian','member','staff'));
+CREATE INDEX privacy_requests_staff_member_idx ON ops.privacy_requests (tenant_id, staff_member_id)
+  WHERE staff_member_id IS NOT NULL;
+"""
+
+PRIVACY_DOWN_SQL = r"""
+DROP INDEX IF EXISTS ops.privacy_requests_staff_member_idx;
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_nomination_adults;
+ALTER TABLE ops.privacy_requests ADD CONSTRAINT privacy_requests_nomination_adults CHECK
+  (kind <> 'nomination' OR subject_kind IN ('guardian','member'));
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_one_subject;
+ALTER TABLE ops.privacy_requests ADD CONSTRAINT privacy_requests_one_subject CHECK (
+  (subject_kind = 'student' AND student_id IS NOT NULL AND guardian_id IS NULL
+     AND membership_id IS NULL)
+  OR (subject_kind = 'guardian' AND student_id IS NULL AND membership_id IS NULL)
+  OR (subject_kind = 'member' AND membership_id IS NOT NULL AND student_id IS NULL
+     AND guardian_id IS NULL));
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_subject_kind_check;
+ALTER TABLE ops.privacy_requests ADD CONSTRAINT privacy_requests_subject_kind_check
+  CHECK (subject_kind IN ('student','guardian','member'));
+ALTER TABLE ops.privacy_requests DROP CONSTRAINT privacy_requests_staff_member_fk;
+ALTER TABLE ops.privacy_requests DROP COLUMN staff_member_id;
+"""
+
+# The owner counts every school's staff-subject requests before refusing the downgrade.
+UNFORCE_PRIVACY = "ALTER TABLE ops.privacy_requests NO FORCE ROW LEVEL SECURITY"  # nosemgrep: sos-migration-rls-bypass -- owner counts every school's staff-subject privacy requests on downgrade before refusing it; FORCE is restored in the same transaction
+REFORCE_PRIVACY = "ALTER TABLE ops.privacy_requests FORCE ROW LEVEL SECURITY"
+
 # The purposes as 0122_ptm_pack left them (no later revision rebuilt the CHECK before 0128).
 PURPOSES_0127 = (
     "'optin_confirm','school_notice','absence_alert','fee_reminder','fee_receipt',"
@@ -74,9 +129,22 @@ def upgrade() -> None:
     op.execute(DISCLOSURE_SQL)
     op.execute(_purposes_sql(PURPOSES_0128))
     op.execute(TALLY_SQL)
+    op.execute(PRIVACY_SQL)
 
 
 def downgrade() -> None:
+    bind = op.get_bind()
+    op.execute(UNFORCE_PRIVACY)
+    staff_requests: int = bind.execute(
+        sa.text("SELECT count(*) FROM ops.privacy_requests WHERE subject_kind = 'staff'")
+    ).scalar_one()
+    op.execute(REFORCE_PRIVACY)
+    if staff_requests:
+        raise RuntimeError(
+            "irreversible: privacy requests about staff register subjects exist "
+            f"({staff_requests}); they cannot be kept below 0128_followups"
+        )
+    op.execute(PRIVACY_DOWN_SQL)
     op.execute(
         "ALTER TABLE ops.tally_export_settings DROP COLUMN IF EXISTS sponsor_party, "
         "DROP COLUMN IF EXISTS sponsor_ledgers"

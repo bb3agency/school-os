@@ -57,6 +57,7 @@ export function buildRequestSchema(today = todayInIndia()) {
       student_id: z.string().default(""),
       guardian_id: z.string().default(""),
       membership_id: z.string().default(""),
+      staff_member_id: z.string().default(""),
       requester_relationship: z.string().default(""),
       requester_name: z.string().trim().max(NAME_MAX, { error: "tooLong" }).default(""),
       received_on: z.string().trim().default(""),
@@ -75,7 +76,9 @@ export function buildRequestSchema(today = todayInIndia()) {
           ? data.guardian_id
           : data.subject_kind === "member"
             ? data.membership_id
-            : data.student_id;
+            : data.subject_kind === "staff"
+              ? data.staff_member_id
+              : data.student_id;
       if (!subject) {
         context.addIssue({ code: "custom", path: ["subject"], message: "chooseSubject" });
       }
@@ -109,7 +112,7 @@ export function buildRequestSchema(today = todayInIndia()) {
       }
       if (
         data.verification_method === "guardian_phone_on_record" &&
-        data.subject_kind === "member"
+        (data.subject_kind === "member" || data.subject_kind === "staff")
       ) {
         context.addIssue({
           code: "custom",
@@ -139,7 +142,9 @@ export function toCreateBody(data: RequestForm): PrivacyRequestCreate {
       ? { guardian_id: data.guardian_id }
       : data.subject_kind === "member"
         ? { membership_id: data.membership_id }
-        : { student_id: data.student_id };
+        : data.subject_kind === "staff"
+          ? { staff_member_id: data.staff_member_id }
+          : { student_id: data.student_id };
   return {
     kind,
     subject,
@@ -161,7 +166,7 @@ export function toCreateBody(data: RequestForm): PrivacyRequestCreate {
 /** Server field path → form field (the subject's ids all point at the picker). */
 function formField(field: string): string {
   const last = field.split(".").pop() ?? field;
-  return ["student_id", "guardian_id", "membership_id", "subject"].includes(last)
+  return ["student_id", "guardian_id", "membership_id", "staff_member_id", "subject"].includes(last)
     ? "subject"
     : last;
 }

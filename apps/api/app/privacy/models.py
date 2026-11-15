@@ -61,6 +61,8 @@ class PrivacyRequest(Base):
     student_id: Mapped[uuid.UUID | None]
     guardian_id: Mapped[uuid.UUID | None]
     membership_id: Mapped[uuid.UUID | None]
+    # Wave F9 (0128_followups; FR-STF-041): a person in the staff register.
+    staff_member_id: Mapped[uuid.UUID | None]
     requester_relationship: Mapped[str] = mapped_column(Text)
     verification_method: Mapped[str | None] = mapped_column(Text)
     verified_at: Mapped[dt.datetime | None]

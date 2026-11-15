@@ -433,7 +433,7 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Lawful basis and notice.** Employment and the school's obligations under board circulars and child-safety guidelines **(to confirm)**. The staff privacy notice template (`docs/legal/privacy-notice-staff-template.md`) must name the register, verification status and retention before the switch is turned on.
 - **Access.** Principal and office admin by default (`staff.read`, `staff.manage`, `staff.safety.read`, `staff.safety.manage`); every view of verification status and of a full phone number is audited; audit entries hold ids, codes and dates only.
 - **Retention.** Register and trainings: life of the school (school records). Verification records: while the person works at the school, then 3 years (daily `staff.purge_verifications`, legal holds respected). Both lead defaults **(to confirm)**.
-- **Rights.** A member's access report shows their own entry, verification status and trainings. People without a login are answered from the register by the office (manual step) until a `staff` subject kind exists (privacy review question 5). Offboarding deletes the register.
+- **Rights.** A member's access report shows their own entry, verification status and trainings. Since wave F9 a person without a login is a subject of their own (`staff` subject kind, §24). Offboarding deletes the register.
 
 ## 21. Committees register: adults on school committees (ADR-0068, wave F8)
 
@@ -469,3 +469,13 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **On the host.** The school's inbox (`msg.provider_events`, encrypted with the school's key, RLS) exactly as on the shared tier: same minimisation, retention, access report, export and erasure (§15 unchanged).
 - **Logs and audit.** Ids, counts and reason codes only; operator switches and host key changes are on the platform audit chain without personal data.
 - **Questions for the review.** (1) Is transient in-memory processing of the plaintext on the shared deployment acceptable under the school's DPA wording (the shared tier's own webhook does the same for shared schools)? (2) Is 72 hours the right ceiling, or should it be shorter (fewer events lost vs less time sealed data waits)? (3) Does the dedicated school's DPA need to name the shared deployment as a transit point (the data never leaves AWS Mumbai)?
+
+## 24. Access reports for people in the staff register without a login (wave F9)
+
+**Status: built 2026-11-16. Lead default, PO to confirm. Not legal advice.** Answers privacy review question 5 of ADR-0067 (§20).
+
+- **Who.** Any person in the staff register (drivers, attendants, ayahs, cooks, security, teachers), with or without a login: subject kind `staff` (`ops.privacy_requests.staff_member_id`, FR-STF-041). A person with a login can still be logged as a `member` (the report then also covers their account, Ask history and notifications).
+- **How.** Staff-initiated, as for every subject: the privacy contact logs the request on the person's behalf, checks who they are in person (`in_person_document`; a sign-in or a parent's phone cannot prove it) and a second person releases the report (maker-checker, ADR-0048).
+- **What the report shows.** The register entry (phone as its last four digits), verification status (kind, dates, result; never the content of a police report), trainings attended and, through the login linked to the entry, committee seats. Nothing else holds data about a register entry; the breach register lists staff by login only.
+- **Retention and erasure.** Unchanged (§20): register and trainings are school records, verification records end with their retention; erasure on request is refused for school records, as for members.
+- **If the entry goes.** The request keeps its row with no subject ("Former staff member"), like a deleted guardian.

@@ -13697,7 +13697,8 @@
         "kinds": {
           "student": "A student",
           "guardian": "A parent or guardian",
-          "member": "A staff member"
+          "member": "A staff member",
+          "staff": "A person in the staff register"
         },
         "change": "Choose someone else",
         "guardianFirst": "Find the student first, then choose the parent or guardian.",
@@ -13709,7 +13710,11 @@
         "searchHint": "Type at least 2 letters of the name or the admission number.",
         "searching": "Searching…",
         "noMatches": "No student matches. Check the spelling or try the admission number.",
-        "matches": "Matching students"
+        "matches": "Matching students",
+        "staffEntry": "Person in the staff register",
+        "staffEntryHint": "Also people who never sign in, such as drivers, ayahs and cooks.",
+        "registerNotAllowed": "You cannot see the staff register. Ask the principal or office admin to log this request.",
+        "registerUnavailable": "The staff register is not available. Turn it on in school settings, or choose the staff member by their login."
       }
     },
     "relationships": {

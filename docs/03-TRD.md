@@ -2248,6 +2248,20 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-TALLY-034 | The voucher narration MUST say who paid and for whom ("paid by <sponsor> for <student> (<class>)"); the preview MUST count the vouchers posted to a sponsor's ledger (`sponsor_vouchers`). | T |
 | FR-TALLY-035 | The settings change MUST be audited `tally.export_settings.updated` with `sponsor_party` and the number of sponsors mapped (never names or ledgers); migration `0128_followups` adds `sponsor_party` and `sponsor_ledgers` to `ops.tally_export_settings` (`sos_app` UPDATE on both). *(The ledger-vs-Tally check still compares students' balances; a sponsor's ledger is not checked: owner question.)* | T |
 
+**A `staff` subject kind for people in the staff register (US-4504; ADR-0048..0050, ADR-0067; docs/08 §24).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-STF-041 | A privacy request MUST be able to name a person in the staff register as its subject (`subject.staff_member_id`, `subject_kind` `staff`), whether or not they have a login and whether or not the register is switched on now; an unknown id answers 422 `not_found` on `subject.staff_member_id`. Logged by the privacy contact (`privacy.request.manage`) like every request. | T |
+| FR-STF-042 | A `staff` subject MUST NOT be verified by `staff_sign_in` (no login to check) or `guardian_phone_on_record`; nominations are allowed (adults). Requests about staff subjects are visible to every `privacy.read` holder (as for members) and are found by `subject.staff_member_id` in the search; the label is the register name. | T |
+| FR-STF-043 | The access report of a `staff` subject MUST show the register entry (phone as its last four digits), verification status and trainings attended (`staff.service.subject_report`, record classes `staff_register`, `staff_safety_records`, `staff_training_attendance`), released with the same maker-checker as every report. | T |
+| FR-STF-044 | Committee seats (FC-05, `committee_members`) MUST be reported for a `staff` subject through the login linked to the entry, if any (staff seats always name a login). | T |
+| FR-STF-045 | Every other contributor MUST return nothing for a `staff` subject (the breach register lists members by login only; no `None` id may match other people's rows); `app/privacy/subjects.yaml` lists `staff` for `staff`, `compliance` and `privacy`. | T |
+| FR-STF-046 | Migration `0128_followups` MUST add `ops.privacy_requests.staff_member_id` (composite FK to `ops.staff_members`, `ON DELETE SET NULL`) and rebuild the subject CHECKs from 0066's definitions; its downgrade refuses while staff-subject requests exist. The web "Log a request" form MUST offer "A person in the staff register" (needs `staff.read`); English strings. | T |
+
+*As built (wave F9, 2026-11-16):* FR-DISC-020..023, FR-PTM-031..038, FR-TALLY-031..035 and FR-STF-041..046 are built and tested (`tests/disclosure/test_teacher_source.py`, `tests/messaging/test_ptm_cancellations.py`, `tests/messaging/test_purpose_check.py`, `tests/tally/test_sponsor_party.py`, `tests/privacy/test_staff_subject.py`, `tests/migrations/test_0128_followups.py`, the security registries and the web suites).
+
+
 
 
 ---

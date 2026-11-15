@@ -146,6 +146,7 @@ def search_requests(
     guardian_ids: Collection[uuid.UUID] | None,
     membership_id: uuid.UUID | None,
     reach_students: Collection[uuid.UUID] | None,
+    staff_member_id: uuid.UUID | None = None,
     reach_guardians: Collection[uuid.UUID] | None,
     after: tuple[int, dt.date, str] | None,
     limit: int,
@@ -172,12 +173,14 @@ def search_requests(
         subject_filters.append(PrivacyRequest.guardian_id.in_(list(guardian_ids)))
     if membership_id is not None:
         subject_filters.append(PrivacyRequest.membership_id == membership_id)
+    if staff_member_id is not None:
+        subject_filters.append(PrivacyRequest.staff_member_id == staff_member_id)
     if subject_filters:
         stmt = stmt.where(or_(*subject_filters))
     if reach_students is not None:
         stmt = stmt.where(
             or_(
-                PrivacyRequest.subject_kind == "member",
+                PrivacyRequest.subject_kind.in_(("member", "staff")),
                 and_(
                     PrivacyRequest.subject_kind == "student",
                     PrivacyRequest.student_id.in_(list(reach_students)),
@@ -221,6 +224,7 @@ def requests_about(
     student_id: uuid.UUID | None = None,
     guardian_id: uuid.UUID | None = None,
     membership_id: uuid.UUID | None = None,
+    staff_member_id: uuid.UUID | None = None,
 ) -> list[PrivacyRequest]:
     stmt = select(PrivacyRequest)
     if student_id is not None:
@@ -229,6 +233,8 @@ def requests_about(
         stmt = stmt.where(PrivacyRequest.guardian_id == guardian_id)
     elif membership_id is not None:
         stmt = stmt.where(PrivacyRequest.membership_id == membership_id)
+    elif staff_member_id is not None:
+        stmt = stmt.where(PrivacyRequest.staff_member_id == staff_member_id)
     else:
         return []
     return list(session.scalars(stmt.order_by(PrivacyRequest.received_on.desc())))

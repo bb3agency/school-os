@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, cast
 from zoneinfo import ZoneInfo
@@ -1209,12 +1209,46 @@ def purge_verifications(session: Session, *, today: dt.date | None = None) -> in
 # --- access report (FR-STF-036) -----------------------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class StaffSubject:
+    """A person in the staff register as a data principal (wave F9, FR-STF-041): the entry's
+    id, the name to show on the request and the login linked to it, if any."""
+
+    id: uuid.UUID
+    full_name: str
+    membership_id: uuid.UUID | None
+
+
+def subject_entry(session: Session, staff_id: uuid.UUID) -> StaffSubject | None:
+    """The register entry a privacy request is about (FR-STF-041), whether or not the register
+    is switched on now: the person's data is held either way. ``None`` when unknown."""
+    row = repo.get_member(session, staff_id)
+    if row is None:
+        return None
+    return StaffSubject(id=row.id, full_name=row.full_name, membership_id=row.membership_id)
+
+
+def subject_names(session: Session, staff_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """Names of register entries, for the privacy requests list (FR-STF-042)."""
+    out: dict[uuid.UUID, str] = {}
+    for staff_id in set(staff_ids):
+        found = subject_entry(session, staff_id)
+        if found is not None:
+            out[staff_id] = found.full_name
+    return out
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """A staff member's own register entry, verification status and trainings attended (the
-    entry linked to their login; [] for other kinds). The phone shows its last four digits."""
-    if subject.kind != "member":
+    """A staff member's own register entry, verification status and trainings attended: the
+    entry linked to their login (kind ``member``) or the entry itself (kind ``staff``, wave F9
+    FR-STF-043: also people without a login); [] for other kinds. The phone shows its last four
+    digits."""
+    if subject.kind == "member":
+        row = repo.member_for_membership(session, subject.id)
+    elif subject.kind == "staff":
+        row = repo.get_member(session, subject.id)
+    else:
         return []
-    row = repo.member_for_membership(session, subject.id)
     if row is None:
         return []
     rules = cfg.rules()
@@ -1435,6 +1469,7 @@ __all__ = [
     "SAFETY_READ",
     "SWITCH",
     "ModuleHidden",
+    "StaffSubject",
     "TrainingFact",
     "add_member",
     "enabled",
@@ -1452,6 +1487,8 @@ __all__ = [
     "send_reminders",
     "set_attendance",
     "staff_counts",
+    "subject_entry",
+    "subject_names",
     "subject_report",
     "tenant_data_counts",
     "today_ist",

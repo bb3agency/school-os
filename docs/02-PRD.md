@@ -1128,6 +1128,10 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 
 **US-4503** · As the school's accountant, I want receipts that a sponsor paid to name the sponsor as the party in the Tally voucher file, so that the trust's or company's ledger in Tally shows what it paid and the family's ledger is not credited for money it did not pay. [FR-TALLY-031..FR-TALLY-035]
 
+**US-4504** · As the school's privacy contact, I want to log an access request for a driver, ayah or cook who is in the staff register but never signs in, and give them their own access report, so that every staff member can use their DPDP right of access, not only those with a login. [FR-STF-041..FR-STF-046]
+
+*As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0128_followups`), API and web.
+
 
 ## 5. Data-quality rules catalog (initial)
 

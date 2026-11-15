@@ -51652,6 +51652,18 @@
             ],
             "title": "Response Text"
           },
+          "staff_member_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Member Id"
+          },
           "status": {
             "enum": [
               "received",
@@ -51680,7 +51692,8 @@
             "enum": [
               "student",
               "guardian",
-              "member"
+              "member",
+              "staff"
             ],
             "title": "Subject Kind",
             "type": "string"
@@ -51938,7 +51951,8 @@
             "enum": [
               "student",
               "guardian",
-              "member"
+              "member",
+              "staff"
             ],
             "title": "Subject Kind",
             "type": "string"
@@ -52053,7 +52067,7 @@
       },
       "PrivacySubjectIn": {
         "additionalProperties": false,
-        "description": "Exactly one of the three ids.",
+        "description": "Exactly one of the four ids.",
         "properties": {
           "guardian_id": {
             "anyOf": [
@@ -52078,6 +52092,19 @@
               }
             ],
             "title": "Membership Id"
+          },
+          "staff_member_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A person in the staff register (``ops.staff_members.id``), with or without a login (wave F9, FR-STF-041); 422 ``not_found`` for an unknown id.",
+            "title": "Staff Member Id"
           },
           "student_id": {
             "anyOf": [
