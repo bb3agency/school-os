@@ -2242,7 +2242,9 @@
       "unknown_subject": "Choose a subject from this class's subject list.",
       "subject_not_allocated": "You don't teach this subject in this section.",
       "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
-      "unknown_class": "Choose a class of this school."
+      "unknown_class": "Choose a class of this school.",
+      "parent_check_required": "Say how you checked the parent before you record a consent.",
+      "guardian_required": "Choose the parent or guardian on the student's record."
     },
     "api": {
       "year_result_changed": {
@@ -9046,7 +9048,9 @@
       "fileType": "Upload a PDF, JPG or PNG file.",
       "fileTooLarge": "The file is larger than 25 MB. Scan it at a lower resolution.",
       "fileEmpty": "The file is empty. Choose the scanned form again.",
-      "uploadFailed": "The upload didn't finish. Check the connection and try again."
+      "uploadFailed": "The upload didn't finish. Check the connection and try again.",
+      "chooseParentCheck": "Choose how you checked the parent.",
+      "chooseGuardianForCheck": "Choose the parent or guardian on the record, or another way of checking."
     },
     "errors": {
       "consent_not_given": {
@@ -9067,7 +9071,15 @@
       }
     },
     "pdfPending": "PDF of pending forms",
-    "pdfAll": "PDF of all forms"
+    "pdfAll": "PDF of all forms",
+    "parentCheck": {
+      "label": "How the parent was checked",
+      "hint": "DPDP Rule 10: check that the person who signed is the child's parent or guardian and is 18 or over. Do not write down any ID number.",
+      "options": {
+        "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
+        "identity_document_seen": "Saw an identity document showing they are an adult"
+      }
+    }
   },
   "public": {
     "meta": {
@@ -11965,7 +11977,9 @@
       "fileType": "Upload a PDF, JPG or PNG file.",
       "fileTooLarge": "The file is larger than 25 MB. Scan it at a lower resolution.",
       "fileEmpty": "The file is empty. Choose the scanned form again.",
-      "uploadFailed": "The upload didn't finish. Check the connection and try again."
+      "uploadFailed": "The upload didn't finish. Check the connection and try again.",
+      "chooseParentCheck": "Choose how you checked the parent.",
+      "chooseGuardianForCheck": "Choose the parent or guardian on the record, or another way of checking."
     },
     "errors": {
       "consent_not_given": {
@@ -13481,6 +13495,11 @@
           "title": "Consent forms in use",
           "help": "Needed only if the school asks for consent for optional purposes such as photos.",
           "link": "Open consents"
+        },
+        "parent_checks": {
+          "title": "Parents checked for every consent (DPDP Rule 10)",
+          "help": "Each consent records how the office checked that the person who signed is the child's parent or guardian and an adult. Students who are now 18 decide for themselves.",
+          "link": "Open consents"
         }
       },
       "markTitle": "Record: {item}",
@@ -13513,7 +13532,8 @@
         "sos_whatsapp": "WhatsApp from SchoolOS",
         "email": "E-mail",
         "other": "Some other way"
-      }
+      },
+      "parentChecks": "{without, plural, =0 {Every consent names how the parent was checked} one {# consent does not say how the parent was checked} other {# consents do not say how the parent was checked}} · {adults, plural, =0 {no student is 18 or over} one {# student is now 18 or over: ask the student} other {# students are now 18 or over: ask the students}}"
     },
     "whatsapp": {
       "open": "Send on WhatsApp",
@@ -14705,5 +14725,116 @@
     "retentionTitle": "What SchoolOS keeps",
     "policyLink": "Staff policy: use of AI tools",
     "policyHint": "A short policy for staff, filled with these facts, ready to print and add to your policy library."
+  },
+  "apaarBoard": {
+    "title": "APAAR on board forms",
+    "description": "Students of Classes IX-XII whose board registration or list of candidates would be rejected today for the APAAR ID, and what to do for each. A refusal is the parent's choice and is shown as a refusal.",
+    "summaryTitle": "APAAR ID coverage",
+    "shareLabel": "Students with a verified APAAR ID",
+    "withIdOf": "{with} of {students} students",
+    "line": "APAAR on board forms: {blocked} would block the form, {refused} refused.",
+    "openList": "Open the APAAR list",
+    "printAll": "Print the list",
+    "printSection": "Print this section",
+    "unverifiedTitle": "Board rules not yet confirmed",
+    "unverifiedBody": "Which boards and classes ask for the APAAR ID follows public reports, not the board's circular. Check with your board portal before you rely on it.",
+    "refusalTitle": "Refusal is the parent's choice",
+    "refusalBody": "Parents may refuse APAAR consent. A refusal stays recorded and is listed as a refusal with the board's code for it. Do not ask the parent again.",
+    "reasonsTitle": "Students per reason",
+    "notApplicable": "{board} (Classes {classes}): not applicable.",
+    "sectionsTitle": "Sections",
+    "sectionsHint": "Classes whose board form asks for the APAAR ID, in your reach.",
+    "noSectionsTitle": "No class here needs the APAAR ID on a board form",
+    "noSectionsBody": "No section of Classes IX-XII in your reach follows a board whose form asks for it.",
+    "openSection": "Open",
+    "colStudents": "Students",
+    "colWithId": "With APAAR ID",
+    "colStatus": "Board form",
+    "colReasons": "Reason, next step and who",
+    "studentsTitle": "Students of {section}",
+    "studentsHint": "Worst first. Each link opens the step that already exists; nothing changes here.",
+    "noStudents": "No students in this section",
+    "notRequiredTitle": "Not applicable for this class",
+    "nothingToDo": "Nothing to do",
+    "who": "Who: {owner}.",
+    "fields": "Details: {fields}",
+    "status": {
+      "blocked": "Would block the form",
+      "check": "Check first",
+      "refused": "Refused (recorded)",
+      "ready": "Ready"
+    },
+    "form": {
+      "cbse-registration": "CBSE registration (Class IX and XI)",
+      "cbse-loc": "CBSE list of candidates (Class X and XII)"
+    },
+    "owner": {
+      "school_office": "school office",
+      "parent_aadhaar": "parent (Aadhaar centre)",
+      "school_udise": "school (UDISE+)",
+      "school_register": "school (correction request)",
+      "unknown": "someone must decide which record is right"
+    },
+    "attribute": {
+      "full_name": "name",
+      "dob": "date of birth",
+      "gender": "gender",
+      "apaar_id": "APAAR ID"
+    },
+    "action": {
+      "board_refusal_code": "Use the board's refusal code",
+      "print_consent_form": "Print the consent form",
+      "record_consent": "Record the decision",
+      "record_apaar_id": "Record the APAAR ID",
+      "verify_apaar_id": "Verify the APAAR ID",
+      "correct_apaar_id": "Correct the APAAR ID",
+      "record_details": "Open the student record",
+      "parent_letter": "Print the letter to the parent",
+      "udise_correction": "UDISE+ corrections",
+      "change_request": "Request a correction",
+      "decide_record": "See the differences"
+    },
+    "reason": {
+      "consent_refused": {
+        "label": "Parent refused APAAR consent",
+        "next": "Use the board's code for a refusal. Do not ask the parent again."
+      },
+      "consent_withdrawn": {
+        "label": "Parent withdrew APAAR consent",
+        "next": "Use the board's code for a refusal and remove the ID in the UDISE+ portal if one was made."
+      },
+      "consent_pending": {
+        "label": "No consent decision recorded",
+        "next": "Give the parent the consent form (it offers refusal) and record the decision."
+      },
+      "no_apaar_id": {
+        "label": "Consent given, no APAAR ID recorded",
+        "next": "Create the APAAR ID in the UDISE+ portal, then record and verify it."
+      },
+      "apaar_id_unverified": {
+        "label": "APAAR ID not verified",
+        "next": "Check the ID against the UDISE+ portal or the APAAR card and mark it verified."
+      },
+      "apaar_id_invalid": {
+        "label": "APAAR ID is not 12 digits",
+        "next": "Correct the APAAR ID on the student record from the UDISE+ portal."
+      },
+      "apaar_id_duplicate": {
+        "label": "Another student has the same APAAR ID",
+        "next": "Check both records against the UDISE+ portal and correct the wrong one."
+      },
+      "generation_mismatch": {
+        "label": "UDISE+ and Aadhaar details differ",
+        "next": "APAAR generation fails until they match."
+      },
+      "record_mismatch": {
+        "label": "The school's records differ",
+        "next": "The board links the APAAR ID by these details; check them before you submit."
+      },
+      "details_missing": {
+        "label": "Details for APAAR are missing",
+        "next": "Record the missing details from the documents."
+      }
+    }
   }
 }

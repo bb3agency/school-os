@@ -45,6 +45,7 @@ const ITEM_HREF: Partial<Record<ItemKey, string>> = {
   notices: "/privacy/notices",
   test_request: "/privacy/requests",
   consent_forms: "/consents",
+  parent_checks: "/consents",
 };
 
 function isMark(key: ItemKey): key is MarkItem {
@@ -196,6 +197,14 @@ function ChecklistItem({ item, onRecord }: { item: ReadinessItem; onRecord: (() 
           <p className="text-sm">
             {t("recordedOn", { date: formatDate(doneOn) ?? doneOn })}
             {item.mark?.recorded_by_name ? ` · ${item.mark.recorded_by_name}` : ""}
+          </p>
+        ) : null}
+        {item.key === "parent_checks" && item.status !== "not_applicable" ? (
+          <p className="text-sm">
+            {t("parentChecks", {
+              without: Number(item.detail.without_check ?? 0),
+              adults: Number(item.detail.students_now_adult ?? 0),
+            })}
           </p>
         ) : null}
         {item.key === "test_request" ? (

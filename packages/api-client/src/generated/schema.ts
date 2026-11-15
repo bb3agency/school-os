@@ -2939,6 +2939,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dq/apaar-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apaar Board Summary
+         * @description APAAR on board forms: per section of the classes whose board form asks for the APAAR ID
+         *     (CBSE registration and LOC, Classes IX-XII; ``verified: false``), the students in your
+         *     reach, those with a verified APAAR ID, ready, would block the form, to check and refused,
+         *     plus students per reason; the school's other boards are listed as not applicable
+         *     (permission ``dq.readiness.read``). Counts only.
+         */
+        get: operations["apaar_board_summary_api_v1_dq_apaar_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dq/apaar-board/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apaar Board Print
+         * @description The list as a print-ready A4 page, for one section or every board class in your reach:
+         *     the counts per section and every student who is not ready with reason, owner and next action
+         *     (permission ``dq.readiness.read``; a section outside your reach: 404). Audited
+         *     (``dq.apaar_board.printed``). 409 ``nothing_to_print`` or ``too_many_students``.
+         */
+        get: operations["apaar_board_print_api_v1_dq_apaar_board_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dq/calendar": {
         parameters: {
             query?: never;
@@ -12332,6 +12379,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/apaar-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apaar Board Section
+         * @description The students of one section, worst first, each with the reasons the board form would
+         *     reject them (no APAAR ID, consent pending, ID not 12 digits or on two records, UDISE+ and
+         *     Aadhaar-as-printed differ), the owner and the fix flows; refusals are shown as refusals
+         *     (permission ``dq.readiness.read``; 404 outside your reach). Never a value or an ID.
+         */
+        get: operations["apaar_board_section_api_v1_sections__section_id__apaar_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/apaar-consent-forms": {
         parameters: {
             query?: never;
@@ -15544,6 +15614,234 @@ export interface components {
             /** Withdrawn */
             withdrawn: number;
         };
+        /** ApaarBoardCounts */
+        ApaarBoardCounts: {
+            /**
+             * Blocked
+             * @description The form would reject them today
+             */
+            blocked: number;
+            /**
+             * Check
+             * @description An ID exists but something should be checked first
+             */
+            check: number;
+            /**
+             * Ready
+             * @description The form would accept them today
+             */
+            ready: number;
+            /**
+             * Refused
+             * @description Parent refused or withdrew consent (lawful; recorded)
+             */
+            refused: number;
+            /**
+             * Students
+             * @description Students of the class or section in your reach
+             */
+            students: number;
+            /**
+             * With Apaar Id
+             * @description Students with a verified, 12-digit APAAR ID
+             */
+            with_apaar_id: number;
+        };
+        /** ApaarBoardFormOut */
+        ApaarBoardFormOut: {
+            /** Board */
+            board: string;
+            /** Classes */
+            classes: string[];
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Profile */
+            profile: string;
+        };
+        /** ApaarBoardNotApplicableOut */
+        ApaarBoardNotApplicableOut: {
+            /** Board */
+            board: string;
+            /** Classes */
+            classes: string[];
+            /** Note */
+            note: string;
+        };
+        /** ApaarBoardReasonCount */
+        ApaarBoardReasonCount: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "consent_refused" | "consent_withdrawn" | "consent_pending" | "no_apaar_id" | "apaar_id_unverified" | "apaar_id_invalid" | "apaar_id_duplicate" | "generation_mismatch" | "record_mismatch" | "details_missing";
+            /** Students */
+            students: number;
+        };
+        /** ApaarBoardReasonOut */
+        ApaarBoardReasonOut: {
+            /**
+             * Actions
+             * @description The fix flows that apply, in order
+             */
+            actions: ("board_refusal_code" | "print_consent_form" | "record_consent" | "record_apaar_id" | "verify_apaar_id" | "correct_apaar_id" | "parent_letter" | "udise_correction" | "change_request" | "decide_record" | "record_details")[];
+            /**
+             * Attributes
+             * @description Attribute keys involved (never a value)
+             */
+            attributes: string[];
+            /**
+             * Blocking
+             * @description true: the form would reject the student for this
+             */
+            blocking: boolean;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "consent_refused" | "consent_withdrawn" | "consent_pending" | "no_apaar_id" | "apaar_id_unverified" | "apaar_id_invalid" | "apaar_id_duplicate" | "generation_mismatch" | "record_mismatch" | "details_missing";
+            /**
+             * Owner
+             * @description Who takes the next action
+             * @enum {string}
+             */
+            owner: "school_office" | "parent_aadhaar" | "school_udise" | "school_register" | "unknown";
+            /**
+             * Sources
+             * @description Records to correct, when known
+             */
+            sources: string[];
+        };
+        /** ApaarBoardSectionOut */
+        ApaarBoardSectionOut: {
+            /**
+             * Blocked
+             * @description The form would reject them today
+             */
+            blocked: number;
+            /** Board */
+            board: string;
+            /**
+             * Check
+             * @description An ID exists but something should be checked first
+             */
+            check: number;
+            /** Class Code */
+            class_code: string;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Form Code */
+            form_code: string;
+            /**
+             * Ready
+             * @description The form would accept them today
+             */
+            ready: number;
+            /**
+             * Refused
+             * @description Parent refused or withdrew consent (lawful; recorded)
+             */
+            refused: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Students
+             * @description Students of the class or section in your reach
+             */
+            students: number;
+            /**
+             * With Apaar Id
+             * @description Students with a verified, 12-digit APAAR ID
+             */
+            with_apaar_id: number;
+        };
+        /** ApaarBoardSectionStudentsOut */
+        ApaarBoardSectionStudentsOut: {
+            /** Board */
+            board: string | null;
+            /** Class Code */
+            class_code: string;
+            counts: components["schemas"]["ApaarBoardCounts"];
+            /** Form Code */
+            form_code: string | null;
+            /**
+             * Note
+             * @description Why the class is not applicable, when it is not
+             */
+            note: string | null;
+            /** Refusal Code */
+            refusal_code: string | null;
+            /**
+             * Required
+             * @description false: this class's board form does not ask for APAAR
+             */
+            required: boolean;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Students
+             * @description Every student of the section in your reach, worst first
+             */
+            students: components["schemas"]["ApaarBoardStudentOut"][];
+        };
+        /** ApaarBoardStudentOut */
+        ApaarBoardStudentOut: {
+            /**
+             * Consent
+             * @description given, refused, pending or withdrawn
+             */
+            consent: string;
+            /** Has Apaar Id */
+            has_apaar_id: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["ApaarBoardReasonOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "blocked" | "check" | "refused";
+            student: components["schemas"]["StudentRef"];
+        };
+        /** ApaarBoardSummaryOut */
+        ApaarBoardSummaryOut: {
+            /**
+             * Forms
+             * @description Board forms that ask for the APAAR ID
+             */
+            forms: components["schemas"]["ApaarBoardFormOut"][];
+            /**
+             * Not Applicable
+             * @description The school's boards whose forms do not ask for it (as far as we know)
+             */
+            not_applicable: components["schemas"]["ApaarBoardNotApplicableOut"][];
+            /**
+             * Reasons
+             * @description Students per reason
+             */
+            reasons: components["schemas"]["ApaarBoardReasonCount"][];
+            /** Sections */
+            sections: components["schemas"]["ApaarBoardSectionOut"][];
+            /** Source */
+            source: string[];
+            totals: components["schemas"]["ApaarBoardCounts"];
+            /**
+             * Verified
+             * @description false: built from public sources, not yet confirmed
+             */
+            verified: boolean;
+            /** Version */
+            version: number;
+        };
         /** ApaarSettingsIn */
         ApaarSettingsIn: {
             /**
@@ -15577,6 +15875,8 @@ export interface components {
             decided_on: string | null;
             /** Has Form */
             has_form: boolean;
+            /** Parent Check */
+            parent_check?: ("guardian_on_record" | "identity_document_seen") | null;
             /** Recorded At */
             recorded_at: string | null;
             /**
@@ -20209,6 +20509,8 @@ export interface components {
             id: string;
             /** Note */
             note: string | null;
+            /** Parent Check */
+            parent_check?: ("guardian_on_record" | "identity_document_seen") | null;
             /**
              * Recorded At
              * Format: date-time
@@ -20276,6 +20578,11 @@ export interface components {
              * @description Optional note (at most 500 characters; no Aadhaar numbers).
              */
             note?: string | null;
+            /**
+             * Parent Check
+             * @description How the school checked that the signer is the child's parent or guardian and an adult (DPDP Rules 2025, Rule 10): guardian_on_record (needs guardian_id) or identity_document_seen (no document number is recorded). Required for given.
+             */
+            parent_check?: ("guardian_on_record" | "identity_document_seen") | null;
             /** Relationship */
             relationship?: ("father" | "mother" | "guardian") | null;
             /**
@@ -31615,6 +31922,8 @@ export interface components {
             id: string;
             /** Note */
             note: string | null;
+            /** Parent Check */
+            parent_check?: ("guardian_on_record" | "identity_document_seen") | null;
             /** Privacy Request Id */
             privacy_request_id: string | null;
             /**
@@ -31688,6 +31997,11 @@ export interface components {
              * @description Optional note (at most 500 characters; no Aadhaar numbers).
              */
             note?: string | null;
+            /**
+             * Parent Check
+             * @description How the school checked that the signer is the child's parent or guardian and an adult (DPDP Rules 2025, Rule 10): guardian_on_record (needs guardian_id) or identity_document_seen (no document number is recorded). Required for given.
+             */
+            parent_check?: ("guardian_on_record" | "identity_document_seen") | null;
             /**
              * Purpose Id
              * Format: uuid
@@ -31880,7 +32194,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "privacy_contact" | "notices" | "dpa_signed" | "dpia_done" | "test_request" | "breach_contact" | "retention_reviewed" | "consent_forms";
+            key: "privacy_contact" | "notices" | "dpa_signed" | "dpia_done" | "test_request" | "breach_contact" | "retention_reviewed" | "consent_forms" | "parent_checks";
             /** @description For the items the school records here: the latest record. */
             mark: components["schemas"]["ReadinessMarkOut"] | null;
             /**
@@ -44571,6 +44885,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apaar_board_summary_api_v1_dq_apaar_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApaarBoardSummaryOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apaar_board_print_api_v1_dq_apaar_board_print_get: {
+        parameters: {
+            query?: {
+                section_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */
@@ -66677,6 +67068,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apaar_board_section_api_v1_sections__section_id__apaar_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApaarBoardSectionStudentsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

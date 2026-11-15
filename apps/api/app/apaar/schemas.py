@@ -16,6 +16,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstr
 ConsentStatus = Literal["given", "refused", "pending", "withdrawn"]
 FormLanguage = Literal["en", "te"]
 Relationship = Literal["father", "mother", "guardian"]
+# DPDP Rule 10 (FR-DPDP-068): how the signer was checked as the parent and an adult.
+ParentCheck = Literal["guardian_on_record", "identity_document_seen"]
 
 
 def _nfc(value: Any) -> Any:
@@ -61,6 +63,12 @@ class ConsentIn(_In):
     note: Note | None = Field(
         default=None, description="Optional note (at most 500 characters; no Aadhaar numbers)."
     )
+    parent_check: ParentCheck | None = Field(
+        default=None,
+        description="How the school checked that the signer is the child's parent or guardian "
+        "and an adult (DPDP Rules 2025, Rule 10): guardian_on_record (needs guardian_id) or "
+        "identity_document_seen (no document number is recorded). Required for given.",
+    )
 
 
 class ConsentEntryOut(_Out):
@@ -73,6 +81,7 @@ class ConsentEntryOut(_Out):
     form_language: FormLanguage | None
     evidence_document_id: uuid.UUID | None
     note: str | None
+    parent_check: ParentCheck | None = None
     recorded_by: uuid.UUID
     recorded_by_name: str | None
     recorded_at: dt.datetime

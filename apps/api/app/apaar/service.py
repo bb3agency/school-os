@@ -167,6 +167,7 @@ def _entry_out(row: ApaarConsent, names: Mapping[uuid.UUID, str]) -> ConsentEntr
         form_language=row.form_language,
         evidence_document_id=row.evidence_document_id,
         note=row.note,
+        parent_check=row.parent_check,
         recorded_by=row.recorded_by,
         recorded_by_name=names.get(row.recorded_by_membership),
         recorded_at=row.recorded_at,
@@ -266,6 +267,12 @@ def _check_decision(
         if data.decided_on is None:
             problems.append(_error("decided_on", "missing"))
     problems.extend(_date_problems(session, data.decided_on, current_on))
+    # DPDP Rules 2025, Rule 10(1) (FR-DPDP-068): a consent names how the signer was checked as
+    # the child's parent or guardian and an adult; "on the record" needs that guardian.
+    if data.status == "given" and data.parent_check is None:
+        problems.append(_error("parent_check", "parent_check_required"))
+    if data.parent_check == "guardian_on_record" and guardian_id is None:
+        problems.append(_error("guardian_id", "guardian_required"))
     if data.status == "given" and data.evidence_document_id is None:
         # PRV-021: consent is recorded only with the signed form.
         problems.append(_error("evidence_document_id", "signed_form_required"))
@@ -325,6 +332,7 @@ def record_consent(
             form_language=data.form_language,
             evidence_document_id=data.evidence_document_id,
             note=note,
+            parent_check=data.parent_check,
             recorded_by=ctx.user_id,
             recorded_by_membership=ctx.membership_id,
         )
@@ -342,6 +350,7 @@ def record_consent(
             "guardian_linked": guardian_id is not None,
             "has_form": row.evidence_document_id is not None,
             "evidence_document_id": row.evidence_document_id,
+            "parent_check": row.parent_check,
             "form_language": row.form_language,
             "has_note": note is not None,
         },
@@ -780,6 +789,13 @@ def current_decision(session: Session, student_id: uuid.UUID) -> ConsentEntryOut
     ``apaar.consent.record``. Changes nothing."""
     row = repo.current(session, [student_id]).get(student_id)
     return _entry_out(row, {}) if row is not None else None
+
+
+def given_parent_checks(session: Session) -> list[tuple[uuid.UUID, str | None]]:
+    """(student, parent check) of every current ``given`` APAAR consent of the school, for the
+    DPDP readiness checklist (``app.privacy``, FR-DPDP-071; the caller holds ``privacy.read``
+    and reports counts only). ``None``: recorded before 0110 without a check."""
+    return repo.current_given(session)
 
 
 def export_records(session: Session) -> list[RecordTable]:

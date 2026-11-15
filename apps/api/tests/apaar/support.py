@@ -63,6 +63,8 @@ def given(doc: uuid.UUID, **extra: Any) -> dict[str, Any]:
         "decided_on": DECIDED_ON,
         "form_language": "te",
         "evidence_document_id": str(doc),
+        # DPDP Rule 10 (FR-DPDP-068): how the office checked the parent.
+        "parent_check": "identity_document_seen",
         **extra,
     }
 

@@ -88,12 +88,15 @@ def test_FR_DPDP_053_checklist_starts_todo_and_says_not_legal_advice(
         "breach_contact",
         "retention_reviewed",
         "consent_forms",
+        "parent_checks",
     ]
     assert items["dpa_signed"]["status"] == "todo"
     assert items["notices"]["status"] == "todo"
     assert items["test_request"]["status"] == "todo"
     # No active optional purpose: the consent forms item does not apply.
     assert items["consent_forms"]["status"] == "not_applicable"
+    # No consent recorded yet: the DPDP Rule 10 item does not apply either (FR-DPDP-071).
+    assert items["parent_checks"]["status"] == "not_applicable"
     assert out["applicable"] == 7
     assert out["admission"]["since"] is None
 

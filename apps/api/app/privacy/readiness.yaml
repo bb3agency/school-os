@@ -11,6 +11,9 @@ version: 1
 #   mark      a date (and optional evidence document) the school records on the checklist page
 #   requests  the request register (at least one request closed end to end)
 #   consents  optional-purpose consent forms (not applicable without an active purpose)
+#   consent_checks  DPDP Rule 10: every current consent names how the parent was checked, and
+#             no student who is now 18 or over still rests on a parent's consent (not applicable
+#             without a current consent; FR-DPDP-071)
 items:
   - key: privacy_contact
     kind: setting
@@ -36,6 +39,9 @@ items:
   - key: consent_forms
     kind: consents
     source: docs/08 §16 (consents for optional purposes, ADR-0049)
+  - key: parent_checks
+    kind: consent_checks
+    source: DPDP Rules 2025, Rule 10; docs/privacy/dpdp-rule10-gap-check.md
 
 # Students listed without a notice record at most (the rest are counted only).
 admission_list_limit: 200

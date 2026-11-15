@@ -36,6 +36,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
+from app.apaar import service as apaar
 from app.audit import service as audit
 from app.authz.context import UserContext
 from app.circulars import service as circulars
@@ -164,6 +165,43 @@ def _notices_item(session: Session) -> tuple[str, dict[str, Any]]:
     return ("done" if done else "todo"), detail
 
 
+ADULT_AGE: Final = 18
+
+
+def _adult_on(dob: dt.date, today: dt.date) -> bool:
+    """Completed 18 years on ``today`` (DPDP Act s.2(f): a child has not)."""
+    try:
+        birthday = dob.replace(year=dob.year + ADULT_AGE)
+    except ValueError:  # 29 February
+        birthday = dt.date(dob.year + ADULT_AGE, 3, 1)
+    return birthday <= today
+
+
+def _parent_checks_item(session: Session, today: dt.date) -> tuple[str, dict[str, Any]]:
+    """DPDP Rule 10 (FR-DPDP-071): current consents (optional purposes and APAAR) that do not
+    name how the parent was checked, and students now 18 or over whose current consent is still
+    a parent's (they decide for themselves now). Counts only; the dates of birth are read in
+    memory and never returned."""
+    rows = [*consents.given_parent_checks(session), *apaar.given_parent_checks(session)]
+    if not rows:
+        return "not_applicable", {"given": 0, "without_check": 0, "students_now_adult": 0}
+    ids = {sid for sid, _ in rows}
+    dobs = students.canonical_values(session, ids, ["dob"])
+    adults = 0
+    for sid in ids:
+        value = dobs.get(sid, {}).get("dob")
+        if value is None or value.value is None:
+            continue
+        try:
+            born = dt.date.fromisoformat(value.value)
+        except ValueError:
+            continue
+        adults += _adult_on(born, today)
+    unchecked = sum(1 for _, check in rows if check is None)
+    detail = {"given": len(rows), "without_check": unchecked, "students_now_adult": adults}
+    return ("done" if unchecked == 0 and adults == 0 else "todo"), detail
+
+
 def readiness(session: Session, ctx: UserContext) -> ReadinessOut:
     """The DPDP readiness checklist (FR-DPDP-053; ``privacy.read``). Not legal advice."""
     del ctx
@@ -199,6 +237,8 @@ def readiness(session: Session, ctx: UserContext) -> ReadinessOut:
             closed = repo.closed_request_count(session)
             detail = {"closed_requests": closed}
             status = "done" if closed > 0 else "todo"
+        elif item.kind == "consent_checks":
+            status, detail = _parent_checks_item(session, today)
         else:  # consents
             purposes = [p for p in consents.list_purposes(session).data if p.active]
             answered = sum(1 for p in purposes if p.answered > 0)

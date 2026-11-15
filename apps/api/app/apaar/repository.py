@@ -82,6 +82,18 @@ def current(session: Session, student_ids: Collection[uuid.UUID]) -> dict[uuid.U
     return {row.student_id: row for row in session.scalars(stmt)}
 
 
+def current_given(session: Session) -> list[tuple[uuid.UUID, str | None]]:
+    """(student, parent check) of every student whose latest decision is ``given``."""
+    latest = (
+        select(ApaarConsent.student_id, ApaarConsent.status, ApaarConsent.parent_check)
+        .ext(distinct_on(ApaarConsent.student_id))
+        .order_by(ApaarConsent.student_id, ApaarConsent.seq.desc())
+        .subquery()
+    )
+    stmt = select(latest.c.student_id, latest.c.parent_check).where(latest.c.status == "given")
+    return [(row.student_id, row.parent_check) for row in session.execute(stmt)]
+
+
 def insert(session: Session, **values: Any) -> ApaarConsent:
     row = ApaarConsent(tenant_id=current_tenant_id(session), **values)
     session.add(row)

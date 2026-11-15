@@ -30,6 +30,7 @@ export const ITEM_KEYS = [
   "breach_contact",
   "retention_reviewed",
   "consent_forms",
+  "parent_checks",
 ] as const satisfies readonly ReadinessItem["key"][];
 export type ItemKey = (typeof ITEM_KEYS)[number];
 

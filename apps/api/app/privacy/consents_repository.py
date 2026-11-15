@@ -147,6 +147,18 @@ def current(
     return {(row.student_id, row.purpose_id): row for row in session.scalars(stmt)}
 
 
+def current_given(session: Session) -> list[tuple[uuid.UUID, str | None]]:
+    """(student, parent check) of every (student, purpose) whose latest decision is ``given``."""
+    latest = (
+        select(Consent.student_id, Consent.purpose_id, Consent.status, Consent.parent_check)
+        .ext(distinct_on(Consent.student_id, Consent.purpose_id))
+        .order_by(Consent.student_id, Consent.purpose_id, Consent.seq.desc())
+        .subquery()
+    )
+    stmt = select(latest.c.student_id, latest.c.parent_check).where(latest.c.status == "given")
+    return [(row.student_id, row.parent_check) for row in session.execute(stmt)]
+
+
 def insert(session: Session, **values: Any) -> Consent:
     row = Consent(tenant_id=current_tenant_id(session), **values)
     session.add(row)

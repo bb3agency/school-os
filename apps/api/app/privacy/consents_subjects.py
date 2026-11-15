@@ -2,7 +2,8 @@
 FR-DPDP-025, PRV-031; ADR-0048 decision 6, ADR-0049).
 
 The student's own decisions per purpose, newest first: the purpose as the school worded it, the
-decision, the date on the form, who decided (relationship) and the form version. The office's
+decision, the date on the form, who decided (relationship), the form version and how the office
+checked the parent (DPDP Rule 10, FR-DPDP-070). The office's
 note and the evidence document are left out (the documents module reports documents; notes are
 staff free text). Not an eraser: the register is evidence of the family's decision
 (``refused_legal_obligation``); a withdrawal is recorded as a new decision instead.
@@ -35,6 +36,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
             fmt_date(row.decided_on),
             humanise(row.relationship),
             str(row.form_version),
+            humanise(row.parent_check),
             fmt_date(row.recorded_at),
         )
         for row in history
@@ -50,6 +52,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
                 "Decided on",
                 "Decided by",
                 "Form version",
+                "Parent checked by",
                 "Recorded on",
             ),
             rows=tuple(kept),
