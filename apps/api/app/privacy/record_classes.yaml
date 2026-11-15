@@ -437,6 +437,16 @@ classes:
     basis: Lets the principal and the counsellor follow up a child's referral for mental health support (child safety, ADR-0062); restricted and never used for anything else.
     erasure: allowed_after_retention
     source: Recorded by the principal or the designated counsellor
+  ptm_records:
+    label: Parent-teacher meetings
+    owner: ptm
+    tables: [sis.ptm_events, sis.ptm_sections, sis.ptm_slots]
+    classification: C2
+    docs_row: Parent-teacher meetings
+    retention: Life of the school (school records)
+    basis: The meetings the school held, the slot staff gave each family and whether the family came are part of the school's record of meeting parents.
+    erasure: refused_official_record
+    source: Planned by the office; slots assigned and attendance ticked by staff
   inspection_packs:
     label: Inspection packs made
     owner: compliance
@@ -764,3 +774,25 @@ classes:
     basis: The family asked the school about a seat; used only to follow the enquiry up and admit the child (ADR-0061).
     erasure: allowed
     source: Entered by the school office from a walk-in, call, message or referral
+
+  hpc_formats:
+    label: Holistic progress card formats per class
+    owner: hpc
+    tables: [sis.hpc_class_formats]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: Which holistic progress card format each class follows in a year; nothing about a student.
+    erasure: no_personal_data
+    source: SchoolOS format files (unverified) and the school's own choices
+
+  hpc_records:
+    label: Holistic progress card entries and printed cards
+    owner: hpc
+    tables: [sis.hpc_entries, sis.hpc_batches, sis.hpc_cards]
+    classification: C2
+    docs_row: Holistic progress cards
+    retention: Life of the school (school records)
+    basis: The teacher's assessment and the self, peer and parent sections keyed in by staff from paper, and the cards the principal approved, are the school's progress records (ADR-0066).
+    erasure: refused_official_record
+    source: Keyed in by staff from the teacher's, child's, class's and parent's paper sheets

@@ -30038,6 +30038,1199 @@
         "title": "HoldOverrideIn",
         "type": "object"
       },
+      "HpcBatchDetailOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "format_key": {
+            "title": "Format Key",
+            "type": "string"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HpcCardOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pdfs_ready": {
+            "title": "Pdfs Ready",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "section",
+          "term",
+          "term_name",
+          "format_key",
+          "format_version",
+          "status",
+          "generation",
+          "generated_at",
+          "approved_at",
+          "cards",
+          "pdfs_ready",
+          "version",
+          "items"
+        ],
+        "title": "HpcBatchDetailOut",
+        "type": "object"
+      },
+      "HpcBatchOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "format_key": {
+            "title": "Format Key",
+            "type": "string"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pdfs_ready": {
+            "title": "Pdfs Ready",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "section",
+          "term",
+          "term_name",
+          "format_key",
+          "format_version",
+          "status",
+          "generation",
+          "generated_at",
+          "approved_at",
+          "cards",
+          "pdfs_ready",
+          "version"
+        ],
+        "title": "HpcBatchOut",
+        "type": "object"
+      },
+      "HpcBatchesOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/HpcBatchOut"
+            },
+            "title": "Batches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "batches"
+        ],
+        "title": "HpcBatchesOut",
+        "type": "object"
+      },
+      "HpcCardOut": {
+        "properties": {
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "has_pdf": {
+            "title": "Has Pdf",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pdf_generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Generation"
+          },
+          "pdf_status": {
+            "enum": [
+              "none",
+              "queued",
+              "ready",
+              "failed"
+            ],
+            "title": "Pdf Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/HpcStudentOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "student",
+          "generation",
+          "pdf_status",
+          "pdf_generation",
+          "has_pdf",
+          "version"
+        ],
+        "title": "HpcCardOut",
+        "type": "object"
+      },
+      "HpcCellOut": {
+        "properties": {
+          "item_key": {
+            "title": "Item Key",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_key",
+          "level",
+          "text",
+          "version"
+        ],
+        "title": "HpcCellOut",
+        "type": "object"
+      },
+      "HpcClassFormatOut": {
+        "properties": {
+          "class_code": {
+            "title": "Class Code",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_name": {
+            "title": "Class Name",
+            "type": "string"
+          },
+          "format_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no format chosen yet",
+            "title": "Format Key"
+          },
+          "format_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Version"
+          },
+          "suggested_format_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The format whose class list names this class code (a hint only)",
+            "title": "Suggested Format Key"
+          },
+          "version": {
+            "description": "0 before the first choice (If-Match)",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_code",
+          "class_name",
+          "format_key",
+          "format_version",
+          "suggested_format_key",
+          "version"
+        ],
+        "title": "HpcClassFormatOut",
+        "type": "object"
+      },
+      "HpcClassFormatWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "format_key": {
+            "examples": [
+              "parakh-middle"
+            ],
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+            "title": "Format Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_key"
+        ],
+        "title": "HpcClassFormatWrite",
+        "type": "object"
+      },
+      "HpcClassFormatsOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/HpcClassFormatOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "classes"
+        ],
+        "title": "HpcClassFormatsOut",
+        "type": "object"
+      },
+      "HpcDomainOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HpcItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "items"
+        ],
+        "title": "HpcDomainOut",
+        "type": "object"
+      },
+      "HpcDomainProgressOut": {
+        "properties": {
+          "cells": {
+            "description": "Students x items",
+            "title": "Cells",
+            "type": "integer"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "filled": {
+            "title": "Filled",
+            "type": "integer"
+          },
+          "part": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "domain",
+          "title",
+          "cells",
+          "filled"
+        ],
+        "title": "HpcDomainProgressOut",
+        "type": "object"
+      },
+      "HpcDownloadOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename"
+        ],
+        "title": "HpcDownloadOut",
+        "type": "object"
+      },
+      "HpcEntriesWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "examples": [
+              "reading"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Domain",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HpcEntryIn"
+            },
+            "maxItems": 600,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
+          "part": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "term": {
+            "examples": [
+              "T1"
+            ],
+            "pattern": "^T[1-4]$",
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "part",
+          "domain",
+          "entries"
+        ],
+        "title": "HpcEntriesWrite",
+        "type": "object"
+      },
+      "HpcEntriesWriteOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/HpcSavedCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "saved",
+          "removed",
+          "unchanged",
+          "cells"
+        ],
+        "title": "HpcEntriesWriteOut",
+        "type": "object"
+      },
+      "HpcEntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ``version`` read (0: empty then); 412 ``hpc_entries_changed`` when moved",
+            "title": "Expected Version"
+          },
+          "item_key": {
+            "examples": [
+              "reading"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Item Key",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level items",
+            "title": "Level"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text items; empty or null clears it",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "student_id",
+          "item_key"
+        ],
+        "title": "HpcEntryIn",
+        "type": "object"
+      },
+      "HpcFormatOut": {
+        "properties": {
+          "classes": {
+            "description": "Class codes the format is meant for (a hint)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/HpcPartOut"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stage": {
+            "enum": [
+              "foundational",
+              "preparatory",
+              "middle"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/HpcTermOut"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verified": {
+            "description": "False until a person checked the file against the official PARAKH card",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "stage",
+          "title",
+          "classes",
+          "verified",
+          "sources",
+          "terms",
+          "parts"
+        ],
+        "title": "HpcFormatOut",
+        "type": "object"
+      },
+      "HpcFormatsOut": {
+        "properties": {
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/HpcFormatOut"
+            },
+            "title": "Formats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "formats"
+        ],
+        "title": "HpcFormatsOut",
+        "type": "object"
+      },
+      "HpcGenerateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attendance_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Count attendance up to this date (default: today, IST)",
+            "title": "Attendance Until"
+          },
+          "term": {
+            "examples": [
+              "T1"
+            ],
+            "pattern": "^T[1-4]$",
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term"
+        ],
+        "title": "HpcGenerateIn",
+        "type": "object"
+      },
+      "HpcGridOut": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "domain_title": {
+            "title": "Domain Title",
+            "type": "string"
+          },
+          "format_key": {
+            "title": "Format Key",
+            "type": "string"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "frozen": {
+            "description": "The term's cards are approved: entries are read-only",
+            "title": "Frozen",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HpcItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/HpcLevelOut"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "part": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "part_title": {
+            "title": "Part Title",
+            "type": "string"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/HpcGridRowOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "section",
+          "term",
+          "term_name",
+          "format_key",
+          "format_version",
+          "verified",
+          "part",
+          "part_title",
+          "domain",
+          "domain_title",
+          "items",
+          "levels",
+          "frozen",
+          "students"
+        ],
+        "title": "HpcGridOut",
+        "type": "object"
+      },
+      "HpcGridRowOut": {
+        "properties": {
+          "cells": {
+            "description": "Only the items that hold a value",
+            "items": {
+              "$ref": "#/components/schemas/HpcCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "student": {
+            "$ref": "#/components/schemas/HpcStudentOut"
+          }
+        },
+        "required": [
+          "student",
+          "cells"
+        ],
+        "title": "HpcGridRowOut",
+        "type": "object"
+      },
+      "HpcItemOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text items: at most this many",
+            "title": "Max Length"
+          },
+          "type": {
+            "enum": [
+              "level",
+              "text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "title": "HpcItemOut",
+        "type": "object"
+      },
+      "HpcLevelOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "HpcLevelOut",
+        "type": "object"
+      },
+      "HpcPartOut": {
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/HpcDomainOut"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "key": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The part's descriptor scale, lowest first",
+            "items": {
+              "$ref": "#/components/schemas/HpcLevelOut"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "levels",
+          "domains"
+        ],
+        "title": "HpcPartOut",
+        "type": "object"
+      },
+      "HpcProgressOut": {
+        "properties": {
+          "batch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "batch_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending_approval",
+                  "approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Status"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/HpcDomainProgressOut"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "format_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Key"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section",
+          "term",
+          "format_key",
+          "students",
+          "domains",
+          "batch_id",
+          "batch_status"
+        ],
+        "title": "HpcProgressOut",
+        "type": "object"
+      },
+      "HpcSavedCellOut": {
+        "properties": {
+          "item_key": {
+            "title": "Item Key",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "version": {
+            "description": "0: the cell is empty now",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "item_key",
+          "version"
+        ],
+        "title": "HpcSavedCellOut",
+        "type": "object"
+      },
+      "HpcSectionOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "Class code and section name, e.g. V-A",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "class_id",
+          "academic_year_id",
+          "label"
+        ],
+        "title": "HpcSectionOut",
+        "type": "object"
+      },
+      "HpcStudentOut": {
+        "description": "A student of the section's roster (current-year active enrolment).",
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "full_name",
+          "admission_no",
+          "roll_no"
+        ],
+        "title": "HpcStudentOut",
+        "type": "object"
+      },
+      "HpcTermOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "HpcTermOut",
+        "type": "object"
+      },
       "IgnoreIn": {
         "additionalProperties": false,
         "properties": {
@@ -35547,7 +36740,8 @@
               "parent_dues",
               "parent_optin",
               "parent_closure",
-              "parent_autopay"
+              "parent_autopay",
+              "parent_report_card"
             ],
             "title": "Kind",
             "type": "string"
@@ -35584,6 +36778,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ParentReceiptOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParentReportCardOut"
               },
               {
                 "type": "null"
@@ -35637,7 +36841,8 @@
               "parent_dues",
               "parent_optin",
               "parent_closure",
-              "parent_autopay"
+              "parent_autopay",
+              "parent_report_card"
             ],
             "title": "Kind",
             "type": "string"
@@ -37542,7 +38747,9 @@
               "school_reopening",
               "late_arrival",
               "exam_fee_reminder",
-              "admission_appointment"
+              "admission_appointment",
+              "report_card",
+              "ptm_invitation"
             ],
             "title": "Purpose",
             "type": "string"
@@ -37747,7 +38954,9 @@
                   "school_reopening",
                   "late_arrival",
                   "exam_fee_reminder",
-                  "admission_appointment"
+                  "admission_appointment",
+                  "report_card",
+                  "ptm_invitation"
                 ],
                 "type": "string"
               },
@@ -42939,6 +44148,46 @@
         "title": "ParentEarlierYearOut",
         "type": "object"
       },
+      "ParentLinkSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ParentLinkSettingsIn",
+        "type": "object"
+      },
+      "ParentLinkSettingsOut": {
+        "additionalProperties": false,
+        "description": "The school's switch for report card parent links (off by default, FR-PUB-023) and how\nlong a link works.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "link_days": {
+            "title": "Link Days",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Settings version for If-Match (0: never saved).",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "link_days",
+          "version"
+        ],
+        "title": "ParentLinkSettingsOut",
+        "type": "object"
+      },
       "ParentNoticeOut": {
         "additionalProperties": false,
         "description": "ADR-0046 decision 2 \"Notice\": the approved notice's title, body and date, and whether its\nPDF can be opened now (``GET /public/links/current/document``).",
@@ -43270,6 +44519,265 @@
           "has_pdf"
         ],
         "title": "ParentReceiptOut",
+        "type": "object"
+      },
+      "ParentReportCardAttendanceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "present": {
+            "title": "Present",
+            "type": "integer"
+          },
+          "working_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Days"
+          }
+        },
+        "required": [
+          "present",
+          "working_days"
+        ],
+        "title": "ParentReportCardAttendanceOut",
+        "type": "object"
+      },
+      "ParentReportCardColumnOut": {
+        "additionalProperties": false,
+        "description": "One marks column of the card (an exam type or a scheme component) and its maximum.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "max"
+        ],
+        "title": "ParentReportCardColumnOut",
+        "type": "object"
+      },
+      "ParentReportCardGradeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "grade": {
+            "title": "Grade",
+            "type": "string"
+          },
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grade",
+          "min",
+          "max"
+        ],
+        "title": "ParentReportCardGradeOut",
+        "type": "object"
+      },
+      "ParentReportCardOut": {
+        "additionalProperties": false,
+        "description": "ADR-0046 amendment of 2026-11-15 (FR-PUB-018, FR-PUB-021): one approved report card,\nread-only: what is printed on it (the child's name, class, roll number, subjects, marks\ncolumns, grades, attendance, the class teacher's remark, the grade key) and whether its\nPDF can be opened (``GET /public/links/current/document``). Never a rank or the size of\nthe class, never the admission number, a guardian or another child.",
+        "properties": {
+          "approved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved On"
+          },
+          "attendance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParentReportCardAttendanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ParentReportCardColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/ParentReportCardGradeOut"
+            },
+            "title": "Grades",
+            "type": "array"
+          },
+          "has_pdf": {
+            "title": "Has Pdf",
+            "type": "boolean"
+          },
+          "overall_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Grade"
+          },
+          "overall_percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Percent"
+          },
+          "period_name": {
+            "title": "Period Name",
+            "type": "string"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "roll_no": {
+            "title": "Roll No",
+            "type": "string"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/ParentReportCardSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year_label": {
+            "title": "Year Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period_name",
+          "year_label",
+          "class_label",
+          "student_name",
+          "roll_no",
+          "columns",
+          "subjects",
+          "overall_percent",
+          "overall_grade",
+          "attendance",
+          "remark",
+          "grades",
+          "approved_on",
+          "has_pdf"
+        ],
+        "title": "ParentReportCardOut",
+        "type": "object"
+      },
+      "ParentReportCardSubjectOut": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "required": [
+          "name",
+          "cells",
+          "percent",
+          "grade"
+        ],
+        "title": "ParentReportCardSubjectOut",
         "type": "object"
       },
       "ParentTaxCertificateOut": {
@@ -49673,6 +51181,1078 @@
         "title": "ProvisioningOut",
         "type": "object"
       },
+      "PtmAttendanceEntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "true: came; false: did not come; null: clear.",
+            "title": "Attended"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "attended"
+        ],
+        "title": "PtmAttendanceEntryIn",
+        "type": "object"
+      },
+      "PtmAttendanceWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PtmAttendanceEntryIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "PtmAttendanceWrite",
+        "type": "object"
+      },
+      "PtmEventOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "attendance_from": {
+            "format": "date",
+            "title": "Attendance From",
+            "type": "string"
+          },
+          "attendance_to": {
+            "format": "date",
+            "title": "Attendance To",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The invited sections the caller reaches, with counts.",
+            "items": {
+              "$ref": "#/components/schemas/PtmSectionSummaryOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "slot_minutes": {
+            "title": "Slot Minutes",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "slot_minutes",
+          "attendance_from",
+          "attendance_to",
+          "status",
+          "sections",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "PtmEventOut",
+        "type": "object"
+      },
+      "PtmEventUpdate": {
+        "additionalProperties": false,
+        "description": "Change a meeting (``If-Match``). Removing a section deletes its slots; a section whose\nattendance was ticked cannot be removed (409 ``attendance_recorded``).",
+        "properties": {
+          "attendance_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the attendance summary in the pack (default: the year start).",
+            "title": "Attendance From"
+          },
+          "attendance_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last day of the attendance summary (default: the day before the meeting).",
+            "title": "Attendance To"
+          },
+          "ends_at": {
+            "description": "When the last slot must end (IST, HH:MM).",
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "description": "The meeting day (IST).",
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "period": {
+            "description": "The report-card period the meeting discusses (T1..T4 or annual).",
+            "maxLength": 6,
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          },
+          "section_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Section Ids",
+            "type": "array"
+          },
+          "slot_minutes": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes per family (default 10).",
+            "title": "Slot Minutes"
+          },
+          "starts_at": {
+            "description": "When the first slot starts (IST, HH:MM).",
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "default": "planned",
+            "enum": [
+              "planned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "section_ids"
+        ],
+        "title": "PtmEventUpdate",
+        "type": "object"
+      },
+      "PtmEventWrite": {
+        "additionalProperties": false,
+        "description": "A meeting's details. The time window is in IST; slots start at ``starts_at`` and every\n``slot_minutes`` after it, and end by ``ends_at``.",
+        "properties": {
+          "attendance_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the attendance summary in the pack (default: the year start).",
+            "title": "Attendance From"
+          },
+          "attendance_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last day of the attendance summary (default: the day before the meeting).",
+            "title": "Attendance To"
+          },
+          "ends_at": {
+            "description": "When the last slot must end (IST, HH:MM).",
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "description": "The meeting day (IST).",
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "period": {
+            "description": "The report-card period the meeting discusses (T1..T4 or annual).",
+            "maxLength": 6,
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          },
+          "section_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Section Ids",
+            "type": "array"
+          },
+          "slot_minutes": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes per family (default 10).",
+            "title": "Slot Minutes"
+          },
+          "starts_at": {
+            "description": "When the first slot starts (IST, HH:MM).",
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "section_ids"
+        ],
+        "title": "PtmEventWrite",
+        "type": "object"
+      },
+      "PtmEventsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PtmEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PtmEventsOut",
+        "type": "object"
+      },
+      "PtmGuardianOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "relationship"
+        ],
+        "title": "PtmGuardianOut",
+        "type": "object"
+      },
+      "PtmInviteConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the same choice and the preview token, which\npins who gets a message (409 ``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "section_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 60,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Ids"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "PtmInviteConfirmIn",
+        "type": "object"
+      },
+      "PtmInviteIn": {
+        "additionalProperties": false,
+        "description": "Which sections of the meeting (none: every section of it you reach).",
+        "properties": {
+          "section_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 60,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Ids"
+          }
+        },
+        "title": "PtmInviteIn",
+        "type": "object"
+      },
+      "PtmInviteLogOut": {
+        "description": "The delivery log of the meeting's invitations (counts only).",
+        "properties": {
+          "last_queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Queued At"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PtmInviteSectionLogOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Statuses",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "statuses",
+          "sections",
+          "last_queued_at"
+        ],
+        "title": "PtmInviteLogOut",
+        "type": "object"
+      },
+      "PtmInviteOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "PtmInviteOut",
+        "type": "object"
+      },
+      "PtmInvitePreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (ptm_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "guardians": {
+            "description": "Different guardians who will get a message.",
+            "title": "Guardians",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per student and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_invited: this slot time was sent already).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Students left out by reason (no_slot: give them a slot first, left_section, no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Students with a slot a message will be about.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "students",
+          "guardians",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "PtmInvitePreviewOut",
+        "type": "object"
+      },
+      "PtmInviteSectionLogOut": {
+        "properties": {
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Invitations per status (queued, sent, delivered, read, failed, skipped).",
+            "title": "Statuses",
+            "type": "object"
+          }
+        },
+        "required": [
+          "section_id",
+          "statuses"
+        ],
+        "title": "PtmInviteSectionLogOut",
+        "type": "object"
+      },
+      "PtmPackDownloadOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename",
+          "content_type"
+        ],
+        "title": "PtmPackDownloadOut",
+        "type": "object"
+      },
+      "PtmPackFileOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "export_id": {
+            "format": "uuid",
+            "title": "Export Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "export_id",
+          "status",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "expires_at"
+        ],
+        "title": "PtmPackFileOut",
+        "type": "object"
+      },
+      "PtmPackIn": {
+        "additionalProperties": false,
+        "description": "Make the section's pack (one PDF).",
+        "properties": {
+          "include_report_cards": {
+            "default": true,
+            "description": "Include the section's approved report cards for the meeting's period (only for holders of report_card.read for the section).",
+            "title": "Include Report Cards",
+            "type": "boolean"
+          }
+        },
+        "title": "PtmPackIn",
+        "type": "object"
+      },
+      "PtmSectionOut": {
+        "properties": {
+          "can_manage": {
+            "description": "Whether the caller may change slots.",
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "can_mark": {
+            "description": "Whether the caller may tick attendance.",
+            "title": "Can Mark",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "ptm_id": {
+            "format": "uuid",
+            "title": "Ptm Id",
+            "type": "string"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "slot_minutes": {
+            "title": "Slot Minutes",
+            "type": "integer"
+          },
+          "slot_times": {
+            "description": "Every slot start time in the window.",
+            "items": {
+              "format": "time",
+              "type": "string"
+            },
+            "title": "Slot Times",
+            "type": "array"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/PtmStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ptm_id",
+          "section_id",
+          "label",
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "slot_minutes",
+          "status",
+          "slot_times",
+          "students",
+          "can_manage",
+          "can_mark"
+        ],
+        "title": "PtmSectionOut",
+        "type": "object"
+      },
+      "PtmSectionSummaryOut": {
+        "properties": {
+          "came": {
+            "title": "Came",
+            "type": "integer"
+          },
+          "did_not_come": {
+            "title": "Did Not Come",
+            "type": "integer"
+          },
+          "label": {
+            "description": "Class and section, e.g. Class IX A.",
+            "title": "Label",
+            "type": "string"
+          },
+          "not_marked": {
+            "description": "Students with a slot whose attendance is not ticked.",
+            "title": "Not Marked",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "slots": {
+            "description": "Students with a slot.",
+            "title": "Slots",
+            "type": "integer"
+          },
+          "students": {
+            "description": "Students actively enrolled now.",
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section_id",
+          "label",
+          "students",
+          "slots",
+          "came",
+          "did_not_come",
+          "not_marked"
+        ],
+        "title": "PtmSectionSummaryOut",
+        "type": "object"
+      },
+      "PtmSlotEntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The slot's version as read (412 slots_changed).",
+            "title": "Expected Version"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "starts_at"
+        ],
+        "title": "PtmSlotEntryIn",
+        "type": "object"
+      },
+      "PtmSlotsGenerateIn": {
+        "additionalProperties": false,
+        "description": "Give every student of the section without a slot one, in roll-number order, spread\nevenly over the window. ``replace``: give every student a new slot (refused once attendance\nis ticked).",
+        "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          }
+        },
+        "title": "PtmSlotsGenerateIn",
+        "type": "object"
+      },
+      "PtmSlotsWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PtmSlotEntryIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "PtmSlotsWrite",
+        "type": "object"
+      },
+      "PtmStudentOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "attended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until staff tick it on the day.",
+            "title": "Attended"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "guardians": {
+            "items": {
+              "$ref": "#/components/schemas/PtmGuardianOut"
+            },
+            "title": "Guardians",
+            "type": "array"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until slots are made for the section.",
+            "title": "Slot Id"
+          },
+          "slot_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Version"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "full_name",
+          "admission_no",
+          "roll_no",
+          "guardians",
+          "slot_id",
+          "starts_at",
+          "attended",
+          "slot_version"
+        ],
+        "title": "PtmStudentOut",
+        "type": "object"
+      },
       "PublicCertificateOut": {
         "description": "What the public verification page shows for a live code (FR-CERT-021; ADR-0045 decision\n5): the school's printed name and place, the type, serial and issue date, and for a valid\ncertificate exactly its frozen printed content. A cancelled certificate (or a copy of a\ncancelled original) shows no content. Nothing comes from the live student record.",
         "properties": {
@@ -54000,6 +56580,187 @@
         "title": "RejectIn",
         "type": "object"
       },
+      "RemarkDraftOut": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is no draft (``no_results``) or why the AI's rewrite was not used (``unsupported_number``, ``other_subject``, ``forbidden_term``, ``other_child_named``, ``too_long``, ``missing``, ``ai_disabled``, ``ai_budget_exhausted``...).",
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "phrase_bank",
+                  "ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``ai``: the AI's rewrite passed every check; ``phrase_bank``: the phrase-bank draft (also when the AI's was not used).",
+            "title": "Source"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The suggested remark; null when none can be made.",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "student_id",
+          "text",
+          "source"
+        ],
+        "title": "RemarkDraftOut",
+        "type": "object"
+      },
+      "RemarkDraftsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "examples": [
+              "T1",
+              "annual"
+            ],
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          },
+          "student_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The children to draft for (default: every child of the section).",
+            "title": "Student Ids"
+          },
+          "use_ai": {
+            "default": true,
+            "description": "With the school's setting at ``ai``: let the AI rewrite each phrase-bank draft. ``false`` (or the setting ``phrase_bank``) drafts from the phrase bank only.",
+            "title": "Use Ai",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "RemarkDraftsIn",
+        "type": "object"
+      },
+      "RemarkDraftsOut": {
+        "properties": {
+          "ai_used": {
+            "description": "At least one draft is the AI's rewrite.",
+            "title": "Ai Used",
+            "type": "boolean"
+          },
+          "drafting": {
+            "enum": [
+              "phrase_bank",
+              "ai"
+            ],
+            "title": "Drafting",
+            "type": "string"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/RemarkDraftOut"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the AI was not asked or stopped (gateway code such as ``ai_disabled``, ``ai_budget_exhausted``, ``ai_unavailable``): every draft is from the phrase bank.",
+            "title": "Fallback Reason"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "phrase_bank_version": {
+            "title": "Phrase Bank Version",
+            "type": "integer"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``<id>.v<version>`` when the AI was used.",
+            "title": "Prompt"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "period",
+          "drafting",
+          "ai_used",
+          "drafts",
+          "phrase_bank_version"
+        ],
+        "title": "RemarkDraftsOut",
+        "type": "object"
+      },
       "RemarkIn": {
         "additionalProperties": false,
         "properties": {
@@ -54016,6 +56777,22 @@
             ],
             "description": "The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved",
             "title": "Expected Version"
+          },
+          "from_draft": {
+            "anyOf": [
+              {
+                "enum": [
+                  "phrase_bank",
+                  "ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The remark started from a draft of this kind (accepted or edited by the teacher; ADR-0065, FR-RC-040). Recorded in the save's audit event, never printed.",
+            "title": "From Draft"
           },
           "remark": {
             "anyOf": [
@@ -54074,6 +56851,17 @@
       },
       "RemarksOut": {
         "properties": {
+          "drafting": {
+            "default": "off",
+            "description": "The school's remark drafting setting (ADR-0065; FR-RC-031): ``off`` hides Draft remarks; ``phrase_bank`` drafts from the phrase bank only; ``ai`` also lets the AI rewrite each draft.",
+            "enum": [
+              "off",
+              "phrase_bank",
+              "ai"
+            ],
+            "title": "Drafting",
+            "type": "string"
+          },
           "max_chars": {
             "title": "Max Chars",
             "type": "integer"
@@ -54374,6 +57162,78 @@
         "title": "ReportCardBatchOut",
         "type": "object"
       },
+      "ReportCardBatchShareOut": {
+        "additionalProperties": false,
+        "description": "What sharing a batch with parents looks like (FR-PUB-024, FR-PUB-026): whether links can\nbe made now and why not, and counts of the current cards with a live link and of those\nopened at least once. No names.",
+        "properties": {
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "links_off",
+                  "not_approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "links_off: the school's switch is off; not_approved: the batch waits for approval (or was generated again). Null when links can be made.",
+            "title": "Blocked Reason"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "cards_viewed": {
+            "title": "Cards Viewed",
+            "type": "integer"
+          },
+          "cards_with_link": {
+            "title": "Cards With Link",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "link_days": {
+            "title": "Link Days",
+            "type": "integer"
+          },
+          "shareable": {
+            "title": "Shareable",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "batch_id",
+          "status",
+          "enabled",
+          "shareable",
+          "blocked_reason",
+          "cards",
+          "cards_with_link",
+          "cards_viewed",
+          "link_days"
+        ],
+        "title": "ReportCardBatchShareOut",
+        "type": "object"
+      },
       "ReportCardBatchesOut": {
         "properties": {
           "academic_year_id": {
@@ -54403,6 +57263,66 @@
         "title": "ReportCardBatchesOut",
         "type": "object"
       },
+      "ReportCardCardShareOut": {
+        "additionalProperties": false,
+        "description": "One card's parent link picture (FR-PUB-025): the student's guardians to make a link for\nand whether a live link exists and was opened.",
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "links_off",
+                  "not_approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "guardians": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCardGuardianOut"
+            },
+            "title": "Guardians",
+            "type": "array"
+          },
+          "has_link": {
+            "title": "Has Link",
+            "type": "boolean"
+          },
+          "link_days": {
+            "title": "Link Days",
+            "type": "integer"
+          },
+          "shareable": {
+            "title": "Shareable",
+            "type": "boolean"
+          },
+          "viewed": {
+            "title": "Viewed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_id",
+          "shareable",
+          "blocked_reason",
+          "guardians",
+          "has_link",
+          "viewed",
+          "link_days"
+        ],
+        "title": "ReportCardCardShareOut",
+        "type": "object"
+      },
       "ReportCardDownloadOut": {
         "properties": {
           "expires_at": {
@@ -54425,6 +57345,176 @@
           "filename"
         ],
         "title": "ReportCardDownloadOut",
+        "type": "object"
+      },
+      "ReportCardGuardianOut": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "full_name",
+          "relationship",
+          "is_primary"
+        ],
+        "title": "ReportCardGuardianOut",
+        "type": "object"
+      },
+      "ReportCardMessagesConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409\n``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "ReportCardMessagesConfirmIn",
+        "type": "object"
+      },
+      "ReportCardMessagesOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "ReportCardMessagesOut",
+        "type": "object"
+      },
+      "ReportCardMessagesPreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (links_off, not_approved, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "cards": {
+            "description": "Approved cards of the batch (current generation).",
+            "title": "Cards",
+            "type": "integer"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "guardians": {
+            "description": "Different guardians who will get a message.",
+            "title": "Guardians",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per card and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this card was already sent to them).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Students left out by reason (no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Students a message will be about.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "cards",
+          "students",
+          "guardians",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "ReportCardMessagesPreviewOut",
         "type": "object"
       },
       "ReportCardOut": {
@@ -54482,6 +57572,42 @@
           "version"
         ],
         "title": "ReportCardOut",
+        "type": "object"
+      },
+      "ReportCardParentLinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id"
+        ],
+        "title": "ReportCardParentLinkIn",
+        "type": "object"
+      },
+      "ReportCardParentLinkOut": {
+        "additionalProperties": false,
+        "description": "The new link, shown once (copy it or print it); it works until ``expires_at``.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "ReportCardParentLinkOut",
         "type": "object"
       },
       "ReportCardReadinessExamOut": {
@@ -64764,6 +67890,11 @@
             "title": "Fees Enabled",
             "type": "boolean"
           },
+          "hpc_enabled": {
+            "description": "The school keeps holistic progress cards (Classes I-VIII) in SchoolOS (ADR-0066; off by default until the privacy review). Audited with its value. Recorded entries and cards are kept when it is turned off.",
+            "title": "Hpc Enabled",
+            "type": "boolean"
+          },
           "idle_timeout_minutes": {
             "default": 15,
             "maximum": 30.0,
@@ -64827,6 +67958,16 @@
             "minimum": 1.0,
             "title": "Privacy Request Target Days",
             "type": "integer"
+          },
+          "remark_drafts": {
+            "description": "Draft remarks on the report-card remarks grid (ADR-0065; off by default): ``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the AI rewrite each draft from the child's own results and attendance band. Audited with its value.",
+            "enum": [
+              "off",
+              "phrase_bank",
+              "ai"
+            ],
+            "title": "Remark Drafts",
+            "type": "string"
           }
         },
         "title": "TenantSettings",
@@ -65001,6 +68142,18 @@
             "description": "Turn the fee ledger and receipts on or off for the school (FR-FEE-001). Recorded data is kept when it is turned off.",
             "title": "Fees Enabled"
           },
+          "hpc_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turn holistic progress cards on or off for the school (ADR-0066).",
+            "title": "Hpc Enabled"
+          },
           "idle_timeout_minutes": {
             "anyOf": [
               {
@@ -65098,6 +68251,23 @@
               }
             ],
             "title": "Privacy Request Target Days"
+          },
+          "remark_drafts": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "phrase_bank",
+                  "ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).",
+            "title": "Remark Drafts"
           }
         },
         "title": "TenantSettingsPatch",
@@ -71361,6 +74531,162 @@
         "summary": "Set Class Assessment Scheme",
         "tags": [
           "report cards"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/classes/{class_id}/hpc-format": {
+      "put": {
+        "description": "Choose the class's format (``hpc.setup``; FR-HPC-003, FR-HPC-004): its current version.\n422 ``unknown_format``; 409 ``hpc_entries_exist`` when entries of another format exist;\n``If-Match`` (0 before the first choice) is honoured when sent. Audited ``hpc.format_set``.",
+        "operationId": "set_hpc_class_format_api_v1_academic_years__year_id__classes__class_id__hpc_format_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HpcClassFormatWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcClassFormatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Hpc Class Format",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/hpc-formats": {
+      "get": {
+        "description": "The format each class follows in a year, with a suggestion by class code (FR-HPC-003).\n404 for another school's year.",
+        "operationId": "hpc_class_formats_api_v1_academic_years__year_id__hpc_formats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcClassFormatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Class Formats",
+        "tags": [
+          "holistic progress cards"
         ]
       }
     },
@@ -100524,6 +103850,537 @@
         ]
       }
     },
+    "/api/v1/hpc-batches": {
+      "get": {
+        "description": "Progress card batches in the sections the caller reaches (FR-HPC-028).",
+        "operationId": "hpc_batches_api_v1_hpc_batches_get",
+        "parameters": [
+          {
+            "description": "Default: the current academic year",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the current academic year",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Batches",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-batches/{hpc_batch_id}": {
+      "get": {
+        "description": "One batch with each card's PDF status (FR-HPC-028). 404 outside the caller's reach.",
+        "operationId": "hpc_batch_api_v1_hpc_batches__hpc_batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Batch",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-batches/{hpc_batch_id}/approve": {
+      "post": {
+        "description": "Approve and release the batch (``hpc.approve``: the principal; FR-HPC-022): one PDF per\ncard is made and kept as a document; the term's entries are frozen. 409\n``already_approved``; 412 when ``If-Match`` is stale. Audited.",
+        "operationId": "approve_hpc_cards_api_v1_hpc_batches__hpc_batch_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Hpc Cards",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-batches/{hpc_batch_id}/print": {
+      "get": {
+        "description": "Every card of the batch as A4 pages, marked DRAFT until approved (FR-HPC-024). Audited.",
+        "operationId": "print_hpc_batch_api_v1_hpc_batches__hpc_batch_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Hpc Batch",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-cards/{hpc_card_id}/download-url": {
+      "get": {
+        "description": "A link to the card's PDF, valid for at most 5 minutes (``hpc.read`` in scope;\nFR-HPC-027). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.",
+        "operationId": "hpc_card_download_url_api_v1_hpc_cards__hpc_card_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Card Download Url",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-cards/{hpc_card_id}/print": {
+      "get": {
+        "description": "One card as an A4 page (FR-HPC-024). Audited.",
+        "operationId": "print_hpc_card_api_v1_hpc_cards__hpc_card_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Hpc Card",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-cards/{hpc_card_id}/render": {
+      "post": {
+        "description": "Make the card's PDF again after it failed (``hpc.generate``; FR-HPC-026). 409\n``not_approved``.",
+        "operationId": "retry_hpc_card_pdf_api_v1_hpc_cards__hpc_card_id__render_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcCardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retry Hpc Card Pdf",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc/formats": {
+      "get": {
+        "description": "Every holistic progress card format SchoolOS ships (any HPC permission; FR-HPC-001):\nstage, terms, parts (teacher, self, peer, parent, about me) with their descriptor scales,\ndomains and items, ``sources`` and ``verified`` (false: not yet checked against the official\nPARAKH card).",
+        "operationId": "hpc_formats_api_v1_hpc_formats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcFormatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Formats",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
     "/api/v1/import-presets": {
       "get": {
         "description": "The import template library (FR-IMP-030): blank SchoolOS template, typical register\nExcel, UDISE+ student list, generic ERP export. Each says which import source it is\nusually recorded from and whether its format is verified (permission ``import.run``).",
@@ -119932,6 +123789,1055 @@
         ]
       }
     },
+    "/api/v1/ptm-events": {
+      "get": {
+        "description": "Parent-teacher meetings of the current academic year, newest first, with the sections\nyou reach and how many families have a slot and came (``ptm.read``).",
+        "operationId": "list_events_api_v1_ptm_events_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "ptm"
+        ]
+      },
+      "post": {
+        "description": "Plan a meeting: title, report-card period, date, time window, slot length and sections\n(``ptm.manage``, school-wide; ``Idempotency-Key``). Errors: 409 ``no_current_year``; 422\n``date_out_of_range``, ``invalid_window``, ``window_too_short``, ``invalid_period``,\n``section_not_found``, ``too_many``. Audited.",
+        "operationId": "create_event_api_v1_ptm_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmEventWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Event",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}": {
+      "get": {
+        "description": "One meeting with your sections and their counts (``ptm.read``). ``ETag`` for\n``If-Match``. 404 when none of its sections is yours.",
+        "operationId": "get_event_api_v1_ptm_events__ptm_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Event",
+        "tags": [
+          "ptm"
+        ]
+      },
+      "put": {
+        "description": "Change or cancel a meeting (``ptm.manage``; ``If-Match``). A new window moves the slots\nonto the new times in the same order; removing a section deletes its slots. Errors: 409\n``attendance_recorded``; 412 stale; 422 as when planning. Audited.",
+        "operationId": "update_event_api_v1_ptm_events__ptm_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmEventUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Event",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/invitations": {
+      "get": {
+        "description": "The meeting's invitations per status and section, counts only (``ptm.read`` and\n``message.read``; class teachers: their sections). Errors: 403 without ``message.read``;\n404 meeting outside your reach.",
+        "operationId": "ptm_invitation_log_api_v1_ptm_events__ptm_id__invitations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmInviteLogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ptm Invitation Log",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "description": "Send the previewed invitations (``message.send`` and ``ptm.read``; ``Idempotency-Key``):\nthe ``ptm_invitation`` utility template with the family's slot to each guardian opted in for\nnotices, once per slot time, outside quiet hours within the daily cap. Parents reply or call;\nthe office moves slots by hand. Errors: 409 ``preview_stale``, ``ptm_cancelled``,\n``ptm_passed``, ``messaging_not_connected``, ``messaging_paused``, ``template_not_approved``,\n``template_paused``, ``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmInviteConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmInviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Ptm Invitations",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/invitations/preview": {
+      "post": {
+        "description": "Before sending the meeting's invitation: students with a slot, guardians and messages to\nqueue, who is left out by reason (no slot, no opt-in, already invited for this time) and the\nestimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``). Counts only;\nnothing is sent. Errors: 404 meeting outside your reach; 422 ``section_ids``\n(``not_in_meeting``).",
+        "operationId": "preview_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmInviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmInvitePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Ptm Invitations",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}": {
+      "get": {
+        "description": "A section of the meeting: students in roll order with their guardians' names, slot time\nand whether the family came (``ptm.read`` in the section's scope; 404 outside it).",
+        "operationId": "get_section_api_v1_ptm_events__ptm_id__sections__section_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Section",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/attendance": {
+      "put": {
+        "description": "Tick which families came, from the meeting day (``ptm.attendance`` in the section's\nscope). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422 ``meeting_not_held``,\n``no_slot``. Audited (counts).",
+        "operationId": "record_attendance_api_v1_ptm_events__ptm_id__sections__section_id__attendance_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmAttendanceWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Attendance",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack": {
+      "post": {
+        "description": "Make the section's PTM pack as one PDF: the PTM sheet, the attendance summary and the\napproved report cards of the meeting's period (``ptm.read`` in the section's scope; the\ncards need ``report_card.read``; ``Idempotency-Key``). Errors: 409 ``ptm_cancelled``; 422\n``no_students``. Audited ``export.requested``.",
+        "operationId": "request_pack_api_v1_ptm_events__ptm_id__sections__section_id__pack_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmPackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Pack",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/slots": {
+      "post": {
+        "description": "Make slots: every student without one gets a time in roll order, spread over the window\n(``replace``: all students; ``ptm.manage``; ``Idempotency-Key``). Staff assign slots; parents\nnever book. Errors: 409 ``ptm_cancelled``, ``attendance_recorded``; 422\n``too_many_students``. Audited.",
+        "operationId": "generate_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmSlotsGenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate Slots",
+        "tags": [
+          "ptm"
+        ]
+      },
+      "put": {
+        "description": "Move families to other times of the window, all or nothing (``ptm.manage``; each entry's\n``expected_version``). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422\n``not_in_section``, ``slot_not_in_window``. Audited.",
+        "operationId": "assign_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmSlotsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign Slots",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-pack-files/{export_id}": {
+      "get": {
+        "description": "The pack PDF's state (``ptm.read`` for its section).",
+        "operationId": "pack_state_api_v1_ptm_pack_files__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pack State",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-pack-files/{export_id}/download-url": {
+      "get": {
+        "description": "A link (5 minutes) to the ready pack PDF (``ptm.read`` for its section). Errors: 409\n``export_not_ready``, ``export_failed``, ``export_expired``. Audited.",
+        "operationId": "pack_download_api_v1_ptm_pack_files__export_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmPackDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pack Download",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
     "/api/v1/public/certificates/{code}": {
       "get": {
         "description": "Check a certificate by its verification code (FR-CERT-021, FR-CERT-022; ADR-0045),\ncalled by the web app's verification page with its service token and no user token. The\ncaller sends the normalised code (16 characters, upper case, no dashes). A valid code\nanswers the school's printed name and place, the type, serial, date of issue and exactly the\nprinted content (a cancelled certificate: no content); anything else is the uniform 404.\nEach check is counted and audited. There is no lookup by serial, name or date of birth.",
@@ -120188,7 +125094,7 @@
     },
     "/api/v1/public/links/current/document": {
       "get": {
-        "description": "The PDF of a notice or receipt link, presigned for at most 5 minutes (FR-PUB-009); 404\nwhile there is none (a cancelled receipt, a withdrawn notice). A notice whose stored render\nexpired (``render_keep_days``) or is still being made answers 202 ``preparing`` with\n``Retry-After``: the worker renders it again (queued once; repeated requests while it is\nqueued queue nothing more; D71). Audited by the owning module. Not a view.",
+        "description": "The PDF of a notice, receipt or report card link, presigned for at most 5 minutes\n(FR-PUB-009, FR-PUB-021); 404 while there is none (a cancelled receipt, a withdrawn notice, a\ncard whose PDF is not stored yet or that prints a rank). A notice whose stored render\nexpired (``render_keep_days``) or is still being made answers 202 ``preparing`` with\n``Retry-After``: the worker renders it again (queued once; repeated requests while it is\nqueued queue nothing more; D71). Audited by the owning module. Not a view.",
         "operationId": "current_document_api_v1_public_links_current_document_get",
         "responses": {
           "200": {
@@ -120974,6 +125880,226 @@
         ]
       }
     },
+    "/api/v1/report-card-batches/{batch_id}/parent-links": {
+      "get": {
+        "description": "Sharing the batch with parents (``report_card.share`` in scope; FR-PUB-024, FR-PUB-026):\nwhether links can be made now (``blocked_reason``), cards with a live link and cards opened\nat least once. Counts only. 404 outside the caller's sections.",
+        "operationId": "report_card_batch_parent_links_api_v1_report_card_batches__batch_id__parent_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardBatchShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Batch Parent Links",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}/parent-messages": {
+      "post": {
+        "description": "Send the previewed messages (``report_card.share`` in scope; ``Idempotency-Key``): one per\ncard and opted-in guardian, once per approved card, each with a read-only link to that card;\nsent outside quiet hours within the daily cap. Errors: 409 ``links_off``, ``not_approved``,\n``preview_stale``, ``messaging_not_connected``, ``messaging_paused``,\n``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardMessagesConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardMessagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Report Card Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}/parent-messages/preview": {
+      "post": {
+        "description": "Before sending the approved batch's report cards to parents on WhatsApp: students and\nmessages, guardians left out by reason (no opt-in for notices, no number, already sent) and\nthe estimated Meta cost incl. GST (``report_card.share`` in scope). Counts only; nothing is\nsent. ``blocked_reason`` says why nothing can go now (``links_off``, ``not_approved`` or a\nmessaging block). 404 for a batch outside the caller's sections.",
+        "operationId": "preview_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardMessagesPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Report Card Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/report-card-batches/{batch_id}/print": {
       "get": {
         "description": "Every card of the batch as A4 pages, marked DRAFT until approved (FR-RC-014). Audited.",
@@ -121152,6 +126278,116 @@
         ]
       }
     },
+    "/api/v1/report-cards/settings/parent-links": {
+      "get": {
+        "description": "Whether the school shares approved report cards with parents through read-only links\n(off by default) and how many days a link works (any report-card permission; FR-PUB-023).",
+        "operationId": "parent_link_settings_api_v1_report_cards_settings_parent_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentLinkSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Parent Link Settings",
+        "tags": [
+          "report cards"
+        ]
+      },
+      "put": {
+        "description": "Turn report card links for parents on or off (``report_card.approve``: the principal;\nFR-PUB-023). Off revokes every open report card link at once. 412 when ``If-Match`` is\nstale. Audited ``report_card.parent_links_switched``.",
+        "operationId": "set_parent_link_settings_api_v1_report_cards_settings_parent_links_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentLinkSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentLinkSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Parent Link Settings",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
     "/api/v1/report-cards/{card_id}/download-url": {
       "get": {
         "description": "A link to the card's PDF, valid for at most 5 minutes (``report_card.read`` in scope;\nFR-RC-022). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.",
@@ -121215,6 +126451,153 @@
           }
         },
         "summary": "Report Card Download Url",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-cards/{card_id}/parent-links": {
+      "get": {
+        "description": "The student's guardians to make a link for and whether the card has a live link that was\nopened (``report_card.share`` in scope; FR-PUB-025). 404 outside the caller's sections.",
+        "operationId": "report_card_parent_links_api_v1_report_cards__card_id__parent_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardCardShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Parent Links",
+        "tags": [
+          "report cards"
+        ]
+      },
+      "post": {
+        "description": "A new read-only link to the approved card for one of the student's guardians, to copy or\nprint (``report_card.share`` in scope; FR-PUB-025). Shown once; it works for the configured\ndays unless the cards are generated again or the switch is turned off. 409 ``links_off``,\n``not_approved``; 422 ``not_a_guardian``. Audited ``report_card.parent_link.issued``.",
+        "operationId": "issue_report_card_parent_link_api_v1_report_cards__card_id__parent_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardParentLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardParentLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "links_off (the school's switch) or not_approved."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue Report Card Parent Link",
         "tags": [
           "report cards"
         ]
@@ -123677,6 +129060,344 @@
         ]
       }
     },
+    "/api/v1/sections/{section_id}/hpc-cards": {
+      "post": {
+        "description": "Generate (or regenerate) the section's cards for a term (``hpc.generate``;\nFR-HPC-017..FR-HPC-021): every card is frozen from the entries and attendance; the batch\nwaits for the principal. 409 ``no_hpc_format``; 422 ``unknown_term``, ``no_students``.\nAccepts ``Idempotency-Key``. Audited ``hpc.generated``.",
+        "operationId": "generate_hpc_cards_api_v1_sections__section_id__hpc_cards_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HpcGenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate Hpc Cards",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/hpc/entries": {
+      "get": {
+        "description": "One section x one domain of a part for a term: students as rows, the domain's items as\ncolumns, each cell with its version (``hpc.record`` or ``hpc.read`` in scope;\nFR-HPC-007). 409 ``no_hpc_format``; 422 ``unknown_term``, ``unknown_part``,\n``unknown_domain``.",
+        "operationId": "hpc_entries_api_v1_sections__section_id__hpc_entries_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "T1..T4",
+            "in": "query",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "description": "T1..T4",
+              "pattern": "^T[1-4]$",
+              "title": "Term",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The card's part",
+            "in": "query",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "description": "The card's part",
+              "pattern": "^(teacher|self|peer|parent|about_me)$",
+              "title": "Part",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain key of the part",
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "description": "A domain key of the part",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcGridOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Entries",
+        "tags": [
+          "holistic progress cards"
+        ]
+      },
+      "put": {
+        "description": "Save cells, all or nothing (``hpc.record`` in scope; FR-HPC-008..FR-HPC-014): a level on\nthe part's scale or a short text (422 ``level_out_of_scale``, ``text_too_long``,\n``aadhaar_full_number_rejected``, ``not_in_section``, ``unknown_item``); an empty cell\nclears it. 412 ``hpc_entries_changed``; 409 ``hpc_cards_approved``. Audited with counts\nonly.",
+        "operationId": "save_hpc_entries_api_v1_sections__section_id__hpc_entries_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HpcEntriesWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcEntriesWriteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Hpc Entries",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/hpc/progress": {
+      "get": {
+        "description": "How much of the term is keyed in per part and domain (counts only) and the term's batch\n(FR-HPC-015).",
+        "operationId": "hpc_progress_api_v1_sections__section_id__hpc_progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "T1..T4",
+            "in": "query",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "description": "T1..T4",
+              "pattern": "^T[1-4]$",
+              "title": "Term",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Progress",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
     "/api/v1/sections/{section_id}/join-slips": {
       "get": {
         "description": "The same slips for a whole section (the web's print link; ids and codes only in the URL,\nno personal data). ``missing_only``: only the students not reached in a chosen category\n(FR-MSG-043). ``messaging.optin.record``, scope; errors as ``POST /messaging/join-slips``.",
@@ -124089,6 +129810,84 @@
           }
         },
         "summary": "Save Report Card Remarks",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/report-card-remarks/drafts": {
+      "post": {
+        "description": "Draft remarks for the section's children (``report_card.remark`` in scope; ADR-0065;\nFR-RC-031..FR-RC-050). Each draft is made from that child's own results of the period's\nLOCKED exams and attendance band only, from the school's phrase bank; with the school's\nsetting ``ai`` (and ``use_ai``), the AI rewrites it from the same facts, never names,\nnotes, flags, wellbeing or guardians, and a rewrite that writes a number, grade or subject\nthat is not the child's own, or names another child, is replaced by the phrase-bank draft\n(``reason``). Nothing is saved: put a draft in the grid, check and edit it, then save the\nremarks as usual (with ``from_draft``). 409 ``remark_drafts_off``, ``no_scheme``,\n``report_cards_approved``, ``no_locked_exams``, ``exams_not_locked``; 422\n``not_in_section``, ``too_many_students``, ``unknown_period``; 429 ``ai_rate_limited``.\nWhen the school's AI is off or its budget is used up, every draft comes from the phrase\nbank (``fallback_reason``). Audited ``report_card.remarks_drafted`` (counts only).",
+        "operationId": "draft_report_card_remarks_api_v1_sections__section_id__report_card_remarks_drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemarkDraftsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemarkDraftsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Draft Report Card Remarks",
         "tags": [
           "report cards"
         ]

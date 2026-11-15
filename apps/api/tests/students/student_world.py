@@ -218,3 +218,27 @@ def active_section(admin: Engine, student_id: uuid.UUID) -> uuid.UUID | None:
             {"s": student_id},
         ).scalar_one_or_none()
     return uuid.UUID(str(value)) if value is not None else None
+
+
+def small_section(w: Any, admin: Engine) -> tuple[uuid.UUID, uuid.UUID]:
+    """School A's ``section_9p``: a class IX section of its own with one synthetic student, for
+    matrix requests that a per-section limit (120 students) would refuse once other suites have
+    filled the shared 9A. Returns ``(section_id, student_id)``; created once per process."""
+    if "section_9p" not in w.a.ids:
+        section_id = uuid.uuid4()
+        with admin.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO core.sections (id, tenant_id, class_id, academic_year_id, name) "
+                    "VALUES (:s, :t, :c, :y, 'P')"
+                ),
+                {
+                    "s": section_id,
+                    "t": w.a.tenant_id,
+                    "c": w.a.ids["class_ix"],
+                    "y": w.a.ids["year"],
+                },
+            )
+        w.a.ids["section_9p"] = section_id
+        w.a.ids["s9p"] = create(w.a, name="Synthetica Matrix Pupil", section_key="section_9p")
+    return w.a.ids["section_9p"], w.a.ids["s9p"]

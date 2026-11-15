@@ -276,6 +276,49 @@ permissions:
     description: Approve and release a section's report cards for printing
     sensitivity: sensitive
     step_up: false
+  # F7 parent report card link (ADR-0046 amendment of 2026-11-15; 0120_parent_report_card_link;
+  # FR-PUB-017..FR-PUB-030): follows the membership's section scopes like report_card.read.
+  report_card.share:
+    description: "Share approved report cards with parents: WhatsApp messages with a read-only link, copy or print a link (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  # FT-05 holistic progress cards, Classes I-VIII (ADR-0066; D90; 0119_hpc_cards; FR-HPC-*):
+  # read and record follow the membership's section scopes (class teachers: their sections);
+  # setup, generate and approve are school-wide only.
+  hpc.read:
+    description: "See holistic progress card entries, batches and print previews and download card PDFs (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  hpc.record:
+    description: "Key in holistic progress card entries from the paper sheets, including the self, peer and parent sections (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  hpc.setup:
+    description: Choose the holistic progress card format each class follows
+    sensitivity: normal
+    step_up: false
+  hpc.generate:
+    description: Generate and regenerate a section's holistic progress cards
+    sensitivity: sensitive
+    step_up: false
+  hpc.approve:
+    description: Approve and release a section's holistic progress cards for printing
+    sensitivity: sensitive
+    step_up: false
+  # Wave F7 parent-teacher meetings (0122_ptm_pack; FR-PTM-*): read and attendance follow the
+  # membership's section scopes (class teachers: their sections); manage is school-wide only.
+  ptm.read:
+    description: "See parent-teacher meetings, their slots and attendance, and download a section's PTM pack (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  ptm.manage:
+    description: "Plan parent-teacher meetings: date, time window, sections and the families' slots"
+    sensitivity: sensitive
+    step_up: false
+  ptm.attendance:
+    description: "Tick which families came to a parent-teacher meeting (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
   # FT-08 year-end progression pack (D85; 0090_year_end; FR-YRE-*): school-wide only.
   year_result.read:
     description: See annual results, held-back decisions and the UDISE+ progression sheet

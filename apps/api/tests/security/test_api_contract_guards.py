@@ -370,6 +370,21 @@ _SECRET_NAME = re.compile(
 
 # Response fields whose names look like secrets, with the reason they may be returned.
 RESPONSE_FIELD_ALLOWLIST = {
+    # ADR-0066 (FR-HPC-001..FR-HPC-030): holistic progress card format, part, domain, item and
+    # term codes.
+    "app.hpc.schemas.HpcBatchDetailOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcBatchOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcCellOut.item_key": "HPC item code",
+    "app.hpc.schemas.HpcClassFormatOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcClassFormatOut.suggested_format_key": "HPC format code",
+    "app.hpc.schemas.HpcDomainOut.key": "HPC domain code",
+    "app.hpc.schemas.HpcFormatOut.key": "HPC format code",
+    "app.hpc.schemas.HpcGridOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcItemOut.key": "HPC item code",
+    "app.hpc.schemas.HpcPartOut.key": "HPC part code (teacher, self, peer, parent, about_me)",
+    "app.hpc.schemas.HpcProgressOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcSavedCellOut.item_key": "HPC item code",
+    "app.hpc.schemas.HpcTermOut.key": "term code (T1..T4)",
     # ADR-0061 (FR-ENQ-032): a stage or lost-reason code in the admission counts.
     "app.admissions.schemas.CountOut.key": "stage or lost-reason code",
     # FC-07 (FR-COMP-024..045): inspection pack catalogue and item codes.
@@ -512,6 +527,15 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
     "preview digest",
+    # FR-PUB-018, FR-PUB-024: a report card's marks column code (FA1, SA1) on the parent page,
+    # and the digest of who would get "the report card is ready"; neither grants anything.
+    "app.public.schemas.ParentReportCardColumnOut.key": "marks column code",
+    "app.messaging.sends.report_card_schemas.ReportCardMessagesPreviewOut.preview_token": (
+        "report card message preview digest"
+    ),
+    # Wave F7 (FR-PTM-022): the PTM invitation preview's digest of who would get a message.
+    "app.messaging.sends.ptm_invites_schemas.PtmInvitePreviewOut.preview_token": "PTM "
+    "invitation preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -580,6 +604,10 @@ IDEMPOTENCY_EXEMPT = {
     "repeat answers 409 reopen_not_pending",
     ("POST", "/api/v1/disclosure/link/rotate"): "a state change (step-up, audited): a repeat "
     "only issues another link and revokes the previous one",
+    # FR-PUB-025: the link key is shown once and never stored, so a replayed answer cannot hold
+    # it; a repeat only makes another 30-day link for the same guardian (audited, rate-limited).
+    ("POST", "/api/v1/report-cards/{card_id}/parent-links"): "a one-time link key is never "
+    "stored for replay; a repeat issues another guardian-bound link",
     ("POST", "/api/v1/fleet/heartbeat"): "machine route; nonce and timestamp make it replay-safe",
     # FC-10 (FR-COMP-064, FR-COMP-067): both are repeat-safe by design.
     ("POST", "/api/v1/compliance/policies/{policy_id}:request-acknowledgement"): "notices are "
@@ -648,6 +676,9 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/messaging/account/resume"): "a state transition (409 when not paused)",
     ("POST", "/api/v1/notices/{notice_id}/ai-draft"): "draft-only (D89, invariant 9): returns a "
     "draft for the editor and stores nothing; a replay store would keep notice text",
+    ("POST", "/api/v1/sections/{section_id}/report-card-remarks/drafts"): "draft-only "
+    "(ADR-0065, invariant 9): returns suggestions for the remarks grid and stores nothing; a "
+    "replay store would keep remark text about children",
     ("POST", "/api/v1/notices/{notice_id}/broadcasts/preview"): "computes counts (R2-3G); the "
     "stored preview sends nothing and expires in 30 minutes",
     ("POST", "/api/v1/messages/{message_id}/revoke-link"): "a state transition (revoked false on "
@@ -655,6 +686,10 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/fees/reminders/preview"): "computes counts (R2-3J); stores and sends nothing",
     ("POST", "/api/v1/fees/before-exams/reminders/preview"): "computes counts (FR-FEE-155, "
     "D89); stores and sends nothing",
+    ("POST", "/api/v1/report-card-batches/{batch_id}/parent-messages/preview"): "computes "
+    "counts (FR-PUB-024); stores and sends nothing",
+    ("POST", "/api/v1/ptm-events/{ptm_id}/invitations/preview"): "computes counts (FR-PTM-022); "
+    "stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

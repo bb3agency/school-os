@@ -45,6 +45,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.academics import report_card_repository as rrepo
+from app.academics import report_card_share as share
 from app.academics import report_card_templates as templates
 from app.academics import scheme_service as scheme_svc
 from app.academics import subject_repository as srepo
@@ -56,6 +57,7 @@ from app.academics.report_card_schemas import (
     CardAttendance,
     CardColumn,
     CardSubject,
+    RemarkDrafting,
     RemarkRowOut,
     RemarksOut,
     RemarksWrite,
@@ -330,6 +332,7 @@ def remarks(session: Session, ctx: UserContext, section_id: uuid.UUID, period: s
         section=sec.out,
         period=period,
         max_chars=load_config().report_cards.max_remark_chars,
+        drafting=remark_drafting(session),
         students=[
             RemarkRowOut(
                 student=s,
@@ -417,14 +420,39 @@ def save_remarks(  # noqa: PLR0912 - one branch per entry outcome reads best
                 {"remark": text, "section_id": sec.section.id, "written_by": ctx.user_id},
             )
             saved += 1
-    _audit(
-        session,
-        "report_card.remarks_saved",
-        "section",
-        sec.section.id,
-        {"period": data.period, "saved": saved, "removed": removed, "unchanged": unchanged},
-    )
+    summary = _saved_summary(data, saved=saved, removed=removed, unchanged=unchanged)
+    _audit(session, "report_card.remarks_saved", "section", sec.section.id, summary)
     return RemarksWriteOut(saved=saved, removed=removed, unchanged=unchanged)
+
+
+def _saved_summary(
+    data: RemarksWrite, *, saved: int, removed: int, unchanged: int
+) -> dict[str, Any]:
+    """The ``report_card.remarks_saved`` summary: counts, and (ADR-0065, FR-RC-040) which saved
+    remarks started from a draft, by kind (student ids and counts only, never the text)."""
+    summary: dict[str, Any] = {
+        "period": data.period,
+        "saved": saved,
+        "removed": removed,
+        "unchanged": unchanged,
+    }
+    drafted = sorted(
+        (e for e in data.entries if e.from_draft is not None and e.remark),
+        key=lambda e: str(e.student_id),
+    )
+    if drafted:
+        summary["from_draft"] = {
+            source: sum(1 for e in drafted if e.from_draft == source)
+            for source in ("phrase_bank", "ai")
+        }
+        summary["drafted_student_ids"] = [str(e.student_id) for e in drafted]
+    return summary
+
+
+def remark_drafting(session: Session) -> RemarkDrafting:
+    """The school's remark drafting setting (ADR-0065; ``off`` by default)."""
+    value: RemarkDrafting = tenancy.get_tenant(session).settings.remark_drafts
+    return value
 
 
 # --- content (FR-RC-006..FR-RC-010, FR-RC-025) ---------------------------------------------------
@@ -851,6 +879,8 @@ def generate(
             },
         )
     else:
+        # FR-PUB-020: generating again withdraws the approved cards; their parent links stop.
+        share.revoke_batch_links(session, batch.id, reason="report_card_regenerated")
         batch = rrepo.update_batch(
             session,
             batch.id,
@@ -1080,6 +1110,24 @@ def batch_print_page(session: Session, ctx: UserContext, batch_id: uuid.UUID) ->
         {"cards": len(pairs), "draft": draft},
     )
     return page
+
+
+def approved_cards_page(
+    session: Session, ctx: UserContext, section_id: uuid.UUID, period: str
+) -> str | None:
+    """The section's approved report cards for ``period`` as A4 pages (FR-PTM-016: the PTM
+    pack), or ``None`` when the caller does not hold ``report_card.read`` for the section or no
+    approved batch exists. Audit ``report_card.print_viewed`` (as the batch print view)."""
+    try:
+        section = tenancy.get_section(session, section_id)
+    except NotFound:
+        return None
+    if not section_visible(ctx, READ, section):
+        return None
+    batch = rrepo.batch_for(session, section.academic_year_id, section.id, period)
+    if batch is None or batch.status != "approved":
+        return None
+    return batch_print_page(session, ctx, batch.id)
 
 
 def card_print_page(session: Session, ctx: UserContext, card_id: uuid.UUID) -> str:

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from app.academics.api import router as academics_router
 from app.academics.report_card_api import router as report_cards_router
+from app.academics.report_card_share_api import router as report_card_share_router
 from app.admin.api import router as admin_router
 from app.admissions.api import router as admissions_router
 from app.apaar.api import router as apaar_router
@@ -55,12 +56,14 @@ from app.fees.api_online import webhook_router as payments_webhook_router
 from app.fees.api_reports import router as fees_reports_router
 from app.fees.api_tax import router as fees_tax_router
 from app.fees.api_upi import router as fees_upi_router
+from app.hpc.api import router as hpc_router
 from app.identity.api import router as identity_router
 from app.imports.api import router as imports_router
 from app.insights.api import router as insights_router
 from app.knowledge import service as knowledge
 from app.knowledge.api import router as knowledge_router
 from app.knowledge.gaps_api import router as knowledge_gaps_router
+from app.knowledge.remark_drafts_api import router as remark_drafts_router
 from app.messaging import webhook as messaging_webhook
 from app.messaging.api import router as messaging_router
 from app.messaging.api import webhook_router as messaging_webhook_router
@@ -75,6 +78,7 @@ from app.privacy.breach_api import router as breach_router
 from app.privacy.consents_api import router as consents_router
 from app.privacy.holds_api import router as holds_router
 from app.privacy.readiness_api import router as readiness_router
+from app.ptm.api import router as ptm_router
 from app.public.api import router as public_router
 from app.public.config import rules as public_rules
 from app.students.api import router as students_router
@@ -145,9 +149,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(breach_router)
     app.include_router(knowledge_router)
     app.include_router(knowledge_gaps_router)  # FA-06 knowledge gaps
+    app.include_router(remark_drafts_router)  # ADR-0065 report-card remark drafts
     app.include_router(circulars_router)
     app.include_router(academics_router)
     app.include_router(report_cards_router)
+    app.include_router(report_card_share_router)  # FR-PUB-017..030 report card parent links
+    # Wave F7 parent-teacher meetings and the section PTM pack (FR-PTM-001..030).
+    app.include_router(ptm_router)
     app.include_router(insights_router)
     # R3-1A privacy requests, notices and record classes (ADR-0048).
     app.include_router(privacy_router)
@@ -169,6 +177,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(wellbeing_router)
     # ADR-0061 admissions desk: 404 module_hidden while the school's switch is off.
     app.include_router(admissions_router)
+    # ADR-0066 holistic progress cards: 404 module_hidden while the school's switch is off.
+    app.include_router(hpc_router)
     # R2-1B fees (ADR-0042): every route answers 404 module_hidden while fees are off.
     app.include_router(fees_router)
     # R2-2E UPI and bank statements (ADR-0042 decision 9).

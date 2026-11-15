@@ -55,9 +55,12 @@ export type ErrorNamespace =
   | "compliancePolicies"
   | "myPolicies"
   | "admissions"
+  | "hpc"
   | "subjects"
   | "wellbeing"
-  | "wellbeingReferrals";
+  | "wellbeingReferrals"
+  | "reportCards.share"
+  | "ptm";
 
 type LooseTranslator = ((key: string) => string) & { has: (key: string) => boolean };
 

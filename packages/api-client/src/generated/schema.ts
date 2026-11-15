@@ -237,6 +237,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{year_id}/classes/{class_id}/hpc-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Hpc Class Format
+         * @description Choose the class's format (``hpc.setup``; FR-HPC-003, FR-HPC-004): its current version.
+         *     422 ``unknown_format``; 409 ``hpc_entries_exist`` when entries of another format exist;
+         *     ``If-Match`` (0 before the first choice) is honoured when sent. Audited ``hpc.format_set``.
+         */
+        put: operations["set_hpc_class_format_api_v1_academic_years__year_id__classes__class_id__hpc_format_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-years/{year_id}/hpc-formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Class Formats
+         * @description The format each class follows in a year, with a suggestion by class code (FR-HPC-003).
+         *     404 for another school's year.
+         */
+        get: operations["hpc_class_formats_api_v1_academic_years__year_id__hpc_formats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{year_id}/make-current": {
         parameters: {
             query?: never;
@@ -7941,6 +7984,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hpc-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Batches
+         * @description Progress card batches in the sections the caller reaches (FR-HPC-028).
+         */
+        get: operations["hpc_batches_api_v1_hpc_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc-batches/{hpc_batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Batch
+         * @description One batch with each card's PDF status (FR-HPC-028). 404 outside the caller's reach.
+         */
+        get: operations["hpc_batch_api_v1_hpc_batches__hpc_batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc-batches/{hpc_batch_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Hpc Cards
+         * @description Approve and release the batch (``hpc.approve``: the principal; FR-HPC-022): one PDF per
+         *     card is made and kept as a document; the term's entries are frozen. 409
+         *     ``already_approved``; 412 when ``If-Match`` is stale. Audited.
+         */
+        post: operations["approve_hpc_cards_api_v1_hpc_batches__hpc_batch_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc-batches/{hpc_batch_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Hpc Batch
+         * @description Every card of the batch as A4 pages, marked DRAFT until approved (FR-HPC-024). Audited.
+         */
+        get: operations["print_hpc_batch_api_v1_hpc_batches__hpc_batch_id__print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc-cards/{hpc_card_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Card Download Url
+         * @description A link to the card's PDF, valid for at most 5 minutes (``hpc.read`` in scope;
+         *     FR-HPC-027). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.
+         */
+        get: operations["hpc_card_download_url_api_v1_hpc_cards__hpc_card_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc-cards/{hpc_card_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Hpc Card
+         * @description One card as an A4 page (FR-HPC-024). Audited.
+         */
+        get: operations["print_hpc_card_api_v1_hpc_cards__hpc_card_id__print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc-cards/{hpc_card_id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Hpc Card Pdf
+         * @description Make the card's PDF again after it failed (``hpc.generate``; FR-HPC-026). 409
+         *     ``not_approved``.
+         */
+        post: operations["retry_hpc_card_pdf_api_v1_hpc_cards__hpc_card_id__render_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hpc/formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Formats
+         * @description Every holistic progress card format SchoolOS ships (any HPC permission; FR-HPC-001):
+         *     stage, terms, parts (teacher, self, peer, parent, about me) with their descriptor scales,
+         *     domains and items, ``sources`` and ``verified`` (false: not yet checked against the official
+         *     PARAKH card).
+         */
+        get: operations["hpc_formats_api_v1_hpc_formats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/import-presets": {
         parameters: {
             query?: never;
@@ -12874,6 +13084,252 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ptm-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Parent-teacher meetings of the current academic year, newest first, with the sections
+         *     you reach and how many families have a slot and came (``ptm.read``).
+         */
+        get: operations["list_events_api_v1_ptm_events_get"];
+        put?: never;
+        /**
+         * Create Event
+         * @description Plan a meeting: title, report-card period, date, time window, slot length and sections
+         *     (``ptm.manage``, school-wide; ``Idempotency-Key``). Errors: 409 ``no_current_year``; 422
+         *     ``date_out_of_range``, ``invalid_window``, ``window_too_short``, ``invalid_period``,
+         *     ``section_not_found``, ``too_many``. Audited.
+         */
+        post: operations["create_event_api_v1_ptm_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Event
+         * @description One meeting with your sections and their counts (``ptm.read``). ``ETag`` for
+         *     ``If-Match``. 404 when none of its sections is yours.
+         */
+        get: operations["get_event_api_v1_ptm_events__ptm_id__get"];
+        /**
+         * Update Event
+         * @description Change or cancel a meeting (``ptm.manage``; ``If-Match``). A new window moves the slots
+         *     onto the new times in the same order; removing a section deletes its slots. Errors: 409
+         *     ``attendance_recorded``; 412 stale; 422 as when planning. Audited.
+         */
+        put: operations["update_event_api_v1_ptm_events__ptm_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ptm Invitation Log
+         * @description The meeting's invitations per status and section, counts only (``ptm.read`` and
+         *     ``message.read``; class teachers: their sections). Errors: 403 without ``message.read``;
+         *     404 meeting outside your reach.
+         */
+        get: operations["ptm_invitation_log_api_v1_ptm_events__ptm_id__invitations_get"];
+        put?: never;
+        /**
+         * Send Ptm Invitations
+         * @description Send the previewed invitations (``message.send`` and ``ptm.read``; ``Idempotency-Key``):
+         *     the ``ptm_invitation`` utility template with the family's slot to each guardian opted in for
+         *     notices, once per slot time, outside quiet hours within the daily cap. Parents reply or call;
+         *     the office moves slots by hand. Errors: 409 ``preview_stale``, ``ptm_cancelled``,
+         *     ``ptm_passed``, ``messaging_not_connected``, ``messaging_paused``, ``template_not_approved``,
+         *     ``template_paused``, ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Ptm Invitations
+         * @description Before sending the meeting's invitation: students with a slot, guardians and messages to
+         *     queue, who is left out by reason (no slot, no opt-in, already invited for this time) and the
+         *     estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``). Counts only;
+         *     nothing is sent. Errors: 404 meeting outside your reach; 422 ``section_ids``
+         *     (``not_in_meeting``).
+         */
+        post: operations["preview_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Section
+         * @description A section of the meeting: students in roll order with their guardians' names, slot time
+         *     and whether the family came (``ptm.read`` in the section's scope; 404 outside it).
+         */
+        get: operations["get_section_api_v1_ptm_events__ptm_id__sections__section_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Attendance
+         * @description Tick which families came, from the meeting day (``ptm.attendance`` in the section's
+         *     scope). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422 ``meeting_not_held``,
+         *     ``no_slot``. Audited (counts).
+         */
+        put: operations["record_attendance_api_v1_ptm_events__ptm_id__sections__section_id__attendance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Pack
+         * @description Make the section's PTM pack as one PDF: the PTM sheet, the attendance summary and the
+         *     approved report cards of the meeting's period (``ptm.read`` in the section's scope; the
+         *     cards need ``report_card.read``; ``Idempotency-Key``). Errors: 409 ``ptm_cancelled``; 422
+         *     ``no_students``. Audited ``export.requested``.
+         */
+        post: operations["request_pack_api_v1_ptm_events__ptm_id__sections__section_id__pack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign Slots
+         * @description Move families to other times of the window, all or nothing (``ptm.manage``; each entry's
+         *     ``expected_version``). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422
+         *     ``not_in_section``, ``slot_not_in_window``. Audited.
+         */
+        put: operations["assign_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_put"];
+        /**
+         * Generate Slots
+         * @description Make slots: every student without one gets a time in roll order, spread over the window
+         *     (``replace``: all students; ``ptm.manage``; ``Idempotency-Key``). Staff assign slots; parents
+         *     never book. Errors: 409 ``ptm_cancelled``, ``attendance_recorded``; 422
+         *     ``too_many_students``. Audited.
+         */
+        post: operations["generate_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-pack-files/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pack State
+         * @description The pack PDF's state (``ptm.read`` for its section).
+         */
+        get: operations["pack_state_api_v1_ptm_pack_files__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-pack-files/{export_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pack Download
+         * @description A link (5 minutes) to the ready pack PDF (``ptm.read`` for its section). Errors: 409
+         *     ``export_not_ready``, ``export_failed``, ``export_expired``. Audited.
+         */
+        get: operations["pack_download_api_v1_ptm_pack_files__export_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/certificates/{code}": {
         parameters: {
             query?: never;
@@ -13020,8 +13476,9 @@ export interface paths {
         };
         /**
          * Current Document
-         * @description The PDF of a notice or receipt link, presigned for at most 5 minutes (FR-PUB-009); 404
-         *     while there is none (a cancelled receipt, a withdrawn notice). A notice whose stored render
+         * @description The PDF of a notice, receipt or report card link, presigned for at most 5 minutes
+         *     (FR-PUB-009, FR-PUB-021); 404 while there is none (a cancelled receipt, a withdrawn notice, a
+         *     card whose PDF is not stored yet or that prints a rank). A notice whose stored render
          *     expired (``render_keep_days``) or is still being made answers 202 ``preparing`` with
          *     ``Retry-After``: the worker renders it again (queued once; repeated requests while it is
          *     queued queue nothing more; D71). Audited by the owning module. Not a view.
@@ -13278,6 +13735,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/report-card-batches/{batch_id}/parent-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Batch Parent Links
+         * @description Sharing the batch with parents (``report_card.share`` in scope; FR-PUB-024, FR-PUB-026):
+         *     whether links can be made now (``blocked_reason``), cards with a live link and cards opened
+         *     at least once. Counts only. 404 outside the caller's sections.
+         */
+        get: operations["report_card_batch_parent_links_api_v1_report_card_batches__batch_id__parent_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}/parent-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Report Card Messages
+         * @description Send the previewed messages (``report_card.share`` in scope; ``Idempotency-Key``): one per
+         *     card and opted-in guardian, once per approved card, each with a read-only link to that card;
+         *     sent outside quiet hours within the daily cap. Errors: 409 ``links_off``, ``not_approved``,
+         *     ``preview_stale``, ``messaging_not_connected``, ``messaging_paused``,
+         *     ``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}/parent-messages/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Report Card Messages
+         * @description Before sending the approved batch's report cards to parents on WhatsApp: students and
+         *     messages, guardians left out by reason (no opt-in for notices, no number, already sent) and
+         *     the estimated Meta cost incl. GST (``report_card.share`` in scope). Counts only; nothing is
+         *     sent. ``blocked_reason`` says why nothing can go now (``links_off``, ``not_approved`` or a
+         *     messaging block). 404 for a batch outside the caller's sections.
+         */
+        post: operations["preview_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/report-card-batches/{batch_id}/print": {
         parameters: {
             query?: never;
@@ -13313,6 +13840,34 @@ export interface paths {
         get: operations["report_card_download_url_api_v1_report_cards__card_id__download_url_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/{card_id}/parent-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Parent Links
+         * @description The student's guardians to make a link for and whether the card has a live link that was
+         *     opened (``report_card.share`` in scope; FR-PUB-025). 404 outside the caller's sections.
+         */
+        get: operations["report_card_parent_links_api_v1_report_cards__card_id__parent_links_get"];
+        put?: never;
+        /**
+         * Issue Report Card Parent Link
+         * @description A new read-only link to the approved card for one of the student's guardians, to copy or
+         *     print (``report_card.share`` in scope; FR-PUB-025). Shown once; it works for the configured
+         *     days unless the cards are generated again or the switch is turned off. 409 ``links_off``,
+         *     ``not_approved``; 422 ``not_a_guardian``. Audited ``report_card.parent_link.issued``.
+         */
+        post: operations["issue_report_card_parent_link_api_v1_report_cards__card_id__parent_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13379,6 +13934,33 @@ export interface paths {
          *     stale. Audited ``report_card.settings_changed``.
          */
         put: operations["set_report_card_settings_api_v1_report_cards_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/settings/parent-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parent Link Settings
+         * @description Whether the school shares approved report cards with parents through read-only links
+         *     (off by default) and how many days a link works (any report-card permission; FR-PUB-023).
+         */
+        get: operations["parent_link_settings_api_v1_report_cards_settings_parent_links_get"];
+        /**
+         * Set Parent Link Settings
+         * @description Turn report card links for parents on or off (``report_card.approve``: the principal;
+         *     FR-PUB-023). Off revokes every open report card link at once. 412 when ``If-Match`` is
+         *     stale. Audited ``report_card.parent_links_switched``.
+         */
+        put: operations["set_parent_link_settings_api_v1_report_cards_settings_parent_links_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13926,6 +14508,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/hpc-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Hpc Cards
+         * @description Generate (or regenerate) the section's cards for a term (``hpc.generate``;
+         *     FR-HPC-017..FR-HPC-021): every card is frozen from the entries and attendance; the batch
+         *     waits for the principal. 409 ``no_hpc_format``; 422 ``unknown_term``, ``no_students``.
+         *     Accepts ``Idempotency-Key``. Audited ``hpc.generated``.
+         */
+        post: operations["generate_hpc_cards_api_v1_sections__section_id__hpc_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/hpc/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Entries
+         * @description One section x one domain of a part for a term: students as rows, the domain's items as
+         *     columns, each cell with its version (``hpc.record`` or ``hpc.read`` in scope;
+         *     FR-HPC-007). 409 ``no_hpc_format``; 422 ``unknown_term``, ``unknown_part``,
+         *     ``unknown_domain``.
+         */
+        get: operations["hpc_entries_api_v1_sections__section_id__hpc_entries_get"];
+        /**
+         * Save Hpc Entries
+         * @description Save cells, all or nothing (``hpc.record`` in scope; FR-HPC-008..FR-HPC-014): a level on
+         *     the part's scale or a short text (422 ``level_out_of_scale``, ``text_too_long``,
+         *     ``aadhaar_full_number_rejected``, ``not_in_section``, ``unknown_item``); an empty cell
+         *     clears it. 412 ``hpc_entries_changed``; 409 ``hpc_cards_approved``. Audited with counts
+         *     only.
+         */
+        put: operations["save_hpc_entries_api_v1_sections__section_id__hpc_entries_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/hpc/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hpc Progress
+         * @description How much of the term is keyed in per part and domain (counts only) and the term's batch
+         *     (FR-HPC-015).
+         */
+        get: operations["hpc_progress_api_v1_sections__section_id__hpc_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/join-slips": {
         parameters: {
             query?: never;
@@ -14014,6 +14671,37 @@ export interface paths {
          */
         put: operations["save_report_card_remarks_api_v1_sections__section_id__report_card_remarks_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/report-card-remarks/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Report Card Remarks
+         * @description Draft remarks for the section's children (``report_card.remark`` in scope; ADR-0065;
+         *     FR-RC-031..FR-RC-050). Each draft is made from that child's own results of the period's
+         *     LOCKED exams and attendance band only, from the school's phrase bank; with the school's
+         *     setting ``ai`` (and ``use_ai``), the AI rewrites it from the same facts, never names,
+         *     notes, flags, wellbeing or guardians, and a rewrite that writes a number, grade or subject
+         *     that is not the child's own, or names another child, is replaced by the phrase-bank draft
+         *     (``reason``). Nothing is saved: put a draft in the grid, check and edit it, then save the
+         *     remarks as usual (with ``from_draft``). 409 ``remark_drafts_off``, ``no_scheme``,
+         *     ``report_cards_approved``, ``no_locked_exams``, ``exams_not_locked``; 422
+         *     ``not_in_section``, ``too_many_students``, ``unknown_period``; 429 ``ai_rate_limited``.
+         *     When the school's AI is off or its budget is used up, every draft comes from the phrase
+         *     bank (``fallback_reason``). Audited ``report_card.remarks_drafted`` (counts only).
+         */
+        post: operations["draft_report_card_remarks_api_v1_sections__section_id__report_card_remarks_drafts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -27689,6 +28377,490 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** HpcBatchDetailOut */
+        HpcBatchDetailOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Approved At */
+            approved_at: string | null;
+            /** Cards */
+            cards: number;
+            /** Format Key */
+            format_key: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generation */
+            generation: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["HpcCardOut"][];
+            /** Pdfs Ready */
+            pdfs_ready: number;
+            section: components["schemas"]["HpcSectionOut"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "approved";
+            /** Term */
+            term: string;
+            /** Term Name */
+            term_name: string;
+            /** Version */
+            version: number;
+        };
+        /** HpcBatchesOut */
+        HpcBatchesOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Batches */
+            batches: components["schemas"]["HpcBatchOut"][];
+        };
+        /** HpcBatchOut */
+        HpcBatchOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Approved At */
+            approved_at: string | null;
+            /** Cards */
+            cards: number;
+            /** Format Key */
+            format_key: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generation */
+            generation: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pdfs Ready */
+            pdfs_ready: number;
+            section: components["schemas"]["HpcSectionOut"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "approved";
+            /** Term */
+            term: string;
+            /** Term Name */
+            term_name: string;
+            /** Version */
+            version: number;
+        };
+        /** HpcCardOut */
+        HpcCardOut: {
+            /** Generation */
+            generation: number;
+            /** Has Pdf */
+            has_pdf: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pdf Generation */
+            pdf_generation: number | null;
+            /**
+             * Pdf Status
+             * @enum {string}
+             */
+            pdf_status: "none" | "queued" | "ready" | "failed";
+            student: components["schemas"]["HpcStudentOut"];
+            /** Version */
+            version: number;
+        };
+        /** HpcCellOut */
+        HpcCellOut: {
+            /** Item Key */
+            item_key: string;
+            /** Level */
+            level: number | null;
+            /** Text */
+            text: string | null;
+            /** Version */
+            version: number;
+        };
+        /** HpcClassFormatOut */
+        HpcClassFormatOut: {
+            /** Class Code */
+            class_code: string;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Name */
+            class_name: string;
+            /**
+             * Format Key
+             * @description Null: no format chosen yet
+             */
+            format_key: string | null;
+            /** Format Version */
+            format_version: number | null;
+            /**
+             * Suggested Format Key
+             * @description The format whose class list names this class code (a hint only)
+             */
+            suggested_format_key: string | null;
+            /**
+             * Version
+             * @description 0 before the first choice (If-Match)
+             */
+            version: number;
+        };
+        /** HpcClassFormatsOut */
+        HpcClassFormatsOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Classes */
+            classes: components["schemas"]["HpcClassFormatOut"][];
+        };
+        /** HpcClassFormatWrite */
+        HpcClassFormatWrite: {
+            /**
+             * Format Key
+             * @example parakh-middle
+             */
+            format_key: string;
+        };
+        /** HpcDomainOut */
+        HpcDomainOut: {
+            /** Items */
+            items: components["schemas"]["HpcItemOut"][];
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+        };
+        /** HpcDomainProgressOut */
+        HpcDomainProgressOut: {
+            /**
+             * Cells
+             * @description Students x items
+             */
+            cells: number;
+            /** Domain */
+            domain: string;
+            /** Filled */
+            filled: number;
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "teacher" | "self" | "peer" | "parent" | "about_me";
+            /** Title */
+            title: string;
+        };
+        /** HpcDownloadOut */
+        HpcDownloadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
+            /** Url */
+            url: string;
+        };
+        /** HpcEntriesWrite */
+        HpcEntriesWrite: {
+            /**
+             * Domain
+             * @example reading
+             */
+            domain: string;
+            /** Entries */
+            entries: components["schemas"]["HpcEntryIn"][];
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "teacher" | "self" | "peer" | "parent" | "about_me";
+            /**
+             * Term
+             * @example T1
+             */
+            term: string;
+        };
+        /** HpcEntriesWriteOut */
+        HpcEntriesWriteOut: {
+            /** Cells */
+            cells: components["schemas"]["HpcSavedCellOut"][];
+            /** Removed */
+            removed: number;
+            /** Saved */
+            saved: number;
+            /** Unchanged */
+            unchanged: number;
+        };
+        /** HpcEntryIn */
+        HpcEntryIn: {
+            /**
+             * Expected Version
+             * @description The ``version`` read (0: empty then); 412 ``hpc_entries_changed`` when moved
+             */
+            expected_version?: number | null;
+            /**
+             * Item Key
+             * @example reading
+             */
+            item_key: string;
+            /**
+             * Level
+             * @description Level items
+             */
+            level?: number | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Text
+             * @description Text items; empty or null clears it
+             */
+            text?: string | null;
+        };
+        /** HpcFormatOut */
+        HpcFormatOut: {
+            /**
+             * Classes
+             * @description Class codes the format is meant for (a hint)
+             */
+            classes: string[];
+            /** Key */
+            key: string;
+            /** Parts */
+            parts: components["schemas"]["HpcPartOut"][];
+            /** Sources */
+            sources: string[];
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "foundational" | "preparatory" | "middle";
+            /** Terms */
+            terms: components["schemas"]["HpcTermOut"][];
+            /** Title */
+            title: string;
+            /**
+             * Verified
+             * @description False until a person checked the file against the official PARAKH card
+             */
+            verified: boolean;
+            /** Version */
+            version: number;
+        };
+        /** HpcFormatsOut */
+        HpcFormatsOut: {
+            /** Formats */
+            formats: components["schemas"]["HpcFormatOut"][];
+        };
+        /** HpcGenerateIn */
+        HpcGenerateIn: {
+            /**
+             * Attendance Until
+             * @description Count attendance up to this date (default: today, IST)
+             */
+            attendance_until?: string | null;
+            /**
+             * Term
+             * @example T1
+             */
+            term: string;
+        };
+        /** HpcGridOut */
+        HpcGridOut: {
+            /** Domain */
+            domain: string;
+            /** Domain Title */
+            domain_title: string;
+            /** Format Key */
+            format_key: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Frozen
+             * @description The term's cards are approved: entries are read-only
+             */
+            frozen: boolean;
+            /** Items */
+            items: components["schemas"]["HpcItemOut"][];
+            /** Levels */
+            levels: components["schemas"]["HpcLevelOut"][];
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "teacher" | "self" | "peer" | "parent" | "about_me";
+            /** Part Title */
+            part_title: string;
+            section: components["schemas"]["HpcSectionOut"];
+            /** Students */
+            students: components["schemas"]["HpcGridRowOut"][];
+            /** Term */
+            term: string;
+            /** Term Name */
+            term_name: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** HpcGridRowOut */
+        HpcGridRowOut: {
+            /**
+             * Cells
+             * @description Only the items that hold a value
+             */
+            cells: components["schemas"]["HpcCellOut"][];
+            student: components["schemas"]["HpcStudentOut"];
+        };
+        /** HpcItemOut */
+        HpcItemOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Max Length
+             * @description Text items: at most this many
+             */
+            max_length?: number | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "level" | "text";
+        };
+        /** HpcLevelOut */
+        HpcLevelOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
+        /** HpcPartOut */
+        HpcPartOut: {
+            /** Domains */
+            domains: components["schemas"]["HpcDomainOut"][];
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "teacher" | "self" | "peer" | "parent" | "about_me";
+            /**
+             * Levels
+             * @description The part's descriptor scale, lowest first
+             */
+            levels: components["schemas"]["HpcLevelOut"][];
+            /** Title */
+            title: string;
+        };
+        /** HpcProgressOut */
+        HpcProgressOut: {
+            /** Batch Id */
+            batch_id: string | null;
+            /** Batch Status */
+            batch_status: ("pending_approval" | "approved") | null;
+            /** Domains */
+            domains: components["schemas"]["HpcDomainProgressOut"][];
+            /** Format Key */
+            format_key: string | null;
+            section: components["schemas"]["HpcSectionOut"];
+            /** Students */
+            students: number;
+            /** Term */
+            term: string;
+        };
+        /** HpcSavedCellOut */
+        HpcSavedCellOut: {
+            /** Item Key */
+            item_key: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Version
+             * @description 0: the cell is empty now
+             */
+            version: number;
+        };
+        /** HpcSectionOut */
+        HpcSectionOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Label
+             * @description Class code and section name, e.g. V-A
+             */
+            label: string;
+        };
+        /**
+         * HpcStudentOut
+         * @description A student of the section's roster (current-year active enrolment).
+         */
+        HpcStudentOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Roll No */
+            roll_no: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** HpcTermOut */
+        HpcTermOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -29819,7 +30991,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay";
+            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay" | "parent_report_card";
             /**
              * Language
              * @enum {string}
@@ -29828,6 +31000,7 @@ export interface components {
             notice?: components["schemas"]["ParentNoticeOut"] | null;
             optin?: components["schemas"]["ParentOptinOut"] | null;
             receipt?: components["schemas"]["ParentReceiptOut"] | null;
+            report_card?: components["schemas"]["ParentReportCardOut"] | null;
             /** School Name */
             school_name: string;
         };
@@ -29854,7 +31027,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay";
+            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay" | "parent_report_card";
         };
         /** LinkIn */
         LinkIn: {
@@ -30597,7 +31770,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation";
             /**
              * Queued At
              * Format: date-time
@@ -30651,7 +31824,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -32468,6 +33641,27 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** ParentLinkSettingsIn */
+        ParentLinkSettingsIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * ParentLinkSettingsOut
+         * @description The school's switch for report card parent links (off by default, FR-PUB-023) and how
+         *     long a link works.
+         */
+        ParentLinkSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Link Days */
+            link_days: number;
+            /**
+             * Version
+             * @description Settings version for If-Match (0: never saved).
+             */
+            version: number;
+        };
         /**
          * ParentNoticeOut
          * @description ADR-0046 decision 2 "Notice": the approved notice's title, body and date, and whether its
@@ -32608,6 +33802,84 @@ export interface components {
             /** Student Name */
             student_name: string;
             tax_certificate?: components["schemas"]["ParentTaxCertificateOut"] | null;
+        };
+        /** ParentReportCardAttendanceOut */
+        ParentReportCardAttendanceOut: {
+            /** Present */
+            present: number;
+            /** Working Days */
+            working_days: number | null;
+        };
+        /**
+         * ParentReportCardColumnOut
+         * @description One marks column of the card (an exam type or a scheme component) and its maximum.
+         */
+        ParentReportCardColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Max */
+            max: string | null;
+        };
+        /** ParentReportCardGradeOut */
+        ParentReportCardGradeOut: {
+            /** Grade */
+            grade: string;
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+        };
+        /**
+         * ParentReportCardOut
+         * @description ADR-0046 amendment of 2026-11-15 (FR-PUB-018, FR-PUB-021): one approved report card,
+         *     read-only: what is printed on it (the child's name, class, roll number, subjects, marks
+         *     columns, grades, attendance, the class teacher's remark, the grade key) and whether its
+         *     PDF can be opened (``GET /public/links/current/document``). Never a rank or the size of
+         *     the class, never the admission number, a guardian or another child.
+         */
+        ParentReportCardOut: {
+            /** Approved On */
+            approved_on: string | null;
+            attendance: components["schemas"]["ParentReportCardAttendanceOut"] | null;
+            /** Class Label */
+            class_label: string;
+            /** Columns */
+            columns: components["schemas"]["ParentReportCardColumnOut"][];
+            /** Grades */
+            grades: components["schemas"]["ParentReportCardGradeOut"][];
+            /** Has Pdf */
+            has_pdf: boolean;
+            /** Overall Grade */
+            overall_grade: string | null;
+            /** Overall Percent */
+            overall_percent: string | null;
+            /** Period Name */
+            period_name: string;
+            /** Remark */
+            remark: string | null;
+            /** Roll No */
+            roll_no: string;
+            /** Student Name */
+            student_name: string;
+            /** Subjects */
+            subjects: components["schemas"]["ParentReportCardSubjectOut"][];
+            /** Title */
+            title: string;
+            /** Year Label */
+            year_label: string;
+        };
+        /** ParentReportCardSubjectOut */
+        ParentReportCardSubjectOut: {
+            /** Cells */
+            cells: string[];
+            /** Grade */
+            grade: string | null;
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: string | null;
         };
         /**
          * ParentTaxCertificateOut
@@ -35073,6 +36345,529 @@ export interface components {
              */
             tier: "shared" | "dedicated";
         };
+        /** PtmAttendanceEntryIn */
+        PtmAttendanceEntryIn: {
+            /**
+             * Attended
+             * @description true: came; false: did not come; null: clear.
+             */
+            attended: boolean | null;
+            /** Expected Version */
+            expected_version?: number | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** PtmAttendanceWrite */
+        PtmAttendanceWrite: {
+            /** Entries */
+            entries: components["schemas"]["PtmAttendanceEntryIn"][];
+        };
+        /** PtmEventOut */
+        PtmEventOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Attendance From
+             * Format: date
+             */
+            attendance_from: string;
+            /**
+             * Attendance To
+             * Format: date
+             */
+            attendance_to: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: time
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Period */
+            period: string;
+            /**
+             * Sections
+             * @description The invited sections the caller reaches, with counts.
+             */
+            sections: components["schemas"]["PtmSectionSummaryOut"][];
+            /** Slot Minutes */
+            slot_minutes: number;
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "cancelled";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** PtmEventsOut */
+        PtmEventsOut: {
+            /** Items */
+            items: components["schemas"]["PtmEventOut"][];
+        };
+        /**
+         * PtmEventUpdate
+         * @description Change a meeting (``If-Match``). Removing a section deletes its slots; a section whose
+         *     attendance was ticked cannot be removed (409 ``attendance_recorded``).
+         */
+        PtmEventUpdate: {
+            /**
+             * Attendance From
+             * @description First day of the attendance summary in the pack (default: the year start).
+             */
+            attendance_from?: string | null;
+            /**
+             * Attendance To
+             * @description Last day of the attendance summary (default: the day before the meeting).
+             */
+            attendance_to?: string | null;
+            /**
+             * Ends At
+             * Format: time
+             * @description When the last slot must end (IST, HH:MM).
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             * @description The meeting day (IST).
+             */
+            held_on: string;
+            /**
+             * Period
+             * @description The report-card period the meeting discusses (T1..T4 or annual).
+             */
+            period: string;
+            /** Section Ids */
+            section_ids: string[];
+            /**
+             * Slot Minutes
+             * @description Minutes per family (default 10).
+             */
+            slot_minutes?: number | null;
+            /**
+             * Starts At
+             * Format: time
+             * @description When the first slot starts (IST, HH:MM).
+             */
+            starts_at: string;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status: "planned" | "cancelled";
+            /** Title */
+            title: string;
+        };
+        /**
+         * PtmEventWrite
+         * @description A meeting's details. The time window is in IST; slots start at ``starts_at`` and every
+         *     ``slot_minutes`` after it, and end by ``ends_at``.
+         */
+        PtmEventWrite: {
+            /**
+             * Attendance From
+             * @description First day of the attendance summary in the pack (default: the year start).
+             */
+            attendance_from?: string | null;
+            /**
+             * Attendance To
+             * @description Last day of the attendance summary (default: the day before the meeting).
+             */
+            attendance_to?: string | null;
+            /**
+             * Ends At
+             * Format: time
+             * @description When the last slot must end (IST, HH:MM).
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             * @description The meeting day (IST).
+             */
+            held_on: string;
+            /**
+             * Period
+             * @description The report-card period the meeting discusses (T1..T4 or annual).
+             */
+            period: string;
+            /** Section Ids */
+            section_ids: string[];
+            /**
+             * Slot Minutes
+             * @description Minutes per family (default 10).
+             */
+            slot_minutes?: number | null;
+            /**
+             * Starts At
+             * Format: time
+             * @description When the first slot starts (IST, HH:MM).
+             */
+            starts_at: string;
+            /** Title */
+            title: string;
+        };
+        /** PtmGuardianOut */
+        PtmGuardianOut: {
+            /** Name */
+            name: string;
+            /** Relationship */
+            relationship: string;
+        };
+        /**
+         * PtmInviteConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the same choice and the preview token, which
+         *     pins who gets a message (409 ``preview_stale`` when that changed).
+         */
+        PtmInviteConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+            /** Section Ids */
+            section_ids?: string[] | null;
+        };
+        /**
+         * PtmInviteIn
+         * @description Which sections of the meeting (none: every section of it you reach).
+         */
+        PtmInviteIn: {
+            /** Section Ids */
+            section_ids?: string[] | null;
+        };
+        /**
+         * PtmInviteLogOut
+         * @description The delivery log of the meeting's invitations (counts only).
+         */
+        PtmInviteLogOut: {
+            /** Last Queued At */
+            last_queued_at: string | null;
+            /** Sections */
+            sections: components["schemas"]["PtmInviteSectionLogOut"][];
+            /** Statuses */
+            statuses: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+        };
+        /** PtmInviteOut */
+        PtmInviteOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Skipped Students */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: number;
+        };
+        /** PtmInvitePreviewOut */
+        PtmInvitePreviewOut: {
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (ptm_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Guardians
+             * @description Different guardians who will get a message.
+             */
+            guardians: number;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per student and guardian).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_invited: this slot time was sent already).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped Students
+             * @description Students left out by reason (no_slot: give them a slot first, left_section, no_guardian).
+             */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /**
+             * Students
+             * @description Students with a slot a message will be about.
+             */
+            students: number;
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
+        };
+        /** PtmInviteSectionLogOut */
+        PtmInviteSectionLogOut: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Statuses
+             * @description Invitations per status (queued, sent, delivered, read, failed, skipped).
+             */
+            statuses: {
+                [key: string]: number;
+            };
+        };
+        /** PtmPackDownloadOut */
+        PtmPackDownloadOut: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
+            /** Url */
+            url: string;
+        };
+        /** PtmPackFileOut */
+        PtmPackFileOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Export Id
+             * Format: uuid
+             */
+            export_id: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "ready" | "failed" | "expired";
+        };
+        /**
+         * PtmPackIn
+         * @description Make the section's pack (one PDF).
+         */
+        PtmPackIn: {
+            /**
+             * Include Report Cards
+             * @description Include the section's approved report cards for the meeting's period (only for holders of report_card.read for the section).
+             * @default true
+             */
+            include_report_cards: boolean;
+        };
+        /** PtmSectionOut */
+        PtmSectionOut: {
+            /**
+             * Can Manage
+             * @description Whether the caller may change slots.
+             */
+            can_manage: boolean;
+            /**
+             * Can Mark
+             * @description Whether the caller may tick attendance.
+             */
+            can_mark: boolean;
+            /**
+             * Ends At
+             * Format: time
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /** Label */
+            label: string;
+            /** Period */
+            period: string;
+            /**
+             * Ptm Id
+             * Format: uuid
+             */
+            ptm_id: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /**
+             * Slot Times
+             * @description Every slot start time in the window.
+             */
+            slot_times: string[];
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "cancelled";
+            /** Students */
+            students: components["schemas"]["PtmStudentOut"][];
+            /** Title */
+            title: string;
+        };
+        /** PtmSectionSummaryOut */
+        PtmSectionSummaryOut: {
+            /** Came */
+            came: number;
+            /** Did Not Come */
+            did_not_come: number;
+            /**
+             * Label
+             * @description Class and section, e.g. Class IX A.
+             */
+            label: string;
+            /**
+             * Not Marked
+             * @description Students with a slot whose attendance is not ticked.
+             */
+            not_marked: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Slots
+             * @description Students with a slot.
+             */
+            slots: number;
+            /**
+             * Students
+             * @description Students actively enrolled now.
+             */
+            students: number;
+        };
+        /** PtmSlotEntryIn */
+        PtmSlotEntryIn: {
+            /**
+             * Expected Version
+             * @description The slot's version as read (412 slots_changed).
+             */
+            expected_version?: number | null;
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /**
+         * PtmSlotsGenerateIn
+         * @description Give every student of the section without a slot one, in roll-number order, spread
+         *     evenly over the window. ``replace``: give every student a new slot (refused once attendance
+         *     is ticked).
+         */
+        PtmSlotsGenerateIn: {
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
+        /** PtmSlotsWrite */
+        PtmSlotsWrite: {
+            /** Entries */
+            entries: components["schemas"]["PtmSlotEntryIn"][];
+        };
+        /** PtmStudentOut */
+        PtmStudentOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /**
+             * Attended
+             * @description Null until staff tick it on the day.
+             */
+            attended: boolean | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Guardians */
+            guardians: components["schemas"]["PtmGuardianOut"][];
+            /** Roll No */
+            roll_no: string | null;
+            /**
+             * Slot Id
+             * @description Null until slots are made for the section.
+             */
+            slot_id: string | null;
+            /** Slot Version */
+            slot_version: number | null;
+            /** Starts At */
+            starts_at: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
         /**
          * PublicCertificateOut
          * @description What the public verification page shows for a live code (FR-CERT-021; ADR-0045 decision
@@ -36690,6 +38485,85 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RemarkDraftOut */
+        RemarkDraftOut: {
+            /**
+             * Reason
+             * @description Why there is no draft (``no_results``) or why the AI's rewrite was not used (``unsupported_number``, ``other_subject``, ``forbidden_term``, ``other_child_named``, ``too_long``, ``missing``, ``ai_disabled``, ``ai_budget_exhausted``...).
+             */
+            reason?: string | null;
+            /**
+             * Source
+             * @description ``ai``: the AI's rewrite passed every check; ``phrase_bank``: the phrase-bank draft (also when the AI's was not used).
+             */
+            source: ("phrase_bank" | "ai") | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Text
+             * @description The suggested remark; null when none can be made.
+             */
+            text: string | null;
+        };
+        /** RemarkDraftsIn */
+        RemarkDraftsIn: {
+            /**
+             * Period
+             * @example T1
+             * @example annual
+             */
+            period: string;
+            /**
+             * Student Ids
+             * @description The children to draft for (default: every child of the section).
+             */
+            student_ids?: string[] | null;
+            /**
+             * Use Ai
+             * @description With the school's setting at ``ai``: let the AI rewrite each phrase-bank draft. ``false`` (or the setting ``phrase_bank``) drafts from the phrase bank only.
+             * @default true
+             */
+            use_ai: boolean;
+        };
+        /** RemarkDraftsOut */
+        RemarkDraftsOut: {
+            /**
+             * Ai Used
+             * @description At least one draft is the AI's rewrite.
+             */
+            ai_used: boolean;
+            /**
+             * Drafting
+             * @enum {string}
+             */
+            drafting: "phrase_bank" | "ai";
+            /** Drafts */
+            drafts: components["schemas"]["RemarkDraftOut"][];
+            /**
+             * Fallback Reason
+             * @description Why the AI was not asked or stopped (gateway code such as ``ai_disabled``, ``ai_budget_exhausted``, ``ai_unavailable``): every draft is from the phrase bank.
+             */
+            fallback_reason?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Period */
+            period: string;
+            /** Phrase Bank Version */
+            phrase_bank_version: number;
+            /**
+             * Prompt
+             * @description ``<id>.v<version>`` when the AI was used.
+             */
+            prompt?: string | null;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+        };
         /** RemarkIn */
         RemarkIn: {
             /**
@@ -36697,6 +38571,11 @@ export interface components {
              * @description The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved
              */
             expected_version?: number | null;
+            /**
+             * From Draft
+             * @description The remark started from a draft of this kind (accepted or edited by the teacher; ADR-0065, FR-RC-040). Recorded in the save's audit event, never printed.
+             */
+            from_draft?: ("phrase_bank" | "ai") | null;
             /**
              * Remark
              * @description Empty or None removes the remark
@@ -36721,6 +38600,13 @@ export interface components {
         };
         /** RemarksOut */
         RemarksOut: {
+            /**
+             * Drafting
+             * @description The school's remark drafting setting (ADR-0065; FR-RC-031): ``off`` hides Draft remarks; ``phrase_bank`` drafts from the phrase bank only; ``ai`` also lets the AI rewrite each draft.
+             * @default off
+             * @enum {string}
+             */
+            drafting: "off" | "phrase_bank" | "ai";
             /** Max Chars */
             max_chars: number;
             /** Period */
@@ -36853,6 +38739,65 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ReportCardBatchShareOut
+         * @description What sharing a batch with parents looks like (FR-PUB-024, FR-PUB-026): whether links can
+         *     be made now and why not, and counts of the current cards with a live link and of those
+         *     opened at least once. No names.
+         */
+        ReportCardBatchShareOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Blocked Reason
+             * @description links_off: the school's switch is off; not_approved: the batch waits for approval (or was generated again). Null when links can be made.
+             */
+            blocked_reason: ("links_off" | "not_approved") | null;
+            /** Cards */
+            cards: number;
+            /** Cards Viewed */
+            cards_viewed: number;
+            /** Cards With Link */
+            cards_with_link: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Link Days */
+            link_days: number;
+            /** Shareable */
+            shareable: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "approved";
+        };
+        /**
+         * ReportCardCardShareOut
+         * @description One card's parent link picture (FR-PUB-025): the student's guardians to make a link for
+         *     and whether a live link exists and was opened.
+         */
+        ReportCardCardShareOut: {
+            /** Blocked Reason */
+            blocked_reason: ("links_off" | "not_approved") | null;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Guardians */
+            guardians: components["schemas"]["ReportCardGuardianOut"][];
+            /** Has Link */
+            has_link: boolean;
+            /** Link Days */
+            link_days: number;
+            /** Shareable */
+            shareable: boolean;
+            /** Viewed */
+            viewed: boolean;
+        };
         /** ReportCardDownloadOut */
         ReportCardDownloadOut: {
             /**
@@ -36864,6 +38809,99 @@ export interface components {
             filename: string;
             /** Url */
             url: string;
+        };
+        /** ReportCardGuardianOut */
+        ReportCardGuardianOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Relationship */
+            relationship: string;
+        };
+        /**
+         * ReportCardMessagesConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409
+         *     ``preview_stale`` when that changed).
+         */
+        ReportCardMessagesConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** ReportCardMessagesOut */
+        ReportCardMessagesOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Skipped Students */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: number;
+        };
+        /** ReportCardMessagesPreviewOut */
+        ReportCardMessagesPreviewOut: {
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (links_off, not_approved, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Cards
+             * @description Approved cards of the batch (current generation).
+             */
+            cards: number;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Guardians
+             * @description Different guardians who will get a message.
+             */
+            guardians: number;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per card and guardian).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this card was already sent to them).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped Students
+             * @description Students left out by reason (no_guardian).
+             */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /**
+             * Students
+             * @description Students a message will be about.
+             */
+            students: number;
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
         };
         /** ReportCardOut */
         ReportCardOut: {
@@ -36889,6 +38927,27 @@ export interface components {
             student: components["schemas"]["RosterStudentOut"];
             /** Version */
             version: number;
+        };
+        /** ReportCardParentLinkIn */
+        ReportCardParentLinkIn: {
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+        };
+        /**
+         * ReportCardParentLinkOut
+         * @description The new link, shown once (copy it or print it); it works until ``expires_at``.
+         */
+        ReportCardParentLinkOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Url */
+            url: string;
         };
         /** ReportCardReadinessExamOut */
         ReportCardReadinessExamOut: {
@@ -40947,6 +43006,11 @@ export interface components {
              */
             fees_enabled?: boolean;
             /**
+             * Hpc Enabled
+             * @description The school keeps holistic progress cards (Classes I-VIII) in SchoolOS (ADR-0066; off by default until the privacy review). Audited with its value. Recorded entries and cards are kept when it is turned off.
+             */
+            hpc_enabled?: boolean;
+            /**
              * Idle Timeout Minutes
              * @default 15
              */
@@ -40980,6 +43044,12 @@ export interface components {
              * @default 7
              */
             privacy_request_target_days: number;
+            /**
+             * Remark Drafts
+             * @description Draft remarks on the report-card remarks grid (ADR-0065; off by default): ``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the AI rewrite each draft from the child's own results and attendance band. Audited with its value.
+             * @enum {string}
+             */
+            remark_drafts?: "off" | "phrase_bank" | "ai";
         };
         /**
          * TenantSettingsPatch
@@ -41021,6 +43091,11 @@ export interface components {
              * @description Turn the fee ledger and receipts on or off for the school (FR-FEE-001). Recorded data is kept when it is turned off.
              */
             fees_enabled?: boolean | null;
+            /**
+             * Hpc Enabled
+             * @description Turn holistic progress cards on or off for the school (ADR-0066).
+             */
+            hpc_enabled?: boolean | null;
             /** Idle Timeout Minutes */
             idle_timeout_minutes?: number | null;
             /** Languages */
@@ -41037,6 +43112,11 @@ export interface components {
             privacy_contact?: components["schemas"]["PrivacyContact-Input"] | null;
             /** Privacy Request Target Days */
             privacy_request_target_days?: number | null;
+            /**
+             * Remark Drafts
+             * @description ``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).
+             */
+            remark_drafts?: ("off" | "phrase_bank" | "ai") | null;
         };
         /**
          * TenantSummaryOut
@@ -43455,6 +45535,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassSchemeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_hpc_class_format_api_v1_academic_years__year_id__classes__class_id__hpc_format_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HpcClassFormatWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcClassFormatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hpc_class_formats_api_v1_academic_years__year_id__hpc_formats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcClassFormatsOut"];
                 };
             };
             /** @description Validation Error */
@@ -60844,6 +63017,348 @@ export interface operations {
             };
         };
     };
+    hpc_batches_api_v1_hpc_batches_get: {
+        parameters: {
+            query?: {
+                /** @description Default: the current academic year */
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcBatchesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hpc_batch_api_v1_hpc_batches__hpc_batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hpc_batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcBatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_hpc_cards_api_v1_hpc_batches__hpc_batch_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hpc_batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcBatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_hpc_batch_api_v1_hpc_batches__hpc_batch_id__print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hpc_batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hpc_card_download_url_api_v1_hpc_cards__hpc_card_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hpc_card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_hpc_card_api_v1_hpc_cards__hpc_card_id__print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hpc_card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retry_hpc_card_pdf_api_v1_hpc_cards__hpc_card_id__render_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hpc_card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hpc_formats_api_v1_hpc_formats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcFormatsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_presets_api_v1_import_presets_get: {
         parameters: {
             query?: never;
@@ -72747,6 +75262,667 @@ export interface operations {
             };
         };
     };
+    list_events_api_v1_ptm_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_event_api_v1_ptm_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmEventWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_event_api_v1_ptm_events__ptm_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_event_api_v1_ptm_events__ptm_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmEventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ptm_invitation_log_api_v1_ptm_events__ptm_id__invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmInviteLogOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmInviteConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmInviteOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmInvitePreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_section_api_v1_ptm_events__ptm_id__sections__section_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_attendance_api_v1_ptm_events__ptm_id__sections__section_id__attendance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmAttendanceWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_pack_api_v1_ptm_events__ptm_id__sections__section_id__pack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmPackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmPackFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assign_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmSlotsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    generate_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmSlotsGenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pack_state_api_v1_ptm_pack_files__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmPackFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pack_download_api_v1_ptm_pack_files__export_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmPackDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     verify_certificate_api_v1_public_certificates__code__get: {
         parameters: {
             query?: never;
@@ -73585,6 +76761,156 @@ export interface operations {
             };
         };
     };
+    report_card_batch_parent_links_api_v1_report_card_batches__batch_id__parent_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardBatchShareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCardMessagesConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardMessagesOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardMessagesPreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     print_report_card_batch_api_v1_report_card_batches__batch_id__print_get: {
         parameters: {
             query?: never;
@@ -73648,6 +76974,105 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReportCardDownloadOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_parent_links_api_v1_report_cards__card_id__parent_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardCardShareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issue_report_card_parent_link_api_v1_report_cards__card_id__parent_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCardParentLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardParentLinkOut"];
+                };
+            };
+            /** @description links_off (the school's switch) or not_approved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -73814,6 +77239,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportCardSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    parent_link_settings_api_v1_report_cards_settings_parent_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentLinkSettingsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_parent_link_settings_api_v1_report_cards_settings_parent_links_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParentLinkSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentLinkSettingsOut"];
                 };
             };
             /** @description Validation Error */
@@ -75130,6 +78634,200 @@ export interface operations {
             };
         };
     };
+    generate_hpc_cards_api_v1_sections__section_id__hpc_cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HpcGenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcBatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hpc_entries_api_v1_sections__section_id__hpc_entries_get: {
+        parameters: {
+            query: {
+                /** @description A domain key of the part */
+                domain: string;
+                /** @description The card's part */
+                part: string;
+                /** @description T1..T4 */
+                term: string;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcGridOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_hpc_entries_api_v1_sections__section_id__hpc_entries_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HpcEntriesWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcEntriesWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hpc_progress_api_v1_sections__section_id__hpc_progress_get: {
+        parameters: {
+            query: {
+                /** @description T1..T4 */
+                term: string;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HpcProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     section_join_slips_api_v1_sections__section_id__join_slips_get: {
         parameters: {
             query: {
@@ -75359,6 +79057,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RemarksWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    draft_report_card_remarks_api_v1_sections__section_id__report_card_remarks_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemarkDraftsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemarkDraftsOut"];
                 };
             };
             /** @description Validation Error */

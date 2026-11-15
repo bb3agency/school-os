@@ -20,14 +20,15 @@ routes:
   # --- R2-0 foundation: parent link exchange and the current link's envelope (ADR-0046) -------
   # (FP-02 follow-up, D86: parent_closure, the closure message's read-only page, FR-PUB-013.)
   # (ADR-0064, D89: parent_autopay, the UPI Autopay page of a fee account, FR-FEE-182.)
+  # (ADR-0046 amendment of 2026-11-15: parent_report_card, an approved report card, FR-PUB-017.)
   POST /api/v1/public/links/exchange:
     guard: public_handle
     kinds: [parent_notice, parent_receipt, parent_dues, parent_optin, parent_closure,
-            parent_autopay]
+            parent_autopay, parent_report_card]
   GET /api/v1/public/links/current:
     guard: public_handle
     kinds: [parent_notice, parent_receipt, parent_dues, parent_optin, parent_closure,
-            parent_autopay]
+            parent_autopay, parent_report_card]
   # --- R2-1A certificates: verification by code (ADR-0045; FR-CERT-021) ----------------------
   GET /api/v1/public/certificates/{code}:
     guard: public_handle
@@ -50,9 +51,10 @@ routes:
     provider: razorpay_schoolos
   # --- end FA-13 ------------------------------------------------------------------------------
   # --- R2-3H parent pages: the other /api/v1/public/links/current/* routes ------------------
+  # (FR-PUB-021: the approved report card's PDF.)
   GET /api/v1/public/links/current/document:
     guard: public_handle
-    kinds: [parent_notice, parent_receipt]
+    kinds: [parent_notice, parent_receipt, parent_report_card]
   POST /api/v1/public/links/current/pay:
     guard: public_handle
     kinds: [parent_dues]

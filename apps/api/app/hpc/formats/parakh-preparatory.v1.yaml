@@ -1,0 +1,126 @@
+# Holistic progress card, preparatory stage (Classes III-V) (ADR-0066 decision 2; FT-05;
+# FR-HPC-001..FR-HPC-006).
+#
+# STRUCTURE AND SHORT LABELS ONLY, written by SchoolOS from its reading of the PARAKH
+# preparatory-stage card and the NCF-SE 2023 curricular areas. No artwork and no paragraph of the
+# official card is copied. The scale names are OUR READING, not NCERT's wording. `verified` stays
+# false until a person checks this file against the official PARAKH PDF for the stage and a new
+# version is published with `verified: true`.
+#
+# Parts and items as in parakh-foundational.v1.yaml.
+key: parakh-preparatory
+version: 1
+stage: preparatory
+title: Holistic progress card, preparatory stage (Classes III-V)
+classes: [III, IV, V, "3", "4", "5"]
+verified: false
+sources:
+  - title: "PARAKH, NCERT: about PARAKH and the holistic progress card (official PDFs per stage not yet checked)"
+    url: https://parakh.ncert.gov.in/about-parakh
+  - title: "National Curriculum Framework for School Education 2023 (curricular areas; not yet checked)"
+terms:
+  - {key: T1, name: Term 1}
+  - {key: T2, name: Term 2}
+scales:
+  teacher:
+    - {value: 1, label: Beginner}
+    - {value: 2, label: Progressing}
+    - {value: 3, label: Proficient}
+    - {value: 4, label: Advanced}
+  child:
+    - {value: 1, label: Not yet}
+    - {value: 2, label: Sometimes}
+    - {value: 3, label: "Yes"}
+  parent:
+    - {value: 1, label: Not yet}
+    - {value: 2, label: Sometimes}
+    - {value: 3, label: Often}
+parts:
+  - key: teacher
+    title: Teacher's assessment
+    scale: teacher
+    domains:
+      - key: language_r1
+        title: Language (R1)
+        items:
+          - {key: speaking, label: Listens and speaks with understanding}
+          - {key: reading, label: Reads with understanding}
+          - {key: writing, label: Writes clearly for a purpose}
+      - key: language_r2
+        title: Language (R2)
+        items:
+          - {key: speaking, label: Listens and speaks with understanding}
+          - {key: reading, label: Reads with understanding}
+          - {key: writing, label: Writes simple texts}
+      - key: mathematics
+        title: Mathematics
+        items:
+          - {key: numbers, label: Works with numbers and operations}
+          - {key: shapes, label: Works with shapes and measures}
+          - {key: problems, label: Solves everyday problems}
+      - key: world_around
+        title: The world around us
+        items:
+          - {key: observe, label: Observes and asks questions}
+          - {key: explain, label: Explains what they found out}
+      - key: arts
+        title: Art education
+        items:
+          - {key: create, label: "Creates with art, music or drama"}
+          - {key: appreciate, label: Talks about art and culture}
+      - key: physical
+        title: Physical education and wellbeing
+        items:
+          - {key: skills, label: Shows movement and game skills}
+          - {key: teamwork, label: Plays fairly in a team}
+      - key: overall
+        title: Teacher's note
+        items:
+          - {key: note, label: Teacher's note for the term, type: text, max_length: 300}
+  - key: self
+    title: Self-assessment (keyed in from the child's sheet)
+    scale: child
+    domains:
+      - key: my_learning
+        title: My learning
+        items:
+          - {key: enjoy, label: I enjoy learning in class}
+          - {key: ask, label: I ask questions when I do not understand}
+          - {key: finish, label: I finish my work on time}
+          - {key: try_again, label: I try again when something is hard}
+      - key: with_others
+        title: Me and others
+        items:
+          - {key: share, label: I share and take turns}
+          - {key: help, label: I help my classmates}
+  - key: peer
+    title: Peer assessment (keyed in from the class's sheet)
+    scale: child
+    domains:
+      - key: with_others
+        title: My classmate
+        items:
+          - {key: group_work, label: Works well in a group}
+          - {key: listens, label: Listens to others}
+          - {key: helps, label: Helps others}
+  - key: parent
+    title: Parent's feedback (keyed in from the parent's sheet)
+    scale: parent
+    domains:
+      - key: at_home
+        title: At home
+        items:
+          - {key: talks_school, label: Talks about school at home}
+          - {key: reads, label: Reads at home}
+          - {key: own_tasks, label: Does small tasks on their own}
+          - {key: comment, label: "Parent's comment", type: text, max_length: 300}
+  - key: about_me
+    title: All about me
+    scale: child
+    domains:
+      - key: about_me
+        title: All about me
+        items:
+          - {key: likes, label: I like, type: text, max_length: 120}
+          - {key: good_at, label: I am good at, type: text, max_length: 120}
+          - {key: want_to_learn, label: I want to learn, type: text, max_length: 120}

@@ -1,0 +1,648 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useRef, useState, type ReactNode } from "react";
+import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { ActionDialog } from "@/components/ui/ActionDialog";
+import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Pill } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Select, SelectField } from "@/components/ui/Select";
+import { exportRefetchInterval, startDownload } from "@/features/exports/data";
+import { pollHeaders } from "@/lib/bff/poll";
+import { pollFailed, unwrap, useBffClient } from "@/lib/bff/query";
+import { useStaffCan } from "@/lib/bff/staff-me";
+import { useIntentKey } from "@/lib/forms";
+import { formatDate } from "@/lib/format";
+import type { Loadable } from "@/lib/loadable";
+import * as z from "@/lib/zod";
+import {
+  PTM_KEYS,
+  PTM_PERM,
+  cameOf,
+  changedAttendance,
+  changedSlots,
+  formatSlot,
+  hhmm,
+  makeSlots,
+  meetingOpen,
+  previewInvites,
+  requestPack,
+  saveAttendance,
+  saveSlots,
+  sendInvites,
+  updateEvent,
+  useInviteLog,
+  usePtmEvent,
+  usePtmSection,
+  type Came,
+  type InvitePreview,
+  type PtmEvent,
+  type PtmPackFile,
+  type PtmSection,
+  type PtmStudent,
+} from "./data";
+
+/** Loading, error and "not available" states of one read, then its content. */
+function LoadGate<T>({ data, children }: { data: Loadable<T>; children: (value: T) => ReactNode }) {
+  const tc = useTranslations("common");
+  if (data.status === "loading") return <LoadingState label={tc("loading")} />;
+  if (data.status === "unavailable") {
+    return (
+      <Alert tone="info" title={tc("notAvailableYetTitle")}>
+        {tc("notAvailableYetBody")}
+      </Alert>
+    );
+  }
+  if (data.status === "error") {
+    return (
+      <Alert tone="danger" title={tc("loadErrorTitle")}>
+        {tc("loadErrorBody")}
+      </Alert>
+    );
+  }
+  return <>{children(data.data)}</>;
+}
+
+// --- the section pack (FR-PTM-013..FR-PTM-017) -------------------------------------------------
+
+function PackStatus({ exportId, onRestart }: { exportId: string; onRestart: () => void }) {
+  const t = useTranslations("ptm.pack");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(undefined);
+  const file = useQuery({
+    queryKey: PTM_KEYS.packFile(exportId),
+    queryFn: (context) =>
+      unwrap(
+        api.GET("/api/v1/ptm-pack-files/{export_id}", {
+          headers: pollHeaders(context),
+          params: { path: { export_id: exportId } },
+        }),
+      ),
+    refetchInterval: (query) =>
+      exportRefetchInterval(
+        query.state.data ? [query.state.data] : undefined,
+        query.state.dataUpdateCount,
+        pollFailed(query.state),
+      ),
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
+
+  async function download() {
+    setPending(true);
+    setError(undefined);
+    try {
+      const link = await unwrap(
+        api.GET("/api/v1/ptm-pack-files/{export_id}/download-url", {
+          params: { path: { export_id: exportId } },
+        }),
+      );
+      startDownload(link.url);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const status = file.data?.status;
+  if (file.isError || status === "failed" || status === "expired") {
+    return (
+      <span className="flex flex-wrap items-center gap-2 text-sm">
+        <span role="status">{status === "expired" ? t("expired") : t("failed")}</span>
+        <Button variant="secondary" size="sm" onClick={onRestart}>
+          {t("again")}
+        </Button>
+      </span>
+    );
+  }
+  if (status !== "ready") {
+    return (
+      <span role="status" className="text-sm text-ink-muted">
+        {t("making")}
+      </span>
+    );
+  }
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <Button
+        variant="primary"
+        size="sm"
+        disabled={pending}
+        loading={pending}
+        onClick={() => void download()}
+      >
+        {pending ? tc("working") : t("download")}
+      </Button>
+      <ApiErrorAlert error={error} namespace="ptm" />
+    </span>
+  );
+}
+
+function PackButton({ ptmId, sectionId }: { ptmId: string; sectionId: string }) {
+  const t = useTranslations("ptm.pack");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const intent = useIntentKey();
+  const inFlight = useRef(false);
+  const [file, setFile] = useState<PtmPackFile | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(undefined);
+
+  async function make() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(true);
+    setError(undefined);
+    try {
+      const made = await requestPack(api, ptmId, sectionId, intent.next({ ptmId, sectionId }));
+      intent.succeeded();
+      setFile(made);
+    } catch (failure) {
+      intent.failed(failure);
+      setError(failure);
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <span className="flex flex-col items-start gap-1">
+      {file ? (
+        <PackStatus exportId={file.export_id} onRestart={() => setFile(null)} />
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={pending}
+          loading={pending}
+          onClick={() => void make()}
+        >
+          {pending ? tc("working") : t("make")}
+        </Button>
+      )}
+      <ApiErrorAlert error={error} namespace="ptm" />
+    </span>
+  );
+}
+
+// --- WhatsApp invitation (FR-PTM-020..FR-PTM-025) ----------------------------------------------
+
+const BLOCKED = [
+  "ptm_cancelled",
+  "ptm_passed",
+  "messaging_not_connected",
+  "messaging_paused",
+  "template_not_approved",
+  "template_paused",
+  "messaging_currency_not_inr",
+] as const;
+const REASONS = [
+  "no_slot",
+  "left_section",
+  "no_guardian",
+  "no_optin",
+  "opted_out",
+  "optin_for_other_number",
+  "no_mobile_number",
+  "already_invited",
+] as const;
+
+function blockedKey(code: string): (typeof BLOCKED)[number] | "other" {
+  return (BLOCKED as readonly string[]).includes(code)
+    ? (code as (typeof BLOCKED)[number])
+    : "other";
+}
+
+function reasonKey(code: string): (typeof REASONS)[number] | "other" {
+  return (REASONS as readonly string[]).includes(code)
+    ? (code as (typeof REASONS)[number])
+    : "other";
+}
+
+function InviteDialog({ event, onClose }: { event: PtmEvent; onClose: () => void }) {
+  const t = useTranslations("ptm.invite");
+  const api = useBffClient("staff");
+  const preview = useQuery({
+    queryKey: [...PTM_KEYS.invites(event.id), "preview"],
+    queryFn: () => previewInvites(api, event.id, null),
+    gcTime: 0,
+    retry: false,
+  });
+  const data: InvitePreview | undefined = preview.data;
+  const blocked = data?.blocked_reason ?? null;
+  return (
+    <ActionDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("title")}
+      description={event.title}
+      confirmLabel={t("confirm", { count: data?.recipients ?? 0 })}
+      confirmDisabled={!data || blocked !== null || data.recipients === 0}
+      consequence={t("consequence")}
+      schema={z.object({})}
+      invalidate={[PTM_KEYS.invites(event.id)]}
+      errorNamespace="ptm"
+      submit={(_, key) => {
+        if (!data) throw new Error("preview missing");
+        return sendInvites(api, event.id, data, null, key);
+      }}
+      onSuccess={onClose}
+    >
+      {() => {
+        if (preview.isPending) return <LoadingState label={t("counting")} />;
+        if (preview.isError || !data)
+          return <ApiErrorAlert error={preview.error} namespace="ptm" />;
+        const skipped = { ...data.skipped_students, ...data.skipped_guardians };
+        return (
+          <div className="space-y-3 text-sm">
+            {blocked ? (
+              <Alert tone="warning" title={t("blockedTitle")}>
+                {t(`blocked.${blockedKey(blocked)}`)}
+              </Alert>
+            ) : null}
+            <p>
+              {t("summary", {
+                recipients: data.recipients,
+                guardians: data.guardians,
+                students: data.students,
+              })}
+            </p>
+            {Object.keys(skipped).length > 0 ? (
+              <div>
+                <p className="font-semibold">{t("leftOut")}</p>
+                <ul className="list-disc pl-5">
+                  {Object.entries(skipped).map(([reason, count]) => (
+                    <li key={reason}>{t(`reasons.${reasonKey(reason)}`, { count })}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="text-ink-muted">{t("cost", { cost: data.estimated_cost_inr })}</p>
+            <p className="text-ink-muted">{t("replies")}</p>
+          </div>
+        );
+      }}
+    </ActionDialog>
+  );
+}
+
+function InvitePanel({ event, canSend }: { event: PtmEvent; canSend: boolean }) {
+  const t = useTranslations("ptm.invite");
+  const [open, setOpen] = useState(false);
+  const log = useInviteLog(event.id, true);
+  const sent = log.status === "ready" ? log.data : null;
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">{t("panelTitle")}</h2>
+          <p className="text-sm text-ink-muted">{t("panelBody")}</p>
+        </div>
+        {canSend && event.status === "planned" ? (
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            {t("open")}
+          </Button>
+        ) : null}
+      </div>
+      {sent ? (
+        <p className="num text-sm" role="status">
+          {sent.total === 0
+            ? t("noneSent")
+            : t("sentCounts", {
+                total: sent.total,
+                delivered: (sent.statuses.delivered ?? 0) + (sent.statuses.read ?? 0),
+                failed: (sent.statuses.failed ?? 0) + (sent.statuses.skipped ?? 0),
+              })}
+        </p>
+      ) : null}
+      {open ? <InviteDialog event={event} onClose={() => setOpen(false)} /> : null}
+    </Card>
+  );
+}
+
+// --- one section: slots and attendance (FR-PTM-008..FR-PTM-012) --------------------------------
+
+function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection }) {
+  const t = useTranslations("ptm.section");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const queryClient = useQueryClient();
+  const intent = useIntentKey();
+  const [times, setTimes] = useState<Record<string, string>>({});
+  const [ticks, setTicks] = useState<Record<string, Came>>({});
+  const [pending, setPending] = useState<"slots" | "times" | "ticks" | null>(null);
+  const [error, setError] = useState<unknown>(undefined);
+  const open = meetingOpen(event);
+  const timeChanges = changedSlots(section.students, times);
+  const tickChanges = changedAttendance(section.students, ticks);
+  const slotOptions = section.slot_times.map((s) => ({ value: hhmm(s), label: formatSlot(s) }));
+
+  async function run(kind: "slots" | "times" | "ticks", call: () => Promise<PtmSection>) {
+    setPending(kind);
+    setError(undefined);
+    try {
+      const out = await call();
+      queryClient.setQueryData(PTM_KEYS.section(event.id, section.section_id), out);
+      await queryClient.invalidateQueries({ queryKey: PTM_KEYS.event(event.id) });
+      if (kind === "times") setTimes({});
+      if (kind === "ticks") setTicks({});
+      if (kind === "slots") intent.succeeded();
+    } catch (failure) {
+      if (kind === "slots") intent.failed(failure);
+      setError(failure);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const columns: ColumnV2<PtmStudent>[] = [
+    {
+      key: "student",
+      stack: "title",
+      header: t("colStudent"),
+      cell: (s) => (
+        <span className="flex flex-col">
+          <span className="font-semibold break-words">{s.full_name ?? t("noName")}</span>
+          <span className="num text-xs text-ink-muted">
+            {t("rollAdmission", { roll: s.roll_no ?? "-", admission: s.admission_no ?? "-" })}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "guardians",
+      header: t("colGuardians"),
+      cell: (s) =>
+        s.guardians.length === 0 ? (
+          <span className="text-sm text-ink-muted">{t("noGuardian")}</span>
+        ) : (
+          <span className="text-sm break-words">
+            {s.guardians.map((g) => `${g.name} (${g.relationship})`).join(", ")}
+          </span>
+        ),
+    },
+    {
+      key: "slot",
+      header: t("colSlot"),
+      cell: (s) =>
+        section.can_manage && event.status === "planned" ? (
+          <Select
+            aria-label={t("slotFor", { name: s.full_name ?? "-" })}
+            value={times[s.student_id] ?? (s.starts_at ? hhmm(s.starts_at) : "")}
+            placeholder={t("noSlot")}
+            options={slotOptions}
+            onChange={(e) => setTimes((prev) => ({ ...prev, [s.student_id]: e.target.value }))}
+          />
+        ) : (
+          <span className="num text-sm whitespace-nowrap">
+            {s.starts_at ? formatSlot(s.starts_at) : t("noSlot")}
+          </span>
+        ),
+    },
+    {
+      key: "came",
+      header: t("colCame"),
+      cell: (s) =>
+        section.can_mark && open && s.slot_id ? (
+          <Select
+            aria-label={t("cameFor", { name: s.full_name ?? "-" })}
+            value={ticks[s.student_id] ?? cameOf(s.attended)}
+            options={[
+              { value: "unset", label: t("came.unset") },
+              { value: "yes", label: t("came.yes") },
+              { value: "no", label: t("came.no") },
+            ]}
+            onChange={(e) =>
+              setTicks((prev) => ({ ...prev, [s.student_id]: e.target.value as Came }))
+            }
+          />
+        ) : (
+          <span className="text-sm">{t(`came.${cameOf(s.attended)}`)}</span>
+        ),
+    },
+  ];
+
+  const withoutSlot = section.students.filter((s) => s.slot_id === null).length;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        {section.can_manage && event.status === "planned" ? (
+          <Button
+            variant={withoutSlot > 0 ? "primary" : "secondary"}
+            size="sm"
+            loading={pending === "slots"}
+            disabled={pending !== null}
+            onClick={() =>
+              void run("slots", () =>
+                makeSlots(
+                  api,
+                  event.id,
+                  section.section_id,
+                  false,
+                  intent.next({ id: event.id, section: section.section_id }),
+                ),
+              )
+            }
+          >
+            {pending === "slots" ? tc("working") : t("makeSlots", { count: withoutSlot })}
+          </Button>
+        ) : null}
+        <PackButton ptmId={event.id} sectionId={section.section_id} />
+      </div>
+      {section.can_mark && !open && event.status === "planned" ? (
+        <p className="text-sm text-ink-muted">
+          {t("tickFromDay", { day: formatDate(event.held_on) ?? "" })}
+        </p>
+      ) : null}
+      <DataTableV2
+        id="ptm-section"
+        stacked
+        caption={t("caption", { section: section.label })}
+        captionHidden
+        columns={columns}
+        state={{ status: "ready", data: section.students }}
+        rowKey={(s) => s.student_id}
+        emptyTitle={t("emptyTitle")}
+        emptyBody={t("emptyBody")}
+      />
+      <ApiErrorAlert error={error} namespace="ptm" />
+      {timeChanges.length > 0 || tickChanges.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t("unsaved")}>
+          <span className="text-sm text-ink-muted" role="status">
+            {t("unsavedCount", { count: timeChanges.length + tickChanges.length })}
+          </span>
+          {timeChanges.length > 0 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              loading={pending === "times"}
+              disabled={pending !== null}
+              onClick={() =>
+                void run("times", () => saveSlots(api, event.id, section.section_id, timeChanges))
+              }
+            >
+              {t("saveTimes")}
+            </Button>
+          ) : null}
+          {tickChanges.length > 0 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              loading={pending === "ticks"}
+              disabled={pending !== null}
+              onClick={() =>
+                void run("ticks", () =>
+                  saveAttendance(api, event.id, section.section_id, tickChanges),
+                )
+              }
+            >
+              {t("saveAttendance")}
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={pending !== null}
+            onClick={() => {
+              setTimes({});
+              setTicks({});
+            }}
+          >
+            {t("discard")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SectionView({ event, sectionId }: { event: PtmEvent; sectionId: string }) {
+  const section = usePtmSection(event.id, sectionId);
+  return (
+    <LoadGate data={section}>
+      {(data) => <SectionPanel key={sectionId} event={event} section={data} />}
+    </LoadGate>
+  );
+}
+
+function CancelDialog({ event, onClose }: { event: PtmEvent; onClose: () => void }) {
+  const t = useTranslations("ptm.cancel");
+  const api = useBffClient("staff");
+  return (
+    <ActionDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("title")}
+      description={event.title}
+      confirmLabel={t("confirm")}
+      confirmVariant="danger"
+      consequence={t("consequence")}
+      schema={z.object({})}
+      invalidate={[PTM_KEYS.event(event.id), PTM_KEYS.events]}
+      errorNamespace="ptm"
+      submit={() => updateEvent(api, event, { status: "cancelled" })}
+      onSuccess={onClose}
+    />
+  );
+}
+
+/**
+ * One parent-teacher meeting (wave F7; FR-PTM-009..FR-PTM-025, FR-PTM-030): pick a section to
+ * make and move slots, tick who came from the meeting day and download the section's pack; the
+ * office sends the WhatsApp invitation after its preview. Staff assign every slot.
+ */
+export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
+  const t = useTranslations("ptm");
+  const tn = useTranslations("school.nav");
+  const tp = useTranslations("ptm.periods");
+  const can = useStaffCan();
+  const event = usePtmEvent(ptmId);
+  const [chosen, setChosen] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const data = event.status === "ready" ? event.data : null;
+  const sectionId = chosen || data?.sections[0]?.section_id || "";
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={data?.title ?? t("title")}
+        description={
+          data
+            ? t("meetingDescription", {
+                date: formatDate(data.held_on) ?? "",
+                from: formatSlot(data.starts_at),
+                to: formatSlot(data.ends_at),
+                minutes: data.slot_minutes,
+                period: tp(data.period as "T1"),
+              })
+            : undefined
+        }
+        badge={
+          data?.status === "cancelled" ? <Pill variant="tag">{t("status.cancelled")}</Pill> : null
+        }
+        breadcrumb={[
+          { label: tn("home"), href: "/" },
+          { label: t("title"), href: "/ptm" },
+          { label: data?.title ?? t("meeting") },
+        ]}
+        actions={
+          data && can(PTM_PERM.manage) && data.status === "planned" ? (
+            <Button variant="ghost" onClick={() => setCancelling(true)}>
+              {t("cancel.open")}
+            </Button>
+          ) : undefined
+        }
+      />
+      <LoadGate data={event}>
+        {(e) => (
+          <div className="space-y-5">
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {e.sections.map((s) => (
+                <div
+                  key={s.section_id}
+                  className="rounded-md border border-border-soft bg-surface p-3"
+                >
+                  <dt className="text-sm font-semibold">{s.label}</dt>
+                  <dd className="num text-sm text-ink-muted">
+                    {t("sectionCounts", {
+                      slots: s.slots,
+                      students: s.students,
+                      came: s.came,
+                      missed: s.did_not_come,
+                    })}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <InvitePanel event={e} canSend={can(PTM_PERM.send)} />
+            {e.sections.length > 1 ? (
+              <SelectField
+                label={t("chooseSection")}
+                value={sectionId}
+                options={e.sections.map((s) => ({ value: s.section_id, label: s.label }))}
+                onChange={(ev) => setChosen(ev.target.value)}
+                className="max-w-xs"
+              />
+            ) : null}
+            {sectionId ? <SectionView event={e} sectionId={sectionId} /> : null}
+            {cancelling ? <CancelDialog event={e} onClose={() => setCancelling(false)} /> : null}
+          </div>
+        )}
+      </LoadGate>
+    </div>
+  );
+}

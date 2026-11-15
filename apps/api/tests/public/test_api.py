@@ -90,6 +90,7 @@ def test_FR_PUB_008_current_gives_the_frame_and_counts_views(
         "kind", "expires_at", "language", "school_name", "notice", "receipt", "dues", "optin",
         "closure",  # FP-02 follow-up (FR-PUB-013): null on every other kind
         "autopay",  # ADR-0064 (FR-FEE-182): null on every other kind
+        "report_card",  # FR-PUB-018: null on every other kind
     }  # fmt: skip
     assert body["receipt"] is None
     assert body["dues"] is None

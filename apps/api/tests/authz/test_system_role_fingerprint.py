@@ -36,7 +36,16 @@ from app.authz.catalog import system_roles
 # + ADR-0061 admissions desk (admissions.read, admissions.manage: principal, office admin,
 #   office staff; admissions.admit: principal, office admin; admissions.reports: owner,
 #   principal; D89) + ADR-0062 (wellbeing.referral.manage: principal; D89)
-PINNED = "a17435a0c633a578be52e7205c22df74b0b268bb5217a64f692daba172202e84"
+# + D89 lead fix: principal keeps every class-teacher and teacher grant (report_card.remark,
+#   marks.subject.*)
+# + FR-PUB-017 (report_card.share: principal, office admin, class teacher (scoped); ADR-0046
+#   amendment of 2026-11-15)
+# + ADR-0066 holistic progress cards (hpc.read: principal, exam coordinator, class teacher
+#   (scoped); hpc.record: principal, exam coordinator, class teacher (scoped); hpc.setup,
+#   hpc.generate: principal, exam coordinator; hpc.approve: principal; D90)
+# + F7 PTM pack (ptm.read, ptm.attendance: principal, office admin, class teacher (scoped);
+#   ptm.manage: principal, office admin; FR-PTM-001)
+PINNED = "724dbd37d868eee4ebb306d629069a6abf994da98eac4f0402ab870a924be884"
 
 
 def fingerprint() -> str:

@@ -28,6 +28,7 @@ import {
   cardPrintHref,
   changedRemarks,
   downloadUrl,
+  draftRemarks,
   generateCards,
   lockExam,
   retryPdf,
@@ -38,11 +39,15 @@ import {
   useResults,
   type Batch,
   type Card as ReportCard,
+  type DraftSource,
   type Readiness,
+  type RemarkDraft,
+  type RemarkDrafts,
   type Remarks,
   type RemarksWriteOut,
   type SectionResults,
 } from "./data";
+import { CardLinkButton, ParentSharePanel } from "./ShareWithParents";
 
 /**
  * FT-03 / FT-04 report cards (FR-MRK-047, FR-RC-008..FR-RC-022): pick a section and a term (or
@@ -240,7 +245,22 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
   const api = useBffClient("staff");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<RemarksWriteOut | null>(null);
-  const entries = changedRemarks(data, drafts);
+  // ADR-0065: suggestions from "Draft remarks", and which boxes started from one.
+  const [suggested, setSuggested] = useState<RemarkDrafts | null>(null);
+  const [origins, setOrigins] = useState<Record<string, DraftSource>>({});
+  const entries = changedRemarks(data, drafts, origins);
+  const canDraft = canWrite && data.drafting !== "off";
+  const draft = useApiMutation(
+    () => draftRemarks(api, data.section.id, data.period, data.drafting === "ai"),
+    { onSuccess: setSuggested },
+  );
+  const suggestions = new Map<string, RemarkDraft>(
+    (suggested?.drafts ?? []).map((d) => [d.student_id, d]),
+  );
+  const acceptDraft = (id: string, suggestion: RemarkDraft) => {
+    setDrafts((d) => ({ ...d, [id]: suggestion.text ?? "" }));
+    setOrigins((o) => ({ ...o, [id]: suggestion.source ?? "phrase_bank" }));
+  };
   const tooLong = data.students.some(
     (row) => (drafts[row.student.student_id] ?? "").trim().length > data.max_chars,
   );
@@ -260,6 +280,36 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
           if (entries.length > 0 && !tooLong) save.mutate(undefined);
         }}
       >
+        {canDraft ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => draft.mutate(undefined)}
+              disabled={draft.isPending}
+              loading={draft.isPending}
+            >
+              {t("drafts.action")}
+            </Button>
+            <p className="text-sm text-ink-muted">
+              {t(data.drafting === "ai" ? "drafts.introAi" : "drafts.introPhraseBank")}
+            </p>
+          </div>
+        ) : null}
+        <ApiErrorAlert error={draft.error} />
+        {suggested ? (
+          <Alert
+            tone="info"
+            live
+            title={t("drafts.readyTitle", {
+              count: suggested.drafts.filter((d) => d.text !== null).length,
+            })}
+          >
+            {suggested.fallback_reason && suggested.fallback_reason !== "ai_not_requested"
+              ? t("drafts.fallback")
+              : t("drafts.readyBody")}
+          </Alert>
+        ) : null}
         <TableScroll label={t("tableLabel", { section: data.section.label })}>
           <Table>
             <THead>
@@ -276,6 +326,7 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
                 const value = drafts[id] ?? row.remark ?? "";
                 const length = value.trim().length;
                 const counter = `remark-count-${id}`;
+                const suggestion = suggestions.get(id);
                 return (
                   <Tr key={id}>
                     <Td>
@@ -311,6 +362,29 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
                           >
                             {t("count", { length, max: data.max_chars })}
                           </span>
+                          {suggestion?.text && suggestion.text !== value.trim() ? (
+                            <div className="mt-2 space-y-1 rounded-md border border-border-soft bg-surface-muted p-2">
+                              <p className="text-xs font-semibold text-ink-muted">
+                                {t(
+                                  suggestion.source === "ai"
+                                    ? "drafts.fromAi"
+                                    : "drafts.fromPhraseBank",
+                                )}
+                              </p>
+                              <p id={`remark-draft-${id}`} className="text-sm">
+                                {suggestion.text}
+                              </p>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                aria-describedby={`remark-draft-${id}`}
+                                onClick={() => acceptDraft(id, suggestion)}
+                              >
+                                {t("drafts.use", { name })}
+                              </Button>
+                            </div>
+                          ) : null}
                         </div>
                       ) : (
                         <span className="text-sm">{row.remark ?? t("none")}</span>
@@ -516,6 +590,7 @@ function BatchCard({ batch }: { batch: Batch }) {
             <span className="text-sm text-ink-muted">{t("approveHint")}</span>
           </div>
         ) : null}
+        {approved ? <ParentSharePanel batch={batch} /> : null}
         <ApiErrorAlert error={approve.error} />
         <ApiErrorAlert error={retry.error} />
         <ApiErrorAlert error={downloadError} />
@@ -559,6 +634,12 @@ function BatchCard({ batch }: { batch: Batch }) {
                         <Button variant="ghost" size="sm" onClick={() => void download(card.id)}>
                           {t("download")}
                         </Button>
+                      ) : null}
+                      {approved ? (
+                        <CardLinkButton
+                          cardId={card.id}
+                          studentName={card.student.full_name ?? t("unnamed")}
+                        />
                       ) : null}
                       {card.pdf_status === "failed" && can(RC_PERM.generate) ? (
                         <Button

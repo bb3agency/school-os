@@ -428,6 +428,14 @@ Purpose limit (08 §4): these features exist only for the school's educational a
 - AC7 (FT-03, lead default D89, PO to confirm): Given the exam coordinator chose the unverified "AP State Board CCE" scheme for Class IX (FA1-FA4 together 20%, SA1-SA2 80%; weights only within the scheme's limits) and tagged each exam with its type, the section's term and annual results per subject are worked out from the marks with the grade from the scheme's scale, change as soon as a mark is corrected, and cannot be typed; an absent paper is left out. [FR-MRK-041..060]
 - AC8 (FT-04, lead default D89, PO to confirm): Given the class teacher typed a short remark for each student (no Aadhaar numbers, at most 300 characters) and every exam of the term is locked (the screen offers Lock for any that is not), the exam coordinator generates the section's report cards, the principal approves them, and each card prints on A4 with the school letterhead, subjects and components, grades, days present out of working days, the remark and signature lines; no rank unless the school turned it on; generating again after a correction keeps the earlier PDFs as versions. [FR-RC-001..030]
 
+**US-1711** · As a principal or office admin, I want one click to give each section's class teacher the report cards, the attendance summary and the PTM sheet, and to invite every family on WhatsApp with their slot, so that the term's parent-teacher meeting (the AP Mega PTM) runs on time. [FR-PTM-001..030] *(Lead default, wave F7; PO to confirm.)*
+- AC1: Given I hold `ptm.manage`, I plan a meeting for the current year with a title, the term it discusses, the date, a time window, the slot length (10 minutes by default) and the sections; "Make slots" gives every student a time in roll-number order (families share a slot when the class does not fit) and I can move a family to another time.
+- AC2: Parents never book or change a slot themselves: a parent who replies to the invitation or calls is given a new time by the office, who records it in SchoolOS (ADR-0046: no parent writes).
+- AC3: Before sending the invitation I see how many families will get it, who is left out and why (no slot, no opt-in, opted out, already invited for this time) and the estimated cost; only then do I send it. It goes only to guardians opted in for notices, at most once per slot time, as a utility message without any promotion; STOP is honoured.
+- AC4: The class teacher sees only their sections; on the day they tick who came; the meeting shows per section how many came.
+- AC5: "Download pack" makes one A4 PDF per section: the PTM sheet (student, guardian, slot, a signature column and space for the teacher's notes), the attendance summary for the term and the section's approved report cards for the term (left out, and said so, when not approved or when I cannot see report cards).
+- AC6: Every change is audited with counts only; a section or meeting outside my reach is not found.
+
 **US-1704** · As a class teacher, I want to write a short behaviour note about a student so that concerns and progress are not lost in my memory. [FR-EW-010..012] *(Proposed from the roadmap scope; PO to confirm.)*
 - AC1: A note has a category (positive, observation, concern), a date and up to 500 characters; a full Aadhaar number is refused.
 - AC2: Notes are restricted (C3): stored encrypted and visible only to the student's class teacher and the principal; every view is audited.
@@ -460,6 +468,15 @@ Purpose limit (08 §4): these features exist only for the school's educational a
 - AC2: Behaviour notes are deleted 1 year after they were written and closed flags 1 year after closing; attendance and marks are school records and are kept per school policy.
 - AC3: With a fresh MFA sign-in the principal can erase a note or a flag on a parent's request or when it was entered in error (reason recorded, never the text).
 - AC4: No figures are ever combined across schools, and no AI reads insights in M5.
+
+**US-1710** · As a class teacher, I want a first draft of each report-card remark from that child's own marks and attendance so that I edit and sign forty remarks in minutes instead of writing each from nothing. [FR-RC-031..050; ADR-0065; FA-14] *(Lead default D90, PO to confirm; the privacy review of ADR-0065 is the release gate for the AI rewrite.)*
+- AC1: Given the school's setting "Draft remarks on report cards" is off (the default), the remarks grid shows no Draft remarks button and the route answers 409 `remark_drafts_off`.
+- AC2: Given the principal chose "Phrase bank only" and every exam of the term with marks in 9A is locked, when I (class teacher of 9A) press Draft remarks, each child with results gets a teacher-style English remark from the school's versioned phrase bank (overall band, subjects that stand out, trend against the last term, attendance band) under their remark box; a child without results gets none. No AI provider is called.
+- AC3: Given "Phrase bank with AI rewrite", the AI rewrites each phrase-bank draft from that child's own bands and grades only; it never receives a name, roll or admission number, id, behaviour note, early-warning flag, wellbeing record, guardian, caste, religion or Aadhaar. A rewrite that writes a number, grade or subject that is not the child's own, names another child of the section, or uses words about behaviour, health, family or identity is replaced by the phrase-bank draft, with the reason shown.
+- AC4: When the school's AI is off, its AI budget is used up or the provider fails, I still get the phrase-bank drafts and the screen says so.
+- AC5: Nothing is saved when drafts are made: I press "Use this draft", edit as I like and save the remarks as usual; the save's audit event records which remarks started from a draft and of which kind. Drafts are audited with counts only.
+- AC6: I can draft only for my own sections (another section or school: 404; a role without `report_card.remark`: 403); drafts are refused while the term's cards are approved (409 `report_cards_approved`) or an exam is unlocked (409 `exams_not_locked`).
+- AC7: Model calls count against the school's AI budget and are metered like notice drafts; they are not answers of the AI answer bundle.
 
 ---
 
@@ -764,6 +781,12 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 **US-2405** · As a principal, I want to know parent pages cannot be used to find other children or schools. [FR-PUB-011]
 - AC1: Links cannot be guessed; repeated wrong links from one address are slowed and then refused; no page shows another child, a phone number, an address or a date of birth.
 
+**US-2406** · As a class teacher or the office, I want to send each family a read-only link to their child's approved report card so parents can see it on the phone before the parent-teacher meeting. [FR-PUB-017..FR-PUB-030] *(Lead default 2026-11-15, PO to confirm; ADR-0046 amendment; the privacy review is a release gate.)*
+- AC1: Given the principal turned report card links on (off by default) and approved 9A's Term 1 cards, when I open "Share with parents" on the batch, I see how many cards have a link and were opened (no names) and "Send on WhatsApp" shows how many guardians agreed to notices, who is left out and why, and the Meta cost, before I confirm.
+- AC2: A parent who taps the message sees only their child's card (subjects, marks, grades, attendance, the remark) and its PDF when the school prints no rank; never a rank, the admission number or another child.
+- AC3: When the cards are generated again after a correction, every link to the old cards stops working at once, and queued messages for them are not sent; turning the switch off stops every link.
+- AC4: On one card I can make a link for one guardian, shown once, to copy into a message or print.
+
 *As built (R2-3H, 2026-10-18):* US-2401 AC1 (the notice page: title, date, text, "Open the PDF" while the rendered PDF is kept) and AC2 (uniform expired page); US-2402 AC1 (the receipt card, "Save as PDF" once the PDF is stored, a red "Cancelled on …" banner); US-2403 AC1 and AC2 (first name and class, instalments with due dates, late fees and "Overdue", the school's UPI QR and payee, "Pay online" when Razorpay is connected, Razorpay's page for the school's account, the return page "Thank you … the school will send your receipt"; nothing else can be changed and no card or bank details are asked); US-2405 AC1 (another child's, guardian's or school's target is the uniform 404). US-2404's staff revocation is R2-3G's: the API `POST /messages/{id}/revoke-link` (`message.send`, audited) is built; a "Revoke link" button in the web message history is not built yet, and links are not revoked when a notice is withdrawn (M4 has no withdrawal yet). The opt-in page shows the categories and lets the parent choose the message language (US-2302 AC1); stopping stays STOP on WhatsApp.
 
 #### C25 · Ask the school: finish-up (R2.4)
@@ -979,6 +1002,33 @@ Selling point rank 5 (docs/research/2026-11-selling). Lead decisions D89 (PO to 
 - AC1: The owner sees counts only; the overdue names appear only for those who work the register; there is no download.
 
 *As built (wave F6, 2026-11-15):* US-3301..US-3305 are built (module `app/admissions`, migration `0117_admissions_enquiries`, web `/admissions`). The desk is off by default; the privacy review of ADR-0061 is the release gate.
+
+#### C34 · Recurring CBSE returns in the safety checks log (wave F7; FC-09 follow-up)
+
+Ride-along of docs/research/2026-11-selling (end of the plan section). Circulars read from cbseacademic.nic.in on 2026-11-15, still `verified: false` (our reading, PO to confirm). Personas: Lakshmi (office admin), the principal.
+
+**US-3401** · As office admin, I want the recurring returns CBSE asks for (menstrual hygiene facilities and the month-wise compliance report, the menstrual health awareness session, sugar and oil boards, the SHVR self-assessment, the Nasha Mukt Vidyalaya review) and the safety audits and reviews (police safety audit, safety committee walk, anti-bullying review) in the same checks log as the fire drills, with a reminder before each is due, so that no return is missed. [FR-COMP-075..FR-COMP-078]
+- AC1: Each kind shows the circular it comes from (as we read it) and how often it is usually done; where the circular sets no frequency the note says it is a SchoolOS proposal. A CBSE-only kind does not appear for a state-board school; the menstrual hygiene kinds and the safety walk appear for every school.
+- AC2: Logging an entry records the date, who led it, the result, a short note and an optional document (the filled form, the report or a photo of a notice board), with the same in-app reminders as the drills.
+- AC3: These are school-level records only. No student names, no list of girls and no health or menstrual information about any student is ever asked for or stored; a session records a head count and minutes only.
+
+*As built (wave F7, 2026-11-15):* US-3401 is built as configuration only (`app/compliance/checks.yaml`); no migration, no new permission, no new screen (the `/compliance/checks` screen lists the new kinds from the catalogue).
+
+#### C35 · Holistic progress cards, Classes I-VIII (ADR-0066; wave F7; lead decision D90, PO to confirm)
+
+NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparatory (III-V) and middle (VI-VIII) stages. Children and parents fill in their sheets on paper; staff key them in. Behind a per-school switch, off until the privacy review.
+
+**US-3501** · As the principal, I want to turn holistic progress cards on and choose each class's stage format, so that Classes I-VIII get NEP-shaped cards while I know the formats are SchoolOS's unverified reading of PARAKH. [FR-HPC-001..FR-HPC-006, FR-HPC-031]
+
+**US-3502** · As a class teacher, I want to key in my section's descriptor levels one domain at a time with the number and arrow keys, saved as I go, so that a class of 40 takes minutes even on a slow connection. [FR-HPC-007..FR-HPC-015]
+
+**US-3503** · As a class teacher, I want to copy the children's self and peer sheets and the parents' feedback sheets into the card without naming who said what about whom, so that the card is complete without a student or parent login. [FR-HPC-016, FR-HPC-009, FR-HPC-010]
+
+**US-3504** · As the exam coordinator and the principal, I want to generate the section's cards with attendance, approve them and print A4 cards or PDFs, with no rank on them, so that families get a progress card the school stands behind. [FR-HPC-017..FR-HPC-030]
+
+**US-3505** · As the school's privacy contact, I want the cards in the access report, the full export and offboarding, and never in insights or Ask, so that children's self and peer views are used only for their card. [FR-HPC-032..FR-HPC-040]
+
+*As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
 ## 5. Data-quality rules catalog (initial)
 

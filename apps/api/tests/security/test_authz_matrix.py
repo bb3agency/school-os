@@ -3452,6 +3452,55 @@ def _report_cards() -> ModuleType:
 SPECS.update(_report_cards().matrix_specs(_m5_s9a))  # FT-03 / FT-04 (D89)
 
 
+def _report_card_links() -> ModuleType:
+    """tests/public/report_card_link_security_support.py (FR-PUB-017..030 report card links)."""
+    name = "sos_test_report_card_link_security_support"
+    if name not in sys.modules:
+        path = (
+            Path(__file__).resolve().parents[1] / "public" / "report_card_link_security_support.py"
+        )
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _ptm() -> ModuleType:
+    """tests/ptm/ptm_security_support.py (wave F7 parent-teacher meetings)."""
+    name = "sos_test_ptm_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "ptm" / "ptm_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _hpc() -> ModuleType:
+    """tests/hpc/support.py (ADR-0066 holistic progress cards)."""
+    name = "sos_test_hpc_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "hpc" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_report_card_links().matrix_specs(_m5_s9a))  # FR-PUB-017..030
+SPECS.update(_hpc().matrix_specs(_m5_s9a))  # ADR-0066 (D90)
+SPECS.update(_ptm().matrix_specs(_m5_s9a))  # Wave F7 (FR-PTM-001, FR-PTM-020)
+
+
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
     """FO-04 (FR-UDI-014): skip the unmatched row of a fresh UDISE+ list of school A."""
     data = IM.xlsx_bytes(
@@ -3688,6 +3737,12 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_subjects().MATRIX_STATUS[(method, path)])  # FT-02: nothing to map
     if (method, path) in _report_cards().MATRIX_STATUS:
         return int(_report_cards().MATRIX_STATUS[(method, path)])  # FT-04: guard passed
+    if (method, path) in _report_card_links().MATRIX_STATUS:
+        return int(_report_card_links().MATRIX_STATUS[(method, path)])  # FR-PUB-025: links off
+    if (method, path) in _hpc().MATRIX_STATUS:
+        return int(_hpc().MATRIX_STATUS[(method, path)])  # ADR-0066: guard passed
+    if (method, path) in _ptm().MATRIX_STATUS:
+        return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:
@@ -3772,9 +3827,17 @@ def _call(api: Any, w: Any, admin: Engine, role: str, key: tuple[str, str], **kw
                 with _tally().flag_on(admin, w.a.tenant_id):
                     return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
             return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
-    if _admissions().is_admissions_path(key[1]):
-        # ADR-0061: the desk is on for school A only while the request is built and sent.
-        with _admissions().switched_on(admin, w.a.tenant_id):
+    # ADR-0061: the admissions desk, ADR-0066: holistic progress cards; each is on for school A
+    # only while the request is built and sent.
+    switch = (
+        _admissions()
+        if _admissions().is_admissions_path(key[1])
+        else _hpc()
+        if _hpc().is_hpc_path(key[1])
+        else None
+    )
+    if switch is not None:
+        with switch.switched_on(admin, w.a.tenant_id):
             path, body, headers = SPECS[key](w, role, admin)
             return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
     if _disclosure().is_disclosure_path(key[1]):

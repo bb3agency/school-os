@@ -200,7 +200,15 @@ EXPECTED_TABLES = {
     "report_card_remarks",
     "report_card_batches",
     "report_cards",
+    # ADR-0066 (0121_hpc_cards): holistic progress card formats, entries, batches and cards.
+    "hpc_class_formats",
+    "hpc_entries",
+    "hpc_batches",
+    "hpc_cards",
     "dq_board_mark_sources",  # FT-10 (0118_board_marks)
+    "ptm_events",  # Wave F7 (0122_ptm_pack): parent-teacher meetings and slots
+    "ptm_sections",
+    "ptm_slots",
     "behaviour_notes",
     "insight_flags",
     "flag_actions",

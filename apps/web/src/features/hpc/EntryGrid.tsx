@@ -1,0 +1,282 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { useBffClient } from "@/lib/bff/query";
+import {
+  cellKey,
+  changedEntries,
+  levelFromKey,
+  moveCell,
+  saveEntries,
+  storedCells,
+  type CellValue,
+  type Grid,
+  type PartKey,
+  type StoredCell,
+} from "./data";
+
+/** Wait this long after the last keystroke before saving (slow connections: one call per pause). */
+const AUTOSAVE_MS = 1200;
+
+type SaveState = "idle" | "saving" | "saved" | "failed";
+
+/**
+ * The fast descriptor entry grid (FR-HPC-011..FR-HPC-013): one section x one domain, students
+ * as rows and the domain's items as columns. Keyboard first: arrow keys (and Enter) move
+ * between cells, the number keys choose a level, Delete or Backspace clears it; text items are
+ * short text boxes (up and down arrows move). Changes autosave after a short pause, one call
+ * for every changed cell with the version read (412 when someone else changed one meanwhile);
+ * a failed save keeps every typed value and offers "Try again". Clicking a level cell steps to
+ * the next level (then empty), for mouse users.
+ */
+export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean }) {
+  const t = useTranslations("hpc.grid");
+  const api = useBffClient("staff");
+  const [stored, setStored] = useState<Map<string, StoredCell>>(() => storedCells(grid));
+  const [drafts, setDrafts] = useState<Record<string, CellValue>>({});
+  const [state, setState] = useState<SaveState>("idle");
+  const [error, setError] = useState<unknown>(undefined);
+  const refs = useRef<Map<string, HTMLElement>>(new Map());
+  const saving = useRef(false);
+  const editable = canWrite && !grid.frozen;
+  const levels = grid.levels.length;
+  const labels = new Map(grid.levels.map((l) => [l.value, l.label]));
+  const pending = changedEntries(grid, stored, drafts);
+
+  const save = useCallback(async () => {
+    if (saving.current) return;
+    const entries = changedEntries(grid, stored, drafts);
+    if (entries.length === 0) return;
+    saving.current = true;
+    setState("saving");
+    setError(undefined);
+    try {
+      const out = await saveEntries(
+        api,
+        grid.section.id,
+        grid.term,
+        grid.part as PartKey,
+        grid.domain,
+        entries,
+      );
+      const sent = new Map(entries.map((e) => [cellKey(e.student_id, e.item_key), e]));
+      setStored((before) => {
+        const next = new Map(before);
+        for (const cell of out.cells) {
+          const key = cellKey(cell.student_id, cell.item_key);
+          const entry = sent.get(key);
+          if (cell.version === 0 || !entry) next.delete(key);
+          else next.set(key, { value: entry.level ?? entry.text ?? null, version: cell.version });
+        }
+        return next;
+      });
+      setState("saved");
+    } catch (failure) {
+      setError(failure);
+      setState("failed");
+    } finally {
+      saving.current = false;
+    }
+  }, [api, drafts, grid, stored]);
+
+  useEffect(() => {
+    if (!editable || pending.length === 0 || state === "failed" || state === "saving") return;
+    const timer = window.setTimeout(() => void save(), AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [editable, pending.length, save, state]);
+
+  if (grid.students.length === 0) {
+    return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
+  }
+
+  function valueOf(studentId: string, itemKey: string): CellValue {
+    const key = cellKey(studentId, itemKey);
+    return key in drafts ? (drafts[key] ?? null) : (stored.get(key)?.value ?? null);
+  }
+
+  function setValue(studentId: string, itemKey: string, value: CellValue) {
+    if (state === "saved" || state === "failed") setState("idle");
+    setDrafts((d) => ({ ...d, [cellKey(studentId, itemKey)]: value }));
+  }
+
+  function focus(row: number, col: number) {
+    const student = grid.students[row]?.student.student_id;
+    const item = grid.items[col]?.key;
+    if (student && item) refs.current.get(cellKey(student, item))?.focus();
+  }
+
+  function onLevelKey(event: KeyboardEvent<HTMLButtonElement>, row: number, col: number) {
+    const student = grid.students[row]?.student.student_id ?? "";
+    const item = grid.items[col]?.key ?? "";
+    const level = levelFromKey(event.key, levels);
+    if (level !== null && editable) {
+      event.preventDefault();
+      setValue(student, item, level);
+      focus(Math.min(grid.students.length - 1, row + 1), col);
+      return;
+    }
+    if ((event.key === "Delete" || event.key === "Backspace" || event.key === "0") && editable) {
+      event.preventDefault();
+      setValue(student, item, null);
+      return;
+    }
+    const next = moveCell(row, col, event.key, grid.students.length, grid.items.length);
+    if (next) {
+      event.preventDefault();
+      focus(next[0], next[1]);
+    }
+  }
+
+  function onTextKey(event: KeyboardEvent<HTMLInputElement>, row: number, col: number) {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown" && event.key !== "Enter") return;
+    const next = moveCell(row, col, event.key, grid.students.length, grid.items.length);
+    if (next) {
+      event.preventDefault();
+      focus(next[0], next[1]);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {grid.frozen ? (
+        <Alert tone="info" title={t("frozenTitle")}>
+          {t("frozenBody")}
+        </Alert>
+      ) : editable ? (
+        <p className="text-sm text-ink-muted" id="hpc-grid-keys">
+          {t("keys", { max: levels })}
+        </p>
+      ) : null}
+      {levels > 0 ? (
+        <p className="text-sm text-ink-muted">
+          {grid.levels.map((l) => `${l.value} = ${l.label}`).join(" · ")}
+        </p>
+      ) : null}
+      <TableScroll label={t("tableLabel", { domain: grid.domain_title })}>
+        <Table aria-describedby={editable ? "hpc-grid-keys" : undefined}>
+          <THead>
+            <Tr>
+              <Th>{t("roll")}</Th>
+              <Th>{t("student")}</Th>
+              {grid.items.map((item) => (
+                <Th key={item.key}>
+                  <span className="block min-w-28 max-w-48 whitespace-normal">{item.label}</span>
+                </Th>
+              ))}
+            </Tr>
+          </THead>
+          <TBody>
+            {grid.students.map((row, r) => {
+              const id = row.student.student_id;
+              const name = row.student.full_name ?? t("unnamed");
+              return (
+                <Tr key={id}>
+                  <Td>
+                    <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
+                  </Td>
+                  <Td>
+                    <span className="block min-w-36">{name}</span>
+                  </Td>
+                  {grid.items.map((item, c) => {
+                    const key = cellKey(id, item.key);
+                    const value = valueOf(id, item.key);
+                    const dirty =
+                      key in drafts &&
+                      pending.some((e) => cellKey(e.student_id, e.item_key) === key);
+                    if (item.type === "text") {
+                      return (
+                        <Td key={item.key}>
+                          <input
+                            ref={(el) => {
+                              if (el) refs.current.set(key, el);
+                              else refs.current.delete(key);
+                            }}
+                            type="text"
+                            className="h-9 w-56 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-canvas"
+                            aria-label={t("cellLabel", { name, item: item.label })}
+                            value={typeof value === "string" ? value : ""}
+                            maxLength={item.max_length ?? 300}
+                            disabled={!editable}
+                            onChange={(event) => setValue(id, item.key, event.target.value)}
+                            onKeyDown={(event) => onTextKey(event, r, c)}
+                          />
+                        </Td>
+                      );
+                    }
+                    const level = typeof value === "number" ? value : null;
+                    const label =
+                      level === null ? t("empty") : (labels.get(level) ?? String(level));
+                    return (
+                      <Td key={item.key}>
+                        <button
+                          ref={(el) => {
+                            if (el) refs.current.set(key, el);
+                            else refs.current.delete(key);
+                          }}
+                          type="button"
+                          aria-disabled={!editable || undefined}
+                          className={`flex h-9 min-w-28 items-center gap-2 rounded-md border px-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                            dirty ? "border-accent" : "border-line"
+                          } ${level === null ? "text-ink-muted" : "text-ink"}`}
+                          onClick={() => {
+                            if (!editable) return;
+                            setValue(
+                              id,
+                              item.key,
+                              level === null ? 1 : level >= levels ? null : level + 1,
+                            );
+                          }}
+                          onKeyDown={(event) => onLevelKey(event, r, c)}
+                        >
+                          <span className="sr-only">
+                            {t("cellLabel", { name, item: item.label })}:{" "}
+                          </span>
+                          <span className="num font-mono" aria-hidden="true">
+                            {level ?? "·"}
+                          </span>
+                          <span>{label}</span>
+                        </button>
+                      </Td>
+                    );
+                  })}
+                </Tr>
+              );
+            })}
+          </TBody>
+        </Table>
+      </TableScroll>
+      {editable ? (
+        <div className="flex flex-wrap items-center gap-3" aria-live="polite">
+          <span className="text-sm text-ink-muted" role="status">
+            {state === "saving"
+              ? t("saving")
+              : state === "failed"
+                ? t("notSaved", { count: pending.length })
+                : pending.length > 0
+                  ? t("unsaved", { count: pending.length })
+                  : state === "saved"
+                    ? t("saved")
+                    : t("upToDate")}
+          </span>
+          {state === "failed" || pending.length > 0 ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void save()}
+              disabled={state === "saving" || pending.length === 0}
+            >
+              {state === "failed" ? t("retry") : t("saveNow")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <ApiErrorAlert error={error} namespace="hpc" />
+    </div>
+  );
+}

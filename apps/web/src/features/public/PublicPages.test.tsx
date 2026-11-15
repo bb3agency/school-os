@@ -457,3 +457,55 @@ describe("closure page (FP-02 follow-up, FR-PUB-013)", () => {
     expect(container.textContent).not.toContain("Message from the school");
   });
 });
+
+describe("report card page (ADR-0046 amendment of 2026-11-15, FR-PUB-018, FR-PUB-021)", () => {
+  const card: LinkEnvelope = {
+    ...frame,
+    kind: "parent_report_card",
+    report_card: {
+      title: "Progress report card",
+      period_name: "Term 1",
+      year_label: "2026-27",
+      class_label: "Class IX A",
+      student_name: "Venkata Naga Sai Lakshmi Prasanna Kumari Bhimavarapu",
+      roll_no: "12",
+      columns: [
+        { key: "FA1", label: "FA 1", max: "50" },
+        { key: "SA1", label: "SA 1", max: "100" },
+      ],
+      subjects: [
+        { name: "Mathematics", cells: ["41", "88"], percent: "86.00", grade: "A2" },
+        { name: "Telugu", cells: ["AB", "—"], percent: null, grade: null },
+      ],
+      overall_percent: "86.00",
+      overall_grade: "A2",
+      attendance: { present: 48, working_days: 50 },
+      remark: "Reads every day.\n\nHelps classmates with sums.",
+      grades: [{ grade: "A2", min: 81, max: 90 }],
+      approved_on: "2026-10-02",
+      has_pdf: true,
+    },
+  };
+
+  it("shows the card read-only, with the PDF as a plain link and no rank", () => {
+    const { container } = render(<LinkFrame envelope={card} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Progress report card");
+    const marks = screen.getByRole("region", { name: "Marks by subject" });
+    expect(within(marks).getByRole("rowheader", { name: "Mathematics" })).toBeInTheDocument();
+    expect(within(marks).getAllByRole("columnheader")).toHaveLength(5);
+    expect(container.textContent).toContain("Attendance: present 48 of 50 working days.");
+    expect(container.querySelectorAll(".public-prose p")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Open the PDF" })).toHaveAttribute(
+      "href",
+      "/p/document",
+    );
+    expect(container.textContent?.toLowerCase()).not.toContain("rank");
+    expect(container.querySelector("form")).toBeNull();
+  });
+
+  it("offers no PDF when the school has none to show", () => {
+    const base = card.report_card!;
+    render(<LinkFrame envelope={{ ...card, report_card: { ...base, has_pdf: false } }} />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});

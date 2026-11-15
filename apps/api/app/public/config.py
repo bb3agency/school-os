@@ -28,6 +28,8 @@ HandleKind = Literal[
     "parent_closure",
     # ADR-0064 (amends ADR-0046, D89): the UPI Autopay page of a fee account.
     "parent_autopay",
+    # ADR-0046 amendment of 2026-11-15 (FR-PUB-017): one approved report card, read-only.
+    "parent_report_card",
 ]
 ParentKind = Literal[
     "parent_notice",
@@ -36,6 +38,7 @@ ParentKind = Literal[
     "parent_optin",
     "parent_closure",
     "parent_autopay",
+    "parent_report_card",
 ]
 # razorpay_schoolos (FA-13): SchoolOS's own Razorpay account, for SchoolOS's invoices (control
 # plane); "razorpay" is each school's own account (fees, ADR-0042).
@@ -53,6 +56,7 @@ PARENT_TARGET_TYPES: Final[dict[ParentKind, str]] = {
     "parent_optin": "guardian",  # the guardian's id (same as guardian_id)
     "parent_closure": "school_closure",  # msg.closures.id (FP-02 follow-up, D86)
     "parent_autopay": "fee_account",  # fin.student_fee_accounts.id (ADR-0064, D89)
+    "parent_report_card": "report_card",  # sis.report_cards.id (FR-PUB-017; approved only)
 }
 # Parent kinds whose expiry is counted from a date of the target, not from the issue: a closure
 # link works until lifetimes_days after the closure's last day (FR-PUB-014); the issuer passes it.

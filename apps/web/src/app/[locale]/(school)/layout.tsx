@@ -33,6 +33,8 @@ const MESSAGING_PERMISSIONS = ["message.read", "messaging.configure"];
 const DISCLOSURE_PERMISSION = "disclosure.edit";
 /** ADR-0061: the admissions desk's readers (the register and the counts). */
 const ADMISSIONS_PERMISSIONS = ["admissions.read", "admissions.reports"];
+/** ADR-0066: holistic progress card holders (any hpc.* permission). */
+const HPC_PERMISSIONS = ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"];
 
 /** Codes that mean "this session has no usable school right now: pick one". */
 const CHOOSE_AGAIN = new Set(["active_tenant_required", "no_membership", "invalid_active_tenant"]);
@@ -113,6 +115,15 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
   const admissions =
     admissionsTenant?.status === 200 &&
     !(admissionsTenant.data?.modules_hidden ?? []).includes("admissions");
+  // ADR-0066 (FR-HPC-031): the progress card item shows while the school's own switch is on.
+  const hpcUser =
+    !suspended && (profile?.permissions ?? []).some((key) => HPC_PERMISSIONS.includes(key));
+  const hpcTenant = hpcUser
+    ? (admissionsTenant ??
+      tenant ??
+      (await apiGetAsSession<TenantProfile>("staff", "/api/v1/tenant")))
+    : null;
+  const hpc = hpcTenant?.status === 200 && !(hpcTenant.data?.modules_hidden ?? []).includes("hpc");
 
   const activeTenantId = profile?.tenant_id ?? session.activeTenantId;
   const schoolName =
@@ -132,7 +143,7 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
         permissions={profile?.permissions ?? (suspended ? [] : null)}
         canSwitchSchool={(profile?.tenant_ids.length ?? 0) > 1}
         languages={settings?.languages ?? null}
-        features={{ tally, fees, messaging, disclosure, admissions }}
+        features={{ tally, fees, messaging, disclosure, admissions, hpc }}
         banner={
           <>
             {support ? <SupportAccessBanner /> : null}

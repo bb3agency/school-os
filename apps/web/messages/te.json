@@ -9127,7 +9127,8 @@
       "parent_dues": "చెల్లించవలసిన ఫీజులు",
       "parent_optin": "వాట్సాప్‌లో పాఠశాల సందేశాలు",
       "parent_closure": "పాఠశాల మూసివేత",
-      "parent_autopay": "UPI ఆటోపే"
+      "parent_autopay": "UPI ఆటోపే",
+      "parent_report_card": "రిపోర్ట్ కార్డ్"
     },
     "view": {
       "validUntil": "ఈ లింక్ {date} వరకు పనిచేస్తుంది."
@@ -9458,7 +9459,9 @@
         "school_reopening": "పాఠశాల పునఃప్రారంభం",
         "late_arrival": "ఆలస్యం సమాచారం",
         "exam_fee_reminder": "పరీక్షకు ముందు ఫీజు గుర్తు",
-        "admission_appointment": "ప్రవేశ అపాయింట్‌మెంట్ నిర్ధారణ"
+        "admission_appointment": "ప్రవేశ అపాయింట్‌మెంట్ నిర్ధారణ",
+        "report_card": "రిపోర్ట్ కార్డ్ సిద్ధం",
+        "ptm_invitation": "తల్లిదండ్రులు-ఉపాధ్యాయుల సమావేశ ఆహ్వానం"
       },
       "languages": {
         "en": "ఇంగ్లీష్",
@@ -9499,7 +9502,8 @@
         "template_disabled": "Meta ఈ సందేశాన్ని ఆపివేసింది",
         "media_error": "WhatsApp జతను అందించలేకపోయింది",
         "unsupported_message": "తల్లిదండ్రుల WhatsApp ఈ సందేశాన్ని చూపలేదు",
-        "notice_withdrawn": "సూచన ఉపసంహరించబడింది"
+        "notice_withdrawn": "సూచన ఉపసంహరించబడింది",
+        "report_card_withdrawn": "రిపోర్ట్ కార్డ్ ఉపసంహరించబడింది"
       }
     },
     "slips": {
@@ -15240,6 +15244,155 @@
       }
     }
   },
+  "ptm": {
+    "nav": "తల్లిదండ్రులు-ఉపాధ్యాయుల సమావేశాలు",
+    "title": "తల్లిదండ్రులు-ఉపాధ్యాయుల సమావేశాలు",
+    "description": "టర్మ్ సమావేశం ప్లాన్ చేయండి, ప్రతి కుటుంబానికి సమయం ఇవ్వండి, వాట్సాప్‌లో ఆహ్వానించండి, ప్రతి సెక్షన్ ప్యాక్ ప్రింట్ చేయండి.",
+    "meeting": "సమావేశం",
+    "planButton": "సమావేశం ప్లాన్ చేయండి",
+    "noPermissionTitle": "మీరు తల్లిదండ్రుల సమావేశాలను చూడలేరు",
+    "noPermissionBody": "మీ పాత్రకు అనుమతి ఇవ్వమని ప్రిన్సిపాల్ లేదా కార్యాలయ నిర్వాహకులను అడగండి.",
+    "colMeeting": "సమావేశం",
+    "colWhen": "తేదీ మరియు సమయం",
+    "colPeriod": "టర్మ్",
+    "colFamilies": "కుటుంబాలు",
+    "colStatus": "స్థితి",
+    "familiesValue": "{students}లో {slots} మందికి సమయం, {came} మంది వచ్చారు",
+    "status": {
+      "planned": "ప్లాన్ చేయబడింది",
+      "cancelled": "రద్దు చేయబడింది"
+    },
+    "emptyTitle": "ఈ సంవత్సరం ఇంకా సమావేశాలు లేవు",
+    "emptyBody": "కార్యాలయం మీ సెక్షన్‌కు సమావేశం ప్లాన్ చేసినప్పుడు ఇక్కడ కనిపిస్తుంది.",
+    "emptyBodyManage": "టర్మ్ సమావేశం ప్లాన్ చేయండి: తేదీ, సమయం, సెక్షన్లు ఎంచుకోండి.",
+    "meetingDescription": "{date}, {from} నుండి {to} వరకు, ప్రతి కుటుంబానికి {minutes} నిమిషాలు. {period} రిపోర్ట్ కార్డులు.",
+    "sectionCounts": "{students}లో {slots} మందికి సమయం · {came} వచ్చారు · {missed} రాలేదు",
+    "chooseSection": "సెక్షన్",
+    "periods": {
+      "T1": "టర్మ్ 1",
+      "T2": "టర్మ్ 2",
+      "T3": "టర్మ్ 3",
+      "T4": "టర్మ్ 4",
+      "annual": "సంవత్సరం"
+    },
+    "plan": {
+      "title": "సమావేశం ప్లాన్ చేయండి",
+      "description": "ప్రతి సెక్షన్‌కు సమయాలు చేసిన తర్వాత కుటుంబాలకు రోల్ నంబర్ క్రమంలో సమయం వస్తుంది.",
+      "confirm": "సమావేశం ప్లాన్ చేయండి",
+      "name": "పేరు",
+      "nameHint": "ఉదాహరణ: టర్మ్ 1 తల్లిదండ్రుల సమావేశం",
+      "period": "రిపోర్ట్ కార్డులు",
+      "date": "తేదీ",
+      "slotMinutes": "ప్రతి కుటుంబానికి నిమిషాలు",
+      "startsAt": "మొదటి సమయం",
+      "endsAt": "చివరి సమయం ముగింపు",
+      "sections": "సెక్షన్లు",
+      "sectionsHint": "ఈ రోజు తల్లిదండ్రులను కలిసే ప్రతి సెక్షన్‌ను ఎంచుకోండి.",
+      "loadingSections": "సెక్షన్లు లోడ్ అవుతున్నాయి…",
+      "noBooking": "తల్లిదండ్రులు సమయం బుక్ చేయరు. సమయం కుదరకపోతే వారు జవాబు ఇస్తారు లేదా ఫోన్ చేస్తారు, కార్యాలయం ఇక్కడ మారుస్తుంది."
+    },
+    "pack": {
+      "make": "సెక్షన్ ప్యాక్ (PDF) తయారు చేయండి",
+      "making": "ప్యాక్ తయారవుతోంది. ఒక నిమిషం పడుతుంది.",
+      "download": "ప్యాక్ డౌన్‌లోడ్ చేయండి",
+      "failed": "ప్యాక్ తయారు కాలేదు.",
+      "expired": "ఈ ప్యాక్ ఫైల్ తొలగించబడింది.",
+      "again": "మళ్లీ తయారు చేయండి"
+    },
+    "invite": {
+      "panelTitle": "వాట్సాప్ ఆహ్వానం",
+      "panelBody": "నోటీసులకు అంగీకరించిన ప్రతి కుటుంబానికి వారి పిల్లల సమయం వెళ్తుంది. పంపే ముందు ఎవరికి వెళ్తుందో మీరు చూస్తారు.",
+      "open": "కుటుంబాలను ఆహ్వానించండి",
+      "noneSent": "ఇంకా ఆహ్వానాలు పంపలేదు.",
+      "sentCounts": "{total} పంపబడ్డాయి · {delivered} చేరాయి లేదా చదివారు · {failed} చేరలేదు",
+      "title": "వాట్సాప్‌లో కుటుంబాలను ఆహ్వానించండి",
+      "counting": "ఆహ్వానం ఎవరికి వెళ్తుందో లెక్కిస్తోంది…",
+      "summary": "{students} విద్యార్థుల గురించి {guardians} తల్లిదండ్రులకు {recipients} సందేశాలు.",
+      "leftOut": "వదిలివేయబడినవారు",
+      "reasons": {
+        "no_slot": "{count} విద్యార్థులకు ఇంకా సమయం లేదు: ముందు సమయాలు చేయండి",
+        "left_section": "{count} విద్యార్థులు సెక్షన్ వదిలారు",
+        "no_guardian": "{count} విద్యార్థులకు తల్లిదండ్రుల వివరాలు లేవు",
+        "no_optin": "{count} తల్లిదండ్రులు వాట్సాప్ నోటీసులకు అంగీకరించలేదు",
+        "opted_out": "{count} తల్లిదండ్రులు వాట్సాప్ సందేశాలు ఆపారు",
+        "optin_for_other_number": "{count} తల్లిదండ్రులు వేరే మొబైల్ నంబర్‌తో అంగీకరించారు",
+        "no_mobile_number": "{count} తల్లిదండ్రులకు మొబైల్ నంబర్ లేదు",
+        "already_invited": "{count} తల్లిదండ్రులను ఈ సమయానికి ఇప్పటికే ఆహ్వానించారు",
+        "other": "{count} ఇతరులు"
+      },
+      "cost": "అంచనా వాట్సాప్ ఖర్చు: GSTతో ₹{cost}, పాఠశాల Metaకు చెల్లిస్తుంది.",
+      "replies": "రాలేని తల్లిదండ్రులు జవాబు ఇస్తారు లేదా ఫోన్ చేస్తారు. ఇక్కడ వారి సమయం మార్చి, కొత్త సమయానికి మళ్లీ ఆహ్వానించండి.",
+      "blockedTitle": "ఇప్పుడు ఏదీ పంపలేము",
+      "blocked": {
+        "ptm_cancelled": "ఈ సమావేశం రద్దు చేయబడింది.",
+        "ptm_passed": "సమావేశం రోజు గడిచిపోయింది.",
+        "messaging_not_connected": "వాట్సాప్ కనెక్ట్ కాలేదు. సందేశాల సెట్టింగ్‌లలో కనెక్ట్ చేయండి.",
+        "messaging_paused": "పాఠశాలకు వాట్సాప్ సందేశాలు నిలిపివేయబడ్డాయి.",
+        "template_not_approved": "Meta ఇంకా ఆహ్వాన సందేశాన్ని ఆమోదించలేదు. తర్వాత ప్రయత్నించండి.",
+        "template_paused": "Meta ఆహ్వాన సందేశాన్ని నిలిపివేసింది. తర్వాత ప్రయత్నించండి.",
+        "messaging_currency_not_inr": "వాట్సాప్ ఖాతా రూపాయల్లో బిల్ చేయడం లేదు.",
+        "other": "వాట్సాప్ ఇప్పుడు దీన్ని పంపలేదు."
+      },
+      "confirm": "{count, plural, one {# ఆహ్వానం పంపండి} other {# ఆహ్వానాలు పంపండి}}",
+      "consequence": "ప్రతి తల్లిదండ్రికి ఇప్పుడు లేదా నిశ్శబ్ద సమయం తర్వాత ఒక సందేశం వెళ్తుంది. పంపిన సందేశాలను వెనక్కి తీసుకోలేము."
+    },
+    "section": {
+      "colStudent": "విద్యార్థి",
+      "noName": "పేరు నమోదు కాలేదు",
+      "rollAdmission": "రోల్ {roll} · ప్రవేశ సం. {admission}",
+      "colGuardians": "తల్లిదండ్రులు లేదా సంరక్షకులు",
+      "noGuardian": "తల్లిదండ్రుల వివరాలు లేవు",
+      "colSlot": "సమయం",
+      "slotFor": "{name} సమయం",
+      "noSlot": "సమయం లేదు",
+      "colCame": "వచ్చారా",
+      "cameFor": "{name} కుటుంబం వచ్చిందా",
+      "came": {
+        "unset": "గుర్తించలేదు",
+        "yes": "వచ్చారు",
+        "no": "రాలేదు"
+      },
+      "makeSlots": "{count, plural, =0 {సమయాలు చేయండి} one {# విద్యార్థికి సమయం ఇవ్వండి} other {# విద్యార్థులకు సమయం ఇవ్వండి}}",
+      "tickFromDay": "{day} నుండి ఎవరు వచ్చారో గుర్తించవచ్చు.",
+      "caption": "{section} కుటుంబాలు",
+      "emptyTitle": "ఈ సెక్షన్‌లో విద్యార్థులు లేరు",
+      "emptyBody": "సెక్షన్‌లో చేరిన విద్యార్థులు ఇక్కడ కనిపిస్తారు.",
+      "unsaved": "సేవ్ చేయని మార్పులు",
+      "unsavedCount": "{count, plural, one {# మార్పు సేవ్ కాలేదు} other {# మార్పులు సేవ్ కాలేదు}}",
+      "saveTimes": "సమయాలు సేవ్ చేయండి",
+      "saveAttendance": "హాజరు సేవ్ చేయండి",
+      "discard": "రద్దు చేయండి"
+    },
+    "cancel": {
+      "open": "సమావేశం రద్దు చేయండి",
+      "title": "ఈ సమావేశం రద్దు చేయాలా?",
+      "confirm": "సమావేశం రద్దు చేయండి",
+      "consequence": "తర్వాత ఆహ్వానాలు, సమయాలు లేదా హాజరు మార్చలేరు. ఇప్పటికే ఆహ్వానించిన కుటుంబాలకు తెలియదు: వారికి ఫోన్ చేయండి."
+    },
+    "errors": {
+      "invalid_window": "చివరి సమయం మొదటి సమయం తర్వాత ముగియాలి.",
+      "window_too_short": "సమయ వ్యవధి ఒక స్లాట్ కంటే తక్కువ. దాన్ని పెంచండి లేదా స్లాట్లు తగ్గించండి.",
+      "date_out_of_range": "ప్రస్తుత విద్యా సంవత్సరంలోని తేదీ ఎంచుకోండి.",
+      "section_not_found": "ఒక సెక్షన్ ప్రస్తుత సంవత్సరంలో లేదు. మళ్లీ ఎంచుకోండి.",
+      "too_many": "గరిష్టంగా 60 సెక్షన్లు ఎంచుకోండి.",
+      "no_current_year": "ముందు ప్రస్తుత విద్యా సంవత్సరం సెట్ చేయండి.",
+      "attendance_recorded": "ఈ సెక్షన్‌కు హాజరు ఇప్పటికే గుర్తించారు, కాబట్టి సమయాలు మారవు.",
+      "ptm_cancelled": "ఈ సమావేశం రద్దు చేయబడింది.",
+      "ptm_passed": "సమావేశం రోజు గడిచిపోయింది.",
+      "slots_changed": "వేరొకరు ఈ సమయాలు మార్చారు. పేజీ రీలోడ్ చేసి మళ్లీ ప్రయత్నించండి.",
+      "slot_not_in_window": "సమావేశ సమయాల్లో ఒకటి ఎంచుకోండి.",
+      "not_in_section": "ఈ విద్యార్థి సెక్షన్‌లో లేరు.",
+      "meeting_not_held": "సమావేశం రోజు నుండి ఎవరు వచ్చారో గుర్తించవచ్చు.",
+      "no_slot": "ముందు కుటుంబానికి సమయం ఇవ్వండి.",
+      "too_many_students": "ఈ సెక్షన్‌లో ఒక షీట్‌కు మించి విద్యార్థులు ఉన్నారు.",
+      "no_students": "ఈ సెక్షన్‌లో విద్యార్థులు లేరు.",
+      "preview_stale": "ఆహ్వానం ఎవరికి వెళ్తుందో మారింది. ప్రివ్యూ మళ్లీ తెరవండి.",
+      "export_not_ready": "ప్యాక్ ఇంకా సిద్ధం కాలేదు. కొద్దిసేపట్లో ప్రయత్నించండి.",
+      "export_failed": "ప్యాక్ తయారు కాలేదు. మళ్లీ తయారు చేయండి.",
+      "export_expired": "ఈ ప్యాక్ ఫైల్ తొలగించబడింది. మళ్లీ తయారు చేయండి.",
+      "not_in_meeting": "ఎంచుకున్న సెక్షన్ ఈ సమావేశంలో లేదు."
+    }
+  },
   "reportCards": {
     "nav": "Report cards",
     "title": "Report cards",
@@ -15291,7 +15444,39 @@
       "hint": "తర్వాతి విద్యార్థికి వెళ్ళడానికి Tab, సేవ్ చేయడానికి Ctrl+Enter నొక్కండి. ఆధార్ నంబర్లు టైప్ చేయవద్దు. వ్యాఖ్యను తీసివేయడానికి పెట్టెను ఖాళీ చేయండి.",
       "save": "{count, plural, =0 {వ్యాఖ్యలు సేవ్ చేయండి} one {# వ్యాఖ్య సేవ్ చేయండి} other {# వ్యాఖ్యలు సేవ్ చేయండి}}",
       "savedTitle": "వ్యాఖ్యలు సేవ్ అయ్యాయి",
-      "saved": "{saved} సేవ్ అయ్యాయి, {removed} తీసివేయబడ్డాయి."
+      "saved": "{saved} సేవ్ అయ్యాయి, {removed} తీసివేయబడ్డాయి.",
+      "drafts": {
+        "action": "వ్యాఖ్యల ముసాయిదా",
+        "introPhraseBank": "ప్రతి విద్యార్థికి వారి సొంత మార్కులు, హాజరు నుండి పాఠశాల పదబంధాల సంచితో మొదటి ముసాయిదా పొందండి. మీరు సేవ్ చేసే వరకు ఏదీ సేవ్ కాదు.",
+        "introAi": "ప్రతి విద్యార్థికి వారి సొంత మార్కులు, హాజరు నుండి మొదటి ముసాయిదా పొందండి. AI పాఠశాల పదబంధాలను తిరిగి రాస్తుంది; దానికి పేర్లు కనిపించవు. మీరు సేవ్ చేసే వరకు ఏదీ సేవ్ కాదు.",
+        "readyTitle": "{count, plural, =0 {ముసాయిదాలు లేవు: ఈ టర్మ్‌కు ఏ విద్యార్థికీ ఫలితాలు లేవు} one {# ముసాయిదా సిద్ధం} other {# ముసాయిదాలు సిద్ధం}}",
+        "readyBody": "ప్రతి ముసాయిదా విద్యార్థి వ్యాఖ్య పెట్టె కింద ఉంది. చదవండి, ఉపయోగించండి లేదా మీరే రాయండి, తర్వాత సేవ్ చేయండి.",
+        "fallback": "ఇప్పుడు AI ఉపయోగించలేకపోయాం, కాబట్టి ఈ ముసాయిదాలు పాఠశాల పదబంధాల నుండి వచ్చాయి. ఉపయోగించే ముందు ప్రతిదీ చదవండి.",
+        "fromAi": "సూచించిన ముసాయిదా (AI, ఉపయోగించే ముందు తనిఖీ చేయండి)",
+        "fromPhraseBank": "సూచించిన ముసాయిదా (పదబంధాల సంచి)",
+        "use": "{name} కోసం ఈ ముసాయిదా ఉపయోగించండి"
+      }
+    },
+    "draftSetting": {
+      "title": "రిపోర్ట్ కార్డులపై వ్యాఖ్యల ముసాయిదా",
+      "description": "తరగతి ఉపాధ్యాయులు విద్యార్థి సొంత మార్కులు, హాజరు నుండి ప్రతి వ్యాఖ్యకు మొదటి ముసాయిదా పొందవచ్చు. ప్రతి వ్యాఖ్యను వారే చదివి, సవరించి, సేవ్ చేస్తారు.",
+      "current": "ఇప్పుడు:",
+      "names": {
+        "off": "ఆఫ్",
+        "phrase_bank": "పదబంధాల సంచి మాత్రమే",
+        "ai": "పదబంధాల సంచి, AI తిరిగి రాయడం"
+      },
+      "hints": {
+        "off": "ఉపాధ్యాయులు ప్రతి వ్యాఖ్యను వారే టైప్ చేస్తారు.",
+        "phrase_bank": "ముసాయిదాలు పాఠశాల స్థిర పదబంధాల సంచి నుండి వస్తాయి. ఏదీ AI ప్రదాతకు పంపబడదు.",
+        "ai": "AI ప్రతి ముసాయిదాను విద్యార్థి స్థాయిలు, గ్రేడ్‌ల నుండి మాత్రమే తిరిగి రాస్తుంది, పేర్లు, గమనికలు లేదా ఫ్లాగ్‌లు ఎప్పుడూ కాదు. ఇది పాఠశాల AI బడ్జెట్‌ను వాడుతుంది; AI ఆఫ్‌లో ఉన్నా లేదా బడ్జెట్ అయిపోయినా పదబంధాల సంచి వాడబడుతుంది."
+      },
+      "switchTo": {
+        "off": "ముసాయిదాలు ఆఫ్ చేయండి",
+        "phrase_bank": "పదబంధాల సంచి మాత్రమే వాడండి",
+        "ai": "పదబంధాల సంచి, AI తిరిగి రాయడం వాడండి"
+      },
+      "saved": "సేవ్ అయింది."
     },
     "cards": {
       "readyTitle": "Before you generate",
@@ -15382,6 +15567,69 @@
       "logoHint": "Upload a PNG or JPEG of at most 256 KB under Documents (purpose: other) and paste its ID here. Leave empty for no logo.",
       "logoInvalid": "That is not a document ID. Copy it from the document's page.",
       "save": "Save settings"
+    },
+    "share": {
+      "title": "Share with parents",
+      "switchLabel": "Let parents open approved report cards",
+      "switchHint": "Each parent gets a read-only link to their own child's card and its PDF, valid for {days} days. Turning this off stops every link at once.",
+      "offAsk": "Report card links for parents are off. Ask the principal to turn them on.",
+      "offTitle": "Report card links are off",
+      "offBody": "The principal can turn on report card links for parents here or in report card settings.",
+      "notApproved": "Only approved report cards can be shared. Approve the cards first.",
+      "counts": "{withLink, plural, one {# card has} other {# cards have}} a parent link out of {cards}. {viewed, plural, one {# was} other {# were}} opened.",
+      "send": "Send on WhatsApp",
+      "sendTitle": "Send report cards to parents",
+      "sendDescription": "Each guardian who agreed to school notices gets a WhatsApp message with a link to their own child's card. No marks are in the message.",
+      "previewLabel": "Who gets a message",
+      "students": "Students",
+      "recipients": "Messages",
+      "cost": "Estimated cost",
+      "costNote": "The school pays Meta for each message, including GST.",
+      "skipped": "Guardians left out",
+      "alreadySent": "Already got this report card",
+      "noGuardian": "{count, plural, one {# student has} other {# students have}} no guardian on record.",
+      "wordingTitle": "What parents read",
+      "wording": "Report card from (school name): the (term) report card of (child first name) is ready. Tap the button below to see it.",
+      "blockedTitle": "Nothing can be sent now",
+      "blockedOther": "WhatsApp messages cannot be sent now. Check WhatsApp settings.",
+      "nobody": "No guardian of these students can get a message now.",
+      "confirm": "{count, plural, =0 {Send} one {Send # message} other {Send # messages}}",
+      "consequence": "Messages go out outside quiet hours. A guardian gets each approved card once.",
+      "checking": "Checking who can get it...",
+      "queued": "{count, plural, =0 {Nothing new was queued.} one {# message is queued.} other {# messages are queued.}}",
+      "done": "Done",
+      "cardLink": "Parent link",
+      "cardLinkTitle": "Parent link for this report card",
+      "cardLinkDescription": "{name}: make a read-only link for one guardian, then copy it into a message or print it.",
+      "close": "Done",
+      "cardNoLink": "No parent has a link to this card yet.",
+      "cardHasLink": "A parent has a link to this card. It has not been opened yet.",
+      "cardViewed": "A parent opened this card.",
+      "noGuardians": "This student has no guardian on record. Add one on the student's page first.",
+      "primary": "primary",
+      "makeLink": "Make link",
+      "linkLabel": "Link (shown once)",
+      "copy": "Copy",
+      "copied": "Copied. Paste it into the message to this guardian only.",
+      "copyFailed": "Could not copy. Select the link and copy it yourself.",
+      "validUntil": "Works until {date}.",
+      "linkNote": "Each link works for {days} days for one guardian. Generating the cards again stops it.",
+      "errors": {
+        "links_off": {
+          "title": "Report card links are off",
+          "body": "The principal can turn them on in report card settings."
+        },
+        "not_approved": {
+          "title": "These cards are not approved",
+          "body": "Only approved report cards can be shared. Approve the cards, then try again."
+        },
+        "preview_stale": {
+          "title": "Who gets a message has changed",
+          "body": "Close this window and open it again to see the new numbers."
+        }
+      },
+      "loadFailed": "Could not load the sharing details. Reload the page to try again.",
+      "makeLinkFor": "Make link for {name}"
     }
   },
   "wellbeing": {
@@ -16028,6 +16276,151 @@
       "emptyBody": "కార్యాలయం విచారణలు నమోదు చేశాక సంఖ్యలు కనిపిస్తాయి.",
       "year": "విద్యా సంవత్సరం",
       "currentYear": "ప్రస్తుత సంవత్సరం"
+    }
+  },
+  "hpc": {
+    "nav": "ప్రగతి కార్డులు (HPC)",
+    "navSetup": "ప్రగతి కార్డుల సెట్టింగ్‌లు",
+    "title": "సమగ్ర ప్రగతి కార్డులు",
+    "description": "ఉపాధ్యాయుల అంచనా, స్వీయ, సహచర, తల్లిదండ్రుల పత్రాలను కాగితం నుండి నమోదు చేసి, ప్రతి పిల్లవాడి టర్మ్ కార్డును ముద్రించండి.",
+    "setupLink": "సెట్టింగ్‌లు",
+    "noAccessTitle": "మీరు ప్రగతి కార్డులను తెరవలేరు",
+    "noAccessBody": "సమగ్ర ప్రగతి కార్డుల అనుమతి కోసం ప్రధానోపాధ్యాయులను అడగండి.",
+    "unverifiedTitle": "ఫార్మాట్‌లు ఇంకా తనిఖీ కాలేదు",
+    "unverifiedBody": "ఈ ఫార్మాట్‌లు ప్రతి దశకు PARAKH కార్డులను SchoolOS అర్థం చేసుకున్న విధానం. అధికారిక కార్డులతో ఇంకా పోల్చలేదు; ముద్రించిన ప్రతి కార్డు ఈ విషయం చెబుతుంది.",
+    "section": "సెక్షన్",
+    "term": "టర్మ్",
+    "pickTitle": "సెక్షన్ ఎంచుకోండి",
+    "pickBody": "ప్రగతి కార్డులు నమోదు చేయడానికి మీ సెక్షన్‌లలో ఒకదాన్ని ఎంచుకోండి.",
+    "noFormatTitle": "ఈ తరగతికి ఇంకా ప్రగతి కార్డు ఫార్మాట్ లేదు",
+    "noFormatBody": "సెట్టింగ్‌లలో తరగతి దశ ఫార్మాట్‌ను ఎంచుకోమని ప్రధానోపాధ్యాయులను లేదా పరీక్షల సమన్వయకర్తను అడగండి.",
+    "tabsLabel": "ప్రగతి కార్డు పని",
+    "tabs": {
+      "entry": "కాగితం నుండి నమోదు",
+      "cards": "కార్డులు"
+    },
+    "entry": {
+      "title": "{section} నమోదులు",
+      "description": "కార్డులో ఒక్కో భాగం ఒక్కసారి. ప్రతి విద్యార్థి ఒక వరుస; పత్రం నుండి స్థాయిని ఎంచుకోండి.",
+      "domain": "భాగం మరియు రంగం",
+      "domainOption": "{part} · {domain} ({cells} లో {filled} నింపారు)",
+      "paper": {
+        "self": "పిల్లవాడు తన పత్రంలో గుర్తించినదే రాయండి. పిల్లవాడి జవాబులు మార్చవద్దు.",
+        "peer": "సహచర పత్రం నుండి ప్రతి పిల్లవాడి గురించి తరగతి అభిప్రాయాన్ని రాయండి. ఏ సహచరుడు ఏమి చెప్పాడో ఎప్పుడూ రాయవద్దు.",
+        "parent": "ఇంటికి పంపిన లేదా సమావేశంలో నింపిన పత్రంలో తల్లిదండ్రులు రాసినదే రాయండి.",
+        "about_me": "పిల్లవాడి స్వంత మాటలను క్లుప్తంగా రాయండి. ఫోన్ నంబర్లు, చిరునామాలు, ఆధార్ నంబర్లు వదిలేయండి."
+      }
+    },
+    "grid": {
+      "tableLabel": "{domain} నమోదులు",
+      "roll": "రోల్",
+      "student": "విద్యార్థి",
+      "unnamed": "పేరు నమోదు కాలేదు",
+      "empty": "నమోదు కాలేదు",
+      "cellLabel": "{name}, {item}",
+      "keys": "కదలడానికి బాణం కీలు వాడండి. స్థాయి ఎంచుకోవడానికి 1 నుండి {max} వరకు నొక్కండి (తర్వాతి వరుస తెరుచుకుంటుంది), తొలగించడానికి Delete నొక్కండి. టెక్స్ట్ పెట్టెలు టైప్ చేస్తుండగానే సేవ్ అవుతాయి.",
+      "frozenTitle": "ఈ కార్డులు ఆమోదించబడ్డాయి",
+      "frozenBody": "ఈ టర్మ్ నమోదులు చదవడానికి మాత్రమే. వాటిని మార్చడానికి కార్డులను మళ్లీ తయారు చేయండి.",
+      "emptyTitle": "ఈ సెక్షన్‌లో విద్యార్థులు లేరు",
+      "emptyBody": "ముందు సెక్షన్‌లో విద్యార్థులను నమోదు చేయండి.",
+      "saving": "సేవ్ అవుతోంది…",
+      "saved": "అన్ని మార్పులు సేవ్ అయ్యాయి",
+      "upToDate": "మార్పులు లేవు",
+      "unsaved": "{count, plural, one {# మార్పు ఇంకా సేవ్ కాలేదు} other {# మార్పులు ఇంకా సేవ్ కాలేదు}}",
+      "notSaved": "{count, plural, one {# మార్పు ఇంకా సేవ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.} other {# మార్పులు ఇంకా సేవ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.}}",
+      "retry": "మళ్లీ ప్రయత్నించండి",
+      "saveNow": "ఇప్పుడే సేవ్ చేయండి"
+    },
+    "cards": {
+      "readyTitle": "కార్డులు తయారు చేయండి",
+      "readyBody": "ప్రతి పిల్లవాడి కార్డు నమోదుల నుండి మరియు హాజరు రిజిస్టర్ నుండి తయారవుతుంది. లేని నమోదులు గీతగా ముద్రించబడతాయి.",
+      "filled": "{students, plural, one {# విద్యార్థి} other {# విద్యార్థుల}}కి {cells} లో {filled} నమోదులు నింపారు.",
+      "generate": "కార్డులు తయారు చేయండి",
+      "regenerate": "మళ్లీ తయారు చేయండి",
+      "generateHint": "ముద్రించే ముందు ప్రధానోపాధ్యాయులు వాటిని ఆమోదిస్తారు.",
+      "regenerateHint": "ప్రస్తుత నమోదుల నుండి కార్డులు మళ్లీ తయారవుతాయి; ప్రధానోపాధ్యాయులు మళ్లీ ఆమోదిస్తారు.",
+      "batchTitle": "{section} · {term}",
+      "approvedOn": "{date} న ఆమోదించారు",
+      "waiting": "ప్రధానోపాధ్యాయుల ఆమోదం కోసం వేచి ఉంది (వెర్షన్ {generation})",
+      "printAll": "అన్ని కార్డులు ముద్రించండి",
+      "newTab": "కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది",
+      "draftTitle": "ముసాయిదా",
+      "draftBody": "ప్రధానోపాధ్యాయులు ఆమోదించే వరకు ముద్రించిన పేజీలపై DRAFT అని ఉంటుంది.",
+      "pdfs": "{cards} లో {ready} PDF లు సిద్ధం",
+      "approve": "{count, plural, one {# కార్డు ఆమోదించండి} other {# కార్డులు ఆమోదించండి}}",
+      "approveHint": "ఆమోదిస్తే ఈ టర్మ్ నమోదులు స్థిరమవుతాయి, ప్రతి కార్డుకు ఒక PDF తయారవుతుంది.",
+      "tableLabel": "{section} ప్రగతి కార్డులు",
+      "roll": "రోల్",
+      "student": "విద్యార్థి",
+      "pdf": "PDF",
+      "actions": "చర్యలు",
+      "unnamed": "పేరు నమోదు కాలేదు",
+      "preview": "ముందుగా చూడండి",
+      "download": "PDF డౌన్‌లోడ్ చేయండి",
+      "retry": "PDF మళ్లీ తయారు చేయండి",
+      "pdfStatus": {
+        "none": "తయారు కాలేదు",
+        "queued": "తయారవుతోంది",
+        "ready": "సిద్ధం",
+        "failed": "విఫలమైంది"
+      }
+    },
+    "settings": {
+      "title": "ప్రగతి కార్డుల సెట్టింగ్‌లు",
+      "description": "సమగ్ర ప్రగతి కార్డులను ఆన్ చేసి, ఈ సంవత్సరం ప్రతి తరగతి అనుసరించే దశ ఫార్మాట్‌ను ఎంచుకోండి.",
+      "back": "ప్రగతి కార్డులకు తిరిగి వెళ్లండి",
+      "noAccessTitle": "మీరు ప్రగతి కార్డుల సెట్టింగ్‌లు మార్చలేరు",
+      "noAccessBody": "ప్రగతి కార్డులను ఆన్ చేయమని లేదా ఫార్మాట్‌లు ఎంచుకోమని ప్రధానోపాధ్యాయులను అడగండి.",
+      "switch": "సమగ్ర ప్రగతి కార్డులను (1-8 తరగతులు) SchoolOS లో ఉంచండి",
+      "switchHint": "మొదట ఆఫ్‌లో ఉంటుంది. ఆఫ్ చేస్తే కార్డులు దాగిపోతాయి; ఇప్పటికే చేసిన నమోదులు, కార్డులు ఉంటాయి.",
+      "privacyTitle": "ముందు గోప్యత సమీక్ష",
+      "privacyBody": "స్వీయ, సహచర అంచనాలు పిల్లల గురించి కొత్త సమాచారం. పాఠశాల గోప్యత సమీక్ష తర్వాతే దీన్ని ఆన్ చేయండి, పాఠశాల నోటీసులో తల్లిదండ్రులకు తెలియజేయండి.",
+      "formatsTitle": "తరగతి వారీ ఫార్మాట్",
+      "formatsBody": "పునాది (1-2 తరగతులు), సన్నాహక (3-5) లేదా మధ్య (6-8). సంవత్సరానికి నమోదులు చేసిన తర్వాత ఫార్మాట్ మార్చలేరు.",
+      "unverifiedTitle": "ఫార్మాట్‌లు ఇంకా తనిఖీ కాలేదు",
+      "unverifiedBody": "SchoolOS ఈ ఫార్మాట్‌లను PARAKH కార్డులను అర్థం చేసుకున్న విధానం నుండి తయారు చేసింది. వాటిని అధికారిక కార్డులతో ఒక వ్యక్తి ఇంకా పోల్చాలి.",
+      "tableLabel": "ప్రతి తరగతి ప్రగతి కార్డు ఫార్మాట్",
+      "class": "తరగతి",
+      "format": "ఫార్మాట్",
+      "actions": "చర్యలు",
+      "formatFor": "{name} కి ఫార్మాట్",
+      "none": "ఎంచుకోలేదు",
+      "suggested": "ఈ తరగతికి సూచించినది",
+      "save": "సేవ్ చేయండి"
+    },
+    "errors": {
+      "module_hidden": {
+        "title": "ప్రగతి కార్డులు ఆఫ్‌లో ఉన్నాయి",
+        "body": "ప్రగతి కార్డులు > సెట్టింగ్‌లలో వాటిని ఆన్ చేయమని ప్రధానోపాధ్యాయులను అడగండి."
+      },
+      "no_hpc_format": {
+        "title": "ముందు తరగతి ఫార్మాట్ ఎంచుకోండి",
+        "body": "సెట్టింగ్‌లలో దాన్ని ఎంచుకోమని ప్రధానోపాధ్యాయులను లేదా పరీక్షల సమన్వయకర్తను అడగండి."
+      },
+      "hpc_cards_approved": {
+        "title": "ఈ కార్డులు ఆమోదించబడ్డాయి",
+        "body": "ఈ టర్మ్ నమోదులు మార్చే ముందు కార్డులను మళ్లీ తయారు చేయండి."
+      },
+      "hpc_entries_changed": {
+        "title": "ఈ నమోదులను మరొకరు మార్చారు",
+        "body": "వారి మార్పులు చూడటానికి పేజీని మళ్లీ లోడ్ చేసి, మీవి మళ్లీ టైప్ చేయండి."
+      },
+      "hpc_entries_exist": {
+        "title": "నమోదులు ఇప్పటికే ఈ ఫార్మాట్‌ను వాడుతున్నాయి",
+        "body": "ఈ సంవత్సరం తరగతి ఫార్మాట్‌ను అలాగే ఉంచండి; వచ్చే సంవత్సరం వేరొకటి ఎంచుకోండి."
+      },
+      "already_approved": {
+        "title": "ఇప్పటికే ఆమోదించారు",
+        "body": "ఈ మధ్యలో ఈ కార్డులు ఆమోదించబడ్డాయి. పేజీని మళ్లీ లోడ్ చేయండి."
+      },
+      "not_approved": {
+        "title": "ముందు కార్డులను ఆమోదించండి",
+        "body": "ప్రధానోపాధ్యాయులు కార్డులను ఆమోదించిన తర్వాతే PDF తయారవుతుంది."
+      },
+      "pdf_not_ready": {
+        "title": "PDF ఇంకా సిద్ధం కాలేదు",
+        "body": "కొద్దిసేపట్లో మళ్లీ ప్రయత్నించండి."
+      }
     }
   }
 }

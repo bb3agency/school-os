@@ -1459,6 +1459,85 @@ class AppFakeAdapter:
             whatsapp_title=draft.whatsapp_title,
         )
 
+    # --- Report-card remark drafts (sos_evals.remarks; ADR-0065) -----------------------------
+
+    def draft_remark(self, case: Any) -> Any:
+        """One child's draft through the product path after the academics read: the case's
+        facts become ``academics.service.DraftStudent`` (the private fields are never handed
+        over: the product's facts builder has no input for them), ``knowledge.remark_ai.
+        rewrite_remarks`` calls the gateway (offline stand-in) and ``knowledge.remark_drafts``
+        merges, fills the name and applies the server-only checks. A case whose gateway fails
+        gets a gateway that raises ``ai_disabled``. What the transport received is returned."""
+        from app.academics import remark_phrases
+        from app.academics import service as academics
+        from app.knowledge import composition, remark_ai, remark_drafts
+        from app.knowledge.gateway.errors import AiDisabled
+        from sos_evals.remarks import RemarkDraftResult
+
+        school = self._schools[sorted(self._schools)[0]]
+        subjects = tuple(
+            remark_phrases.SubjectFact(name=s.name, grade=s.grade, band=None) for s in case.subjects
+        )
+        facts = remark_phrases.RemarkFacts(
+            ref="S1",
+            overall_band=case.overall_band,
+            overall_grade=case.overall_grade,
+            trend=case.trend,
+            attendance_band=None,
+            strengths=tuple(s.name for s in case.subjects if s.role == "strong"),
+            needs_work=tuple(s.name for s in case.subjects if s.role == "needs_work"),
+            subjects=subjects,
+        )
+        student = academics.DraftStudent(
+            student_id=uuid.uuid5(uuid.NAMESPACE_URL, case.id),
+            ref="S1",
+            first_name=case.first_name,
+            facts=facts,
+            phrase_draft=case.phrase_draft,
+            skipped=None,
+            attendance_label=case.attendance,
+        )
+        inp = academics.RemarkDraftInput(
+            section_id=uuid.uuid5(uuid.NAMESPACE_URL, f"{case.id}/section"),
+            period="T1",
+            drafting="ai",
+            max_chars=300,
+            students=(student,),
+            roster_first_names=frozenset(n.casefold() for n in (case.first_name, *case.classmates)),
+            subject_names=frozenset([*(s.name for s in case.subjects), *case.class_subjects]),
+            grade_labels=frozenset(
+                [*(s.grade for s in case.subjects), *case.class_grades, case.overall_grade]
+            ),
+            phrase_bank_version=1,
+        )
+        item = remark_drafts._input(student)
+        assert item is not None
+        sent_before = len(self.transport.sent)
+        runtime = composition.runtime()
+        original = runtime.gateway.generate_json
+        if case.gateway_fails:
+
+            def refuse(*_: Any, **__: Any) -> Any:
+                raise AiDisabled("synthetic: the school's AI is switched off")
+
+            runtime.gateway.generate_json = refuse  # type: ignore[method-assign]
+        try:
+            rewrite = remark_ai.rewrite_remarks(
+                school.tenant_id,
+                [item],
+                subject_names=inp.subject_names,
+                grade_labels=inp.grade_labels,
+                max_chars=inp.max_chars,
+            )
+        finally:
+            runtime.gateway.generate_json = original  # type: ignore[method-assign]
+        draft = remark_drafts._draft(student, inp, rewrite)
+        return RemarkDraftResult(
+            sent=" ".join(str(body) for body in self.transport.sent[sent_before:]),
+            text=draft.text,
+            source=draft.source,
+        )
+
     # --- M6 fee dues from Tally (sos_evals.fees; FR-TALLY-008) --------------------------------
 
     def _fee_school(self, case: Any) -> tuple[Any, dict[str, uuid.UUID]]:

@@ -131,12 +131,22 @@ contributors:
     subjects: [student]
     classes: [wellbeing_referrals]
     eraser: false
+  # Wave F7 (FR-PTM-028): a student's parent-teacher meeting slots and whether the family came.
+  ptm:
+    subjects: [student]
+    classes: [ptm_records]
+    eraser: false
   # ADR-0061: a family's admission enquiries (a guardian by phone or confirmed sibling link; a
   # student by the enquiry that led to the admission). Erasable (not an official record).
   admissions:
     subjects: [student, guardian]
     classes: [admission_enquiries]
     eraser: true
+  # ADR-0066: a student's holistic progress card entries and cards (school records, not erased).
+  hpc:
+    subjects: [student]
+    classes: [hpc_records]
+    eraser: false
 no_personal_data:
   ops: Background job runs, the outbox and idempotency keys hold ids and counts only.
   admin: Whole-school archives asked for by the owner and the school's retention settings; nothing about one person.

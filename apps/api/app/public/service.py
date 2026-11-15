@@ -410,10 +410,38 @@ def revoke_for_target(
     return _revoke_rows(session, rows, reason, by_user=by_user)
 
 
+def revoke_kind(session: Session, kind: ParentKind, *, reason: str, by_user: bool = True) -> int:
+    """Revoke every live link of one parent kind of the current school (FR-PUB-023: a school
+    switched report card links off). Returns how many were revoked."""
+    return _revoke_rows(session, repo.live_of_kind(session, kind), reason, by_user=by_user)
+
+
 def viewed_handles(session: Session, handle_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
     """System read for the reach follow-up (FP-01, FR-MSG-045): which of the given parent links
     were opened at least once. Ids only."""
     return repo.viewed(session, handle_ids)
+
+
+@dataclass(frozen=True, slots=True)
+class TargetLinkStats:
+    """Counts of one kind's live links over some targets (FR-PUB-026): no keys, no names."""
+
+    links: int
+    targets_with_link: int
+    targets_viewed: int
+
+
+def target_link_stats(
+    session: Session, kind: ParentKind, target_ids: Collection[uuid.UUID]
+) -> TargetLinkStats:
+    """System read for the sharing screens (FR-PUB-026): how many live ``kind`` links point at
+    ``target_ids`` (of the target type the kind's page expects), how many targets have one and
+    how many of those were opened at least once. ``target_ids`` MUST come from a record the
+    caller already reached."""
+    links, with_link, viewed = repo.target_stats(
+        session, kind, PARENT_TARGET_TYPES[kind], target_ids
+    )
+    return TargetLinkStats(links=links, targets_with_link=with_link, targets_viewed=viewed)
 
 
 # --- purge ------------------------------------------------------------------------------------
@@ -469,6 +497,7 @@ __all__ = [
     "HandleView",
     "IssuedHandle",
     "ResolvedHandle",
+    "TargetLinkStats",
     "dated_link_expiry",
     "issue_handle",
     "issue_parent_link",
@@ -481,7 +510,9 @@ __all__ = [
     "revoke",
     "revoke_for_guardian",
     "revoke_for_target",
+    "revoke_kind",
     "subject_report",
+    "target_link_stats",
     "tenant_data_counts",
     "viewed_handles",
 ]

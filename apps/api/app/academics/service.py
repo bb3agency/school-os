@@ -60,7 +60,14 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from app.academics import board_marks, report_cards, sheets
+from app.academics import (
+    board_marks,
+    remark_facts,
+    remark_phrases,
+    report_card_share,
+    report_cards,
+    sheets,
+)
 from app.academics import calendar_service as cal_service
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
@@ -1732,6 +1739,27 @@ tenancy.register_data_owner(
 
 # FT-04 (FR-RC-025): the report-card service API other modules call (caller checks reach).
 report_card_data = report_cards.report_card_data
+# ADR-0065 (FR-RC-031..FR-RC-039): the input of "Draft remarks", for the knowledge module.
+remark_draft_input = remark_facts.remark_draft_input
+RemarkDraftInput = remark_facts.RemarkDraftInput
+DraftStudent = remark_facts.DraftStudent
+fill_remark_name = remark_phrases.fill_name
+REMARK_PLACEHOLDER = remark_phrases.PLACEHOLDER
+
+# FR-PUB-017..FR-PUB-030 (ADR-0046 amendment of 2026-11-15): report card parent links. The
+# public page (app.public.pages), the WhatsApp send (app.messaging.sends.report_cards) and the
+# DPDP access report (app.public.subjects) read through these.
+REPORT_CARD_SHARE = report_card_share.SHARE
+ParentReportCard = report_card_share.ParentReportCard
+ReportCardShareAudience = report_card_share.ShareAudience
+ReportCardShareBlocked = report_card_share.ShareBlocked
+parent_report_card = report_card_share.parent_report_card
+parent_report_card_pdf = report_card_share.parent_report_card_pdf
+report_card_ids_of_student = report_card_share.report_card_ids_of_student
+report_card_share_audience = report_card_share.share_audience
+report_card_shareable = report_card_share.card_shareable
+# FR-PTM-016: a section's approved cards for the PTM pack (None without reach or approval).
+approved_report_cards_page = report_cards.approved_cards_page
 
 __all__ = [
     "ATTENDANCE_READ",
@@ -1748,6 +1776,8 @@ __all__ = [
     "MARKS_READ",
     "MARKS_RECORD",
     "RECORDS_CHANGED_EVENT",
+    "REMARK_PLACEHOLDER",
+    "REPORT_CARD_SHARE",
     "YEAR_RESULT_CONFIRM",
     "YEAR_RESULT_READ",
     "AttendanceRates",
@@ -1755,13 +1785,19 @@ __all__ = [
     "BoardMark",
     "BoardSubject",
     "DayMark",
+    "DraftStudent",
     "ExamResult",
     "ExamState",
+    "ParentReportCard",
     "PeriodAttendance",
+    "RemarkDraftInput",
+    "ReportCardShareAudience",
+    "ReportCardShareBlocked",
     "SectionAttendance",
     "SectionPeriodAttendance",
     "absent_students",
     "add_entry",
+    "approved_report_cards_page",
     "attendance_completeness",
     "attendance_day",
     "attendance_history",
@@ -1777,6 +1813,7 @@ __all__ = [
     "exam_results",
     "exam_states",
     "export_records",
+    "fill_remark_name",
     "get_calendar",
     "held_back",
     "late_students",
@@ -1785,6 +1822,8 @@ __all__ = [
     "mark_sections",
     "marks_completeness",
     "marks_history",
+    "parent_report_card",
+    "parent_report_card_pdf",
     "percent_of",
     "preview_attendance_sheet",
     "preview_marks_sheet",
@@ -1793,8 +1832,12 @@ __all__ = [
     "purge_tenant_data",
     "record_attendance",
     "record_marks",
+    "remark_draft_input",
     "remove_entry",
     "report_card_data",
+    "report_card_ids_of_student",
+    "report_card_share_audience",
+    "report_card_shareable",
     "results_of_section",
     "section_marks",
     "send_completeness_reminder",

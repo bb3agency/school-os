@@ -117,6 +117,10 @@ SENDING_PURPOSES: Final = frozenset(
         "late_arrival",
         # FR-FEE-153 (D89): the reminder wave before an exam, always sent by a person.
         "exam_fee_reminder",
+        # FR-PUB-024: "the report card is ready", always sent by a person.
+        "report_card",
+        # F7 (FR-PTM-020): the parent-teacher meeting invitation, always sent by a person.
+        "ptm_invitation",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.
@@ -125,7 +129,12 @@ CLOSURE_WINDOW_PURPOSES: Final = frozenset({"school_closure", "school_reopening"
 # (app.public.config.PARENT_TARGET_TYPES, applied by public.service.issue_parent_link); the
 # message's source is the link's target (notice, fee account, receipt).
 LINKS: Final[
-    dict[str, Literal["parent_notice", "parent_dues", "parent_receipt", "parent_closure"]]
+    dict[
+        str,
+        Literal[
+            "parent_notice", "parent_dues", "parent_receipt", "parent_closure", "parent_report_card"
+        ],
+    ]
 ] = {
     "school_notice": "parent_notice",
     "fee_reminder": "parent_dues",
@@ -133,6 +142,8 @@ LINKS: Final[
     "fee_receipt": "parent_receipt",
     # FP-02 follow-up (FR-MSG-057, FR-PUB-014): the closure's read-only page.
     "school_closure": "parent_closure",
+    # FR-PUB-024: the approved report card's read-only page.
+    "report_card": "parent_report_card",
 }
 _SWITCH: Final = {
     "school_notice": "notices_enabled",
@@ -1319,6 +1330,15 @@ def _notice_live(session: Session, notice_id: uuid.UUID) -> bool:
     return notice is not None and notice.approved
 
 
+def _report_card_live(session: Session, message: Message) -> bool:
+    """FR-PUB-020, FR-PUB-024: the card is still approved, of the generation the message was
+    queued for, and the school still shares report cards (else no link is issued)."""
+    # report_cards imports this module, so it is imported here, not at the top.
+    from app.messaging.sends import report_cards  # noqa: PLC0415
+
+    return report_cards.card_live(session, message.source_id, message.dedupe_key)
+
+
 def _closure_live(
     session: Session, message: Message, now: dt.datetime
 ) -> tuple[bool, dt.datetime | None]:
@@ -1335,7 +1355,7 @@ def _closure_live(
     return reopening is not None and reopening.reopens_on >= today, None
 
 
-def _claim(  # noqa: PLR0911 - one return per outcome
+def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
     session: Session, message_id: uuid.UUID, now: dt.datetime, started: dt.datetime
 ) -> _Claim | str:
     """Check the rules for one queued message and claim it, or say why it waits / was
@@ -1357,6 +1377,8 @@ def _claim(  # noqa: PLR0911 - one return per outcome
         return _skip(session, message, "purpose_off")
     if message.purpose == "school_notice" and not _notice_live(session, message.source_id):
         return _skip(session, message, "notice_withdrawn")
+    if message.purpose == "report_card" and not _report_card_live(session, message):
+        return _skip(session, message, "report_card_withdrawn")
     if rules.too_late(message.purpose, message.queued_at, now, max_queue_hours=cfg.max_queue_hours):
         return _skip(session, message, "too_late")
     quiet_start = settings.quiet_start if settings else dt.time(21, 0)

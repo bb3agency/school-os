@@ -1438,6 +1438,56 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             h=b"\x00" * 32,
             d=ids["doc"],
         )
+        # ADR-0066 (0121_hpc_cards): the class's HPC format, one entry, a batch and its card
+        # (with a PDF).
+        _run(
+            c,
+            "INSERT INTO sis.hpc_class_formats (id, tenant_id, academic_year_id, class_id, "
+            "format_key, format_version, created_by, updated_by) VALUES (:i, :t, :y, :c, "
+            "'parakh-preparatory', 1, :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.hpc_entries (id, tenant_id, academic_year_id, student_id, "
+            "section_id, term, format_key, format_version, part, domain_key, item_key, level, "
+            "recorded_by) VALUES (:i, :t, :y, :s, :sec, 'T1', 'parakh-preparatory', 1, "
+            "'teacher', 'mathematics', 'numbers', 2, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            s=ids["student"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        hpc_batch = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.hpc_batches (id, tenant_id, academic_year_id, section_id, term, "
+            "format_key, format_version, generated_by) VALUES (:i, :t, :y, :sec, 'T1', "
+            "'parakh-preparatory', 1, :u)",
+            i=hpc_batch,
+            t=t,
+            y=ids["year1"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.hpc_cards (id, tenant_id, batch_id, student_id, generation, "
+            "content, content_sha256, document_id, pdf_generation, pdf_status) VALUES (:i, :t, "
+            ":b, :s, 1, '{}', :h, :d, 1, 'ready')",
+            i=uuid.uuid4(),
+            t=t,
+            b=hpc_batch,
+            s=ids["student"],
+            h=b"\x00" * 32,
+            d=ids["doc"],
+        )
         # FT-10 (0118_board_marks): the exam chosen for a board marks component.
         _run(
             c,
@@ -1448,6 +1498,40 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             t=t,
             y=ids["year1"],
             e=exam,
+            u=u["user"],
+        )
+        # Wave F7 (0122_ptm_pack): a parent-teacher meeting, its section and one family's slot.
+        meeting = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.ptm_events (id, tenant_id, academic_year_id, title, period, "
+            "held_on, starts_at, ends_at, slot_minutes, attendance_from, attendance_to, "
+            "created_by, updated_by) VALUES (:i, :t, :y, 'Synthetic PTM', 'T1', '2026-11-21', "
+            "'10:00', '12:00', 10, '2026-06-12', '2026-11-20', :u, :u)",
+            i=meeting,
+            t=t,
+            y=ids["year1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.ptm_sections (id, tenant_id, ptm_id, section_id) "
+            "VALUES (:i, :t, :p, :sec)",
+            i=uuid.uuid4(),
+            t=t,
+            p=meeting,
+            sec=ids["section"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.ptm_slots (id, tenant_id, ptm_id, section_id, student_id, "
+            "starts_at, assigned_by, attended, attendance_by, attendance_at) VALUES (:i, :t, :p, "
+            ":sec, :s, '10:00', :u, true, :u, now())",
+            i=uuid.uuid4(),
+            t=t,
+            p=meeting,
+            sec=ids["section"],
+            s=ids["student"],
             u=u["user"],
         )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.

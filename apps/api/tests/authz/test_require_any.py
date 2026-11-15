@@ -249,6 +249,8 @@ ANY_REPORT_CARD = (
     False,
 )
 REPORT_CARD_READERS = ("report_card.read", ("report_card.generate", "report_card.approve"), False)
+ANY_HPC = ("hpc.read", ("hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"), False)
+HPC_BATCH_READERS = ("hpc.read", ("hpc.generate", "hpc.approve"), False)
 
 
 AUTOPAY_READERS = ("fee.collect", ("fee.manage", "finance.read"), False)
@@ -495,6 +497,17 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
             False,
         ),
         ("GET", "/api/v1/report-cards/settings"): ANY_REPORT_CARD,
+        # FR-PUB-023: the parent link switch is read by any report-card permission or sharers.
+        ("GET", "/api/v1/report-cards/settings/parent-links"): (
+            "report_card.read",
+            (
+                "report_card.generate",
+                "report_card.approve",
+                "report_card.remark",
+                "report_card.share",
+            ),
+            False,
+        ),
         ("GET", "/api/v1/report-card-batches"): ANY_REPORT_CARD,
         ("GET", "/api/v1/report-card-batches/{batch_id}"): REPORT_CARD_READERS,
         ("GET", "/api/v1/report-card-batches/{batch_id}/print"): REPORT_CARD_READERS,
@@ -523,6 +536,25 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
             ("fee.reconcile", "fee.manage"),
             False,
         ),
+        # ADR-0066 (D90): formats, class formats and batches for any HPC permission; entries for
+        # recorders and readers; progress for any section-reaching HPC permission; batch and
+        # card reads for readers, generators and approvers. The service checks the section scope.
+        ("GET", "/api/v1/hpc/formats"): ANY_HPC,
+        ("GET", "/api/v1/academic-years/{year_id}/hpc-formats"): ANY_HPC,
+        ("GET", "/api/v1/hpc-batches"): ANY_HPC,
+        ("GET", "/api/v1/sections/{section_id}/hpc/entries"): (
+            "hpc.record",
+            ("hpc.read",),
+            False,
+        ),
+        ("GET", "/api/v1/sections/{section_id}/hpc/progress"): (
+            "hpc.read",
+            ("hpc.record", "hpc.generate", "hpc.approve"),
+            False,
+        ),
+        ("GET", "/api/v1/hpc-batches/{hpc_batch_id}"): HPC_BATCH_READERS,
+        ("GET", "/api/v1/hpc-batches/{hpc_batch_id}/print"): HPC_BATCH_READERS,
+        ("GET", "/api/v1/hpc-cards/{hpc_card_id}/print"): HPC_BATCH_READERS,
     }
     assert {
         (m, p): (g.sos_permission, g.sos_any_of, g.sos_step_up) for m, p, g in guards

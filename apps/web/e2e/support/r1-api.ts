@@ -647,6 +647,11 @@ export function r1Answer(
 
   // Import template library (FR-IMP-030..032).
   if (path === "/api/v1/import-presets" && get) return [200, PRESETS];
+  // Wave F7 (FR-PTM-005): the parent-teacher meetings list loads on its page; none yet.
+  if (path === "/api/v1/ptm-events" && get) {
+    const empty: Schemas["PtmEventsOut"] = { items: [] };
+    return [200, empty];
+  }
   if (subject !== OFFICE) return undefined;
 
   if (path === "/api/v1/me" && get) return [200, me()];

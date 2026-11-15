@@ -98,6 +98,10 @@ policies:
   # rate_limit.questions_per_minute_per_user) and the school's AI budget in the gateway.
   ai_drafts:
     {quota: 20, window_s: 600, per: user, fail: open, report: true, weighted: false}
+  # FR-PUB-025 (ADR-0046 amendment of 2026-11-15): report card links made to copy or print.
+  # A class of 60 with two guardians each fits in one window; a flood does not.
+  parent_links:
+    {quota: 150, window_s: 600, per: user, fail: open, report: true, weighted: false}
   heavy_jobs:
     {quota: 10, window_s: 600, per: school, fail: open, report: true, weighted: false}
   support_tickets:
@@ -210,9 +214,21 @@ routes:
   POST /api/v1/report-cards/{card_id}/render: [render]
   POST /api/v1/report-card-batches/{batch_id}/approve: [render]
   POST /api/v1/sections/{section_id}/report-cards: [render]
+  # FR-PUB-025: every copied report card link is a new parent link (one person, per 10 minutes).
+  POST /api/v1/report-cards/{card_id}/parent-links: [parent_links]
+  # FR-PUB-024: the preview reads every guardian of the batch's students
+  POST /api/v1/report-card-batches/{batch_id}/parent-messages/preview: [search]
+  # ADR-0066 holistic progress cards: print views, the PDF retry, approval and generation
+  GET /api/v1/hpc-batches/{hpc_batch_id}/print: [render]
+  GET /api/v1/hpc-cards/{hpc_card_id}/print: [render]
+  POST /api/v1/hpc-cards/{hpc_card_id}/render: [render]
+  POST /api/v1/hpc-batches/{hpc_batch_id}/approve: [render]
+  POST /api/v1/sections/{section_id}/hpc-cards: [render]
   POST /api/v1/notices/{notice_id}/render: [render]
   # D89: Draft with AI in the notice editor (one model call per request)
   POST /api/v1/notices/{notice_id}/ai-draft: [ai_drafts]
+  # ADR-0065: Draft remarks on the report-card remarks grid (model calls when the school uses AI)
+  POST /api/v1/sections/{section_id}/report-card-remarks/drafts: [ai_drafts]
   GET /api/v1/dq/readiness/{profile_key}/slips: [render]
   # FO-02: the UDISE+ correction letter to the MEO
   GET /api/v1/dq/udise-corrections/{correction_id}/letter: [render]
@@ -252,6 +268,8 @@ routes:
   POST /api/v1/fees/reminders/preview: [search]
   # FR-FEE-155 (D89): a reminder wave preview reads the dues and guardians of an exam's classes
   POST /api/v1/fees/before-exams/reminders/preview: [search]
+  # Wave F7 (FR-PTM-022): the PTM invitation preview reads every guardian of the meeting
+  POST /api/v1/ptm-events/{ptm_id}/invitations/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
@@ -307,6 +325,9 @@ routes:
   # FC-07/FO-11/FO-12 follow-up (D88): packs as one PDF (print jobs; one render per part)
   POST /api/v1/exports/scheme-attendance: [exports, render]
   POST /api/v1/compliance/inspection-packs/{pack_id}/pdf: [exports, render]
+  # Wave F7 (FR-PTM-013): a section's PTM pack PDF; the invitation preview.
+  POST /api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack: [exports, render]
+  GET /api/v1/ptm-pack-files/{export_id}/download-url: [exports]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
   # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
   GET /api/v1/compliance/wellbeing/print: [render]

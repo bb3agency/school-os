@@ -21,6 +21,9 @@ export type StudentResults = S["StudentResultsOut"];
 export type Remarks = S["RemarksOut"];
 export type RemarkEntry = S["RemarkIn"];
 export type RemarksWriteOut = S["RemarksWriteOut"];
+export type RemarkDrafts = S["RemarkDraftsOut"];
+export type RemarkDraft = S["RemarkDraftOut"];
+export type DraftSource = NonNullable<RemarkEntry["from_draft"]>;
 export type Readiness = S["ReportCardReadinessOut"];
 export type Batch = S["ReportCardBatchDetailOut"];
 export type BatchSummary = S["ReportCardBatchOut"];
@@ -201,6 +204,25 @@ export function saveRemarks(
   );
 }
 
+/**
+ * ADR-0065 (FR-RC-031..FR-RC-050): suggestions for the remarks grid from the school's phrase bank
+ * and, when the school uses AI, its rewrite. Nothing is saved: the teacher accepts or edits each
+ * one and saves the remarks as usual.
+ */
+export function draftRemarks(
+  api: ApiClient,
+  sectionId: string,
+  period: string,
+  useAi: boolean,
+): Promise<RemarkDrafts> {
+  return unwrap(
+    api.POST("/api/v1/sections/{section_id}/report-card-remarks/drafts", {
+      params: { path: { section_id: sectionId } },
+      body: { period, use_ai: useAi },
+    }),
+  );
+}
+
 export function lockExam(api: ApiClient, examId: string): Promise<Exam> {
   return unwrap(
     api.POST("/api/v1/exams/{exam_id}/lock", { params: { path: { exam_id: examId } } }),
@@ -293,10 +315,14 @@ export function weightProblem(
   return total === 100 ? null : "total";
 }
 
-/** Remarks whose text differs from the stored one (empty clears). */
+/**
+ * Remarks whose text differs from the stored one (empty clears). `origins`: the remarks that
+ * started from a draft (ADR-0065, FR-RC-040), recorded in the save's audit event.
+ */
 export function changedRemarks(
   data: Remarks,
   drafts: Readonly<Record<string, string>>,
+  origins: Readonly<Record<string, DraftSource>> = {},
 ): RemarkEntry[] {
   const out: RemarkEntry[] = [];
   for (const row of data.students) {
@@ -305,7 +331,14 @@ export function changedRemarks(
     if (draft === undefined) continue;
     const text = draft.trim();
     if (text === (row.remark ?? "")) continue;
-    out.push({ student_id: id, remark: text === "" ? null : text, expected_version: row.version });
+    const entry: RemarkEntry = {
+      student_id: id,
+      remark: text === "" ? null : text,
+      expected_version: row.version,
+    };
+    const origin = origins[id];
+    if (origin !== undefined && text !== "") entry.from_draft = origin;
+    out.push(entry);
   }
   return out;
 }

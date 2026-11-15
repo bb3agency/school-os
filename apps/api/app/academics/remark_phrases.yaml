@@ -1,0 +1,99 @@
+# Report-card remark phrase bank (ADR-0065; FR-RC-031..FR-RC-036; D90, lead default, PO to
+# confirm). Versioned configuration (invariant 13): a change of wording, band or limit raises
+# `version`, and `make eval` must pass (sos_evals.remarks).
+#
+# A draft is made from the child's OWN locked results and attendance only: the overall band, the
+# trend against the previous term, the subjects that stand out (by grade band) and the attendance
+# band. Never behaviour notes, early-warning flags or indicators, wellbeing, guardians, other
+# children, Aadhaar, caste or religion (invariant 14): the facts builder has no input for them.
+#
+# `{name}` is the child's first name, put in by the server after drafting (the AI never gets a
+# name: it writes `[CHILD]`, which the server replaces). `{subjects}` is one to two subject names
+# from the school's own subject list. Phrases are gender-neutral (the drafter sends no gender) and
+# write no numbers. One variant per slot is picked deterministically from the student and period,
+# so a class does not get thirty identical remarks and a redraft gives the same text.
+version: 1
+
+# Overall percentage bands (the child's overall for the period, from the locked results).
+# A child with no result in the period gets no band: no draft is made for them.
+bands:
+  excellent: 85
+  good: 70
+  satisfactory: 50
+  # below satisfactory: needs_support
+
+# A subject stands out when its band is two steps from the child's own overall band or when it
+# is the best (worst) band the child has; at most this many are named in a sentence.
+max_named_subjects: 2
+
+# Trend against the previous term's overall percentage (none for the first term or without a
+# previous result): improved / declined when it moved by at least this many points.
+trend_points: 5
+
+# Attendance bands: days present out of working days, from the report card's own count
+# (FR-RC-007). The label is what the AI is told (a band, never the exact figure).
+attendance:
+  high: {min_percent: 90, label: "90% or more"}
+  fair: {min_percent: 75, label: "75% to 89%"}
+  low: {min_percent: 0, label: "below 75%"}
+
+# When the child's first name cannot be read (only initials), the draft starts with this.
+name_fallback: "The student"
+
+phrases:
+  overall:
+    excellent:
+      - "{name} has done excellent work this term and shows a real love of learning."
+      - "{name} is a sincere and capable learner who has achieved excellent results."
+      - "{name} has worked with great care and the results are excellent."
+    good:
+      - "{name} has done good work this term and is making steady progress."
+      - "{name} is a hard-working learner with good results this term."
+      - "{name} has shown good understanding across most subjects."
+    satisfactory:
+      - "{name} has made fair progress this term and can do better with regular revision."
+      - "{name} is making progress and will gain from steady daily study."
+      - "{name} has done satisfactory work and is capable of more."
+    needs_support:
+      - "{name} needs more support this term and will benefit from regular practice at home and at school."
+      - "{name} is trying and will improve with daily revision and help from teachers."
+      - "{name} needs to build a stronger foundation; regular practice will help."
+  strengths:
+    - "{name} shows real strength in {subjects}."
+    - "Work in {subjects} is especially good."
+    - "{name} does particularly well in {subjects}."
+  needs_work:
+    - "More practice in {subjects} will help."
+    - "Work in {subjects} needs more attention and regular practice."
+    - "Extra effort in {subjects} will bring better results."
+  trend:
+    improved:
+      - "There is good improvement since the last term."
+      - "{name} has improved well since the last term."
+    declined:
+      - "Results are lower than last term; steady revision will help."
+      - "{name} can regain last term's level with regular study."
+    steady:
+      - "Performance has been steady since the last term."
+  attendance:
+    high:
+      - "Attendance has been regular."
+      - "{name} attends school regularly."
+    fair:
+      - "More regular attendance will help."
+    low:
+      - "Regular attendance is needed to keep up with lessons."
+      - "{name} needs to attend school more regularly."
+  closing:
+    excellent:
+      - "Keep it up!"
+      - "Wishing {name} continued success."
+    good:
+      - "Keep up the good work."
+      - "With a little more effort, even better results are possible."
+    satisfactory:
+      - "Keep working steadily."
+      - "Regular effort will bring good results."
+    needs_support:
+      - "We are confident {name} will improve with steady effort."
+      - "Teachers and parents together can help {name} do better."

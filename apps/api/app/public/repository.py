@@ -83,6 +83,21 @@ def open_for_guardian(
     return list(session.scalars(stmt))
 
 
+def live_of_kind(session: Session, kind: str) -> list[PublicHandle]:
+    """The school's handles of ``kind`` that still work (not revoked, not expired)."""
+    stmt = (
+        select(PublicHandle)
+        .where(
+            PublicHandle.kind == kind,
+            PublicHandle.revoked_at.is_(None),
+            or_(PublicHandle.expires_at.is_(None), PublicHandle.expires_at > func.now()),
+        )
+        .order_by(PublicHandle.created_at)
+        .with_for_update()
+    )
+    return list(session.scalars(stmt))
+
+
 def open_for_target(
     session: Session, target_type: str, target_id: uuid.UUID, kinds: Collection[str]
 ) -> list[PublicHandle]:
@@ -120,6 +135,31 @@ def viewed(session: Session, handle_ids: Collection[uuid.UUID]) -> set[uuid.UUID
         PublicHandle.id.in_(list(handle_ids)), PublicHandle.view_count > 0
     )
     return set(session.scalars(stmt))
+
+
+def target_stats(
+    session: Session, kind: str, target_type: str, target_ids: Collection[uuid.UUID]
+) -> tuple[int, int, int]:
+    """Among the handles of ``kind`` for ``target_ids``: the live ones (not revoked, not
+    expired), the targets with at least one live handle, and the targets whose live handles
+    were opened at least once. Counts only."""
+    if not target_ids:
+        return 0, 0, 0
+    live = and_(
+        PublicHandle.kind == kind,
+        PublicHandle.target_type == target_type,
+        PublicHandle.target_id.in_(list(target_ids)),
+        PublicHandle.revoked_at.is_(None),
+        or_(PublicHandle.expires_at.is_(None), PublicHandle.expires_at > func.now()),
+    )
+    row = session.execute(
+        select(
+            func.count(),
+            func.count(func.distinct(PublicHandle.target_id)),
+            func.count(func.distinct(PublicHandle.target_id)).filter(PublicHandle.view_count > 0),
+        ).where(live)
+    ).one()
+    return int(row[0]), int(row[1]), int(row[2])
 
 
 def count_view(session: Session, handle_id: uuid.UUID) -> bool:

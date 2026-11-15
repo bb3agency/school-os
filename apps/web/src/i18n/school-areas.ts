@@ -268,7 +268,20 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   // FT-03 / FT-04 (D89): results, remarks, report cards and assessment schemes.
-  "report-cards": ["common", "errors", "insights", "reportCards", "school.nav", "ui", "validation"],
+  "report-cards": [
+    "common",
+    "errors",
+    "insights",
+    "messaging.log.reasons",
+    "reportCards",
+    "school.nav",
+    "ui",
+    "validation",
+  ],
+  // ADR-0066 holistic progress cards: the section picker comes from insights.
+  hpc: ["common", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
+  // Wave F7 (FR-PTM-030): parent-teacher meetings.
+  ptm: ["common", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",
@@ -325,6 +338,7 @@ export const SCHOOL_AREAS = {
     "deploymentMode",
     "errors",
     "language",
+    "reportCards.draftSetting", // ADR-0065: Draft remarks setting
     "school.nav",
     "schoolSettings",
     "status.school",

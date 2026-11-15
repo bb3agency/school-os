@@ -38,6 +38,7 @@ _LABELS: Final[dict[str, str]] = {
     "parent_receipt": "Fee receipt link",
     "parent_dues": "Fee dues link",
     "parent_optin": "WhatsApp opt-in link",
+    "parent_report_card": "Report card link",
 }
 COLUMNS: Final = ("Link", "Sent on", "Expires on", "Status", "Times opened", "Last opened")
 
@@ -87,6 +88,7 @@ def _links_section(
 def _student_sections(session: Session, student_id: uuid.UUID) -> list[ReportSection]:
     # Lazy: certificates.service and fees.service import public.service at module level, so a
     # top-level import here would be a cycle (import-linter still checks the direction).
+    from app.academics import service as academics  # noqa: PLC0415
     from app.certificates import service as certificates  # noqa: PLC0415
     from app.fees import service as fees  # noqa: PLC0415
 
@@ -103,6 +105,19 @@ def _student_sections(session: Session, student_id: uuid.UUID) -> list[ReportSec
     )
     if links is not None:
         out.append(links)
+    # FR-PUB-029: the parent links of the student's report cards.
+    card_links = _links_section(
+        session,
+        title="Parent links to the student's report cards",
+        guardian_id=None,
+        targets={
+            PARENT_TARGET_TYPES["parent_report_card"]: academics.report_card_ids_of_student(
+                session, student_id
+            )
+        },
+    )
+    if card_links is not None:
+        out.append(card_links)
     certificate_ids = certificates.certificate_ids_of_student(session, student_id)
     live, withdrawn = repo.count_by_state(session, CERT_KIND, CERT_TARGET, certificate_ids)
     if live or withdrawn:

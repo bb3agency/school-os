@@ -128,6 +128,21 @@ def reminded(
     return {(a, g) for a, g in session.execute(stmt) if g is not None}
 
 
+def queued_pairs(
+    session: Session, purpose: str, source_ids: Collection[uuid.UUID], dedupe_key: str
+) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """(source, guardian) pairs that already have a message of ``purpose`` with ``dedupe_key``
+    (FR-PUB-024: one report card message per card generation and guardian)."""
+    if not source_ids:
+        return set()
+    stmt = select(Message.source_id, Message.guardian_id).where(
+        Message.purpose == purpose,
+        Message.source_id.in_(list(source_ids)),
+        Message.dedupe_key == dedupe_key,
+    )
+    return {(s, g) for s, g in session.execute(stmt) if g is not None}
+
+
 def exam_wave_messages(
     session: Session, dedupe_key: str
 ) -> list[tuple[uuid.UUID | None, uuid.UUID | None, dt.datetime]]:
@@ -137,6 +152,23 @@ def exam_wave_messages(
         Message.purpose == "exam_fee_reminder", Message.dedupe_key == dedupe_key
     )
     return [(s, g, q) for s, g, q in session.execute(stmt)]
+
+
+def ptm_invitations(
+    session: Session, slot_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID | None, str, str, dt.datetime]]:
+    """(slot, guardian, dedupe key, status, queued at) of every parent-teacher meeting
+    invitation about the given slots (FR-PTM-023, FR-PTM-025)."""
+    if not slot_ids:
+        return []
+    stmt = select(
+        Message.source_id,
+        Message.guardian_id,
+        Message.dedupe_key,
+        Message.status,
+        Message.queued_at,
+    ).where(Message.purpose == "ptm_invitation", Message.source_id.in_(list(slot_ids)))
+    return [(s, g, k, st, q) for s, g, k, st, q in session.execute(stmt)]
 
 
 def source_messages(session: Session, purpose: str, source_id: uuid.UUID) -> list[Message]:

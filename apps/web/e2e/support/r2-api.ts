@@ -57,6 +57,8 @@ export const PARENT_TOKENS = {
   optin: fixedToken("parent-optin"),
   /** FP-02 follow-up (FR-PUB-013): the closure message's read-only page. */
   closure: fixedToken("parent-closure"),
+  /** ADR-0046 amendment of 2026-11-15 (FR-PUB-018): an approved report card, read-only. */
+  reportCard: fixedToken("parent-report-card"),
 } as const;
 
 export const PARENT_SCHOOL = "Sri Saraswati High School";
@@ -222,8 +224,46 @@ function envelopeBase(kind: Schemas["LinkEnvelopeOut"]["kind"]): Schemas["LinkEn
     dues: null,
     optin: null,
     closure: null,
+    report_card: null,
   };
 }
+
+/** The report card page: one approved card, no rank, the PDF link. */
+export const PARENT_REPORT_CARD = {
+  child: "Bhimavarapu Venkata Naga Sai Lakshmi Prasanna",
+  remark: "Synthetic remark: reads every day and helps classmates.",
+} as const;
+
+const REPORT_CARD: Schemas["ParentReportCardOut"] = {
+  title: "Progress report card",
+  period_name: "Term 1",
+  year_label: "2026-27",
+  class_label: "Class IX A",
+  student_name: PARENT_REPORT_CARD.child,
+  roll_no: "12",
+  columns: [
+    { key: "FA1", label: "FA 1", max: "50" },
+    { key: "FA2", label: "FA 2", max: "50" },
+    { key: "SA1", label: "SA 1", max: "100" },
+  ],
+  subjects: [
+    { name: "Mathematics", cells: ["41", "44", "88"], percent: "86.00", grade: "A2" },
+    { name: "Second language (Telugu)", cells: ["38", "40", "79"], percent: "78.50", grade: "B1" },
+    { name: "Physical science", cells: ["AB", "35", "70"], percent: "70.00", grade: "B2" },
+  ],
+  overall_percent: "78.17",
+  overall_grade: "B1",
+  attendance: { present: 48, working_days: 50 },
+  remark: PARENT_REPORT_CARD.remark,
+  grades: [
+    { grade: "A1", min: 91, max: 100 },
+    { grade: "A2", min: 81, max: 90 },
+    { grade: "B1", min: 71, max: 80 },
+    { grade: "B2", min: 61, max: 70 },
+  ],
+  approved_on: "2026-10-02",
+  has_pdf: true,
+};
 
 /** The closure message's page: two days closed, the order text, the day it reopens. */
 export const PARENT_CLOSURE = {
@@ -295,6 +335,7 @@ const KIND_OF: Record<string, Schemas["LinkEnvelopeOut"]["kind"]> = {
   [PARENT_TOKENS.dues]: "parent_dues",
   [PARENT_TOKENS.optin]: "parent_optin",
   [PARENT_TOKENS.closure]: "parent_closure",
+  [PARENT_TOKENS.reportCard]: "parent_report_card",
 };
 
 function envelope(token: string): Schemas["LinkEnvelopeOut"] | null {
@@ -303,6 +344,9 @@ function envelope(token: string): Schemas["LinkEnvelopeOut"] | null {
   if (kind === "parent_dues") return { ...envelopeBase(kind), dues: DUES };
   if (kind === "parent_optin") return { ...envelopeBase(kind), optin: optin() };
   if (kind === "parent_closure") return { ...envelopeBase(kind), closure: CLOSURE };
+  if (kind === "parent_report_card") {
+    return { ...envelopeBase(kind), report_card: REPORT_CARD };
+  }
   return null;
 }
 

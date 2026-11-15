@@ -157,5 +157,22 @@
       "failed": "The page could not be opened. Try again in a few minutes.",
       "expired": "This link has expired. Ask the school office for a new one."
     }
+  },
+  "reportCard": {
+    "child": "Child",
+    "class": "Class",
+    "roll": "Roll number",
+    "term": "Term",
+    "marks": "Marks by subject",
+    "subject": "Subject",
+    "percent": "%",
+    "grade": "Grade",
+    "overall": "Overall",
+    "attendance": "Attendance: present {present} of {days} working days.",
+    "attendancePresent": "Attendance: present {present} days.",
+    "remark": "Class teacher's remark",
+    "gradeKey": "Grades:",
+    "approvedOn": "Approved by the school on {date}.",
+    "contact": "For questions about this report card, please contact the class teacher or the school office."
   }
 }
