@@ -194,6 +194,11 @@ class CompliancePolicyOut(BaseModel):
     status: PolicyStatus
     targeted: int = Field(description="Active members asked to acknowledge it.")
     acknowledged: int = Field(description="How many of them acknowledged the current version.")
+    briefed_offline: int = Field(
+        default=0,
+        description="People in the staff register without a login, still working, who attended "
+        "a briefing on this policy since its last review (ADR-0067, FR-STF-033).",
+    )
     ack_requested_at: dt.datetime | None
     created_at: dt.datetime
     updated_at: dt.datetime

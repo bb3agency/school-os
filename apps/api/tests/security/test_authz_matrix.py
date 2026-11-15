@@ -3501,6 +3501,23 @@ SPECS.update(_hpc().matrix_specs(_m5_s9a))  # ADR-0066 (D90)
 SPECS.update(_ptm().matrix_specs(_m5_s9a))  # Wave F7 (FR-PTM-001, FR-PTM-020)
 
 
+def _staff() -> ModuleType:
+    """tests/staff/support.py (ADR-0067 staff register)."""
+    name = "sos_test_staff_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "staff" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_staff().matrix_specs())  # ADR-0067 (FR-STF-002)
+
+
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
     """FO-04 (FR-UDI-014): skip the unmatched row of a fresh UDISE+ list of school A."""
     data = IM.xlsx_bytes(
@@ -3760,6 +3777,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_hpc().MATRIX_STATUS[(method, path)])  # ADR-0066: guard passed
     if (method, path) in _ptm().MATRIX_STATUS:
         return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
+    if (method, path) in _staff().MATRIX_STATUS:
+        return int(_staff().MATRIX_STATUS[(method, path)])  # ADR-0067: creates
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:
@@ -3845,13 +3864,15 @@ def _call(api: Any, w: Any, admin: Engine, role: str, key: tuple[str, str], **kw
                 with _tally().flag_on(admin, w.a.tenant_id):
                     return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
             return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
-    # ADR-0061: the admissions desk, ADR-0066: holistic progress cards; each is on for school A
-    # only while the request is built and sent.
+    # ADR-0061: the admissions desk, ADR-0066: holistic progress cards, ADR-0067: the staff
+    # register; each is on for school A only while the request is built and sent.
     switch = (
         _admissions()
         if _admissions().is_admissions_path(key[1])
         else _hpc()
         if _hpc().is_hpc_path(key[1])
+        else _staff()
+        if _staff().is_staff_path(key[1])
         else None
     )
     if switch is not None:

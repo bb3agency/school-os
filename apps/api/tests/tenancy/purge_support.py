@@ -1579,6 +1579,51 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             d=ids["doc"],
             u=u["user"],
         )
+        # --- ADR-0067 (0123_staff_register): a register person linked to m1, a verification
+        # with evidence, a policy briefing and its attendance ------------------------------------
+        staff_person = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.staff_members (id, tenant_id, full_name, designation, category, "
+            "membership_id, created_by, updated_by) VALUES (:i, :t, 'Synthetic Driver Ravi', "
+            "'Bus driver', 'transport', :m, :u, :u)",
+            i=staff_person,
+            t=t,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.staff_verifications (id, tenant_id, staff_id, kind, received_on, "
+            "result, valid_until, document_id, recorded_by, updated_by) VALUES (:i, :t, :s, "
+            "'police', current_date - 10, 'clear', current_date + 1000, :d, :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            s=staff_person,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        staff_training = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.staff_trainings (id, tenant_id, held_on, topic, provider, policy_id, "
+            "document_id, recorded_by) VALUES (:i, :t, current_date - 4, 'policy_briefing', "
+            "'Synthetic principal', :p, :d, :u)",
+            i=staff_training,
+            t=t,
+            p=policy_id,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.staff_training_attendees (id, tenant_id, training_id, staff_id) "
+            "VALUES (:i, :t, :tr, :s)",
+            i=uuid.uuid4(),
+            t=t,
+            tr=staff_training,
+            s=staff_person,
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,

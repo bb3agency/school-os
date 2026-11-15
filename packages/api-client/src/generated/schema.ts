@@ -15123,6 +15123,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Register
+         * @description The staff register: everyone who works at the school, with or without a login, working
+         *     people first (``staff.read``). Phones show their last four digits; the safety state only for
+         *     holders of ``staff.safety.read``. Errors: 404 ``module_hidden``.
+         */
+        get: operations["list_register_api_v1_staff_register_get"];
+        put?: never;
+        /**
+         * Add Member
+         * @description Add a person (``staff.manage``; ``Idempotency-Key``). Errors: 404 ``module_hidden``; 422
+         *     ``invalid_phone``, ``left_before_joining``, ``date_of_birth_out_of_range``,
+         *     ``date_too_far_ahead``, ``unknown_code``, ``login_not_active``, ``login_already_linked``,
+         *     ``aadhaar_full_number_rejected``. Audited ``staff.member.added``.
+         */
+        post: operations["add_member_api_v1_staff_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/{staff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Member
+         * @description One person (``staff.read``). Holders of ``staff.manage`` also see the full phone (audited
+         *     ``staff.contact_viewed``). ``ETag`` for ``If-Match``.
+         */
+        get: operations["get_member_api_v1_staff_register__staff_id__get"];
+        /**
+         * Update Member
+         * @description Correct a person (every field; an omitted ``phone`` keeps the number; ``staff.manage``;
+         *     ``If-Match``). Set ``left_on`` when they leave. Errors: 404, 412, 422 as when adding.
+         */
+        put: operations["update_member_api_v1_staff_register__staff_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/{staff_id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Verifications
+         * @description One person's verifications, newest first (``staff.safety.read``; restricted). Audited
+         *     ``staff.safety.viewed``.
+         */
+        get: operations["list_verifications_api_v1_staff_register__staff_id__verifications_get"];
+        put?: never;
+        /**
+         * Record Verification
+         * @description Record a police or character verification, psychometric evaluation or reference:
+         *     dates, the issuing station or agency, the result (``pending``, ``clear``, ``adverse``;
+         *     never the report's content), optional evidence and the re-verification date
+         *     (``staff.safety.manage``; ``Idempotency-Key``). Errors: 404; 422
+         *     ``received_on_required``, ``date_in_future``, ``received_before_requested``,
+         *     ``valid_until_before_received``, ``issuer_too_short``, ``document_not_found``,
+         *     ``aadhaar_full_number_rejected``. Audited ``staff.verification.recorded``.
+         */
+        post: operations["record_verification_api_v1_staff_register__staff_id__verifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Safety Overview
+         * @description Every working person's required checks (police verification and psychometric evaluation
+         *     by default), the worst first, and who works with children without a current clear result
+         *     (``staff.safety.read``; restricted). Audited ``staff.safety.viewed``.
+         */
+        get: operations["safety_overview_api_v1_staff_register_safety_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/trainings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Trainings
+         * @description The staff training log, newest first (at most 200; ``staff.read``).
+         */
+        get: operations["list_trainings_api_v1_staff_register_trainings_get"];
+        put?: never;
+        /**
+         * Record Training
+         * @description Log a training with who attended from the register (``staff.manage``;
+         *     ``Idempotency-Key``). Errors: 422 ``unknown_topic``, ``topic_label_required``,
+         *     ``topic_label_not_allowed``, ``policy_required``, ``policy_not_allowed``,
+         *     ``policy_not_found``, ``held_in_future``, ``staff_not_found``, ``document_not_found``,
+         *     ``aadhaar_full_number_rejected``. Audited ``staff.training.recorded``.
+         */
+        post: operations["record_training_api_v1_staff_register_trainings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/trainings/{training_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Training
+         * @description One training with who attended (``staff.read``). ``ETag`` for ``If-Match``.
+         */
+        get: operations["get_training_api_v1_staff_register_trainings__training_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/trainings/{training_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Attendance
+         * @description Tick who attended (the full list replaces the previous one; ``staff.manage``;
+         *     ``If-Match``). Errors: 404, 409 ``training_removed``, 412, 422 ``staff_not_found``.
+         */
+        put: operations["set_attendance_api_v1_staff_register_trainings__training_id__attendance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/trainings/{training_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Training
+         * @description Remove a training logged by mistake (kept as removed, no longer counted;
+         *     ``staff.manage``; ``If-Match``). Errors: 404, 409 ``training_removed``, 412.
+         */
+        post: operations["remove_training_api_v1_staff_register_trainings__training_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-register/verifications/{verification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Verification
+         * @description Record the result of a verification or correct it (every field; ``staff.safety.manage``;
+         *     ``If-Match``). Errors: 404, 412, 422 as when recording. Audited
+         *     ``staff.verification.updated``.
+         */
+        put: operations["update_verification_api_v1_staff_register_verifications__verification_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students": {
         parameters: {
             query?: never;
@@ -23907,6 +24127,12 @@ export interface components {
              * @description How many of them acknowledged the current version.
              */
             acknowledged: number;
+            /**
+             * Briefed Offline
+             * @description People in the staff register without a login, still working, who attended a briefing on this policy since its last review (ADR-0067, FR-STF-033).
+             * @default 0
+             */
+            briefed_offline: number;
             /**
              * Created At
              * Format: date-time
@@ -35707,6 +35933,12 @@ export interface components {
              */
             acknowledged: number;
             /**
+             * Briefed Offline
+             * @description People in the staff register without a login, still working, who attended a briefing on this policy since its last review (ADR-0067, FR-STF-033).
+             * @default 0
+             */
+            briefed_offline: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -41867,6 +42099,123 @@ export interface components {
             amount: string;
         };
         /**
+         * StaffAttendanceWrite
+         * @description Who attended (the full list; ticks replace the previous list; ``If-Match``).
+         */
+        StaffAttendanceWrite: {
+            /** Staff Ids */
+            staff_ids: string[];
+        };
+        /** StaffBriefOut */
+        StaffBriefOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "teaching" | "non_teaching" | "transport" | "support";
+            /** Designation */
+            designation: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Working */
+            working: boolean;
+        };
+        /** StaffCatalogueOut */
+        StaffCatalogueOut: {
+            /** Academic Qualifications */
+            academic_qualifications: components["schemas"]["StaffKeyLabelOut"][];
+            /** Appointment Types */
+            appointment_types: components["schemas"]["StaffKeyLabelOut"][];
+            /** Categories */
+            categories: components["schemas"]["StaffKeyLabelOut"][];
+            /** Genders */
+            genders: components["schemas"]["StaffKeyLabelOut"][];
+            /** Professional Qualifications */
+            professional_qualifications: components["schemas"]["StaffKeyLabelOut"][];
+            /** Teaching Levels */
+            teaching_levels: components["schemas"]["StaffKeyLabelOut"][];
+            /** Training Topics */
+            training_topics: components["schemas"]["StaffTopicOut"][];
+            /** Verification Kinds */
+            verification_kinds: components["schemas"]["StaffKindOut"][];
+            /**
+             * Verified
+             * @description False: the code lists follow secondary guides.
+             */
+            verified: boolean;
+        };
+        /** StaffCountsOut */
+        StaffCountsOut: {
+            /** Left */
+            left: number;
+            /** Teaching */
+            teaching: number;
+            /** Udise Incomplete */
+            udise_incomplete: number;
+            /** Without Login */
+            without_login: number;
+            /** Working */
+            working: number;
+        };
+        /** StaffDocumentRefOut */
+        StaffDocumentRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Title
+             * @description Null when the caller cannot see the document.
+             */
+            title: string | null;
+        };
+        /** StaffKeyLabelOut */
+        StaffKeyLabelOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** StaffKindOut */
+        StaffKindOut: {
+            /** Label */
+            label: string;
+            /** Required */
+            required: boolean;
+            /** Revalidate Months */
+            revalidate_months: number | null;
+            /** Value */
+            value: string;
+        };
+        /** StaffLoginChoiceOut */
+        StaffLoginChoiceOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
+        /** StaffLoginOut */
+        StaffLoginOut: {
+            /** Active */
+            active: boolean;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
+        /**
          * StaffMemberOut
          * @description One entry of the staff directory (e.g. choosing a class teacher): no contact details.
          */
@@ -41886,6 +42235,134 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "invited";
+        };
+        /**
+         * StaffMemberWrite
+         * @description Add a person or correct one (every field; ``If-Match`` on correction). On a correction
+         *     an omitted ``phone`` keeps the stored number and ``null`` removes it.
+         */
+        StaffMemberWrite: {
+            /** Academic Qualification */
+            academic_qualification?: string | null;
+            /** Appointment Type */
+            appointment_type?: ("regular" | "contract" | "part_time" | "outsourced") | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "teaching" | "non_teaching" | "transport" | "support";
+            /**
+             * Date Of Birth
+             * @description Asked by the UDISE+ teacher module; optional.
+             */
+            date_of_birth?: string | null;
+            /**
+             * Designation
+             * @description As the school calls it: PGT Mathematics, Driver, Ayah, Security guard.
+             */
+            designation: string;
+            /** Full Name */
+            full_name: string;
+            /** Gender */
+            gender?: ("female" | "male" | "transgender") | null;
+            /** Joined On */
+            joined_on?: string | null;
+            /**
+             * Left On
+             * @description Set when the person leaves; they stay in the register.
+             */
+            left_on?: string | null;
+            /**
+             * Membership Id
+             * @description The person's SchoolOS login in this school, if they have one.
+             */
+            membership_id?: string | null;
+            /**
+             * Phone
+             * @description A 10-digit mobile number (stored encrypted).
+             */
+            phone?: string | null;
+            /** Professional Qualification */
+            professional_qualification?: string | null;
+            /**
+             * Subjects
+             * @description Subjects taught (teachers).
+             */
+            subjects?: string[];
+            /** Teaching Levels */
+            teaching_levels?: string[];
+            /**
+             * Works With Children
+             * @description Works with or near children (teachers, drivers, attendants, ayahs). They need a clear police verification and psychometric evaluation.
+             * @default true
+             */
+            works_with_children: boolean;
+        };
+        /** StaffRecordOut */
+        StaffRecordOut: {
+            /** Academic Qualification */
+            academic_qualification: string | null;
+            /** Appointment Type */
+            appointment_type: ("regular" | "contract" | "part_time" | "outsourced") | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "teaching" | "non_teaching" | "transport" | "support";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Designation */
+            designation: string;
+            /** Full Name */
+            full_name: string;
+            /** Gender */
+            gender: ("female" | "male" | "transgender") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Joined On */
+            joined_on: string | null;
+            /** Left On */
+            left_on: string | null;
+            login: components["schemas"]["StaffLoginOut"] | null;
+            /**
+             * Phone
+             * @description Only on one person's page, for holders of staff.manage.
+             */
+            phone?: string | null;
+            /** Phone Last4 */
+            phone_last4: string | null;
+            /** Professional Qualification */
+            professional_qualification: string | null;
+            /** @description Only for holders of staff.safety.read. */
+            safety?: components["schemas"]["StaffSafetyOut"] | null;
+            /** Subjects */
+            subjects: string[];
+            /** Teaching Levels */
+            teaching_levels: string[];
+            /**
+             * Udise Missing
+             * @description UDISE+ teacher fields still empty (teaching staff only).
+             */
+            udise_missing: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** Working */
+            working: boolean;
+            /** Works With Children */
+            works_with_children: boolean;
         };
         /**
          * StaffRef
@@ -41911,6 +42388,375 @@ export interface components {
              * Format: uuid
              */
             membership_id: string;
+        };
+        /** StaffRegisterOut */
+        StaffRegisterOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Read Safety */
+            can_read_safety: boolean;
+            catalogue: components["schemas"]["StaffCatalogueOut"];
+            counts: components["schemas"]["StaffCountsOut"];
+            /** Items */
+            items: components["schemas"]["StaffRecordOut"][];
+            /**
+             * Logins
+             * @description Active members not linked yet (holders of staff.manage only).
+             */
+            logins: components["schemas"]["StaffLoginChoiceOut"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** StaffSafetyCountsOut */
+        StaffSafetyCountsOut: {
+            /** Adverse */
+            adverse: number;
+            /** Due Soon */
+            due_soon: number;
+            /** Lapsed */
+            lapsed: number;
+            /** Pending */
+            pending: number;
+            /**
+             * Without Clear Checks
+             * @description Working with children without a current clear result for every required check (pending, missing, lapsed or adverse).
+             */
+            without_clear_checks: number;
+            /** Working With Children */
+            working_with_children: number;
+        };
+        /** StaffSafetyKindStateOut */
+        StaffSafetyKindStateOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "police" | "psychometric" | "character" | "previous_employer";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "clear" | "due_soon" | "lapsed" | "pending" | "adverse" | "missing";
+            /** Valid Until */
+            valid_until: string | null;
+        };
+        /** StaffSafetyOut */
+        StaffSafetyOut: {
+            /** Next Due */
+            next_due: string | null;
+            /**
+             * State
+             * @description The worst state of the required checks.
+             * @enum {string}
+             */
+            state: "clear" | "due_soon" | "lapsed" | "pending" | "adverse" | "missing";
+        };
+        /** StaffSafetyOverviewOut */
+        StaffSafetyOverviewOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            counts: components["schemas"]["StaffSafetyCountsOut"];
+            /** Due Soon Days */
+            due_soon_days: number;
+            /** Items */
+            items: components["schemas"]["StaffSafetyRowOut"][];
+            /** Required Kinds */
+            required_kinds: components["schemas"]["StaffKindOut"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** StaffSafetyRowOut */
+        StaffSafetyRowOut: {
+            /**
+             * Checks
+             * @description One per required kind.
+             */
+            checks: components["schemas"]["StaffSafetyKindStateOut"][];
+            staff: components["schemas"]["StaffBriefOut"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "clear" | "due_soon" | "lapsed" | "pending" | "adverse" | "missing";
+            /** Works With Children */
+            works_with_children: boolean;
+        };
+        /** StaffTopicOut */
+        StaffTopicOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /**
+             * Wellbeing
+             * @description Counts as staff wellbeing training (FR-WEL-012).
+             */
+            wellbeing: boolean;
+        };
+        /** StaffTrainingCreate */
+        StaffTrainingCreate: {
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Label
+             * @description Only for the topic ``other``.
+             */
+            label?: string | null;
+            /**
+             * Policy Id
+             * @description Only for ``policy_briefing``: the policy from the library.
+             */
+            policy_id?: string | null;
+            /**
+             * Provider
+             * @description Who gave the training.
+             */
+            provider: string;
+            /** Staff Ids */
+            staff_ids?: string[];
+            /** Topic */
+            topic: string;
+        };
+        /** StaffTrainingDetailOut */
+        StaffTrainingDetailOut: {
+            /** Attendee List */
+            attendee_list: components["schemas"]["StaffBriefOut"][];
+            /** Attendees */
+            attendees: number;
+            /** Counts For Wellbeing */
+            counts_for_wellbeing: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            document: components["schemas"]["StaffDocumentRefOut"] | null;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            /** Policy Id */
+            policy_id: string | null;
+            /** Provider */
+            provider: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recorded" | "removed";
+            /** Topic */
+            topic: string;
+            /** Topic Label */
+            topic_label: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** StaffTrainingOut */
+        StaffTrainingOut: {
+            /** Attendees */
+            attendees: number;
+            /** Counts For Wellbeing */
+            counts_for_wellbeing: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            document: components["schemas"]["StaffDocumentRefOut"] | null;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            /** Policy Id */
+            policy_id: string | null;
+            /** Provider */
+            provider: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recorded" | "removed";
+            /** Topic */
+            topic: string;
+            /** Topic Label */
+            topic_label: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** StaffTrainingsOut */
+        StaffTrainingsOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Items */
+            items: components["schemas"]["StaffTrainingOut"][];
+            /** Topics */
+            topics: components["schemas"]["StaffTopicOut"][];
+        };
+        /** StaffVerificationCreate */
+        StaffVerificationCreate: {
+            /**
+             * Document Id
+             * @description Optional evidence in Documents (restricted).
+             */
+            document_id?: string | null;
+            /**
+             * Issuer
+             * @description The police station, agency or employer (never the report's content).
+             */
+            issuer?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "police" | "psychometric" | "character" | "previous_employer";
+            /**
+             * Received On
+             * @description When the result came back (required unless pending).
+             */
+            received_on?: string | null;
+            /** Requested On */
+            requested_on?: string | null;
+            /**
+             * Result
+             * @default pending
+             * @enum {string}
+             */
+            result: "pending" | "clear" | "adverse";
+            /**
+             * Valid Until
+             * @description Re-verification date. Left empty, a clear result gets the school's default period from the date received.
+             */
+            valid_until?: string | null;
+        };
+        /** StaffVerificationOut */
+        StaffVerificationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            document: components["schemas"]["StaffDocumentRefOut"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issuer */
+            issuer: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "police" | "psychometric" | "character" | "previous_employer";
+            /** Kind Label */
+            kind_label: string;
+            /** Received On */
+            received_on: string | null;
+            /** Requested On */
+            requested_on: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "pending" | "clear" | "adverse";
+            /**
+             * Staff Id
+             * Format: uuid
+             */
+            staff_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "clear" | "due_soon" | "lapsed" | "pending" | "adverse" | "missing";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Version */
+            version: number;
+        };
+        /** StaffVerificationsOut */
+        StaffVerificationsOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Items */
+            items: components["schemas"]["StaffVerificationOut"][];
+            staff: components["schemas"]["StaffBriefOut"];
+        };
+        /**
+         * StaffVerificationWrite
+         * @description Record a verification or correct one (every field; ``If-Match`` on correction).
+         */
+        StaffVerificationWrite: {
+            /**
+             * Document Id
+             * @description Optional evidence in Documents (restricted).
+             */
+            document_id?: string | null;
+            /**
+             * Issuer
+             * @description The police station, agency or employer (never the report's content).
+             */
+            issuer?: string | null;
+            /**
+             * Received On
+             * @description When the result came back (required unless pending).
+             */
+            received_on?: string | null;
+            /** Requested On */
+            requested_on?: string | null;
+            /**
+             * Result
+             * @default pending
+             * @enum {string}
+             */
+            result: "pending" | "clear" | "adverse";
+            /**
+             * Valid Until
+             * @description Re-verification date. Left empty, a clear result gets the school's default period from the date received.
+             */
+            valid_until?: string | null;
         };
         /**
          * StageIn
@@ -43963,6 +44809,11 @@ export interface components {
              * @enum {string}
              */
             remark_drafts?: "off" | "phrase_bank" | "ai";
+            /**
+             * Staff Register Enabled
+             * @description The school keeps its staff register (people with and without a login), staff verifications and trainings in SchoolOS (ADR-0067; off by default until the privacy review). Audited with its value. Recorded entries are kept when it is turned off.
+             */
+            staff_register_enabled?: boolean;
         };
         /**
          * TenantSettingsPatch
@@ -44030,6 +44881,11 @@ export interface components {
              * @description ``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).
              */
             remark_drafts?: ("off" | "phrase_bank" | "ai") | null;
+            /**
+             * Staff Register Enabled
+             * @description Turn the staff register on or off for the school (ADR-0067).
+             */
+            staff_register_enabled?: boolean | null;
         };
         /**
          * TenantSummaryOut
@@ -81070,6 +81926,565 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_StaffMemberOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_register_api_v1_staff_register_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRegisterOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_member_api_v1_staff_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffMemberWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_member_api_v1_staff_register__staff_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_member_api_v1_staff_register__staff_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffMemberWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_verifications_api_v1_staff_register__staff_id__verifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffVerificationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_verification_api_v1_staff_register__staff_id__verifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffVerificationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffVerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    safety_overview_api_v1_staff_register_safety_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSafetyOverviewOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_trainings_api_v1_staff_register_trainings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTrainingsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_training_api_v1_staff_register_trainings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffTrainingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTrainingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_training_api_v1_staff_register_trainings__training_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                training_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTrainingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_attendance_api_v1_staff_register_trainings__training_id__attendance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                training_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAttendanceWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTrainingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_training_api_v1_staff_register_trainings__training_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                training_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTrainingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_verification_api_v1_staff_register_verifications__verification_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                verification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffVerificationWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffVerificationOut"];
                 };
             };
             /** @description Validation Error */

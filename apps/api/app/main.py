@@ -82,6 +82,7 @@ from app.privacy.readiness_api import router as readiness_router
 from app.ptm.api import router as ptm_router
 from app.public.api import router as public_router
 from app.public.config import rules as public_rules
+from app.staff.api import router as staff_router
 from app.students.api import router as students_router
 from app.students.board_candidate_api import router as board_candidate_router
 from app.students.second_exam_api import router as second_exam_router
@@ -182,6 +183,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(admissions_router)
     # ADR-0066 holistic progress cards: 404 module_hidden while the school's switch is off.
     app.include_router(hpc_router)
+    # ADR-0067 staff register and staff safety register: 404 module_hidden while the school's
+    # switch is off.
+    app.include_router(staff_router)
     # R2-1B fees (ADR-0042): every route answers 404 module_hidden while fees are off.
     app.include_router(fees_router)
     # R2-2E UPI and bank statements (ADR-0042 decision 9).

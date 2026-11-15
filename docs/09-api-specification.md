@@ -1224,6 +1224,28 @@ Module `app/hpc` (`app/hpc/api.py`). Every route answers 404 `module_hidden` whi
 
 School setting `hpc_enabled` (`PATCH /tenant`, `tenant.settings.manage`, audited with its value). Card PDFs are documents of purpose `report_card` (FT-04). Print and PDF routes have `render` budgets; the print views are in the BFF's `OWN_CSP_PATHS`. **New error codes:** `no_hpc_format`, `hpc_entries_exist`, `hpc_entries_changed`, `hpc_cards_approved`, `unknown_format`, `unknown_term`, `unknown_part`, `unknown_domain`, `unknown_item`, `level_out_of_scale`, `level_item`, `text_item`, `text_too_long`, `duplicate_entry`, `too_many_entries`, `no_students`, `attendance_until_out_of_year`.
 
+### Staff register (ADR-0067, wave F8; docs/03 §3.46; built 2026-11-15)
+
+Module `app/staff` (`app/staff/api.py`). Every route answers 404 `module_hidden` while the school setting `staff_register_enabled` is off. School-wide permissions only: `staff.read`, `staff.manage`, `staff.safety.read`, `staff.safety.manage` (principal, office admin); no step-up. Another school's id is 404. Only ids in URLs; names and phones in bodies.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/staff-register` | `staff.read` | Register, counts, code lists (`verified: false`), unlinked logins for `staff.manage`, safety state for `staff.safety.read` |
+| POST | `/api/v1/staff-register` | `staff.manage` | Add a person; `Idempotency-Key`; 201 |
+| GET | `/api/v1/staff-register/{staff_id}` | `staff.read` | One person; full phone for `staff.manage` (audited `staff.contact_viewed`); `ETag` |
+| PUT | `/api/v1/staff-register/{staff_id}` | `staff.manage` | Every field; omitted `phone` keeps it, `null` removes it; `If-Match` |
+| GET | `/api/v1/staff-register/{staff_id}/verifications` | `staff.safety.read` | Newest first; audited `staff.safety.viewed` |
+| POST | `/api/v1/staff-register/{staff_id}/verifications` | `staff.safety.manage` | Kind, dates, issuer, result, document, re-verification date; `Idempotency-Key`; 201 |
+| PUT | `/api/v1/staff-register/verifications/{verification_id}` | `staff.safety.manage` | Record the result or correct; `If-Match` |
+| GET | `/api/v1/staff-register/safety` | `staff.safety.read` | Required checks of every working person, the worst first; audited |
+| GET | `/api/v1/staff-register/trainings` | `staff.read` | At most 200, newest first |
+| POST | `/api/v1/staff-register/trainings` | `staff.manage` | Topic, date, provider, policy (briefings), attendees; `Idempotency-Key`; 201 |
+| GET | `/api/v1/staff-register/trainings/{training_id}` | `staff.read` | With attendees; `ETag` |
+| PUT | `/api/v1/staff-register/trainings/{training_id}/attendance` | `staff.manage` | The full list of attendees; `If-Match` |
+| POST | `/api/v1/staff-register/trainings/{training_id}/remove` | `staff.manage` | Kept as removed; `If-Match` |
+
+School setting `staff_register_enabled` (`PATCH /tenant`, `tenant.settings.manage`, audited with its value). The compliance policy item gains `briefed_offline` (FR-STF-033). **New error codes:** `left_before_joining`, `date_of_birth_out_of_range`, `date_too_far_ahead`, `unknown_code`, `login_not_active`, `login_already_linked`, `received_on_required`, `received_before_requested`, `valid_until_before_received`, `issuer_too_short`, `policy_required`, `policy_not_allowed`, `staff_not_found`, `training_removed`.
+
 ## 5. Examples
 
 ### 5.1 Search students

@@ -1030,6 +1030,22 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 
 *As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
+#### C36 · Staff register and staff safety register (ADR-0067; wave F8; lead defaults, PO to confirm)
+
+Everyone who works at the school, including drivers, attendants, ayahs, cooks and security who never sign in: the fields the UDISE+ teacher module asks for, police verification and psychometric evaluation status, and staff trainings. Not payroll or HR. Behind a per-school switch, off until the privacy review.
+
+**US-3601** · As the office admin, I want to keep one register of everyone who works at the school, with or without a SchoolOS login, so that drivers and ayahs exist in our records and teacher counts are complete. [FR-STF-001..FR-STF-009, FR-STF-012]
+
+**US-3602** · As the office admin, I want each teacher's UDISE+ teacher-module fields in one place with a "fields missing" mark, so that the yearly portal entry is copying, not hunting. [FR-STF-010, FR-STF-011]
+
+**US-3603** · As the principal, I want to record each person's police verification and psychometric evaluation (status and dates only) and be reminded before they lapse, so that I can show that everyone working with children was verified. [FR-STF-013..FR-STF-020]
+
+**US-3604** · As the office admin, I want to log child protection, POCSO, first aid, fire safety, policy briefings and wellbeing trainings with ticks for who attended, so that inspectors and the wellbeing checklist see that staff without a login were trained too. [FR-STF-021..FR-STF-026, FR-STF-032, FR-STF-033]
+
+**US-3605** · As the school's privacy contact, I want the register in the access report, the full export and offboarding, verification records deleted three years after a person leaves, and only counts leaving the module, so that staff data is used for what it was collected for. [FR-STF-027..FR-STF-031, FR-STF-034..FR-STF-040]
+
+*As built (wave F8, 2026-11-15):* US-3601..US-3605 are built (module `app/staff`, migration `0124_staff_register`, web `/staff-register`, `/staff-register/safety`, `/staff-register/trainings`). Off by default; the privacy review of ADR-0067 is the release gate.
+
 #### C37 · Committees register (FC-05; ADR-0068; wave F8, PO to confirm)
 
 Personas: the principal, Lakshmi (office admin), the correspondent (owner), an inspector looking at the papers. Source: docs/research/2026-11-features/compliance-safety.md FC-05. Every committee kind is `verified: false` with its own source.

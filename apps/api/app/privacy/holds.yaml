@@ -50,6 +50,7 @@ retention_jobs:
   privacy.breach_purge: {record_class: breach_records, scope: class}
   wellbeing.purge_expired: {record_class: wellbeing_referrals, scope: student}
   admissions.purge_closed: {record_class: admission_enquiries, scope: class}
+  staff.purge_verifications: {record_class: staff_safety_records, scope: class}
 
 exempt_jobs:
   tally.purge_old_syncs: Tally sync records hold counts only (record class without personal data).

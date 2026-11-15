@@ -128,6 +128,9 @@ CIPHERTEXT_COLUMNS: Final[tuple[tuple[str, str], ...]] = (
     # ADR-0062 (0116_wellbeing): referral follow-up notes (app.wellbeing registers their
     # re-encryption).
     ("sis.wellbeing_referrals", "note_ciphertext"),
+    # ADR-0067 (0124_staff_register): a staff register person's phone (app.staff registers its
+    # re-encryption).
+    ("ops.staff_members", "phone_ciphertext"),
     # ADR-0061 (0117_admissions_enquiries): an enquiry's guardian name and phone
     # (app.admissions registers their re-encryption).
     ("sis.admission_enquiries", "guardian_name_ciphertext"),

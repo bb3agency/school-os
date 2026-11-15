@@ -966,6 +966,7 @@ _SWITCHED_MODULES: Final = {
     "fees": "fees_enabled",
     "admissions": "admissions_enabled",
     "hpc": "hpc_enabled",  # ADR-0066
+    "staff": "staff_register_enabled",  # ADR-0067
 }
 
 
@@ -1124,7 +1125,8 @@ def update_tenant_settings(
     # Settings audited with their new value: the operating mode (FR-TEN-022), the language
     # parents receive (ADR-0044, FR-LANG-001) and the school's fee switch (R2-1B, FR-FEE-001).
     # ADR-0061: the admissions switch too (FR-ENQ-001); ADR-0065: remark drafts (FR-RC-031).
-    # ADR-0066: the holistic progress card switch too (FR-HPC-031).
+    # ADR-0066: the holistic progress card switch too (FR-HPC-031); ADR-0067: the staff
+    # register switch (FR-STF-001).
     for key in (
         "operating_mode",
         "parent_language",
@@ -1132,6 +1134,7 @@ def update_tenant_settings(
         "admissions_enabled",
         "remark_drafts",
         "hpc_enabled",
+        "staff_register_enabled",
     ):
         if key in fields:
             summary[key] = getattr(merged, key)

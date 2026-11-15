@@ -47,7 +47,9 @@ from app.authz.catalog import system_roles
 #   ptm.manage: principal, office admin; FR-PTM-001)
 # + F8 FC-05 committees register (committees.read: owner, principal, office admin, auditor;
 #   committees.manage: owner, principal, office admin; ADR-0068)
-PINNED = "a87f87ccab8dd54d462a3573beff91ef972bd698c83bd42530a3d1803a76b91e"
+# + ADR-0067 staff register (staff.read, staff.manage, staff.safety.read, staff.safety.manage:
+#   principal, office admin; FR-STF-002)
+PINNED = "0b2ee93358ace31ddee9e84c032fbe75feff51ed73d695c8b44e26811d049a5f"
 
 
 def fingerprint() -> str:

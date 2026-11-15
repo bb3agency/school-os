@@ -31,6 +31,8 @@ export interface SchoolFeatures {
   admissions?: boolean;
   /** ADR-0066 holistic progress cards: the school's own switch `hpc_enabled` (default off). */
   hpc?: boolean;
+  /** ADR-0067 staff register: the school's own switch `staff_register_enabled` (default off). */
+  staff?: boolean;
 }
 
 interface SchoolNavSection {
@@ -207,6 +209,14 @@ export function SchoolShell({
           label: t("hpc.navSetup"),
           permission: "tenant.settings.manage",
           icon: "settings",
+        },
+        {
+          // ADR-0067 (FR-STF-039): the staff register, while the school's switch is on.
+          href: "/staff-register",
+          label: t("staffRegister.nav"),
+          permission: ["staff.read", "staff.safety.read"],
+          feature: "staff",
+          icon: "users",
         },
         {
           // Wave F7 (FR-PTM-030): parent-teacher meetings, slots, who came and the PTM pack.

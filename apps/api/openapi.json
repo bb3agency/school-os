@@ -17582,6 +17582,12 @@
             "title": "Acknowledged",
             "type": "integer"
           },
+          "briefed_offline": {
+            "default": 0,
+            "description": "People in the staff register without a login, still working, who attended a briefing on this policy since its last review (ADR-0067, FR-STF-033).",
+            "title": "Briefed Offline",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -49075,6 +49081,12 @@
             "title": "Acknowledged",
             "type": "integer"
           },
+          "briefed_offline": {
+            "default": 0,
+            "description": "People in the staff register without a login, still working, who attended a briefing on this policy since its last review (ADR-0067, FR-STF-033).",
+            "title": "Briefed Offline",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -64396,6 +64408,307 @@
         "title": "SplitPart",
         "type": "object"
       },
+      "StaffAttendanceWrite": {
+        "additionalProperties": false,
+        "description": "Who attended (the full list; ticks replace the previous list; ``If-Match``).",
+        "properties": {
+          "staff_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Staff Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "staff_ids"
+        ],
+        "title": "StaffAttendanceWrite",
+        "type": "object"
+      },
+      "StaffBriefOut": {
+        "properties": {
+          "category": {
+            "enum": [
+              "teaching",
+              "non_teaching",
+              "transport",
+              "support"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "working": {
+            "title": "Working",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "designation",
+          "category",
+          "working"
+        ],
+        "title": "StaffBriefOut",
+        "type": "object"
+      },
+      "StaffCatalogueOut": {
+        "properties": {
+          "academic_qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKeyLabelOut"
+            },
+            "title": "Academic Qualifications",
+            "type": "array"
+          },
+          "appointment_types": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKeyLabelOut"
+            },
+            "title": "Appointment Types",
+            "type": "array"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKeyLabelOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "genders": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKeyLabelOut"
+            },
+            "title": "Genders",
+            "type": "array"
+          },
+          "professional_qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKeyLabelOut"
+            },
+            "title": "Professional Qualifications",
+            "type": "array"
+          },
+          "teaching_levels": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKeyLabelOut"
+            },
+            "title": "Teaching Levels",
+            "type": "array"
+          },
+          "training_topics": {
+            "items": {
+              "$ref": "#/components/schemas/StaffTopicOut"
+            },
+            "title": "Training Topics",
+            "type": "array"
+          },
+          "verification_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKindOut"
+            },
+            "title": "Verification Kinds",
+            "type": "array"
+          },
+          "verified": {
+            "description": "False: the code lists follow secondary guides.",
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "categories",
+          "appointment_types",
+          "genders",
+          "academic_qualifications",
+          "professional_qualifications",
+          "teaching_levels",
+          "verification_kinds",
+          "training_topics",
+          "verified"
+        ],
+        "title": "StaffCatalogueOut",
+        "type": "object"
+      },
+      "StaffCountsOut": {
+        "properties": {
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "teaching": {
+            "title": "Teaching",
+            "type": "integer"
+          },
+          "udise_incomplete": {
+            "title": "Udise Incomplete",
+            "type": "integer"
+          },
+          "without_login": {
+            "title": "Without Login",
+            "type": "integer"
+          },
+          "working": {
+            "title": "Working",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "working",
+          "left",
+          "teaching",
+          "without_login",
+          "udise_incomplete"
+        ],
+        "title": "StaffCountsOut",
+        "type": "object"
+      },
+      "StaffDocumentRefOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the caller cannot see the document.",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "StaffDocumentRefOut",
+        "type": "object"
+      },
+      "StaffKeyLabelOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "StaffKeyLabelOut",
+        "type": "object"
+      },
+      "StaffKindOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "revalidate_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revalidate Months"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "revalidate_months",
+          "required"
+        ],
+        "title": "StaffKindOut",
+        "type": "object"
+      },
+      "StaffLoginChoiceOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name"
+        ],
+        "title": "StaffLoginChoiceOut",
+        "type": "object"
+      },
+      "StaffLoginOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name",
+          "active"
+        ],
+        "title": "StaffLoginOut",
+        "type": "object"
+      },
       "StaffMemberOut": {
         "description": "One entry of the staff directory (e.g. choosing a class teacher): no contact details.",
         "properties": {
@@ -64432,6 +64745,423 @@
           "status"
         ],
         "title": "StaffMemberOut",
+        "type": "object"
+      },
+      "StaffMemberWrite": {
+        "additionalProperties": false,
+        "description": "Add a person or correct one (every field; ``If-Match`` on correction). On a correction\nan omitted ``phone`` keeps the stored number and ``null`` removes it.",
+        "properties": {
+          "academic_qualification": {
+            "anyOf": [
+              {
+                "maxLength": 41,
+                "pattern": "^[a-z][a-z0-9_]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Qualification"
+          },
+          "appointment_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "regular",
+                  "contract",
+                  "part_time",
+                  "outsourced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Type"
+          },
+          "category": {
+            "enum": [
+              "teaching",
+              "non_teaching",
+              "transport",
+              "support"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Asked by the UDISE+ teacher module; optional.",
+            "title": "Date Of Birth"
+          },
+          "designation": {
+            "description": "As the school calls it: PGT Mathematics, Driver, Ayah, Security guard.",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Designation",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male",
+                  "transgender"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "joined_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined On"
+          },
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the person leaves; they stay in the register.",
+            "title": "Left On"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's SchoolOS login in this school, if they have one.",
+            "title": "Membership Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A 10-digit mobile number (stored encrypted).",
+            "title": "Phone"
+          },
+          "professional_qualification": {
+            "anyOf": [
+              {
+                "maxLength": 41,
+                "pattern": "^[a-z][a-z0-9_]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Qualification"
+          },
+          "subjects": {
+            "description": "Subjects taught (teachers).",
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Subjects",
+            "type": "array"
+          },
+          "teaching_levels": {
+            "items": {
+              "maxLength": 41,
+              "pattern": "^[a-z][a-z0-9_]{1,40}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Teaching Levels",
+            "type": "array"
+          },
+          "works_with_children": {
+            "default": true,
+            "description": "Works with or near children (teachers, drivers, attendants, ayahs). They need a clear police verification and psychometric evaluation.",
+            "title": "Works With Children",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "full_name",
+          "designation",
+          "category"
+        ],
+        "title": "StaffMemberWrite",
+        "type": "object"
+      },
+      "StaffRecordOut": {
+        "properties": {
+          "academic_qualification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Qualification"
+          },
+          "appointment_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "regular",
+                  "contract",
+                  "part_time",
+                  "outsourced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Type"
+          },
+          "category": {
+            "enum": [
+              "teaching",
+              "non_teaching",
+              "transport",
+              "support"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male",
+                  "transgender"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "joined_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined On"
+          },
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffLoginOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only on one person's page, for holders of staff.manage.",
+            "title": "Phone"
+          },
+          "phone_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Last4"
+          },
+          "professional_qualification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Qualification"
+          },
+          "safety": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffSafetyOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for holders of staff.safety.read."
+          },
+          "subjects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "teaching_levels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Teaching Levels",
+            "type": "array"
+          },
+          "udise_missing": {
+            "description": "UDISE+ teacher fields still empty (teaching staff only).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Udise Missing",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "working": {
+            "title": "Working",
+            "type": "boolean"
+          },
+          "works_with_children": {
+            "title": "Works With Children",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "designation",
+          "category",
+          "appointment_type",
+          "gender",
+          "date_of_birth",
+          "joined_on",
+          "left_on",
+          "working",
+          "works_with_children",
+          "academic_qualification",
+          "professional_qualification",
+          "teaching_levels",
+          "subjects",
+          "phone_last4",
+          "login",
+          "udise_missing",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "StaffRecordOut",
         "type": "object"
       },
       "StaffRef": {
@@ -64490,6 +65220,948 @@
           "active"
         ],
         "title": "StaffRefOut",
+        "type": "object"
+      },
+      "StaffRegisterOut": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "can_read_safety": {
+            "title": "Can Read Safety",
+            "type": "boolean"
+          },
+          "catalogue": {
+            "$ref": "#/components/schemas/StaffCatalogueOut"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/StaffCountsOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffRecordOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "logins": {
+            "description": "Active members not linked yet (holders of staff.manage only).",
+            "items": {
+              "$ref": "#/components/schemas/StaffLoginChoiceOut"
+            },
+            "title": "Logins",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "counts",
+          "catalogue",
+          "logins",
+          "can_manage",
+          "can_read_safety",
+          "today"
+        ],
+        "title": "StaffRegisterOut",
+        "type": "object"
+      },
+      "StaffSafetyCountsOut": {
+        "properties": {
+          "adverse": {
+            "title": "Adverse",
+            "type": "integer"
+          },
+          "due_soon": {
+            "title": "Due Soon",
+            "type": "integer"
+          },
+          "lapsed": {
+            "title": "Lapsed",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "without_clear_checks": {
+            "description": "Working with children without a current clear result for every required check (pending, missing, lapsed or adverse).",
+            "title": "Without Clear Checks",
+            "type": "integer"
+          },
+          "working_with_children": {
+            "title": "Working With Children",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "working_with_children",
+          "without_clear_checks",
+          "due_soon",
+          "lapsed",
+          "pending",
+          "adverse"
+        ],
+        "title": "StaffSafetyCountsOut",
+        "type": "object"
+      },
+      "StaffSafetyKindStateOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "police",
+              "psychometric",
+              "character",
+              "previous_employer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "clear",
+              "due_soon",
+              "lapsed",
+              "pending",
+              "adverse",
+              "missing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "valid_until"
+        ],
+        "title": "StaffSafetyKindStateOut",
+        "type": "object"
+      },
+      "StaffSafetyOut": {
+        "properties": {
+          "next_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due"
+          },
+          "state": {
+            "description": "The worst state of the required checks.",
+            "enum": [
+              "clear",
+              "due_soon",
+              "lapsed",
+              "pending",
+              "adverse",
+              "missing"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "next_due"
+        ],
+        "title": "StaffSafetyOut",
+        "type": "object"
+      },
+      "StaffSafetyOverviewOut": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/StaffSafetyCountsOut"
+          },
+          "due_soon_days": {
+            "title": "Due Soon Days",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffSafetyRowOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "required_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/StaffKindOut"
+            },
+            "title": "Required Kinds",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "counts",
+          "required_kinds",
+          "due_soon_days",
+          "can_manage",
+          "today"
+        ],
+        "title": "StaffSafetyOverviewOut",
+        "type": "object"
+      },
+      "StaffSafetyRowOut": {
+        "properties": {
+          "checks": {
+            "description": "One per required kind.",
+            "items": {
+              "$ref": "#/components/schemas/StaffSafetyKindStateOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "staff": {
+            "$ref": "#/components/schemas/StaffBriefOut"
+          },
+          "state": {
+            "enum": [
+              "clear",
+              "due_soon",
+              "lapsed",
+              "pending",
+              "adverse",
+              "missing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "works_with_children": {
+            "title": "Works With Children",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "staff",
+          "works_with_children",
+          "state",
+          "checks"
+        ],
+        "title": "StaffSafetyRowOut",
+        "type": "object"
+      },
+      "StaffTopicOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "wellbeing": {
+            "description": "Counts as staff wellbeing training (FR-WEL-012).",
+            "title": "Wellbeing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "wellbeing"
+        ],
+        "title": "StaffTopicOut",
+        "type": "object"
+      },
+      "StaffTrainingCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for the topic ``other``.",
+            "title": "Label"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for ``policy_briefing``: the policy from the library.",
+            "title": "Policy Id"
+          },
+          "provider": {
+            "description": "Who gave the training.",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Provider",
+            "type": "string"
+          },
+          "staff_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Staff Ids",
+            "type": "array"
+          },
+          "topic": {
+            "maxLength": 41,
+            "pattern": "^[a-z][a-z0-9_]{1,40}$",
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "held_on",
+          "topic",
+          "provider"
+        ],
+        "title": "StaffTrainingCreate",
+        "type": "object"
+      },
+      "StaffTrainingDetailOut": {
+        "properties": {
+          "attendee_list": {
+            "items": {
+              "$ref": "#/components/schemas/StaffBriefOut"
+            },
+            "title": "Attendee List",
+            "type": "array"
+          },
+          "attendees": {
+            "title": "Attendees",
+            "type": "integer"
+          },
+          "counts_for_wellbeing": {
+            "title": "Counts For Wellbeing",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffDocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "topic_label": {
+            "title": "Topic Label",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "held_on",
+          "topic",
+          "topic_label",
+          "label",
+          "provider",
+          "policy_id",
+          "document",
+          "attendees",
+          "counts_for_wellbeing",
+          "status",
+          "created_at",
+          "updated_at",
+          "version",
+          "attendee_list"
+        ],
+        "title": "StaffTrainingDetailOut",
+        "type": "object"
+      },
+      "StaffTrainingOut": {
+        "properties": {
+          "attendees": {
+            "title": "Attendees",
+            "type": "integer"
+          },
+          "counts_for_wellbeing": {
+            "title": "Counts For Wellbeing",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffDocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "topic_label": {
+            "title": "Topic Label",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "held_on",
+          "topic",
+          "topic_label",
+          "label",
+          "provider",
+          "policy_id",
+          "document",
+          "attendees",
+          "counts_for_wellbeing",
+          "status",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "StaffTrainingOut",
+        "type": "object"
+      },
+      "StaffTrainingsOut": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffTrainingOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/StaffTopicOut"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "topics",
+          "can_manage"
+        ],
+        "title": "StaffTrainingsOut",
+        "type": "object"
+      },
+      "StaffVerificationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional evidence in Documents (restricted).",
+            "title": "Document Id"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The police station, agency or employer (never the report's content).",
+            "title": "Issuer"
+          },
+          "kind": {
+            "enum": [
+              "police",
+              "psychometric",
+              "character",
+              "previous_employer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "received_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the result came back (required unless pending).",
+            "title": "Received On"
+          },
+          "requested_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested On"
+          },
+          "result": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "clear",
+              "adverse"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Re-verification date. Left empty, a clear result gets the school's default period from the date received.",
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "StaffVerificationCreate",
+        "type": "object"
+      },
+      "StaffVerificationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffDocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "kind": {
+            "enum": [
+              "police",
+              "psychometric",
+              "character",
+              "previous_employer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "received_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received On"
+          },
+          "requested_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested On"
+          },
+          "result": {
+            "enum": [
+              "pending",
+              "clear",
+              "adverse"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "staff_id": {
+            "format": "uuid",
+            "title": "Staff Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "clear",
+              "due_soon",
+              "lapsed",
+              "pending",
+              "adverse",
+              "missing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "staff_id",
+          "kind",
+          "kind_label",
+          "requested_on",
+          "received_on",
+          "issuer",
+          "result",
+          "valid_until",
+          "state",
+          "document",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "StaffVerificationOut",
+        "type": "object"
+      },
+      "StaffVerificationWrite": {
+        "additionalProperties": false,
+        "description": "Record a verification or correct one (every field; ``If-Match`` on correction).",
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional evidence in Documents (restricted).",
+            "title": "Document Id"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The police station, agency or employer (never the report's content).",
+            "title": "Issuer"
+          },
+          "received_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the result came back (required unless pending).",
+            "title": "Received On"
+          },
+          "requested_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested On"
+          },
+          "result": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "clear",
+              "adverse"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Re-verification date. Left empty, a clear result gets the school's default period from the date received.",
+            "title": "Valid Until"
+          }
+        },
+        "title": "StaffVerificationWrite",
+        "type": "object"
+      },
+      "StaffVerificationsOut": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffVerificationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "staff": {
+            "$ref": "#/components/schemas/StaffBriefOut"
+          }
+        },
+        "required": [
+          "staff",
+          "items",
+          "can_manage"
+        ],
+        "title": "StaffVerificationsOut",
         "type": "object"
       },
       "StageIn": {
@@ -69763,6 +71435,11 @@
             ],
             "title": "Remark Drafts",
             "type": "string"
+          },
+          "staff_register_enabled": {
+            "description": "The school keeps its staff register (people with and without a login), staff verifications and trainings in SchoolOS (ADR-0067; off by default until the privacy review). Audited with its value. Recorded entries are kept when it is turned off.",
+            "title": "Staff Register Enabled",
+            "type": "boolean"
           }
         },
         "title": "TenantSettings",
@@ -70063,6 +71740,18 @@
             ],
             "description": "``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).",
             "title": "Remark Drafts"
+          },
+          "staff_register_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turn the staff register on or off for the school (ADR-0067).",
+            "title": "Staff Register Enabled"
           }
         },
         "title": "TenantSettingsPatch",
@@ -133367,6 +135056,852 @@
         "summary": "List Staff",
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/api/v1/staff-register": {
+      "get": {
+        "description": "The staff register: everyone who works at the school, with or without a login, working\npeople first (``staff.read``). Phones show their last four digits; the safety state only for\nholders of ``staff.safety.read``. Errors: 404 ``module_hidden``.",
+        "operationId": "list_register_api_v1_staff_register_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRegisterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Register",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "Add a person (``staff.manage``; ``Idempotency-Key``). Errors: 404 ``module_hidden``; 422\n``invalid_phone``, ``left_before_joining``, ``date_of_birth_out_of_range``,\n``date_too_far_ahead``, ``unknown_code``, ``login_not_active``, ``login_already_linked``,\n``aadhaar_full_number_rejected``. Audited ``staff.member.added``.",
+        "operationId": "add_member_api_v1_staff_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMemberWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add Member",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/safety": {
+      "get": {
+        "description": "Every working person's required checks (police verification and psychometric evaluation\nby default), the worst first, and who works with children without a current clear result\n(``staff.safety.read``; restricted). Audited ``staff.safety.viewed``.",
+        "operationId": "safety_overview_api_v1_staff_register_safety_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSafetyOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Safety Overview",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/trainings": {
+      "get": {
+        "description": "The staff training log, newest first (at most 200; ``staff.read``).",
+        "operationId": "list_trainings_api_v1_staff_register_trainings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTrainingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Trainings",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "Log a training with who attended from the register (``staff.manage``;\n``Idempotency-Key``). Errors: 422 ``unknown_topic``, ``topic_label_required``,\n``topic_label_not_allowed``, ``policy_required``, ``policy_not_allowed``,\n``policy_not_found``, ``held_in_future``, ``staff_not_found``, ``document_not_found``,\n``aadhaar_full_number_rejected``. Audited ``staff.training.recorded``.",
+        "operationId": "record_training_api_v1_staff_register_trainings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffTrainingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTrainingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Training",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/trainings/{training_id}": {
+      "get": {
+        "description": "One training with who attended (``staff.read``). ``ETag`` for ``If-Match``.",
+        "operationId": "get_training_api_v1_staff_register_trainings__training_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "training_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Training Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTrainingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Training",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/trainings/{training_id}/attendance": {
+      "put": {
+        "description": "Tick who attended (the full list replaces the previous one; ``staff.manage``;\n``If-Match``). Errors: 404, 409 ``training_removed``, 412, 422 ``staff_not_found``.",
+        "operationId": "set_attendance_api_v1_staff_register_trainings__training_id__attendance_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "training_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Training Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffAttendanceWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTrainingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Attendance",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/trainings/{training_id}/remove": {
+      "post": {
+        "description": "Remove a training logged by mistake (kept as removed, no longer counted;\n``staff.manage``; ``If-Match``). Errors: 404, 409 ``training_removed``, 412.",
+        "operationId": "remove_training_api_v1_staff_register_trainings__training_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "training_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Training Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTrainingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove Training",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/verifications/{verification_id}": {
+      "put": {
+        "description": "Record the result of a verification or correct it (every field; ``staff.safety.manage``;\n``If-Match``). Errors: 404, 412, 422 as when recording. Audited\n``staff.verification.updated``.",
+        "operationId": "update_verification_api_v1_staff_register_verifications__verification_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "verification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Verification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffVerificationWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVerificationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Verification",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/{staff_id}": {
+      "get": {
+        "description": "One person (``staff.read``). Holders of ``staff.manage`` also see the full phone (audited\n``staff.contact_viewed``). ``ETag`` for ``If-Match``.",
+        "operationId": "get_member_api_v1_staff_register__staff_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Member",
+        "tags": [
+          "staff"
+        ]
+      },
+      "put": {
+        "description": "Correct a person (every field; an omitted ``phone`` keeps the number; ``staff.manage``;\n``If-Match``). Set ``left_on`` when they leave. Errors: 404, 412, 422 as when adding.",
+        "operationId": "update_member_api_v1_staff_register__staff_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMemberWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Member",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff-register/{staff_id}/verifications": {
+      "get": {
+        "description": "One person's verifications, newest first (``staff.safety.read``; restricted). Audited\n``staff.safety.viewed``.",
+        "operationId": "list_verifications_api_v1_staff_register__staff_id__verifications_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVerificationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Verifications",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "Record a police or character verification, psychometric evaluation or reference:\ndates, the issuing station or agency, the result (``pending``, ``clear``, ``adverse``;\nnever the report's content), optional evidence and the re-verification date\n(``staff.safety.manage``; ``Idempotency-Key``). Errors: 404; 422\n``received_on_required``, ``date_in_future``, ``received_before_requested``,\n``valid_until_before_received``, ``issuer_too_short``, ``document_not_found``,\n``aadhaar_full_number_rejected``. Audited ``staff.verification.recorded``.",
+        "operationId": "record_verification_api_v1_staff_register__staff_id__verifications_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffVerificationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVerificationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Verification",
+        "tags": [
+          "staff"
         ]
       }
     },

@@ -66,6 +66,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -111,6 +112,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -156,6 +158,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -204,6 +207,7 @@ forbidden_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -265,6 +269,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     # Every privacy module except breach_sync (and breach_tasks, which runs it): R3-1B's sanctioned
@@ -343,6 +348,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -388,6 +394,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -435,6 +442,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -480,6 +488,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -525,6 +534,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -569,6 +579,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -698,6 +709,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -768,6 +780,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -813,6 +826,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -857,6 +871,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -923,6 +938,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -970,6 +986,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1038,6 +1055,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1234,6 +1252,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1300,6 +1319,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1376,6 +1396,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1422,6 +1443,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1526,6 +1548,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1596,6 +1619,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1662,6 +1686,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.fees
@@ -1733,6 +1758,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1828,6 +1854,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
     app.privacy
@@ -1969,6 +1996,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
 forbidden_modules =
@@ -2018,6 +2046,7 @@ source_modules =
     app.privacy
     app.wellbeing
     app.ptm
+    app.staff
 forbidden_modules =
     app.compliance.repository
     app.compliance.models
@@ -2155,6 +2184,7 @@ source_modules =
     app.compliance
     app.wellbeing
     app.ptm
+    app.staff
     app.admissions
     app.hpc
 forbidden_modules =
@@ -2296,6 +2326,7 @@ source_modules =
     app.admissions
     app.wellbeing
     app.ptm
+    app.staff
 forbidden_modules =
     app.hpc.repository
     app.hpc.models
@@ -2376,6 +2407,7 @@ source_modules =
     app.admissions
     app.wellbeing
     app.hpc
+    app.staff
 forbidden_modules =
     app.ptm.repository
     app.ptm.models
@@ -2397,4 +2429,82 @@ forbidden_modules =
     app.students
     app.academics
     app.exports
+allow_indirect_imports = False
+
+# --- ADR-0067 staff register (FR-STF-*): other modules use only app.staff.service ------------
+
+[importlinter:contract:staff-internals]
+name = staff: repository/models are private (use app.staff.service)
+type = forbidden
+source_modules =
+    app.main
+    app.core
+    app.audit
+    app.authz
+    app.identity
+    app.tenancy
+    app.platform
+    app.ops
+    app.devtools
+    app.dq
+    app.students
+    app.documents
+    app.notifications
+    app.breakglass
+    app.brief
+    app.imports
+    app.changes
+    app.extraction
+    app.exports
+    app.knowledge
+    app.admin
+    app.circulars
+    app.certificates
+    app.apaar
+    app.academics
+    app.insights
+    app.tally
+    app.public
+    app.fees
+    app.messaging
+    app.disclosure
+    app.compliance
+    app.privacy
+    app.admissions
+    app.wellbeing
+    app.hpc
+    app.ptm
+forbidden_modules =
+    app.staff.repository
+    app.staff.models
+    app.staff.crypto
+allow_indirect_imports = True
+
+# FR-STF-034: staff personal data never reaches Ask, insights, the weekly brief, parent pages or
+# messages (counts reach the disclosure and the compliance packs through app.staff.service).
+[importlinter:contract:staff-purpose-limit]
+name = staff register stays out of Ask, insights, brief, public and messaging
+type = forbidden
+source_modules =
+    app.knowledge
+    app.insights
+    app.brief
+    app.public
+    app.messaging
+forbidden_modules =
+    app.staff
+allow_indirect_imports = True
+
+# The configuration stays pure (no database, web or feature modules).
+[importlinter:contract:staff-pure-config]
+name = staff config stays pure (no DB, web or features)
+type = forbidden
+source_modules =
+    app.staff.config
+forbidden_modules =
+    sqlalchemy
+    fastapi
+    app.core.db
+    app.audit
+    app.authz
 allow_indirect_imports = False

@@ -61,7 +61,8 @@ export type ErrorNamespace =
   | "wellbeing"
   | "wellbeingReferrals"
   | "reportCards.share"
-  | "ptm";
+  | "ptm"
+  | "staffRegister";
 
 type LooseTranslator = ((key: string) => string) & { has: (key: string) => boolean };
 
