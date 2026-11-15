@@ -252,7 +252,7 @@ def test_FR_FEE_202_sponsor_can_be_switched_off_and_then_takes_no_requests(schoo
     assert exc.value.code == "sponsor_inactive"
 
 
-# --- sponsorships: maker-checker and the family's dues (FR-FEE-203..209) ---------------------------
+# --- sponsorships: maker-checker and the family's dues (FR-FEE-203..209) -----------------------
 
 
 @pytest.mark.db
@@ -273,7 +273,9 @@ def test_FR_FEE_205_pending_sponsorship_changes_nothing_and_maker_cannot_approve
     assert exc.value.code == "self_approval_forbidden"
     inbox = F.call(school, "accountant", fees.approvals_inbox)
     mine = [i for i in inbox if i.id == row.id]
-    assert mine and mine[0].kind == "sponsorship" and mine[0].can_decide
+    assert mine
+    assert mine[0].kind == "sponsorship"
+    assert mine[0].can_decide
     rejected = F.call(
         school,
         "accountant",
@@ -360,7 +362,7 @@ def test_FR_FEE_204_window_covers_only_instalments_due_inside_it(school: Any) ->
 
 def _numbers(admin: Engine, receipt_ids: list[uuid.UUID]) -> list[int]:
     with admin.connect() as c:
-        rows = c.execute(
+        rows: Any = c.execute(
             text("SELECT receipt_no FROM fin.receipts WHERE id = ANY(:i) ORDER BY receipt_no"),
             {"i": receipt_ids},
         ).scalars()
@@ -393,7 +395,8 @@ def test_FR_FEE_211_one_payment_writes_gap_free_receipts_for_several_students(
     assert receipt.mode == "bank_transfer"
     assert receipt.mode_details["sponsor_id"] == str(sid)
     page = F.call(school, "accountant", fees.print_page, out.receipts[0].receipt_id)
-    assert "Received from" in page and "ABCDE1234F" in page
+    assert "Received from" in page
+    assert "ABCDE1234F" in page
     assert _totals(school, a1).sponsored == D("3000.00")
     assert _totals(school, a2).sponsored == D("4500.00")
     # Tax certificates count only what the parent paid (FR-FEE-221).
@@ -543,7 +546,8 @@ def test_FR_FEE_215_statement_lists_name_and_class_only(school: Any, admin_engin
     assert "admission" not in str(out.model_dump()).lower()
     assert len(out.payments) == 1
     page = F.call(school, "accountant", fees.sponsor_statement_page, sid)
-    assert row.student_name in page and "F/" not in page
+    assert row.student_name in page
+    assert "F/" not in page
     assert _audits(admin_engine, school.tenant_id, "fee.sponsor.statement_printed")
     with pytest.raises(Forbidden):
         F.call(school, "office_staff", fees.sponsor_statement, sid)

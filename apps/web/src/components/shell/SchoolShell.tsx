@@ -528,6 +528,20 @@ export function SchoolShell({
           icon: "layers",
         },
         {
+          // FM-11 (FR-FEE-200..220): sponsors and scheme payers.
+          href: "/fees/sponsors",
+          label: t("fees.nav.sponsors"),
+          permission: [
+            "finance.read",
+            "fee.manage",
+            "fee.collect",
+            "fee.concession.request",
+            "fee.concession.approve",
+          ],
+          feature: "fees",
+          icon: "users",
+        },
+        {
           // FM-08 (FR-FEE-131..141): cheques received, deposited, cleared or returned.
           href: "/fees/cheques",
           label: t("fees.nav.cheques"),

@@ -293,9 +293,7 @@ def _financing_section(session: Session, account_ids: list[uuid.UUID]) -> Report
     )
 
 
-def _sponsorships_section(
-    session: Session, account_ids: list[uuid.UUID]
-) -> ReportSection | None:
+def _sponsorships_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSection | None:
     """FM-11 (FR-FEE-224): sponsors who pay or paid part of the student's fees: sponsor, type,
     the approved share and status. Reasons and decision notes are staff free text (left out)."""
     found = srepo.sponsorships_of_accounts(session, account_ids)

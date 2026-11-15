@@ -2655,7 +2655,8 @@
     "dailyCapRange": "Enter a whole number from 1 to 10,00,000, or leave it empty for the default.",
     "writeOffReducesDue": "A write-off is a negative amount, like -1500.",
     "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less.",
-    "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32)."
+    "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32).",
+    "allocationsDoNotAddUp": "The amounts for each student must add up to the payment."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -10148,7 +10149,8 @@
       "beforeExams": "Before exams",
       "autopay": "UPI Autopay",
       "financing": "Fee financing",
-      "financingSettings": "Fee financing"
+      "financingSettings": "Fee financing",
+      "sponsors": "Sponsors"
     },
     "modes": {
       "cash": "Cash",
@@ -10208,7 +10210,8 @@
       "concession": "Concession",
       "adjustment": "Adjustment",
       "cancellation": "Receipt cancellation",
-      "refund": "Refund"
+      "refund": "Refund",
+      "sponsorship": "Sponsorship"
     },
     "entryKinds": {
       "charge": "Fee charged",
@@ -10488,7 +10491,8 @@
       "none": "None yet.",
       "sendPaymentLink": "Send payment link on WhatsApp",
       "tabMessages": "Messages",
-      "writeOffNote": "Written off by management: a negative amount on a fee line, never more than what is still due. Another principal or accountant approves it."
+      "writeOffNote": "Written off by management: a negative amount on a fee line, never more than what is still due. Another principal or accountant approves it.",
+      "tabSponsors": "Sponsors"
     },
     "approvals": {
       "title": "Fee approvals",
@@ -10509,7 +10513,8 @@
         "concession": "The concession is posted to the student's account at once.",
         "adjustment": "The adjustment is posted to the student's account at once.",
         "cancellation": "The receipt is cancelled today and the payment is reversed in the ledger.",
-        "refund": "A refund voucher is written today and the refund is posted."
+        "refund": "A refund voucher is written today and the refund is posted.",
+        "sponsorship": "The sponsor's share leaves the family's dues at once."
       },
       "note": "Note (optional)",
       "reject": "Reject",
@@ -10924,6 +10929,30 @@
       "not_settled": {
         "title": "Not settled",
         "body": "Only a settled financed payment can be taken back."
+      },
+      "sponsor_exists": {
+        "title": "Sponsor already added",
+        "body": "A sponsor with this name is in the list. Edit it instead."
+      },
+      "sponsor_inactive": {
+        "title": "Sponsor switched off",
+        "body": "Switch the sponsor on in Fees > Sponsors first."
+      },
+      "nothing_to_sponsor": {
+        "title": "Nothing to sponsor",
+        "body": "The family owes nothing on these fee lines. Check the heads and dates."
+      },
+      "sponsorship_exists": {
+        "title": "Sponsorship already there",
+        "body": "This sponsor already has a sponsorship for this student this year."
+      },
+      "amount_exceeds_sponsor_due": {
+        "title": "More than the sponsor owes",
+        "body": "Lower the amount. SchoolOS takes no advances."
+      },
+      "too_many_sponsors": {
+        "title": "Too many sponsors",
+        "body": "Switch off sponsors you no longer use."
       }
     },
     "upi": {
@@ -11771,6 +11800,129 @@
         "inactive": "Switched off",
         "unverified": "Not yet confirmed with the partner"
       }
+    },
+    "sponsors": {
+      "title": "Sponsors",
+      "detailTitle": "Sponsor",
+      "description": "Scholarships, trusts, CSR and alumni who pay part or all of a student's fees.",
+      "note": "A sponsorship says who pays a fee line. The sponsor's share leaves the family's dues; the sponsor's money is receipted in the sponsor's name from the normal receipt series.",
+      "tabsLabel": "Sponsor sections",
+      "tabSponsors": "Sponsors",
+      "tabSponsorships": "Sponsorships",
+      "tabReport": "Utilisation",
+      "listTitle": "Sponsors",
+      "listBody": "Switch a sponsor off when it stops; its receipts and statements stay.",
+      "empty": "No sponsors yet. Add the trust, company or scholarship that pays fees.",
+      "add": "Add sponsor",
+      "addTitle": "Add a sponsor",
+      "addBody": "The name is printed on the sponsor's receipts and statement.",
+      "edit": "Edit sponsor",
+      "editTitle": "Edit sponsor",
+      "save": "Save",
+      "name": "Sponsor name",
+      "type": "Type",
+      "types": {
+        "management_scholarship": "Management scholarship",
+        "trust": "Trust",
+        "csr": "CSR",
+        "alumni": "Alumni",
+        "other": "Other"
+      },
+      "contact": "Contact",
+      "contactHint": "Optional: contact person, phone or e-mail. Stored encrypted; only finance staff see it.",
+      "pan": "PAN (optional)",
+      "gstin": "GSTIN (optional)",
+      "panShort": "PAN {pan}",
+      "studentsCovered": "Students",
+      "state": "Status",
+      "active": "Active",
+      "inactive": "Switched off",
+      "inactiveNote": "This sponsor is switched off: no new sponsorship or payment can be recorded.",
+      "sponsor": "Sponsor",
+      "student": "Student",
+      "class": "Class",
+      "covers": "Covers",
+      "expected": "Expected",
+      "received": "Received",
+      "outstanding": "Still owed",
+      "actions": "Actions",
+      "percentOf": "{value}% of the fees",
+      "amountOf": "{amount} in all",
+      "capOf": "at most {amount}",
+      "openApprovals": "Waiting in fee approvals",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "ended": "Ended",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "filter": "Show",
+      "allStatuses": "All",
+      "sponsorshipsTitle": "Sponsorships",
+      "sponsorshipsBody": "Each sponsorship covers one student's fees for one year.",
+      "sponsorshipsEmpty": "No sponsorships here.",
+      "end": "End sponsorship",
+      "endTitle": "End this sponsorship",
+      "endBody": "{amount} the sponsor has not paid goes back to the family's dues.",
+      "endConsequence": "The family is then asked for that amount. Receipts already issued stay.",
+      "endReason": "Why it ends",
+      "reportTitle": "Sponsor utilisation, {year}",
+      "reportBody": "What each sponsor is expected to pay this year, what it paid and what it still owes. No student names.",
+      "reportEmpty": "No approved sponsorships this year.",
+      "utilisation": "Paid so far",
+      "percent": "{value}%",
+      "recordPayment": "Record sponsor payment",
+      "recordTitle": "Payment from {name}",
+      "recordBody": "Each student gets a receipt in the sponsor's name, dated today.",
+      "recordConsequence": "Receipts get the next numbers of the receipt series and cannot be edited; a mistake is cancelled with a second person's approval.",
+      "amount": "Amount received (₹)",
+      "amountHint": "No more than the sponsor still owes.",
+      "mode": "Paid by",
+      "modes": {
+        "bank_transfer": "Bank transfer",
+        "cheque": "Cheque",
+        "upi_qr": "UPI (school QR)",
+        "cash": "Cash"
+      },
+      "reference": "Bank reference",
+      "referenceHint": "For a bank transfer: 12 to 22 letters or digits.",
+      "chequeNumber": "Cheque number",
+      "bankName": "Bank",
+      "chequeDate": "Cheque date",
+      "utr": "UPI reference (UTR)",
+      "utrHint": "For UPI only: the 12-digit reference. One UPI payment is one student's receipt.",
+      "perStudent": "Amount for each student (optional)",
+      "perStudentHint": "Leave empty to pay the oldest dues first. If you fill any, they must add up to the amount.",
+      "owes": "Still owes {amount}",
+      "statementTitle": "Statement, {year}",
+      "statementBody": "The statement lists each student's name and class only.",
+      "statementEmpty": "No student is covered this year.",
+      "printStatement": "Print statement",
+      "paymentsTitle": "Payments received",
+      "paymentsEmpty": "No payments yet.",
+      "date": "Date",
+      "receipts": "Receipts",
+      "request": "Ask for a sponsorship",
+      "requestTitle": "Ask for a sponsorship",
+      "requestBody": "A sponsor pays part or all of this student's fees this year. Someone else approves it.",
+      "requestConsequence": "Nothing changes until a second person approves it.",
+      "chooseSponsor": "Choose a sponsor",
+      "heads": "Fee heads",
+      "headsHint": "Tick none to cover every fee head (never late fees).",
+      "basis": "Sponsor pays",
+      "basisPercent": "A percentage",
+      "basisAmount": "A fixed amount",
+      "value": "Percentage or amount",
+      "cap": "Most the sponsor pays (₹, optional)",
+      "capHint": "Leave empty for no limit.",
+      "startsOn": "Instalments due from",
+      "endsOn": "Instalments due until",
+      "windowHint": "Optional. Leave both empty for the whole year.",
+      "reason": "Reason",
+      "accountNote": "Sponsors still owe {amount} on this account. That amount is not asked of the family.",
+      "accountEmpty": "No sponsor pays this student's fees.",
+      "noSponsors": "Add a sponsor in Fees > Sponsors first."
     }
   },
   "payments": {

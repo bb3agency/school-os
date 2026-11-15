@@ -491,7 +491,7 @@ def test_US_2403_dues_page_shows_first_name_and_class_only(
     dues = body["dues"]
     assert set(dues) == {
         "child_first_name", "class_name", "as_of", "earlier_years", "instalments", "total_due",
-        "late_fee_total", "pay_online", "upi", "office_phone", "tax_certificate",
+        "late_fee_total", "pay_online", "upi", "office_phone", "tax_certificate", "sponsored_total",
     }  # fmt: skip
     assert dues["earlier_years"] == []  # no earlier-year account (FR-FEE-039)
     assert dues["child_first_name"] == "Synthetica"  # first name only, never the full name
@@ -501,6 +501,7 @@ def test_US_2403_dues_page_shows_first_name_and_class_only(
     assert [i["instalment_no"] for i in dues["instalments"]] == [1, 2]
     # Taxable transport is never collected here: 3,500 per instalment.
     assert dues["total_due"] == "7000.00"
+    assert dues["sponsored_total"] == "0.00"  # FM-11: no sponsor; never a sponsor name
     assert dues["pay_online"] is False  # not connected
     refused = P.public_call(public_client, "POST", PAY, token=key, body={"instalments": [1]})
     assert refused.status_code == 409

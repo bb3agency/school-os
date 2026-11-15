@@ -45,9 +45,7 @@ router = APIRouter(prefix="/api/v1", tags=["fees"])
 R = service
 SponsorReader = Annotated[
     UserContext,
-    Depends(
-        require_any(R.READ, R.MANAGE, R.COLLECT, R.CONCESSION_REQUEST, R.CONCESSION_APPROVE)
-    ),
+    Depends(require_any(R.READ, R.MANAGE, R.COLLECT, R.CONCESSION_REQUEST, R.CONCESSION_APPROVE)),
 ]
 Manager = Annotated[UserContext, Depends(require(R.MANAGE, scope="school"))]
 Requester = Annotated[UserContext, Depends(require(R.CONCESSION_REQUEST, scope="school"))]

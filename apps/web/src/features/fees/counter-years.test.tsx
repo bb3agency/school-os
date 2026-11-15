@@ -56,6 +56,7 @@ function account(id: string, year: string, due: string): Account {
     status: "open",
     lines: [
       {
+        sponsored: "0.00",
         instalment_no: 1,
         label: "Term 1",
         due_on: "2026-07-15",
@@ -73,6 +74,7 @@ function account(id: string, year: string, due: string): Account {
       },
     ],
     totals: {
+      sponsored: "0.00",
       charged: due,
       concessions: "0.00",
       late_fees: "0.00",

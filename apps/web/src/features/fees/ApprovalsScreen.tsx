@@ -36,6 +36,8 @@ const PLURAL = {
   adjustment: "adjustments",
   cancellation: "cancellations",
   refund: "refunds",
+  // FM-11 (FR-FEE-205): sponsorships are decided like concessions.
+  sponsorship: "sponsorships",
 } as const;
 
 function Item({ item }: { item: ApprovalItem }) {

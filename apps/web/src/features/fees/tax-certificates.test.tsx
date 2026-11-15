@@ -63,6 +63,7 @@ function account(): Account {
     status: "open",
     lines: [],
     totals: {
+      sponsored: "0.00",
       charged: "0.00",
       concessions: "0.00",
       late_fees: "0.00",
