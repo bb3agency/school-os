@@ -31,6 +31,7 @@ Source = Literal[
     "privacy_notice",
     "dpdp_readiness",
     "wellbeing",
+    "committees",
     "not_tracked",
 ]
 RegisterKey = Literal["admission_withdrawal", "transfer_certificates", "certificates"]
@@ -41,6 +42,7 @@ SOURCES: Final[tuple[str, ...]] = (
     "privacy_notice",
     "dpdp_readiness",
     "wellbeing",
+    "committees",
     "not_tracked",
 )
 

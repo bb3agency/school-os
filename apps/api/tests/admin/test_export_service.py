@@ -285,6 +285,10 @@ EXPECTED_TABLES = {
     "compliance_policy_acks",
     # FC-07 (0101_inspection_packs): the inspection pack log.
     "inspection_packs",
+    # FC-05 (0123_committees): the committees register (phones and minutes masked by default).
+    "committees",
+    "committee_members",
+    "committee_meetings",
     # FR-WEL (0116_wellbeing): the wellbeing guidelines records and the referral register
     # (ADR-0062: the full export is the only export it is in; notes masked by default).
     "wellbeing_profile",

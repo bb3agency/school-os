@@ -3639,6 +3639,23 @@ def _wellbeing() -> ModuleType:
 SPECS.update(_wellbeing().matrix_specs())
 
 
+def _committees() -> ModuleType:
+    """tests/compliance/committees_support.py (FC-05, ADR-0068: committees of school A)."""
+    name = "sos_test_compliance_committees_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "committees_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_committees().matrix_specs())
+
+
 def _admissions() -> ModuleType:
     """tests/admissions/support.py (ADR-0061 admission enquiries of school A)."""
     name = "sos_test_admissions_support"
@@ -3761,6 +3778,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _safety().MATRIX_CREATES
         | _subjects().MATRIX_CREATES
         | _wellbeing().MATRIX_CREATES
+        | _committees().MATRIX_CREATES
         | _admissions().MATRIX_CREATES
     ):
         return 201

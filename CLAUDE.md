@@ -88,7 +88,8 @@ apps/api/app/
                  sanitation): register with renewals, expiry reminders, the items it backs on the CBSE disclosure
                  (catalogue.yaml, verified: false; FC-01); safety drills and periodic checks log (checks.py,
                  checks.yaml; FC-09); policy library with review dates and staff acknowledgement (policies.py,
-                 policies.yaml; FC-10)
+                 policies.yaml; FC-10); committees register with members, meetings and composition
+                 hints (committees.py, committees.yaml; FC-05, ADR-0068)
   admissions/    admissions desk (ADR-0061): staff-entered enquiry register of prospective families (encrypted
                  guardian name and phone), follow-ups, stages, duplicate and sibling checks, one utility WhatsApp
                  confirmation, admit through students.service and fees.service, counts; switch admissions_enabled

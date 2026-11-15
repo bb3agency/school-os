@@ -1,0 +1,202 @@
+# Statutory and board-required committees (FC-05; FR-CMT-001..FR-CMT-030; ADR-0068; docs/05
+# §16.13). Versioned configuration read by app/compliance/committees_config.py (invariant 13).
+#
+# verified: false. A SchoolOS proposal. Every kind carries its own `source` and `verified`
+# flag: the act or circular as we read it and how sure we are. Where we could not find the
+# rule, the source says "source to confirm" and the numbers are SchoolOS proposals (the note
+# says so). Circular numbers are never guessed: a kind without a confirmed circular names the
+# guideline only. Committee rules differ by board and state and change; the school decides who
+# sits on its committees and SchoolOS only shows hints and reminds.
+#
+# roles               role key -> label: the role a member holds on a committee (any kind may
+#                     use any role; the composition rules name the roles they count).
+# kinds               key -> label, the boards it applies to (empty list: every school),
+#                     confidential (true: minutes only as a document in Documents, which follows
+#                     the document's own access list; no typed minutes or action points, because
+#                     the proceedings are about complaints or children), term_months (the usual
+#                     term, used to suggest the term end; null: no usual term), meetings_per_year
+#                     (1, 2, 3, 4, 6 or 12; null: no meeting reminders), composition hints, a
+#                     note shown on the screen, applies_note (when the law makes it compulsory),
+#                     the source, `verified`, and the CBSE Appendix IX items it backs
+#                     (disclosure_items, keys of app/disclosure/formats/cbse-appendix-ix.v2.yaml).
+#                     `other` is reserved: a committee the school names itself (no hints, no
+#                     reminders of meetings).
+# composition         min_members (active members), women_min and women_share_min (members
+#                     recorded as women; the form asks only on kinds with a women rule),
+#                     category_share_min (category -> share of active members: staff, parent,
+#                     external), roles (role, min, max, woman: the holder must be a woman,
+#                     category: the holder must be of that category).
+# reminders           term_lead_days: notices before the term ends (0: the day it ends), then
+#                     every term_expired_every_days while it stays expired; meeting_lead_days
+#                     before the next meeting falls due, then every meeting_overdue_every_days.
+#                     In-app only, to the holders of committees.manage.
+# term_due_soon_days  a term "ends soon" this many days before its end date.
+# meeting_due_soon_days  a meeting is "due soon" this many days before it falls due.
+#
+# ADULTS' NAMES AND ROLES ONLY. Staff are picked from the school's members; parents and external
+# members are typed (name and role; a phone only if the school wants it, encrypted). No student
+# sits on a committee in this register (student representatives: owner question). Minutes and
+# action points are typed by staff: the form says never to type a student's name, and a full
+# Aadhaar number typed by mistake is masked before it is stored.
+version: 1
+verified: false
+source: "docs/research/2026-11-features/compliance-safety.md FC-05 (2026-11-09); POSH Act 2013 ss.4, 21; RTE Act 2009 s.21; MoE School Safety and Security Guidelines 2021 and CBSE Affiliation Bye-Laws 2018 (secondary summaries); CBSE circular Acad-17/2015 (search excerpts); Sukdeb Saha v. State of AP, 2025 INSC 893, guideline 8 (as read for app/compliance/wellbeing.yaml)"
+
+reminders:
+  term_lead_days: [30, 7, 0]
+  term_expired_every_days: 30
+  meeting_lead_days: [7, 0]
+  meeting_overdue_every_days: 14
+term_due_soon_days: 30
+meeting_due_soon_days: 7
+
+roles:
+  chairperson: Chairperson
+  presiding_officer: Presiding officer
+  convener: Convener
+  member_secretary: Member secretary
+  member: Member
+  employee_member: Staff member
+  teacher_member: Teacher member
+  parent_member: Parent member
+  external_member: External member
+  local_authority_member: Local authority member
+  counsellor: Counsellor
+
+kinds:
+  posh_internal_committee:
+    label: Internal Committee (sexual harassment of women at the workplace)
+    boards: []
+    confidential: true
+    term_months: 36
+    meetings_per_year: 1
+    composition:
+      min_members: 4
+      women_share_min: 0.5
+      roles:
+        - {role: presiding_officer, min: 1, max: 1, woman: true, category: staff}
+        - {role: employee_member, min: 2, category: staff}
+        - {role: external_member, min: 1, max: 1, category: external}
+    note: "A senior woman employee presides; at least two staff members; one member from an NGO or association committed to women's causes or familiar with sexual harassment issues; at least half the members women; a term of at most three years. It prepares an annual report for the school and the District Officer (date to confirm). One meeting a year is a SchoolOS proposal (the Act sets none). Minutes only as a restricted document."
+    applies_note: "Every workplace with 10 or more workers (POSH Act s.4(1))."
+    source: "Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act 2013, s.4 (constitution, composition, term) and s.21 (annual report); statute text, read from secondary copies"
+    verified: false
+  school_safety_committee:
+    label: School Safety Committee
+    boards: []
+    confidential: false
+    term_months: 12
+    meetings_per_year: 4
+    composition:
+      min_members: 3
+      roles:
+        - {role: chairperson, min: 1, max: 1, category: staff}
+        - {role: parent_member, min: 1, category: parent}
+    note: "Oversees the safety plan, drills and the safety walk (logged under Safety checks). The members, the yearly term and a meeting each term are SchoolOS proposals; the guidelines' own list was not read in full."
+    source: "MoE Guidelines on School Safety and Security 2021 (secondary summaries, 2026-11-09); composition and frequency source to confirm"
+    verified: false
+  child_protection_committee:
+    label: Child protection committee
+    boards: []
+    confidential: true
+    term_months: 12
+    meetings_per_year: 4
+    composition:
+      min_members: 3
+      women_min: 1
+      roles:
+        - {role: chairperson, min: 1, max: 1, category: staff}
+        - {role: counsellor, min: 0}
+    note: "Owns the child protection policy, POCSO awareness and how concerns are reported (POCSO Act ss.19-21 duties stay with every adult). The POCSO Act names no school committee; members, one woman member and meeting each term are SchoolOS proposals. Minutes only as a restricted document."
+    source: "POCSO Act 2012 ss.19-21 (reporting duties; no committee named); MoE Guidelines on School Safety and Security 2021 (secondary summaries); committee and composition source to confirm"
+    verified: false
+  managing_committee:
+    label: School Managing Committee (CBSE)
+    boards: [CBSE]
+    confidential: false
+    term_months: null
+    meetings_per_year: 2
+    composition:
+      min_members: 5
+      roles:
+        - {role: chairperson, min: 1, max: 1}
+        - {role: member_secretary, min: 1, max: 1, category: staff}
+        - {role: teacher_member, min: 2, category: staff}
+        - {role: parent_member, min: 2, category: parent}
+    note: "Constituted by the school's trust or society, with the principal as member secretary, teachers and parents (as we read secondary summaries; numbers to confirm). Its list is an Appendix IX item. Two meetings a year are a SchoolOS proposal."
+    source: "CBSE Affiliation Bye-Laws 2018, chapter on the School Managing Committee (secondary summaries, 2026-11-09; clause and composition to confirm); CBSE Appendix IX item 'List of the school management committee (SMC)'"
+    verified: false
+    disclosure_items: [smc_list]
+  rte_school_management_committee:
+    label: School Management Committee (RTE Act section 21)
+    boards: []
+    confidential: false
+    term_months: 24
+    meetings_per_year: 12
+    composition:
+      min_members: 4
+      women_share_min: 0.5
+      category_share_min: {parent: 0.75}
+      roles:
+        - {role: parent_member, min: 1, category: parent}
+        - {role: teacher_member, min: 1, category: staff}
+    note: "For government, local-body and aided schools; most private unaided schools do not need it. At least three quarters parents or guardians (with fair representation of disadvantaged groups and weaker sections), half the members women. The two-year term and a meeting each month come from the RTE model rules (to confirm for Andhra Pradesh)."
+    applies_note: "Government, local-body and aided schools (RTE Act s.21(1)); not private unaided schools."
+    source: "Right of Children to Free and Compulsory Education Act 2009, s.21 (composition); model rules for term and meetings (secondary; AP rules to confirm)"
+    verified: false
+    disclosure_items: [smc_list]
+  parent_teacher_association:
+    label: Parent Teacher Association (PTA)
+    boards: []
+    confidential: false
+    term_months: 12
+    meetings_per_year: 4
+    composition:
+      min_members: 4
+      roles:
+        - {role: chairperson, min: 1, max: 1}
+        - {role: parent_member, min: 2, category: parent}
+        - {role: teacher_member, min: 1, category: staff}
+    note: "CBSE Appendix IX asks for the list of PTA members. The office-bearers, a yearly term and a meeting each term are SchoolOS proposals."
+    source: "CBSE Appendix IX item 'List of the parents teachers association (PTA) members'; composition and frequency source to confirm"
+    verified: false
+    disclosure_items: [pta_list]
+  anti_bullying_committee:
+    label: Anti-bullying and anti-ragging committee
+    boards: [CBSE]
+    confidential: true
+    term_months: 12
+    meetings_per_year: 4
+    composition:
+      min_members: 3
+      roles:
+        - {role: chairperson, min: 1, max: 1, category: staff}
+        - {role: counsellor, min: 0}
+        - {role: parent_member, min: 1, category: parent}
+    note: "CBSE's 2015 guidelines ask for an anti-bullying committee with staff, the counsellor and parent representatives (as we read search excerpts; composition to confirm). The yearly review is logged under Safety checks. Minutes only as a restricted document: never record which students were involved here."
+    source: "CBSE circular Acad-17/2015 dated 09.03.2015, Guidelines for prevention of bullying and ragging (search excerpts only, PDF not read in full)"
+    verified: false
+  grievance_redressal_committee:
+    label: Grievance redressal committee
+    boards: []
+    confidential: true
+    term_months: 12
+    meetings_per_year: 2
+    composition:
+      min_members: 3
+      roles:
+        - {role: convener, min: 1, max: 1, category: staff}
+    note: "A confidential way to raise harassment, ragging or bullying with a named contact, as the Supreme Court's 2025 guidelines ask (an internal committee or designated authority). Members and meetings are SchoolOS proposals. Minutes only as a restricted document."
+    source: "Sukdeb Saha v. State of Andhra Pradesh, 2025 INSC 893, guideline 8 (as read for app/compliance/wellbeing.yaml); CBSE circular source to confirm"
+    verified: false
+
+  other:
+    label: Other committee (named by the school)
+    boards: []
+    confidential: false
+    term_months: null
+    meetings_per_year: null
+    composition: {}
+    note: "For a committee not in this list (no hints, no meeting reminders)."
+    source: "Named by the school; no outside source"
+    verified: false

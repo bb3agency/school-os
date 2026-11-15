@@ -67,6 +67,7 @@ from app.disclosure.schemas import (
     PublicDocumentLinkOut,
     PublishIn,
     RegisterCertificateOut,
+    RegisterCommitteeOut,
     SnapshotDetailOut,
     SnapshotOut,
     WithdrawIn,
@@ -280,6 +281,36 @@ def _register(
     return out
 
 
+def _committees(
+    session: Session, fmt: formats.DisclosureFormat
+) -> dict[str, list[RegisterCommitteeOut]]:
+    """FC-05 (FR-CMT-024): the committees register's active committees for the format's
+    document items (the SMC and PTA lists; read through ``compliance.service``)."""
+    found = compliance.disclosure_committees(session)
+    out: dict[str, list[RegisterCommitteeOut]] = {}
+    for item in fmt.items():
+        if not item.takes_documents or item.key not in found:
+            continue
+        out[item.key] = [
+            RegisterCommitteeOut(
+                committee_id=c.committee_id,
+                kind=c.kind,
+                kind_label=c.kind_label,
+                display_name=c.display_name,
+                active_members=c.active_members,
+                composition_ok=c.composition_ok,
+                term_end=c.term_end,
+                term_state=c.term_state,
+                last_meeting_on=c.last_meeting_on,
+                document_id=c.document_id,
+                publishable=c.document_id is not None
+                and documents.publishable_version(session, c.document_id) is not None,
+            )
+            for c in found[item.key]
+        ]
+    return out
+
+
 def _expired_items(session: Session, fmt: formats.DisclosureFormat) -> list[str]:
     """Document items whose register certificate has expired (FR-COMP-021)."""
     found = compliance.disclosure_certificates(session)
@@ -306,6 +337,7 @@ def _draft_out(
         from_schoolos=_from_schoolos(session, fmt),
         missing=values.missing_required(fmt, inputs),
         certificates=_register(session, fmt),
+        committees=_committees(session, fmt),
         expired_policy=compliance.disclosure_policy(),
         version=draft.version if draft else 0,
         updated_at=draft.updated_at if draft else None,

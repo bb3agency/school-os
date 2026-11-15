@@ -530,6 +530,17 @@ permissions:
     description: Record, renew, correct and remove the school's compliance certificates and choose who renews them
     sensitivity: normal
     step_up: false
+  # --- FC-05 committees register (ADR-0068; docs/07 §6.2; FR-CMT-*). Migration 0123_committees
+  # upserts these. School-wide only; adults' names and roles, typed phones (encrypted, managers
+  # only) and minutes (encrypted; confidential committees: a document only).
+  committees.read:
+    description: "See the school's committees (safety, child protection, POSH, SMC, PTA, anti-bullying, grievance): members, terms, meeting dates, composition hints and typed minutes of committees that are not confidential"
+    sensitivity: sensitive
+    step_up: false
+  committees.manage:
+    description: "Set up the school's committees, add and remove members (with their phone numbers), record meetings, minutes and action points"
+    sensitivity: sensitive
+    step_up: false
   # --- student wellbeing referral register (ADR-0062; FR-WEL-031..040; D89). Migration
   # 0116_wellbeing upserts it. Restricted (C3) and purpose-limited; the register is off until
   # the school switches it on, and the service also requires the principal role or being the

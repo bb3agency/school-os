@@ -1144,6 +1144,14 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
         _ADMIN[0], w, "/api/v1/compliance/wellbeing/sessions/"
     ),
     "referral_id": lambda w: _wellbeing().b_id(_ADMIN[0], w, "/api/v1/wellbeing/referrals/"),
+    # FC-05 (ADR-0068): school B's committee, member and meeting (_committees, below).
+    "committee_id": lambda w: _committees().b_id(_ADMIN[0], w, "/api/v1/compliance/committees/"),
+    "member_id": lambda w: _committees().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/committee-members/"
+    ),
+    "meeting_id": lambda w: _committees().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/committee-meetings/"
+    ),
     # FP-02 follow-up (FR-MSG-060): an urgent closure message of school B.
     "closure_id": lambda w: _b_closure(_ADMIN[0], w),
     # FP-06 (FR-MSG-081): a change-of-number slip of school B.
@@ -1381,6 +1389,24 @@ BODIES.update(_wellbeing().BOLA_BODIES)
 ACTOR.update(dict.fromkeys(_wellbeing().BOLA_PRINCIPAL, "principal"))
 
 
+def _committees() -> ModuleType:
+    """tests/compliance/committees_support.py (FC-05, ADR-0068: a committee, member and meeting
+    of school B)."""
+    name = "sos_test_compliance_committees_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "committees_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+BODIES.update(_committees().BOLA_BODIES)
+
+
 def _gaps() -> ModuleType:
     """tests/knowledge/gaps_security_support.py (FA-06 knowledge gaps)."""
     name = "sos_test_knowledge_gaps_security_support"
@@ -1547,6 +1573,10 @@ def _b_id(template: str, w: Any) -> uuid.UUID:
     if template.startswith(_wellbeing().BOLA_PREFIXES):
         wb: uuid.UUID = _wellbeing().b_id(_ADMIN[0], w, template)
         return wb
+    if template.startswith(_committees().BOLA_PREFIXES):
+        # FC-05: a committee, committee member or committee meeting of school B.
+        cmt: uuid.UUID = _committees().b_id(_ADMIN[0], w, template)
+        return cmt
     if template.startswith(_safety().BOLA_PREFIXES):
         # FC-09/FC-10: ``check_id`` is a check entry, ``policy_id`` a policy of school B.
         found: uuid.UUID = _safety().b_id(_ADMIN[0], w, template)

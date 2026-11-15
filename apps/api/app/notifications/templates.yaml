@@ -552,6 +552,29 @@ templates:
       title: "{state, select, overdue {భద్రతా తనిఖీ గడువు దాటింది} other {భద్రతా తనిఖీ త్వరలో చేయాలి}}"
       body: "{state, select, overdue {{check} గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {{check} {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} చేయాలి.}} తనిఖీ చేసి, భద్రతా తనిఖీల్లో నమోదు చేయండి."
 
+  # FC-05 committees register (FR-CMT-018; ADR-0068): a committee's term ends soon or has ended,
+  # or its next meeting is due or overdue. `committee` is the catalogue label of the kind (never
+  # the school's typed name). To the holders of committees.manage.
+  compliance.committee.term_due:
+    params: [committee, days, state]
+    resource_type: committee
+    en:
+      title: "{state, select, ended {A committee's term has ended} other {A committee's term ends soon}}"
+      body: "{state, select, ended {The term of the {committee} ended {days, plural, one {# day} other {# days}} ago.} other {The term of the {committee} ends {days, plural, =0 {today} one {in # day} other {in # days}}.}} Reconstitute it or set the new term under Committees."
+    te:
+      title: "{state, select, ended {కమిటీ కాలపరిమితి ముగిసింది} other {కమిటీ కాలపరిమితి త్వరలో ముగుస్తుంది}}"
+      body: "{state, select, ended {{committee} కాలపరిమితి {days, plural, one {# రోజు} other {# రోజులు}} క్రితం ముగిసింది.} other {{committee} కాలపరిమితి {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} ముగుస్తుంది.}} కమిటీలలో కొత్త కాలపరిమితి నమోదు చేయండి."
+
+  compliance.committee.meeting_due:
+    params: [committee, days, state]
+    resource_type: committee
+    en:
+      title: "{state, select, overdue {A committee meeting is overdue} other {A committee meeting is due soon}}"
+      body: "{state, select, overdue {The {committee} was due to meet {days, plural, one {# day} other {# days}} ago.} other {The {committee} is due to meet {days, plural, =0 {today} one {in # day} other {in # days}}.}} Hold the meeting, then record it under Committees."
+    te:
+      title: "{state, select, overdue {కమిటీ సమావేశం గడువు దాటింది} other {కమిటీ సమావేశం త్వరలో జరగాలి}}"
+      body: "{state, select, overdue {{committee} సమావేశం గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {{committee} సమావేశం {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} జరగాలి.}} సమావేశం జరిపి, కమిటీలలో నమోదు చేయండి."
+
   # FC-10 policy library (FR-COMP-064): a staff member is asked to read and acknowledge a school
   # policy. No params (the policy title is typed text). Staff only.
   compliance.policy.acknowledge:

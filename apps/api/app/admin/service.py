@@ -585,7 +585,7 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         # R3-1C (FR-DISC-012): the disclosure draft, snapshots and published document versions.
         *disclosure.export_records(session),
         # FC-01 (FR-COMP-016): the school's compliance certificate register.
-        *compliance.export_records(session),
+        *compliance.export_records(session, include_sensitive=snap.include_sensitive),
         # ADR-0062 (FR-WEL-035): the wellbeing referral register, the only export it is in;
         # follow-up notes only with include_sensitive.
         *wellbeing.export_records(session, include_sensitive=snap.include_sensitive),

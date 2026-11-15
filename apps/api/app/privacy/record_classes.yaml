@@ -396,6 +396,26 @@ classes:
     basis: Shows inspectors that staff read the school's child-protection and safety policies; kept as the school's record of which version each member read and when.
     erasure: refused_official_record
     source: Confirmed by each staff member in SchoolOS
+  committees:
+    label: School committees and their meetings
+    owner: compliance
+    tables: [ops.committees, ops.committee_meetings]
+    classification: C2
+    docs_row: School committees and meetings
+    retention: Life of the school
+    basis: The school's statutory and board-required committees, their terms and meetings (attendance, minutes typed by staff, encrypted, or a minutes document, and action points); inspectors and the law ask the school to show them.
+    erasure: refused_official_record
+    source: Recorded by the school office from the committee's own papers
+  committee_members:
+    label: Committee members
+    owner: compliance
+    tables: [ops.committee_members]
+    classification: C2
+    docs_row: Committee members
+    retention: Life of the school; a typed member's phone is erased when they leave
+    basis: Who sat on which committee and when (staff from the school's members; parents and external members by name and role) is the school's record of how the committee was constituted; a phone is kept only while the member serves.
+    erasure: refused_official_record
+    source: Recorded by the school office from the committee's constitution papers
   wellbeing_guidelines:
     label: Student wellbeing guidelines records
     owner: compliance

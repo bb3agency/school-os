@@ -45,7 +45,9 @@ from app.authz.catalog import system_roles
 #   hpc.generate: principal, exam coordinator; hpc.approve: principal; D90)
 # + F7 PTM pack (ptm.read, ptm.attendance: principal, office admin, class teacher (scoped);
 #   ptm.manage: principal, office admin; FR-PTM-001)
-PINNED = "724dbd37d868eee4ebb306d629069a6abf994da98eac4f0402ab870a924be884"
+# + F8 FC-05 committees register (committees.read: owner, principal, office admin, auditor;
+#   committees.manage: owner, principal, office admin; ADR-0068)
+PINNED = "a87f87ccab8dd54d462a3573beff91ef972bd698c83bd42530a3d1803a76b91e"
 
 
 def fingerprint() -> str:
