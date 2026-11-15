@@ -2084,3 +2084,37 @@ def test_SEC_015_subject_teacher_reaches_only_allocated_section_and_subject(
         teacher, "GET", f"/api/v1/sections/{world.a.ids['section_10a']}/attendance"
     )
     assert attendance.status_code == 403  # lead default D88: no attendance read
+
+
+def _exam_dues() -> ModuleType:
+    """tests/fees/exam_dues_security_support.py (FR-FEE-143..157, D89)."""
+    name = "sos_test_fees_exam_dues_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "exam_dues_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def test_SEC_001_other_school_exam_key_is_404_like_an_unknown_one(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """FR-FEE-158 (D89): the "before exams" routes take the exam as a query key; another
+    school's exam answers 404 exactly like a random one (no existence leak)."""
+    principal = world.person("principal")
+    for method, path, body in _exam_dues().bola_cases(world, admin_engine):
+        random_key = f"exam:{uuid.uuid4()}"
+        if body is None:
+            random_path, random_body = path.split("exam=")[0] + f"exam={random_key}", None
+        else:
+            random_path, random_body = path, {"exam": random_key}
+        with _module_on(path, world):
+            res = api.call(principal, method, path, json=body)
+            fake = api.call(principal, method, random_path, json=random_body)
+        assert res.status_code == 404, f"{method} {path}: {res.status_code} {res.text}"
+        assert fake.status_code == 404
+        assert res.json()["code"] == fake.json()["code"]

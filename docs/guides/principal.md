@@ -66,6 +66,12 @@ Details of each step are in the [office guide, section 2](office.md#2-checks-rea
 4. **Fee dues**: select students and **Send reminder** or **Send payment link** (needs WhatsApp and
    online payments switched on). You are the only standard role that can send these.
 
+5. **Fees before exams**: choose the exam and see the classes with fees overdue. **Send reminders**
+   shows how many families and messages, who is left out and why, and the exact wording parents
+   read ("It is not a condition for the exam, and your child will sit the exam as usual"). Each
+   family gets one reminder wave per exam; earlier-year dues are never in it. Print the counts
+   for a staff meeting: no names, no amounts.
+
 ## 5. Parent notices and WhatsApp
 
 1. Open **Parent notices**. Drafts made by the office wait for you.

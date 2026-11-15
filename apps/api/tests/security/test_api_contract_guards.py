@@ -471,6 +471,12 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FP-02 follow-up (FR-MSG-060): the same for "the school reopens".
     "app.messaging.sends.schemas.ClosureReopeningPreviewOut.preview_token": "reopening preview "
     "digest",
+    # FR-FEE-143/155 (D89): exam choice codes (exam:<uuid>, calendar:<event key>) and the wave
+    # preview's digest of who would get a message; neither grants anything.
+    "app.fees.exam_dues_schemas.ExamChoiceOut.key": "exam choice code",
+    "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
+    "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
+    "preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -606,6 +612,8 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/messages/{message_id}/revoke-link"): "a state transition (revoked false on "
     "repeat)",
     ("POST", "/api/v1/fees/reminders/preview"): "computes counts (R2-3J); stores and sends nothing",
+    ("POST", "/api/v1/fees/before-exams/reminders/preview"): "computes counts (FR-FEE-155, "
+    "D89); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

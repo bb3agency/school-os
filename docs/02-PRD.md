@@ -639,6 +639,14 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 - AC1: Given fees are on and I hold `finance.read`, the fee tool reads the SchoolOS ledger (as of now) instead of Tally; the source chip opens the dues list.
 - AC2: Without `finance.read` the tool is not offered.
 
+**US-2113** · As an accountant or principal, before a term exam or the board exam season, I want to see how many students and families in each class owe fees, print the list, and send parents one polite reminder, so that fees come in without ever holding back a hall ticket or an exam. [FR-FEE-143..FR-FEE-159] *(Lead decision D89, PO to confirm.)*
+- AC1: Given I hold `finance.read`, Fees > Before exams lets me choose a school exam or a board window from the portal calendar (dates nobody confirmed are marked expected) and shows, per section of its classes, the students and families with fees overdue this year by days overdue, what falls due before the exam and earlier-year dues apart. A class teacher sees nothing here.
+- AC2: I can print an A4 list for the accountant (names and amounts, by class then name) and an A4 count-only summary for the principal (no names, no amounts).
+- AC3: Given I also hold `message.send`, "Send reminders" previews the families, messages, who is left out and why and the estimated Meta cost, shows the wording parents read ("It is not a condition for the exam, and your child will sit the exam as usual"), and sends one message per child to guardians who agreed to fee messages; a family gets one wave per exam. Earlier-year dues are never in it.
+- AC4: The screen, the prints and the message say that fees due never stop a child from sitting an exam (D16); families are never ranked or scored (invariant 14).
+
+*As built (2026-11-15):* US-2113 is built (API, prints, wave and web screen). The new WhatsApp template needs Meta approval per school before the first wave.
+
 #### C22 · WhatsApp parent messages (R2.3; ADR-0043)
 
 **US-2201** · As an owner, I want to connect the school's own WhatsApp Business number in a few steps, so that parents get messages from our name and number and we pay Meta directly. [FR-MSG-002..FR-MSG-006, FR-MSG-024]

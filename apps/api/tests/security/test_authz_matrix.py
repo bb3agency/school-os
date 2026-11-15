@@ -2983,7 +2983,13 @@ SPECS.update(
 CONTACT_APPROVE = ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve")
 
 REMINDER_ROUTES = frozenset(
-    {("POST", "/api/v1/fees/reminders/preview"), ("POST", "/api/v1/fees/reminders")}
+    {
+        ("POST", "/api/v1/fees/reminders/preview"),
+        ("POST", "/api/v1/fees/reminders"),
+        # FR-FEE-152..157 (D89): the reminder wave before an exam.
+        ("POST", "/api/v1/fees/before-exams/reminders/preview"),
+        ("POST", "/api/v1/fees/before-exams/reminders"),
+    }
 )
 
 
@@ -3128,6 +3134,23 @@ def _family() -> ModuleType:
 
 
 SPECS.update(_family().matrix_specs())
+
+
+def _exam_dues() -> ModuleType:
+    """tests/fees/exam_dues_security_support.py (FR-FEE-143..157, D89: dues before exams)."""
+    name = "sos_test_fees_exam_dues_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "exam_dues_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_exam_dues().matrix_specs())
 
 
 def _disclosure() -> ModuleType:
@@ -3527,6 +3550,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
     if (method, path) in (
         ("POST", "/api/v1/fees/reminders"),
         ("POST", "/api/v1/fees/receipts/{receipt_id}/whatsapp"),
+        ("POST", "/api/v1/fees/before-exams/reminders"),  # FR-FEE-155: not the preview's digest
     ):
         return 409  # guard passed; a stale digest / nobody to send to (R2-3J)
     if (method, path) in (

@@ -4715,6 +4715,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/before-exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Before Exams
+         * @description Fees due before one exam per section of its classes (``finance.read``): students and
+         *     families with an overdue amount this year by days overdue, what falls due before the exam,
+         *     and earlier-year dues apart (never in a reminder). Information only: dues never stop a child
+         *     from sitting the exam. 404 for an exam that is not one of the choices.
+         */
+        get: operations["fee_before_exams_api_v1_fees_before_exams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/before-exams/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Before Exams Choices
+         * @description The exams a "before exams" dues picture can be made for (``finance.read``): school exams
+         *     of the current year and the board windows and own events of its portal calendar, soonest
+         *     first. Calendar dates nobody confirmed are expectations.
+         */
+        get: operations["fee_before_exams_choices_api_v1_fees_before_exams_exams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/before-exams/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Before Exams Print
+         * @description The accountant's A4 list of students with fees due before the exam, by class and section
+         *     then name, with amounts (``finance.read``). Audited.
+         */
+        get: operations["fee_before_exams_print_api_v1_fees_before_exams_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/before-exams/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Exam Fee Reminders
+         * @description Send the previewed wave (``message.send`` and ``finance.read``; ``Idempotency-Key``):
+         *     one polite message per student and opted-in guardian, once per exam, saying the child will
+         *     sit the exam as usual; sent outside quiet hours within the daily cap. Errors: 409
+         *     ``preview_stale`` (preview again), ``messaging_not_connected``, ``messaging_paused``,
+         *     ``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_exam_fee_reminders_api_v1_fees_before_exams_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/before-exams/reminders/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Exam Fee Reminders
+         * @description Before sending the reminder wave for an exam: students and families with fees overdue
+         *     this year, messages to queue, who is left out by reason (a family an earlier wave for the
+         *     exam reached is left out), what earlier waves reached, and the estimated Meta cost incl.
+         *     GST (``message.send`` and ``finance.read``, school-wide). Counts only; nothing is sent.
+         *     Errors: 403 without ``finance.read``; 404 exam (or fees off); 422 ``section_ids``
+         *     (``not_in_exam``, ``too_many``).
+         */
+        post: operations["preview_exam_fee_reminders_api_v1_fees_before_exams_reminders_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/before-exams/summary/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Before Exams Summary Print
+         * @description The principal's A4 summary: counts of students and families with fees due per section,
+         *     no names and no amounts (``finance.read``). Audited.
+         */
+        get: operations["fee_before_exams_summary_print_api_v1_fees_before_exams_summary_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/cancellations/{cancellation_id}/approve": {
         parameters: {
             query?: never;
@@ -21189,6 +21325,60 @@ export interface components {
              */
             reason: "parent_request" | "entered_in_error";
         };
+        /**
+         * ExamChoiceOut
+         * @description An exam a dues picture can be made for.
+         */
+        ExamChoiceOut: {
+            /**
+             * Classes
+             * @description Class codes the event names; empty: every class.
+             */
+            classes: string[];
+            /**
+             * Confirmed
+             * @description School exams and dates the school confirmed: true. Calendar dates nobody confirmed are expectations (verified: false, D3).
+             */
+            confirmed: boolean;
+            /**
+             * Ends On
+             * @description The window's last day (calendar only).
+             */
+            ends_on: string | null;
+            /**
+             * Key
+             * @description exam:<uuid> or calendar:<event key>; pass it as ?exam=.
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exam" | "calendar";
+            /** Label */
+            label: string;
+            /**
+             * Past
+             * @description It started before today.
+             */
+            past: boolean;
+            /**
+             * Starts On
+             * Format: date
+             * @description The exam date (school exam) or the window's first day (calendar).
+             */
+            starts_on: string;
+        };
+        /** ExamChoicesOut */
+        ExamChoicesOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ExamChoiceOut"][];
+        };
         /** ExamCreate */
         ExamCreate: {
             /**
@@ -21198,6 +21388,98 @@ export interface components {
             held_on: string;
             /** Name */
             name: string;
+        };
+        /**
+         * ExamDuesOut
+         * @description The dues picture before one exam (``finance.read``). Sections in class order, never in
+         *     order of amount (invariant 14).
+         */
+        ExamDuesOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Band Students */
+            band_students: number[];
+            /** Bands */
+            bands: components["schemas"]["AgeingBucket"][];
+            /** Bands Total */
+            bands_total: string[];
+            /** Due Before Exam Students */
+            due_before_exam_students: number;
+            /** Due Before Exam Total */
+            due_before_exam_total: string;
+            /** Earlier Years Students */
+            earlier_years_students: number;
+            /** Earlier Years Total */
+            earlier_years_total: string;
+            exam: components["schemas"]["ExamChoiceOut"];
+            /** Families With Dues */
+            families_with_dues: number;
+            /**
+             * Min Reminder Amount
+             * @description The school's minimum reminder amount (fee settings); a reminder wave leaves out students below it.
+             */
+            min_reminder_amount: string;
+            /** Overdue Total */
+            overdue_total: string;
+            /** Sections */
+            sections: components["schemas"]["ExamDuesSectionRow"][];
+            /** Students */
+            students: number;
+            /** Students With Dues */
+            students_with_dues: number;
+        };
+        /**
+         * ExamDuesSectionRow
+         * @description One section of the exam's classes. ``bands`` and ``band_students`` follow ``bands`` of
+         *     the answer (days overdue, current year); ``due_before_exam`` is what falls due between
+         *     today and the exam (not overdue yet). Earlier-year dues are their own column and are never
+         *     in a reminder (FM-01, FR-FEE-035).
+         */
+        ExamDuesSectionRow: {
+            /** Band Students */
+            band_students: number[];
+            /** Bands */
+            bands: string[];
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Section */
+            class_section: string;
+            /** Due Before Exam */
+            due_before_exam: string;
+            /** Due Before Exam Students */
+            due_before_exam_students: number;
+            /** Earlier Years */
+            earlier_years: string;
+            /** Earlier Years Students */
+            earlier_years_students: number;
+            /**
+             * Families With Dues
+             * @description Families (students sharing a guardian) with a student overdue here.
+             */
+            families_with_dues: number;
+            /** Overdue */
+            overdue: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Students
+             * @description Students of the section in this picture.
+             */
+            students: number;
+            /**
+             * Students With Dues
+             * @description Students with an overdue amount this year.
+             */
+            students_with_dues: number;
         };
         /** ExamEvent */
         ExamEvent: {
@@ -21265,6 +21547,129 @@ export interface components {
              * @description Why the marks must change (kept on the exam and on every change made while it stays unlocked). No Aadhaar numbers.
              */
             reason: string;
+        };
+        /**
+         * ExamWaveConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the same choice and the preview token, which
+         *     pins who gets a message (409 ``preview_stale`` when that changed).
+         */
+        ExamWaveConfirmIn: {
+            /** Exam */
+            exam: string;
+            /** Preview Token */
+            preview_token: string;
+            /** Section Ids */
+            section_ids?: string[] | null;
+        };
+        /**
+         * ExamWaveEarlierOut
+         * @description What earlier waves for this exam already reached (any section).
+         */
+        ExamWaveEarlierOut: {
+            /** Families */
+            families: number;
+            /** Last Queued At */
+            last_queued_at: string | null;
+            /** Messages */
+            messages: number;
+        };
+        /**
+         * ExamWaveIn
+         * @description Which exam, and optionally which of its sections (none: every section of the exam's
+         *     classes).
+         */
+        ExamWaveIn: {
+            /** Exam */
+            exam: string;
+            /** Section Ids */
+            section_ids?: string[] | null;
+        };
+        /** ExamWaveOut */
+        ExamWaveOut: {
+            /** Families */
+            families: number;
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Skipped Students */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: number;
+        };
+        /** ExamWavePreviewOut */
+        ExamWavePreviewOut: {
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            earlier: components["schemas"]["ExamWaveEarlierOut"];
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Exam Key */
+            exam_key: string;
+            /** Exam Label */
+            exam_label: string;
+            /**
+             * Families
+             * @description Families that will get at least one message.
+             */
+            families: number;
+            /**
+             * Families With Dues
+             * @description Their families (students sharing a guardian).
+             */
+            families_with_dues: number;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Guardians
+             * @description Different guardians who will get a message.
+             */
+            guardians: number;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per student and guardian).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped Students
+             * @description Students with dues left out by reason (left_school, below_minimum, family_already_reminded: a wave for this exam reached the family already, no_guardian).
+             */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /**
+             * Students
+             * @description Students a message will be about.
+             */
+            students: number;
+            /**
+             * Students With Dues
+             * @description Students of the choice overdue this year.
+             */
+            students_with_dues: number;
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
         };
         /**
          * ExpectedWindowOut
@@ -26064,7 +26469,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder";
             /**
              * Queued At
              * Format: date-time
@@ -26118,7 +26523,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -47353,6 +47758,277 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RematchOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fee_before_exams_api_v1_fees_before_exams_get: {
+        parameters: {
+            query: {
+                exam: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamDuesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fee_before_exams_choices_api_v1_fees_before_exams_exams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamChoicesOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fee_before_exams_print_api_v1_fees_before_exams_print_get: {
+        parameters: {
+            query: {
+                exam: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_exam_fee_reminders_api_v1_fees_before_exams_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamWaveConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamWaveOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_exam_fee_reminders_api_v1_fees_before_exams_reminders_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamWaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamWavePreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fee_before_exams_summary_print_api_v1_fees_before_exams_summary_print_get: {
+        parameters: {
+            query: {
+                exam: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */

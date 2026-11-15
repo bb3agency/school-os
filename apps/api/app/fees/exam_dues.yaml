@@ -1,0 +1,17 @@
+# "Before exams" dues picture and reminder wave (FR-FEE-143..159; lead decision D89, PO to
+# confirm). Versioned configuration shipped inside the package (invariant 13). Read by
+# app/fees/exam_dues_config.py. Dues are information only: they never block a hall ticket, an
+# exam, a report card or a TC (owner decision D16; FR-FEE-030).
+version: 1
+
+# School exams (academics) offered as a choice: those of the current academic year held from
+# this many days ago onwards (a wave is meant for before the exam; a just-started exam stays
+# choosable for a few days).
+exam_past_days: 7
+
+# Board windows from the portal calendar (and the school's own events) offered as a choice:
+# those of the current academic year that have not closed more than this many days ago.
+calendar_past_days: 7
+
+# Students listed on the accountant's A4 print (the totals always cover every student).
+print_max_rows: 3000

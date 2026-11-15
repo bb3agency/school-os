@@ -103,6 +103,12 @@ Filter by class and print it for the principal. The principal can then **Send re
 Downloads (CSV or Excel) ask you to sign in again with your second step and are recorded.
 Typed reasons stay out of a register download unless you tick **Include typed reasons**.
 
+**Fees before exams** (in the fees menu) shows, before a school exam or a board window, how many
+students and families in each class owe fees, by how long, and what falls due before the exam.
+Choose the exam, then **Print list for the accountant** (names and amounts) or **Print counts for
+the principal** (numbers only). Earlier-year dues are shown apart. This is information only: fees
+due never stop a child from sitting an exam or getting a hall ticket, report card or TC.
+
 ## 6. Reconciliation
 
 **UPI** (**Reconcile UPI**):

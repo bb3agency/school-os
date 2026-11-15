@@ -9324,7 +9324,8 @@
         "optin_stopped": "Stop confirmation",
         "school_closure": "School closure",
         "school_reopening": "School reopening",
-        "late_arrival": "Late arrival alert"
+        "late_arrival": "Late arrival alert",
+        "exam_fee_reminder": "Fee reminder before an exam"
       },
       "languages": {
         "en": "English",
@@ -9864,6 +9865,33 @@
       "printSlip": "Print change-of-number slip",
       "slipHint": "The parent sends the code on the slip from the new number. You approve the change here.",
       "truncated": "Only the first rows are shown."
+    },
+    "examWave": {
+      "title": "Send fee reminders before the exam",
+      "description": "For {exam}. Each guardian who agreed to fee messages gets one polite message per child with this year's amount overdue and a link to see the details.",
+      "checking": "Checking who will get it…",
+      "previewLabel": "Who will get a reminder",
+      "families": "Families",
+      "recipients": "Messages to send",
+      "cost": "Estimated Meta cost",
+      "ofDues": "{families, plural, one {# family} other {# families}} with fees overdue ({students, plural, one {# student} other {# students}}).",
+      "earlierTitle": "Already reminded for this exam",
+      "earlierBody": "{families, plural, one {# family was} other {# families were}} reminded for this exam, last on {when}. They are not reminded again.",
+      "skippedStudents": "Students left out",
+      "studentReasons": {
+        "family_already_reminded": "Family already reminded for this exam",
+        "below_minimum": "Less than the school's smallest reminder amount",
+        "left_school": "Left the school",
+        "no_guardian": "No guardian on record"
+      },
+      "skippedGuardians": "Guardians left out",
+      "wordingTitle": "What parents read",
+      "wording": "Fee update from the school: ₹ amount is due for your child as on today. We are sharing this before the exams for your information only. It is not a condition for the exam, and your child will sit the exam as usual.",
+      "nobody": "Nobody can get a reminder for this exam now.",
+      "consequence": "Messages go out from the school's WhatsApp number outside quiet hours and cannot be called back. A family gets one reminder wave for each exam.",
+      "confirm": "{count, plural, one {Send # reminder} other {Send # reminders}}",
+      "queued": "{count, plural, =0 {Nothing new was queued: everyone was reminded already.} one {# reminder is queued. It goes out outside quiet hours.} other {# reminders are queued. They go out outside quiet hours.}}",
+      "done": "Done"
     }
   },
   "fees": {
@@ -9979,7 +10007,8 @@
       "leftWithDues": "Left with dues",
       "reports": "Fee reports",
       "addons": "Add-on fees",
-      "cheques": "Cheques"
+      "cheques": "Cheques",
+      "beforeExams": "Before exams"
     },
     "modes": {
       "cash": "Cash",
@@ -11212,6 +11241,47 @@
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
       "empty": "No cheque receipts in this period."
+    },
+    "beforeExams": {
+      "title": "Fees before exams",
+      "description": "Fees due per class before a school exam or a board window, with prints and a polite reminder to parents.",
+      "infoTitle": "Information only",
+      "infoBody": "Fees due never stop a child from sitting an exam or from getting a hall ticket, a report card or a TC. Earlier-year dues are shown apart and never go into a reminder.",
+      "exam": "Exam",
+      "choice": "{label} · {date}",
+      "choiceExpected": "{label} · {date} (expected date)",
+      "expectedHint": "This date comes from the portal calendar and nobody at the school has confirmed it yet. Confirm it on the portal calendar.",
+      "noExamsTitle": "No exam to choose yet",
+      "noExamsBody": "Add the exam under Exams and marks, or add the board exam to the portal calendar, then come back here.",
+      "totalsLabel": "Totals before this exam",
+      "studentsWithDues": "Students with fees overdue",
+      "familiesWithDues": "Families with fees overdue",
+      "familyHint": "Brothers and sisters who share a guardian count as one family.",
+      "overdueTotal": "Overdue this year",
+      "beforeExamTotal": "Falls due before the exam",
+      "earlierHint": "Earlier years, apart: {amount}",
+      "ofStudents": "{count} of {total}",
+      "students": "{count, plural, one {# student} other {# students}}",
+      "band": "{from}–{to} days",
+      "bandOver": "Over {days} days",
+      "listTitle": "Fees due by class",
+      "emptyTitle": "No class for this exam",
+      "emptyBody": "The exam's classes have no sections this year. Check the classes on the portal calendar or in school settings.",
+      "printList": "Print list for the accountant",
+      "printSummary": "Print counts for the principal",
+      "sendWave": "Send reminders",
+      "columns": {
+        "class": "Class",
+        "withDues": "Students with dues",
+        "families": "Families",
+        "bandInr": "{band} (₹)",
+        "beforeExam": "Due before the exam",
+        "beforeExamInr": "Due before the exam (₹)",
+        "earlier": "Earlier years",
+        "earlierInr": "Earlier years (₹)",
+        "overdue": "Overdue this year",
+        "overdueInr": "Overdue this year (₹)"
+      }
     }
   },
   "payments": {

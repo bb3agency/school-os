@@ -138,6 +138,13 @@ sources:
     reviewer: null
     reviewed_hash: null
     reviewed_on: null
+  # FR-FEE-153 (D89): the reminder wave before an exam.
+  messaging.template.exam_fee_reminder:
+    files: [{path: apps/api/app/messaging/templates.yaml, select: templates.exam_fee_reminder.te}]
+    reviewed: false
+    reviewer: null
+    reviewed_hash: null
+    reviewed_on: null
   messaging.text.absence_reply_thanks:
     files: [{path: apps/api/app/messaging/templates.yaml, select: texts.absence_reply_thanks.te}]
     reviewed: false

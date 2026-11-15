@@ -18296,6 +18296,99 @@
         "title": "ErasedOut",
         "type": "object"
       },
+      "ExamChoiceOut": {
+        "description": "An exam a dues picture can be made for.",
+        "properties": {
+          "classes": {
+            "description": "Class codes the event names; empty: every class.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "confirmed": {
+            "description": "School exams and dates the school confirmed: true. Calendar dates nobody confirmed are expectations (verified: false, D3).",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window's last day (calendar only).",
+            "title": "Ends On"
+          },
+          "key": {
+            "description": "exam:<uuid> or calendar:<event key>; pass it as ?exam=.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "exam",
+              "calendar"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "past": {
+            "description": "It started before today.",
+            "title": "Past",
+            "type": "boolean"
+          },
+          "starts_on": {
+            "description": "The exam date (school exam) or the window's first day (calendar).",
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "label",
+          "starts_on",
+          "ends_on",
+          "confirmed",
+          "classes",
+          "past"
+        ],
+        "title": "ExamChoiceOut",
+        "type": "object"
+      },
+      "ExamChoicesOut": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExamChoiceOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "items"
+        ],
+        "title": "ExamChoicesOut",
+        "type": "object"
+      },
       "ExamCreate": {
         "additionalProperties": false,
         "properties": {
@@ -18316,6 +18409,197 @@
           "held_on"
         ],
         "title": "ExamCreate",
+        "type": "object"
+      },
+      "ExamDuesOut": {
+        "description": "The dues picture before one exam (``finance.read``). Sections in class order, never in\norder of amount (invariant 14).",
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "band_students": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Band Students",
+            "type": "array"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/AgeingBucket"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "bands_total": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+              "type": "string"
+            },
+            "title": "Bands Total",
+            "type": "array"
+          },
+          "due_before_exam_students": {
+            "title": "Due Before Exam Students",
+            "type": "integer"
+          },
+          "due_before_exam_total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Due Before Exam Total",
+            "type": "string"
+          },
+          "earlier_years_students": {
+            "title": "Earlier Years Students",
+            "type": "integer"
+          },
+          "earlier_years_total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Earlier Years Total",
+            "type": "string"
+          },
+          "exam": {
+            "$ref": "#/components/schemas/ExamChoiceOut"
+          },
+          "families_with_dues": {
+            "title": "Families With Dues",
+            "type": "integer"
+          },
+          "min_reminder_amount": {
+            "description": "The school's minimum reminder amount (fee settings); a reminder wave leaves out students below it.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Min Reminder Amount",
+            "type": "string"
+          },
+          "overdue_total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Overdue Total",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ExamDuesSectionRow"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "students_with_dues": {
+            "title": "Students With Dues",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam",
+          "as_of",
+          "bands",
+          "sections",
+          "students",
+          "students_with_dues",
+          "families_with_dues",
+          "band_students",
+          "bands_total",
+          "overdue_total",
+          "due_before_exam_students",
+          "due_before_exam_total",
+          "earlier_years_students",
+          "earlier_years_total",
+          "min_reminder_amount"
+        ],
+        "title": "ExamDuesOut",
+        "type": "object"
+      },
+      "ExamDuesSectionRow": {
+        "description": "One section of the exam's classes. ``bands`` and ``band_students`` follow ``bands`` of\nthe answer (days overdue, current year); ``due_before_exam`` is what falls due between\ntoday and the exam (not overdue yet). Earlier-year dues are their own column and are never\nin a reminder (FM-01, FR-FEE-035).",
+        "properties": {
+          "band_students": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Band Students",
+            "type": "array"
+          },
+          "bands": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+              "type": "string"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_section": {
+            "title": "Class Section",
+            "type": "string"
+          },
+          "due_before_exam": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Due Before Exam",
+            "type": "string"
+          },
+          "due_before_exam_students": {
+            "title": "Due Before Exam Students",
+            "type": "integer"
+          },
+          "earlier_years": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Earlier Years",
+            "type": "string"
+          },
+          "earlier_years_students": {
+            "title": "Earlier Years Students",
+            "type": "integer"
+          },
+          "families_with_dues": {
+            "description": "Families (students sharing a guardian) with a student overdue here.",
+            "title": "Families With Dues",
+            "type": "integer"
+          },
+          "overdue": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Overdue",
+            "type": "string"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "students": {
+            "description": "Students of the section in this picture.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "students_with_dues": {
+            "description": "Students with an overdue amount this year.",
+            "title": "Students With Dues",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section_id",
+          "class_id",
+          "class_section",
+          "students",
+          "students_with_dues",
+          "families_with_dues",
+          "band_students",
+          "bands",
+          "overdue",
+          "due_before_exam_students",
+          "due_before_exam",
+          "earlier_years_students",
+          "earlier_years"
+        ],
+        "title": "ExamDuesSectionRow",
         "type": "object"
       },
       "ExamEvent": {
@@ -18454,6 +18738,269 @@
           "reason"
         ],
         "title": "ExamUnlockIn",
+        "type": "object"
+      },
+      "ExamWaveConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the same choice and the preview token, which\npins who gets a message (409 ``preview_stale`` when that changed).",
+        "properties": {
+          "exam": {
+            "maxLength": 73,
+            "minLength": 8,
+            "pattern": "^(exam:[0-9a-fA-F-]{36}|calendar:[a-z0-9][a-z0-9_:-]{2,63})$",
+            "title": "Exam",
+            "type": "string"
+          },
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "section_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Ids"
+          }
+        },
+        "required": [
+          "exam",
+          "preview_token"
+        ],
+        "title": "ExamWaveConfirmIn",
+        "type": "object"
+      },
+      "ExamWaveEarlierOut": {
+        "description": "What earlier waves for this exam already reached (any section).",
+        "properties": {
+          "families": {
+            "title": "Families",
+            "type": "integer"
+          },
+          "last_queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Queued At"
+          },
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "families",
+          "messages",
+          "last_queued_at"
+        ],
+        "title": "ExamWaveEarlierOut",
+        "type": "object"
+      },
+      "ExamWaveIn": {
+        "additionalProperties": false,
+        "description": "Which exam, and optionally which of its sections (none: every section of the exam's\nclasses).",
+        "properties": {
+          "exam": {
+            "maxLength": 73,
+            "minLength": 8,
+            "pattern": "^(exam:[0-9a-fA-F-]{36}|calendar:[a-z0-9][a-z0-9_:-]{2,63})$",
+            "title": "Exam",
+            "type": "string"
+          },
+          "section_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Ids"
+          }
+        },
+        "required": [
+          "exam"
+        ],
+        "title": "ExamWaveIn",
+        "type": "object"
+      },
+      "ExamWaveOut": {
+        "properties": {
+          "families": {
+            "title": "Families",
+            "type": "integer"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "families",
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "ExamWaveOut",
+        "type": "object"
+      },
+      "ExamWavePreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "earlier": {
+            "$ref": "#/components/schemas/ExamWaveEarlierOut"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "exam_key": {
+            "title": "Exam Key",
+            "type": "string"
+          },
+          "exam_label": {
+            "title": "Exam Label",
+            "type": "string"
+          },
+          "families": {
+            "description": "Families that will get at least one message.",
+            "title": "Families",
+            "type": "integer"
+          },
+          "families_with_dues": {
+            "description": "Their families (students sharing a guardian).",
+            "title": "Families With Dues",
+            "type": "integer"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "guardians": {
+            "description": "Different guardians who will get a message.",
+            "title": "Guardians",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per student and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Students with dues left out by reason (left_school, below_minimum, family_already_reminded: a wave for this exam reached the family already, no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Students a message will be about.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "students_with_dues": {
+            "description": "Students of the choice overdue this year.",
+            "title": "Students With Dues",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "exam_key",
+          "exam_label",
+          "students_with_dues",
+          "families_with_dues",
+          "families",
+          "students",
+          "guardians",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "earlier",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "ExamWavePreviewOut",
         "type": "object"
       },
       "ExpectedWindowOut": {
@@ -31086,7 +31633,8 @@
               "optin_stopped",
               "school_closure",
               "school_reopening",
-              "late_arrival"
+              "late_arrival",
+              "exam_fee_reminder"
             ],
             "title": "Purpose",
             "type": "string"
@@ -31289,7 +31837,8 @@
                   "optin_stopped",
                   "school_closure",
                   "school_reopening",
-                  "late_arrival"
+                  "late_arrival",
+                  "exam_fee_reminder"
                 ],
                 "type": "string"
               },
@@ -77776,6 +78325,400 @@
           }
         },
         "summary": "Confirm Bank Statement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/before-exams": {
+      "get": {
+        "description": "Fees due before one exam per section of its classes (``finance.read``): students and\nfamilies with an overdue amount this year by days overdue, what falls due before the exam,\nand earlier-year dues apart (never in a reminder). Information only: dues never stop a child\nfrom sitting the exam. 404 for an exam that is not one of the choices.",
+        "operationId": "fee_before_exams_api_v1_fees_before_exams_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "maxLength": 73,
+              "minLength": 8,
+              "pattern": "^(exam:[0-9a-fA-F-]{36}|calendar:[a-z0-9][a-z0-9_:-]{2,63})$",
+              "title": "Exam",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamDuesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Before Exams",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/before-exams/exams": {
+      "get": {
+        "description": "The exams a \"before exams\" dues picture can be made for (``finance.read``): school exams\nof the current year and the board windows and own events of its portal calendar, soonest\nfirst. Calendar dates nobody confirmed are expectations.",
+        "operationId": "fee_before_exams_choices_api_v1_fees_before_exams_exams_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamChoicesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Before Exams Choices",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/before-exams/print": {
+      "get": {
+        "description": "The accountant's A4 list of students with fees due before the exam, by class and section\nthen name, with amounts (``finance.read``). Audited.",
+        "operationId": "fee_before_exams_print_api_v1_fees_before_exams_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "maxLength": 73,
+              "minLength": 8,
+              "pattern": "^(exam:[0-9a-fA-F-]{36}|calendar:[a-z0-9][a-z0-9_:-]{2,63})$",
+              "title": "Exam",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Before Exams Print",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/before-exams/reminders": {
+      "post": {
+        "description": "Send the previewed wave (``message.send`` and ``finance.read``; ``Idempotency-Key``):\none polite message per student and opted-in guardian, once per exam, saying the child will\nsit the exam as usual; sent outside quiet hours within the daily cap. Errors: 409\n``preview_stale`` (preview again), ``messaging_not_connected``, ``messaging_paused``,\n``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_exam_fee_reminders_api_v1_fees_before_exams_reminders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamWaveConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamWaveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Exam Fee Reminders",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/fees/before-exams/reminders/preview": {
+      "post": {
+        "description": "Before sending the reminder wave for an exam: students and families with fees overdue\nthis year, messages to queue, who is left out by reason (a family an earlier wave for the\nexam reached is left out), what earlier waves reached, and the estimated Meta cost incl.\nGST (``message.send`` and ``finance.read``, school-wide). Counts only; nothing is sent.\nErrors: 403 without ``finance.read``; 404 exam (or fees off); 422 ``section_ids``\n(``not_in_exam``, ``too_many``).",
+        "operationId": "preview_exam_fee_reminders_api_v1_fees_before_exams_reminders_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamWaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamWavePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Exam Fee Reminders",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/fees/before-exams/summary/print": {
+      "get": {
+        "description": "The principal's A4 summary: counts of students and families with fees due per section,\nno names and no amounts (``finance.read``). Audited.",
+        "operationId": "fee_before_exams_summary_print_api_v1_fees_before_exams_summary_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "maxLength": 73,
+              "minLength": 8,
+              "pattern": "^(exam:[0-9a-fA-F-]{36}|calendar:[a-z0-9][a-z0-9_:-]{2,63})$",
+              "title": "Exam",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Before Exams Summary Print",
         "tags": [
           "fees"
         ]

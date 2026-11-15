@@ -230,6 +230,8 @@ routes:
   POST /api/v1/privacy/notices/whatsapp/preview: [search]
   # R2-3J: a fee reminder preview reads the dues and guardians of every chosen account
   POST /api/v1/fees/reminders/preview: [search]
+  # FR-FEE-155 (D89): a reminder wave preview reads the dues and guardians of an exam's classes
+  POST /api/v1/fees/before-exams/reminders/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
@@ -267,6 +269,9 @@ routes:
   GET /api/v1/fees/reports/registers/download: [exports]
   GET /api/v1/fees/reports/ageing/download: [exports]
   GET /api/v1/fees/reports/year-end-pack: [exports]
+  # FR-FEE-150/151 (D89): the "before exams" list and count summary print views
+  GET /api/v1/fees/before-exams/print: [render]
+  GET /api/v1/fees/before-exams/summary/print: [render]
   # FM-10 fee structure notice: the print view (one page per class)
   GET /api/v1/fees/structure-notice/print: [render]
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views
