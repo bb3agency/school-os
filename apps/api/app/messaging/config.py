@@ -201,6 +201,19 @@ class Rate(_Model):
     inr: Decimal = Field(gt=0, le=10)
     verified: bool
     used: bool = True
+    effective_from: dt.date
+    """The first day this rate applies (FR-MSG-087): months before it use ``earlier_rates``."""
+    source: str = Field(min_length=10, max_length=400)
+
+
+class EarlierRate(_Model):
+    """A rate that applied before the current one (FR-MSG-087): from ``effective_from`` up to the
+    next dated rate of the same key. ``inr`` may be 0 (a category Meta did not charge then)."""
+
+    rate: RateKey
+    inr: Decimal = Field(ge=0, le=10)
+    effective_from: dt.date
+    verified: bool
     source: str = Field(min_length=10, max_length=400)
 
 
@@ -210,7 +223,11 @@ class CostConfig(_Model):
     rate_change_months: tuple[int, ...] = Field(min_length=1, max_length=12)
     service_free_per_month: int = Field(ge=0, le=1_000_000)
     in_window_purposes: frozenset[str]
+    in_window_pricing_types: frozenset[str] = Field(min_length=1)
+    """Meta's per-message ``pricing.type`` values that mean the message went inside an open
+    customer service (or free entry point) window (FR-MSG-086)."""
     rates: dict[RateKey, Rate]
+    earlier_rates: tuple[EarlierRate, ...] = ()
 
     @field_validator("rate_change_months")
     @classmethod
@@ -225,6 +242,35 @@ class CostConfig(_Model):
         if set(value) != set(RATE_KEYS):
             raise ValueError(f"cost.rates must list {', '.join(RATE_KEYS)}")
         return value
+
+    @model_validator(mode="after")
+    def _dated(self) -> CostConfig:
+        seen: set[tuple[str, dt.date]] = set()
+        for earlier in self.earlier_rates:
+            key = (earlier.rate, earlier.effective_from)
+            if key in seen:
+                raise ValueError(f"cost.earlier_rates repeats {earlier.rate} from {key[1]}")
+            seen.add(key)
+            if earlier.effective_from >= self.rates[earlier.rate].effective_from:
+                raise ValueError(
+                    f"cost.earlier_rates {earlier.rate} must start before the current rate"
+                )
+        return self
+
+    def rate_on(self, key: RateKey, day: dt.date) -> Decimal:
+        """Rupees per charged message of ``key`` before GST in force on ``day`` (FR-MSG-087):
+        the dated rate with the latest ``effective_from`` on or before ``day``; a day before every
+        dated rate takes the oldest one known."""
+        current = self.rates[key]
+        dated = sorted(
+            [(r.effective_from, r.inr) for r in self.earlier_rates if r.rate == key]
+            + [(current.effective_from, current.inr)]
+        )
+        chosen = dated[0][1]
+        for start, inr in dated:
+            if start <= day:
+                chosen = inr
+        return chosen
 
     @property
     def utility_rate_inr(self) -> Decimal:

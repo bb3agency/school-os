@@ -197,3 +197,14 @@ and writes platform rows only; no new `tenant_session` file, tenant relation in 
 `tenancy.service` call. The school's billing page reads the links of its own invoices through
 `platform.service.school_payment_urls` (platform rows of the caller's own tenant, like
 `school_ai_bundle`).
+
+## Amendments (2026-11-15, D88)
+
+**B8 · Legal holds in force before deletion ([ADR-0059](ADR-0059-legal-holds.md) follow-up,
+FR-PLT-031..034).** What `platform` may read from a school now includes the number of legal holds
+in force: `tenancy.service.tenant_active_legal_holds` (the school's own `tenant_session`, a count
+only, through `app.core.holds.active_count`, which `app.privacy.service` registers) is added to
+`TENANCY_ALLOWED`, called by `platform/offboarding.py` (the warning, the deletion job's wait and
+the two-person override) and `platform/tenants.py` (the count in the request and approval audit
+summaries). No `SECURITY DEFINER` function or `definer_access` policy, no new `tenant_session`
+file, tenant relation in SQL or tenant-side import. Pinned in `tests/platform/test_boundaries.py`.

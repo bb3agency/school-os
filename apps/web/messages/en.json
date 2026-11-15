@@ -1043,6 +1043,21 @@
         "done": "Done:",
         "waiting": "Waiting:"
       },
+      "legalHolds": {
+        "title": "{count, plural, one {# legal hold is} other {{shown} legal holds are}} in force at this school",
+        "blocks": "The school's data will not be deleted while holds are in force. The school lifts them in its privacy settings, or two operators approve an override with a reason.",
+        "overridden": "Two operators approved deleting the data although holds are in force.",
+        "notCounted": "Legal holds on a dedicated host are not counted here. Ask the school to confirm none is in force before the teardown.",
+        "requestOverride": "Override legal holds",
+        "requestOverrideTitle": "Delete the data although legal holds are in force?",
+        "requestOverrideBody": "Only when the holds no longer apply and the school cannot lift them itself, for example a court order that has ended. A second operator must approve.",
+        "reason": "Why the holds no longer stop the deletion",
+        "approveOverride": "Approve override",
+        "approveOverrideTitle": "Approve deleting the data although legal holds are in force?",
+        "approveOverrideBody": "{count, plural, one {# hold was} other {# holds were}} in force when this was asked for. Reason given: {reason}",
+        "overridePending": "An override is waiting for a second operator until {date}.",
+        "twoPersonNote": "Two-person rule: the operator who asks cannot approve. The approval is recorded in the school's audit log."
+      },
       "offboarding": {
         "eyebrow": "Offboarding",
         "state": {
@@ -4516,7 +4531,8 @@
       "student_list": "Student list",
       "readiness_slips": "Parent verification slips",
       "apaar_consent_forms": "APAAR consent forms",
-      "consent_forms": "Consent forms"
+      "consent_forms": "Consent forms",
+      "scheme_attendance": "Scheme attendance lists"
     },
     "format": {
       "xlsx": "Excel (XLSX)",
@@ -9626,21 +9642,30 @@
         "sent": "Sent",
         "charged": "Charged",
         "pending": "Not priced yet",
-        "cost": "Estimated cost"
+        "cost": "Estimated cost",
+        "window": "When sent",
+        "inWindow": "Inside the 24-hour window",
+        "outOfWindow": "Outside the window"
       },
+      "windows": {
+        "in": "Inside the parent's 24-hour window",
+        "out": "Outside the parent's window"
+      },
+      "windowCell": "{sent} messages, {cost}",
       "categories": {
         "utility": "Utility",
         "service": "Service (reply)",
         "marketing": "Marketing",
         "authentication": "Authentication"
       },
-      "inWindow": "reply to the parent",
       "autoReply": "Automatic reply",
       "recheckTitle": "Meta may have changed its rates",
       "recheckBody": "Meta can change rates on {date}. These estimates still use the rates checked on {checked}; SchoolOS will update them.",
       "noteEstimate": "Estimates include {gst}% GST. Messages Meta has not priced yet are counted as charged.",
       "noteRates": "Meta's rates were checked on {date}.",
       "noteRatesUnverified": "Rates were last checked on {date} from published summaries, not yet against Meta's rupee rate card.",
+      "noteWindows": "Inside the window means the message went within 24 hours of the parent's own message to the school, as Meta reported it; every other message is outside the window.",
+      "noteDatedRates": "Months before {date} are priced at the rates Meta charged then.",
       "noteService": "Since 1 October 2026 Meta charges every utility message, also when the parent wrote first, and replies above {free} a month. Automatic replies are counted for the last {days} days only."
     },
     "reach": {
@@ -13667,7 +13692,16 @@
         "printAria": "Print the index of {name}",
         "newTab": "opens in a new tab",
         "emptyTitle": "No packs made yet",
-        "emptyBody": "Choose an inspection above and make the pack before the visit."
+        "emptyBody": "Choose an inspection above and make the pack before the visit.",
+        "colPdf": "One PDF"
+      },
+      "pdf": {
+        "make": "Download as one PDF",
+        "making": "Making the PDF. This can take a minute.",
+        "download": "Download PDF",
+        "failed": "The PDF could not be made.",
+        "expired": "The PDF was deleted.",
+        "again": "Make it again"
       }
     }
   },
@@ -13764,6 +13798,14 @@
     "refusal": {
       "not_found": "Not issued: outside your classes",
       "other": "Not issued: check the student's record"
+    },
+    "onePdf": {
+      "title": "All chosen sections in one PDF",
+      "body": "The attendance lists of the scheme and period above, each section on its own pages, in one PDF. Up to {max} sections at a time.",
+      "sections": "Sections",
+      "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
+      "tooMany": "Choose at most {max} sections for one PDF.",
+      "make": "Download as one PDF"
     }
   },
   "completeness": {

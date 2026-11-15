@@ -213,7 +213,7 @@ def status(
         "status": state,
         "timestamp": str(ts if ts is not None else int(time.time())),
         "recipient_id": "919000000000",
-        "pricing": {"billable": True, "category": "utility"},
+        "pricing": {"billable": True, "category": "utility", "type": "regular"},
     }
     if code is not None:
         item["errors"] = [{"code": code, "title": "Synthetic error"}]

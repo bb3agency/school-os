@@ -1977,6 +1977,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/inspection-pack-files/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inspection Pack File
+         * @description The state of a pack's combined PDF (permission ``compliance.read``; FR-COMP-073).
+         */
+        get: operations["get_inspection_pack_file_api_v1_compliance_inspection_pack_files__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspection-pack-files/{export_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inspection Pack File Download Url
+         * @description A link (5 minutes) to a ready combined PDF (permission ``compliance.read``; a pack with
+         *     registers also needs ``register.read`` and a recent MFA sign-in). Errors (409):
+         *     ``export_not_ready``, ``export_failed``, ``export_expired``. Audited
+         *     (``export.downloaded``).
+         */
+        get: operations["get_inspection_pack_file_download_url_api_v1_compliance_inspection_pack_files__export_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/inspection-packs": {
         parameters: {
             query?: never;
@@ -2041,6 +2084,31 @@ export interface paths {
         get: operations["inspection_pack_index_api_v1_compliance_inspection_packs__pack_id__index_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspection-packs/{pack_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Inspection Pack Pdf
+         * @description Download the pack as one PDF (FR-COMP-071, FR-COMP-072): the index, the registers the
+         *     pack includes, the Appendix IX page and the parents' privacy notice, made in the background
+         *     (202; poll ``GET /compliance/inspection-pack-files/{export_id}``). Certificate copies stay
+         *     in Documents. Permission ``compliance.read``; a pack with registers also needs
+         *     ``register.read`` (403) and a recent MFA sign-in (428). Audited (``export.requested``).
+         *     Accepts ``Idempotency-Key``.
+         */
+        post: operations["request_inspection_pack_pdf_api_v1_compliance_inspection_packs__pack_id__pdf_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3975,6 +4043,32 @@ export interface paths {
          *     ``Idempotency-Key``.
          */
         post: operations["create_readiness_slips_export_api_v1_exports_readiness_slips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/scheme-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Scheme Attendance Pdf
+         * @description Download a scheme's attendance lists as one PDF (FR-COMP-074): up to 12 sections for
+         *     one period, each section on its own pages as the print view prints it. ``attendance.read``
+         *     in every section's scope (404 outside it), ``student.read_basic`` and a recent MFA sign-in
+         *     (428). Made in the background (202); the export at ``Location`` shows its status and gives a
+         *     download link like other exports (audited). Errors (422): ``unknown_scheme``,
+         *     ``invalid_period``, ``date_out_of_range``, ``future_date``, ``too_many_sections``,
+         *     ``no_students``, ``too_many_students``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10023,6 +10117,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Offboarding Hold Override
+         * @description Two-person rule, step 1 (FR-PLT-033): ask to delete the school's data although legal
+         *     holds are in force, with a reason (10-500 characters). Only before the deletion starts.
+         *     409 ``not_offboarding``, ``not_shared``, ``invalid_state``, ``no_legal_holds``,
+         *     ``already_requested``, ``override_already_approved``.
+         */
+        post: operations["request_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Offboarding Hold Override
+         * @description Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
+         *     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
+         *     ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
+         *     school's own audit chain.
+         */
+        post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{tenant_id}/offboarding:withdraw": {
         parameters: {
             query?: never;
@@ -10039,6 +10179,29 @@ export interface paths {
          *     ``two_person_request_ttl_hours`` (``offboard_request_expires_at``).
          */
         post: operations["withdraw_offboarding_api_v1_platform_tenants__tenant_id__offboarding_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding/legal-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Offboarding Legal Holds
+         * @description How many legal holds the school has in force (FR-PLT-031; ADR-0059): a count only, read
+         *     in the school's own session; never a hold, student or reason. ``blocks_deletion``: the
+         *     deletion job waits until the school lifts them or two operators approve an override.
+         *     ``available`` is false for a dedicated host (its holds live on the host).
+         */
+        get: operations["get_offboarding_legal_holds_api_v1_platform_tenants__tenant_id__offboarding_legal_holds_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -21079,7 +21242,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "board_precheck" | "portal_precheck" | "student_list" | "readiness_slips" | "apaar_consent_forms" | "consent_forms";
+            kind: "board_precheck" | "portal_precheck" | "student_list" | "readiness_slips" | "apaar_consent_forms" | "consent_forms" | "scheme_attendance";
             /**
              * Language
              * @enum {string}
@@ -22955,6 +23118,14 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * HoldOverrideIn
+         * @description Why the school's data may be deleted although legal holds are in force (FR-PLT-033).
+         */
+        HoldOverrideIn: {
+            /** Reason */
+            reason: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -23904,6 +24075,53 @@ export interface components {
             verified: boolean;
             /** Visit On */
             visit_on: string | null;
+        };
+        /** InspectionPackDownloadOut */
+        InspectionPackDownloadOut: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Url
+             * @description Presigned link, valid at most 5 minutes.
+             */
+            url: string;
+        };
+        /**
+         * InspectionPackFileOut
+         * @description The combined PDF of a pack (FR-COMP-071..073): its state, no file link.
+         */
+        InspectionPackFileOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Expires At
+             * @description When the file is deleted.
+             */
+            expires_at: string | null;
+            /**
+             * Export Id
+             * Format: uuid
+             */
+            export_id: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "ready" | "failed" | "expired";
         };
         /** InspectionPackItemOut */
         InspectionPackItemOut: {
@@ -24922,6 +25140,38 @@ export interface components {
             /** Written Off */
             written_off: string;
         };
+        /**
+         * LegalHoldsOut
+         * @description Legal holds in force in a school, as a count only (FR-PLT-031; ADR-0059, ADR-0020
+         *     amendment of D88). No hold, student or reason is ever shown to the control plane.
+         */
+        LegalHoldsOut: {
+            /**
+             * Active
+             * @description Holds in force (active or awaiting their lift).
+             */
+            active: number | null;
+            /**
+             * Available
+             * @description False for a dedicated host: its holds live on the host and are not counted here (check with the school before the teardown).
+             */
+            available: boolean;
+            /**
+             * Blocks Deletion
+             * @description The deletion job will not start: holds are in force and no override was approved by two operators.
+             */
+            blocks_deletion: boolean;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
         /** LinkedStudentOut */
         LinkedStudentOut: {
             /** Admission No */
@@ -25837,6 +26087,11 @@ export interface components {
              * @description Automatic replies are counted only this many days back (their retention).
              */
             auto_reply_days: number;
+            /**
+             * Earlier Rates
+             * @description Rates that applied before the current ones; a month is priced at the rates in force on its first day (FR-MSG-087).
+             */
+            earlier_rates: components["schemas"]["SpendEarlierRateOut"][];
             /** Gst Percent */
             gst_percent: string;
             /**
@@ -26568,6 +26823,26 @@ export interface components {
             export_reference: string | null;
             /** Failed Step */
             failed_step: ("inventory" | "purge" | "verify" | "keys" | "certificate" | "audit") | null;
+            /** Hold Override Approved At */
+            hold_override_approved_at?: string | null;
+            /** Hold Override Approved By */
+            hold_override_approved_by?: string | null;
+            /**
+             * Hold Override Holds
+             * @description Legal holds in force when the override was asked for.
+             */
+            hold_override_holds?: number | null;
+            /** Hold Override Reason */
+            hold_override_reason?: string | null;
+            /**
+             * Hold Override Request Expires At
+             * @description A hold override not approved by then has expired (two_person_request_ttl).
+             */
+            hold_override_request_expires_at?: string | null;
+            /** Hold Override Requested At */
+            hold_override_requested_at?: string | null;
+            /** Hold Override Requested By */
+            hold_override_requested_by?: string | null;
             /** Host Teardown Reference */
             host_teardown_reference: string | null;
             /** In Progress */
@@ -31530,6 +31805,27 @@ export interface components {
              */
             to_date: string;
         };
+        /**
+         * SchemeAttendancePdfCreate
+         * @description One scheme's attendance lists of several sections for one period as one PDF
+         *     (FR-COMP-074). At most 12 sections (the render budget, ``pdf.yaml`` max_combined_parts).
+         */
+        SchemeAttendancePdfCreate: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** Scheme Key */
+            scheme_key: string;
+            /** Section Ids */
+            section_ids: string[];
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+        };
         /** SchemeAttendanceStudentOut */
         SchemeAttendanceStudentOut: {
             /** Admission No */
@@ -32392,6 +32688,27 @@ export interface components {
             /** Withdrawn By Name */
             withdrawn_by_name: string | null;
         };
+        /** SpendEarlierRateOut */
+        SpendEarlierRateOut: {
+            /**
+             * Effective From
+             * Format: date
+             * @description First day the rate applied; it ended when the next dated rate began.
+             */
+            effective_from: string;
+            /**
+             * Inr
+             * @description Rupees per charged message before GST; 0 when Meta did not charge it then.
+             */
+            inr: string;
+            /**
+             * Rate
+             * @description utility_in_window, service_above_free_tier, ...
+             */
+            rate: string;
+            /** Verified */
+            verified: boolean;
+        };
         /**
          * SpendLineOut
          * @description Messages of one month, Meta pricing category and purpose: counts and rupees only.
@@ -32437,6 +32754,12 @@ export interface components {
              * @description Messages handed to Meta.
              */
             sent: number;
+            /**
+             * Window
+             * @description in_window: sent inside the parent's 24-hour customer service window (a service message, a message Meta priced as free_customer_service or free_entry_point, or a reply-only template); out_of_window otherwise (FR-MSG-086).
+             * @enum {string}
+             */
+            window: "in_window" | "out_of_window";
         };
         /** SpendMonthOut */
         SpendMonthOut: {
@@ -32447,6 +32770,7 @@ export interface components {
              * @description Rupees incl. GST, paid by the school to Meta.
              */
             estimated_cost_inr: string;
+            in_window: components["schemas"]["SpendWindowOut"];
             /** Lines */
             lines: components["schemas"]["SpendLineOut"][];
             /**
@@ -32454,6 +32778,7 @@ export interface components {
              * @description IST calendar month.
              */
             month: string;
+            out_of_window: components["schemas"]["SpendWindowOut"];
             /** Pending */
             pending: number;
             /** Sent */
@@ -32461,6 +32786,12 @@ export interface components {
         };
         /** SpendRateOut */
         SpendRateOut: {
+            /**
+             * Effective From
+             * Format: date
+             * @description First day the rate applies (FR-MSG-087).
+             */
+            effective_from: string;
             /**
              * Inr
              * @description Rupees per charged message before GST.
@@ -32481,6 +32812,23 @@ export interface components {
              * @description Checked against Meta's INR rate card.
              */
             verified: boolean;
+        };
+        /**
+         * SpendWindowOut
+         * @description One month's messages inside or outside the customer service window (FR-MSG-086).
+         */
+        SpendWindowOut: {
+            /** Billable */
+            billable: number;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST (billable and pending).
+             */
+            estimated_cost_inr: string;
+            /** Pending */
+            pending: number;
+            /** Sent */
+            sent: number;
         };
         /**
          * SplitPart
@@ -40674,6 +41022,94 @@ export interface operations {
             };
         };
     };
+    get_inspection_pack_file_api_v1_compliance_inspection_pack_files__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPackFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_inspection_pack_file_download_url_api_v1_compliance_inspection_pack_files__export_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPackDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_inspection_packs_api_v1_compliance_inspection_packs_get: {
         parameters: {
             query?: never;
@@ -40815,6 +41251,50 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_inspection_pack_pdf_api_v1_compliance_inspection_packs__pack_id__pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPackFileOut"];
                 };
             };
             /** @description Validation Error */
@@ -45061,6 +45541,52 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReadinessSlipsCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemeAttendancePdfCreate"];
             };
         };
         responses: {
@@ -59912,6 +60438,98 @@ export interface operations {
             };
         };
     };
+    request_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldOverrideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     withdraw_offboarding_api_v1_platform_tenants__tenant_id__offboarding_withdraw_post: {
         parameters: {
             query?: never;
@@ -59930,6 +60548,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_offboarding_legal_holds_api_v1_platform_tenants__tenant_id__offboarding_legal_holds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalHoldsOut"];
                 };
             };
             /** @description Validation Error */

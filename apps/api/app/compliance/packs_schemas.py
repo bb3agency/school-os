@@ -120,10 +120,30 @@ class InspectionPackDetailOut(InspectionPackOut):
     items: list[InspectionPackItemOut]
 
 
+class InspectionPackFileOut(_Out):
+    """The combined PDF of a pack (FR-COMP-071..073): its state, no file link."""
+
+    export_id: uuid.UUID
+    status: Literal["queued", "running", "ready", "failed", "expired"]
+    error_code: str | None
+    created_at: dt.datetime
+    finished_at: dt.datetime | None
+    expires_at: dt.datetime | None = Field(description="When the file is deleted.")
+
+
+class InspectionPackDownloadOut(_Out):
+    url: str = Field(description="Presigned link, valid at most 5 minutes.")
+    expires_at: dt.datetime
+    filename: str
+    content_type: str
+
+
 __all__ = [
     "InspectionPackCountsOut",
     "InspectionPackCreate",
     "InspectionPackDetailOut",
+    "InspectionPackDownloadOut",
+    "InspectionPackFileOut",
     "InspectionPackItemOut",
     "InspectionPackOut",
     "InspectionPackReadinessOut",

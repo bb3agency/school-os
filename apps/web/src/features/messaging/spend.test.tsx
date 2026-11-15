@@ -74,10 +74,13 @@ const SPEND: Spend = {
       billable: 1200,
       pending: 30,
       estimated_cost_inr: "166.98",
+      in_window: { sent: 40, billable: 30, pending: 0, estimated_cost_inr: "4.07" },
+      out_of_window: { sent: 1200, billable: 1170, pending: 30, estimated_cost_inr: "162.84" },
       lines: [
         {
           pricing_category: "utility",
           rate: "utility_out_of_window",
+          window: "out_of_window",
           purpose: "school_notice",
           sent: 1200,
           billable: 1170,
@@ -88,6 +91,7 @@ const SPEND: Spend = {
         {
           pricing_category: "utility",
           rate: "utility_in_window",
+          window: "in_window",
           purpose: "optin_confirm",
           sent: 30,
           billable: 30,
@@ -98,6 +102,7 @@ const SPEND: Spend = {
         {
           pricing_category: "service",
           rate: "service_above_free_tier",
+          window: "in_window",
           purpose: "auto_reply",
           sent: 10,
           billable: 0,
@@ -113,13 +118,37 @@ const SPEND: Spend = {
       billable: 0,
       pending: 0,
       estimated_cost_inr: "0.00",
+      in_window: { sent: 0, billable: 0, pending: 0, estimated_cost_inr: "0.00" },
+      out_of_window: { sent: 0, billable: 0, pending: 0, estimated_cost_inr: "0.00" },
       lines: [],
     },
   ],
   gst_percent: "18",
   rates: [
-    { rate: "utility_out_of_window", inr: "0.115", verified: false, used: true },
-    { rate: "marketing", inr: "0.8631", verified: false, used: false },
+    {
+      rate: "utility_out_of_window",
+      inr: "0.115",
+      verified: false,
+      used: true,
+      effective_from: "2025-07-01",
+    },
+    {
+      rate: "utility_in_window",
+      inr: "0.115",
+      verified: false,
+      used: true,
+      effective_from: "2026-10-01",
+    },
+    {
+      rate: "marketing",
+      inr: "0.8631",
+      verified: false,
+      used: false,
+      effective_from: "2025-07-01",
+    },
+  ],
+  earlier_rates: [
+    { rate: "utility_in_window", inr: "0", verified: false, effective_from: "2025-07-01" },
   ],
   rates_checked_on: "2026-11-09",
   next_rate_change: "2027-01-01",
@@ -158,7 +187,13 @@ describe("messages and estimated Meta cost (FR-MSG-032, FR-MSG-033)", () => {
     // November's breakdown by purpose, then October (nothing sent).
     expect(screen.getByText(en.log.purposes.school_notice)).toBeInTheDocument();
     expect(screen.getByText(en.spend.autoReply)).toBeInTheDocument();
-    expect(screen.getByText(`${en.spend.categories.utility} (${en.spend.inWindow})`)).toBeVisible();
+    // FR-MSG-088: each month split into inside and outside the parent's 24-hour window.
+    expect(within(november).getByText("40 messages, ₹4.07")).toBeInTheDocument();
+    expect(within(november).getByText("1,200 messages, ₹162.84")).toBeInTheDocument();
+    expect(screen.getAllByText(en.spend.windows.in)).toHaveLength(2);
+    expect(screen.getByText(en.spend.windows.out)).toBeVisible();
+    expect(screen.getByText(en.spend.noteWindows)).toBeInTheDocument();
+    expect(screen.getByText(/Months before 01\/10\/2026 are priced/)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText(en.spend.monthPicker), "2026-10");
     expect(screen.getByText(en.spend.noneInMonth)).toBeInTheDocument();
     expect(screen.queryByText(en.spend.recheckTitle)).toBeNull();

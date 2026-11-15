@@ -410,6 +410,12 @@ def effective(session: Session, record_class: str) -> tuple[bool, frozenset[uuid
     return repo.effective(session, record_class)
 
 
+def active_count(session: Session) -> int:
+    """How many holds are in force in the current school, for the offboarding warning
+    (FR-PLT-031; a count only, through ``app.core.holds.active_count``)."""
+    return repo.count_effective(session)
+
+
 def student_held(session: Session, student_id: uuid.UUID) -> bool:
     return repo.student_held(session, student_id)
 
@@ -487,6 +493,7 @@ def export_records(session: Session) -> list[RecordTable]:
 __all__ = [
     "MANAGE",
     "SelfApproval",
+    "active_count",
     "approve",
     "approve_lift",
     "cancel_lift",

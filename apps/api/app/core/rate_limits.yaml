@@ -270,6 +270,10 @@ routes:
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views
   GET /api/v1/reports/enrolment-statistics/print: [render]
   GET /api/v1/scheme-packs/attendance/print: [render]
+  # FC-07/FO-11/FO-12 follow-up (D88): packs as one PDF (print jobs; one render per part)
+  POST /api/v1/exports/scheme-attendance: [exports, render]
+  POST /api/v1/compliance/inspection-packs/{pack_id}/pdf: [exports, render]
+  GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
   # support tickets
   POST /api/v1/support/tickets: [support_tickets]
   POST /api/v1/platform/support/tickets: [support_tickets]

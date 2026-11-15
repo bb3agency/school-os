@@ -548,13 +548,15 @@ def test_FR_MSG_016_statuses_only_move_forward(
     M.deliver_webhook(api, world.a, M.status(waba, wamid, "failed", ts=now - 1, code=131026))
     row = M.rows(
         admin_engine,
-        "SELECT status, delivered_at, read_at, billable FROM msg.messages WHERE id = :i",
+        "SELECT status, delivered_at, read_at, billable, pricing_type FROM msg.messages "
+        "WHERE id = :i",
         i=message_id,
     )[0]
     assert row["status"] == "read"
     assert row["read_at"] is not None
     assert row["delivered_at"] is not None
     assert row["billable"] is True
+    assert row["pricing_type"] == "regular"  # FR-MSG-086
     with pytest.raises(DBAPIError, match="final"), admin_engine.begin() as c:
         c.execute(text("UPDATE msg.messages SET status = 'sent' WHERE id = :i"), {"i": message_id})
     applied = W.audit_events(admin_engine, world.a.tenant_id, "messaging.statuses.applied")

@@ -75,6 +75,7 @@ from app.platform.schemas import (
     FleetVersionOut,
     HeartbeatKeyOut,
     HeartbeatOut,
+    HoldOverrideIn,
     IncidentClockOut,
     InvoiceCreate,
     InvoiceOut,
@@ -84,6 +85,7 @@ from app.platform.schemas import (
     InvoicePdfDownloadOut,
     InvoiceRunIn,
     JobOut,
+    LegalHoldsOut,
     MeOut,
     OffboardingOut,
     OffboardRequestIn,
@@ -440,6 +442,49 @@ def confirm_offboarding_export(
     delivered it (``delivered_by_us``, runbook R8), with a short reference. The deletion job
     starts only after this (``409 export_already_confirmed`` on a second call)."""
     return offboarding.confirm_export(_actor(ctx), tenant_id, data.basis, data.reference)
+
+
+@router.get("/tenants/{tenant_id}/offboarding/legal-holds", response_model=LegalHoldsOut)
+def get_offboarding_legal_holds(
+    *,
+    tenant_id: uuid.UUID,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+) -> LegalHoldsOut:
+    """How many legal holds the school has in force (FR-PLT-031; ADR-0059): a count only, read
+    in the school's own session; never a hold, student or reason. ``blocks_deletion``: the
+    deletion job waits until the school lifts them or two operators approve an override.
+    ``available`` is false for a dedicated host (its holds live on the host)."""
+    del ctx
+    return offboarding.legal_holds(tenant_id)
+
+
+@router.post("/tenants/{tenant_id}/offboarding:hold-override", response_model=OffboardingOut)
+def request_offboarding_hold_override(
+    *,
+    tenant_id: uuid.UUID,
+    data: HoldOverrideIn,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+) -> OffboardingOut:
+    """Two-person rule, step 1 (FR-PLT-033): ask to delete the school's data although legal
+    holds are in force, with a reason (10-500 characters). Only before the deletion starts.
+    409 ``not_offboarding``, ``not_shared``, ``invalid_state``, ``no_legal_holds``,
+    ``already_requested``, ``override_already_approved``."""
+    return offboarding.request_hold_override(_actor(ctx), tenant_id, data.reason)
+
+
+@router.post(
+    "/tenants/{tenant_id}/offboarding:hold-override:approve", response_model=OffboardingOut
+)
+def approve_offboarding_hold_override(
+    *,
+    tenant_id: uuid.UUID,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+) -> OffboardingOut:
+    """Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
+    ``same_operator``, ``request_expired``, ``requester_not_authorised``,
+    ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
+    school's own audit chain."""
+    return offboarding.approve_hold_override(_actor(ctx), tenant_id)
 
 
 @router.post("/tenants/{tenant_id}/offboarding:confirm-teardown", response_model=OffboardingOut)

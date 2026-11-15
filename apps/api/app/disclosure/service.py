@@ -444,6 +444,21 @@ def live_snapshot_published_at(session: Session) -> tuple[uuid.UUID, dt.datetime
     return (live.id, live.published_at) if live is not None else None
 
 
+def live_snapshot_page(session: Session) -> str | None:
+    """The live snapshot's A4 page as the public PDF prints it, or None; for the combined
+    inspection pack PDF (FR-COMP-072). Public content; the caller's route checks its own
+    permission."""
+    live = _live(session)
+    if live is None:
+        return None
+    draft = repo.get_draft(session)
+    key = draft.link_key if draft is not None else None
+    base = link_url(key) if key else ""
+    return templates.render_page(
+        live.content, published_at=live.published_at, document_url=base + "/documents/{n}"
+    )
+
+
 def _ensure_link(session: Session, ctx: UserContext, draft: DisclosureDraft) -> DisclosureDraft:
     """The school's live handle (the first publish issues it; FR-DISC-008)."""
     if draft.link_handle_id is not None:
@@ -955,6 +970,7 @@ __all__ = [
     "get_snapshot",
     "link_url",
     "list_snapshots",
+    "live_snapshot_page",
     "live_snapshot_published_at",
     "public_document",
     "public_page",

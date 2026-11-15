@@ -1227,6 +1227,13 @@ def tenant_data_inventory(
     return offboarding.inventory(tenant_id, engine=engine)
 
 
+def tenant_active_legal_holds(tenant_id: uuid.UUID, *, engine: Engine | None = None) -> int:
+    """How many legal holds are in force in the school (count only; FR-PLT-031, ADR-0059
+    follow-up, ADR-0020 amendment of D88). Called by the control plane to warn before offboarding
+    and to hold the deletion job; opens the school's own ``tenant_session``."""
+    return offboarding.active_legal_holds(tenant_id, engine=engine)
+
+
 def purge_tenant(tenant_id: uuid.UUID, *, engine: Engine | None = None) -> TenantPurgeResult:
     """Delete every row (one transaction) and file of an ``offboarding`` school. Idempotent.
     Audit (school chain, system): ``tenant.data_purged`` with counts per category."""

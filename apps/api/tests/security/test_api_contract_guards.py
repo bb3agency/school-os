@@ -627,6 +627,9 @@ IDEMPOTENCY_EXEMPT = {
     "transition",
     ("POST", "/api/v1/platform/tenants/{tenant_id}/offboarding:confirm-teardown"): "a state "
     "transition",
+    # FR-PLT-033 (D88): a repeat answers 409 already_requested / override_already_approved.
+    ("POST", "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override"): "a state "
+    "transition (409 on repeat)",
     # Reported (audit 2026-10-06 R-15): the answer carries the new key once, so a replay store
     # would have to keep it; a repeated rotation drops the key the host still uses.
     ("POST", "/api/v1/platform/deployments/{deployment_id}/heartbeat-key:rotate"): "returns a "

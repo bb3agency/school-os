@@ -257,10 +257,18 @@ def print_attendance(
     )
     if check:
         return None
+    page = attendance_page(session, out)
+    _audit_list(session, "export.scheme_attendance.printed", out, "html")
+    return page
+
+
+def attendance_page(session: Session, out: SchemeAttendanceListOut) -> str:
+    """The A4 attendance list page of one section (no checks, no audit): the print view and
+    the combined pack PDF (FR-COMP-074) print the same page."""
     cfg = load_scheme_config()
     tenant = tenancy.get_tenant(session)
     head = tenant.settings.certificate_letterhead
-    page = pages.render(
+    return pages.render(
         pages.PageData(
             school_name=tenant.name,
             school_address=head.address_en,
@@ -313,8 +321,6 @@ def print_attendance(
             "department, not by the school's software.",
         )
     )
-    _audit_list(session, "export.scheme_attendance.printed", out, "html")
-    return page
 
 
 def attendance_xlsx(

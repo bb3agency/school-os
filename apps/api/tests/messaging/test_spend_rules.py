@@ -163,20 +163,33 @@ def test_FR_MSG_030_rate_per_category_and_window(
 def test_FR_MSG_032_estimate_by_month_category_and_purpose() -> None:
     cost = _cost(
         rates={
-            "utility_out_of_window": {"inr": "0.10", "verified": False, "source": "synthetic rate"},
-            "utility_in_window": {"inr": "0.05", "verified": False, "source": "synthetic rate"},
+            "utility_out_of_window": {
+                "inr": "0.10",
+                "verified": False,
+                "source": "synthetic rate",
+                "effective_from": "2026-10-01",
+            },
+            "utility_in_window": {
+                "inr": "0.05",
+                "verified": False,
+                "source": "synthetic rate",
+                "effective_from": "2026-10-01",
+            },
             "service_above_free_tier": {
                 "inr": "0.20",
                 "verified": False,
                 "source": "synthetic rate",
+                "effective_from": "2026-10-01",
             },
             "marketing": {
                 "inr": "1.00",
                 "verified": False,
                 "used": False,
                 "source": "synthetic rate",
+                "effective_from": "2026-10-01",
             },
         },
+        earlier_rates=(),
         gst_percent=Decimal(18),
         service_free_per_month=2,
     )

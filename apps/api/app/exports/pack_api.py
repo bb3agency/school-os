@@ -7,7 +7,8 @@ print and the XLSX need a recent MFA sign-in (``step_up``). The scheme attendanc
 section with ``attendance.read`` in scope (404 outside it); its print and XLSX ask for the recent
 MFA sign-in in the service, because ``attendance.read`` is not a step-up permission in the
 catalog (the print jobs' rule, ADR-0021). Bulk certificates need ``certificate.issue``; each
-certificate still checks the student's reach. Nothing here changes a student record.
+certificate still checks the student's reach. The attendance lists of several sections as one PDF
+(FR-COMP-074) are a print job under ``/exports``. Nothing here changes a student record.
 """
 
 from __future__ import annotations
@@ -24,15 +25,18 @@ from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep
 from app.exports import enrolment_stats as stats
 from app.exports import scheme_packs as schemes
+from app.exports import service as export_service
 from app.exports.pack_pages import STYLE_CSP
 from app.exports.pack_schemas import (
     EnrolmentStatisticsOut,
     SchemeAttendanceListOut,
+    SchemeAttendancePdfCreate,
     SchemeCertificatesIn,
     SchemeCertificatesOut,
     SchemeKey,
     SchemePackConfigOut,
 )
+from app.exports.schemas import ExportOut
 from app.exports.tables import XLSX_MIME
 
 router = APIRouter(prefix="/api/v1", tags=["exports"])
@@ -227,6 +231,26 @@ def download_scheme_attendance(
         db, ctx, scheme_key=scheme_key, section_id=section_id, from_date=from_date, to_date=to_date
     )
     return _xlsx(data, name)
+
+
+@router.post("/exports/scheme-attendance", response_model=ExportOut, status_code=202)
+def create_scheme_attendance_pdf(
+    ctx: AttendanceReader, db: TenantDB, body: SchemeAttendancePdfCreate, idem: IdempotencyDep
+) -> Response:
+    """Download a scheme's attendance lists as one PDF (FR-COMP-074): up to 12 sections for
+    one period, each section on its own pages as the print view prints it. ``attendance.read``
+    in every section's scope (404 outside it), ``student.read_basic`` and a recent MFA sign-in
+    (428). Made in the background (202); the export at ``Location`` shows its status and gives a
+    download link like other exports (audited). Errors (422): ``unknown_scheme``,
+    ``invalid_period``, ``date_out_of_range``, ``future_date``, ``too_many_sections``,
+    ``no_students``, ``too_many_students``. Accepts ``Idempotency-Key``."""
+    return idem.run(
+        db,
+        body,
+        lambda: export_service.request_scheme_attendance(db, ctx, body),
+        status_code=202,
+        headers=lambda out: {"Location": f"/api/v1/exports/{out.id}"},
+    )
 
 
 @router.post("/scheme-packs/certificates", response_model=SchemeCertificatesOut, status_code=201)

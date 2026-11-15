@@ -815,6 +815,35 @@ class OffboardingOut(Out):
     attempts: int
     in_progress: bool
     certificate: DeletionCertificateOut | None
+    hold_override_requested_by: uuid.UUID | None = None
+    hold_override_requested_at: dt.datetime | None = None
+    hold_override_request_expires_at: dt.datetime | None = Field(
+        default=None,
+        description="A hold override not approved by then has expired (two_person_request_ttl).",
+    )
+    hold_override_reason: str | None = None
+    hold_override_holds: int | None = Field(
+        default=None, description="Legal holds in force when the override was asked for."
+    )
+    hold_override_approved_by: uuid.UUID | None = None
+    hold_override_approved_at: dt.datetime | None = None
+
+
+class LegalHoldsOut(Out):
+    """Legal holds in force in a school, as a count only (FR-PLT-031; ADR-0059, ADR-0020
+    amendment of D88). No hold, student or reason is ever shown to the control plane."""
+
+    tenant_id: uuid.UUID
+    available: bool = Field(
+        description="False for a dedicated host: its holds live on the host and are not counted "
+        "here (check with the school before the teardown)."
+    )
+    active: int | None = Field(description="Holds in force (active or awaiting their lift).")
+    blocks_deletion: bool = Field(
+        description="The deletion job will not start: holds are in force and no override was "
+        "approved by two operators."
+    )
+    checked_at: dt.datetime
 
 
 class TenantDetailOut(TenantSummaryOut):
@@ -1340,3 +1369,7 @@ class AuditVerifyOut(Out):
 
 class OffboardRequestIn(Reasoned):
     pass
+
+
+class HoldOverrideIn(Reasoned):
+    """Why the school's data may be deleted although legal holds are in force (FR-PLT-033)."""

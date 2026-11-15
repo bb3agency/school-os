@@ -21,6 +21,11 @@ night of retention is recoverable, a deleted record under a legal hold is not.
 
 Every job that deletes by retention is listed in ``app/privacy/holds.yaml`` (``retention_jobs``)
 and a test (``tests/privacy/test_holds_jobs.py``) proves each one consults this check.
+
+Offboarding (FR-PLT-031; ADR-0059 follow-up, D88) asks only how many holds are active in the
+school (:func:`active_count`, a count, never a scope or a student): the privacy service registers
+the counter beside the provider. Without it the count is unknown (``None``) and the caller fails
+closed.
 """
 
 from __future__ import annotations
@@ -70,9 +75,11 @@ NOTHING_HELD = HoldScope()
 EVERYTHING_HELD = HoldScope(whole_class=True)
 
 type Provider = Callable[[Session, str], HoldScope]
+type Counter = Callable[[Session], int]
 
 _lock = threading.Lock()
 _provider: list[Provider] = []
+_counter: list[Counter] = []
 # Every (job, record_class) asked in this process: the job-enumeration test reads it.
 _asked: set[tuple[str, str]] = set()
 
@@ -88,6 +95,30 @@ def unregister_provider() -> None:
     """Remove the provider (tests of the fail-closed path)."""
     with _lock:
         _provider.clear()
+
+
+def register_counter(counter: Counter) -> None:
+    """Install the privacy module's count of active holds (idempotent; called at import)."""
+    with _lock:
+        _counter.clear()
+        _counter.append(counter)
+
+
+def unregister_counter() -> None:
+    """Remove the counter (tests of the fail-closed path)."""
+    with _lock:
+        _counter.clear()
+
+
+def active_count(session: Session) -> int | None:
+    """How many legal holds are in force in the current school (``None``: no counter in this
+    process, so the caller must fail closed). Call inside the school's ``tenant_session``."""
+    with _lock:
+        found = _counter[0] if _counter else None
+    if found is None:
+        log.warning("legal_hold.count_unavailable")
+        return None
+    return found(session)
 
 
 def provider() -> Provider | None:
@@ -125,11 +156,15 @@ def asked() -> frozenset[tuple[str, str]]:
 __all__ = [
     "EVERYTHING_HELD",
     "NOTHING_HELD",
+    "Counter",
     "HoldScope",
     "Provider",
+    "active_count",
     "asked",
     "check",
     "provider",
+    "register_counter",
     "register_provider",
+    "unregister_counter",
     "unregister_provider",
 ]

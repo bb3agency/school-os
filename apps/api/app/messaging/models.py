@@ -229,6 +229,7 @@ class Message(Base):
     attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     billable: Mapped[bool | None] = mapped_column(Boolean)
     pricing_category: Mapped[str | None] = mapped_column(Text)
+    pricing_type: Mapped[str | None] = mapped_column(Text)
     queued_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     sent_at: Mapped[dt.datetime | None]
     delivered_at: Mapped[dt.datetime | None]

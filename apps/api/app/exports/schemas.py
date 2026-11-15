@@ -26,6 +26,8 @@ ExportKind = Literal[
     "apaar_consent_forms",
     # R3-1B (FR-DPDP-023): consent forms for the school's optional purposes.
     "consent_forms",
+    # FR-COMP-074 (D88): a scheme's attendance lists of several sections in one PDF.
+    "scheme_attendance",
 ]
 ExportStatus = Literal["queued", "running", "ready", "failed", "expired"]
 PrecheckFormat = Literal["xlsx", "pdf"]
