@@ -10,6 +10,8 @@ submissions** (board registration, UDISE+ and similar) before each window closes
 ## What your role can do
 
 - **Marks**: create exams, enter and import marks for every section, see results.
+- **Subject teachers**: choose which teacher enters the marks of each subject in each section.
+- **Subjects**: link old subject names in marks to the subject list.
 - **Check before submitting**, **Board readiness**, **Portal calendar**: run checks, resolve problems,
   set portal dates and owners.
 - **Correction requests**: ask for corrections (the principal approves).
@@ -44,6 +46,26 @@ You cannot accept (waive) a problem as it is: ask the principal or office admin.
    ("Read … marks for … students") and confirm. Nothing is saved until you confirm.
 
 Class teachers enter marks for their own sections the same way. You see all sections.
+
+**Subject teachers**
+
+1. Open **School structure** > **Subject teachers** and choose the **Section**.
+2. For each subject, choose the **Teacher** (people with the Teacher role) and select **Save
+   teachers**. This is not a timetable: no periods or rooms.
+3. That teacher now sees only these sections and subjects on **Marks**. They do not see
+   attendance.
+
+The subjects of each class come from **School structure** > **Subjects** (the principal or office
+admin sets them up, starting from the board's usual subjects, which are not checked against this
+year's board notices).
+
+**Old subject names in marks**
+
+Marks typed before the subject list keep the name as typed ("Maths", "maths"). On **Subjects**,
+under **Old subject names in marks**, choose the subject each one belongs to, select **Check what
+changes**, then **Link … marks**. The marks themselves stay the same, also in locked exams. If a
+student has a mark under both names in the same exam, nothing is linked until you correct those
+marks.
 
 ### If something goes wrong
 
