@@ -12874,6 +12874,252 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ptm-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Parent-teacher meetings of the current academic year, newest first, with the sections
+         *     you reach and how many families have a slot and came (``ptm.read``).
+         */
+        get: operations["list_events_api_v1_ptm_events_get"];
+        put?: never;
+        /**
+         * Create Event
+         * @description Plan a meeting: title, report-card period, date, time window, slot length and sections
+         *     (``ptm.manage``, school-wide; ``Idempotency-Key``). Errors: 409 ``no_current_year``; 422
+         *     ``date_out_of_range``, ``invalid_window``, ``window_too_short``, ``invalid_period``,
+         *     ``section_not_found``, ``too_many``. Audited.
+         */
+        post: operations["create_event_api_v1_ptm_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Event
+         * @description One meeting with your sections and their counts (``ptm.read``). ``ETag`` for
+         *     ``If-Match``. 404 when none of its sections is yours.
+         */
+        get: operations["get_event_api_v1_ptm_events__ptm_id__get"];
+        /**
+         * Update Event
+         * @description Change or cancel a meeting (``ptm.manage``; ``If-Match``). A new window moves the slots
+         *     onto the new times in the same order; removing a section deletes its slots. Errors: 409
+         *     ``attendance_recorded``; 412 stale; 422 as when planning. Audited.
+         */
+        put: operations["update_event_api_v1_ptm_events__ptm_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ptm Invitation Log
+         * @description The meeting's invitations per status and section, counts only (``ptm.read`` and
+         *     ``message.read``; class teachers: their sections). Errors: 403 without ``message.read``;
+         *     404 meeting outside your reach.
+         */
+        get: operations["ptm_invitation_log_api_v1_ptm_events__ptm_id__invitations_get"];
+        put?: never;
+        /**
+         * Send Ptm Invitations
+         * @description Send the previewed invitations (``message.send`` and ``ptm.read``; ``Idempotency-Key``):
+         *     the ``ptm_invitation`` utility template with the family's slot to each guardian opted in for
+         *     notices, once per slot time, outside quiet hours within the daily cap. Parents reply or call;
+         *     the office moves slots by hand. Errors: 409 ``preview_stale``, ``ptm_cancelled``,
+         *     ``ptm_passed``, ``messaging_not_connected``, ``messaging_paused``, ``template_not_approved``,
+         *     ``template_paused``, ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Ptm Invitations
+         * @description Before sending the meeting's invitation: students with a slot, guardians and messages to
+         *     queue, who is left out by reason (no slot, no opt-in, already invited for this time) and the
+         *     estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``). Counts only;
+         *     nothing is sent. Errors: 404 meeting outside your reach; 422 ``section_ids``
+         *     (``not_in_meeting``).
+         */
+        post: operations["preview_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Section
+         * @description A section of the meeting: students in roll order with their guardians' names, slot time
+         *     and whether the family came (``ptm.read`` in the section's scope; 404 outside it).
+         */
+        get: operations["get_section_api_v1_ptm_events__ptm_id__sections__section_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Attendance
+         * @description Tick which families came, from the meeting day (``ptm.attendance`` in the section's
+         *     scope). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422 ``meeting_not_held``,
+         *     ``no_slot``. Audited (counts).
+         */
+        put: operations["record_attendance_api_v1_ptm_events__ptm_id__sections__section_id__attendance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Pack
+         * @description Make the section's PTM pack as one PDF: the PTM sheet, the attendance summary and the
+         *     approved report cards of the meeting's period (``ptm.read`` in the section's scope; the
+         *     cards need ``report_card.read``; ``Idempotency-Key``). Errors: 409 ``ptm_cancelled``; 422
+         *     ``no_students``. Audited ``export.requested``.
+         */
+        post: operations["request_pack_api_v1_ptm_events__ptm_id__sections__section_id__pack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign Slots
+         * @description Move families to other times of the window, all or nothing (``ptm.manage``; each entry's
+         *     ``expected_version``). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422
+         *     ``not_in_section``, ``slot_not_in_window``. Audited.
+         */
+        put: operations["assign_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_put"];
+        /**
+         * Generate Slots
+         * @description Make slots: every student without one gets a time in roll order, spread over the window
+         *     (``replace``: all students; ``ptm.manage``; ``Idempotency-Key``). Staff assign slots; parents
+         *     never book. Errors: 409 ``ptm_cancelled``, ``attendance_recorded``; 422
+         *     ``too_many_students``. Audited.
+         */
+        post: operations["generate_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-pack-files/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pack State
+         * @description The pack PDF's state (``ptm.read`` for its section).
+         */
+        get: operations["pack_state_api_v1_ptm_pack_files__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-pack-files/{export_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pack Download
+         * @description A link (5 minutes) to the ready pack PDF (``ptm.read`` for its section). Errors: 409
+         *     ``export_not_ready``, ``export_failed``, ``export_expired``. Audited.
+         */
+        get: operations["pack_download_api_v1_ptm_pack_files__export_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/certificates/{code}": {
         parameters: {
             query?: never;
@@ -30597,7 +30843,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "ptm_invitation";
             /**
              * Queued At
              * Format: date-time
@@ -30651,7 +30897,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "ptm_invitation") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -35072,6 +35318,529 @@ export interface components {
              * @enum {string}
              */
             tier: "shared" | "dedicated";
+        };
+        /** PtmAttendanceEntryIn */
+        PtmAttendanceEntryIn: {
+            /**
+             * Attended
+             * @description true: came; false: did not come; null: clear.
+             */
+            attended: boolean | null;
+            /** Expected Version */
+            expected_version?: number | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** PtmAttendanceWrite */
+        PtmAttendanceWrite: {
+            /** Entries */
+            entries: components["schemas"]["PtmAttendanceEntryIn"][];
+        };
+        /** PtmEventOut */
+        PtmEventOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Attendance From
+             * Format: date
+             */
+            attendance_from: string;
+            /**
+             * Attendance To
+             * Format: date
+             */
+            attendance_to: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: time
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Period */
+            period: string;
+            /**
+             * Sections
+             * @description The invited sections the caller reaches, with counts.
+             */
+            sections: components["schemas"]["PtmSectionSummaryOut"][];
+            /** Slot Minutes */
+            slot_minutes: number;
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "cancelled";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** PtmEventsOut */
+        PtmEventsOut: {
+            /** Items */
+            items: components["schemas"]["PtmEventOut"][];
+        };
+        /**
+         * PtmEventUpdate
+         * @description Change a meeting (``If-Match``). Removing a section deletes its slots; a section whose
+         *     attendance was ticked cannot be removed (409 ``attendance_recorded``).
+         */
+        PtmEventUpdate: {
+            /**
+             * Attendance From
+             * @description First day of the attendance summary in the pack (default: the year start).
+             */
+            attendance_from?: string | null;
+            /**
+             * Attendance To
+             * @description Last day of the attendance summary (default: the day before the meeting).
+             */
+            attendance_to?: string | null;
+            /**
+             * Ends At
+             * Format: time
+             * @description When the last slot must end (IST, HH:MM).
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             * @description The meeting day (IST).
+             */
+            held_on: string;
+            /**
+             * Period
+             * @description The report-card period the meeting discusses (T1..T4 or annual).
+             */
+            period: string;
+            /** Section Ids */
+            section_ids: string[];
+            /**
+             * Slot Minutes
+             * @description Minutes per family (default 10).
+             */
+            slot_minutes?: number | null;
+            /**
+             * Starts At
+             * Format: time
+             * @description When the first slot starts (IST, HH:MM).
+             */
+            starts_at: string;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status: "planned" | "cancelled";
+            /** Title */
+            title: string;
+        };
+        /**
+         * PtmEventWrite
+         * @description A meeting's details. The time window is in IST; slots start at ``starts_at`` and every
+         *     ``slot_minutes`` after it, and end by ``ends_at``.
+         */
+        PtmEventWrite: {
+            /**
+             * Attendance From
+             * @description First day of the attendance summary in the pack (default: the year start).
+             */
+            attendance_from?: string | null;
+            /**
+             * Attendance To
+             * @description Last day of the attendance summary (default: the day before the meeting).
+             */
+            attendance_to?: string | null;
+            /**
+             * Ends At
+             * Format: time
+             * @description When the last slot must end (IST, HH:MM).
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             * @description The meeting day (IST).
+             */
+            held_on: string;
+            /**
+             * Period
+             * @description The report-card period the meeting discusses (T1..T4 or annual).
+             */
+            period: string;
+            /** Section Ids */
+            section_ids: string[];
+            /**
+             * Slot Minutes
+             * @description Minutes per family (default 10).
+             */
+            slot_minutes?: number | null;
+            /**
+             * Starts At
+             * Format: time
+             * @description When the first slot starts (IST, HH:MM).
+             */
+            starts_at: string;
+            /** Title */
+            title: string;
+        };
+        /** PtmGuardianOut */
+        PtmGuardianOut: {
+            /** Name */
+            name: string;
+            /** Relationship */
+            relationship: string;
+        };
+        /**
+         * PtmInviteConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the same choice and the preview token, which
+         *     pins who gets a message (409 ``preview_stale`` when that changed).
+         */
+        PtmInviteConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+            /** Section Ids */
+            section_ids?: string[] | null;
+        };
+        /**
+         * PtmInviteIn
+         * @description Which sections of the meeting (none: every section of it you reach).
+         */
+        PtmInviteIn: {
+            /** Section Ids */
+            section_ids?: string[] | null;
+        };
+        /**
+         * PtmInviteLogOut
+         * @description The delivery log of the meeting's invitations (counts only).
+         */
+        PtmInviteLogOut: {
+            /** Last Queued At */
+            last_queued_at: string | null;
+            /** Sections */
+            sections: components["schemas"]["PtmInviteSectionLogOut"][];
+            /** Statuses */
+            statuses: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+        };
+        /** PtmInviteOut */
+        PtmInviteOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Skipped Students */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: number;
+        };
+        /** PtmInvitePreviewOut */
+        PtmInvitePreviewOut: {
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (ptm_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Guardians
+             * @description Different guardians who will get a message.
+             */
+            guardians: number;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per student and guardian).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_invited: this slot time was sent already).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped Students
+             * @description Students left out by reason (no_slot: give them a slot first, left_section, no_guardian).
+             */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /**
+             * Students
+             * @description Students with a slot a message will be about.
+             */
+            students: number;
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
+        };
+        /** PtmInviteSectionLogOut */
+        PtmInviteSectionLogOut: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Statuses
+             * @description Invitations per status (queued, sent, delivered, read, failed, skipped).
+             */
+            statuses: {
+                [key: string]: number;
+            };
+        };
+        /** PtmPackDownloadOut */
+        PtmPackDownloadOut: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
+            /** Url */
+            url: string;
+        };
+        /** PtmPackFileOut */
+        PtmPackFileOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Export Id
+             * Format: uuid
+             */
+            export_id: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "ready" | "failed" | "expired";
+        };
+        /**
+         * PtmPackIn
+         * @description Make the section's pack (one PDF).
+         */
+        PtmPackIn: {
+            /**
+             * Include Report Cards
+             * @description Include the section's approved report cards for the meeting's period (only for holders of report_card.read for the section).
+             * @default true
+             */
+            include_report_cards: boolean;
+        };
+        /** PtmSectionOut */
+        PtmSectionOut: {
+            /**
+             * Can Manage
+             * @description Whether the caller may change slots.
+             */
+            can_manage: boolean;
+            /**
+             * Can Mark
+             * @description Whether the caller may tick attendance.
+             */
+            can_mark: boolean;
+            /**
+             * Ends At
+             * Format: time
+             */
+            ends_at: string;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /** Label */
+            label: string;
+            /** Period */
+            period: string;
+            /**
+             * Ptm Id
+             * Format: uuid
+             */
+            ptm_id: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /**
+             * Slot Times
+             * @description Every slot start time in the window.
+             */
+            slot_times: string[];
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "cancelled";
+            /** Students */
+            students: components["schemas"]["PtmStudentOut"][];
+            /** Title */
+            title: string;
+        };
+        /** PtmSectionSummaryOut */
+        PtmSectionSummaryOut: {
+            /** Came */
+            came: number;
+            /** Did Not Come */
+            did_not_come: number;
+            /**
+             * Label
+             * @description Class and section, e.g. Class IX A.
+             */
+            label: string;
+            /**
+             * Not Marked
+             * @description Students with a slot whose attendance is not ticked.
+             */
+            not_marked: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Slots
+             * @description Students with a slot.
+             */
+            slots: number;
+            /**
+             * Students
+             * @description Students actively enrolled now.
+             */
+            students: number;
+        };
+        /** PtmSlotEntryIn */
+        PtmSlotEntryIn: {
+            /**
+             * Expected Version
+             * @description The slot's version as read (412 slots_changed).
+             */
+            expected_version?: number | null;
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /**
+         * PtmSlotsGenerateIn
+         * @description Give every student of the section without a slot one, in roll-number order, spread
+         *     evenly over the window. ``replace``: give every student a new slot (refused once attendance
+         *     is ticked).
+         */
+        PtmSlotsGenerateIn: {
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
+        /** PtmSlotsWrite */
+        PtmSlotsWrite: {
+            /** Entries */
+            entries: components["schemas"]["PtmSlotEntryIn"][];
+        };
+        /** PtmStudentOut */
+        PtmStudentOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /**
+             * Attended
+             * @description Null until staff tick it on the day.
+             */
+            attended: boolean | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Guardians */
+            guardians: components["schemas"]["PtmGuardianOut"][];
+            /** Roll No */
+            roll_no: string | null;
+            /**
+             * Slot Id
+             * @description Null until slots are made for the section.
+             */
+            slot_id: string | null;
+            /** Slot Version */
+            slot_version: number | null;
+            /** Starts At */
+            starts_at: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
         };
         /**
          * PublicCertificateOut
@@ -72721,6 +73490,667 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_events_api_v1_ptm_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_event_api_v1_ptm_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmEventWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_event_api_v1_ptm_events__ptm_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_event_api_v1_ptm_events__ptm_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmEventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ptm_invitation_log_api_v1_ptm_events__ptm_id__invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmInviteLogOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmInviteConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmInviteOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmInvitePreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_section_api_v1_ptm_events__ptm_id__sections__section_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_attendance_api_v1_ptm_events__ptm_id__sections__section_id__attendance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmAttendanceWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_pack_api_v1_ptm_events__ptm_id__sections__section_id__pack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmPackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmPackFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assign_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmSlotsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    generate_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmSlotsGenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pack_state_api_v1_ptm_pack_files__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmPackFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pack_download_api_v1_ptm_pack_files__export_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmPackDownloadOut"];
                 };
             };
             /** @description Validation Error */
