@@ -1347,7 +1347,7 @@ def delete_document(session: Session, ctx: UserContext, document_id: uuid.UUID) 
 
 
 RETENTION_REASONS: Final = frozenset(
-    {"import_raw_file", "records_sheet_read", "bank_statement_read"}
+    {"import_raw_file", "records_sheet_read", "bank_statement_read", "financing_settlement_read"}
 )
 """Retention categories with a deletion job (docs/05 §13): import raw files, 90 days after
 commit (FR-IMP-007); attendance and marks sheets, as soon as ``app.academics`` has read them

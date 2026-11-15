@@ -39,6 +39,9 @@ from app.fees import (
     ask,
     bank_matching,
     family,
+    financing,
+    financing_reports,
+    financing_settlements,
     ledger,
     online,
     parent_pages,
@@ -55,6 +58,7 @@ from app.fees import (
 )
 from app.fees import addons_repository as addon_repo
 from app.fees import bank_matching_repository as bm_repo
+from app.fees import financing_repository as fin_repo
 from app.fees import late_fees as late
 from app.fees import online_repository as orepo
 from app.fees import repository as repo
@@ -195,6 +199,29 @@ list_cheques = bank_matching.list_cheques
 mark_cheques_deposited = bank_matching.mark_deposited
 mark_cheque_returned = bank_matching.mark_returned
 cheque_deposit_slip_page = bank_matching.deposit_slip_page
+
+# Fee financing partners: settlement recording only (FR-FEE-160..179; ADR-0063;
+# app.fees.api_financing)
+get_financing_settings = financing.get_settings
+put_financing_settings = financing.put_settings
+list_financing_partners = financing.list_partners
+create_financing_partner = financing.create_partner
+update_financing_partner = financing.update_partner
+list_account_financed_payments = financing.list_for_account
+list_financed_payments = financing.list_financed
+get_financed_payment = financing.get_financed
+create_financed_payment = financing.create_financed
+withdraw_financed_payment = financing.withdraw_financed
+settle_financed_payment = financing.settle_manually
+clawback_financed_payment = financing.clawback
+import_financing_settlements = financing_settlements.import_settlements
+list_financing_settlements = financing_settlements.list_imports
+get_financing_settlement = financing_settlements.get_import
+financing_review_queue = financing_settlements.review_queue
+match_financing_line = financing_settlements.match_line
+ignore_financing_line = financing_settlements.ignore_line
+financing_report = financing_reports.report
+financing_report_csv = financing_reports.report_csv
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -519,6 +546,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *trepo.export_tables(session),
         *addon_repo.export_tables(session),
         *bm_repo.export_tables(session),
+        *fin_repo.export_tables(session),
     ]
 
 
@@ -528,6 +556,15 @@ def export_records(session: Session) -> list[RecordTable]:
 # receipts; the online rows that reference receipts go first.
 _PURGE = purging.PurgeTables(
     deleted=(
+        # ADR-0063 (0110_fee_financing): cost entries reference lines, receipts and
+        # cancellations; lines reference financed payments and receipts; financed payments
+        # reference accounts and partners
+        "fin.financing_cost_entries",
+        "fin.financing_settlement_lines",
+        "fin.financing_settlement_imports",
+        "fin.financed_payments",
+        "fin.financing_partners",
+        "fin.financing_settings",
         # FM-06 (0083_fee_tax_cert): certificates reference students, members and documents
         "fin.tax_certificates",
         # FM-08 (0103_bank_matching): cheque events reference receipts, lines, cancellations
@@ -691,22 +728,38 @@ __all__ = [
     "ask_student_fees",
     "assign_addon",
     "balances_as_of",
+    "clawback_financed_payment",
     "collected_between",
     "create_addon",
+    "create_financed_payment",
+    "create_financing_partner",
     "create_payment_intent",
     "dues_for_student",
     "enabled",
     "export_records",
     "fee_structure",
     "fee_targets_of_student",
+    "financing_report",
+    "financing_report_csv",
+    "financing_review_queue",
+    "get_financed_payment",
+    "get_financing_settings",
+    "get_financing_settlement",
     "get_tax_certificate",
+    "ignore_financing_line",
+    "import_financing_settlements",
     "issue_tax_certificate",
     "issue_tax_certificates_bulk",
     "left_with_dues",
     "left_with_dues_csv",
+    "list_account_financed_payments",
     "list_addons",
+    "list_financed_payments",
+    "list_financing_partners",
+    "list_financing_settlements",
     "list_tax_certificates",
     "mark_tax_certificate_pdf_failed",
+    "match_financing_line",
     "parent_account_student",
     "parent_dues",
     "parent_pay",
@@ -720,12 +773,14 @@ __all__ = [
     "payments_connected",
     "public_handle_ids_in_use",
     "purge_tenant_data",
+    "put_financing_settings",
     "receipt_for_message",
     "receipt_message_event",
     "reminder_accounts",
     "reminder_dues",
     "render_tax_certificate_pdf",
     "retry_tax_certificate_render",
+    "settle_financed_payment",
     "student_years",
     "subject_report",
     "tally_feed_for",
@@ -735,5 +790,7 @@ __all__ = [
     "tenant_data_counts",
     "unassign_addon",
     "update_addon",
+    "update_financing_partner",
     "upi_payee",
+    "withdraw_financed_payment",
 ]

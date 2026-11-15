@@ -95,6 +95,11 @@ class ParentReceiptOut(_Out):
     cancelled_on: dt.date | None
     has_pdf: bool
     tax_certificate: ParentTaxCertificateOut | None = None
+    financing_partner: str | None = Field(
+        default=None,
+        description="FR-FEE-177: the fee financing partner the fee was paid through (the parent "
+        "repays the partner in EMIs; the schedule is the partner's)",
+    )
 
 
 class ParentDueInstalmentOut(_Out):

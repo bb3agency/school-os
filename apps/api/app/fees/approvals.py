@@ -26,7 +26,7 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.documents import service as documents
 from app.fees import _common as c
-from app.fees import ledger, receipts, refund_hooks, templates
+from app.fees import financing_hooks, ledger, receipts, refund_hooks, templates
 from app.fees import repository as repo
 from app.fees.models import Adjustment, Concession, Receipt, ReceiptCancellation, Refund
 from app.fees.money import HUNDRED, ZERO, group_indian, in_words, percent_of, spread, total
@@ -699,6 +699,7 @@ def request_cancellation(
     receipt = receipts.load_receipt(session, receipt_id, lock=True)
     if receipt.status != "issued":
         raise receipts.ReceiptCancelled()
+    financing_hooks.check_cancellation_request(receipt, data.reason_code)  # FR-FEE-172
     if receipt.mode == "razorpay" and data.reason_code != "duplicate_entry":
         raise Conflict(
             "An online receipt is cancelled only as a duplicate entry. Refund it instead.",
@@ -794,6 +795,8 @@ def approve_cancellation(
                 for a in allocations
             ],
         )
+    # FR-FEE-173: a financing receipt's cost is reversed with it (ADR-0063).
+    financing_hooks.after_cancellation(session, receipt, row, on=today, by=ctx.membership_id)
     if receipt.document_id is not None:
         documents.archive_generated_document(session, receipt.document_id)
     c.record(
@@ -919,6 +922,7 @@ def request_refund(
     receipt = receipts.load_receipt(session, receipt_id, lock=True)
     if receipt.status != "issued":
         raise receipts.ReceiptCancelled()
+    financing_hooks.refuse_refund(receipt)  # FR-FEE-173: the partner paid, not the parent
     if receipt.mode == "razorpay":
         if data.mode != "original_method":
             raise ValidationFailed([c.error("mode", "original_method_only")])

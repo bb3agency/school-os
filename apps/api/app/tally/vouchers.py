@@ -86,12 +86,16 @@ ZERO: Final = Decimal("0.00")
 KINDS: Final = ("receipt", "cancellation", "refund", "demand")
 REPEAT_MARK: Final = "[Exported before] "
 OTHER_INCOME_LABEL: Final = "Late fees and adjustments without a fee head"
+# FR-FEE-178 (ADR-0063): the expense ledger of the partner's fee or subvention.
+FINANCING_COST: Final = "financing_cost"
 MODE_LABELS: Final = {
     "cash": "Cash",
     "cheque": "Cheque",
     "bank_transfer": "Bank transfer",
     "upi_qr": "UPI (school QR)",
     "razorpay": "Online payment",
+    "financing": "Financing partner (settlement)",
+    "financing_cost": "Fee financing cost (partner's fee or subvention)",
 }
 
 
@@ -166,7 +170,8 @@ def _settings_out(session: Session, row: ExportSettings | None) -> VoucherSettin
         party_mode="receivable" if m.party_mode == "receivable" else "student",
         receivable_ledger=m.receivable_ledger,
         modes=[
-            ModeMappingOut(mode=mode, ledger=m.mode_ledgers.get(mode)) for mode in fees.TALLY_MODES
+            ModeMappingOut(mode=mode, ledger=m.mode_ledgers.get(mode))
+            for mode in (*fees.TALLY_MODES, FINANCING_COST)
         ],
         heads=[
             HeadMappingOut(
@@ -315,14 +320,22 @@ def plan(
         p, ml = party(c.student.student_id), mode_ledger(c.mode)
         who = _label(c.student.name, c.student.class_section)
         mark = REPEAT_MARK if repeat else ""
+        # FR-FEE-178: a financing settlement reached the bank less the partner's fee or
+        # subvention, which is the school's expense (never the student's).
+        cost = c.deduction
+        net = c.amount - cost
+        cl = mode_ledger(FINANCING_COST) if cost != ZERO else ""
+        lines: tuple[Line, ...]
         if c.kind == "receipt":
             narration = f"{mark}SchoolOS fee receipt {c.receipt_number}: {who}"
-            lines = (Line(ml, c.amount), Line(p, -c.amount))
-            vch, cash_in, cash_out = types.receipt, c.amount, ZERO
+            lines = (Line(ml, net), Line(cl, cost), Line(p, -c.amount))
+            lines = tuple(x for x in lines if x.amount != ZERO)
+            vch, cash_in, cash_out = types.receipt, net, ZERO
         elif c.kind == "cancellation":
             narration = f"{mark}Cancellation of SchoolOS fee receipt {c.receipt_number}: {who}"
-            lines = (Line(p, c.amount), Line(ml, -c.amount))
-            vch, cash_in, cash_out = types.payment, ZERO, c.amount
+            lines = (Line(p, c.amount), Line(ml, -net), Line(cl, -cost))
+            lines = tuple(x for x in lines if x.amount != ZERO)
+            vch, cash_in, cash_out = types.payment, ZERO, net
         else:
             narration = f"{mark}Refund {c.number} of SchoolOS fee receipt {c.receipt_number}: {who}"
             lines = (Line(p, c.amount), Line(ml, -c.amount))

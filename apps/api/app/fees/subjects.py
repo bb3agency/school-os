@@ -34,6 +34,7 @@ from app.core.report_format import (
 from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 from app.fees import _common as c
 from app.fees import ledger
+from app.fees import financing_repository as frepo
 from app.fees import repository as repo
 from app.fees import upi_repository as upi_repo
 from app.fees.models import StudentFeeAccount
@@ -48,6 +49,7 @@ _MODES = {
     "bank_transfer": "Bank transfer",
     "upi_qr": "UPI",
     "razorpay": "Online payment",
+    "financing": "Financing partner",
     "original_method": "Original payment method",
 }
 
@@ -168,6 +170,48 @@ def _refunds_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSe
     )
 
 
+def _financing_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSection | None:
+    """ADR-0063 (FR-FEE-179): fees a financing partner settled or is to settle for the student:
+    partner, amount, status and the receipt. The partner's loan and EMI schedule are the
+    partner's own records; SchoolOS holds none of them and shares nothing with the partner."""
+    found = frepo.financed_of_accounts(session, account_ids)
+    if not found:
+        return None
+    partners = frepo.partners_by_id(session, {f.partner_id for f in found})
+    numbers = {
+        r.id: r
+        for r in repo.receipts_by_id(
+            session, {f.receipt_id for f in found if f.receipt_id is not None}
+        ).values()
+    }
+    rows = []
+    for f in found:
+        receipt = numbers.get(f.receipt_id) if f.receipt_id else None
+        status = f.status
+        if receipt is not None and receipt.status == "cancelled":
+            status = "clawed_back"
+        partner = partners.get(f.partner_id)
+        rows.append(
+            (
+                fmt_text(partner.display_name if partner else None),
+                fmt_money(f.amount),
+                fmt_date(f.requested_at),
+                humanise(status),
+                fmt_text(receipt.receipt_number if receipt else None),
+            )
+        )
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=FINANCIAL,
+        title="Fees paid through a financing partner",
+        columns=("Partner", "Amount", "Recorded on", "Status", "Receipt number"),
+        rows=tuple(kept),
+        note=note
+        or "The parent repays the partner; the loan and its EMI schedule are the partner's "
+        "records, not the school's.",
+    )
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """The student's fee records; [] for a guardian or member, or a student without a fee
     account."""
@@ -182,6 +226,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _receipts_section(session, account_ids),
         _concessions_section(session, account_ids),
         _refunds_section(session, account_ids),
+        _financing_section(session, account_ids),
     ):
         if extra is not None:
             sections.append(extra)

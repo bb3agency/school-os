@@ -42,7 +42,7 @@ from app.identity import service as identity
 from app.students import service as students
 from app.tenancy import service as tenancy
 
-MODES = ("cash", "cheque", "bank_transfer", "upi_qr", "razorpay")
+MODES = ("cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing")
 
 
 def _check_day(session: Session, day: dt.date) -> None:

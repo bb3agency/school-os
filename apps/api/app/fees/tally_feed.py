@@ -18,6 +18,7 @@ rupees; ids and display fields only, never logged.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import uuid
 from collections.abc import Collection
@@ -27,6 +28,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.fees import financing_repository as frepo
 from app.fees.models import (
     DayClose,
     FeeHead,
@@ -38,7 +40,14 @@ from app.fees.models import (
 )
 from app.fees.money import ZERO
 
-MODES: tuple[str, ...] = ("cash", "cheque", "bank_transfer", "upi_qr", "razorpay")
+MODES: tuple[str, ...] = (
+    "cash",
+    "cheque",
+    "bank_transfer",
+    "upi_qr",
+    "razorpay",
+    "financing",
+)
 """Receipt modes in display order (the same list as the daily report)."""
 DEMAND_KINDS: tuple[str, ...] = ("charge", "late_fee", "concession", "adjustment")
 
@@ -71,6 +80,10 @@ class FeedCash:
     amount: Decimal
     mode: str
     student: FeedStudent
+    # FR-FEE-178 (ADR-0063): of a ``financing`` receipt (or its cancellation), the partner's fee
+    # or subvention kept back: the bank got ``amount - deduction``, the rest is the school's
+    # financing cost.
+    deduction: Decimal = ZERO
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +144,20 @@ def _students_of_accounts(
     return {r.id: r.student_id for r in rows}
 
 
+def _financing_costs(
+    session: Session, receipt_ids: Collection[uuid.UUID]
+) -> tuple[dict[uuid.UUID, Decimal], dict[uuid.UUID, Decimal]]:
+    """``(financing cost, its reversal)`` per receipt, positive amounts (FR-FEE-178)."""
+    cost: dict[uuid.UUID, Decimal] = {}
+    back: dict[uuid.UUID, Decimal] = {}
+    for e in frepo.costs_of_receipts(session, receipt_ids):
+        if e.entry_kind == "subvention":
+            cost[e.receipt_id] = cost.get(e.receipt_id, ZERO) + e.amount
+        else:
+            back[e.receipt_id] = back.get(e.receipt_id, ZERO) - e.amount
+    return cost, back
+
+
 def tally_feed(session: Session, start: dt.date, end: dt.date, *, demand: bool) -> TallyFeed:
     """The cash vouchers (and, when ``demand``, the demand entries) dated ``start``..``end``
     inclusive, oldest first, and the open days among them."""
@@ -171,6 +198,7 @@ def tally_feed(session: Session, start: dt.date, end: dt.date, *, demand: bool) 
         )
     )
     student_of = _students_of_accounts(session, {r.account_id for r in by_id.values()})
+    receipt_of = {x.id: x.receipt_id for x in cancellations}
 
     def student(receipt: Receipt) -> FeedStudent:
         return _student(receipt, student_of[receipt.account_id])
@@ -220,6 +248,20 @@ def tally_feed(session: Session, start: dt.date, end: dt.date, *, demand: bool) 
                 student=student(r),
             )
         )
+    financing = [r.id for r in by_id.values() if r.mode == "financing"]
+    if financing:
+        cost, back = _financing_costs(session, financing)
+        cash = [
+            dataclasses.replace(
+                v,
+                deduction=(cost if v.kind == "receipt" else back).get(
+                    receipt_of.get(v.id, v.id), ZERO
+                ),
+            )
+            if v.mode == "financing" and v.kind in ("receipt", "cancellation")
+            else v
+            for v in cash
+        ]
     order = {"receipt": 0, "cancellation": 1, "refund": 2}
     cash.sort(key=lambda v: (v.on, order[v.kind], v.number))
 

@@ -28,7 +28,8 @@ HeadKind = Literal["tuition", "admission", "exam", "books", "transport", "other"
 PlanStatus = Literal["draft", "active", "superseded"]
 LateFeeKind = Literal["none", "flat_per_instalment", "per_day"]
 CounterMode = Literal["cash", "cheque", "bank_transfer", "upi_qr"]
-ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay"]
+# ``financing``: settled by a fee financing partner (FR-FEE-168; ADR-0063).
+ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"]
 ReceiptStatus = Literal["issued", "cancelled"]
 PdfStatus = Literal["queued", "ready", "failed"]
 RequestStatus = Literal["pending", "approved", "rejected", "withdrawn"]
@@ -50,7 +51,12 @@ AdjustmentReasonOut = Literal[
     "other",
 ]
 CancelReason = Literal[
-    "wrong_student", "wrong_amount", "cheque_dishonoured", "duplicate_entry", "other"
+    "wrong_student",
+    "wrong_amount",
+    "cheque_dishonoured",
+    "duplicate_entry",
+    "other",
+    "financing_clawback",  # FR-FEE-172: the financing partner took the settlement back
 ]
 RefundMode = Literal["original_method", "cash", "cheque", "bank_transfer"]
 RefundStatus = Literal[

@@ -1,0 +1,63 @@
+# Fee financing partners: settlement recording only (FR-FEE-160..179; ADR-0063; docs/05 §15.1).
+# Versioned configuration shipped inside the package (invariant 13). Read by
+# app/fees/financing_config.py, which validates it at start-up.
+#
+# The partner pays the school upfront; the parent repays the partner in EMIs. The partner is the
+# merchant and the lender for the EMI. SchoolOS never lends, never holds money, never scores a
+# family (invariant 14) and shares no data with the partner: the parent applies with the partner
+# directly. SchoolOS only records the partner's settlement to the school.
+#
+# `verified: false`: names and settlement report columns from the partners' public pages and the
+# 2026-11 selling-point research, not from a signed partner agreement or a real settlement file
+# of a pilot school. A school can always choose "Other" and type the partner's name.
+version: 1
+
+partners:
+  - key: jodo
+    name: Jodo
+    verified: false
+    source: "jodo.in public pages (2026-11): school fee EMI, the school is paid upfront"
+  - key: grayquest
+    name: GrayQuest
+    verified: false
+    source: "grayquest.com public pages (2026-11): education fee financing, institution settlement"
+  - key: leo1
+    name: LEO1
+    verified: false
+    source: "leo1.in public pages (2026-11): fee financing for schools, upfront settlement"
+  - key: other
+    name: Other
+    verified: false
+    source: "a partner not in this list; the school types its name"
+
+# The partner's settlement report (CSV). Column headings are matched case-insensitively after
+# trimming; the first heading of each list found in the header row is used. Amounts in rupees.
+# `amount` is what the partner paid the school (net); `deduction` the partner's fee or subvention
+# kept back (the school's financing cost). The receipt is for `amount + deduction`.
+settlement_file:
+  verified: false
+  max_file_bytes: 2097152
+  max_lines: 5000
+  # Reader limits (SEC-017: zip bombs are refused before any XML is parsed).
+  max_scanned_rows: 5200
+  xlsx_max_uncompressed_bytes: 26214400
+  xlsx_max_compression_ratio: 100
+  xlsx_max_members: 200
+  header_search_rows: 20
+  # A settlement date must lie within these days of today (IST).
+  max_days_back: 400
+  max_days_ahead: 1
+  date_formats: ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d.%m.%Y", "%d %b %Y", "%d-%b-%Y"]
+  columns:
+    settlement_date: ["settlement date", "date", "value date", "payout date", "settled on"]
+    reference: ["settlement reference", "reference", "utr", "settlement id", "payout id", "transaction id"]
+    admission_no: ["admission number", "admission no", "admission no.", "student id"]
+    partner_student_ref: ["application id", "loan id", "partner reference", "customer id", "order id"]
+    amount: ["settled amount", "net amount", "amount settled", "amount paid to school", "net payout", "amount"]
+    deduction: ["subvention", "partner fee", "deduction", "mdr", "processing fee", "discount"]
+
+limits:
+  partners_max: 20
+  financed_allocations_max: 60
+  review_page_max: 200
+  report_months_max: 24
