@@ -65742,6 +65742,50 @@
         "title": "SponsorIn",
         "type": "object"
       },
+      "SponsorMappingOut": {
+        "description": "A sponsor's ledger in the export (wave F9; FR-TALLY-032).",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "default_ledger": {
+            "description": "The ledger name used when none is mapped",
+            "title": "Default Ledger",
+            "type": "string"
+          },
+          "ledger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The mapped ledger; null uses default_ledger",
+            "title": "Ledger"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sponsor_id",
+          "name",
+          "active",
+          "ledger",
+          "default_ledger"
+        ],
+        "title": "SponsorMappingOut",
+        "type": "object"
+      },
       "SponsorOut": {
         "properties": {
           "active": {
@@ -77533,6 +77577,11 @@
             "title": "Ready",
             "type": "boolean"
           },
+          "sponsor_vouchers": {
+            "description": "Vouchers whose party is a sponsor's ledger (sponsor receipts, their cancellations and refunds; wave F9)",
+            "title": "Sponsor Vouchers",
+            "type": "integer"
+          },
           "students_on_receivable": {
             "description": "Students posted to the receivable ledger (party mode student, no link)",
             "title": "Students On Receivable",
@@ -77555,6 +77604,7 @@
           "open_days",
           "missing",
           "students_on_receivable",
+          "sponsor_vouchers",
           "ready"
         ],
         "title": "VoucherPreviewOut",
@@ -77646,6 +77696,30 @@
             "minLength": 1,
             "title": "Receivable Ledger",
             "type": "string"
+          },
+          "sponsor_ledgers": {
+            "additionalProperties": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": "Tally ledger per sponsor id; a sponsor not listed uses a ledger named as the sponsor on the receipt (422 ``unknown_sponsor`` for another school's or unknown id)",
+            "maxProperties": 500,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Sponsor Ledgers",
+            "type": "object"
+          },
+          "sponsor_party": {
+            "default": "sponsor",
+            "description": "Party of a receipt paid by a sponsor (FM-11), and of its cancellation and refunds: ``sponsor`` (default) the sponsor's ledger; ``student`` the family's party",
+            "enum": [
+              "sponsor",
+              "student"
+            ],
+            "title": "Sponsor Party",
+            "type": "string"
           }
         },
         "required": [
@@ -77723,6 +77797,22 @@
             "title": "Receivable Ledger",
             "type": "string"
           },
+          "sponsor_party": {
+            "enum": [
+              "sponsor",
+              "student"
+            ],
+            "title": "Sponsor Party",
+            "type": "string"
+          },
+          "sponsors": {
+            "description": "Every sponsor of the school with its ledger",
+            "items": {
+              "$ref": "#/components/schemas/SponsorMappingOut"
+            },
+            "title": "Sponsors",
+            "type": "array"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -77749,6 +77839,8 @@
           "other_income_ledger",
           "include_demand",
           "company",
+          "sponsor_party",
+          "sponsors",
           "links_available",
           "format_verified",
           "version",

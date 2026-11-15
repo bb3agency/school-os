@@ -718,6 +718,9 @@ TallyFeedCash = tally_feed.FeedCash
 TallyFeedDemand = tally_feed.FeedDemand
 TallyFeedHead = tally_feed.FeedHead
 tally_feed_heads = tally_feed.heads
+# Wave F9 (FR-TALLY-031..035): sponsors for the ledger mapping of sponsor receipts.
+TallyFeedSponsor = tally_feed.FeedSponsor
+tally_feed_sponsors = tally_feed.sponsors
 tally_feed_for = tally_feed.tally_feed
 balances_as_of = tally_feed.balances_as_of
 
@@ -873,6 +876,7 @@ __all__ = [
     "TallyFeedCash",
     "TallyFeedDemand",
     "TallyFeedHead",
+    "TallyFeedSponsor",
     "account_summary",
     "addon_students",
     "admission_plans",
@@ -963,6 +967,7 @@ __all__ = [
     "subject_report",
     "tally_feed_for",
     "tally_feed_heads",
+    "tally_feed_sponsors",
     "tax_certificate_download_url",
     "tax_certificate_print_page",
     "tenant_data_counts",

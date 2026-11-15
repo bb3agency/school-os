@@ -2238,6 +2238,17 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-PTM-037 | The send MUST be audited `messaging.ptm_cancellations.sent` on the meeting with counts only (and `messaging.message.queued` per message); logs carry counts only. | T |
 | FR-PTM-038 | Both routes MUST declare `message.send` school-wide and need `ptm.read` reach on the meeting (another school's meeting: 404); the web MUST offer "Tell invited families" on a cancelled meeting to people who send messages, with the preview before the send; English strings. | T |
 
+**Sponsor receipts in the Tally voucher export (US-4503; FM-11 follow-up; ADR-0032 unchanged: SchoolOS never writes to Tally).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-TALLY-031 | A receipt written for a sponsor's payment (FM-11; `fin.sponsor_payment_receipts`), its approved cancellation and its processed refunds MUST be posted in the voucher file with the sponsor as the party when `sponsor_party` is `sponsor` (default, `app/tally/config.yaml` `vouchers.defaults.sponsor_party`), never the family's party. | T |
+| FR-TALLY-032 | The mapping (`PUT /tally/vouchers/settings`) MUST take `sponsor_ledgers` (sponsor id → Tally ledger name, the same ledger-name rules as every mapping) and `GET` MUST list every sponsor of the school with its mapped ledger and the default; another school's or an unknown sponsor id answers 422 `unknown_sponsor`. | T |
+| FR-TALLY-033 | A sponsor without a mapped ledger MUST use a ledger named exactly as the sponsor on the receipt (`payer.name`, cut to `ledger_name_max_length`): Tally refuses the voucher until the accountant creates or maps that ledger, which is safer than crediting the family. `sponsor_party` `student` MUST keep the family's party (the behaviour before wave F9). | T |
+| FR-TALLY-034 | The voucher narration MUST say who paid and for whom ("paid by <sponsor> for <student> (<class>)"); the preview MUST count the vouchers posted to a sponsor's ledger (`sponsor_vouchers`). | T |
+| FR-TALLY-035 | The settings change MUST be audited `tally.export_settings.updated` with `sponsor_party` and the number of sponsors mapped (never names or ledgers); migration `0128_followups` adds `sponsor_party` and `sponsor_ledgers` to `ops.tally_export_settings` (`sos_app` UPDATE on both). *(The ledger-vs-Tally check still compares students' balances; a sponsor's ledger is not checked: owner question.)* | T |
+
+
 
 ---
 

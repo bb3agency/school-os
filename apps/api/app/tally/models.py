@@ -165,6 +165,11 @@ class ExportSettings(Base):
     other_income_ledger: Mapped[str | None] = mapped_column(Text)
     include_demand: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     company: Mapped[str | None] = mapped_column(Text)
+    # Wave F9 (0128_followups; FR-TALLY-031..033): sponsor | student, and sponsor id -> ledger.
+    sponsor_party: Mapped[str] = mapped_column(Text, server_default=text("'sponsor'"))
+    sponsor_ledgers: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
     updated_by: Mapped[uuid.UUID]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))

@@ -43258,6 +43258,31 @@ export interface components {
              */
             sponsor_type: "management_scholarship" | "trust" | "csr" | "alumni" | "other";
         };
+        /**
+         * SponsorMappingOut
+         * @description A sponsor's ledger in the export (wave F9; FR-TALLY-032).
+         */
+        SponsorMappingOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Default Ledger
+             * @description The ledger name used when none is mapped
+             */
+            default_ledger: string;
+            /**
+             * Ledger
+             * @description The mapped ledger; null uses default_ledger
+             */
+            ledger: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+        };
         /** SponsorOut */
         SponsorOut: {
             /** Active */
@@ -47677,6 +47702,11 @@ export interface components {
             /** Ready */
             ready: boolean;
             /**
+             * Sponsor Vouchers
+             * @description Vouchers whose party is a sponsor's ledger (sponsor receipts, their cancellations and refunds; wave F9)
+             */
+            sponsor_vouchers: number;
+            /**
              * Students On Receivable
              * @description Students posted to the receivable ledger (party mode student, no link)
              */
@@ -47723,6 +47753,20 @@ export interface components {
             party_mode: "student" | "receivable";
             /** Receivable Ledger */
             receivable_ledger: string;
+            /**
+             * Sponsor Ledgers
+             * @description Tally ledger per sponsor id; a sponsor not listed uses a ledger named as the sponsor on the receipt (422 ``unknown_sponsor`` for another school's or unknown id)
+             */
+            sponsor_ledgers?: {
+                [key: string]: string;
+            };
+            /**
+             * Sponsor Party
+             * @description Party of a receipt paid by a sponsor (FM-11), and of its cancellation and refunds: ``sponsor`` (default) the sponsor's ledger; ``student`` the family's party
+             * @default sponsor
+             * @enum {string}
+             */
+            sponsor_party: "sponsor" | "student";
         };
         /** VoucherSettingsOut */
         VoucherSettingsOut: {
@@ -47755,6 +47799,16 @@ export interface components {
             party_mode: "student" | "receivable";
             /** Receivable Ledger */
             receivable_ledger: string;
+            /**
+             * Sponsor Party
+             * @enum {string}
+             */
+            sponsor_party: "sponsor" | "student";
+            /**
+             * Sponsors
+             * @description Every sponsor of the school with its ledger
+             */
+            sponsors: components["schemas"]["SponsorMappingOut"][];
             /** Updated At */
             updated_at: string | null;
             /** Version */

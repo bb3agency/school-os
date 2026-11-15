@@ -1,5 +1,5 @@
 """Migration 0128_followups upgrades and downgrades cleanly (invariant 12; wave F9;
-FR-DISC-020, FR-PTM-031).
+FR-DISC-020, FR-PTM-031, FR-TALLY-031).
 
 Runs on a separate, freshly bootstrapped database so the shared test database is untouched.
 """
@@ -55,10 +55,12 @@ def test_0128_upgrade_downgrade_upgrade(
     cfg = make_alembic_config(url)
     command.upgrade(cfg, "0128_followups")
     assert "teacher_count_source" in _columns(url, "ops", "disclosure_drafts")
+    assert {"sponsor_party", "sponsor_ledgers"} <= _columns(url, "ops", "tally_export_settings")
     assert "ptm_cancelled" in _purpose_check(url)
 
     command.downgrade(cfg, "0127_whatsapp_relay")
     assert "teacher_count_source" not in _columns(url, "ops", "disclosure_drafts")
+    assert not {"sponsor_party", "sponsor_ledgers"} & _columns(url, "ops", "tally_export_settings")
     check = _purpose_check(url)
     assert "ptm_cancelled" not in check
     assert {"exam_fee_reminder", "admission_appointment", "report_card", "ptm_invitation"} <= check

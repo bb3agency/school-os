@@ -9103,7 +9103,8 @@
         "alreadyExported": "{count, plural, one {# voucher was} other {# vouchers were}} in an earlier file and will be left out.",
         "download": "Download Tally file",
         "importHint": "In Tally: Gateway of Tally > Import > Vouchers, then choose this file.",
-        "done": "File downloaded. Import it in Tally, then check the vouchers there."
+        "done": "File downloaded. Import it in Tally, then check the vouchers there.",
+        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger."
       },
       "history": {
         "title": "Earlier files",
@@ -9135,6 +9136,16 @@
           "missing_in_tally": "Not in the last Tally sync",
           "not_in_schoolos": "Not in SchoolOS"
         }
+      },
+      "sponsors": {
+        "title": "Receipts paid by sponsors",
+        "party": "Party for a sponsor's receipts",
+        "partySponsor": "The sponsor's ledger",
+        "partyStudent": "The family's party, as for other receipts",
+        "sponsorHint": "The sponsor paid, so its ledger is credited. Create each ledger in Tally first, or Tally refuses those vouchers.",
+        "studentHint": "The family's party is credited and the narration names the sponsor.",
+        "ledger": "Tally ledger for {sponsor}",
+        "ledgerHint": "Empty: a ledger named {name}."
       }
     }
   },

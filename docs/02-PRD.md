@@ -1126,6 +1126,8 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 
 **US-4502** · As the office admin, I want to tell the families we already invited to a parent-teacher meeting that it is cancelled, with one WhatsApp message each after I see who gets it, so that no parent comes to school for a meeting that will not happen. [FR-PTM-031..FR-PTM-038]
 
+**US-4503** · As the school's accountant, I want receipts that a sponsor paid to name the sponsor as the party in the Tally voucher file, so that the trust's or company's ledger in Tally shows what it paid and the family's ledger is not credited for money it did not pay. [FR-TALLY-031..FR-TALLY-035]
+
 
 ## 5. Data-quality rules catalog (initial)
 

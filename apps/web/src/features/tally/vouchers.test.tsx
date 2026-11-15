@@ -53,6 +53,8 @@ function settings(overrides: Partial<VoucherSettings> = {}): VoucherSettings {
     other_income_ledger: null,
     include_demand: false,
     company: null,
+    sponsor_party: "sponsor",
+    sponsors: [],
     links_available: false,
     format_verified: false,
     version: 2,
@@ -79,6 +81,7 @@ function preview(overrides: Partial<VoucherPreview> = {}): VoucherPreview {
     open_days: [],
     missing: [],
     students_on_receivable: 2,
+    sponsor_vouchers: 0,
     ready: true,
     ...overrides,
   };
@@ -225,5 +228,40 @@ describe("Tally voucher export (FM-03)", () => {
     expect(await screen.findByText("Synthetic Family Ledger 9A")).toBeInTheDocument();
     expect(screen.getByText(en.check.states.differs)).toBeInTheDocument();
     await waitFor(() => expect(stub.callsTo(`GET ${BASE}/check`)).toHaveLength(1));
+  });
+
+  it("maps a sponsor's ledger and sends the sponsor choice (FR-TALLY-031..033)", async () => {
+    signedIn([CONFIGURE, REPORT]);
+    const SPONSOR = "0192f3a4-0000-7000-8000-00000000f901";
+    stub.routes[`GET ${BASE}/settings`] = () =>
+      Response.json(
+        settings({
+          sponsors: [
+            {
+              sponsor_id: SPONSOR,
+              name: "Synthetic Seva Trust",
+              active: true,
+              ledger: null,
+              default_ledger: "Synthetic Seva Trust",
+            },
+          ],
+        }),
+      );
+    let sent: unknown;
+    stub.routes[`PUT ${BASE}/settings`] = async (request) => {
+      sent = await request.json();
+      return Response.json(settings({ version: 3 }));
+    };
+    renderWithIntl(<TallyVouchersScreen />);
+    const ledger = await screen.findByLabelText(
+      en.sponsors.ledger.replace("{sponsor}", "Synthetic Seva Trust"),
+    );
+    await userEvent.type(ledger, "Seva Trust (Scholarships)");
+    await userEvent.click(screen.getByRole("button", { name: en.mapping.save }));
+    expect(await screen.findByText(en.mapping.saved)).toBeInTheDocument();
+    expect(sent).toMatchObject({
+      sponsor_party: "sponsor",
+      sponsor_ledgers: { [SPONSOR]: "Seva Trust (Scholarships)" },
+    });
   });
 });

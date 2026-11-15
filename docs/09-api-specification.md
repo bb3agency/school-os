@@ -606,6 +606,8 @@ Staff assign every slot; parents never book (ADR-0046: no parent writes). A pare
 
 Vouchers: Receipt (Dr mode ledger, Cr party; number = SchoolOS receipt number); Payment for an approved cancellation (`<receipt>-C`) or a processed refund (its voucher number): Dr party, Cr mode ledger; with `include_demand` (default off, D85) one Journal per student and day: Dr party, Cr each head's income ledger (late fees and head-less adjustments: `other_income_ledger`). Party (D85): `student` uses the one present ledger linked to the student (connector on), else the receivable ledger; `receivable` always the receivable ledger. Repeated vouchers are marked "[Exported before]" in the narration.
 
+**Sponsor receipts in the voucher export (wave F9; FR-TALLY-031..035).** `PUT /tally/vouchers/settings` takes optional `sponsor_party` (`sponsor` default | `student`) and `sponsor_ledgers` (sponsor id → ledger name; 422 `unknown_sponsor`). `VoucherSettingsOut` gains `sponsor_party` and `sponsors` (`sponsor_id`, `name`, `active`, `ledger`, `default_ledger`); `VoucherPreviewOut` gains `sponsor_vouchers`. Sponsor receipts, their cancellations and refunds carry the sponsor's ledger as party; the narration names who paid and for whom.
+
 ### Exports, audit, admin, jobs
 | Method | Path | Permission |
 |---|---|---|
