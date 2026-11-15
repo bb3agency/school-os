@@ -140,6 +140,7 @@ roles:
       completeness.remind: school  # FT-14 (D86): only while reminders are switched on
       marks.record: school
       marks.read: school
+      subject.allocate: school  # FT-02 (ADR-0060)
       breakglass.approve: school_step_up
       support.ticket.create: school
       support.manage: school
@@ -345,6 +346,7 @@ roles:
       exam.manage: school
       marks.record: school
       marks.read: school
+      subject.allocate: school  # FT-02 (ADR-0060)
       year_result.read: school  # FT-08 (D85)
       completeness.read: school  # FT-14 (D86)
       apaar.consent.read: school
@@ -389,6 +391,9 @@ roles:
       document.read: scoped
       kb.ask: scoped
       support.ticket.create: school
+      # FT-02 (ADR-0060): marks for the allocated (section, subject) pairs only; no attendance.
+      marks.subject.record: scoped
+      marks.subject.read: scoped
 
   auditor_readonly:
     name_en: Auditor (read-only)

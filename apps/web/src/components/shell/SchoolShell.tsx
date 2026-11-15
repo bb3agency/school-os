@@ -151,7 +151,13 @@ export function SchoolShell({
         {
           href: "/marks",
           label: t("marks.nav"),
-          permission: ["marks.read", "marks.record", "exam.manage"],
+          permission: [
+            "marks.read",
+            "marks.record",
+            "exam.manage",
+            "marks.subject.read",
+            "marks.subject.record",
+          ],
           icon: "chart",
         },
         {
@@ -486,6 +492,20 @@ export function SchoolShell({
           permission: "tenant.structure.manage",
           nested: true,
           activePattern: "^/settings/structure/years/[^/]+/promotions/?$",
+        },
+        {
+          // FT-02 (FR-MRK-026..029, 036): each class's subjects; old subject names in marks.
+          href: "/settings/structure/subjects",
+          label: t("school.nav.subjects"),
+          permission: ["tenant.structure.manage", "exam.manage", "subject.allocate"],
+          nested: true,
+        },
+        {
+          // FT-02 (ADR-0060; FR-MRK-030, 031): who enters the marks of each subject.
+          href: "/settings/structure/subject-teachers",
+          label: t("school.nav.subjectTeachers"),
+          permission: "subject.allocate",
+          nested: true,
         },
         {
           href: "/settings/users",

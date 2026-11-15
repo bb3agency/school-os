@@ -27,7 +27,7 @@ import uuid
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from typing import Final
+from typing import Final, Protocol
 
 from app.academics.config import AcademicsConfig, AttendanceStatus, load_config
 from app.core.redaction import contains_full_aadhaar
@@ -57,6 +57,16 @@ class Issue:
     row: int
     column: int | None
     code: str
+    hint: str | None = None
+
+
+class SubjectHeaders(Protocol):
+    """How a marks sheet's subject headers map to the class's catalogue (FT-02, FR-MRK-038)."""
+
+    def header(self, text: str) -> tuple[str | None, str | None, str | None]:
+        """(the catalogue subject's name, or None) and, when None, the issue code and a hint
+        (the closest catalogue subject's name)."""
+        ...
 
 
 def normalise_header(text: str) -> str:
@@ -130,10 +140,10 @@ class _Issues:
         self.items: list[Issue] = []
         self.count = 0
 
-    def add(self, row: int, column: int | None, code: str) -> None:
+    def add(self, row: int, column: int | None, code: str, hint: str | None = None) -> None:
         self.count += 1
         if len(self.items) < self.limit:
-            self.items.append(Issue(row, column, code))
+            self.items.append(Issue(row, column, code, hint))
 
 
 def _text(cell: Cell) -> str | None:
@@ -372,14 +382,23 @@ def _decimal(cell: Cell) -> Decimal | None:
         return None
 
 
-def _subjects(layout: _Layout, cfg: AcademicsConfig, issues: _Issues) -> dict[int, str]:
+def _subjects(
+    layout: _Layout, cfg: AcademicsConfig, issues: _Issues, catalogue: SubjectHeaders | None
+) -> dict[int, str]:
     out: dict[int, str] = {}
     seen: set[str] = set()
     for index, column, cell in _data_cells(layout, layout.header_row, layout.headers, issues):
         subject = _SPACE_RE.sub(" ", (_text(cell) or "").strip())
         if len(subject) > cfg.marks.max_subject_chars:
             issues.add(layout.header_row, column, "subject_too_long")
-        elif subject.casefold() in seen:
+            continue
+        if catalogue is not None:
+            name, code, hint = catalogue.header(subject)
+            if name is None:
+                issues.add(layout.header_row, column, code or "unknown_subject", hint)
+                continue
+            subject = name
+        if subject.casefold() in seen:
             issues.add(layout.header_row, column, "duplicate_subject")
         else:
             seen.add(subject.casefold())
@@ -430,14 +449,23 @@ def _mark(
     return value, False, None
 
 
-def read_marks(rows: Rows, roster: Roster, *, cfg: AcademicsConfig | None = None) -> MarksSheet:
-    """Parse a marks sheet (subjects, a maximum-marks row, one row per student)."""
+def read_marks(
+    rows: Rows,
+    roster: Roster,
+    *,
+    cfg: AcademicsConfig | None = None,
+    catalogue: SubjectHeaders | None = None,
+) -> MarksSheet:
+    """Parse a marks sheet (subjects, a maximum-marks row, one row per student). With a
+    ``catalogue`` (the class has one, FR-MRK-038) each header must name a catalogue subject the
+    caller may write: the column is read under the catalogue name, else it is left out with an
+    issue (``unknown_subject`` with the closest subject as hint, ``subject_not_allocated``)."""
     cfg = cfg or load_config()
     data = _materialise(rows, cfg)
     _refuse_aadhaar(data)
     layout = _layout(data, cfg)
     issues = _Issues(cfg.sheets.max_issues)
-    subjects = _subjects(layout, cfg, issues)
+    subjects = _subjects(layout, cfg, issues, catalogue)
     maxima = _maxima(data, layout, subjects, cfg, issues)
     absent_codes = frozenset(c.casefold() for c in cfg.marks.absent_codes)
     entries: list[MarksEntry] = []
@@ -472,6 +500,7 @@ __all__ = [
     "MarksSheet",
     "Roster",
     "SheetRefused",
+    "SubjectHeaders",
     "load_config",
     "normalise_header",
     "normalise_key",

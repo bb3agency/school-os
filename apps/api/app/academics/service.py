@@ -34,6 +34,16 @@ lock, so a write never slips past a lock.
 explicit enrolment start in the section (``students.ActiveEnrolment.started_on_explicit``) is
 refused (422 ``before_enrolment``; a per-row issue in sheets). Implicit starts are not checked.
 
+**Subject teachers (FT-02; ADR-0060; FR-MRK-032..FR-MRK-035).** Marks routes reach a section
+with ``marks.read`` / ``marks.record`` in scope as before (every subject), or with
+``marks.subject.read`` / ``marks.subject.record`` for the (section, subject) pairs allocated to
+the caller only: the grid then shows only those columns (no overall percentage), a write naming
+another subject is refused per entry (422 ``subject_not_allocated``) and any other section is
+404. The roster for a subject teacher is the section's enrolled students (no membership scope
+needed). When the class has a subject catalogue, a new paper must name one of its subjects
+(name or code, any case; 422 ``unknown_subject``) and is stored under the catalogue name with
+its ``subject_id``; papers already stored under free text are still corrected in place.
+
 Nothing here is ever sent to an AI provider. Logs carry ids and counts only (invariant 5).
 """
 
@@ -53,6 +63,8 @@ from sqlalchemy.orm import Session
 from app.academics import calendar_service as cal_service
 from app.academics import repository as repo
 from app.academics import sheets
+from app.academics import subject_catalogue as catalogue_svc
+from app.academics import subject_repository as srepo
 from app.academics.calendar_service import (
     CALENDAR_MANAGE,
     CALENDAR_READ,
@@ -89,6 +101,7 @@ from app.academics.schemas import (
     MarkChangeOut,
     MarkIn,
     MarkOut,
+    MarksColumnOut,
     MarksGridOut,
     MarksHistoryOut,
     MarksSheetOut,
@@ -141,6 +154,12 @@ BEFORE_ENROLMENT_CODE: Final = "before_enrolment"
 HISTORY_LIMIT: Final = 2000
 MARKS_RECORD: Final = "marks.record"
 MARKS_READ: Final = "marks.read"
+MARKS_SUBJECT_RECORD: Final = catalogue_svc.MARKS_SUBJECT_RECORD
+MARKS_SUBJECT_READ: Final = catalogue_svc.MARKS_SUBJECT_READ
+SUBJECT_READ: Final = catalogue_svc.SUBJECT_READ
+SUBJECT_MANAGE: Final = catalogue_svc.SUBJECT_MANAGE
+SUBJECT_ALLOCATE: Final = catalogue_svc.SUBJECT_ALLOCATE
+SUBJECT_MAP: Final = catalogue_svc.SUBJECT_MAP
 
 RECORDS_CHANGED_EVENT: Final = "academics.records.changed"
 """Outbox event after attendance or marks writes (``{"student_ids": [...], "kind": ...}``, at
@@ -626,7 +645,7 @@ def _sheet_refused(code: str) -> ValidationFailed:
 
 
 def _issues(items: Sequence[sheets.Issue]) -> list[SheetIssueOut]:
-    return [SheetIssueOut(row=i.row, column=i.column, code=i.code) for i in items]
+    return [SheetIssueOut(row=i.row, column=i.column, code=i.code, hint=i.hint) for i in items]
 
 
 def _sheet_roster(
@@ -636,6 +655,99 @@ def _sheet_roster(
         (s.student_id, s.admission_no, s.roll_no)
         for s in _roster(session, ctx, sec.section, permission)
     )
+
+
+# --- marks reach (FT-02; ADR-0060) ----------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _MarksSection:
+    sec: _Section
+    reach: catalogue_svc.MarksReach
+    catalogue: catalogue_svc.Catalogue
+
+
+def _marks_section(
+    session: Session, ctx: UserContext, section_id: uuid.UUID, *, write: bool
+) -> _MarksSection:
+    """The section and how far the caller reaches its marks: every subject (``marks.read`` /
+    ``marks.record`` in scope), or their allocated subjects (``marks.subject.*``); 404
+    otherwise. Also the class's active catalogue for the section's year."""
+    try:
+        section = tenancy.get_section(session, section_id)
+    except NotFound:
+        raise NotFound("Section not found") from None
+    reach = catalogue_svc.marks_reach(
+        session,
+        ctx,
+        section,
+        full_permission=MARKS_RECORD if write else MARKS_READ,
+        subject_permission=MARKS_SUBJECT_RECORD if write else MARKS_SUBJECT_READ,
+    )
+    year = tenancy.get_academic_year(session, section.academic_year_id)
+    out = catalogue_svc.section_out(session, section)
+    return _MarksSection(
+        sec=_Section(section=section, year=year, out=out),
+        reach=reach,
+        catalogue=catalogue_svc.class_catalogue(session, section.class_id, year.id),
+    )
+
+
+def _section_roster(session: Session, section: TenancySection) -> list[RosterStudentOut]:
+    """A subject teacher's roster (ADR-0060): the students actively enrolled in the section in
+    its year, in roll-number order (the allocation is the need to know; no membership scope)."""
+    enrolments = students.enrolled_in_sections(
+        session, academic_year_id=section.academic_year_id, section_ids=[section.id]
+    )
+    ids = [e.student_id for e in enrolments]
+    values = students.canonical_values(session, ids, ["full_name", "admission_no"])
+    out = []
+    for e in enrolments:
+        vals = values.get(e.student_id, {})
+        name = vals.get("full_name")
+        adm = vals.get("admission_no")
+        out.append(
+            RosterStudentOut(
+                student_id=e.student_id,
+                full_name=name.value if name else None,
+                admission_no=adm.value if adm else None,
+                roll_no=e.roll_no,
+            )
+        )
+    return sorted(out, key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
+
+
+def _marks_roster(
+    session: Session, ctx: UserContext, ms: _MarksSection, permission: str
+) -> list[RosterStudentOut]:
+    if ms.reach.full:
+        return _roster(session, ctx, ms.sec.section, permission)
+    return _section_roster(session, ms.sec.section)
+
+
+def _paper_subject_id(mark: ExamMark, catalogue: catalogue_svc.Catalogue) -> uuid.UUID | None:
+    """The catalogue subject of a stored paper: its link, else the subject its text names."""
+    if mark.subject_id is not None:
+        return mark.subject_id
+    ref = catalogue.match(mark.subject)
+    return ref.id if ref else None
+
+
+class _SheetSubjects:
+    """Marks-sheet headers -> catalogue subjects the caller may write (FR-MRK-038)."""
+
+    def __init__(self, catalogue: catalogue_svc.Catalogue, reach: catalogue_svc.MarksReach):
+        self.catalogue = catalogue
+        self.reach = reach
+
+    def header(self, text: str) -> tuple[str | None, str | None, str | None]:
+        ref = self.catalogue.match(text)
+        if ref is None:
+            close = self.catalogue.closest(text)
+            return None, catalogue_svc.UNKNOWN_SUBJECT_CODE, close.name if close else None
+        if not self.reach.allows(ref.id):
+            return None, catalogue_svc.NOT_ALLOCATED_CODE, None
+        return ref.name, None, None
 
 
 def preview_attendance_sheet(
@@ -862,14 +974,46 @@ def percent_of(rows: Iterable[tuple[Decimal | None, Decimal, bool]]) -> float | 
     return float((got * 100 / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
+def _columns(ms: _MarksSection, rows: Sequence[ExamMark]) -> list[MarksColumnOut]:
+    """The grid's subject columns: the catalogue subjects the caller reaches, in order, then
+    (every-subject callers only) other subjects stored for the exam."""
+    columns = [
+        MarksColumnOut(
+            subject=ref.name,
+            subject_id=ref.id,
+            code=ref.code,
+            max_marks=ref.max_marks,
+            optional=ref.optional,
+        )
+        for ref in ms.catalogue.subjects
+        if ms.reach.allows(ref.id)
+    ]
+    seen = {c.subject.casefold() for c in columns}
+    if ms.reach.full:
+        for r in rows:
+            if r.subject.casefold() not in seen:
+                seen.add(r.subject.casefold())
+                columns.append(
+                    MarksColumnOut(
+                        subject=r.subject, subject_id=r.subject_id, code=None, max_marks=None
+                    )
+                )
+    return columns
+
+
 def section_marks(
     session: Session, ctx: UserContext, section_id: uuid.UUID, exam_id: uuid.UUID
 ) -> MarksGridOut:
-    """A section's marks for one exam (``marks.read``; FR-MRK-003)."""
-    sec = _section(session, ctx, section_id, MARKS_READ)
+    """A section's marks for one exam (``marks.read``, or ``marks.subject.read`` for the
+    caller's allocated subjects only; FR-MRK-003, FR-MRK-033)."""
+    ms = _marks_section(session, ctx, section_id, write=False)
     exam = _exam(session, exam_id)
-    roster = _roster(session, ctx, sec.section, MARKS_READ)
-    rows = repo.exam_marks(session, exam.id, [s.student_id for s in roster])
+    roster = _marks_roster(session, ctx, ms, MARKS_READ)
+    rows = [
+        r
+        for r in repo.exam_marks(session, exam.id, [s.student_id for s in roster])
+        if ms.reach.allows(_paper_subject_id(r, ms.catalogue))
+    ]
     after_lock = repo.marks_changed_after_lock(session, exam.id, [s.student_id for s in roster])
     by_student: dict[uuid.UUID, list[ExamMark]] = {}
     subjects: dict[str, None] = {}
@@ -877,15 +1021,18 @@ def section_marks(
         by_student.setdefault(r.student_id, []).append(r)
         subjects.setdefault(r.subject, None)
     return MarksGridOut(
-        section=sec.out,
+        section=ms.sec.out,
         exam=_exam_out(exam),
         subjects=list(subjects),
+        columns=_columns(ms, rows),
+        subject_scope="all" if ms.reach.full else "allocated",
         students=[
             MarksStudentOut(
                 student=s,
                 marks=[
                     MarkOut(
                         subject=m.subject,
+                        subject_id=m.subject_id,
                         max_marks=m.max_marks,
                         marks=m.marks,
                         absent=m.absent,
@@ -896,7 +1043,9 @@ def section_marks(
                 ],
                 percent=percent_of(
                     (m.marks, m.max_marks, m.absent) for m in by_student.get(s.student_id, [])
-                ),
+                )
+                if ms.reach.full
+                else None,
             )
             for s in roster
         ],
@@ -909,14 +1058,22 @@ def marks_history(
     """Every change of the section's marks for one exam, newest first, at most
     :data:`HISTORY_LIMIT` (``marks.read``; FR-MRK-013): previous and new value, who, when, the
     reason and whether it was after the exam was first locked. Students outside the caller's
-    roster are left out."""
-    sec = _section(session, ctx, section_id, MARKS_READ)
+    roster are left out; a subject teacher sees the changes of their subjects' papers only
+    (FR-MRK-033)."""
+    ms = _marks_section(session, ctx, section_id, write=False)
     exam = _exam(session, exam_id)
-    roster = {s.student_id: s for s in _roster(session, ctx, sec.section, MARKS_READ)}
+    roster = {s.student_id: s for s in _marks_roster(session, ctx, ms, MARKS_READ)}
     rows = repo.mark_history(session, exam.id, list(roster), limit=HISTORY_LIMIT)
+    if not ms.reach.full:
+        visible = {
+            m.id
+            for m in repo.exam_marks(session, exam.id, list(roster))
+            if ms.reach.allows(_paper_subject_id(m, ms.catalogue))
+        }
+        rows = [r for r in rows if r.mark_id in visible]
     names = identity.members_for_users(session, {r.changed_by for r in rows})
     return MarksHistoryOut(
-        section=sec.out,
+        section=ms.sec.out,
         exam=_exam_out(exam),
         changes=[_change_out(r, roster[r.student_id], names) for r in rows],
     )
@@ -1057,6 +1214,52 @@ def _check_mark_entries(
     return subjects
 
 
+def _resolve_subjects(
+    errors: list[dict[str, str]], ms: _MarksSection, entries: Sequence[MarkIn]
+) -> list[tuple[MarkIn, uuid.UUID | None]]:
+    """FT-02 (FR-MRK-032): each entry with its catalogue subject. ``subject_id`` must be an
+    active subject of the class (422 ``unknown_subject``); otherwise the text is matched (name
+    or code, any case). A matched entry is renamed to the catalogue name. A subject teacher's
+    entry must name one of their allocated subjects (422 ``subject_not_allocated``)."""
+    out: list[tuple[MarkIn, uuid.UUID | None]] = []
+    for i, entry in enumerate(entries):
+        ref: catalogue_svc.SubjectRef | None
+        if entry.subject_id is not None:
+            ref = ms.catalogue.by_id.get(entry.subject_id)
+            if ref is None:
+                errors.append(_error(f"entries.{i}.subject_id", catalogue_svc.UNKNOWN_SUBJECT_CODE))
+                out.append((entry, None))
+                continue
+        else:
+            ref = ms.catalogue.match(entry.subject)
+        if not ms.reach.allows(ref.id if ref is not None else None):
+            errors.append(_error(f"entries.{i}.subject", catalogue_svc.NOT_ALLOCATED_CODE))
+        if ref is None:
+            out.append((entry, None))
+        else:
+            out.append(
+                (entry.model_copy(update={"subject": ref.name, "subject_id": ref.id}), ref.id)
+            )
+    return out
+
+
+def _unknown_subjects(
+    ms: _MarksSection,
+    existing: Iterable[ExamMark],
+    resolved: Sequence[tuple[MarkIn, uuid.UUID | None]],
+) -> list[dict[str, str]]:
+    """When the class has a catalogue, a NEW paper must name one of its subjects; a paper
+    already stored under free text is still corrected in place (FR-MRK-032)."""
+    if not ms.catalogue:
+        return []
+    stored = {(m.student_id, m.subject.casefold()) for m in existing}
+    return [
+        _error(f"entries.{i}.subject", catalogue_svc.UNKNOWN_SUBJECT_CODE)
+        for i, (entry, subject_id) in enumerate(resolved)
+        if subject_id is None and (entry.student_id, entry.subject.casefold()) not in stored
+    ]
+
+
 def record_marks(
     session: Session,
     ctx: UserContext,
@@ -1064,9 +1267,12 @@ def record_marks(
     exam_id: uuid.UUID,
     data: MarksWrite,
 ) -> WriteResultOut:
-    """Store a section's marks for one exam, all or nothing (``marks.record``; FR-MRK-002). 422
+    """Store a section's marks for one exam, all or nothing (``marks.record``, or
+    ``marks.subject.record`` for the caller's allocated subjects; FR-MRK-002, FR-MRK-032). 422
     when a student is not in the roster, marks exceed the maximum, absent papers carry marks,
-    a subject is too long or holds an Aadhaar-like number, or an entry repeats; and, for a scoped
+    a subject is too long or holds an Aadhaar-like number, or an entry repeats; when the subject
+    is not allocated to a subject teacher (``subject_not_allocated``) or, in a class with a
+    catalogue, a new paper names no catalogue subject (``unknown_subject``); and, for a scoped
     recorder, when the paper is already recorded under another section
     (``recorded_in_another_section``); 412 ``marks_changed`` when an entry's
     ``expected_version`` is stale (YA-05); 409 ``exam_locked`` when the exam is locked
@@ -1074,7 +1280,8 @@ def record_marks(
     under its first spelling. Every change of a stored mark is appended to the marks history in
     the same transaction (FR-MRK-012). Audit ``marks.recorded``."""
     cfg = load_config().marks
-    sec = _section(session, ctx, section_id, MARKS_RECORD)
+    ms = _marks_section(session, ctx, section_id, write=True)
+    sec = ms.sec
     exam = _exam(session, exam_id)
     _ensure_unlocked(exam)  # fail fast; checked again under the exam's lock below
     errors: list[dict[str, str]] = []
@@ -1085,12 +1292,17 @@ def record_marks(
     if len(data.entries) > cfg.max_entries:
         errors.append(_error("entries", "too_many_entries"))
     _refuse(errors)
-    roster = {s.student_id for s in _roster(session, ctx, sec.section, MARKS_RECORD)}
+    resolved = _resolve_subjects(errors, ms, data.entries)
+    _refuse(errors)
+    data = data.model_copy(update={"entries": [entry for entry, _ in resolved]})
+    subject_ids = {(e.student_id, e.subject.casefold()): sid for e, sid in resolved}
+    roster = {s.student_id for s in _marks_roster(session, ctx, ms, MARKS_RECORD)}
     subjects = _check_mark_entries(errors, data.entries, roster)
     _refuse(errors)
     # A paper is one per exam, student and subject whatever its case ("MATHS" from a sheet
     # corrects "Maths" typed earlier): keep the spelling already stored for the student, else
-    # the exam's first spelling (one column per subject in the grid).
+    # the exam's first spelling (one column per subject in the grid); a catalogue subject is
+    # spelled as in the catalogue.
     spelling: dict[str, str] = {}
     for subject in repo.exam_subjects(session, exam.id):
         spelling.setdefault(subject.casefold(), subject)
@@ -1098,12 +1310,17 @@ def record_marks(
     _ensure_unlocked(exam)
     existing = repo.exam_marks(session, exam.id, {e.student_id for e in data.entries})
     stored = {(m.student_id, m.subject.casefold()): m.subject for m in existing}
+    _refuse(_unknown_subjects(ms, existing, resolved))
     _refuse(_marks_in_other_sections(ctx, sec.section.id, existing, data.entries))
     _check_expected_mark_versions(existing, data.entries)
 
     def _subject(entry: MarkIn) -> str:
-        folded = entry.subject.casefold()
-        return stored.get((entry.student_id, folded)) or spelling.get(folded, entry.subject)
+        key = (entry.student_id, entry.subject.casefold())
+        if key in stored:
+            return stored[key]
+        if subject_ids.get(key) is not None:
+            return entry.subject
+        return spelling.get(key[1], entry.subject)
 
     inserted, updated = repo.upsert_marks(
         session,
@@ -1114,6 +1331,7 @@ def record_marks(
                 "student_id": e.student_id,
                 "section_id": sec.section.id,
                 "subject": _subject(e),
+                "subject_id": subject_ids.get((e.student_id, e.subject.casefold())),
                 "max_marks": e.max_marks,
                 "marks": e.marks,
                 "absent": e.absent,
@@ -1140,6 +1358,7 @@ def record_marks(
             "subjects": len(subjects),
             "history": len(history),
             "after_lock": exam.unlocked_at is not None,
+            "subject_scope": "all" if ms.reach.full else "allocated",
         },
     )
     if written:
@@ -1148,20 +1367,34 @@ def record_marks(
     return WriteResultOut(written=written, unchanged=len(data.entries) - written)
 
 
+def _sheet_subject_id(catalogue: catalogue_svc.Catalogue, subject: str) -> uuid.UUID | None:
+    ref = catalogue.match(subject)
+    return ref.id if ref else None
+
+
 def preview_marks_sheet(
     ctx: UserContext, section_id: uuid.UUID, exam_id: uuid.UUID, data: SheetIn
 ) -> MarksSheetOut:
-    """Read a marks sheet for a section and exam (``marks.record``; FR-MRK-004): entries and
-    problems, nothing stored; the file is deleted once read; 409 ``exam_locked`` for a locked
-    exam, before the file is read (FR-MRK-009). Audit ``marks.sheet_read``."""
+    """Read a marks sheet for a section and exam (``marks.record`` or ``marks.subject.record``;
+    FR-MRK-004): entries and problems, nothing stored; the file is deleted once read; 409
+    ``exam_locked`` for a locked exam, before the file is read (FR-MRK-009). When the class has
+    a catalogue each subject header must name one of its subjects the caller may write, else
+    the column is left out with ``unknown_subject`` (hint: the closest subject) or
+    ``subject_not_allocated`` (FR-MRK-038). Audit ``marks.sheet_read``."""
     with tenant_session(ctx.tenant_id, ctx.user_id) as session:
-        sec = _section(session, ctx, section_id, MARKS_RECORD)
+        ms = _marks_section(session, ctx, section_id, write=True)
         _ensure_unlocked(_exam(session, exam_id))
-        roster = _sheet_roster(session, ctx, sec, MARKS_RECORD)
+        roster = sheets.Roster.build(
+            (s.student_id, s.admission_no, s.roll_no)
+            for s in _marks_roster(session, ctx, ms, MARKS_RECORD)
+        )
+    headers = _SheetSubjects(ms.catalogue, ms.reach) if ms.catalogue else None
     blob, kind = _consume_sheet(ctx, data.document_id, "marks.sheet_read", section_id)
     cfg = load_config()
     try:
-        sheet = sheets.read_marks(raw_rows(blob, kind, cfg.sheets.limits), roster, cfg=cfg)
+        sheet = sheets.read_marks(
+            raw_rows(blob, kind, cfg.sheets.limits), roster, cfg=cfg, catalogue=headers
+        )
     except (SpreadsheetError, sheets.SheetRefused) as exc:
         raise _sheet_refused(exc.code) from None
     return MarksSheetOut(
@@ -1169,6 +1402,7 @@ def preview_marks_sheet(
             MarkIn(
                 student_id=e.student_id,
                 subject=e.subject,
+                subject_id=_sheet_subject_id(ms.catalogue, e.subject),
                 max_marks=e.max_marks,
                 marks=e.marks,
                 absent=e.absent,
@@ -1351,7 +1585,7 @@ def attendance_rates_for_ask(
 def export_records(session: Session) -> list[RecordTable]:
     """Worker only: attendance, exams and marks of the current school for its full data export
     (``app.admin``; the caller checked ``tenant.export_all`` and audits the export)."""
-    return repo.export_tables(session)
+    return [*repo.export_tables(session), *srepo.export_tables(session)]
 
 
 _PURGE = purging.PurgeTables(
@@ -1360,6 +1594,8 @@ _PURGE = purging.PurgeTables(
         "sis.exam_mark_history",
         "sis.exam_marks",
         "sis.exams",
+        "sis.subject_allocations",
+        "sis.subjects",
         "sis.attendance_marks",
         "sis.calendar_entries",
         "sis.school_calendars",

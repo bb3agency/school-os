@@ -84,6 +84,9 @@ export function AcademicStructureScreen() {
             <ButtonLink href="/settings/structure/calendar" variant="secondary">
               {tn("calendar")}
             </ButtonLink>
+            <ButtonLink href="/settings/structure/subjects" variant="secondary">
+              {tn("subjects")}
+            </ButtonLink>
             {manage ? (
               <ButtonLink href="/settings/structure/promotions" variant="secondary">
                 {tn("promotions")}

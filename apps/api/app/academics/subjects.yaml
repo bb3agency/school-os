@@ -1,0 +1,118 @@
+# Default subject catalogues per board and class (FT-02; FR-MRK-027; invariant 13).
+# Versioned configuration read by app/academics/subject_catalogue.py.
+#
+# verified: false (D3). These are a starting point a school edits, NOT an official scheme of
+# studies: the lists were drawn up from general knowledge of the AP State Board, CBSE and
+# CISCE schemes for English-medium private schools and were not checked against the
+# 2026-27 notifications. Nothing here is applied without the school asking for it
+# (POST /academic-years/{year_id}/subjects/defaults), and the school changes or retires any
+# subject afterwards.
+#
+# Per board: `stages`, each a list of class codes (core.classes.code, the academic_defaults.yaml
+# catalogue) and its subjects. Pre-primary (NUR, LKG, UKG) and the senior secondary classes
+# (XI, XII: streams differ per school) have no defaults.
+#
+# Per subject
+#   code            upper case, 1-12 letters, digits or hyphens; unique per class
+#   name            English name shown on screens and printed
+#   max_marks       default maximum marks for one paper (the marks entry may change it)
+#   optional        an elective: not every student of the class takes it
+#   language_group  first_language | second_language | third_language (or omitted)
+version: 1
+verified: false
+source: >-
+  General knowledge of the AP State Board (BSEAP), CBSE and CISCE schemes of studies for
+  English-medium private schools; not checked against the 2026-27 notifications (lead default
+  D88, PO to confirm with the pilot schools).
+
+boards:
+  BSEAP:
+    stages:
+      - classes: [I, II]
+        subjects:
+          - {code: TEL, name: Telugu, max_marks: 100, language_group: first_language}
+          - {code: ENG, name: English, max_marks: 100, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+      - classes: [III, IV, V]
+        subjects:
+          - {code: TEL, name: Telugu, max_marks: 100, language_group: first_language}
+          - {code: ENG, name: English, max_marks: 100, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: EVS, name: Environmental Studies, max_marks: 100}
+      - classes: [VI, VII]
+        subjects:
+          - {code: TEL, name: Telugu, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, language_group: third_language}
+          - {code: ENG, name: English, max_marks: 100, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: SCI, name: General Science, max_marks: 100}
+          - {code: SOC, name: Social Studies, max_marks: 100}
+      - classes: [VIII, IX, X]
+        subjects:
+          - {code: TEL, name: Telugu, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, language_group: third_language}
+          - {code: ENG, name: English, max_marks: 100, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: PS, name: Physical Science, max_marks: 100}
+          - {code: BS, name: Biological Science, max_marks: 100}
+          - {code: SOC, name: Social Studies, max_marks: 100}
+
+  CBSE:
+    stages:
+      - classes: [I, II]
+        subjects:
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+      - classes: [III, IV, V]
+        subjects:
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: EVS, name: Environmental Studies, max_marks: 100}
+      - classes: [VI, VII, VIII]
+        subjects:
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, language_group: second_language}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: third_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: SCI, name: Science, max_marks: 100}
+          - {code: SST, name: Social Science, max_marks: 100}
+      - classes: [IX, X]
+        subjects:
+          - {code: ENG, name: English Language and Literature, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: SCI, name: Science, max_marks: 100}
+          - {code: SST, name: Social Science, max_marks: 100}
+          - {code: IT, name: Information Technology, max_marks: 100, optional: true}
+
+  CISCE:
+    stages:
+      - classes: [I, II]
+        subjects:
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+      - classes: [III, IV, V, VI, VII, VIII]
+        subjects:
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: SCI, name: Science, max_marks: 100}
+          - {code: SST, name: Social Studies, max_marks: 100}
+          - {code: CS, name: Computer Studies, max_marks: 100}
+      - classes: [IX, X]
+        subjects:
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
+          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language}
+          - {code: HCG, name: "History, Civics and Geography", max_marks: 100}
+          - {code: MAT, name: Mathematics, max_marks: 100}
+          - {code: PHY, name: Physics, max_marks: 100}
+          - {code: CHE, name: Chemistry, max_marks: 100}
+          - {code: BIO, name: Biology, max_marks: 100}
+          - {code: CA, name: Computer Applications, max_marks: 100, optional: true}

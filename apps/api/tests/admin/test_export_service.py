@@ -192,6 +192,8 @@ EXPECTED_TABLES = {
     "school_calendars",  # FT-06 (0089_school_calendar)
     "calendar_entries",
     "year_results",  # FT-08 (0090_year_end)
+    "subjects",  # FT-02 (0106_subject_catalogue)
+    "subject_allocations",
     "behaviour_notes",
     "insight_flags",
     "flag_actions",

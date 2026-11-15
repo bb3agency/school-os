@@ -83,6 +83,8 @@ const PROBLEM_CODES = new Set([
   "absent_has_no_marks",
   "exam_other_year",
   "recorded_in_another_section",
+  "subject_not_allocated",
+  "unknown_subject",
   "exam_name_taken",
   "too_old",
   "not_enrolled",
@@ -172,7 +174,10 @@ export function SheetIssues({ issues, total }: { issues: readonly SheetIssue[]; 
                       : t("row", { row: issue.row })}
                   </span>
                 </Td>
-                <Td>{translateOr(t, `codes.${issue.code}`, "codes.other")}</Td>
+                <Td>
+                  {translateOr(t, `codes.${issue.code}`, "codes.other")}
+                  {issue.hint ? ` ${t("closest", { subject: issue.hint })}` : null}
+                </Td>
               </Tr>
             ))}
           </TBody>

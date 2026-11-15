@@ -11,8 +11,10 @@ your account on **Users and roles**.
 parent's WhatsApp decision, see the problems and readiness of their sections, read tasks and
 documents, and ask the school.
 
-**Teacher** (a subject teacher without a class) can see the students of their sections, read tasks
-and documents, and ask the school. Sections 1-4 below do not apply to the teacher role.
+**Teacher** (a subject teacher without a class) can see the students of their sections, enter the
+marks of the subjects the principal or exam coordinator gave them (section 2a), read tasks and
+documents, and ask the school. Sections 1, 2, 3 and 4 do not apply to the teacher role: subject
+teachers do not take or see attendance.
 
 **Home** shows **Your work today**: **Take attendance**, **Enter marks** and **Ask the school**.
 
@@ -63,6 +65,26 @@ The exam coordinator creates the exams. You enter marks for your sections.
 
 To enter a whole sheet at once, use **Add marks from a sheet** (row 1: admission or roll number and
 one column per subject; row 2: maximum marks; then one row per student).
+
+When your class has a subject list (**School structure** > **Subjects**), you choose the subject
+from the list instead of typing it, and the maximum marks are filled in. A sheet column whose
+heading is not a subject of the list is left out, and the page suggests the closest subject: fix
+the heading and upload the sheet again.
+
+## 2a. Marks for your subjects (subject teachers)
+
+The principal or the exam coordinator chooses which subjects you teach in which sections
+(**Subject teachers**). Then:
+
+1. Open **Marks** (or **Enter marks** on **Home**).
+2. **Section** lists only the sections where you teach a subject. Choose it and the **Exam**.
+3. The table shows only your subjects' columns. The overall percentage is not shown to you: it
+   includes subjects you do not teach.
+4. In **Enter marks for one subject**, choose your **Subject**, type the marks and select
+   **Save marks**, as in section 2.
+
+If **Section** is empty, the page says no subjects are given to you yet: ask the principal or
+the exam coordinator. Sheets are imported by the class teacher or the exam coordinator.
 
 ## 3. Students to follow up
 

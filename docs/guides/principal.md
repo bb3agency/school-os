@@ -100,6 +100,10 @@ edit and reassign them. Details: [office guide, section 7](office.md#7-circulars
 
 - **Attendance** and **Marks** work as in the [class teacher guide](class-teacher.md), for every
   section.
+- **School structure** > **Subjects**: each class's subjects for the year. **Start from the
+  board's subjects** adds the board's usual list (not checked against this year's notices: check
+  each class); you can add, edit and retire subjects. **Subject teachers**: choose who enters the
+  marks of each subject in each section; they see only those marks, never attendance.
 - **Students to follow up** lists early-warning flags (attendance, marks). Use it for teaching and
   child safety only, never for anything else. You can change **How flags are raised** and assign a
   flag to a teacher with **Give to someone else**.

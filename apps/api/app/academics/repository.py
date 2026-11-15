@@ -259,6 +259,8 @@ def upsert_marks(session: Session, rows: Sequence[Mapping[str, Any]]) -> tuple[i
             "marks": excluded.marks,
             "absent": excluded.absent,
             "section_id": excluded.section_id,
+            # FT-02: a free-text paper corrected under its catalogue name gets the link.
+            "subject_id": func.coalesce(ExamMark.subject_id, excluded.subject_id),
             "source": excluded.source,
             "recorded_by": excluded.recorded_by,
             "version": ExamMark.version + 1,
