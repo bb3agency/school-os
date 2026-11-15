@@ -177,6 +177,22 @@ cost:
       source: "Secondary sources; SchoolOS never sends marketing templates (BR-18). Kept so a message Meta bills as marketing is still estimated."
 
 # Retention (docs/05 §13, FR-MSG-023). Days.
+# Contact update requests (FP-06; FR-MSG-076..085; ADR-0043 amendment of 2026-11-15, Proposed
+# pending privacy review). Lead decision D88, PO to confirm: the office prints a "change of
+# number" slip for one guardian; the parent sends JOIN <code> from the new number; the request
+# changes the guardian's number only when a staff member approves it. Off per school by default
+# (msg.settings.contact_changes_enabled).
+contact_changes:
+  code_days: 14
+  decide_days: 30
+  max_requests_per_number_per_day: 3
+  keep_days: 395
+  check_window_days: 90
+  # 131026: the number is not on WhatsApp; 133010: the number is not registered.
+  check_error_codes: [131026, 133010]
+  check_after_failures: 3
+  max_list_rows: 2000
+
 retention:
   provider_events_days: 30
   inbound_events_days: 90

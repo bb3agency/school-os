@@ -27,6 +27,7 @@ from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep, IfMatch, OptionalIfMatch, etag
 from app.messaging import service
 from app.messaging.config import OptinCategory
+from app.messaging.contacts import api as contacts_api
 from app.messaging.schemas import (
     EmbeddedSignupIn,
     GuardianOptinsOut,
@@ -380,6 +381,8 @@ def meta_webhook(delivery: MetaDelivery) -> Response:
 
 # R2-3G sending: broadcasts, reports, automatic messages, link revocation.
 router.include_router(sends_api.router)
+# FP-06 contact update requests: slips, decisions, numbers to check.
+router.include_router(contacts_api.router)
 
 
 __all__ = ["router", "webhook_router"]

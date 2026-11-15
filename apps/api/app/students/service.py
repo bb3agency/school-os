@@ -2655,6 +2655,72 @@ def update_guardian(
     return _guardian_out(guardian, link.relationship, link.is_primary, reveal=reveal)
 
 
+def change_guardian_phone(
+    session: Session, ctx: UserContext, guardian_id: uuid.UUID, phone: str, *, source: str
+) -> None:
+    """Set a guardian's mobile number from an approved request (FP-06, FR-MSG-082: the
+    messaging module's contact change requests, decided by ``ctx``). Same rules as a phone
+    change through :func:`update_guardian`: the caller needs ``student.update_nonidentity``
+    (and basic read) for every student the guardian is linked to (403
+    ``guardian_update_not_allowed`` when it reaches none, ``guardian_shared_out_of_scope`` when
+    it reaches only some; 404 for a guardian without students), the number is encrypted
+    with its blind index, the change is audited ``guardian.updated`` (field names and the
+    ``source`` code, never the number) and the guardian's open parent links are revoked
+    (FR-PUB-007). Runs in the caller's transaction."""
+    clean = normalize_phone(phone)
+    structure = _structure(session)
+    student_ids = repo.guardian_student_ids(session, guardian_id)
+    reached = [
+        sid
+        for sid in student_ids
+        if all(_in_scope(session, ctx, sid, perm, structure) for perm in (READ, UPDATE))
+    ]
+    if not student_ids:
+        raise NotFound("Guardian not found")
+    if not reached:
+        # The caller (messaging) already reached the guardian with its own permission.
+        raise Forbidden(
+            "You cannot change this guardian's details. Ask the office to approve the request.",
+            code="guardian_update_not_allowed",
+        )
+    if len(reached) < len(student_ids):
+        raise Forbidden(
+            "This guardian is also linked to a student outside your classes. Ask the office "
+            "to change their details.",
+            code="guardian_shared_out_of_scope",
+        )
+    guardian = repo.get_guardian(session, guardian_id)
+    if guardian is None:
+        raise NotFound("Guardian not found")
+    values = _guardian_secret_columns(
+        session, guardian_id, phone=clean, address=None, set_phone=True, set_address=False
+    )
+    with _db_errors():
+        updated = repo.update_guardian(
+            session, guardian_id, expected_version=guardian.version, values=values
+        )
+    if updated is None:
+        raise PreconditionFailed("The guardian was changed by someone else. Reload and try again.")
+    _audit(
+        session,
+        action="guardian.updated",
+        resource_type="guardian",
+        resource_id=guardian_id,
+        summary={
+            "student_ids": sorted(str(s) for s in reached),
+            "fields": ["phone"],
+            "source": source,
+        },
+    )
+    # A link sent to the old number must stop working (FR-PUB-007, ADR-0046 decision 5).
+    public.revoke_for_guardian(session, guardian_id, reason="phone_changed")
+    defs = _definitions(session)
+    for student_id in reached:
+        student = repo.get_student(session, student_id, lock=True)
+        if student is not None:
+            _touch(session, student, defs)
+
+
 def remove_guardian(
     session: Session,
     ctx: UserContext,

@@ -111,6 +111,8 @@ class MessagingSettings(Base):
     no_message_dates: Mapped[list[dt.date]] = mapped_column(
         ARRAY(Date), server_default=text("'{}'")
     )
+    # 0106_contact_changes: change-of-number slips and requests (FP-06; default off).
+    contact_changes_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     updated_by: Mapped[uuid.UUID | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
@@ -160,6 +162,39 @@ class JoinCode(Base):
     used_at: Mapped[dt.datetime | None]
     created_by: Mapped[uuid.UUID | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+
+
+class ContactChange(Base):
+    """A printed change-of-number slip and the request it becomes (0106_contact_changes; FP-06).
+
+    The code as SHA-256 only; the old number as blind index and last four digits; the new number
+    encrypted only while the request is pending."""
+
+    __tablename__ = "contact_changes"
+    __table_args__ = (UniqueConstraint("tenant_id", "id"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    guardian_id: Mapped[uuid.UUID]
+    code_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    categories: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    status: Mapped[str] = mapped_column(Text, server_default=text("'issued'"))
+    expires_at: Mapped[dt.datetime]
+    old_phone_bidx: Mapped[bytes | None] = mapped_column(LargeBinary)
+    old_phone_key_version: Mapped[int | None] = mapped_column(Integer)
+    old_last4: Mapped[str | None] = mapped_column(Text)
+    new_phone_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    new_last4: Mapped[str | None] = mapped_column(Text)
+    requested_at: Mapped[dt.datetime | None]
+    decide_by: Mapped[dt.datetime | None]
+    decided_by: Mapped[uuid.UUID | None]
+    decided_by_membership: Mapped[uuid.UUID | None]
+    decided_at: Mapped[dt.datetime | None]
+    reject_reason: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
 
 class Message(Base):
@@ -251,6 +286,7 @@ class ProviderEvent(Base):
 __all__ = [
     "SCHEMA",
     "Account",
+    "ContactChange",
     "InboundEvent",
     "JoinCode",
     "Message",

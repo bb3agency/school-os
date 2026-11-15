@@ -31,3 +31,6 @@ sources:
   messaging.text.auto_reply: {reviewed: false}
   messaging.text.auto_reply_no_phone: {reviewed: false}
   messaging.slip: {reviewed: false}
+  # FP-06 (FR-MSG-077, FR-MSG-079): the change-of-number slip and the request reply.
+  messaging.text.contact_change_received: {reviewed: false}
+  messaging.contact_slip: {reviewed: false}

@@ -33,6 +33,7 @@ from app.core.subjects import MAX_SECTION_ROWS, ErasureOutcome, ReportSection, S
 from app.identity import service as identity
 from app.messaging import repository as repo
 from app.messaging.config import OPTIN_CATEGORIES, load_config
+from app.messaging.contacts import repository as contact_repo
 from app.messaging.models import Message
 from app.public import service as public
 from app.students import crypto
@@ -41,6 +42,8 @@ from app.students import service as students
 MESSAGES_CLASS: Final = "messages"
 OPTINS_CLASS: Final = "message_optins"
 INBOUND_CLASS: Final = "message_inbound"
+CONTACT_CLASS: Final = "contact_changes"
+CONTACT_COLUMNS: Final = ("Slip printed on", "Status", "Request sent on")
 REASON: Final = "privacy_request"
 OPTOUT_METHOD: Final = "staff_recorded_stop"
 MESSAGE_COLUMNS: Final = ("Message", "Queued on", "Status")
@@ -156,6 +159,28 @@ def _inbound(session: Session, guardian_id: uuid.UUID) -> ReportSection | None:
     )
 
 
+def _contact_changes(session: Session, guardian_id: uuid.UUID) -> ReportSection | None:
+    found = contact_repo.of_guardian(session, guardian_id)
+    if not found:
+        return None
+    rows = [
+        (
+            fmt_date(r.created_at.astimezone(IST).date()),
+            humanise(r.status),
+            fmt_date(r.requested_at.astimezone(IST).date()) if r.requested_at else "",
+        )
+        for r in found
+    ]
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=CONTACT_CLASS,
+        title="Requests to change your WhatsApp number",
+        columns=CONTACT_COLUMNS,
+        rows=tuple(kept),
+        note=note or "Only the last four digits of a number are shown.",
+    )
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """Opt-ins, messages and reply kinds of a guardian; messages about a student; [] for staff
     members or when nothing is held."""
@@ -164,6 +189,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
             _optins(session, subject.id),
             _messages(session, guardian_id=subject.id),
             _inbound(session, subject.id),
+            _contact_changes(session, subject.id),
         ]
     elif subject.kind == "student":
         sections = [_messages(session, student_id=subject.id)]
@@ -257,6 +283,27 @@ def _erase_vars(session: Session, subject: Subject, *, dry_run: bool) -> Erasure
     return ErasureOutcome(class_key=MESSAGES_CLASS, count=erased)
 
 
+def _withdraw_contact_changes(
+    session: Session, guardian_id: uuid.UUID, *, dry_run: bool
+) -> ErasureOutcome:
+    """FP-06: open change-of-number slips and requests stop working and a pending new number is
+    erased; decided rows (dates, status, last four digits) stay until their retention."""
+    open_rows = [
+        r for r in contact_repo.of_guardian(session, guardian_id) if r.status in contact_repo.OPEN
+    ]
+    if dry_run or not open_rows:
+        return ErasureOutcome(class_key=CONTACT_CLASS, count=len(open_rows))
+    done = contact_repo.erase_pending_of(session, guardian_id)
+    _audit(
+        session,
+        "messaging.contact_change.withdrawn",
+        "guardian",
+        guardian_id,
+        {"count": done, "reason": REASON},
+    )
+    return ErasureOutcome(class_key=CONTACT_CLASS, count=done)
+
+
 def erase_for_subject(
     session: Session, subject: Subject, class_keys: Collection[str], *, dry_run: bool
 ) -> list[ErasureOutcome]:
@@ -271,6 +318,8 @@ def erase_for_subject(
         out.append(_opt_out(session, subject.id, dry_run=dry_run))
     if MESSAGES_CLASS in keys:
         out.append(_erase_vars(session, subject, dry_run=dry_run))
+    if subject.kind == "guardian" and CONTACT_CLASS in keys:
+        out.append(_withdraw_contact_changes(session, subject.id, dry_run=dry_run))
     return out
 
 

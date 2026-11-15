@@ -13999,6 +13999,280 @@
         "title": "ConsentViewOut",
         "type": "object"
       },
+      "ContactChangeOut": {
+        "description": "A change-of-number slip and the request it became (FR-MSG-081). ``old_last4``: the\nnumber the school had when the slip was printed; ``new_last4``: the number the parent wrote\nfrom. ``number_on_record``: another guardian of the school already has the new number (a\npending request only).",
+        "properties": {
+          "categories": {
+            "items": {
+              "enum": [
+                "notices",
+                "attendance",
+                "fees"
+              ],
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "decide_by": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decide By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "new_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Last4"
+          },
+          "number_on_record": {
+            "title": "Number On Record",
+            "type": "boolean"
+          },
+          "old_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Last4"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_the_parent",
+                  "number_not_confirmed",
+                  "duplicate",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Reason"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "status": {
+            "enum": [
+              "issued",
+              "pending",
+              "approved",
+              "rejected",
+              "superseded",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/ContactStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "guardian_id",
+          "guardian_name",
+          "relationship",
+          "students",
+          "categories",
+          "status",
+          "old_last4",
+          "new_last4",
+          "number_on_record",
+          "issued_at",
+          "expires_at",
+          "requested_at",
+          "decide_by",
+          "decided_at",
+          "decided_by_name",
+          "reject_reason",
+          "version"
+        ],
+        "title": "ContactChangeOut",
+        "type": "object"
+      },
+      "ContactChangePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContactChangeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "title": "ContactChangePage",
+        "type": "object"
+      },
+      "ContactChangeRejectIn": {
+        "additionalProperties": false,
+        "description": "Why the office refused the request (a code; no free text about the family).",
+        "properties": {
+          "reason": {
+            "enum": [
+              "not_the_parent",
+              "number_not_confirmed",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ContactChangeRejectIn",
+        "type": "object"
+      },
+      "ContactStudentOut": {
+        "properties": {
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "class_section"
+        ],
+        "title": "ContactStudentOut",
+        "type": "object"
+      },
       "ContentLine": {
         "properties": {
           "key": {
@@ -30553,6 +30827,18 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "contact_changes_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FP-06 (FR-MSG-076): change-of-number slips and requests from WhatsApp; omitted or null keeps the current value (off by default).",
+            "title": "Contact Changes Enabled"
+          },
           "daily_cap": {
             "anyOf": [
               {
@@ -30643,6 +30929,10 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "contact_changes_enabled": {
+            "title": "Contact Changes Enabled",
+            "type": "boolean"
+          },
           "daily_cap": {
             "anyOf": [
               {
@@ -30731,6 +31021,7 @@
           "default_daily_cap",
           "office_phone",
           "no_message_dates",
+          "contact_changes_enabled",
           "utility_rate_inr",
           "gst_percent",
           "version"
@@ -32333,6 +32624,122 @@
           "read_at"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "NumberToCheckOut": {
+        "description": "A guardian whose current number looks wrong (FR-MSG-084): the last messages to it failed.\nThe office checks the number with the family or prints a change-of-number slip.",
+        "properties": {
+          "failed_count": {
+            "title": "Failed Count",
+            "type": "integer"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "last_failed_at": {
+            "format": "date-time",
+            "title": "Last Failed At",
+            "type": "string"
+          },
+          "open_change_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "issued",
+                  "pending"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Change Status"
+          },
+          "phone_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Last4"
+          },
+          "reason": {
+            "enum": [
+              "number_not_on_whatsapp",
+              "repeated_failures"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/ContactStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "guardian_name",
+          "relationship",
+          "students",
+          "phone_last4",
+          "reason",
+          "failed_count",
+          "last_failed_at",
+          "open_change_status"
+        ],
+        "title": "NumberToCheckOut",
+        "type": "object"
+      },
+      "NumbersToCheckOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NumberToCheckOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "title": "NumbersToCheckOut",
         "type": "object"
       },
       "OAuthCallbackIn": {
@@ -81623,6 +82030,99 @@
         ]
       }
     },
+    "/api/v1/guardians/{guardian_id}/contact-change-slip": {
+      "get": {
+        "description": "Print a \"change of number\" slip for one guardian: a new single-use code (valid 14 days)\nthe parent sends as ``JOIN <code>`` from the new WhatsApp number, the last four digits of\nthe number the school has now, a QR code for the school's WhatsApp number (FR-MSG-077,\nFR-MSG-078; ``messaging.optin.record``, the guardian's student in scope). The guardian's\nolder unused slip stops working. Errors: 404; 409 ``contact_changes_off``,\n``messaging_not_connected``. Audited.",
+        "operationId": "contact_change_slip_api_v1_guardians__guardian_id__contact_change_slip_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guardian_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Guardian Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Categories the new number is opted into once the office approves.",
+            "in": "query",
+            "name": "categories",
+            "required": true,
+            "schema": {
+              "description": "Categories the new number is opted into once the office approves.",
+              "items": {
+                "enum": [
+                  "notices",
+                  "attendance",
+                  "fees"
+                ],
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "title": "Categories",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 slip"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Contact Change Slip",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/guardians/{guardian_id}/optins": {
       "get": {
         "description": "A guardian's WhatsApp opt-in state per category (notices, attendance, fees), whether it\nis for the guardian's current number, the full history with methods and recorders, and the\nguardian's message language (``message.read`` or ``messaging.optin.record``; class\nteachers: guardians of their sections' students). ``ETag``: the number of decisions.",
@@ -87269,6 +87769,262 @@
         ]
       }
     },
+    "/api/v1/messaging/contact-changes": {
+      "get": {
+        "description": "Change-of-number slips and requests, newest first (FR-MSG-081; ``messaging.optin.record``;\nclass teachers: guardians of their sections' students). Each item: the guardian and the\nstudents the reader may read, both numbers as their last four digits only, whether another\nguardian already has the new number, dates and the decision.",
+        "operationId": "list_contact_changes_api_v1_messaging_contact_changes_get",
+        "parameters": [
+          {
+            "description": "Default ``pending``; ``all`` lists every status.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "issued",
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "superseded",
+                    "expired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "all",
+                  "type": "string"
+                }
+              ],
+              "default": "pending",
+              "description": "Default ``pending``; ``all`` lists every status.",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Contact Changes",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/contact-changes/{change_id}:approve": {
+      "post": {
+        "description": "Approve a pending request (FR-MSG-082; ``messaging.optin.record`` and\n``student.update_nonidentity`` for every student of the guardian; ``If-Match``). In one\ntransaction: the guardian's phone becomes the new number (audited ``guardian.updated``),\ntheir open parent links are revoked, the slip's categories are opted in for the new number\n(``whatsapp_join``), and a confirmation is sent to it. Errors: 403\n``guardian_update_not_allowed``, ``guardian_shared_out_of_scope``; 404; 409\n``contact_change_not_pending``, ``contact_change_stale``; 412.",
+        "operationId": "approve_contact_change_api_v1_messaging_contact_changes__change_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Contact Change",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/contact-changes/{change_id}:reject": {
+      "post": {
+        "description": "Reject a pending request with a reason code (FR-MSG-082; ``messaging.optin.record``;\n``If-Match``): the guardian record is not touched and the new number is erased. Errors:\n404; 409 ``contact_change_not_pending``; 412.",
+        "operationId": "reject_contact_change_api_v1_messaging_contact_changes__change_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactChangeRejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reject Contact Change",
+        "tags": [
+          "messaging",
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/messaging/coverage": {
       "get": {
         "description": "Opt-in coverage per section of the current year for one category: students, students\nwith at least one guardian WhatsApp reaches, guardians opted in and without a mobile number\n(FR-MSG-039, FR-MSG-040; ``message.read``; class teachers: their sections). Counts only.",
@@ -87410,6 +88166,56 @@
         },
         "summary": "Join Slips",
         "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/numbers-to-check": {
+      "get": {
+        "description": "Guardians whose current number looks wrong from the delivery log (FR-MSG-084;\n``message.read``, class teachers: their sections): the last message failed because the\nnumber is not on WhatsApp, or the last three finished messages all failed. Each item: the\nguardian and students the reader may read, the number's last four digits, the reason, how\nmany messages failed and when, and an open change-of-number slip or request. Not audited.",
+        "operationId": "numbers_to_check_api_v1_messaging_numbers_to_check_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersToCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Numbers To Check",
+        "tags": [
+          "messaging",
           "messaging"
         ]
       }

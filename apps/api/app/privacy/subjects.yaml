@@ -40,7 +40,7 @@ contributors:
     eraser: false
   messaging:
     subjects: [student, guardian]
-    classes: [messages, message_optins, message_inbound]
+    classes: [messages, message_optins, message_inbound, contact_changes]
     eraser: true
   academics:
     subjects: [student]

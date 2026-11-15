@@ -6170,6 +6170,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/guardians/{guardian_id}/contact-change-slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contact Change Slip
+         * @description Print a "change of number" slip for one guardian: a new single-use code (valid 14 days)
+         *     the parent sends as ``JOIN <code>`` from the new WhatsApp number, the last four digits of
+         *     the number the school has now, a QR code for the school's WhatsApp number (FR-MSG-077,
+         *     FR-MSG-078; ``messaging.optin.record``, the guardian's student in scope). The guardian's
+         *     older unused slip stops working. Errors: 404; 409 ``contact_changes_off``,
+         *     ``messaging_not_connected``. Audited.
+         */
+        get: operations["contact_change_slip_api_v1_guardians__guardian_id__contact_change_slip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/guardians/{guardian_id}/optins": {
         parameters: {
             query?: never;
@@ -7741,6 +7766,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messaging/contact-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contact Changes
+         * @description Change-of-number slips and requests, newest first (FR-MSG-081; ``messaging.optin.record``;
+         *     class teachers: guardians of their sections' students). Each item: the guardian and the
+         *     students the reader may read, both numbers as their last four digits only, whether another
+         *     guardian already has the new number, dates and the decision.
+         */
+        get: operations["list_contact_changes_api_v1_messaging_contact_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/contact-changes/{change_id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Contact Change
+         * @description Approve a pending request (FR-MSG-082; ``messaging.optin.record`` and
+         *     ``student.update_nonidentity`` for every student of the guardian; ``If-Match``). In one
+         *     transaction: the guardian's phone becomes the new number (audited ``guardian.updated``),
+         *     their open parent links are revoked, the slip's categories are opted in for the new number
+         *     (``whatsapp_join``), and a confirmation is sent to it. Errors: 403
+         *     ``guardian_update_not_allowed``, ``guardian_shared_out_of_scope``; 404; 409
+         *     ``contact_change_not_pending``, ``contact_change_stale``; 412.
+         */
+        post: operations["approve_contact_change_api_v1_messaging_contact_changes__change_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/contact-changes/{change_id}:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Contact Change
+         * @description Reject a pending request with a reason code (FR-MSG-082; ``messaging.optin.record``;
+         *     ``If-Match``): the guardian record is not touched and the new number is erased. Errors:
+         *     404; 409 ``contact_change_not_pending``; 412.
+         */
+        post: operations["reject_contact_change_api_v1_messaging_contact_changes__change_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messaging/coverage": {
         parameters: {
             query?: never;
@@ -7780,6 +7876,30 @@ export interface paths {
          *     ``messaging_not_connected``, ``no_slips``, ``too_many_slips``. Audited (count).
          */
         post: operations["join_slips_api_v1_messaging_join_slips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/numbers-to-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Numbers To Check
+         * @description Guardians whose current number looks wrong from the delivery log (FR-MSG-084;
+         *     ``message.read``, class teachers: their sections): the last message failed because the
+         *     number is not on WhatsApp, or the last three finished messages all failed. Each item: the
+         *     guardian and students the reader may read, the number's last four digits, the reason, how
+         *     many messages failed and when, and an open change-of-number slip or request. Not audited.
+         */
+        get: operations["numbers_to_check_api_v1_messaging_numbers_to_check_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18946,6 +19066,96 @@ export interface components {
             /** @description Null when the reader cannot see opt-ins (message.read). */
             whatsapp: components["schemas"]["WhatsappStateOut"] | null;
         };
+        /**
+         * ContactChangeOut
+         * @description A change-of-number slip and the request it became (FR-MSG-081). ``old_last4``: the
+         *     number the school had when the slip was printed; ``new_last4``: the number the parent wrote
+         *     from. ``number_on_record``: another guardian of the school already has the new number (a
+         *     pending request only).
+         */
+        ContactChangeOut: {
+            /** Categories */
+            categories: ("notices" | "attendance" | "fees")[];
+            /** Decide By */
+            decide_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /** Guardian Name */
+            guardian_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** New Last4 */
+            new_last4: string | null;
+            /** Number On Record */
+            number_on_record: boolean;
+            /** Old Last4 */
+            old_last4: string | null;
+            /** Reject Reason */
+            reject_reason: ("not_the_parent" | "number_not_confirmed" | "duplicate" | "other") | null;
+            /** Relationship */
+            relationship: string | null;
+            /** Requested At */
+            requested_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "issued" | "pending" | "approved" | "rejected" | "superseded" | "expired";
+            /** Students */
+            students: components["schemas"]["ContactStudentOut"][];
+            /** Version */
+            version: number;
+        };
+        /** ContactChangePage */
+        ContactChangePage: {
+            /** Items */
+            items: components["schemas"]["ContactChangeOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * ContactChangeRejectIn
+         * @description Why the office refused the request (a code; no free text about the family).
+         */
+        ContactChangeRejectIn: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_the_parent" | "number_not_confirmed" | "duplicate" | "other";
+        };
+        /** ContactStudentOut */
+        ContactStudentOut: {
+            /** Class Section */
+            class_section: string | null;
+            /** Name */
+            name: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
         /** ContentLine */
         ContentLine: {
             /** Key */
@@ -25214,6 +25424,11 @@ export interface components {
             absence_alert_time: string;
             /** Absence Alerts Enabled */
             absence_alerts_enabled: boolean;
+            /**
+             * Contact Changes Enabled
+             * @description FP-06 (FR-MSG-076): change-of-number slips and requests from WhatsApp; omitted or null keeps the current value (off by default).
+             */
+            contact_changes_enabled?: boolean | null;
             /** Daily Cap */
             daily_cap?: number | null;
             /** Fee Receipts Enabled */
@@ -25252,6 +25467,8 @@ export interface components {
             absence_alert_time: string;
             /** Absence Alerts Enabled */
             absence_alerts_enabled: boolean;
+            /** Contact Changes Enabled */
+            contact_changes_enabled: boolean;
             /** Daily Cap */
             daily_cap: number | null;
             /** Default Daily Cap */
@@ -25916,6 +26133,47 @@ export interface components {
              * Format: uuid
              */
             student_id: string;
+        };
+        /** NumbersToCheckOut */
+        NumbersToCheckOut: {
+            /** Items */
+            items: components["schemas"]["NumberToCheckOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * NumberToCheckOut
+         * @description A guardian whose current number looks wrong (FR-MSG-084): the last messages to it failed.
+         *     The office checks the number with the family or prints a change-of-number slip.
+         */
+        NumberToCheckOut: {
+            /** Failed Count */
+            failed_count: number;
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /** Guardian Name */
+            guardian_name: string | null;
+            /**
+             * Last Failed At
+             * Format: date-time
+             */
+            last_failed_at: string;
+            /** Open Change Status */
+            open_change_status: ("issued" | "pending") | null;
+            /** Phone Last4 */
+            phone_last4: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "number_not_on_whatsapp" | "repeated_failures";
+            /** Relationship */
+            relationship: string | null;
+            /** Students */
+            students: components["schemas"]["ContactStudentOut"][];
         };
         /** OAuthCallbackIn */
         OAuthCallbackIn: {
@@ -49352,6 +49610,60 @@ export interface operations {
             };
         };
     };
+    contact_change_slip_api_v1_guardians__guardian_id__contact_change_slip_get: {
+        parameters: {
+            query: {
+                /** @description Categories the new number is opted into once the office approves. */
+                categories: ("notices" | "attendance" | "fees")[];
+            };
+            header?: never;
+            path: {
+                guardian_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 slip */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_optins_api_v1_guardians__guardian_id__optins_get: {
         parameters: {
             query?: never;
@@ -52943,6 +53255,165 @@ export interface operations {
             };
         };
     };
+    list_contact_changes_api_v1_messaging_contact_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Default ``pending``; ``all`` lists every status. */
+                status?: ("issued" | "pending" | "approved" | "rejected" | "superseded" | "expired") | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactChangePage"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_contact_change_api_v1_messaging_contact_changes__change_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactChangeOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reject_contact_change_api_v1_messaging_contact_changes__change_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactChangeRejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactChangeOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     coverage_api_v1_messaging_coverage_get: {
         parameters: {
             query?: {
@@ -53031,6 +53502,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    numbers_to_check_api_v1_messaging_numbers_to_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumbersToCheckOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
             429: {

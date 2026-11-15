@@ -55,7 +55,7 @@ TemplatePurpose = Literal[
     "school_reopening",
 ]
 Button = Literal["url"]
-TextKey = Literal["optin_stopped", "auto_reply", "auto_reply_no_phone"]
+TextKey = Literal["optin_stopped", "auto_reply", "auto_reply_no_phone", "contact_change_received"]
 
 _VAR: Final = re.compile(r"\{\{(\d+)\}\}")
 _NAMED: Final = re.compile(r"\{([a-z_]+)\}")
@@ -72,6 +72,21 @@ SLIP_KEYS: Final = frozenset(
         "step_scan",
         "step_send",
         "voluntary",
+        "valid_until",
+        "footer",
+    }
+)
+# FP-06 (FR-MSG-077): the change-of-number slip.
+CONTACT_SLIP_KEYS: Final = frozenset(
+    {
+        "title",
+        "for_parents_of",
+        "intro",
+        "current_number",
+        "no_number",
+        "step_scan",
+        "step_send",
+        "after",
         "valid_until",
         "footer",
     }
@@ -160,6 +175,7 @@ class Catalogue(_Model):
     templates: dict[str, Template]
     texts: dict[TextKey, TextEntry]
     slip: dict[Language, SlipText]
+    contact_slip: dict[Language, SlipText]
 
     @model_validator(mode="after")
     def _complete(self) -> Catalogue:
@@ -178,6 +194,11 @@ class Catalogue(_Model):
             extra = set((self.slip[language].model_extra or {}).keys())
             if extra != SLIP_KEYS:
                 raise ValueError(f"slip.{language} must have exactly {sorted(SLIP_KEYS)}")
+            extra = set((self.contact_slip[language].model_extra or {}).keys())
+            if extra != CONTACT_SLIP_KEYS:
+                raise ValueError(
+                    f"contact_slip.{language} must have exactly {sorted(CONTACT_SLIP_KEYS)}"
+                )
         return self
 
 
@@ -280,10 +301,13 @@ def unreviewed(language: Language) -> list[str]:
     out += [f"messaging.text.{k}" for k, e in cat.texts.items() if not e.text(language).reviewed]
     if not cat.slip[language].reviewed:
         out.append("messaging.slip")
+    if not cat.contact_slip[language].reviewed:
+        out.append("messaging.contact_slip")
     return sorted(out)
 
 
 __all__ = [
+    "CONTACT_SLIP_KEYS",
     "SLIP_KEYS",
     "Button",
     "Catalogue",
