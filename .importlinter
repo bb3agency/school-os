@@ -1727,6 +1727,9 @@ forbidden_modules =
     app.fees.upi_models
     app.fees.online_repository
     app.fees.online_models
+    # ADR-0064 UPI Autopay
+    app.fees.autopay_repository
+    app.fees.autopay_models
 allow_indirect_imports = True
 
 # Money, configuration and print templates stay pure (no database, web or feature modules), so
@@ -1746,6 +1749,8 @@ source_modules =
     # FR-FEE-143..159: the "before exams" configuration and print pages
     app.fees.exam_dues_config
     app.fees.exam_dues_templates
+    # ADR-0064: the Autopay limits and timings test without a database
+    app.fees.autopay_config
 forbidden_modules =
     sqlalchemy
     fastapi
@@ -1782,6 +1787,13 @@ source_modules =
     app.fees.approvals
     app.fees.repository
     app.fees.models
+    # ADR-0064 UPI Autopay: only providers/razorpay_autopay talks to Razorpay
+    app.fees.autopay
+    app.fees.autopay_repository
+    app.fees.autopay_models
+    app.fees.autopay_schemas
+    app.fees.api_autopay
+    app.fees.autopay_tasks
 forbidden_modules =
     httpx
     requests

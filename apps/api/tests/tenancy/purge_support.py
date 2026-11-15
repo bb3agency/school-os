@@ -1825,6 +1825,52 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             r=chq,
             m=ids["m1"],
         )
+        # --- ADR-0064 UPI Autopay (0112_upi_autopay): switch, plan, mandate and a debit -------
+        mandate = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO fin.autopay_settings (id, tenant_id, enabled, updated_by) "
+            "VALUES (:i, :t, true, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.autopay_plans (id, tenant_id, plan_id, enabled_by) "
+            "VALUES (:i, :t, :p, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            p=f["plan"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.autopay_mandates (id, tenant_id, account_id, connection_id, "
+            "mandate_code, status, max_amount, provider_link_id, provider_customer_id, "
+            "provider_token_id, short_url, link_expires_at, mandate_expires_at, guardian_id, "
+            "activated_at) VALUES (:i, :t, :a, :c, 'PURGE123', 'active', 15000, "
+            "'inv_SYNTHPURGE', 'cust_SYNTHPURGE', 'token_SYNTHPURGE', "
+            "'https://rzp.example.test/purge/autopay', now() + interval '7 days', "
+            "now() + interval '400 days', :g, now())",
+            i=mandate,
+            t=t,
+            a=f["acct"],
+            c=o["conn"],
+            g=ids["guardian"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.autopay_debits (id, tenant_id, mandate_id, account_id, "
+            "instalment_no, due_on, attempt_no, amount, status, provider_order_id, notified_at, "
+            "debit_after, outcome_at, failure_code) VALUES (:i, :t, :d, :a, 1, '2026-09-05', 1, "
+            "20, 'failed', 'order_SYNTHPURGE', now() - interval '2 days', now() - interval "
+            "'1 day', now(), 'debit_failed')",
+            i=uuid.uuid4(),
+            t=t,
+            d=mandate,
+            a=f["acct"],
+        )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------
         pr = uuid.uuid4()
         notice_id = uuid.uuid4()

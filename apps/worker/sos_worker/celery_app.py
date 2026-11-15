@@ -28,6 +28,7 @@ from app.core.telemetry import setup_telemetry
 from app.documents.tasks import beat_schedule as documents_beat_schedule
 from app.dq.tasks import beat_schedule as dq_beat_schedule
 from app.exports.tasks import beat_schedule as exports_beat_schedule
+from app.fees.autopay_tasks import beat_schedule as fees_autopay_beat_schedule
 from app.fees.tasks import beat_schedule as fees_beat_schedule
 from app.fees.tasks_online import beat_schedule as payments_beat_schedule
 from app.fees.upi_tasks import beat_schedule as fees_upi_beat_schedule
@@ -136,6 +137,7 @@ TASK_MODULES: list[str] = [
     "app.fees.tasks",
     # R2-2E UPI: narration erasure and the morning exceptions notification.
     "app.fees.upi_tasks",
+    "app.fees.autopay_tasks",
     # R2-2D online payments: webhook inbox, online refunds, link cancels, reconciliation.
     "app.fees.tasks_online",
     # FM-06 tuition fee certificates: the A4 PDF of an issued certificate (queue pdf).
@@ -337,6 +339,7 @@ def create_celery() -> Celery:
             **fees_beat_schedule(),
             # FR-FEE-017/026 (R2-2E): UPI exceptions notified and old narrations erased, 07:00 IST.
             **fees_upi_beat_schedule(),
+            **fees_autopay_beat_schedule(),
             # FR-PAY-008..012 (R2-2D): inbox sweep (1 min), link expiry and refund polling
             # (hourly), online reconciliation (06:00 IST), token refresh and inbox retention.
             **payments_beat_schedule(),

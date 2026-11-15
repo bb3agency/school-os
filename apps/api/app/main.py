@@ -39,6 +39,7 @@ from app.fees import webhook as payments_webhook
 from app.fees.api import router as fees_router
 from app.fees.api_addons import router as fees_addons_router
 from app.fees.api_arrears import router as fees_arrears_router
+from app.fees.api_autopay import router as fees_autopay_router
 from app.fees.api_bank_matching import router as fees_bank_matching_router
 from app.fees.api_exam_dues import router as fees_exam_dues_router
 from app.fees.api_family import router as fees_family_router
@@ -159,6 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(fees_family_router)  # FM-07 family counter, FM-10 fee structure notice
     app.include_router(fees_bank_matching_router)  # FM-08 cheque status and deposit list
     app.include_router(fees_exam_dues_router)  # FR-FEE-143..151 dues before exams (D89)
+    app.include_router(fees_autopay_router)  # ADR-0064 UPI Autopay
     # R2-2D online payments (ADR-0042): the school's Razorpay account, payment links, the
     # Razorpay webhook (require_webhook_signature("razorpay")) and online reconciliation.
     app.include_router(payments_router)

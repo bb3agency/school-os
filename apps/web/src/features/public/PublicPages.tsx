@@ -1,5 +1,5 @@
 import type { components } from "@schoolos/api-client";
-import type { PayError } from "@/server/public/actions";
+import type { AutopayError, PayError } from "@/server/public/actions";
 import {
   parentDate,
   parentDay,
@@ -9,7 +9,7 @@ import {
   PUBLIC_TELUGU_STYLESHEET_HREF,
   type ParentLanguage,
 } from "@/server/public/messages";
-import type { LinkPage, ParentClosure } from "@/server/public/view";
+import type { LinkPage, ParentAutopay, ParentClosure } from "@/server/public/view";
 import { PublicIcon } from "./PublicIcon";
 
 /**
@@ -41,7 +41,9 @@ export type PageNotice =
   | { kind: "pdfPreparing"; minutes?: number }
   | { kind: "tax" }
   | { kind: "taxPreparing" }
-  | { kind: "saved"; ok: boolean };
+  | { kind: "saved"; ok: boolean }
+  | { kind: "autopay"; error: AutopayError }
+  | { kind: "autopayStopped" };
 
 /** The self-hosted Telugu font, only on Telugu pages (ADR-0044 decision 3). */
 function TeluguFont({ language }: { language: ParentLanguage }) {
@@ -176,7 +178,7 @@ function TaxCertificate({
 
 // --- receipt -----------------------------------------------------------------------------------
 
-const MODES = new Set(["cash", "cheque", "bank_transfer", "upi_qr", "razorpay"]);
+const MODES = new Set(["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "upi_autopay"]);
 
 function ReceiptSheet({
   receipt,
@@ -544,6 +546,114 @@ function ClosureSheet({ closure, t }: { closure: ParentClosure; t: T }) {
   );
 }
 
+// --- UPI Autopay (ADR-0064 amends ADR-0046; FR-FEE-182..184, FR-FEE-191) ------------------------
+
+const AUTOPAY_STATUS = {
+  created: "autopay.statusCreated",
+  active: "autopay.statusActive",
+  paused: "autopay.statusPaused",
+  cancelled: "autopay.statusCancelled",
+  rejected: "autopay.statusRejected",
+  expired: "autopay.statusExpired",
+} as const;
+
+const AUTOPAY_TONE = {
+  created: ["amber", "clock"],
+  active: ["green", "valid"],
+  paused: ["amber", "clock"],
+  cancelled: ["amber", "cancelled"],
+  rejected: ["red", "alert"],
+  expired: ["amber", "clock"],
+} as const;
+
+/**
+ * The Autopay page: what Autopay would take (per instalment, never a late fee), the bank's notice
+ * before each debit, and one form: "Start UPI Autopay" (303 to the provider's mandate page) or
+ * "Stop UPI Autopay". Nothing about the parent's bank or UPI ID.
+ */
+function AutopaySheet({
+  autopay,
+  csrf,
+  t,
+  flash,
+}: {
+  autopay: ParentAutopay;
+  csrf: string;
+  t: T;
+  flash: PageNotice | null;
+}) {
+  const heading = autopay.child_first_name
+    ? t("autopay.title", { name: autopay.child_first_name })
+    : t("autopay.titleNoName");
+  const stopped = flash?.kind === "autopayStopped";
+  return (
+    <section className="public-card" aria-labelledby="public-heading" id="autopay">
+      <h1 id="public-heading">{heading}</h1>
+      {autopay.class_name ? <p className="public-muted">{autopay.class_name}</p> : null}
+      {flash?.kind === "autopay" ? (
+        <Banner tone="red" icon="alert">
+          {t(`autopay.errors.${flash.error}`)}
+        </Banner>
+      ) : null}
+      {stopped ? (
+        <Banner tone="green" icon="valid">
+          {t("autopay.stopped")}
+        </Banner>
+      ) : autopay.status !== "none" ? (
+        <Banner tone={AUTOPAY_TONE[autopay.status][0]} icon={AUTOPAY_TONE[autopay.status][1]}>
+          {t(AUTOPAY_STATUS[autopay.status])}
+        </Banner>
+      ) : null}
+      <p>{t("autopay.intro")}</p>
+      <p className="public-muted">
+        {t("autopay.how", {
+          hours: String(autopay.notice_hours),
+          limit: parentRupees(autopay.limit),
+        })}
+      </p>
+      {autopay.upcoming.length > 0 ? (
+        <>
+          <h2>{t("autopay.upcomingTitle")}</h2>
+          <ul className="public-dues">
+            {autopay.upcoming.map((due) => (
+              <li key={due.instalment_no} className="public-due">
+                <span className="public-due-label">
+                  {due.label}
+                  <span className="public-muted">
+                    {" "}
+                    · {t("autopay.due", { date: parentDay(due.due_on) })}
+                  </span>
+                </span>
+                <span className="public-due-amount public-figure">{parentRupees(due.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="public-muted">{t("autopay.nothingUpcoming")}</p>
+      )}
+      {autopay.can_start && !stopped ? (
+        <form className="public-form" method="post" action="/p/autopay">
+          <Csrf value={csrf} />
+          <button type="submit" className="public-button">
+            {t("autopay.start")}
+          </button>
+          <p className="public-muted">{t("autopay.startNote")}</p>
+        </form>
+      ) : null}
+      {autopay.can_stop && !stopped ? (
+        <form className="public-form" method="post" action="/p/autopay-stop">
+          <Csrf value={csrf} />
+          <button type="submit" className="public-button public-button-secondary">
+            {t("autopay.stop")}
+          </button>
+          <p className="public-muted">{t("autopay.stopNote")}</p>
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
 // --- the page ----------------------------------------------------------------------------------
 
 export function LinkFrame({
@@ -576,6 +686,8 @@ export function LinkFrame({
     );
   } else if (envelope.kind === "parent_closure" && envelope.closure) {
     sheet = <ClosureSheet closure={envelope.closure} t={t} />;
+  } else if (envelope.kind === "parent_autopay" && envelope.autopay) {
+    sheet = <AutopaySheet autopay={envelope.autopay} csrf={csrf} t={t} flash={notice} />;
   }
   return <Frame envelope={envelope}>{sheet}</Frame>;
 }

@@ -146,7 +146,8 @@ def receipt(session: Session, receipt_id: uuid.UUID) -> ParentReceipt | None:
         ),
         amount=row.amount,
         amount_in_words=str(content.get("amount_in_words", "")),
-        mode=row.mode,
+        # ADR-0064 (FR-FEE-196): an Autopay debit's receipt says "Paid by UPI Autopay".
+        mode="upi_autopay" if (row.mode_details or {}).get("via") == "upi_autopay" else row.mode,
         cancelled_on=receipts.cancelled_on(session, row),
         pdf_ready=row.status != "cancelled" and row.document_id is not None,
     )

@@ -552,7 +552,8 @@ def _entity(payload: dict[str, Any], name: str) -> dict[str, Any] | None:
 
 def parse_webhook(body: dict[str, Any]) -> dict[str, Any]:
     """The minimised event kept in the inbox: event type, time, account and the ids, statuses
-    and amounts (rupees) of the payment link, payment, order and refund. Payer contact, email,
+    and amounts (rupees) of the payment link, payment, order and refund, and (ADR-0064) the
+    mandate token's id, customer and state. Payer contact, email,
     VPA, card, bank and notes other than our own ``intent``/``refund`` are dropped here and never
     stored (ADR-0042 decision 8; docs/05 §15.2). Raises ``ProviderError("bad_response")``."""
     event = _str(body, "event")
@@ -597,6 +598,16 @@ def parse_webhook(body: dict[str, Any]) -> dict[str, Any]:
             "receipt": _str(refund, "receipt"),
             "note": notes.get("refund") if isinstance(notes, dict) else None,
             "amount": str(parse_amount(refund.get("amount"))) if "amount" in refund else None,
+        }
+    token = _entity(payload, "token")
+    if token is not None:
+        # ADR-0064 (UPI Autopay): the mandate's token id, customer and state only; the payer's
+        # VPA, bank and name in the token are dropped here.
+        details = token.get("recurring_details")
+        out["token"] = {
+            "id": _str(token, "id"),
+            "customer_id": _str(token, "customer_id"),
+            "status": _str(details, "status") if isinstance(details, dict) else None,
         }
     settlement = _entity(payload, "settlement")
     if settlement is not None:

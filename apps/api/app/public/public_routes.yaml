@@ -19,12 +19,15 @@ version: 1
 routes:
   # --- R2-0 foundation: parent link exchange and the current link's envelope (ADR-0046) -------
   # (FP-02 follow-up, D86: parent_closure, the closure message's read-only page, FR-PUB-013.)
+  # (ADR-0064, D89: parent_autopay, the UPI Autopay page of a fee account, FR-FEE-182.)
   POST /api/v1/public/links/exchange:
     guard: public_handle
-    kinds: [parent_notice, parent_receipt, parent_dues, parent_optin, parent_closure]
+    kinds: [parent_notice, parent_receipt, parent_dues, parent_optin, parent_closure,
+            parent_autopay]
   GET /api/v1/public/links/current:
     guard: public_handle
-    kinds: [parent_notice, parent_receipt, parent_dues, parent_optin, parent_closure]
+    kinds: [parent_notice, parent_receipt, parent_dues, parent_optin, parent_closure,
+            parent_autopay]
   # --- R2-1A certificates: verification by code (ADR-0045; FR-CERT-021) ----------------------
   GET /api/v1/public/certificates/{code}:
     guard: public_handle
@@ -73,3 +76,11 @@ routes:
     guard: public_handle
     kinds: [parent_receipt, parent_dues]
   # --- end FM-06 ------------------------------------------------------------------------------
+  # --- ADR-0064 UPI Autopay: the guardian starts or stops the mandate (amends ADR-0046) ------
+  POST /api/v1/public/links/current/autopay:
+    guard: public_handle
+    kinds: [parent_autopay]
+  POST /api/v1/public/links/current/autopay/stop:
+    guard: public_handle
+    kinds: [parent_autopay]
+  # --- end ADR-0064 ---------------------------------------------------------------------------

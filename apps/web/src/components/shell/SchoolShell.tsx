@@ -466,6 +466,14 @@ export function SchoolShell({
           icon: "file",
         },
         {
+          // ADR-0064 (FR-FEE-180..199): UPI Autopay switches and mandates.
+          href: "/fees/autopay",
+          label: t("fees.nav.autopay"),
+          permission: ["fee.collect", "fee.manage", "finance.read"],
+          feature: "fees",
+          icon: "calendar",
+        },
+        {
           // R2-2D (US-2111, FR-PAY-010): online payment exceptions and the daily check.
           href: "/fees/reconcile/online",
           label: t("payments.nav.reconcile"),

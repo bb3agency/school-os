@@ -705,6 +705,14 @@ IDEMPOTENCY_EXEMPT = {
     "receipt, a repeat counts as already_deposited",
     ("POST", "/api/v1/fees/cheques/{receipt_id}/returned"): "a state transition (409 "
     "cheque_already_returned on repeat; one returned event per receipt in the database)",
+    # ADR-0064 UPI Autopay (FR-FEE-182, FR-FEE-183, FR-FEE-191).
+    ("POST", "/api/v1/fees/accounts/{account_id}/autopay/invite"): "shows a parent link once: "
+    "an idempotent replay would have to store it; a repeat only issues another 7-day link "
+    "(audited), like rotating the disclosure link",
+    ("POST", "/api/v1/public/links/current/autopay"): "idempotent per account: the open mandate "
+    "page is reused (reused=true) and at most one mandate is live per account (unique index)",
+    ("POST", "/api/v1/public/links/current/autopay/stop"): "a state transition: a repeat finds "
+    "no live mandate (404)",
 }
 
 

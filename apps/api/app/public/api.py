@@ -20,6 +20,9 @@ after the resolve still wins. Every key that does not open a page gets the same 
   link on the school's own Razorpay account; only new links spend ``public_pay`` (5 a day).
 - ``GET /public/links/current/payment``: the status of that link (the return page polls it).
 - ``POST /public/links/current/optin``: the parent's message language on an opt-in link.
+- ``POST /public/links/current/autopay`` and ``.../autopay/stop`` (ADR-0064, amends ADR-0046):
+  the guardian starts UPI Autopay on the provider's hosted page (only new mandate pages spend
+  ``public_pay``) or stops it.
 - ``GET /public/links/current/tax-certificate`` (FM-06): the child's issued tuition fee
   certificate PDF from a receipt or dues link (a read; never issues one).
 
@@ -46,6 +49,8 @@ from app.public.schemas import (
     LinkEnvelopeOut,
     LinkExchangeIn,
     LinkExchangeOut,
+    ParentAutopayStartOut,
+    ParentAutopayStopOut,
     ParentDocumentLinkOut,
     ParentDocumentPreparingOut,
     ParentLanguage,
@@ -74,6 +79,8 @@ TaxCertificateToken = Annotated[
     PublicCaller, Depends(require_public_handle("parent_receipt", "parent_dues"))
 ]
 OptinToken = Annotated[PublicCaller, Depends(require_public_handle("parent_optin"))]
+# ADR-0064: the UPI Autopay page of a fee account.
+AutopayToken = Annotated[PublicCaller, Depends(require_public_handle("parent_autopay"))]
 PAY_POLICY = "public_pay"
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
@@ -134,6 +141,8 @@ def _envelope(caller: PublicCaller) -> LinkEnvelopeOut:
             content["dues"] = pages.dues(session, handle)
         elif kind == "parent_closure":
             content["closure"] = pages.closure(session, handle, language)
+        elif kind == "parent_autopay":
+            content["autopay"] = pages.autopay(session, handle)
         else:
             content["optin"] = pages.optin(session, handle)
         name = tenancy.school_display_name(session)
@@ -261,3 +270,44 @@ def current_optin(caller: OptinToken, body: ParentOptinIn) -> ParentOptinOut:
 
 
 __all__ = ["router"]
+
+
+@router.post(
+    "/public/links/current/autopay",
+    response_model=ParentAutopayStartOut,
+    responses={
+        **_NOT_FOUND,
+        409: {"description": "Autopay is off, already set up, or nothing is due."},
+        502: {"description": "The provider did not open the Autopay page; try again."},
+    },
+)
+def current_autopay_start(request: Request, caller: AutopayToken) -> ParentAutopayStartOut:
+    """Start UPI Autopay from an Autopay link (ADR-0064, amends ADR-0046; FR-FEE-183): opens,
+    or reuses while it is open, the mandate page on the school's own provider account and
+    answers where to send the parent. Only new mandate pages spend the ``public_pay`` budget (5
+    a day per link). The BFF checks the CSRF token and the Origin before calling."""
+    partition = str(caller.handle_id)
+    ratelimit.ensure_room(request, PAY_POLICY, partition)
+    with tenant_session(caller.tenant_id) as session:
+        handle, _ = _parent_handle(session, caller)
+        out = pages.autopay_start(session, handle)
+    if not out.reused:
+        ratelimit.charge(request, PAY_POLICY, partition)
+    return out
+
+
+@router.post(
+    "/public/links/current/autopay/stop",
+    response_model=ParentAutopayStopOut,
+    responses={
+        **_NOT_FOUND,
+        502: {"description": "The provider did not cancel the mandate; try again."},
+    },
+)
+def current_autopay_stop(caller: AutopayToken) -> ParentAutopayStopOut:
+    """Stop UPI Autopay from an Autopay link (RBI e-mandate framework 2026: the payer may
+    withdraw the mandate at any time; FR-FEE-191): cancelled at the provider, then in SchoolOS;
+    nothing more is debited. 404 when no mandate is live. The BFF checks CSRF and Origin."""
+    with tenant_session(caller.tenant_id) as session:
+        handle, _ = _parent_handle(session, caller)
+        return pages.autopay_stop(session, handle)

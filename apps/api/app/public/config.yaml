@@ -14,6 +14,9 @@ lifetimes_days:
   # works until this many days after the closure's last day (from the end of that IST day),
   # whenever the message went out.
   parent_closure: 7
+  # ADR-0064 (FR-FEE-182; lead decision D89, PO to confirm): the UPI Autopay page of a fee
+  # account, from which the guardian starts or stops the mandate.
+  parent_autopay: 7
 
 # Expired parent handles are deleted this many days after expiry (FR-PUB-006). The database
 # refuses anything sooner than 30 (policy purge_expired_only, migration 0055).

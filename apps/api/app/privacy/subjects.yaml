@@ -36,7 +36,7 @@ contributors:
     eraser: false
   fees:
     subjects: [student, guardian]
-    classes: [financial_records, bank_statements, provider_inboxes]
+    classes: [financial_records, bank_statements, provider_inboxes, autopay_mandates]
     eraser: false
   messaging:
     subjects: [student, guardian]

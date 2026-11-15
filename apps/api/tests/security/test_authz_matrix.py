@@ -3167,6 +3167,23 @@ def _exam_dues() -> ModuleType:
 SPECS.update(_exam_dues().matrix_specs())
 
 
+def _autopay() -> ModuleType:
+    """tests/fees/autopay_security_support.py (ADR-0064 UPI Autopay routes)."""
+    name = "sos_test_fees_autopay_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "autopay_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_autopay().matrix_specs())
+
+
 def _disclosure() -> ModuleType:
     """tests/disclosure/security_support.py (R3-1C: CBSE on per call, snapshots of a school)."""
     name = "sos_test_disclosure_security_support"
@@ -3557,6 +3574,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return 201
     if (method, path) in _fees().ONLINE_REFUSED:
         return 409  # guard passed; no Razorpay partner application in tests (R2-2D)
+    if (method, path) in _autopay().MATRIX_STATUS:
+        return int(_autopay().MATRIX_STATUS[(method, path)])  # ADR-0064: Autopay off
     if (method, path) == ("POST", "/api/v1/notices/{notice_id}/broadcasts"):
         return 409  # guard passed; the preview token is not the caller's (R2-3G)
     if (method, path) == ("POST", "/api/v1/messages/{message_id}/revoke-link"):

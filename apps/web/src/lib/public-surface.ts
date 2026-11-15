@@ -14,7 +14,8 @@
 /**
  * The public pages: `/p`, `/p/view`, `/p/expired`, `/p/<token>`, `/p/fonts/telugu/<file>`, and
  * (R2-3H) `/p/document` (the PDF redirect), `/p/pay` and `/p/optin` (form posts), `/p/paid`
- * (Razorpay's return page).
+ * (Razorpay's return page), and (ADR-0064) `/p/autopay` and `/p/autopay-stop` (form posts of
+ * the UPI Autopay page; the start answers 303 to the provider's mandate page on a pay host).
  */
 export const PUBLIC_PREFIX = "/p";
 /** R3-1C (ADR-0051): the CBSE disclosure pages `/d/<key>` and `/d/<key>/documents/<n>`. */
@@ -24,7 +25,7 @@ const PUBLIC_PATH = /^\/(?:p|d)(?:\/|$)/;
 const SERVED = [
   /^\/p\/view$/,
   /^\/p\/expired$/,
-  /^\/p\/(?:document|pay|paid|optin)$/,
+  /^\/p\/(?:document|pay|paid|optin|autopay|autopay-stop)$/,
   /^\/p\/[A-Za-z0-9_-]{1,128}$/,
   /^\/p\/fonts\/telugu\/[A-Za-z0-9._-]{1,80}$/,
   // R3-1C: the page checks the key's shape itself and answers the uniform "not found".

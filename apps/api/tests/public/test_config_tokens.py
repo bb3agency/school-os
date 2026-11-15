@@ -22,6 +22,8 @@ def test_FR_PUB_006_lifetimes_are_the_owner_decided_ones() -> None:
         "parent_optin": 7,
         # FP-02 follow-up (FR-PUB-014, D86): days after the closure's last day.
         "parent_closure": 7,
+        # ADR-0064 (FR-FEE-182, D89): the UPI Autopay page of a fee account.
+        "parent_autopay": 7,
     }
     assert cfg.purge_after_days == 30
     assert set(cfg.webhook_providers) == {"razorpay", "meta", "razorpay_schoolos"}

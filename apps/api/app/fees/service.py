@@ -37,6 +37,7 @@ from app.fees import (
     approvals,
     arrears,
     ask,
+    autopay,
     bank_matching,
     exam_dues,
     family,
@@ -55,6 +56,7 @@ from app.fees import (
     upi,
 )
 from app.fees import addons_repository as addon_repo
+from app.fees import autopay_repository as autopay_repo
 from app.fees import bank_matching_repository as bm_repo
 from app.fees import late_fees as late
 from app.fees import online_repository as orepo
@@ -410,6 +412,25 @@ parent_pay = parent_pages.pay
 parent_payment = parent_pages.payment
 parent_upi_qr = upi.payee_qr
 
+# --- ADR-0064 UPI Autopay (FR-FEE-180..199; app.fees.api_autopay, app.public.pages) ------------
+
+get_autopay_settings = autopay.get_settings
+put_autopay_settings = autopay.put_settings
+set_autopay_plan = autopay.set_plan
+list_autopay_mandates = autopay.list_mandates
+get_autopay_mandate = autopay.get_mandate
+account_autopay = autopay.account_autopay
+invite_autopay = autopay.invite
+pause_autopay = autopay.pause
+resume_autopay = autopay.resume
+cancel_autopay = autopay.cancel
+run_autopay = autopay.run
+ParentAutopay = autopay.ParentAutopay
+ParentAutopayStart = autopay.ParentAutopayStart
+parent_autopay = autopay.parent_view
+parent_autopay_start = autopay.parent_start
+parent_autopay_stop = autopay.parent_stop
+
 
 def receipt_issued_event() -> str:
     """Outbox event written in the issuing transaction (payload: ``receipt_id``,
@@ -528,6 +549,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *trepo.export_tables(session),
         *addon_repo.export_tables(session),
         *bm_repo.export_tables(session),
+        *autopay_repo.export_tables(session),
     ]
 
 
@@ -537,6 +559,12 @@ def export_records(session: Session) -> list[RecordTable]:
 # receipts; the online rows that reference receipts go first.
 _PURGE = purging.PurgeTables(
     deleted=(
+        # ADR-0064 (0112_upi_autopay): debits reference receipts and mandates; mandates
+        # reference accounts, connections, guardians and parent links; plans reference plans.
+        "fin.autopay_debits",
+        "fin.autopay_mandates",
+        "fin.autopay_plans",
+        "fin.autopay_settings",
         # FM-06 (0083_fee_tax_cert): certificates reference students, members and documents
         "fin.tax_certificates",
         # FM-08 (0103_bank_matching): cheque events reference receipts, lines, cancellations
@@ -682,6 +710,8 @@ __all__ = [
     "FeeStructureHead",
     "FeeStructureRow",
     "ModuleHidden",
+    "ParentAutopay",
+    "ParentAutopayStart",
     "ParentDues",
     "ParentPayment",
     "ParentPaymentStatus",
@@ -724,6 +754,9 @@ __all__ = [
     "list_tax_certificates",
     "mark_tax_certificate_pdf_failed",
     "parent_account_student",
+    "parent_autopay",
+    "parent_autopay_start",
+    "parent_autopay_stop",
     "parent_dues",
     "parent_pay",
     "parent_payment",

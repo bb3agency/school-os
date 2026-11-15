@@ -4415,6 +4415,877 @@
         "title": "AutomaticOut",
         "type": "object"
       },
+      "AutopayAccountOut": {
+        "description": "The Autopay box of the fee account screen: the newest mandate (if any) and whether a\nparent link may be made now.",
+        "properties": {
+          "available": {
+            "description": "School switch on, plan enabled, payments connected.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "mandate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutopayMandateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "available",
+          "mandate"
+        ],
+        "title": "AutopayAccountOut",
+        "type": "object"
+      },
+      "AutopayCancelIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "parent_request",
+              "left_school",
+              "fee_change",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AutopayCancelIn",
+        "type": "object"
+      },
+      "AutopayDebitOut": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "attempt_no": {
+            "title": "Attempt No",
+            "type": "integer"
+          },
+          "debit_after": {
+            "format": "date-time",
+            "title": "Debit After",
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instalment_no": {
+            "title": "Instalment No",
+            "type": "integer"
+          },
+          "next_attempt_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt On"
+          },
+          "notified_at": {
+            "format": "date-time",
+            "title": "Notified At",
+            "type": "string"
+          },
+          "outcome_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome At"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "status": {
+            "enum": [
+              "notified",
+              "paid",
+              "failed",
+              "cancelled",
+              "exception"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "instalment_no",
+          "due_on",
+          "attempt_no",
+          "amount",
+          "status",
+          "notified_at",
+          "debit_after",
+          "outcome_at",
+          "failure_code",
+          "receipt_id",
+          "receipt_number",
+          "next_attempt_on"
+        ],
+        "title": "AutopayDebitOut",
+        "type": "object"
+      },
+      "AutopayInviteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id"
+        ],
+        "title": "AutopayInviteIn",
+        "type": "object"
+      },
+      "AutopayInviteOut": {
+        "description": "The parent link to start Autopay, shown once to the office (never stored in clear).",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "AutopayInviteOut",
+        "type": "object"
+      },
+      "AutopayMandateDetailOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancel_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "payer",
+                  "school",
+                  "provider"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Source"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "debits": {
+            "items": {
+              "$ref": "#/components/schemas/AutopayDebitOut"
+            },
+            "title": "Debits",
+            "type": "array"
+          },
+          "failed_debits": {
+            "title": "Failed Debits",
+            "type": "integer"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure Code"
+          },
+          "mandate_code": {
+            "title": "Mandate Code",
+            "type": "string"
+          },
+          "max_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Max Amount",
+            "type": "string"
+          },
+          "next_debit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutopayNextDebit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paid_debits": {
+            "title": "Paid Debits",
+            "type": "integer"
+          },
+          "pause_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "payer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Source"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          },
+          "status": {
+            "enum": [
+              "created",
+              "active",
+              "paused",
+              "cancelled",
+              "rejected",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "student_id",
+          "student_name",
+          "class_section",
+          "admission_no",
+          "mandate_code",
+          "status",
+          "max_amount",
+          "pause_source",
+          "cancel_source",
+          "cancel_reason",
+          "failure_code",
+          "created_at",
+          "activated_at",
+          "paused_at",
+          "cancelled_at",
+          "next_debit",
+          "failed_debits",
+          "paid_debits",
+          "last_failure_code",
+          "version",
+          "debits"
+        ],
+        "title": "AutopayMandateDetailOut",
+        "type": "object"
+      },
+      "AutopayMandateOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancel_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "payer",
+                  "school",
+                  "provider"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Source"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failed_debits": {
+            "title": "Failed Debits",
+            "type": "integer"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure Code"
+          },
+          "mandate_code": {
+            "title": "Mandate Code",
+            "type": "string"
+          },
+          "max_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Max Amount",
+            "type": "string"
+          },
+          "next_debit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutopayNextDebit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paid_debits": {
+            "title": "Paid Debits",
+            "type": "integer"
+          },
+          "pause_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "payer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Source"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          },
+          "status": {
+            "enum": [
+              "created",
+              "active",
+              "paused",
+              "cancelled",
+              "rejected",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "student_id",
+          "student_name",
+          "class_section",
+          "admission_no",
+          "mandate_code",
+          "status",
+          "max_amount",
+          "pause_source",
+          "cancel_source",
+          "cancel_reason",
+          "failure_code",
+          "created_at",
+          "activated_at",
+          "paused_at",
+          "cancelled_at",
+          "next_debit",
+          "failed_debits",
+          "paid_debits",
+          "last_failure_code",
+          "version"
+        ],
+        "title": "AutopayMandateOut",
+        "type": "object"
+      },
+      "AutopayMandatePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AutopayMandateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AutopayMandatePage",
+        "type": "object"
+      },
+      "AutopayNextDebit": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "instalment_no": {
+            "title": "Instalment No",
+            "type": "integer"
+          },
+          "on": {
+            "description": "When the debit is requested (planned) or due (notified).",
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "notified",
+              "retry"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instalment_no",
+          "due_on",
+          "amount",
+          "status",
+          "on"
+        ],
+        "title": "AutopayNextDebit",
+        "type": "object"
+      },
+      "AutopayPlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "AutopayPlanIn",
+        "type": "object"
+      },
+      "AutopayPlanOut": {
+        "description": "A fee plan and whether Autopay may be (and is) on for it (FR-FEE-181).",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "instalments": {
+            "title": "Instalments",
+            "type": "integer"
+          },
+          "largest_instalment": {
+            "description": "The largest instalment without late fees; above the limit it is debited in part (the rest is paid at the office).",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Largest Instalment",
+            "type": "string"
+          },
+          "monthly": {
+            "description": "Consecutive due dates about a month apart.",
+            "title": "Monthly",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "name",
+          "academic_year_id",
+          "class_id",
+          "instalments",
+          "monthly",
+          "enabled",
+          "largest_instalment"
+        ],
+        "title": "AutopayPlanOut",
+        "type": "object"
+      },
+      "AutopaySettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "AutopaySettingsIn",
+        "type": "object"
+      },
+      "AutopaySettingsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Most one debit may take (RBI e-mandate framework, 2026).",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Limit",
+            "type": "string"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "min_notice_hours": {
+            "title": "Min Notice Hours",
+            "type": "integer"
+          },
+          "notify_days_before_due": {
+            "title": "Notify Days Before Due",
+            "type": "integer"
+          },
+          "payments_connected": {
+            "title": "Payments Connected",
+            "type": "boolean"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/AutopayPlanOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "version": {
+            "description": "0 until the school first saves the switch.",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "payments_connected",
+          "limit",
+          "min_notice_hours",
+          "notify_days_before_due",
+          "max_attempts",
+          "plans",
+          "version"
+        ],
+        "title": "AutopaySettingsOut",
+        "type": "object"
+      },
       "BatchCreate": {
         "additionalProperties": false,
         "description": "Start extraction for register-page photos already uploaded as ``register_scan``\ndocuments (JPG or PNG, one page each, malware scan passed).",
@@ -29877,6 +30748,16 @@
         "additionalProperties": false,
         "description": "The parent page for the cookie's link (``/p/view``): which page it is, until when it\nworks, its language (the guardian's choice, else the school's parent language, else English:\nADR-0044), the school's name, and exactly one content block for its kind (R2-3H).",
         "properties": {
+          "autopay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParentAutopayOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "closure": {
             "anyOf": [
               {
@@ -29908,7 +30789,8 @@
               "parent_receipt",
               "parent_dues",
               "parent_optin",
-              "parent_closure"
+              "parent_closure",
+              "parent_autopay"
             ],
             "title": "Kind",
             "type": "string"
@@ -29997,7 +30879,8 @@
               "parent_receipt",
               "parent_dues",
               "parent_optin",
-              "parent_closure"
+              "parent_closure",
+              "parent_autopay"
             ],
             "title": "Kind",
             "type": "string"
@@ -36623,6 +37506,160 @@
           "next_cursor"
         ],
         "title": "Page[VerifiedAnswerOut]",
+        "type": "object"
+      },
+      "ParentAutopayInstalmentOut": {
+        "additionalProperties": false,
+        "description": "One upcoming instalment Autopay would take: its label, due date and amount (the fee\nheads it still owes, never a late fee; capped at the limit).",
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "instalment_no": {
+            "title": "Instalment No",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instalment_no",
+          "label",
+          "due_on",
+          "amount"
+        ],
+        "title": "ParentAutopayInstalmentOut",
+        "type": "object"
+      },
+      "ParentAutopayOut": {
+        "additionalProperties": false,
+        "description": "ADR-0064 (amends ADR-0046 decision 2): the UPI Autopay page of a fee account: the child's\nfirst name and class, the mandate's status (``none`` before one is started), the most one\ndebit may take, the notice the bank sends before each debit, the upcoming instalments and\nwhether the parent may start or stop Autopay now. No UPI ID, bank or amount history.",
+        "properties": {
+          "can_start": {
+            "title": "Can Start",
+            "type": "boolean"
+          },
+          "can_stop": {
+            "title": "Can Stop",
+            "type": "boolean"
+          },
+          "child_first_name": {
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Name"
+          },
+          "limit": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Limit",
+            "type": "string"
+          },
+          "notice_hours": {
+            "title": "Notice Hours",
+            "type": "integer"
+          },
+          "notify_days_before_due": {
+            "title": "Notify Days Before Due",
+            "type": "integer"
+          },
+          "office_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Office Phone"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "created",
+              "active",
+              "paused",
+              "cancelled",
+              "rejected",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/ParentAutopayInstalmentOut"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "child_first_name",
+          "class_name",
+          "status",
+          "limit",
+          "notice_hours",
+          "notify_days_before_due",
+          "upcoming",
+          "can_start",
+          "can_stop",
+          "office_phone"
+        ],
+        "title": "ParentAutopayOut",
+        "type": "object"
+      },
+      "ParentAutopayStartOut": {
+        "additionalProperties": false,
+        "description": "Where to send the parent: the provider's hosted mandate page (FR-PUB-010 host list).",
+        "properties": {
+          "redirect_url": {
+            "title": "Redirect Url",
+            "type": "string"
+          },
+          "reused": {
+            "title": "Reused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "redirect_url",
+          "reused"
+        ],
+        "title": "ParentAutopayStartOut",
+        "type": "object"
+      },
+      "ParentAutopayStopOut": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "cancelled",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ParentAutopayStopOut",
         "type": "object"
       },
       "ParentClosureOut": {
@@ -77197,6 +78234,152 @@
         ]
       }
     },
+    "/api/v1/fees/accounts/{account_id}/autopay": {
+      "get": {
+        "description": "The fee account's Autopay box: whether a parent link may be made and the newest\nmandate.",
+        "operationId": "get_account_autopay_api_v1_fees_accounts__account_id__autopay_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Account Autopay",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/accounts/{account_id}/autopay/invite": {
+      "post": {
+        "description": "A 7-day UPI Autopay link for one guardian of the child, shown **once** (``Cache-Control:\nno-store``) for the office to hand over (``fee.collect``; audited without the link). 409\n``autopay_off``, ``autopay_mandate_exists``; 422 guardian not linked to the child.",
+        "operationId": "invite_autopay_api_v1_fees_accounts__account_id__autopay_invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutopayInviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayInviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invite Autopay",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/accounts/{account_id}/concessions": {
       "get": {
         "operationId": "list_fee_concessions_api_v1_fees_accounts__account_id__concessions_get",
@@ -78277,6 +79460,572 @@
           }
         },
         "summary": "Fee Approvals",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/autopay/mandates": {
+      "get": {
+        "description": "Mandates, newest first: student, class, status, the next debit (planned, notified or a\nretry) and failures (``fee.collect``, ``fee.manage`` or ``finance.read``).",
+        "operationId": "list_autopay_mandates_api_v1_fees_autopay_mandates_get",
+        "parameters": [
+          {
+            "description": "Opaque cursor from next_cursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor from next_cursor.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "created",
+                      "active",
+                      "paused",
+                      "cancelled",
+                      "rejected",
+                      "expired"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 200,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayMandatePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Autopay Mandates",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/autopay/mandates/{mandate_id}": {
+      "get": {
+        "description": "One mandate with every debit attempt and its receipt; 404 another school's.",
+        "operationId": "get_autopay_mandate_api_v1_fees_autopay_mandates__mandate_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mandate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayMandateDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Autopay Mandate",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/autopay/mandates/{mandate_id}/cancel": {
+      "post": {
+        "description": "Cancel a live mandate at the provider with a reason (``fee.manage``; audited). 502\n``autopay_cancel_failed`` when the provider did not accept it (nothing changes).",
+        "operationId": "cancel_autopay_mandate_api_v1_fees_autopay_mandates__mandate_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mandate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutopayCancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayMandateDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cancel Autopay Mandate",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/autopay/mandates/{mandate_id}/pause": {
+      "post": {
+        "description": "Pause an active mandate: no new debit is requested until resumed (``fee.manage``;\naudited).",
+        "operationId": "pause_autopay_mandate_api_v1_fees_autopay_mandates__mandate_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mandate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayMandateDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pause Autopay Mandate",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/autopay/mandates/{mandate_id}/resume": {
+      "post": {
+        "description": "Resume a mandate the school paused (``fee.manage``; audited). 409\n``autopay_paused_by_payer`` when the parent paused it in their UPI app.",
+        "operationId": "resume_autopay_mandate_api_v1_fees_autopay_mandates__mandate_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mandate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayMandateDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resume Autopay Mandate",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/autopay/settings": {
+      "get": {
+        "description": "The school's Autopay switch, the limit per debit (RBI e-mandate framework, 2026), the\nnotice and retry rules, and every active fee plan with whether it is monthly and on\n(``fee.collect``, ``fee.manage`` or ``finance.read``).",
+        "operationId": "get_autopay_settings_api_v1_fees_autopay_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopaySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Autopay Settings",
+        "tags": [
+          "fees"
+        ]
+      },
+      "put": {
+        "description": "Turn UPI Autopay on or off for the school (``fee.manage``; ``If-Match`` once saved). On\nneeds a live payment connection (409 ``payments_not_connected``).",
+        "operationId": "put_autopay_settings_api_v1_fees_autopay_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutopaySettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopaySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Autopay Settings",
         "tags": [
           "fees"
         ]
@@ -81269,6 +83018,84 @@
           }
         },
         "summary": "Apply Fee Plan",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/plans/{plan_id}/autopay": {
+      "put": {
+        "description": "Autopay on or off for one active fee plan with monthly instalments (``fee.manage``).\n409 ``autopay_plan_not_active``, ``autopay_plan_not_monthly``; 404 another school's plan.",
+        "operationId": "put_plan_autopay_api_v1_fees_plans__plan_id__autopay_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutopayPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopayPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Plan Autopay",
         "tags": [
           "fees"
         ]
@@ -105605,6 +107432,71 @@
           }
         },
         "summary": "Current Link",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/v1/public/links/current/autopay": {
+      "post": {
+        "description": "Start UPI Autopay from an Autopay link (ADR-0064, amends ADR-0046; FR-FEE-183): opens,\nor reuses while it is open, the mandate page on the school's own provider account and\nanswers where to send the parent. Only new mandate pages spend the ``public_pay`` budget (5\na day per link). The BFF checks the CSRF token and the Origin before calling.",
+        "operationId": "current_autopay_start_api_v1_public_links_current_autopay_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentAutopayStartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown, expired or revoked link (always the same body)."
+          },
+          "409": {
+            "description": "Autopay is off, already set up, or nothing is due."
+          },
+          "429": {
+            "description": "Too many requests or failed lookups from this address."
+          },
+          "502": {
+            "description": "The provider did not open the Autopay page; try again."
+          }
+        },
+        "summary": "Current Autopay Start",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/v1/public/links/current/autopay/stop": {
+      "post": {
+        "description": "Stop UPI Autopay from an Autopay link (RBI e-mandate framework 2026: the payer may\nwithdraw the mandate at any time; FR-FEE-191): cancelled at the provider, then in SchoolOS;\nnothing more is debited. 404 when no mandate is live. The BFF checks CSRF and Origin.",
+        "operationId": "current_autopay_stop_api_v1_public_links_current_autopay_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentAutopayStopOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown, expired or revoked link (always the same body)."
+          },
+          "429": {
+            "description": "Too many requests or failed lookups from this address."
+          },
+          "502": {
+            "description": "The provider did not cancel the mandate; try again."
+          }
+        },
+        "summary": "Current Autopay Stop",
         "tags": [
           "public"
         ]

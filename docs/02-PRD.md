@@ -652,6 +652,14 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 
 *As built (2026-11-15):* US-2113 is built (API, prints, wave and web screen). The new WhatsApp template needs Meta approval per school before the first wave.
 
+**US-2114** · As a parent, I want to approve UPI Autopay once so that each month's fee is paid on its due date without a trip to the office or a reminder. [FR-FEE-180..199; ADR-0064] *(lead default, PO to confirm)*
+- AC1: Given the school turned Autopay on for my child's monthly fee plan, when the office gives me an Autopay link, the page shows my child's first name, the monthly amounts Autopay will take (never a late fee), that each debit is at most ₹15,000 and that my bank tells me at least 24 hours before each debit; "Start UPI Autopay" takes me to the school's payment page and my UPI app to approve.
+- AC2: After I approve, each instalment is debited for exactly what it still owes and I get the usual receipt, which says "Paid by UPI Autopay".
+- AC3: I can stop Autopay at any time in my UPI app or on the page; nothing more is debited.
+- AC4: The office sees every mandate with its status, next debit and failed debits, and can pause, resume or stop one with a reason; a failed debit is tried at most 3 times and then the fee stays due at the office.
+
+*As built (F6, 2026-11-15):* US-2114 works end to end with the offline fake provider (the school's own Razorpay account in staging/production after the ADR-0064 release gates). Fees > UPI Autopay holds the school switch, the per-plan switches and the mandates list; the student's fee account has an Autopay tab with "Make Autopay link" (shown once to hand over). The parent's mandate is never stored with their UPI ID.
+
 #### C22 · WhatsApp parent messages (R2.3; ADR-0043)
 
 **US-2201** · As an owner, I want to connect the school's own WhatsApp Business number in a few steps, so that parents get messages from our name and number and we pay Meta directly. [FR-MSG-002..FR-MSG-006, FR-MSG-024]
