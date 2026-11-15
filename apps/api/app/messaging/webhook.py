@@ -161,6 +161,7 @@ def _status_event(status: dict[str, Any]) -> ParsedEvent | None:
             "status": state,
             "billable": pricing.get("billable"),
             "pricing_category": _short(pricing.get("category"), 40),
+            "pricing_type": _short(pricing.get("type"), 40),
             "error_code": code,
         },
     )

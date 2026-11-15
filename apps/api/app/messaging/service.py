@@ -38,6 +38,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import re
 import secrets
 import uuid
 from collections import Counter
@@ -166,6 +167,8 @@ ops.register_outbox_route(PROVISION_EVENT, PROVISION_TASK)
 ops.register_outbox_route(INBOX_EVENT, INBOX_TASK)
 
 log = get_logger(__name__)
+
+_PRICING_TYPE: Final = re.compile(r"[a-z0-9_]{1,40}")  # msg.messages CHECK (0106)
 
 
 # --- errors -----------------------------------------------------------------------------------
@@ -938,6 +941,7 @@ def get_spend(session: Session, ctx: UserContext, months: int) -> MessagingSpend
             billable=r.billable,
             failed=bool(r.failed),
             count=int(r.n),
+            pricing_type=r.pricing_type,
         )
         for r in repo.spend_groups(session, since)
     ]
@@ -2055,6 +2059,9 @@ def _apply_status(session: Session, payload: Mapping[str, Any], counts: Counter[
     category = payload.get("pricing_category")
     if isinstance(category, str) and category.isascii():
         values["pricing_category"] = category.lower()[:40]
+    pricing_type = payload.get("pricing_type")
+    if isinstance(pricing_type, str) and _PRICING_TYPE.fullmatch(pricing_type.lower()):
+        values["pricing_type"] = pricing_type.lower()  # FR-MSG-086
     repo.update_message(session, message.id, values)
     counts[new] += 1
     return "processed"

@@ -9603,21 +9603,30 @@
         "sent": "Sent",
         "charged": "Charged",
         "pending": "Not priced yet",
-        "cost": "Estimated cost"
+        "cost": "Estimated cost",
+        "window": "When sent",
+        "inWindow": "Inside the 24-hour window",
+        "outOfWindow": "Outside the window"
       },
+      "windows": {
+        "in": "Inside the parent's 24-hour window",
+        "out": "Outside the parent's window"
+      },
+      "windowCell": "{sent} messages, {cost}",
       "categories": {
         "utility": "Utility",
         "service": "Service (reply)",
         "marketing": "Marketing",
         "authentication": "Authentication"
       },
-      "inWindow": "reply to the parent",
       "autoReply": "Automatic reply",
       "recheckTitle": "Meta may have changed its rates",
       "recheckBody": "Meta can change rates on {date}. These estimates still use the rates checked on {checked}; SchoolOS will update them.",
       "noteEstimate": "Estimates include {gst}% GST. Messages Meta has not priced yet are counted as charged.",
       "noteRates": "Meta's rates were checked on {date}.",
       "noteRatesUnverified": "Rates were last checked on {date} from published summaries, not yet against Meta's rupee rate card.",
+      "noteWindows": "Inside the window means the message went within 24 hours of the parent's own message to the school, as Meta reported it; every other message is outside the window.",
+      "noteDatedRates": "Months before {date} are priced at the rates Meta charged then.",
       "noteService": "Since 1 October 2026 Meta charges every utility message, also when the parent wrote first, and replies above {free} a month. Automatic replies are counted for the last {days} days only."
     },
     "reach": {

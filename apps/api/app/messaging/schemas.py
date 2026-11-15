@@ -341,6 +341,11 @@ class SpendLineOut(_Out):
         description="The configured rate used (utility_out_of_window, utility_in_window, "
         "service_above_free_tier, marketing); null when SchoolOS has no rate for the category."
     )
+    window: Literal["in_window", "out_of_window"] = Field(
+        description="in_window: sent inside the parent's 24-hour customer service window (a "
+        "service message, a message Meta priced as free_customer_service or free_entry_point, or "
+        "a reply-only template); out_of_window otherwise (FR-MSG-086)."
+    )
     purpose: str = Field(
         description="optin_confirm, school_notice, absence_alert, fee_reminder, fee_receipt, "
         "optin_stopped, or auto_reply (the daily automatic reply)."
@@ -352,12 +357,23 @@ class SpendLineOut(_Out):
     estimated_cost_inr: str = Field(description="Rupees incl. GST (billable and pending).")
 
 
+class SpendWindowOut(_Out):
+    """One month's messages inside or outside the customer service window (FR-MSG-086)."""
+
+    sent: int
+    billable: int
+    pending: int
+    estimated_cost_inr: str = Field(description="Rupees incl. GST (billable and pending).")
+
+
 class SpendMonthOut(_Out):
     month: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}$", description="IST calendar month.")
     sent: int
     billable: int
     pending: int
     estimated_cost_inr: str = Field(description="Rupees incl. GST, paid by the school to Meta.")
+    in_window: SpendWindowOut
+    out_of_window: SpendWindowOut
     lines: list[SpendLineOut]
 
 
@@ -366,6 +382,18 @@ class SpendRateOut(_Out):
     inr: str = Field(description="Rupees per charged message before GST.")
     verified: bool = Field(description="Checked against Meta's INR rate card.")
     used: bool = Field(description="False for a category SchoolOS never sends (marketing).")
+    effective_from: dt.date = Field(description="First day the rate applies (FR-MSG-087).")
+
+
+class SpendEarlierRateOut(_Out):
+    rate: str = Field(description="utility_in_window, service_above_free_tier, ...")
+    inr: str = Field(
+        description="Rupees per charged message before GST; 0 when Meta did not charge it then."
+    )
+    verified: bool
+    effective_from: dt.date = Field(
+        description="First day the rate applied; it ended when the next dated rate began."
+    )
 
 
 class MessagingSpendOut(_Out):
@@ -374,6 +402,10 @@ class MessagingSpendOut(_Out):
     months: list[SpendMonthOut] = Field(description="Newest month first, empty months included.")
     gst_percent: str
     rates: list[SpendRateOut]
+    earlier_rates: list[SpendEarlierRateOut] = Field(
+        description="Rates that applied before the current ones; a month is priced at the "
+        "rates in force on its first day (FR-MSG-087)."
+    )
     rates_checked_on: dt.date
     next_rate_change: dt.date = Field(
         description="The next 1 Jan, 1 Apr, 1 Jul or 1 Oct after the rates were checked."
@@ -407,7 +439,9 @@ __all__ = [
     "OptinEntryOut",
     "OptinIn",
     "SectionOptinSummaryOut",
+    "SpendEarlierRateOut",
     "SpendLineOut",
     "SpendMonthOut",
     "SpendRateOut",
+    "SpendWindowOut",
 ]

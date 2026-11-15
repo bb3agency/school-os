@@ -25293,6 +25293,11 @@ export interface components {
              * @description Automatic replies are counted only this many days back (their retention).
              */
             auto_reply_days: number;
+            /**
+             * Earlier Rates
+             * @description Rates that applied before the current ones; a month is priced at the rates in force on its first day (FR-MSG-087).
+             */
+            earlier_rates: components["schemas"]["SpendEarlierRateOut"][];
             /** Gst Percent */
             gst_percent: string;
             /**
@@ -31774,6 +31779,27 @@ export interface components {
             /** Withdrawn By Name */
             withdrawn_by_name: string | null;
         };
+        /** SpendEarlierRateOut */
+        SpendEarlierRateOut: {
+            /**
+             * Effective From
+             * Format: date
+             * @description First day the rate applied; it ended when the next dated rate began.
+             */
+            effective_from: string;
+            /**
+             * Inr
+             * @description Rupees per charged message before GST; 0 when Meta did not charge it then.
+             */
+            inr: string;
+            /**
+             * Rate
+             * @description utility_in_window, service_above_free_tier, ...
+             */
+            rate: string;
+            /** Verified */
+            verified: boolean;
+        };
         /**
          * SpendLineOut
          * @description Messages of one month, Meta pricing category and purpose: counts and rupees only.
@@ -31819,6 +31845,12 @@ export interface components {
              * @description Messages handed to Meta.
              */
             sent: number;
+            /**
+             * Window
+             * @description in_window: sent inside the parent's 24-hour customer service window (a service message, a message Meta priced as free_customer_service or free_entry_point, or a reply-only template); out_of_window otherwise (FR-MSG-086).
+             * @enum {string}
+             */
+            window: "in_window" | "out_of_window";
         };
         /** SpendMonthOut */
         SpendMonthOut: {
@@ -31829,6 +31861,7 @@ export interface components {
              * @description Rupees incl. GST, paid by the school to Meta.
              */
             estimated_cost_inr: string;
+            in_window: components["schemas"]["SpendWindowOut"];
             /** Lines */
             lines: components["schemas"]["SpendLineOut"][];
             /**
@@ -31836,6 +31869,7 @@ export interface components {
              * @description IST calendar month.
              */
             month: string;
+            out_of_window: components["schemas"]["SpendWindowOut"];
             /** Pending */
             pending: number;
             /** Sent */
@@ -31843,6 +31877,12 @@ export interface components {
         };
         /** SpendRateOut */
         SpendRateOut: {
+            /**
+             * Effective From
+             * Format: date
+             * @description First day the rate applies (FR-MSG-087).
+             */
+            effective_from: string;
             /**
              * Inr
              * @description Rupees per charged message before GST.
@@ -31863,6 +31903,23 @@ export interface components {
              * @description Checked against Meta's INR rate card.
              */
             verified: boolean;
+        };
+        /**
+         * SpendWindowOut
+         * @description One month's messages inside or outside the customer service window (FR-MSG-086).
+         */
+        SpendWindowOut: {
+            /** Billable */
+            billable: number;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST (billable and pending).
+             */
+            estimated_cost_inr: string;
+            /** Pending */
+            pending: number;
+            /** Sent */
+            sent: number;
         };
         /**
          * SplitPart
