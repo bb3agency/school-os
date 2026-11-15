@@ -1118,6 +1118,13 @@ A dedicated school gets the same WhatsApp parent messages as a shared one. Meta'
 
 *As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default.
 
+#### C45 · Follow-ups of waves F7 and F8 (wave F9)
+
+Four small items the earlier waves left open. Lead defaults, PO to confirm.
+
+**US-4501** · As a CBSE school's principal, I want the disclosure's teacher counts to come from the staff register when we keep it, so that teachers who never sign in to SchoolOS are counted too. [FR-DISC-020..FR-DISC-023]
+
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

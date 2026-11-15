@@ -1148,6 +1148,8 @@ Module `app/compliance` (`app/compliance/committees_api.py`). Reads need `commit
 
 The disclosure draft (`GET /disclosure/draft`) carries `committees` (item key → active committees backing `smc_list` / `pta_list` with their list document; FR-CMT-024). The inspection pack item `committees` has source `committees` (FR-CMT-025).
 
+**Teacher counts source (wave F9; FR-DISC-020..023).** `PUT /disclosure/draft` takes optional `teacher_count_source` (`memberships` | `staff_register`; left out keeps the choice; 422 `staff_register_off` while the staff register is off). `DisclosureDraftOut` gains `teacher_count_source`, `teacher_count_source_used` and `staff_register_on`.
+
 ### Student wellbeing guidelines (wave F6; docs/03 §3.44 FR-WEL-001..030; built 2026-11-15)
 
 Module `app/compliance` (`app/compliance/wellbeing_api.py`). Reads need `compliance.read`, writes `compliance.manage`, both school-wide with no step-up. These records are school-level: no student data.

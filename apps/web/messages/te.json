@@ -13547,6 +13547,19 @@
       "registerNotPublishable": "The register's copy can't be published: upload a clean PDF as an 'other' document.",
       "expiredWarningTitle": "A certificate on this page has expired",
       "expiredWarningBody": "Record the renewed certificate in the compliance register, or publish knowing the page shows an expired certificate."
+    },
+    "teacherSource": {
+      "title": "ఉపాధ్యాయుల సంఖ్య",
+      "description": "ఉపాధ్యాయుల సంఖ్య, ఉపాధ్యాయ-సెక్షన్ నిష్పత్తి ఎక్కడి నుంచి వస్తాయి. సంఖ్యలు మాత్రమే ప్రచురిస్తాం, పేర్లు ఎప్పుడూ కాదు.",
+      "label": "ఉపాధ్యాయులను ఇక్కడి నుంచి లెక్కించండి",
+      "memberships": "ఉపాధ్యాయ పాత్రతో సైన్ ఇన్ అయ్యే వ్యక్తులు",
+      "staffRegister": "సిబ్బంది రిజిస్టర్‌లోని బోధనా సిబ్బంది",
+      "registerOff": "సిబ్బంది రిజిస్టర్ ఆఫ్‌లో ఉంది. దాని నుంచి లెక్కించడానికి పాఠశాల సెట్టింగ్‌లలో ఆన్ చేయండి.",
+      "registerOffError": "సిబ్బంది రిజిస్టర్ ఆఫ్‌లో ఉంది. పాఠశాల సెట్టింగ్‌లలో ఆన్ చేయండి, లేదా సైన్ ఇన్‌ల నుంచి లెక్కించండి.",
+      "usingMemberships": "కింది సంఖ్యలు ఉపాధ్యాయ పాత్రతో సైన్ ఇన్ అయ్యే వ్యక్తుల నుంచి వచ్చాయి.",
+      "usingRegister": "కింది సంఖ్యలు సిబ్బంది రిజిస్టర్‌లో ప్రస్తుతం పని చేస్తున్న బోధనా సిబ్బంది నుంచి వచ్చాయి.",
+      "fallbackTitle": "ప్రస్తుతానికి సైన్ ఇన్‌ల నుంచి లెక్కిస్తున్నాం",
+      "fallbackBody": "మీరు సిబ్బంది రిజిస్టర్‌ను ఎంచుకున్నారు, కానీ అది ఆఫ్‌లో ఉంది. మళ్లీ దాని నుంచి లెక్కించడానికి పాఠశాల సెట్టింగ్‌లలో ఆన్ చేయండి."
     }
   },
   "privacy": {

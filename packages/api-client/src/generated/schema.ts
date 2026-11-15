@@ -26013,6 +26013,11 @@ export interface components {
             inputs?: {
                 [key: string]: unknown;
             };
+            /**
+             * Teacher Count Source
+             * @description Where the teacher counts come from (FR-DISC-020); left out keeps the current choice. ``staff_register`` needs the staff register on (422 ``staff_register_off``).
+             */
+            teacher_count_source?: ("memberships" | "staff_register") | null;
         };
         /** DisclosureDraftOut */
         DisclosureDraftOut: {
@@ -26074,6 +26079,26 @@ export interface components {
              * @description Required items still empty (publishing refuses).
              */
             missing: string[];
+            /**
+             * Staff Register On
+             * @description The school's staff register is on (it can be chosen).
+             * @default false
+             */
+            staff_register_on: boolean;
+            /**
+             * Teacher Count Source
+             * @description The school's choice for the teacher counts (FR-DISC-020): ``memberships`` (people who sign in with a teacher role) or ``staff_register`` (working teaching staff in the staff register, counts only).
+             * @default memberships
+             * @enum {string}
+             */
+            teacher_count_source: "memberships" | "staff_register";
+            /**
+             * Teacher Count Source Used
+             * @description Where the teacher counts shown (and published) come from now: the staff register only while it is chosen and switched on (FR-DISC-021).
+             * @default memberships
+             * @enum {string}
+             */
+            teacher_count_source_used: "memberships" | "staff_register";
             /** Updated At */
             updated_at: string | null;
             /** Updated By Name */

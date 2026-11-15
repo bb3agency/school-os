@@ -2211,6 +2211,20 @@ Meta's events for a dedicated school are posted to the shared deployment's relay
 
 *As built (wave F8, 2026-11-15):* FR-MSG-089..100, 103..109 are built and tested (`tests/core/test_sealed.py`, `tests/platform/test_whatsapp_relay.py`, `tests/platform/test_whatsapp_relay_migration.py`, `tests/messaging/test_relay_host.py`, the route-enumeration, contract-guard, boundary and deploy suites); FR-MSG-109 relies on the unchanged inbox code (`store_events`). No operator screen yet. FR-MSG-110 is a release step.
 
+
+### 3.55 Follow-ups of waves F7 and F8 (FR-DISC-020..023, FR-PTM-031.., FR-TALLY-031.., FR-STF-041..) (wave F9)
+
+Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128_followups`). All *(lead default, PO to confirm)*.
+
+**Disclosure teacher counts from the staff register (US-4501; ADR-0051, ADR-0067).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-DISC-020 | The disclosure draft MUST keep a per-school choice `teacher_count_source`, `memberships` (default: active members with a teacher role, unchanged) or `staff_register`; a save without it keeps the current choice; audited with the draft save. | T |
+| FR-DISC-021 | Choosing `staff_register` MUST need the school's staff register on (422 `staff_register_off`); the draft MUST show the choice, the source the counts use now (`teacher_count_source_used`) and whether the register is on. | T |
+| FR-DISC-022 | With `staff_register` chosen and the register on, `teachers_total` and the teacher-section ratio MUST be the register's working `teaching` people from `staff.service.staff_counts()` (counts only, never names), in the draft and in what is published; `disclosure.published` records the source used. | T |
+| FR-DISC-023 | When the register is switched off after it was chosen, the counts MUST fall back to memberships and the draft MUST say so; the choice is kept. | T |
+
 ---
 
 ## 4. Non-functional requirements
