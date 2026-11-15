@@ -32,7 +32,7 @@ from typing import Any, Final, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.core.languages import contains_telugu
+from app.core.languages import contains_telugu, unreviewed_parent_texts
 from app.messaging.config import LANGUAGES, Language, OptinCategory
 
 Purpose = Literal[
@@ -271,8 +271,8 @@ def render_text(key: TextKey, language: Language, **values: str) -> str:
 
 
 def unreviewed(language: Language) -> list[str]:
-    """Catalogue entries in ``language`` not yet signed off by a fluent reviewer
-    (FR-LANG-005)."""
+    """Catalogue entries in ``language`` not yet signed off by a fluent reviewer, or changed
+    since the sign-off (FR-LANG-005, FR-LANG-008; review records in app/core/parent_texts.yaml)."""
     cat = catalogue()
     out = [
         f"messaging.template.{k}" for k, t in cat.templates.items() if not t.text(language).reviewed
@@ -280,7 +280,9 @@ def unreviewed(language: Language) -> list[str]:
     out += [f"messaging.text.{k}" for k, e in cat.texts.items() if not e.text(language).reviewed]
     if not cat.slip[language].reviewed:
         out.append("messaging.slip")
-    return sorted(out)
+    if language == "te":
+        out += [k for k in unreviewed_parent_texts("te") if k.startswith("messaging.")]
+    return sorted(set(out))
 
 
 __all__ = [
