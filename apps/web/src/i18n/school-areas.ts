@@ -269,6 +269,8 @@ export const SCHOOL_AREAS = {
   ],
   // FT-03 / FT-04 (D89): results, remarks, report cards and assessment schemes.
   "report-cards": ["common", "errors", "insights", "reportCards", "school.nav", "ui", "validation"],
+  // ADR-0066 holistic progress cards: the section picker comes from insights.
+  hpc: ["common", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",

@@ -55,6 +55,7 @@ export type ErrorNamespace =
   | "compliancePolicies"
   | "myPolicies"
   | "admissions"
+  | "hpc"
   | "subjects"
   | "wellbeing"
   | "wellbeingReferrals";

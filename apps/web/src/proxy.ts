@@ -79,6 +79,8 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/compliance\/inspection-packs\/[0-9a-f-]{36}\/index$/i,
   // FT-04 (FR-RC-014): report-card print views, one batch or one card (hashed style + data: logo).
   /^\/bff\/api\/v1\/(report-card-batches|report-cards)\/[0-9a-f-]{36}\/print$/i,
+  // ADR-0066 (FR-HPC-024): holistic progress card print views (hashed style only).
+  /^\/bff\/api\/v1\/(hpc-batches|hpc-cards)\/[0-9a-f-]{36}\/print$/i,
   // FR-WEL-018..020: the wellbeing checklist, the helpline notice and the policy template.
   /^\/bff\/api\/v1\/compliance\/wellbeing\/(print|helplines\/print|policy-template)$/i,
 ];
