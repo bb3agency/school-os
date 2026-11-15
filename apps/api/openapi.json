@@ -35547,7 +35547,8 @@
               "parent_dues",
               "parent_optin",
               "parent_closure",
-              "parent_autopay"
+              "parent_autopay",
+              "parent_report_card"
             ],
             "title": "Kind",
             "type": "string"
@@ -35584,6 +35585,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ParentReceiptOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParentReportCardOut"
               },
               {
                 "type": "null"
@@ -35637,7 +35648,8 @@
               "parent_dues",
               "parent_optin",
               "parent_closure",
-              "parent_autopay"
+              "parent_autopay",
+              "parent_report_card"
             ],
             "title": "Kind",
             "type": "string"
@@ -37542,7 +37554,8 @@
               "school_reopening",
               "late_arrival",
               "exam_fee_reminder",
-              "admission_appointment"
+              "admission_appointment",
+              "report_card"
             ],
             "title": "Purpose",
             "type": "string"
@@ -37747,7 +37760,8 @@
                   "school_reopening",
                   "late_arrival",
                   "exam_fee_reminder",
-                  "admission_appointment"
+                  "admission_appointment",
+                  "report_card"
                 ],
                 "type": "string"
               },
@@ -42939,6 +42953,46 @@
         "title": "ParentEarlierYearOut",
         "type": "object"
       },
+      "ParentLinkSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ParentLinkSettingsIn",
+        "type": "object"
+      },
+      "ParentLinkSettingsOut": {
+        "additionalProperties": false,
+        "description": "The school's switch for report card parent links (off by default, FR-PUB-023) and how\nlong a link works.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "link_days": {
+            "title": "Link Days",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Settings version for If-Match (0: never saved).",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "link_days",
+          "version"
+        ],
+        "title": "ParentLinkSettingsOut",
+        "type": "object"
+      },
       "ParentNoticeOut": {
         "additionalProperties": false,
         "description": "ADR-0046 decision 2 \"Notice\": the approved notice's title, body and date, and whether its\nPDF can be opened now (``GET /public/links/current/document``).",
@@ -43270,6 +43324,265 @@
           "has_pdf"
         ],
         "title": "ParentReceiptOut",
+        "type": "object"
+      },
+      "ParentReportCardAttendanceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "present": {
+            "title": "Present",
+            "type": "integer"
+          },
+          "working_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Days"
+          }
+        },
+        "required": [
+          "present",
+          "working_days"
+        ],
+        "title": "ParentReportCardAttendanceOut",
+        "type": "object"
+      },
+      "ParentReportCardColumnOut": {
+        "additionalProperties": false,
+        "description": "One marks column of the card (an exam type or a scheme component) and its maximum.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "max"
+        ],
+        "title": "ParentReportCardColumnOut",
+        "type": "object"
+      },
+      "ParentReportCardGradeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "grade": {
+            "title": "Grade",
+            "type": "string"
+          },
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grade",
+          "min",
+          "max"
+        ],
+        "title": "ParentReportCardGradeOut",
+        "type": "object"
+      },
+      "ParentReportCardOut": {
+        "additionalProperties": false,
+        "description": "ADR-0046 amendment of 2026-11-15 (FR-PUB-018, FR-PUB-021): one approved report card,\nread-only: what is printed on it (the child's name, class, roll number, subjects, marks\ncolumns, grades, attendance, the class teacher's remark, the grade key) and whether its\nPDF can be opened (``GET /public/links/current/document``). Never a rank or the size of\nthe class, never the admission number, a guardian or another child.",
+        "properties": {
+          "approved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved On"
+          },
+          "attendance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParentReportCardAttendanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ParentReportCardColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/ParentReportCardGradeOut"
+            },
+            "title": "Grades",
+            "type": "array"
+          },
+          "has_pdf": {
+            "title": "Has Pdf",
+            "type": "boolean"
+          },
+          "overall_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Grade"
+          },
+          "overall_percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Percent"
+          },
+          "period_name": {
+            "title": "Period Name",
+            "type": "string"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "roll_no": {
+            "title": "Roll No",
+            "type": "string"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/ParentReportCardSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year_label": {
+            "title": "Year Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period_name",
+          "year_label",
+          "class_label",
+          "student_name",
+          "roll_no",
+          "columns",
+          "subjects",
+          "overall_percent",
+          "overall_grade",
+          "attendance",
+          "remark",
+          "grades",
+          "approved_on",
+          "has_pdf"
+        ],
+        "title": "ParentReportCardOut",
+        "type": "object"
+      },
+      "ParentReportCardSubjectOut": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "required": [
+          "name",
+          "cells",
+          "percent",
+          "grade"
+        ],
+        "title": "ParentReportCardSubjectOut",
         "type": "object"
       },
       "ParentTaxCertificateOut": {
@@ -54374,6 +54687,78 @@
         "title": "ReportCardBatchOut",
         "type": "object"
       },
+      "ReportCardBatchShareOut": {
+        "additionalProperties": false,
+        "description": "What sharing a batch with parents looks like (FR-PUB-024, FR-PUB-026): whether links can\nbe made now and why not, and counts of the current cards with a live link and of those\nopened at least once. No names.",
+        "properties": {
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "links_off",
+                  "not_approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "links_off: the school's switch is off; not_approved: the batch waits for approval (or was generated again). Null when links can be made.",
+            "title": "Blocked Reason"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "cards_viewed": {
+            "title": "Cards Viewed",
+            "type": "integer"
+          },
+          "cards_with_link": {
+            "title": "Cards With Link",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "link_days": {
+            "title": "Link Days",
+            "type": "integer"
+          },
+          "shareable": {
+            "title": "Shareable",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "batch_id",
+          "status",
+          "enabled",
+          "shareable",
+          "blocked_reason",
+          "cards",
+          "cards_with_link",
+          "cards_viewed",
+          "link_days"
+        ],
+        "title": "ReportCardBatchShareOut",
+        "type": "object"
+      },
       "ReportCardBatchesOut": {
         "properties": {
           "academic_year_id": {
@@ -54403,6 +54788,66 @@
         "title": "ReportCardBatchesOut",
         "type": "object"
       },
+      "ReportCardCardShareOut": {
+        "additionalProperties": false,
+        "description": "One card's parent link picture (FR-PUB-025): the student's guardians to make a link for\nand whether a live link exists and was opened.",
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "links_off",
+                  "not_approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "guardians": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCardGuardianOut"
+            },
+            "title": "Guardians",
+            "type": "array"
+          },
+          "has_link": {
+            "title": "Has Link",
+            "type": "boolean"
+          },
+          "link_days": {
+            "title": "Link Days",
+            "type": "integer"
+          },
+          "shareable": {
+            "title": "Shareable",
+            "type": "boolean"
+          },
+          "viewed": {
+            "title": "Viewed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_id",
+          "shareable",
+          "blocked_reason",
+          "guardians",
+          "has_link",
+          "viewed",
+          "link_days"
+        ],
+        "title": "ReportCardCardShareOut",
+        "type": "object"
+      },
       "ReportCardDownloadOut": {
         "properties": {
           "expires_at": {
@@ -54425,6 +54870,176 @@
           "filename"
         ],
         "title": "ReportCardDownloadOut",
+        "type": "object"
+      },
+      "ReportCardGuardianOut": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "full_name",
+          "relationship",
+          "is_primary"
+        ],
+        "title": "ReportCardGuardianOut",
+        "type": "object"
+      },
+      "ReportCardMessagesConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409\n``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "ReportCardMessagesConfirmIn",
+        "type": "object"
+      },
+      "ReportCardMessagesOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "ReportCardMessagesOut",
+        "type": "object"
+      },
+      "ReportCardMessagesPreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (links_off, not_approved, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "cards": {
+            "description": "Approved cards of the batch (current generation).",
+            "title": "Cards",
+            "type": "integer"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "guardians": {
+            "description": "Different guardians who will get a message.",
+            "title": "Guardians",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per card and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this card was already sent to them).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Students left out by reason (no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Students a message will be about.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "cards",
+          "students",
+          "guardians",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "ReportCardMessagesPreviewOut",
         "type": "object"
       },
       "ReportCardOut": {
@@ -54482,6 +55097,42 @@
           "version"
         ],
         "title": "ReportCardOut",
+        "type": "object"
+      },
+      "ReportCardParentLinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id"
+        ],
+        "title": "ReportCardParentLinkIn",
+        "type": "object"
+      },
+      "ReportCardParentLinkOut": {
+        "additionalProperties": false,
+        "description": "The new link, shown once (copy it or print it); it works until ``expires_at``.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "ReportCardParentLinkOut",
         "type": "object"
       },
       "ReportCardReadinessExamOut": {
@@ -120188,7 +120839,7 @@
     },
     "/api/v1/public/links/current/document": {
       "get": {
-        "description": "The PDF of a notice or receipt link, presigned for at most 5 minutes (FR-PUB-009); 404\nwhile there is none (a cancelled receipt, a withdrawn notice). A notice whose stored render\nexpired (``render_keep_days``) or is still being made answers 202 ``preparing`` with\n``Retry-After``: the worker renders it again (queued once; repeated requests while it is\nqueued queue nothing more; D71). Audited by the owning module. Not a view.",
+        "description": "The PDF of a notice, receipt or report card link, presigned for at most 5 minutes\n(FR-PUB-009, FR-PUB-021); 404 while there is none (a cancelled receipt, a withdrawn notice, a\ncard whose PDF is not stored yet or that prints a rank). A notice whose stored render\nexpired (``render_keep_days``) or is still being made answers 202 ``preparing`` with\n``Retry-After``: the worker renders it again (queued once; repeated requests while it is\nqueued queue nothing more; D71). Audited by the owning module. Not a view.",
         "operationId": "current_document_api_v1_public_links_current_document_get",
         "responses": {
           "200": {
@@ -120974,6 +121625,226 @@
         ]
       }
     },
+    "/api/v1/report-card-batches/{batch_id}/parent-links": {
+      "get": {
+        "description": "Sharing the batch with parents (``report_card.share`` in scope; FR-PUB-024, FR-PUB-026):\nwhether links can be made now (``blocked_reason``), cards with a live link and cards opened\nat least once. Counts only. 404 outside the caller's sections.",
+        "operationId": "report_card_batch_parent_links_api_v1_report_card_batches__batch_id__parent_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardBatchShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Batch Parent Links",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}/parent-messages": {
+      "post": {
+        "description": "Send the previewed messages (``report_card.share`` in scope; ``Idempotency-Key``): one per\ncard and opted-in guardian, once per approved card, each with a read-only link to that card;\nsent outside quiet hours within the daily cap. Errors: 409 ``links_off``, ``not_approved``,\n``preview_stale``, ``messaging_not_connected``, ``messaging_paused``,\n``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardMessagesConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardMessagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Report Card Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}/parent-messages/preview": {
+      "post": {
+        "description": "Before sending the approved batch's report cards to parents on WhatsApp: students and\nmessages, guardians left out by reason (no opt-in for notices, no number, already sent) and\nthe estimated Meta cost incl. GST (``report_card.share`` in scope). Counts only; nothing is\nsent. ``blocked_reason`` says why nothing can go now (``links_off``, ``not_approved`` or a\nmessaging block). 404 for a batch outside the caller's sections.",
+        "operationId": "preview_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardMessagesPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Report Card Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/report-card-batches/{batch_id}/print": {
       "get": {
         "description": "Every card of the batch as A4 pages, marked DRAFT until approved (FR-RC-014). Audited.",
@@ -121152,6 +122023,116 @@
         ]
       }
     },
+    "/api/v1/report-cards/settings/parent-links": {
+      "get": {
+        "description": "Whether the school shares approved report cards with parents through read-only links\n(off by default) and how many days a link works (any report-card permission; FR-PUB-023).",
+        "operationId": "parent_link_settings_api_v1_report_cards_settings_parent_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentLinkSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Parent Link Settings",
+        "tags": [
+          "report cards"
+        ]
+      },
+      "put": {
+        "description": "Turn report card links for parents on or off (``report_card.approve``: the principal;\nFR-PUB-023). Off revokes every open report card link at once. 412 when ``If-Match`` is\nstale. Audited ``report_card.parent_links_switched``.",
+        "operationId": "set_parent_link_settings_api_v1_report_cards_settings_parent_links_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentLinkSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentLinkSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Parent Link Settings",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
     "/api/v1/report-cards/{card_id}/download-url": {
       "get": {
         "description": "A link to the card's PDF, valid for at most 5 minutes (``report_card.read`` in scope;\nFR-RC-022). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.",
@@ -121215,6 +122196,153 @@
           }
         },
         "summary": "Report Card Download Url",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-cards/{card_id}/parent-links": {
+      "get": {
+        "description": "The student's guardians to make a link for and whether the card has a live link that was\nopened (``report_card.share`` in scope; FR-PUB-025). 404 outside the caller's sections.",
+        "operationId": "report_card_parent_links_api_v1_report_cards__card_id__parent_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardCardShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Parent Links",
+        "tags": [
+          "report cards"
+        ]
+      },
+      "post": {
+        "description": "A new read-only link to the approved card for one of the student's guardians, to copy or\nprint (``report_card.share`` in scope; FR-PUB-025). Shown once; it works for the configured\ndays unless the cards are generated again or the switch is turned off. 409 ``links_off``,\n``not_approved``; 422 ``not_a_guardian``. Audited ``report_card.parent_link.issued``.",
+        "operationId": "issue_report_card_parent_link_api_v1_report_cards__card_id__parent_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardParentLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardParentLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "links_off (the school's switch) or not_approved."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue Report Card Parent Link",
         "tags": [
           "report cards"
         ]

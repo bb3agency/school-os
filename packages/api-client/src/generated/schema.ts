@@ -13020,8 +13020,9 @@ export interface paths {
         };
         /**
          * Current Document
-         * @description The PDF of a notice or receipt link, presigned for at most 5 minutes (FR-PUB-009); 404
-         *     while there is none (a cancelled receipt, a withdrawn notice). A notice whose stored render
+         * @description The PDF of a notice, receipt or report card link, presigned for at most 5 minutes
+         *     (FR-PUB-009, FR-PUB-021); 404 while there is none (a cancelled receipt, a withdrawn notice, a
+         *     card whose PDF is not stored yet or that prints a rank). A notice whose stored render
          *     expired (``render_keep_days``) or is still being made answers 202 ``preparing`` with
          *     ``Retry-After``: the worker renders it again (queued once; repeated requests while it is
          *     queued queue nothing more; D71). Audited by the owning module. Not a view.
@@ -13278,6 +13279,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/report-card-batches/{batch_id}/parent-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Batch Parent Links
+         * @description Sharing the batch with parents (``report_card.share`` in scope; FR-PUB-024, FR-PUB-026):
+         *     whether links can be made now (``blocked_reason``), cards with a live link and cards opened
+         *     at least once. Counts only. 404 outside the caller's sections.
+         */
+        get: operations["report_card_batch_parent_links_api_v1_report_card_batches__batch_id__parent_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}/parent-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Report Card Messages
+         * @description Send the previewed messages (``report_card.share`` in scope; ``Idempotency-Key``): one per
+         *     card and opted-in guardian, once per approved card, each with a read-only link to that card;
+         *     sent outside quiet hours within the daily cap. Errors: 409 ``links_off``, ``not_approved``,
+         *     ``preview_stale``, ``messaging_not_connected``, ``messaging_paused``,
+         *     ``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}/parent-messages/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Report Card Messages
+         * @description Before sending the approved batch's report cards to parents on WhatsApp: students and
+         *     messages, guardians left out by reason (no opt-in for notices, no number, already sent) and
+         *     the estimated Meta cost incl. GST (``report_card.share`` in scope). Counts only; nothing is
+         *     sent. ``blocked_reason`` says why nothing can go now (``links_off``, ``not_approved`` or a
+         *     messaging block). 404 for a batch outside the caller's sections.
+         */
+        post: operations["preview_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/report-card-batches/{batch_id}/print": {
         parameters: {
             query?: never;
@@ -13313,6 +13384,34 @@ export interface paths {
         get: operations["report_card_download_url_api_v1_report_cards__card_id__download_url_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/{card_id}/parent-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Parent Links
+         * @description The student's guardians to make a link for and whether the card has a live link that was
+         *     opened (``report_card.share`` in scope; FR-PUB-025). 404 outside the caller's sections.
+         */
+        get: operations["report_card_parent_links_api_v1_report_cards__card_id__parent_links_get"];
+        put?: never;
+        /**
+         * Issue Report Card Parent Link
+         * @description A new read-only link to the approved card for one of the student's guardians, to copy or
+         *     print (``report_card.share`` in scope; FR-PUB-025). Shown once; it works for the configured
+         *     days unless the cards are generated again or the switch is turned off. 409 ``links_off``,
+         *     ``not_approved``; 422 ``not_a_guardian``. Audited ``report_card.parent_link.issued``.
+         */
+        post: operations["issue_report_card_parent_link_api_v1_report_cards__card_id__parent_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13379,6 +13478,33 @@ export interface paths {
          *     stale. Audited ``report_card.settings_changed``.
          */
         put: operations["set_report_card_settings_api_v1_report_cards_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/settings/parent-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parent Link Settings
+         * @description Whether the school shares approved report cards with parents through read-only links
+         *     (off by default) and how many days a link works (any report-card permission; FR-PUB-023).
+         */
+        get: operations["parent_link_settings_api_v1_report_cards_settings_parent_links_get"];
+        /**
+         * Set Parent Link Settings
+         * @description Turn report card links for parents on or off (``report_card.approve``: the principal;
+         *     FR-PUB-023). Off revokes every open report card link at once. 412 when ``If-Match`` is
+         *     stale. Audited ``report_card.parent_links_switched``.
+         */
+        put: operations["set_parent_link_settings_api_v1_report_cards_settings_parent_links_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -29819,7 +29945,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay";
+            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay" | "parent_report_card";
             /**
              * Language
              * @enum {string}
@@ -29828,6 +29954,7 @@ export interface components {
             notice?: components["schemas"]["ParentNoticeOut"] | null;
             optin?: components["schemas"]["ParentOptinOut"] | null;
             receipt?: components["schemas"]["ParentReceiptOut"] | null;
+            report_card?: components["schemas"]["ParentReportCardOut"] | null;
             /** School Name */
             school_name: string;
         };
@@ -29854,7 +29981,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay";
+            kind: "parent_notice" | "parent_receipt" | "parent_dues" | "parent_optin" | "parent_closure" | "parent_autopay" | "parent_report_card";
         };
         /** LinkIn */
         LinkIn: {
@@ -30597,7 +30724,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card";
             /**
              * Queued At
              * Format: date-time
@@ -30651,7 +30778,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -32468,6 +32595,27 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** ParentLinkSettingsIn */
+        ParentLinkSettingsIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * ParentLinkSettingsOut
+         * @description The school's switch for report card parent links (off by default, FR-PUB-023) and how
+         *     long a link works.
+         */
+        ParentLinkSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Link Days */
+            link_days: number;
+            /**
+             * Version
+             * @description Settings version for If-Match (0: never saved).
+             */
+            version: number;
+        };
         /**
          * ParentNoticeOut
          * @description ADR-0046 decision 2 "Notice": the approved notice's title, body and date, and whether its
@@ -32608,6 +32756,84 @@ export interface components {
             /** Student Name */
             student_name: string;
             tax_certificate?: components["schemas"]["ParentTaxCertificateOut"] | null;
+        };
+        /** ParentReportCardAttendanceOut */
+        ParentReportCardAttendanceOut: {
+            /** Present */
+            present: number;
+            /** Working Days */
+            working_days: number | null;
+        };
+        /**
+         * ParentReportCardColumnOut
+         * @description One marks column of the card (an exam type or a scheme component) and its maximum.
+         */
+        ParentReportCardColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Max */
+            max: string | null;
+        };
+        /** ParentReportCardGradeOut */
+        ParentReportCardGradeOut: {
+            /** Grade */
+            grade: string;
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+        };
+        /**
+         * ParentReportCardOut
+         * @description ADR-0046 amendment of 2026-11-15 (FR-PUB-018, FR-PUB-021): one approved report card,
+         *     read-only: what is printed on it (the child's name, class, roll number, subjects, marks
+         *     columns, grades, attendance, the class teacher's remark, the grade key) and whether its
+         *     PDF can be opened (``GET /public/links/current/document``). Never a rank or the size of
+         *     the class, never the admission number, a guardian or another child.
+         */
+        ParentReportCardOut: {
+            /** Approved On */
+            approved_on: string | null;
+            attendance: components["schemas"]["ParentReportCardAttendanceOut"] | null;
+            /** Class Label */
+            class_label: string;
+            /** Columns */
+            columns: components["schemas"]["ParentReportCardColumnOut"][];
+            /** Grades */
+            grades: components["schemas"]["ParentReportCardGradeOut"][];
+            /** Has Pdf */
+            has_pdf: boolean;
+            /** Overall Grade */
+            overall_grade: string | null;
+            /** Overall Percent */
+            overall_percent: string | null;
+            /** Period Name */
+            period_name: string;
+            /** Remark */
+            remark: string | null;
+            /** Roll No */
+            roll_no: string;
+            /** Student Name */
+            student_name: string;
+            /** Subjects */
+            subjects: components["schemas"]["ParentReportCardSubjectOut"][];
+            /** Title */
+            title: string;
+            /** Year Label */
+            year_label: string;
+        };
+        /** ParentReportCardSubjectOut */
+        ParentReportCardSubjectOut: {
+            /** Cells */
+            cells: string[];
+            /** Grade */
+            grade: string | null;
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: string | null;
         };
         /**
          * ParentTaxCertificateOut
@@ -36853,6 +37079,65 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ReportCardBatchShareOut
+         * @description What sharing a batch with parents looks like (FR-PUB-024, FR-PUB-026): whether links can
+         *     be made now and why not, and counts of the current cards with a live link and of those
+         *     opened at least once. No names.
+         */
+        ReportCardBatchShareOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Blocked Reason
+             * @description links_off: the school's switch is off; not_approved: the batch waits for approval (or was generated again). Null when links can be made.
+             */
+            blocked_reason: ("links_off" | "not_approved") | null;
+            /** Cards */
+            cards: number;
+            /** Cards Viewed */
+            cards_viewed: number;
+            /** Cards With Link */
+            cards_with_link: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Link Days */
+            link_days: number;
+            /** Shareable */
+            shareable: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "approved";
+        };
+        /**
+         * ReportCardCardShareOut
+         * @description One card's parent link picture (FR-PUB-025): the student's guardians to make a link for
+         *     and whether a live link exists and was opened.
+         */
+        ReportCardCardShareOut: {
+            /** Blocked Reason */
+            blocked_reason: ("links_off" | "not_approved") | null;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Guardians */
+            guardians: components["schemas"]["ReportCardGuardianOut"][];
+            /** Has Link */
+            has_link: boolean;
+            /** Link Days */
+            link_days: number;
+            /** Shareable */
+            shareable: boolean;
+            /** Viewed */
+            viewed: boolean;
+        };
         /** ReportCardDownloadOut */
         ReportCardDownloadOut: {
             /**
@@ -36864,6 +37149,99 @@ export interface components {
             filename: string;
             /** Url */
             url: string;
+        };
+        /** ReportCardGuardianOut */
+        ReportCardGuardianOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Relationship */
+            relationship: string;
+        };
+        /**
+         * ReportCardMessagesConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409
+         *     ``preview_stale`` when that changed).
+         */
+        ReportCardMessagesConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** ReportCardMessagesOut */
+        ReportCardMessagesOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Skipped Students */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: number;
+        };
+        /** ReportCardMessagesPreviewOut */
+        ReportCardMessagesPreviewOut: {
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (links_off, not_approved, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Cards
+             * @description Approved cards of the batch (current generation).
+             */
+            cards: number;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Guardians
+             * @description Different guardians who will get a message.
+             */
+            guardians: number;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per card and guardian).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this card was already sent to them).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped Students
+             * @description Students left out by reason (no_guardian).
+             */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /**
+             * Students
+             * @description Students a message will be about.
+             */
+            students: number;
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
         };
         /** ReportCardOut */
         ReportCardOut: {
@@ -36889,6 +37267,27 @@ export interface components {
             student: components["schemas"]["RosterStudentOut"];
             /** Version */
             version: number;
+        };
+        /** ReportCardParentLinkIn */
+        ReportCardParentLinkIn: {
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+        };
+        /**
+         * ReportCardParentLinkOut
+         * @description The new link, shown once (copy it or print it); it works until ``expires_at``.
+         */
+        ReportCardParentLinkOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Url */
+            url: string;
         };
         /** ReportCardReadinessExamOut */
         ReportCardReadinessExamOut: {
@@ -73585,6 +73984,156 @@ export interface operations {
             };
         };
     };
+    report_card_batch_parent_links_api_v1_report_card_batches__batch_id__parent_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardBatchShareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCardMessagesConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardMessagesOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_report_card_messages_api_v1_report_card_batches__batch_id__parent_messages_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardMessagesPreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     print_report_card_batch_api_v1_report_card_batches__batch_id__print_get: {
         parameters: {
             query?: never;
@@ -73648,6 +74197,105 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReportCardDownloadOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_parent_links_api_v1_report_cards__card_id__parent_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardCardShareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issue_report_card_parent_link_api_v1_report_cards__card_id__parent_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCardParentLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardParentLinkOut"];
+                };
+            };
+            /** @description links_off (the school's switch) or not_approved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -73814,6 +74462,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportCardSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    parent_link_settings_api_v1_report_cards_settings_parent_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentLinkSettingsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_parent_link_settings_api_v1_report_cards_settings_parent_links_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParentLinkSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentLinkSettingsOut"];
                 };
             };
             /** @description Validation Error */
