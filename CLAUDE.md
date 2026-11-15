@@ -101,6 +101,9 @@ apps/api/app/
                  payments (billing), usage, fleet + heartbeat, feature flags, announcements,
                  support tickets, SchoolOS incidents (incidents.py; ADR-0050), platform audit (DB role
                  sos_platform; routes /api/v1/platform/*)
+  staff/         staff register (people with and without a login, UDISE+ teacher fields, encrypted phone),
+                 verification status (C3, never content), trainings with ticks; switch
+                 staff_register_enabled; counts-only provider (ADR-0067)
   devtools/      synthetic data generator (make seed-synthetic; local/ci only)
 apps/api/migrations/  Alembic revisions 0001_baseline … 0122_ptm_pack (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
