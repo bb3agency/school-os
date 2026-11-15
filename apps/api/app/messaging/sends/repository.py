@@ -128,6 +128,17 @@ def reminded(
     return {(a, g) for a, g in session.execute(stmt) if g is not None}
 
 
+def exam_wave_messages(
+    session: Session, dedupe_key: str
+) -> list[tuple[uuid.UUID | None, uuid.UUID | None, dt.datetime]]:
+    """(student, guardian, queued at) of every reminder-wave message with ``dedupe_key`` (one
+    exam; FR-FEE-154: a family gets one wave per exam)."""
+    stmt = select(Message.student_id, Message.guardian_id, Message.queued_at).where(
+        Message.purpose == "exam_fee_reminder", Message.dedupe_key == dedupe_key
+    )
+    return [(s, g, q) for s, g, q in session.execute(stmt)]
+
+
 def source_messages(session: Session, purpose: str, source_id: uuid.UUID) -> list[Message]:
     """The messages of one purpose about one source (a receipt), oldest first."""
     stmt = (

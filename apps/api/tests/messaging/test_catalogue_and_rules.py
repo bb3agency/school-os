@@ -35,6 +35,7 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "school_closure",  # FP-02 (FR-MSG-047): a safety update, utility
         "school_reopening",  # FP-02 follow-up (FR-MSG-059): the school reopens, utility
         "late_arrival",  # FP-09 (FR-MSG-074): the optional late arrival message, utility
+        "exam_fee_reminder",  # FR-FEE-153 (D89): the reminder wave before an exam, utility
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -274,3 +275,11 @@ def test_FR_MSG_009_join_slip_page() -> None:
     assert "<script" not in page
     assert 'lang="te"' in page
     assert languages.contains_telugu(page)
+
+
+def test_FR_FEE_153_exam_reminder_says_the_child_sits_the_exam() -> None:
+    item = cat.template("exam_fee_reminder")
+    assert (item.category, item.optin_category, item.buttons) == ("utility", "fees", ("url",))
+    assert "It is not a condition for the exam" in item.en.body
+    assert "will sit the exam as usual" in item.en.body
+    assert [v.name for v in item.variables] == ["school_name", "amount", "child_first_name", "date"]
