@@ -95,6 +95,22 @@ class ChecksCatalogue(_Model):
         return {k: v for k, v in self.kinds.items() if k != OTHER and v.applies_to(boards)}
 
 
+class TemplateSection(_Model):
+    heading: str = Field(min_length=3, max_length=80)
+    guidance: str = Field(min_length=10, max_length=600)
+
+
+class PolicyTemplate(_Model):
+    """A policy outline the office prints and adapts (FR-WEL-005; ``verified: false``)."""
+
+    title: str = Field(min_length=3, max_length=120)
+    verified: bool
+    source: str = Field(min_length=10)
+    ack_roles: tuple[str, ...] = Field(max_length=50)
+    review_months: int = Field(ge=1, le=60)
+    sections: tuple[TemplateSection, ...] = Field(min_length=1, max_length=20)
+
+
 class PolicyRules(_Model):
     version: int = Field(ge=1)
     verified: bool
@@ -103,6 +119,14 @@ class PolicyRules(_Model):
     reminders: Reminders
     due_soon_days: int = Field(ge=1, le=180)
     max_roles: int = Field(ge=1, le=50)
+    templates: dict[str, PolicyTemplate] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _templates(self) -> PolicyRules:
+        for key in self.templates:
+            if not KEY.fullmatch(key):
+                raise ValueError(f"bad template key {key!r}")
+        return self
 
 
 def parse_checks(raw: object) -> ChecksCatalogue:
@@ -174,8 +198,10 @@ __all__ = [
     "CheckState",
     "ChecksCatalogue",
     "PolicyRules",
+    "PolicyTemplate",
     "Reminders",
     "ReviewState",
+    "TemplateSection",
     "add_months",
     "check_state",
     "checks",

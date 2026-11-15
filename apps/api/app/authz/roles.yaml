@@ -189,6 +189,9 @@ roles:
       privacy.read: school
       privacy.request.manage: school
       privacy.request.decide: school_step_up
+      # ADR-0062 student wellbeing referral register (D89): the principal only; the designated
+      # counsellor gets it through a custom role.
+      wellbeing.referral.manage: school
 
   office_admin:
     name_en: Office admin

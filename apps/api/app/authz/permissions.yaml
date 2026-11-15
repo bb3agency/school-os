@@ -468,6 +468,14 @@ permissions:
     description: Record, renew, correct and remove the school's compliance certificates and choose who renews them
     sensitivity: normal
     step_up: false
+  # --- student wellbeing referral register (ADR-0062; FR-WEL-031..040; D89). Migration
+  # 0110_wellbeing upserts it. Restricted (C3) and purpose-limited; the register is off until
+  # the school switches it on, and the service also requires the principal role or being the
+  # designated counsellor (who receives this key through a custom role).
+  wellbeing.referral.manage:
+    description: See and keep the student wellbeing referral register (restricted; only when the school has switched it on, and only the principal and the designated counsellor)
+    sensitivity: critical
+    step_up: false
   # --- control plane (docs/07 §6.5, contract §5); never grantable to tenant roles ------------
   platform.tenants.read:
     description: See schools, their plan, status, deployment and usage (no student data)

@@ -44,6 +44,7 @@ from app.privacy.breach_tasks import beat_schedule as breach_beat_schedule
 from app.privacy.tasks import beat_schedule as privacy_beat_schedule
 from app.public.tasks import beat_schedule as public_beat_schedule
 from app.tally.tasks import beat_schedule as tally_beat_schedule
+from app.wellbeing.tasks import beat_schedule as wellbeing_beat_schedule
 
 # Importing identity.service registers the system-role cloning hook in
 # tenancy.POST_PROVISION_HOOKS so provisioning behaves the same in workers as in the API.
@@ -150,6 +151,8 @@ TASK_MODULES: list[str] = [
     "app.brief.tasks",
     # FC-01 compliance certificates: the daily expiry reminders.
     "app.compliance.tasks",
+    # ADR-0062 (FR-WEL-036): the referral register's retention.
+    "app.wellbeing.tasks",
 ]
 
 
@@ -326,6 +329,7 @@ def create_celery() -> Celery:
             **brief_beat_schedule(),
             # FR-COMP-011 (FC-01): certificate expiry reminders to staff (daily, 07:10 IST).
             **compliance_beat_schedule(),
+            **wellbeing_beat_schedule(),
             # FR-CERT-045 (FO-09): overdue TC request count to principal and office, 07:15 IST.
             **certificates_beat_schedule(),
             # FR-PUB-006: expired parent link handles deleted 30 days after expiry (daily).

@@ -1,0 +1,18 @@
+# Student wellbeing referral register (ADR-0062; FR-WEL-031..FR-WEL-040; lead decision D89, PO to
+# confirm; status Accepted (lead), the privacy review is the release gate). Versioned
+# configuration read by app/wellbeing/config.py (invariant 13).
+#
+# retention_days_after_leaving  a referral is deleted this many days after the student left
+#                               (left or graduated; the leaving date of
+#                               app.students.service.leaving_dates). A student under a legal
+#                               hold keeps theirs (ADR-0059).
+# note_max_chars                the optional follow-up note: never a diagnosis, never the child's
+#                               words; a full Aadhaar number is refused.
+# list_limit                    referrals listed at most (newest first).
+# designate_needs_step_up       switching the register on or off and choosing the counsellor
+#                               need a recent MFA sign-in (428 step_up_required).
+version: 1
+retention_days_after_leaving: 365
+note_max_chars: 200
+list_limit: 200
+designate_needs_step_up: true

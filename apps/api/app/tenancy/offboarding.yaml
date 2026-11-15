@@ -12,6 +12,9 @@ purge_order:
   # R3-1C (ADR-0051): disclosure rows reference public handles (the draft's link), documents and
   # their versions (published versions), so they go before public and documents.
   - disclosure
+  # ADR-0062 (0110_wellbeing): the referral register references students, memberships and the
+  # school's wellbeing services (ops.wellbeing_services, owned by compliance), so it goes first.
+  - wellbeing
   # FC-01: compliance certificates reference documents and memberships, so they go before
   # both (nothing references them).
   - compliance

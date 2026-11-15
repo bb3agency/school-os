@@ -1,0 +1,206 @@
+# Student wellbeing guidelines checklist (FR-WEL-001..FR-WEL-030; docs/05 §16.11; lead decision
+# D89, PO to confirm). Versioned configuration read by app/compliance/wellbeing_config.py
+# (invariant 13).
+#
+# Source: Supreme Court of India, Sukdeb Saha v. State of Andhra Pradesh, 2025 INSC 893
+# (25 July 2025): fifteen interim guidelines for every educational institution, binding under
+# Articles 32 and 141 until a law or regulation replaces them. verified: false. The duties below
+# follow SECONDARY summaries of the judgment (LiveLaw, Verdictum, SC Observer, read 2026-11-15),
+# not the judgment text; the guideline numbers are the summaries' numbering. Check the wording
+# against the judgment (https://www.sci.gov.in) with a lawyer before marking verified.
+# Guideline 15 (coaching hubs) does not apply to schools and is left out. Not legal advice.
+#
+# student_threshold  guideline 2: schools with this many students or more need at least one
+#                    qualified counsellor, psychologist or social worker of their own; smaller
+#                    schools need formal referral links to external professionals.
+# training           guideline 6: training for all staff "at least twice a year". The next
+#                    session is due `every_months` after the latest one; `per_year` sessions
+#                    must fall in the last 12 months. Reminders as the safety checks log.
+# confirm_valid_months  a dated confirmation counts for this many months, then the duty asks to
+#                    be confirmed again (the yearly cycle of guideline 1).
+# referral_valid_months a referral service's phone number counts as checked for this long.
+# due_soon_days      a duty is "due soon" this many days before its evidence lapses.
+# duties             key -> guideline, label, evidence, applies (all | residential), fix_by,
+#                    note. evidence:
+#                      policy        the policy-library entry chosen as the mental health policy:
+#                                    active, with its document, review date not passed
+#                      counsellor    an in-house counsellor (at or above student_threshold) or
+#                                    an in-house or external counsellor / mental health service
+#                      referral      a mental health service or hospital whose number was
+#                                    checked within referral_valid_months
+#                      helplines     a helpline on the notice, plus a confirmation that the
+#                                    notice is displayed
+#                      training      staff sessions: per_year in 12 months, the latest within
+#                                    every_months
+#                      topic         a staff session on `topic` within 12 months
+#                      parents       a parent session within 12 months
+#                      grievance     a grievance contact chosen, plus a confirmation
+#                      confirmation  only the school's dated confirmation
+# topics             staff and parent session topics (other: the school names it).
+# service_kinds      kinds of service in the counsellor and referral list.
+# helplines          suggested numbers the office may add with one click. `verified: true` only
+#                    where the number was found on a Government of India source.
+version: 1
+verified: false
+source: "Sukdeb Saha v. State of Andhra Pradesh, 2025 INSC 893 (SC, 25 Jul 2025), guidelines 1-14 as summarised by LiveLaw, Verdictum and SC Observer (read 2026-11-15); judgment wording not checked"
+
+student_threshold: 100
+training:
+  every_months: 6
+  per_year: 2
+  reminders:
+    lead_days: [30, 7, 0]
+    overdue_every_days: 30
+confirm_valid_months: 12
+referral_valid_months: 12
+due_soon_days: 30
+
+duties:
+  mental_health_policy:
+    guideline: 1
+    label: Mental health policy adopted, reviewed every year and displayed
+    evidence: policy
+    applies: all
+    fix_by: Principal
+    note: "Based on the UMMEED draft guidelines, MANODARPAN and the National Suicide Prevention Strategy; published on the website and notice boards."
+  counsellor:
+    guideline: 2
+    label: Qualified counsellor, or referral links for a small school
+    evidence: counsellor
+    applies: all
+    fix_by: Principal
+    note: "100 or more students: at least one qualified counsellor, psychologist or social worker trained in child and adolescent mental health. Fewer: formal referral links to outside professionals."
+  mentors:
+    guideline: 3
+    label: Mentors for small groups during exams and transitions
+    evidence: confirmation
+    applies: all
+    fix_by: Principal
+    note: "Keep the student-to-counsellor ratio manageable and give small groups a mentor, especially at exam time."
+  no_segregation:
+    guideline: 4
+    label: No segregation by marks, no public shaming
+    evidence: confirmation
+    applies: all
+    fix_by: Principal
+    note: "Written for coaching centres (\"as far as possible\"); SchoolOS asks schools to confirm it too (lead default)."
+  referral_protocol:
+    guideline: 5
+    label: Written referral protocol to mental health services and hospitals
+    evidence: referral
+    applies: all
+    fix_by: Principal
+    note: "A written protocol for immediate referral to mental health services, local hospitals and suicide prevention helplines (the policy template has a section for it)."
+  helplines_displayed:
+    guideline: 5
+    label: Helpline numbers displayed (Tele-MANAS and others)
+    evidence: helplines
+    applies: all
+    fix_by: Office admin
+    note: "Prominently in classrooms, common areas, hostels and on the website."
+  staff_training:
+    guideline: 6
+    label: Staff trained at least twice a year
+    evidence: training
+    applies: all
+    fix_by: Principal
+    note: "All teaching and non-teaching staff, by certified mental health professionals: psychological first aid, warning signs, responding to self-harm, referral."
+  inclusive_training:
+    guideline: 7
+    label: Staff trained to support vulnerable students without discrimination
+    evidence: topic
+    topic: inclusive_engagement
+    applies: all
+    fix_by: Principal
+    note: "SC, ST, OBC and EWS students, LGBTQ+ students, students with disabilities, in out-of-home care, bereaved or after a suicide attempt."
+  grievance:
+    guideline: 8
+    label: Confidential grievance mechanism with a named contact
+    evidence: grievance
+    applies: all
+    fix_by: Principal
+    note: "For harassment, ragging and bullying (caste, gender, identity): an internal committee or designated authority, psycho-social support, no retaliation."
+  parent_sensitisation:
+    guideline: 9
+    label: Sensitisation programmes for parents
+    evidence: parents
+    applies: all
+    fix_by: Principal
+    note: "Regular sessions (in person or online) on academic pressure and signs of distress."
+  life_skills:
+    guideline: 9
+    label: Mental health literacy and life skills in orientation and activities
+    evidence: confirmation
+    applies: all
+    fix_by: Principal
+  annual_report:
+    guideline: 10
+    label: Annual wellbeing report sent to the authority
+    evidence: confirmation
+    applies: all
+    fix_by: Principal
+    note: "Anonymised records; a yearly report of wellness work, referrals, training and activities to the State Education Department or the board."
+  activities_exam_review:
+    guideline: 11
+    label: Sports, arts and a periodic review of exam load
+    evidence: confirmation
+    applies: all
+    fix_by: Principal
+  career_counselling:
+    guideline: 12
+    label: Regular career counselling for students and parents
+    evidence: confirmation
+    applies: all
+    fix_by: Principal
+  residential_safety:
+    guideline: 13
+    label: Hostel free of harassment, bullying and drugs
+    evidence: confirmation
+    applies: residential
+    fix_by: Principal
+  residential_fixtures:
+    guideline: 14
+    label: Tamper-proof fans and closed rooftops and balconies in hostels
+    evidence: confirmation
+    applies: residential
+    fix_by: Office admin
+
+topics:
+  psychological_first_aid: Psychological first aid
+  warning_signs: Recognising warning signs
+  self_harm_response: Responding to self-harm
+  referral_mechanisms: Referral to mental health services
+  inclusive_engagement: Supporting vulnerable students without discrimination
+  parent_sensitisation: Academic pressure and signs of distress (parents)
+  life_skills: Life skills and emotional regulation
+  other: Other topic
+
+service_kinds:
+  in_house_counsellor: In-house counsellor
+  external_counsellor: External counsellor or psychologist
+  mental_health_service: Mental health service or clinic
+  hospital: Hospital
+  helpline: Helpline
+  other: Other
+
+helplines:
+  - key: tele_manas
+    name: Tele-MANAS (national mental health helpline, 24x7, free)
+    phone: "14416"
+    verified: true
+    source: "Ministry of Health and Family Welfare (NHM World Mental Health Day note 2024; PIB): 14416 or 1-800-891-4416"
+  - key: tele_manas_toll_free
+    name: Tele-MANAS toll-free
+    phone: "1-800-891-4416"
+    verified: true
+    source: "Ministry of Health and Family Welfare (as above)"
+  - key: childline
+    name: Childline (children in distress)
+    phone: "1098"
+    verified: false
+    source: "Widely published; now answered through the 112 emergency response system in many states (check locally)"
+  - key: emergency
+    name: Emergency response (police, fire, ambulance)
+    phone: "112"
+    verified: false
+    source: "Widely published national emergency number (check locally)"

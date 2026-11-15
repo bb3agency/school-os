@@ -17,6 +17,7 @@ from app.circulars.api import router as circulars_router
 from app.compliance.api import router as compliance_router
 from app.compliance.packs_api import router as compliance_packs_router
 from app.compliance.safety_api import router as compliance_safety_router
+from app.compliance.wellbeing_api import router as compliance_wellbeing_router
 from app.core import ratelimit
 from app.core.config import DeploymentMode, Settings, get_settings
 from app.core.errors import install_error_handlers
@@ -74,6 +75,7 @@ from app.tally.api import agent_router as tally_agent_router
 from app.tally.api import router as tally_router
 from app.tally.api_vouchers import router as tally_vouchers_router
 from app.tenancy.api import router as tenancy_router
+from app.wellbeing.api import router as wellbeing_router
 
 API_PREFIX = "/api/v1"
 
@@ -147,6 +149,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(compliance_safety_router)
     # FC-07 / FO-12 inspection readiness packs.
     app.include_router(compliance_packs_router)
+    # Student wellbeing guidelines (Sukdeb Saha, FR-WEL-001..030) and the referral register
+    # behind its per-school switch (ADR-0062, FR-WEL-031..040).
+    app.include_router(compliance_wellbeing_router)
+    app.include_router(wellbeing_router)
     # R2-1B fees (ADR-0042): every route answers 404 module_hidden while fees are off.
     app.include_router(fees_router)
     # R2-2E UPI and bank statements (ADR-0042 decision 9).

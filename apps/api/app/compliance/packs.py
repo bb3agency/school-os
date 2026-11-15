@@ -51,6 +51,7 @@ from app.compliance import config as cfg
 from app.compliance import packs_page as page
 from app.compliance import packs_repository as packs_repo
 from app.compliance import repository as repo
+from app.compliance import wellbeing
 from app.compliance.models import ComplianceCertificate
 from app.compliance.packs_config import Pack, PackItem, pack_catalogue
 from app.compliance.packs_models import InspectionPack
@@ -134,6 +135,11 @@ class _Sources:
         out = dpdp.readiness(self.session, self.ctx)
         return out.done, out.applicable
 
+    @cached_property
+    def wellbeing(self) -> tuple[int, int]:
+        out = wellbeing.summary(self.session, self.ctx)
+        return out.met, out.applicable
+
 
 def _certificate_item(item: PackItem, src: _Sources) -> InspectionPackItemOut:
     kind = item.kind or ""
@@ -200,6 +206,11 @@ def _item(  # noqa: PLR0911 - one answer per source reads best
         return base.model_copy(update={"notice_id": notice[0], "issued_on": notice[1]})
     if item.source == "dpdp_readiness":
         done, applicable = src.dpdp
+        state = "ready" if done >= applicable else "incomplete"
+        return base.model_copy(update={"state": state, "done": done, "applicable": applicable})
+    if item.source == "wellbeing":
+        # FR-WEL-023: the student wellbeing guidelines checklist (school-level, no student data).
+        done, applicable = src.wellbeing
         state = "ready" if done >= applicable else "incomplete"
         return base.model_copy(update={"state": state, "done": done, "applicable": applicable})
     return base.model_copy(update={"state": "not_tracked"})
@@ -502,6 +513,9 @@ def _pack_document(
                     parts.append(PrintDocument(html=page))
             elif item.source == "privacy_notice" and item.state == "ready":
                 parts.append(PrintDocument(html=privacy.preview_template(session, PARENTS_NOTICE)))
+            elif item.source == "wellbeing":
+                # FR-WEL-023: the checklist as it stands now (school-level, no student data).
+                parts.append(PrintDocument(html=wellbeing.checklist_page(session, ctx)))
     except exports.ModuleDocumentStop:
         raise
     except NotFound:

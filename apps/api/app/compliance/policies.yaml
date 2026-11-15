@@ -26,3 +26,43 @@ reminders:
   overdue_every_days: 30
 due_soon_days: 30
 max_roles: 20
+
+# Policy templates (FR-WEL-005; lead decision D89, PO to confirm). A template is an outline the
+# office prints (A4, GET /compliance/wellbeing/policy-template), adapts with the school's own
+# details, signs, uploads to Documents (purpose policy) and adds to the library with the
+# suggested title, roles and review interval. verified: false: the outline follows secondary
+# summaries of the judgment it cites, not its text, and is not legal advice.
+#
+# title         the suggested library title
+# ack_roles     the roles suggested for acknowledgement (every staff role: the judgment asks
+#               for all teaching and non-teaching staff to be trained)
+# review_months the judgment asks for a yearly review
+# sections      heading and what the school writes under it (print order)
+templates:
+  mental_health:
+    title: Student mental health and wellbeing policy
+    verified: false
+    source: "Sukdeb Saha v. State of Andhra Pradesh, 2025 INSC 893 (SC, 25 Jul 2025), guidelines 1-14 (secondary summaries, read 2026-11-15); UMMEED draft guidelines (MoE), MANODARPAN, National Suicide Prevention Strategy (2022)"
+    ack_roles: [principal, office_admin, office_staff, accountant, exam_coordinator, class_teacher, teacher]
+    review_months: 12
+    sections:
+      - heading: Purpose and scope
+        guidance: "Why the school has this policy, who it covers (every student and every member of teaching and non-teaching staff) and the documents it follows (UMMEED draft guidelines, MANODARPAN, National Suicide Prevention Strategy)."
+      - heading: Counsellor and referral links
+        guidance: "Name the school's counsellor, psychologist or social worker (required with 100 or more students) or the external professionals the school refers to, with when and how to reach them."
+      - heading: Referral protocol
+        guidance: "The written steps for an immediate referral: who decides, whom to call (mental health service, nearest hospital, Tele-MANAS 14416), how parents are told, and how the referral is followed up. Keep details of a child's referral confidential and out of general records."
+      - heading: Helplines on display
+        guidance: "Where the helpline notice is displayed (classrooms, common areas, hostels, website) and who checks the numbers each year."
+      - heading: Staff training
+        guidance: "Training for all staff at least twice a year by certified mental health professionals: psychological first aid, warning signs, responding to self-harm, referral, and supporting vulnerable students without discrimination."
+      - heading: Academic pressure, mentors and exams
+        guidance: "No segregation of students by marks and no public shaming; mentors for small groups during exams and transitions; sports, arts and a periodic review of exam load; career counselling for students and parents."
+      - heading: Grievances and protection from retaliation
+        guidance: "The confidential way to report harassment, ragging or bullying (caste, gender, identity), the internal committee or designated person, psycho-social support, and that complainants and witnesses are protected from retaliation."
+      - heading: Parents
+        guidance: "Sensitisation sessions for parents and guardians on academic pressure and signs of distress, and how parents can raise a concern."
+      - heading: Hostels (residential schools only)
+        guidance: "A campus free of harassment, bullying and drugs; tamper-proof ceiling fans or equivalent; restricted access to rooftops, balconies and other high-risk areas."
+      - heading: Records, annual report and review
+        guidance: "Anonymised records of wellbeing work; the yearly report to the State Education Department or the board; who reviews this policy every year and where it is published (website and notice boards)."
