@@ -96,6 +96,32 @@ def world_pack_file(w: Any) -> uuid.UUID:
     return value
 
 
+def world_slots_section(w: Any, admin: Engine) -> tuple[uuid.UUID, uuid.UUID]:
+    """A meeting for an empty section of its own (school A), so generating slots never meets
+    the per-section limit however many 9A students other suites add (FR-PTM-008)."""
+    if "f7_ptm_slots" not in w.a.ids:
+        section_id = uuid.uuid4()
+        with admin.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO core.sections (id, tenant_id, class_id, academic_year_id, name) "
+                    "VALUES (:s, :t, :c, :y, 'PTM matrix')"
+                ),
+                {
+                    "s": section_id,
+                    "t": w.a.tenant_id,
+                    "c": w.a.ids["class_ix"],
+                    "y": w.a.ids["year"],
+                },
+            )
+        actor = _setup_ctx(w.a.tenant_id, w.a.people["owner"])
+        with tenant_session(w.a.tenant_id, actor.user_id) as db:
+            out = ptm.create_event(db, actor, _write(section_id, title="Synthetic matrix slots"))
+        w.a.ids["f7_ptm_slots"] = (out.id, section_id)
+    value: tuple[uuid.UUID, uuid.UUID] = w.a.ids["f7_ptm_slots"]
+    return value
+
+
 def ensure_slots(w: Any) -> None:
     """Every 9A student of school A on the roll now has a slot (other suites add students)."""
     ptm_id = world_meeting(w)
@@ -206,7 +232,7 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
         ("PUT", EVENT): put_event,
         ("GET", SECTION): lambda w, r, a: (section(w), None, {}),
         ("POST", SLOTS): lambda w, r, a: (
-            section(w, "/slots"),
+            "{}/{}/sections/{}/slots".format(EVENTS, *world_slots_section(w, a)),
             {},
             {"Idempotency-Key": uuid.uuid4().hex},
         ),
