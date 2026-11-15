@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sys
 import uuid
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, cast
 
@@ -62,7 +63,7 @@ def _facts(
     )
 
 
-def _candidate(values: dict[str, str | None], sid: uuid.UUID, class_code: str = "X") -> Any:
+def _candidate(values: Mapping[str, str | None], sid: uuid.UUID, class_code: str = "X") -> Any:
     return CS.facts(
         student_id=sid,
         canonical=values,
@@ -218,7 +219,9 @@ def test_mark_text_drops_trailing_zeros() -> None:
 # --- DQ-034 second exam ---------------------------------------------------------------------------
 
 
-def _second(values: dict[str, str | None], marks: BoardMarksFacts | None = None) -> list[Finding]:
+def _second(
+    values: Mapping[str, str | None], marks: BoardMarksFacts | None = None
+) -> list[Finding]:
     sid = uuid.uuid4()
     facts = _candidate(values, sid)
     context = CS.context(

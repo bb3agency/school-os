@@ -36,9 +36,7 @@ def test_FR_EXP_001_every_layout_matches_a_dq_profile_and_lists_its_required_fie
     # (board_marks_sheets, second_exam_sheets), not a student-row pre-check layout.
     marks = set(cfg.board_marks_sheets) | set(cfg.second_exam_sheets)
     exported = {
-        k
-        for k, p in catalog.items()
-        if (not p.readiness or p.board is not None) and k not in marks
+        k for k, p in catalog.items() if (not p.readiness or p.board is not None) and k not in marks
     }
     assert set(cfg.profiles) == exported, "one layout per export pre-check profile"
     assert "bseap-ssc-2027" in exported
@@ -128,11 +126,9 @@ def test_FR_EXP_038_every_marks_profile_has_a_check_sheet_layout() -> None:
     cfg = load_config()
     profiles = load_profiles()
     assert set(cfg.board_marks_sheets) == {k for k, p in profiles.items() if p.marks}
-    assert set(cfg.second_exam_sheets) == {
-        k for k, p in profiles.items() if p.second_exam_scheme
-    }
-    for layout in [*cfg.board_marks_sheets.values(), *cfg.second_exam_sheets.values()]:
-        assert layout.verified is False
+    assert set(cfg.second_exam_sheets) == {k for k, p in profiles.items() if p.second_exam_scheme}
+    assert all(layout.verified is False for layout in cfg.board_marks_sheets.values())
+    assert all(layout.verified is False for layout in cfg.second_exam_sheets.values())
     assert set(cfg.mark_states) >= {
         "ok", "missing", "absent", "above_max", "max_differs", "no_exam", "unmapped", "unlisted",
         "no_subjects",

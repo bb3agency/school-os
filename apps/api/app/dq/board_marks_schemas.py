@@ -43,7 +43,7 @@ class BoardMarkSourceOut(_Out):
     locked: bool = Field(description="The exam is locked (FT-01); the sheet is final only then")
 
 
-class PortalWindowOut(_Out):
+class BoardMarksWindowOut(_Out):
     event_key: str
     label_en: str
     opens_on: dt.date
@@ -75,7 +75,7 @@ class BoardMarksProfileOut(_Out):
         description="Every component has a chosen exam and every chosen exam is locked: the "
         "check sheet is final (else it is printed as a draft)"
     )
-    windows: list[PortalWindowOut] = Field(description="Portal calendar windows (FO-05)")
+    windows: list[BoardMarksWindowOut] = Field(description="Portal calendar windows (FO-05)")
 
 
 class BoardMarksOverviewOut(_Out):

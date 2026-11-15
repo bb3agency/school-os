@@ -391,7 +391,7 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.dq.board_marks_schemas.MarksComponentOut.key": "marks component code",
     "app.dq.board_marks_schemas.ComponentMarkOut.key": "marks component code",
     "app.dq.board_marks_schemas.BoardMarkSourceOut.component_key": "marks component code",
-    "app.dq.board_marks_schemas.PortalWindowOut.event_key": "portal calendar event code",
+    "app.dq.board_marks_schemas.BoardMarksWindowOut.event_key": "portal calendar event code",
     "app.dq.board_marks_schemas.BoardMarksSectionOut.profile_key": "board marks profile code",
     "app.dq.board_marks_schemas.BestOfTwoOut.profile_key": "second-exam profile code",
     "app.students.second_exam_schemas.SecondExamSchemeOut.key": "second-exam rules code",

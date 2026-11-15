@@ -48,12 +48,12 @@ from app.dq.board_marks_schemas import (
     BoardMarksOverviewOut,
     BoardMarksProfileOut,
     BoardMarksSectionOut,
+    BoardMarksWindowOut,
     CandidateMarksOut,
     ComponentMarkOut,
     ExamChoiceOut,
     MarksComponentOut,
     MarksSubjectOut,
-    PortalWindowOut,
     SubjectLineOut,
 )
 from app.dq.marks_checks import MARKS_CODE_KEYS, BoardMarksFacts, candidate_marks
@@ -140,14 +140,16 @@ def _sources_out(
     return out, missing, unlocked
 
 
-def _windows(session: Session, year: AcademicYearOut | None) -> dict[str, list[PortalWindowOut]]:
-    out: dict[str, list[PortalWindowOut]] = {}
+def _windows(
+    session: Session, year: AcademicYearOut | None
+) -> dict[str, list[BoardMarksWindowOut]]:
+    out: dict[str, list[BoardMarksWindowOut]] = {}
     if year is None:
         return out
     for event in calendar.events_in_force(session, [year]):
         for key in event.profile_keys:
             out.setdefault(key, []).append(
-                PortalWindowOut(
+                BoardMarksWindowOut(
                     event_key=event.key,
                     label_en=event.label_en,
                     opens_on=event.window.opens_on,
@@ -164,7 +166,7 @@ def _profile_out(
     profile: Profile,
     sources: Mapping[str, uuid.UUID],
     exams: Mapping[uuid.UUID, academics.ExamState],
-    windows: Mapping[str, list[PortalWindowOut]],
+    windows: Mapping[str, list[BoardMarksWindowOut]],
 ) -> BoardMarksProfileOut:
     _, class_boards = tenancy.school_boards(session)
     board = profile_board(profile)
@@ -213,7 +215,7 @@ def overview(
     profiles = school_marks_profiles(session, include_all=include_all)
     year = tenancy.get_current_academic_year(session)
     if year is None:
-        windows: dict[str, list[PortalWindowOut]] = {}
+        windows: dict[str, list[BoardMarksWindowOut]] = {}
         return BoardMarksOverviewOut(
             academic_year_id=None,
             exams=[],

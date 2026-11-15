@@ -6038,7 +6038,7 @@
           "windows": {
             "description": "Portal calendar windows (FO-05)",
             "items": {
-              "$ref": "#/components/schemas/app__dq__board_marks_schemas__PortalWindowOut"
+              "$ref": "#/components/schemas/BoardMarksWindowOut"
             },
             "title": "Windows",
             "type": "array"
@@ -6119,6 +6119,47 @@
           "ready_count"
         ],
         "title": "BoardMarksSectionOut",
+        "type": "object"
+      },
+      "BoardMarksWindowOut": {
+        "properties": {
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "confirmed": {
+            "description": "The school confirmed the dates (else expected, D3)",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "opens_on": {
+            "format": "date",
+            "title": "Opens On",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event_key",
+          "label_en",
+          "opens_on",
+          "closes_on",
+          "confirmed",
+          "verified"
+        ],
+        "title": "BoardMarksWindowOut",
         "type": "object"
       },
       "BoardSchemeOut": {
@@ -39741,6 +39782,95 @@
         "title": "PortalTaskLinkIn",
         "type": "object"
       },
+      "PortalWindowOut": {
+        "description": "The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed\nby the school, else the calendar file's unverified expectation) and its state.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "closes_approximate": {
+            "title": "Closes Approximate",
+            "type": "boolean"
+          },
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "days_left": {
+            "description": "Days until the window closes (0 on the closing day).",
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "label_te": {
+            "title": "Label Te",
+            "type": "string"
+          },
+          "opens_approximate": {
+            "title": "Opens Approximate",
+            "type": "boolean"
+          },
+          "opens_on": {
+            "format": "date",
+            "title": "Opens On",
+            "type": "string"
+          },
+          "portal": {
+            "enum": [
+              "udise_plus",
+              "bseap",
+              "cbse",
+              "cisce",
+              "apaar",
+              "school_admin",
+              "rte",
+              "school"
+            ],
+            "title": "Portal",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "expected",
+              "confirmed",
+              "open",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_key",
+          "academic_year_id",
+          "portal",
+          "label_en",
+          "label_te",
+          "opens_on",
+          "closes_on",
+          "opens_approximate",
+          "closes_approximate",
+          "confirmed",
+          "state",
+          "days_left"
+        ],
+        "title": "PortalWindowOut",
+        "type": "object"
+      },
       "PrecheckCreate": {
         "additionalProperties": false,
         "description": "US-501 AC4: a board or portal pre-check report.",
@@ -44892,7 +45022,7 @@
           "next_window": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__dq__schemas__PortalWindowOut"
+                "$ref": "#/components/schemas/PortalWindowOut"
               },
               {
                 "type": "null"
@@ -60574,136 +60704,6 @@
           "filename"
         ],
         "title": "DownloadUrlOut",
-        "type": "object"
-      },
-      "app__dq__board_marks_schemas__PortalWindowOut": {
-        "properties": {
-          "closes_on": {
-            "format": "date",
-            "title": "Closes On",
-            "type": "string"
-          },
-          "confirmed": {
-            "description": "The school confirmed the dates (else expected, D3)",
-            "title": "Confirmed",
-            "type": "boolean"
-          },
-          "event_key": {
-            "title": "Event Key",
-            "type": "string"
-          },
-          "label_en": {
-            "title": "Label En",
-            "type": "string"
-          },
-          "opens_on": {
-            "format": "date",
-            "title": "Opens On",
-            "type": "string"
-          },
-          "verified": {
-            "title": "Verified",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "event_key",
-          "label_en",
-          "opens_on",
-          "closes_on",
-          "confirmed",
-          "verified"
-        ],
-        "title": "PortalWindowOut",
-        "type": "object"
-      },
-      "app__dq__schemas__PortalWindowOut": {
-        "description": "The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed\nby the school, else the calendar file's unverified expectation) and its state.",
-        "properties": {
-          "academic_year_id": {
-            "format": "uuid",
-            "title": "Academic Year Id",
-            "type": "string"
-          },
-          "closes_approximate": {
-            "title": "Closes Approximate",
-            "type": "boolean"
-          },
-          "closes_on": {
-            "format": "date",
-            "title": "Closes On",
-            "type": "string"
-          },
-          "confirmed": {
-            "title": "Confirmed",
-            "type": "boolean"
-          },
-          "days_left": {
-            "description": "Days until the window closes (0 on the closing day).",
-            "title": "Days Left",
-            "type": "integer"
-          },
-          "event_key": {
-            "title": "Event Key",
-            "type": "string"
-          },
-          "label_en": {
-            "title": "Label En",
-            "type": "string"
-          },
-          "label_te": {
-            "title": "Label Te",
-            "type": "string"
-          },
-          "opens_approximate": {
-            "title": "Opens Approximate",
-            "type": "boolean"
-          },
-          "opens_on": {
-            "format": "date",
-            "title": "Opens On",
-            "type": "string"
-          },
-          "portal": {
-            "enum": [
-              "udise_plus",
-              "bseap",
-              "cbse",
-              "cisce",
-              "apaar",
-              "school_admin",
-              "rte",
-              "school"
-            ],
-            "title": "Portal",
-            "type": "string"
-          },
-          "state": {
-            "enum": [
-              "expected",
-              "confirmed",
-              "open",
-              "closed"
-            ],
-            "title": "State",
-            "type": "string"
-          }
-        },
-        "required": [
-          "event_key",
-          "academic_year_id",
-          "portal",
-          "label_en",
-          "label_te",
-          "opens_on",
-          "closes_on",
-          "opens_approximate",
-          "closes_approximate",
-          "confirmed",
-          "state",
-          "days_left"
-        ],
-        "title": "PortalWindowOut",
         "type": "object"
       },
       "app__fees__schemas__AllocationIn": {

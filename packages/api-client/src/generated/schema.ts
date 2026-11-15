@@ -15388,79 +15388,6 @@ export interface components {
             /** Version No */
             version_no: number;
         };
-        /** PortalWindowOut */
-        app__dq__board_marks_schemas__PortalWindowOut: {
-            /**
-             * Closes On
-             * Format: date
-             */
-            closes_on: string;
-            /**
-             * Confirmed
-             * @description The school confirmed the dates (else expected, D3)
-             */
-            confirmed: boolean;
-            /** Event Key */
-            event_key: string;
-            /** Label En */
-            label_en: string;
-            /**
-             * Opens On
-             * Format: date
-             */
-            opens_on: string;
-            /** Verified */
-            verified: boolean;
-        };
-        /**
-         * PortalWindowOut
-         * @description The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed
-         *     by the school, else the calendar file's unverified expectation) and its state.
-         */
-        app__dq__schemas__PortalWindowOut: {
-            /**
-             * Academic Year Id
-             * Format: uuid
-             */
-            academic_year_id: string;
-            /** Closes Approximate */
-            closes_approximate: boolean;
-            /**
-             * Closes On
-             * Format: date
-             */
-            closes_on: string;
-            /** Confirmed */
-            confirmed: boolean;
-            /**
-             * Days Left
-             * @description Days until the window closes (0 on the closing day).
-             */
-            days_left: number;
-            /** Event Key */
-            event_key: string;
-            /** Label En */
-            label_en: string;
-            /** Label Te */
-            label_te: string;
-            /** Opens Approximate */
-            opens_approximate: boolean;
-            /**
-             * Opens On
-             * Format: date
-             */
-            opens_on: string;
-            /**
-             * Portal
-             * @enum {string}
-             */
-            portal: "udise_plus" | "bseap" | "cbse" | "cisce" | "apaar" | "school_admin" | "rte" | "school";
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "expected" | "confirmed" | "open" | "closed";
-        };
         /** AllocationIn */
         app__fees__schemas__AllocationIn: {
             /** Amount */
@@ -16629,7 +16556,7 @@ export interface components {
              * Windows
              * @description Portal calendar windows (FO-05)
              */
-            windows: components["schemas"]["app__dq__board_marks_schemas__PortalWindowOut"][];
+            windows: components["schemas"]["BoardMarksWindowOut"][];
         };
         /** BoardMarksSectionOut */
         BoardMarksSectionOut: {
@@ -16653,6 +16580,30 @@ export interface components {
              * Format: uuid
              */
             section_id: string;
+        };
+        /** BoardMarksWindowOut */
+        BoardMarksWindowOut: {
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /**
+             * Confirmed
+             * @description The school confirmed the dates (else expected, D3)
+             */
+            confirmed: boolean;
+            /** Event Key */
+            event_key: string;
+            /** Label En */
+            label_en: string;
+            /**
+             * Opens On
+             * Format: date
+             */
+            opens_on: string;
+            /** Verified */
+            verified: boolean;
         };
         /**
          * BoardSchemeOut
@@ -29408,6 +29359,55 @@ export interface components {
             event_key: string;
         };
         /**
+         * PortalWindowOut
+         * @description The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed
+         *     by the school, else the calendar file's unverified expectation) and its state.
+         */
+        PortalWindowOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Closes Approximate */
+            closes_approximate: boolean;
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /** Confirmed */
+            confirmed: boolean;
+            /**
+             * Days Left
+             * @description Days until the window closes (0 on the closing day).
+             */
+            days_left: number;
+            /** Event Key */
+            event_key: string;
+            /** Label En */
+            label_en: string;
+            /** Label Te */
+            label_te: string;
+            /** Opens Approximate */
+            opens_approximate: boolean;
+            /**
+             * Opens On
+             * Format: date
+             */
+            opens_on: string;
+            /**
+             * Portal
+             * @enum {string}
+             */
+            portal: "udise_plus" | "bseap" | "cbse" | "cisce" | "apaar" | "school_admin" | "rte" | "school";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "expected" | "confirmed" | "open" | "closed";
+        };
+        /**
          * PrecheckCreate
          * @description US-501 AC4: a board or portal pre-check report.
          */
@@ -31334,7 +31334,7 @@ export interface components {
         ReadinessSummaryOut: {
             last_run: components["schemas"]["RunOut"] | null;
             /** @description The next window of this profile on the school's portal calendar that has not closed (FR-RDY-009); null when none is known. */
-            next_window?: components["schemas"]["app__dq__schemas__PortalWindowOut"] | null;
+            next_window?: components["schemas"]["PortalWindowOut"] | null;
             profile: components["schemas"]["ReadinessProfileOut"];
             /** Sections */
             sections: components["schemas"]["ReadinessSectionOut"][];
