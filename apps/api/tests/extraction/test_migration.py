@@ -307,6 +307,12 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0107_contact_changes",  # FP-06 guardian phone changes
         "0108_f5_leftovers",  # F5 follow-ups
         "0109_absence_replies",  # FP-09 absence alert replies
+        "0110_exam_fee_reminders",  # FR-FEE-143 dues before exams
+        "0111_notice_draft_role",  # FR-KB-108 notice drafts
+        "0112_upi_autopay",  # ADR-0064 UPI Autopay
+        "0113_parent_checks",  # FR-APC/FR-DPDP parent checks
+        "0114_report_cards",  # FT-03/FT-04 schemes and report cards
+        "0115_fee_financing",  # ADR-0063 fee financing
         "0116_wellbeing",  # FR-WEL student wellbeing guidelines and referrals (ADR-0062)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
