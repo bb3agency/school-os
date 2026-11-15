@@ -1821,6 +1821,67 @@
         "title": "AdmissionCountsOut",
         "type": "object"
       },
+      "AdmissionFeeIn": {
+        "additionalProperties": false,
+        "description": "The admission fee taken at the counter (fees on only): opens the student's fee account\non the plan and issues the receipt (``fee.collect``).",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "include_past_instalments": {
+            "default": false,
+            "title": "Include Past Instalments",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer",
+              "upi_qr"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "mode_details": {
+            "$ref": "#/components/schemas/ModeDetailsIn"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "utr": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utr"
+          }
+        },
+        "required": [
+          "plan_id",
+          "amount",
+          "mode"
+        ],
+        "title": "AdmissionFeeIn",
+        "type": "object"
+      },
       "AdmissionNoticeIn": {
         "additionalProperties": false,
         "properties": {
@@ -2056,6 +2117,305 @@
           "already_recorded"
         ],
         "title": "AdmissionRecordedOut",
+        "type": "object"
+      },
+      "AdmitIn": {
+        "additionalProperties": false,
+        "description": "Admit the enquiry: the values the office wrote in the admission register (BR-01).",
+        "properties": {
+          "admission_date": {
+            "format": "date",
+            "title": "Admission Date",
+            "type": "string"
+          },
+          "admission_kind": {
+            "default": "new",
+            "enum": [
+              "new",
+              "transfer_in"
+            ],
+            "title": "Admission Kind",
+            "type": "string"
+          },
+          "admission_no": {
+            "description": "The admission register number (the proposal can be changed; unique).",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Admission No",
+            "type": "string"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdmissionFeeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full_name": {
+            "description": "The child's full name as in the register.",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male",
+                  "transgender"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "link_sibling_guardian": {
+            "default": false,
+            "description": "Link the confirmed sibling's guardian (sibling_guardian_id) instead of creating a new guardian from the enquiry.",
+            "title": "Link Sibling Guardian",
+            "type": "boolean"
+          },
+          "relationship": {
+            "default": "guardian",
+            "enum": [
+              "father",
+              "mother",
+              "guardian"
+            ],
+            "title": "Relationship",
+            "type": "string"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A section of the class and year sought (optional).",
+            "title": "Section Id"
+          },
+          "udise_pen": {
+            "anyOf": [
+              {
+                "maxLength": 15,
+                "minLength": 11,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for transfer_in: the PEN on the transfer certificate.",
+            "title": "Udise Pen"
+          }
+        },
+        "required": [
+          "full_name",
+          "admission_no",
+          "admission_date"
+        ],
+        "title": "AdmitIn",
+        "type": "object"
+      },
+      "AdmitOut": {
+        "description": "Ids only (the idempotent replay keeps this body; no names or numbers).",
+        "properties": {
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "id": {
+            "description": "The enquiry, now admitted.",
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "receipt_amount": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Amount"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "guardian_id",
+          "receipt_id",
+          "receipt_number",
+          "receipt_amount",
+          "version"
+        ],
+        "title": "AdmitOut",
+        "type": "object"
+      },
+      "AdmitPreviewOut": {
+        "properties": {
+          "can_collect_fee": {
+            "title": "Can Collect Fee",
+            "type": "boolean"
+          },
+          "child_first_name": {
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "enquiry_id": {
+            "format": "uuid",
+            "title": "Enquiry Id",
+            "type": "string"
+          },
+          "fees_on": {
+            "title": "Fees On",
+            "type": "boolean"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanChoiceOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "proposed_admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next number in the register's latest series (staff check it against the register before admitting); null when the school has no admission numbers yet.",
+            "title": "Proposed Admission No"
+          },
+          "seats_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Remaining"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionChoiceOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "sibling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiblingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enquiry_id",
+          "child_first_name",
+          "guardian_name",
+          "proposed_admission_no",
+          "sections",
+          "sibling",
+          "seats_remaining",
+          "fees_on",
+          "can_collect_fee",
+          "plans"
+        ],
+        "title": "AdmitPreviewOut",
         "type": "object"
       },
       "AffectedCountIn": {
@@ -9613,6 +9973,54 @@
         "title": "CalendarSuggestionsOut",
         "type": "object"
       },
+      "CallLogIn": {
+        "additionalProperties": false,
+        "description": "Log a call and its outcome; sets the next follow-up date (empty: none).",
+        "properties": {
+          "next_follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Follow Up On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "outcome": {
+            "enum": [
+              "reached",
+              "no_answer",
+              "busy",
+              "wrong_number",
+              "call_back_later",
+              "not_interested"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "CallLogIn",
+        "type": "object"
+      },
       "CancellationOut": {
         "properties": {
           "cancelled_on": {
@@ -13020,6 +13428,35 @@
         "title": "ClassOut",
         "type": "object"
       },
+      "ClassRowOut": {
+        "properties": {
+          "admitted": {
+            "title": "Admitted",
+            "type": "integer"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "enquiries": {
+            "title": "Enquiries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_label",
+          "enquiries",
+          "admitted"
+        ],
+        "title": "ClassRowOut",
+        "type": "object"
+      },
       "ClassSchemeOut": {
         "properties": {
           "board": {
@@ -13163,6 +13600,68 @@
           "classes"
         ],
         "title": "ClassSchemesOut",
+        "type": "object"
+      },
+      "ClassSeatsOut": {
+        "properties": {
+          "admitted": {
+            "description": "Students admitted through an enquiry, not yet placed.",
+            "title": "Admitted",
+            "type": "integer"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "open_enquiries": {
+            "title": "Open Enquiries",
+            "type": "integer"
+          },
+          "placed": {
+            "description": "Students placed in the class in that year.",
+            "title": "Placed",
+            "type": "integer"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seats minus placed and admitted (null: no seats).",
+            "title": "Remaining"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seats set for the class (school setting); null: none.",
+            "title": "Seats"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_label",
+          "seats",
+          "placed",
+          "admitted",
+          "remaining",
+          "open_enquiries"
+        ],
+        "title": "ClassSeatsOut",
         "type": "object"
       },
       "ClassSection": {
@@ -16540,6 +17039,24 @@
         "title": "ConversationPatchIn",
         "type": "object"
       },
+      "CountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "CountOut",
+        "type": "object"
+      },
       "CourseIndicatorOut": {
         "properties": {
           "change": {
@@ -19606,6 +20123,182 @@
         "title": "DuesTotals",
         "type": "object"
       },
+      "DuplicateCheckIn": {
+        "additionalProperties": false,
+        "description": "Before saving: enquiries that look like the same child, and current parents with this\nphone (sibling suggestion).",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "child_first_name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child First Name"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "exclude_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclude Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "class_id"
+        ],
+        "title": "DuplicateCheckIn",
+        "type": "object"
+      },
+      "DuplicateCheckOut": {
+        "properties": {
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateOut"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "siblings": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingOut"
+            },
+            "title": "Siblings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "duplicates",
+          "siblings"
+        ],
+        "title": "DuplicateCheckOut",
+        "type": "object"
+      },
+      "DuplicateIn": {
+        "additionalProperties": false,
+        "description": "Mark this enquiry as a duplicate of another (it is closed with reason duplicate; nothing\nis merged).",
+        "properties": {
+          "duplicate_of": {
+            "format": "uuid",
+            "title": "Duplicate Of",
+            "type": "string"
+          }
+        },
+        "required": [
+          "duplicate_of"
+        ],
+        "title": "DuplicateIn",
+        "type": "object"
+      },
+      "DuplicateOut": {
+        "properties": {
+          "child_first_name": {
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "phone",
+              "name",
+              "phone_and_name"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "new",
+              "contacted",
+              "visit_scheduled",
+              "visited",
+              "application",
+              "interaction_scheduled",
+              "offered",
+              "fee_paid",
+              "admitted",
+              "closed_lost"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Label"
+          }
+        },
+        "required": [
+          "id",
+          "child_first_name",
+          "class_label",
+          "year_label",
+          "stage",
+          "reason",
+          "created_at"
+        ],
+        "title": "DuplicateOut",
+        "type": "object"
+      },
       "DuplicateRequest": {
         "additionalProperties": false,
         "description": "Why a duplicate is needed (10..1000 characters), e.g. the original was lost.",
@@ -19924,6 +20617,1127 @@
           "phone_number_id"
         ],
         "title": "EmbeddedSignupIn",
+        "type": "object"
+      },
+      "EnquiryCreate": {
+        "additionalProperties": false,
+        "description": "Record a new enquiry (walk-in, phone, WhatsApp, referral, signboard, social media...).",
+        "properties": {
+          "academic_year_id": {
+            "description": "The academic year the seat is sought for.",
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "assigned_membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The staff member who follows it up (an active member).",
+            "title": "Assigned Membership Id"
+          },
+          "child_first_name": {
+            "description": "The child's first name only (1-60 characters); the full name is typed at admission from the admission register.",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_id": {
+            "description": "The class the seat is sought in.",
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "description": "The parent or guardian who enquired.",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Guardian Name",
+            "type": "string"
+          },
+          "next_follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When to call or meet next; a reminder goes out on that day.",
+            "title": "Next Follow Up On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short notes for the office (at most 500 characters). Never an Aadhaar number, health or caste details.",
+            "title": "Notes"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A 10-digit Indian mobile number the family gave for admission follow-up (encrypted; matched by a keyed index, never shown in logs).",
+            "title": "Phone"
+          },
+          "sibling_guardian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A current parent this family is (a suggestion staff confirmed): at admission the child is linked to that guardian instead of a new one.",
+            "title": "Sibling Guardian Id"
+          },
+          "source": {
+            "description": "How the family heard of the school or reached it.",
+            "enum": [
+              "walk_in",
+              "phone",
+              "whatsapp",
+              "referral_parent",
+              "referral_staff",
+              "signboard_pamphlet",
+              "social_media",
+              "other"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "whatsapp_agreed": {
+            "default": false,
+            "description": "The family agreed, for this number, to an appointment confirmation on WhatsApp (recorded with who and when). Needs a phone.",
+            "title": "Whatsapp Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "class_id",
+          "child_first_name",
+          "guardian_name",
+          "source"
+        ],
+        "title": "EnquiryCreate",
+        "type": "object"
+      },
+      "EnquiryDetailOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "admitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admitted At"
+          },
+          "appointment_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment At"
+          },
+          "appointment_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "visit",
+                  "interaction"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Kind"
+          },
+          "assigned": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_send_confirmation": {
+            "description": "A WhatsApp appointment confirmation can be sent now: the family agreed, there is an appointment ahead and WhatsApp is connected.",
+            "title": "Can Send Confirmation",
+            "type": "boolean"
+          },
+          "child_first_name": {
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          },
+          "contact_cleared": {
+            "title": "Contact Cleared",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of"
+          },
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateOut"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "fee_receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Receipt Id"
+          },
+          "follow_up_state": {
+            "enum": [
+              "none",
+              "upcoming",
+              "due_today",
+              "overdue"
+            ],
+            "title": "Follow Up State",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lost_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chose_other_school",
+                  "fees",
+                  "distance_transport",
+                  "no_seat",
+                  "not_eligible",
+                  "no_response",
+                  "moved_away",
+                  "duplicate",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lost Reason"
+          },
+          "next_follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Follow Up On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The full mobile number (admissions.read only).",
+            "title": "Phone"
+          },
+          "phone_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Last4"
+          },
+          "sibling_guardian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sibling Guardian Id"
+          },
+          "siblings": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingOut"
+            },
+            "title": "Siblings",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "walk_in",
+              "phone",
+              "whatsapp",
+              "referral_parent",
+              "referral_staff",
+              "signboard_pamphlet",
+              "social_media",
+              "other"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "new",
+              "contacted",
+              "visit_scheduled",
+              "visited",
+              "application",
+              "interaction_scheduled",
+              "offered",
+              "fee_paid",
+              "admitted",
+              "closed_lost"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "whatsapp_agreed": {
+            "title": "Whatsapp Agreed",
+            "type": "boolean"
+          },
+          "whatsapp_agreed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Agreed At"
+          },
+          "whatsapp_agreed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Agreed By Name"
+          },
+          "year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Label"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "year_label",
+          "class_id",
+          "class_label",
+          "child_first_name",
+          "guardian_name",
+          "phone_last4",
+          "source",
+          "stage",
+          "lost_reason",
+          "assigned",
+          "next_follow_up_on",
+          "follow_up_state",
+          "appointment_at",
+          "appointment_kind",
+          "whatsapp_agreed",
+          "sibling_guardian_id",
+          "duplicate_of",
+          "student_id",
+          "fee_receipt_id",
+          "admitted_at",
+          "contact_cleared",
+          "created_at",
+          "updated_at",
+          "version",
+          "phone",
+          "notes",
+          "whatsapp_agreed_at",
+          "whatsapp_agreed_by_name",
+          "timeline",
+          "duplicates",
+          "siblings",
+          "can_send_confirmation"
+        ],
+        "title": "EnquiryDetailOut",
+        "type": "object"
+      },
+      "EnquiryOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "admitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admitted At"
+          },
+          "appointment_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment At"
+          },
+          "appointment_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "visit",
+                  "interaction"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Kind"
+          },
+          "assigned": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "child_first_name": {
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          },
+          "contact_cleared": {
+            "title": "Contact Cleared",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of"
+          },
+          "fee_receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Receipt Id"
+          },
+          "follow_up_state": {
+            "enum": [
+              "none",
+              "upcoming",
+              "due_today",
+              "overdue"
+            ],
+            "title": "Follow Up State",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lost_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chose_other_school",
+                  "fees",
+                  "distance_transport",
+                  "no_seat",
+                  "not_eligible",
+                  "no_response",
+                  "moved_away",
+                  "duplicate",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lost Reason"
+          },
+          "next_follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Follow Up On"
+          },
+          "phone_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Last4"
+          },
+          "sibling_guardian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sibling Guardian Id"
+          },
+          "source": {
+            "enum": [
+              "walk_in",
+              "phone",
+              "whatsapp",
+              "referral_parent",
+              "referral_staff",
+              "signboard_pamphlet",
+              "social_media",
+              "other"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "new",
+              "contacted",
+              "visit_scheduled",
+              "visited",
+              "application",
+              "interaction_scheduled",
+              "offered",
+              "fee_paid",
+              "admitted",
+              "closed_lost"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "whatsapp_agreed": {
+            "title": "Whatsapp Agreed",
+            "type": "boolean"
+          },
+          "year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Label"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "year_label",
+          "class_id",
+          "class_label",
+          "child_first_name",
+          "guardian_name",
+          "phone_last4",
+          "source",
+          "stage",
+          "lost_reason",
+          "assigned",
+          "next_follow_up_on",
+          "follow_up_state",
+          "appointment_at",
+          "appointment_kind",
+          "whatsapp_agreed",
+          "sibling_guardian_id",
+          "duplicate_of",
+          "student_id",
+          "fee_receipt_id",
+          "admitted_at",
+          "contact_cleared",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "EnquiryOut",
+        "type": "object"
+      },
+      "EnquiryPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EnquiryOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "total",
+          "limit"
+        ],
+        "title": "EnquiryPage",
+        "type": "object"
+      },
+      "EnquirySearchIn": {
+        "additionalProperties": false,
+        "description": "Search the register. Names and phone numbers go in the body, never the URL (SEC-008).",
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "assigned_membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Membership Id"
+          },
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "pattern": "^[0-9]{1,9}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "enum": [
+                  "today",
+                  "overdue",
+                  "due"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "today: follow-up due today; overdue: before today; due: today or earlier.",
+            "title": "Due"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "mine": {
+            "default": false,
+            "description": "Only enquiries assigned to the caller.",
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "open_only": {
+            "default": false,
+            "title": "Open Only",
+            "type": "boolean"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Part of the child's first name.",
+            "title": "Query"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "walk_in",
+                  "phone",
+                  "whatsapp",
+                  "referral_parent",
+                  "referral_staff",
+                  "signboard_pamphlet",
+                  "social_media",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "stages": {
+            "items": {
+              "enum": [
+                "new",
+                "contacted",
+                "visit_scheduled",
+                "visited",
+                "application",
+                "interaction_scheduled",
+                "offered",
+                "fee_paid",
+                "admitted",
+                "closed_lost"
+              ],
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Stages",
+            "type": "array"
+          },
+          "unassigned": {
+            "default": false,
+            "title": "Unassigned",
+            "type": "boolean"
+          }
+        },
+        "title": "EnquirySearchIn",
+        "type": "object"
+      },
+      "EnquiryUpdate": {
+        "additionalProperties": false,
+        "description": "Correct an enquiry: send every field (``If-Match``).",
+        "properties": {
+          "academic_year_id": {
+            "description": "The academic year the seat is sought for.",
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "assigned_membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The staff member who follows it up (an active member).",
+            "title": "Assigned Membership Id"
+          },
+          "child_first_name": {
+            "description": "The child's first name only (1-60 characters); the full name is typed at admission from the admission register.",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_id": {
+            "description": "The class the seat is sought in.",
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "description": "The parent or guardian who enquired.",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Guardian Name",
+            "type": "string"
+          },
+          "next_follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When to call or meet next; a reminder goes out on that day.",
+            "title": "Next Follow Up On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short notes for the office (at most 500 characters). Never an Aadhaar number, health or caste details.",
+            "title": "Notes"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A 10-digit Indian mobile number the family gave for admission follow-up (encrypted; matched by a keyed index, never shown in logs).",
+            "title": "Phone"
+          },
+          "sibling_guardian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A current parent this family is (a suggestion staff confirmed): at admission the child is linked to that guardian instead of a new one.",
+            "title": "Sibling Guardian Id"
+          },
+          "source": {
+            "description": "How the family heard of the school or reached it.",
+            "enum": [
+              "walk_in",
+              "phone",
+              "whatsapp",
+              "referral_parent",
+              "referral_staff",
+              "signboard_pamphlet",
+              "social_media",
+              "other"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "whatsapp_agreed": {
+            "default": false,
+            "description": "The family agreed, for this number, to an appointment confirmation on WhatsApp (recorded with who and when). Needs a phone.",
+            "title": "Whatsapp Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "class_id",
+          "child_first_name",
+          "guardian_name",
+          "source"
+        ],
+        "title": "EnquiryUpdate",
         "type": "object"
       },
       "EnrolIn": {
@@ -20545,6 +22359,166 @@
           "id"
         ],
         "title": "ErasedOut",
+        "type": "object"
+      },
+      "EventOut": {
+        "properties": {
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "appointment_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment At"
+          },
+          "call_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reached",
+                  "no_answer",
+                  "busy",
+                  "wrong_number",
+                  "call_back_later",
+                  "not_interested"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Outcome"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "from_stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "new",
+                  "contacted",
+                  "visit_scheduled",
+                  "visited",
+                  "application",
+                  "interaction_scheduled",
+                  "offered",
+                  "fee_paid",
+                  "admitted",
+                  "closed_lost"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Stage"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "created",
+              "updated",
+              "stage_changed",
+              "call_logged",
+              "duplicate_marked",
+              "message_queued",
+              "admitted",
+              "contact_cleared"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "to_stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "new",
+                  "contacted",
+                  "visit_scheduled",
+                  "visited",
+                  "application",
+                  "interaction_scheduled",
+                  "offered",
+                  "fee_paid",
+                  "admitted",
+                  "closed_lost"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Stage"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "from_stage",
+          "to_stage",
+          "call_outcome",
+          "note",
+          "appointment_at",
+          "fields",
+          "message_status",
+          "actor_name",
+          "created_at"
+        ],
+        "title": "EventOut",
         "type": "object"
       },
       "ExamAssessmentIn": {
@@ -34000,6 +35974,32 @@
         "title": "MatchIn",
         "type": "object"
       },
+      "MemberRefOut": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name"
+        ],
+        "title": "MemberRefOut",
+        "type": "object"
+      },
       "MemoryIn": {
         "additionalProperties": false,
         "properties": {
@@ -34752,7 +36752,8 @@
               "school_closure",
               "school_reopening",
               "late_arrival",
-              "exam_fee_reminder"
+              "exam_fee_reminder",
+              "admission_appointment"
             ],
             "title": "Purpose",
             "type": "string"
@@ -34956,7 +36957,8 @@
                   "school_closure",
                   "school_reopening",
                   "late_arrival",
-                  "exam_fee_reminder"
+                  "exam_fee_reminder",
+                  "admission_appointment"
                 ],
                 "type": "string"
               },
@@ -38098,6 +40100,134 @@
           "decided_on"
         ],
         "title": "OptinIn",
+        "type": "object"
+      },
+      "OverdueRowOut": {
+        "properties": {
+          "assigned_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Name"
+          },
+          "child_first_name": {
+            "title": "Child First Name",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "next_follow_up_on": {
+            "format": "date",
+            "title": "Next Follow Up On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "child_first_name",
+          "class_label",
+          "assigned_name",
+          "next_follow_up_on"
+        ],
+        "title": "OverdueRowOut",
+        "type": "object"
+      },
+      "OverviewOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSeatsOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "due_today": {
+            "title": "Due Today",
+            "type": "integer"
+          },
+          "fees_on": {
+            "title": "Fees On",
+            "type": "boolean"
+          },
+          "messaging_ready": {
+            "title": "Messaging Ready",
+            "type": "boolean"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/MemberRefOut"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "stage_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Stage Counts",
+            "type": "object"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/YearOut"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "today",
+          "academic_year_id",
+          "years",
+          "classes",
+          "stage_counts",
+          "due_today",
+          "overdue",
+          "staff",
+          "messaging_ready",
+          "fees_on"
+        ],
+        "title": "OverviewOut",
         "type": "object"
       },
       "OwnerIn": {
@@ -41884,6 +44014,37 @@
           "skipped"
         ],
         "title": "PlanApplyOut",
+        "type": "object"
+      },
+      "PlanChoiceOut": {
+        "properties": {
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category_code"
+        ],
+        "title": "PlanChoiceOut",
         "type": "object"
       },
       "PlanDifference": {
@@ -51711,6 +53872,101 @@
         "title": "ReportCardSettingsOut",
         "type": "object"
       },
+      "ReportOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "admitted": {
+            "title": "Admitted",
+            "type": "integer"
+          },
+          "by_class": {
+            "items": {
+              "$ref": "#/components/schemas/ClassRowOut"
+            },
+            "title": "By Class",
+            "type": "array"
+          },
+          "by_source": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRowOut"
+            },
+            "title": "By Source",
+            "type": "array"
+          },
+          "by_stage": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "title": "By Stage",
+            "type": "array"
+          },
+          "by_week": {
+            "items": {
+              "$ref": "#/components/schemas/WeekRowOut"
+            },
+            "title": "By Week",
+            "type": "array"
+          },
+          "due_today": {
+            "title": "Due Today",
+            "type": "integer"
+          },
+          "lost_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CountOut"
+            },
+            "title": "Lost Reasons",
+            "type": "array"
+          },
+          "names_shown": {
+            "title": "Names Shown",
+            "type": "boolean"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "overdue_list": {
+            "description": "Enquiries with an overdue follow-up, by name: only for holders of admissions.read (owner reports are counts only).",
+            "items": {
+              "$ref": "#/components/schemas/OverdueRowOut"
+            },
+            "title": "Overdue List",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "total",
+          "admitted",
+          "by_source",
+          "by_stage",
+          "by_class",
+          "by_week",
+          "lost_reasons",
+          "due_today",
+          "overdue",
+          "overdue_list",
+          "names_shown"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
       "ResolveIn": {
         "additionalProperties": false,
         "description": "US-502 AC1: a note, a change request, or both.",
@@ -53680,6 +55936,25 @@
         "title": "SectionAllocationsWrite",
         "type": "object"
       },
+      "SectionChoiceOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SectionChoiceOut",
+        "type": "object"
+      },
       "SectionCountsOut": {
         "properties": {
           "counts": {
@@ -55393,6 +57668,78 @@
         "title": "SheetSaveIn",
         "type": "object"
       },
+      "SiblingChildOut": {
+        "properties": {
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "class_section"
+        ],
+        "title": "SiblingChildOut",
+        "type": "object"
+      },
+      "SiblingOut": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingChildOut"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "guardian_name",
+          "children"
+        ],
+        "title": "SiblingOut",
+        "type": "object"
+      },
       "SkippedStudent": {
         "properties": {
           "reason": {
@@ -55659,6 +58006,51 @@
           "html_status"
         ],
         "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SourceRowOut": {
+        "properties": {
+          "admitted": {
+            "title": "Admitted",
+            "type": "integer"
+          },
+          "conversion_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Percent"
+          },
+          "enquiries": {
+            "title": "Enquiries",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "walk_in",
+              "phone",
+              "whatsapp",
+              "referral_parent",
+              "referral_staff",
+              "signboard_pamphlet",
+              "social_media",
+              "other"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "enquiries",
+          "admitted",
+          "conversion_percent"
+        ],
+        "title": "SourceRowOut",
         "type": "object"
       },
       "SpendEarlierRateOut": {
@@ -56003,6 +58395,94 @@
           "active"
         ],
         "title": "StaffRefOut",
+        "type": "object"
+      },
+      "StageIn": {
+        "additionalProperties": false,
+        "description": "Move an enquiry to another stage (``admitted`` only through admit).",
+        "properties": {
+          "appointment_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for visit_scheduled and interaction_scheduled: the date and time of the visit or interaction (timezone-aware).",
+            "title": "Appointment At"
+          },
+          "lost_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chose_other_school",
+                  "fees",
+                  "distance_transport",
+                  "no_seat",
+                  "not_eligible",
+                  "no_response",
+                  "moved_away",
+                  "duplicate",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required exactly when the stage is closed_lost.",
+            "title": "Lost Reason"
+          },
+          "next_follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next follow-up date (empty: none).",
+            "title": "Next Follow Up On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "stage": {
+            "enum": [
+              "new",
+              "contacted",
+              "visit_scheduled",
+              "visited",
+              "application",
+              "interaction_scheduled",
+              "offered",
+              "fee_paid",
+              "closed_lost"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "title": "StageIn",
         "type": "object"
       },
       "StatementDetailOut": {
@@ -60961,6 +63441,24 @@
         "additionalProperties": false,
         "description": "Validated school settings stored in ``core.tenants.settings`` (FR-TEN-012).\n\nOther keys in the stored object (e.g. retention rules, ``/admin/retention`` in M1) are kept\nuntouched when these settings change.",
         "properties": {
+          "admission_seats": {
+            "description": "Seats per class code (capacity); the admissions desk shows seats remaining (FR-ENQ-031). Classes not listed have no seat limit shown.",
+            "maxProperties": 40,
+            "patternProperties": {
+              "^[A-Z0-9][A-Z0-9_-]{0,15}$": {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              }
+            },
+            "title": "Admission Seats",
+            "type": "object"
+          },
+          "admissions_enabled": {
+            "description": "The school keeps its admission enquiry register in SchoolOS (ADR-0061; off by default). Audited with its value. Recorded enquiries are kept when it is turned off.",
+            "title": "Admissions Enabled",
+            "type": "boolean"
+          },
           "ai_features_enabled": {
             "default": true,
             "title": "Ai Features Enabled",
@@ -61096,6 +63594,35 @@
         "additionalProperties": false,
         "description": "Send only the settings to change.",
         "properties": {
+          "admission_seats": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maximum": 2000.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "maxProperties": 40,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Seats"
+          },
+          "admissions_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turn the admission enquiry register on or off for the school (ADR-0061).",
+            "title": "Admissions Enabled"
+          },
           "ai_features_enabled": {
             "anyOf": [
               {
@@ -64798,6 +67325,30 @@
         "title": "WebhookSetupOut",
         "type": "object"
       },
+      "WeekRowOut": {
+        "properties": {
+          "admitted": {
+            "title": "Admitted",
+            "type": "integer"
+          },
+          "enquiries": {
+            "title": "Enquiries",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "enquiries",
+          "admitted"
+        ],
+        "title": "WeekRowOut",
+        "type": "object"
+      },
       "WeeklyBriefOut": {
         "description": "The weekly management brief. Each section is null when the reader lacks the permission\nof the screen behind it (readiness and deadlines ``dq.readiness.read``, findings\n``dq.findings.read``, corrections a change-request permission, certificates\n``certificate.read``, fees ``finance.read``, Ask ``tenant.billing.read``).",
         "properties": {
@@ -65847,6 +68398,30 @@
           "student_id"
         ],
         "title": "YearEndWarningOut",
+        "type": "object"
+      },
+      "YearOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "is_current"
+        ],
+        "title": "YearOut",
         "type": "object"
       },
       "YearProposalOut": {
@@ -69048,6 +71623,950 @@
         "summary": "Get Tenant Export Download Url",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries": {
+      "post": {
+        "description": "Record an enquiry (permission ``admissions.manage``). The answer carries look-alike\nenquiries and sibling suggestions for the office to check. Errors (422):\n``academic_year_id``/``class_id`` ``not_found``, ``invalid_phone``,\n``whatsapp_needs_phone``, ``not_assignable``, ``sibling_guardian_id`` ``not_found``,\n``aadhaar_full_number_rejected``. Accepts ``Idempotency-Key`` (a repeat answers the enquiry\nas it is now).",
+        "operationId": "create_enquiry_api_v1_admissions_enquiries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnquiryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Enquiry",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/duplicates/search": {
+      "post": {
+        "description": "Before saving: enquiries that look like the same child (same phone, or a similar first\nname for the same class and year) and current parents with this phone (a sibling\nsuggestion). Nothing is merged. Permission ``admissions.manage``.",
+        "operationId": "check_duplicates_api_v1_admissions_enquiries_duplicates_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check Duplicates",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/search": {
+      "post": {
+        "description": "The enquiry register, filtered by year, class, stage, source, assignee, follow-up due\n(today, overdue), part of the child's first name or the phone (in the body). Follow-ups due\nfirst, then newest. ``limit`` \u2264 200, ``cursor`` from ``next_cursor``. Permission\n``admissions.read``.",
+        "operationId": "search_enquiries_api_v1_admissions_enquiries_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnquirySearchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search Enquiries",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}": {
+      "get": {
+        "description": "One enquiry with the guardian's phone, notes, timeline, look-alikes and sibling\nsuggestion (permission ``admissions.read``). ``ETag`` for ``If-Match``.",
+        "operationId": "get_enquiry_api_v1_admissions_enquiries__enquiry_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Enquiry",
+        "tags": [
+          "admissions"
+        ]
+      },
+      "put": {
+        "description": "Correct an enquiry, assign it or set its follow-up date (all fields; permission\n``admissions.manage``, ``If-Match``). A changed phone needs the WhatsApp agreement again.\nErrors: 409 ``enquiry_admitted``, 412 stale ``If-Match``, 422 as when recording.",
+        "operationId": "update_enquiry_api_v1_admissions_enquiries__enquiry_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnquiryUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Enquiry",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}/admit-preview": {
+      "get": {
+        "description": "What the admit form needs: the proposed admission register number, the sections of the\nclass and year sought, the confirmed sibling, seats remaining and, with fees on, the class's\nfee plans (permission ``admissions.admit``).",
+        "operationId": "admit_preview_api_v1_admissions_enquiries__enquiry_id__admit_preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmitPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Admit Preview",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}:admit": {
+      "post": {
+        "description": "Admit the enquiry: create the student (admission register values, recorded unverified;\nBR-01) and guardian (or link the confirmed sibling's), and with ``fee`` the admission fee\nreceipt (permission ``admissions.admit``; also ``student.create``,\n``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts\n``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;\n409 ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no``; 412; 422.",
+        "operationId": "admit_api_v1_admissions_enquiries__enquiry_id__admit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Admit",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}:log-call": {
+      "post": {
+        "description": "Log a call outcome and the next follow-up date (permission ``admissions.manage``,\n``If-Match``). Errors: 409 ``enquiry_admitted``, 412.",
+        "operationId": "log_call_api_v1_admissions_enquiries__enquiry_id__log_call_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallLogIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Log Call",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}:mark-duplicate": {
+      "post": {
+        "description": "Close the enquiry as a duplicate of another (nothing is merged; permission\n``admissions.manage``, ``If-Match``). Errors: 409 ``enquiry_admitted``, 412, 422\n``duplicate_of`` ``not_found`` / ``same_enquiry`` / ``duplicate_loop``.",
+        "operationId": "mark_duplicate_api_v1_admissions_enquiries__enquiry_id__mark_duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark Duplicate",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}:send-confirmation": {
+      "post": {
+        "description": "Send the WhatsApp appointment confirmation (utility template, the number the family\nagreed to; permission ``admissions.manage``, ``If-Match``). Errors (409):\n``whatsapp_not_agreed``, ``no_appointment``, ``appointment_past``,\n``messaging_not_connected``, ``confirmation_already_sent``, ``enquiry_admitted``,\n``enquiry_closed``; 412.",
+        "operationId": "send_confirmation_api_v1_admissions_enquiries__enquiry_id__send_confirmation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Confirmation",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/enquiries/{enquiry_id}:stage": {
+      "post": {
+        "description": "Move the enquiry to another stage (permission ``admissions.manage``, ``If-Match``);\nadmitted only through ``:admit``. Errors: 409 ``enquiry_admitted``, 412, 422\n``appointment_required``, ``lost_reason_required``, ``lost_reason_not_allowed``.",
+        "operationId": "move_stage_api_v1_admissions_enquiries__enquiry_id__stage_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move Stage",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/overview": {
+      "get": {
+        "description": "The desk's header: years, seats per class (capacity from the school setting\n``admission_seats``, placed, admitted, remaining), counts per stage, follow-ups due today\nand overdue, the staff enquiries can be assigned to (``admissions.manage`` only) and whether\nWhatsApp and fees are on. Permission ``admissions.read``.",
+        "operationId": "get_overview_api_v1_admissions_overview_get",
+        "parameters": [
+          {
+            "description": "Default: the current year.",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the current year.",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Overview",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/reports": {
+      "get": {
+        "description": "Counts for the owner and principal: by source (with conversion), stage, class and week,\nlost reasons, follow-ups due today and overdue; the overdue enquiries by name only for\nholders of ``admissions.read``. Nothing to download. Permission ``admissions.reports``.",
+        "operationId": "get_report_api_v1_admissions_reports_get",
+        "parameters": [
+          {
+            "description": "Default: the current year.",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the current year.",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "admissions"
         ]
       }
     },

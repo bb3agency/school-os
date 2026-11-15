@@ -64,6 +64,7 @@ from app.dq import followup_repository as followup_repo
 from app.dq import repository as repo
 from app.dq.explanations import Language, load_explanations
 from app.dq.masking import FULL_MASK
+from app.dq.matching import classify as _classify_names
 from app.dq.models import ACTIVE_STATUSES
 from app.dq.profiles import load_engine_config, load_profiles, profile_board, superseded_keys
 from app.dq.rules import Severity, load_rules
@@ -1324,6 +1325,13 @@ def export_records(session: Session) -> list[RecordTable]:
     return [*repo.export_record_tables(session), *followup_repo.export_record_tables(session)]
 
 
+def name_match_class(a: str | None, b: str | None) -> str:
+    """The docs/02 §6 match class of two names (``EXACT`` .. ``DIFFERENT``, ``MISSING``) with
+    the packaged policy and variant dictionary (ADR-0061: admission enquiry duplicate warnings,
+    FR-ENQ-013). Pure; never raises."""
+    return str(_classify_names(a, b).match_class)
+
+
 __all__ = [
     "EXECUTE_TASK",
     "INCREMENTAL_EVENTS",
@@ -1350,6 +1358,7 @@ __all__ = [
     "get_run",
     "link_change_request",
     "list_findings",
+    "name_match_class",
     "open_blockers",
     "profiles_catalog",
     "purge_tenant_data",

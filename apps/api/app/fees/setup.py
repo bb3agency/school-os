@@ -24,7 +24,14 @@ from app.core.ids import new_id
 from app.fees import _common as c
 from app.fees import ledger, tax_config
 from app.fees import repository as repo
-from app.fees.models import FeeHead, FeePlan, FeePlanInstalment, FeePlanLine, FeeSettings
+from app.fees.models import (
+    FeeHead,
+    FeePlan,
+    FeePlanInstalment,
+    FeePlanLine,
+    FeeSettings,
+    StudentFeeAccount,
+)
 from app.fees.money import ZERO, total
 from app.fees.schemas import (
     FeePlanCreate,
@@ -834,6 +841,96 @@ def apply_plan(
         charges_posted=posted,
         skipped=skipped,
     )
+
+
+def open_account_for_admission(
+    session: Session,
+    ctx: UserContext,
+    plan_id: uuid.UUID,
+    student_id: uuid.UUID,
+    *,
+    include_past_instalments: bool,
+) -> StudentFeeAccount:
+    """The fee account of a student admitted at the counter (ADR-0061; FR-ENQ-029): the plan's
+    account for the student's year with one charge per instalment and head, as
+    :func:`apply_plan` gives each student of the class, for this one student. The caller
+    (``fee.collect``, in the admission transaction) issues the admission fee receipt next. An
+    account the student already has on this plan (or an earlier version) is reused; one on
+    another plan is 409 ``account_on_other_plan``. Audit ``fee.plan.applied`` (counts)."""
+    plan = _load_plan(session, plan_id, lock=True)
+    if plan.status != "active":
+        raise Conflict("Activate the plan before applying it.", code="plan_not_active")
+    enrolment = next(
+        (
+            e
+            for e in students.active_enrolments(session, [student_id]).get(student_id, [])
+            if e.academic_year_id == plan.academic_year_id
+        ),
+        None,
+    )
+    section = tenancy.get_section(session, enrolment.section_id) if enrolment else None
+    if enrolment is None or section is None or section.class_id != plan.class_id:
+        raise ValidationFailed([c.error("plan_id", "not_for_this_class")])
+    found = repo.accounts_for_year(session, plan.academic_year_id, [student_id])
+    account = found[0] if found else None
+    if account is not None and account.plan_id not in _plan_chain(session, plan):
+        raise Conflict(
+            "This student already has a fee account on another plan.",
+            code="account_on_other_plan",
+        )
+    instalments = repo.plan_instalments(session, [plan.id])
+    due = [
+        i
+        for i in instalments
+        if include_past_instalments
+        or enrolment.started_on is None
+        or i.due_on >= enrolment.started_on
+    ]
+    created = account is None
+    if account is None:
+        with c.db_errors():
+            account = repo.insert_account(
+                session,
+                id=new_id(),
+                tenant_id=plan.tenant_id,
+                student_id=student_id,
+                academic_year_id=plan.academic_year_id,
+                plan_id=plan.id,
+                category_code=plan.category_code,
+                opened_by=ctx.membership_id,
+            )
+        have: set[tuple[int, uuid.UUID | None]] = set()
+    else:
+        have = {
+            (b.instalment_no, b.head_id)
+            for b in ledger.buckets_by_account(session, [account.id]).get(account.id, [])
+            if b.plan_charged
+        }
+    entries = _charge_rows(
+        plan,
+        account_id=account.id,
+        due=due,
+        have=have,
+        today=c.today(session),
+        posted_by=ctx.membership_id,
+    )
+    with c.db_errors():
+        posted = repo.insert_entries(session, entries)
+    c.record(
+        session,
+        action="fee.plan.applied",
+        resource_type="fee_plan",
+        resource_id=plan.id,
+        summary={
+            "students": 1,
+            "accounts_created": 1 if created else 0,
+            "already_present": 0 if created else 1,
+            "charges_posted": posted,
+            "skipped": 0,
+            "include_past_instalments": include_past_instalments,
+        },
+    )
+    return account
 
 
 def _plan_chain(session: Session, plan: FeePlan) -> set[uuid.UUID]:

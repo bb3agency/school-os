@@ -26,6 +26,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  admissions: ["admissions", "common", "errors", "school.nav", "ui", "validation"],
   apaar: [
     "apaar",
     "common",

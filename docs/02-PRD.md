@@ -955,6 +955,31 @@ Source: the Supreme Court's interim guidelines in *Sukdeb Saha v. State of Andhr
 - AC3: Every view is audited. The register is never in Ask, prints, messages, parent pages, insights or any export except the school's full export.
 - AC4: A referral is deleted one year after the student leaves, unless the student is under a legal hold.
 
+#### C33 · Admissions desk: the enquiry register (ADR-0061; wave F6)
+
+Selling point rank 5 (docs/research/2026-11-selling). Lead decisions D89 (PO to confirm). Personas: Lakshmi (office admin), office staff at the front desk, the principal, the owner (counts only).
+
+**US-3301** · As office staff, I want to record a family's enquiry in under a minute while they are at the counter or on the phone, and be told if the same child or a current parent is already known, so that no enquiry is lost and no parent is typed twice. [FR-ENQ-002..FR-ENQ-005, FR-ENQ-012..FR-ENQ-015]
+- AC1: Given `admissions.manage` and the school's switch on, I type the child's first name, class, parent's name, phone and source with the keyboard only and press Enter; the enquiry is saved and the form is ready for the next one.
+- AC2: When another enquiry has the same phone or a similar first name for the same class and year, or a current parent has the phone, I see it at once; nothing is merged, I decide.
+
+**US-3302** · As office staff, I want my follow-ups for today and a reminder, so that I call every family on time and log what they said. [FR-ENQ-016..FR-ENQ-019]
+- AC1: "Follow-ups due" lists today's and overdue enquiries; a daily in-app reminder gives counts only.
+- AC2: Logging a call records the outcome and the next date; a reached new enquiry becomes "contacted".
+
+**US-3303** · As office staff, I want to move an enquiry through visit, application, interaction, offer and fee, or close it with a reason, and confirm the visit on WhatsApp only when the family agreed. [FR-ENQ-006..FR-ENQ-010, FR-ENQ-020..FR-ENQ-023]
+- AC1: A visit or interaction needs a date and time; closing needs a reason; the timeline shows every step.
+- AC2: The confirmation is the one utility template, to the family's own number, once per appointment; there are no promotional messages.
+
+**US-3304** · As the principal or office admin, I want to admit an enquiry so that the student, the parent link and the admission fee receipt are created from what we wrote in the admission register. [FR-ENQ-024..FR-ENQ-030]
+- AC1: The admission number is proposed from the register's series and I can change it; the values are recorded from the admission register, unverified, and nothing existing is changed.
+- AC2: A confirmed sibling's parent is linked instead of creating a second parent; with fees on, the admission fee receipt is issued in the same step.
+
+**US-3305** · As the owner or principal, I want counts of enquiries by source, stage, class and week and how many became admissions, so that I know what brings children to the school, without lists of families leaving the school. [FR-ENQ-031..FR-ENQ-035]
+- AC1: The owner sees counts only; the overdue names appear only for those who work the register; there is no download.
+
+*As built (wave F6, 2026-11-15):* US-3301..US-3305 are built (module `app/admissions`, migration `0117_admissions_enquiries`, web `/admissions`). The desk is off by default; the privacy review of ADR-0061 is the release gate.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

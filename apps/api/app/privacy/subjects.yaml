@@ -131,6 +131,12 @@ contributors:
     subjects: [student]
     classes: [wellbeing_referrals]
     eraser: false
+  # ADR-0061: a family's admission enquiries (a guardian by phone or confirmed sibling link; a
+  # student by the enquiry that led to the admission). Erasable (not an official record).
+  admissions:
+    subjects: [student, guardian]
+    classes: [admission_enquiries]
+    eraser: true
 no_personal_data:
   ops: Background job runs, the outbox and idempotency keys hold ids and counts only.
   admin: Whole-school archives asked for by the owner and the school's retention settings; nothing about one person.

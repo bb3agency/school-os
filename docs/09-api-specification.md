@@ -1124,6 +1124,28 @@ Module `app/compliance` (`packs_api.py`, `packs.py`, `packs_catalogue.yaml`, `ve
 | GET | `/compliance/inspection-packs/{pack_id}` | `compliance.read` | One pack as made; another school's 404 |
 | GET | `/compliance/inspection-packs/{pack_id}/index` | `compliance.read` | A4 HTML index (`text/html`, CSP with one hashed style block, `no-store`); the BFF keeps the API's CSP (`OWN_CSP_PATHS`) |
 
+### Admissions desk (ADR-0061, wave F6; docs/03 §3.45; built 2026-11-15)
+
+Module `app/admissions` (`app/admissions/api.py`). Every route answers 404 `module_hidden` while the school setting `admissions_enabled` is off. Reads `admissions.read`, writes `admissions.manage` (principal, office admin, office staff), admit `admissions.admit` (principal, office admin), reports `admissions.reports` (owner, principal); school-wide, no step-up. Names and phones go in bodies only.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/admissions/overview?academic_year_id=` | `admissions.read` | Years, seats per class (`seats`, `placed`, `admitted`, `remaining`, `open_enquiries`), `stage_counts`, `due_today`, `overdue`, `staff` (assignable, `admissions.manage` only), `messaging_ready`, `fees_on` (FR-ENQ-031) |
+| POST | `/admissions/enquiries/search` | `admissions.read` | Body `{academic_year_id?, class_id?, stages?, source?, assigned_membership_id?, unassigned?, mine?, due? (today/overdue/due), open_only?, query? (first name), phone?, limit ≤ 200, cursor?}` → `{data, next_cursor, total, limit}` (FR-ENQ-011) |
+| POST | `/admissions/enquiries/duplicates/search` | `admissions.manage` | Body `{academic_year_id, class_id, child_first_name?, phone?, exclude_id?}` → `{duplicates, siblings}` (FR-ENQ-012, FR-ENQ-015) |
+| POST | `/admissions/enquiries` | `admissions.manage` | Body `{academic_year_id, class_id, child_first_name, guardian_name, phone?, source, assigned_membership_id?, next_follow_up_on?, notes?, whatsapp_agreed?, sibling_guardian_id?}` → 201 `EnquiryDetailOut` + `ETag`; `Idempotency-Key`; 422 `not_found`, `invalid_phone`, `whatsapp_needs_phone`, `not_assignable`, `aadhaar_full_number_rejected` |
+| GET | `/admissions/enquiries/{enquiry_id}` | `admissions.read` | Detail with `phone`, `notes`, `timeline`, `duplicates`, `siblings`, `can_send_confirmation`; `ETag` |
+| PUT | `/admissions/enquiries/{enquiry_id}` | `admissions.manage` | Every field of create; `If-Match`; 409 `enquiry_admitted`, 412 |
+| POST | `/admissions/enquiries/{enquiry_id}:stage` | `admissions.manage` | `{stage, lost_reason?, appointment_at?, note?, next_follow_up_on?}`; `If-Match`; 422 `appointment_required`, `lost_reason_required`, `lost_reason_not_allowed` |
+| POST | `/admissions/enquiries/{enquiry_id}:log-call` | `admissions.manage` | `{outcome, note?, next_follow_up_on?}`; `If-Match` |
+| POST | `/admissions/enquiries/{enquiry_id}:mark-duplicate` | `admissions.manage` | `{duplicate_of}`; closes as `closed_lost`/`duplicate`, nothing merged; `If-Match`; 422 `same_enquiry`, `duplicate_loop`, `not_found` |
+| POST | `/admissions/enquiries/{enquiry_id}:send-confirmation` | `admissions.manage` | Queues the utility template `admission_appointment`; `If-Match`; 409 `whatsapp_not_agreed`, `no_appointment`, `appointment_past`, `messaging_not_connected`, `confirmation_already_sent`, `enquiry_closed` |
+| GET | `/admissions/enquiries/{enquiry_id}/admit-preview` | `admissions.admit` | `proposed_admission_no`, `sections`, `sibling`, `seats_remaining`, `fees_on`, `can_collect_fee`, `plans` |
+| POST | `/admissions/enquiries/{enquiry_id}:admit` | `admissions.admit` (+ `student.create`, `student.update_nonidentity`; `fee.collect` for `fee`) | `{full_name, admission_no, admission_date, date_of_birth?, gender?, admission_kind?, udise_pen?, section_id?, roll_no?, relationship, link_sibling_guardian?, fee?: {plan_id, amount, mode, mode_details?, utr?, include_past_instalments?}}` → 201 `{id, student_id, guardian_id, receipt_id, receipt_number, receipt_amount, version}`; `If-Match`, `Idempotency-Key`; 403 `student_create_required`, `fee_collect_required`; 409 `enquiry_admitted`, `enquiry_closed`; 422 `not_for_this_class`, `fees_off`, `section_required`, `no_sibling` and the students and fees errors |
+| GET | `/admissions/reports?academic_year_id=` | `admissions.reports` | Counts by source (with `conversion_percent`), stage, class, week and lost reason; `due_today`, `overdue`; `overdue_list` (names) only for `admissions.read` (FR-ENQ-032..035) |
+
+School settings `admissions_enabled` and `admission_seats` (`PATCH /tenant`, `tenant.settings.manage`). Notification template `admissions.follow_up.due` (resource type `admissions_desk`, counts only). Message purpose `admission_appointment`. **New error codes:** `enquiry_admitted`, `enquiry_closed`, `whatsapp_not_agreed`, `whatsapp_needs_phone`, `no_appointment`, `appointment_past`, `appointment_required`, `confirmation_already_sent`, `messaging_not_connected`, `lost_reason_required`, `lost_reason_not_allowed`, `not_assignable`, `same_enquiry`, `duplicate_loop`, `student_create_required`, `fee_collect_required`, `fees_off`, `section_required`, `no_sibling`.
+
 ## 5. Examples
 
 ### 5.1 Search students

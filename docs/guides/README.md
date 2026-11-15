@@ -17,6 +17,7 @@ the handout.
 | Your role in SchoolOS | Guide | Cheat sheet |
 |---|---|---|
 | Office staff (office clerk) and office admin | [Office guide](office.md) | [Office cheat sheet](office.md#cheat-sheet-print-this-page) |
+| Office and principal: the admissions desk (enquiries, follow-ups, admit) | [Admissions desk guide](admissions-desk.md) | [Admissions cheat sheet](admissions-desk.md#cheat-sheet-print-this-page) |
 | Principal (and the school owner for approvals and privacy) | [Principal guide](principal.md) | [Principal cheat sheet](principal.md#cheat-sheet-print-this-page) |
 | Accountant | [Accountant guide](accountant.md) | [Accountant cheat sheet](accountant.md#cheat-sheet-print-this-page) |
 | Exam coordinator | [Exam coordinator guide](exam-coordinator.md) | [Exam coordinator cheat sheet](exam-coordinator.md#cheat-sheet-print-this-page) |

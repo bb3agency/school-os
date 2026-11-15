@@ -5,6 +5,10 @@ version: 1
 # tenant_data_counts / purge_tenant_data with app.tenancy.service at import time. The purge
 # refuses to start when any of them is not registered (fail closed).
 purge_order:
+  # ADR-0061 (0117_admissions_enquiries): enquiries reference students, guardians, fee
+  # receipts, messages, memberships and the structure, and nothing references them, so they go
+  # first.
+  - admissions
   # R2-1A (ADR-0045): certificates before public, because sis.certificate_verifications
   # references core.public_handles (certificates reference only students, documents and the
   # academic structure, all purged later).

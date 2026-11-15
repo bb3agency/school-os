@@ -3534,6 +3534,23 @@ def _wellbeing() -> ModuleType:
 SPECS.update(_wellbeing().matrix_specs())
 
 
+def _admissions() -> ModuleType:
+    """tests/admissions/support.py (ADR-0061 admission enquiries of school A)."""
+    name = "sos_test_admissions_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "admissions" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_admissions().matrix_specs())
+
+
 def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one answer per route family
     creates = {
         "/api/v1/users",
@@ -3621,6 +3638,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_disclosure().MATRIX_STATUS[(method, path)])
     if (method, path) in _compliance().MATRIX_STATUS:
         return int(_compliance().MATRIX_STATUS[(method, path)])  # FR-COMP-073: still queued
+    if (method, path) in _admissions().MATRIX_STATUS:
+        return int(_admissions().MATRIX_STATUS[(method, path)])  # ADR-0061: guard passed
     if (method, path) in _consents().MATRIX_STATUS:
         return int(_consents().MATRIX_STATUS[(method, path)])
     if method == "POST" and path in (
@@ -3631,6 +3650,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _safety().MATRIX_CREATES
         | _subjects().MATRIX_CREATES
         | _wellbeing().MATRIX_CREATES
+        | _admissions().MATRIX_CREATES
     ):
         return 201
     if (method, path) in _privacy().MATRIX_STATUS:
@@ -3695,6 +3715,11 @@ def _call(api: Any, w: Any, admin: Engine, role: str, key: tuple[str, str], **kw
                 # connector flag.
                 with _tally().flag_on(admin, w.a.tenant_id):
                     return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
+            return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
+    if _admissions().is_admissions_path(key[1]):
+        # ADR-0061: the desk is on for school A only while the request is built and sent.
+        with _admissions().switched_on(admin, w.a.tenant_id):
+            path, body, headers = SPECS[key](w, role, admin)
             return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
     if _disclosure().is_disclosure_path(key[1]):
         # R3-1C: the disclosure is offered to CBSE schools only (FR-DISC-001).

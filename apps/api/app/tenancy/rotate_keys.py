@@ -108,6 +108,7 @@ def _parser() -> argparse.ArgumentParser:
 # (rotation.register_reencryptor). This command is its own process: without them ``--reencrypt``
 # would move only the ``sis`` columns, report the rest as remaining and never finish.
 REENCRYPTOR_MODULES: Final = (
+    "app.admissions.service",
     "app.fees.online",
     "app.fees.statements",
     "app.imports.service",

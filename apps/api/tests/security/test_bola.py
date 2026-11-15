@@ -1007,7 +1007,13 @@ def _b_snapshot(w: Any) -> uuid.UUID:
 
 def _module_on(path: str, w: Any) -> contextlib.AbstractContextManager[None]:
     """Tally routes need school A's connector flag; fee routes school A's fees switched on;
-    disclosure routes school A as a CBSE school (R3-1C)."""
+    disclosure routes school A as a CBSE school (R3-1C); admissions routes school A's desk
+    switched on (ADR-0061)."""
+    if _admissions().is_admissions_path(path):
+        desk: contextlib.AbstractContextManager[None] = _admissions().switched_on(
+            _ADMIN[0], w.a.tenant_id
+        )
+        return desk
     if _disclosure().is_disclosure_path(path):
         cbse: contextlib.AbstractContextManager[None] = _disclosure().cbse_on(
             _ADMIN[0], w.a.tenant_id
@@ -1416,6 +1422,25 @@ def _subjects() -> ModuleType:
 
 # FT-02 (ADR-0060): ``subject_id`` is a catalogue subject of school B; subject.allocate and
 # exam.manage (allocations, free-text mapping) are the principal's, not the owner's.
+
+
+def _admissions() -> ModuleType:
+    """tests/admissions/support.py (ADR-0061: an admission enquiry of school B)."""
+    name = "sos_test_admissions_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "admissions" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+PARAM_TO_B["enquiry_id"] = lambda w: _admissions().b_enquiry(_ADMIN[0], w)
+BODIES.update(_admissions().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_admissions().BOLA_PRINCIPAL, "principal"))
 PARAM_TO_B["subject_id"] = lambda w: _subjects().b_subject(w)
 BODIES.update(_subjects().BOLA_BODIES)
 ACTOR.update(dict.fromkeys(_subjects().BOLA_PRINCIPAL, "principal"))

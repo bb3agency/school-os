@@ -54,6 +54,7 @@ export type ErrorNamespace =
   | "complianceChecks"
   | "compliancePolicies"
   | "myPolicies"
+  | "admissions"
   | "subjects"
   | "wellbeing"
   | "wellbeingReferrals";

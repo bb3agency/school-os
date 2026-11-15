@@ -528,6 +528,18 @@ templates:
       title: "{state, select, expired {పాఠశాల ధృవపత్రం గడువు ముగిసింది} other {పాఠశాల ధృవపత్రం గడువు త్వరలో ముగుస్తుంది}}"
       body: "{state, select, expired {{certificate} గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం ముగిసింది.} other {{certificate} గడువు {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} ముగుస్తుంది.}} పునరుద్ధరణ ప్రారంభించి, కొత్త ధృవపత్రాన్ని రిజిస్టర్‌లో నమోదు చేయండి."
 
+  # ADR-0061 admissions desk (FR-ENQ-018): admission follow-ups due today or overdue. Counts only
+  # (never a family's name). Staff only.
+  admissions.follow_up.due:
+    params: [count, overdue]
+    resource_type: admissions_desk
+    en:
+      title: "{count, plural, one {An admission follow-up is due} other {# admission follow-ups are due}}"
+      body: "{count, plural, one {One family is waiting for a call or visit} other {# families are waiting for a call or visit}}{overdue, plural, =0 {.} other {, # of them overdue.}} Open the admissions desk to follow up and log each call."
+    te:
+      title: "{count, plural, one {ఒక అడ్మిషన్ ఫాలో-అప్ ఉంది} other {# అడ్మిషన్ ఫాలో-అప్‌లు ఉన్నాయి}}"
+      body: "{count, plural, one {ఒక కుటుంబం కాల్ లేదా సందర్శన కోసం ఎదురుచూస్తోంది} other {# కుటుంబాలు కాల్ లేదా సందర్శన కోసం ఎదురుచూస్తున్నాయి}}{overdue, plural, =0 {.} other {, వాటిలో # గడువు దాటాయి.}} అడ్మిషన్ డెస్క్ తెరిచి ఫాలో-అప్ చేసి ప్రతి కాల్‌ను నమోదు చేయండి."
+
   # FC-09 safety checks (FR-COMP-051): a drill or periodic check falls due soon or is overdue.
   # `check` is the catalogue label (checks.yaml), never a name the school typed. Staff only.
   compliance.check.due:

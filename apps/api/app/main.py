@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from app.academics.api import router as academics_router
 from app.academics.report_card_api import router as report_cards_router
 from app.admin.api import router as admin_router
+from app.admissions.api import router as admissions_router
 from app.apaar.api import router as apaar_router
 from app.audit.api import router as audit_router
 from app.breakglass.api import router as breakglass_router
@@ -160,6 +161,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # behind its per-school switch (ADR-0062, FR-WEL-031..040).
     app.include_router(compliance_wellbeing_router)
     app.include_router(wellbeing_router)
+    # ADR-0061 admissions desk: 404 module_hidden while the school's switch is off.
+    app.include_router(admissions_router)
     # R2-1B fees (ADR-0042): every route answers 404 module_hidden while fees are off.
     app.include_router(fees_router)
     # R2-2E UPI and bank statements (ADR-0042 decision 9).

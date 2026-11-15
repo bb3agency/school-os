@@ -191,6 +191,9 @@ routes:
   POST /api/v1/students/national-id-check: [search]
   POST /api/v1/knowledge/search: [search]
   POST /api/v1/tally/parties/search: [search]
+  # ADR-0061 admissions desk: the enquiry register and the look-alike check.
+  POST /api/v1/admissions/enquiries/search: [search]
+  POST /api/v1/admissions/enquiries/duplicates/search: [search]
   # invitations (create and resend)
   POST /api/v1/users: [invitations, school_invitations]
   POST /api/v1/users/{user_id}/invitation-email: [invitations, school_invitations]

@@ -144,6 +144,12 @@ sources:
     reviewed: false
     reviewer: null
     reviewed_hash: null
+  # ADR-0061 (FR-ENQ-020): the admission appointment confirmation.
+  messaging.template.admission_appointment:
+    files: [{path: apps/api/app/messaging/templates.yaml, select: templates.admission_appointment.te}]
+    reviewed: false
+    reviewer: null
+    reviewed_hash: null
     reviewed_on: null
   messaging.text.absence_reply_thanks:
     files: [{path: apps/api/app/messaging/templates.yaml, select: texts.absence_reply_thanks.te}]

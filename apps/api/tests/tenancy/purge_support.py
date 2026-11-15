@@ -763,6 +763,36 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             g=ids["guardian"],
             s=ids["student"],
         )
+        # ADR-0061 (0117_admissions_enquiries): an admitted enquiry (contact fields as opaque
+        # bytes) and its timeline entry naming that message.
+        enquiry = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.admission_enquiries (id, tenant_id, academic_year_id, class_id, "
+            "child_first_name, child_name_key, guardian_name_ciphertext, key_version, source, "
+            "stage, assigned_membership_id, sibling_guardian_id, student_id, admitted_at, "
+            "closed_at, season_closes_on, created_by) VALUES (:i, :t, :y, :c, 'Synthetic', "
+            "'synthetic', convert_to('opaque', 'UTF8'), 1, 'walk_in', 'admitted', :m, :g, :s, "
+            "now(), now(), current_date + 400, :u)",
+            i=enquiry,
+            t=t,
+            y=ids["year2"],
+            c=ids["class"],
+            m=ids["m2"],
+            g=ids["guardian"],
+            s=ids["student"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.admission_enquiry_events (id, tenant_id, enquiry_id, kind, to_stage, "
+            "message_id, actor_user_id) VALUES (:i, :t, :e, 'admitted', 'admitted', :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            e=enquiry,
+            m=msg_message,
+            u=u["user"],
+        )
         _run(
             c,
             "INSERT INTO msg.inbound_events (id, tenant_id, phone_bidx, phone_key_version, kind, "

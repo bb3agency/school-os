@@ -27,6 +27,8 @@ export interface SchoolFeatures {
   fees?: boolean;
   /** R3-1C CBSE Appendix IX disclosure (ADR-0051): schools whose boards include CBSE only. */
   disclosure?: boolean;
+  /** ADR-0061 admissions desk: the school's own switch `admissions_enabled` (default off). */
+  admissions?: boolean;
 }
 
 interface SchoolNavSection {
@@ -101,6 +103,21 @@ export function SchoolShell({
           label: t("students.nav"),
           permission: "student.read_basic",
           icon: "users",
+        },
+        {
+          // ADR-0061 (FR-ENQ-002): the admissions desk, while the school's switch is on.
+          href: "/admissions",
+          label: t("admissions.nav"),
+          permission: ["admissions.read", "admissions.reports"],
+          feature: "admissions",
+          icon: "clipboard",
+        },
+        {
+          // ADR-0061 (FR-ENQ-001): where the school's settings holder turns the desk on.
+          href: "/admissions/settings",
+          label: t("admissions.navSettings"),
+          permission: "tenant.settings.manage",
+          icon: "settings",
         },
         {
           // R3-1B (ADR-0049, US-2603): families' answers on the school's optional purposes.
