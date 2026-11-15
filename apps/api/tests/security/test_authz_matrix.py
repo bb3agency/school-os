@@ -3289,6 +3289,23 @@ def _sponsors() -> ModuleType:
 SPECS.update(_sponsors().matrix_specs())
 
 
+def _siblings() -> ModuleType:
+    """tests/fees/siblings_security_support.py (FR-FEE-226..245 sibling concessions)."""
+    name = "sos_test_fees_siblings_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "siblings_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_siblings().matrix_specs())
+
+
 def _disclosure() -> ModuleType:
     """tests/disclosure/security_support.py (R3-1C: CBSE on per call, snapshots of a school)."""
     name = "sos_test_disclosure_security_support"
@@ -3866,6 +3883,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _family().MATRIX_CREATES
         | _financing().MATRIX_CREATES
         | _sponsors().MATRIX_CREATES
+        | _siblings().MATRIX_CREATES
     ):
         return 201
     if (method, path) in _fees().ONLINE_REFUSED:

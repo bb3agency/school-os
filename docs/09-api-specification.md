@@ -850,6 +850,17 @@ Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_cl
 
 `DueLine` and `AccountTotals` gain `sponsored` (the line's `due` is the family's part); `DuesRow.sponsored`; the daily report gains `sponsor_count`, `sponsor_total` and `DayReceipt.sponsor_name`; the parent dues page gains `sponsored_total`; the approvals inbox gains kind `sponsorship`.
 
+**Sibling concessions as built (wave F9, 2026-11-16; `app/fees/api_siblings.py`; FR-FEE-226..245, lead defaults D92-C, PO to confirm).** The rule suggests; each suggestion is an ordinary pending `sibling` concession request decided in the approvals inbox (`/fees/concessions/{id}/approve`, unchanged). While fees are off every route answers 404 `module_hidden`.
+
+| Method | Path | Guard |
+|---|---|---|
+| GET | `/fees/sibling-rule` (ETag) → `{configured, enabled, order_by, head_ids, tiers: [{from_position, basis, value}], cap, version, updated_at, updated_by_name, examples}` | `fee.manage`, `fee.concession.request`, `fee.concession.approve` or `finance.read` |
+| PUT | `/fees/sibling-rule` (`{"enabled", "order_by", "head_ids", "tiers", "cap"?}`; `If-Match` once it exists) → the rule; 422 `head_ids.N` `invalid`, `tiers` `too_many`, `tiers.N.from_position` `invalid`, `tiers.N.value` `above_100_percent` / `too_large`, `cap` `too_large`; 412 stale | `fee.manage` |
+| GET | `/fees/sibling-concessions` (`?academic_year_id=`) → `{families, suggested, suggestions: [{student_id, display_name, admission_no, class_section, account_id, position, family_size, status, basis, value, estimated_amount, targets, skipped_lines, concession_id}], ends: [{concession_id, student_id, position_then, position_now, reason_code, approved_amount, reversible_amount, status}]}` | `fee.concession.request`, `fee.concession.approve` or `fee.manage` |
+| POST | `/fees/sibling-concessions/requests` (`{"academic_year_id", "account_ids", "reason"?}`, `Idempotency-Key`) → **201** `{requested: [ConcessionOut], skipped: [{id, code}]}`; 422 `too_many`, `duplicate`, `no_sibling_rule` | `fee.concession.request` |
+| POST | `/fees/sibling-concessions/end-requests` (`{"academic_year_id", "concession_ids", "reason"?}`, `Idempotency-Key`) → **201** `{adjustments: [AdjustmentOut], skipped}` | `fee.manage` |
+| GET | `/fees/reports/sibling-concessions` (`?academic_year_id=`) → per position requests, pending, approved, amounts, net cost; hand-entered for comparison (audited) | `finance.read` or `fee.manage` |
+
 #### Online payments (R2.2; FR-PAY-*)
 
 | Method | Path | Guard |

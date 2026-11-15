@@ -538,6 +538,8 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FR-FEE-143/155 (D89): exam choice codes (exam:<uuid>, calendar:<event key>) and the wave
     # preview's digest of who would get a message; neither grants anything.
     "app.fees.exam_dues_schemas.ExamChoiceOut.key": "exam choice code",
+    # FR-FEE-227: the catalogue key of a versioned sibling rule example (siblings.yaml).
+    "app.fees.sibling_schemas.SiblingRuleExample.key": "sibling rule example catalogue key",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
     "preview digest",

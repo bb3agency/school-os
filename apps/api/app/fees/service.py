@@ -53,6 +53,7 @@ from app.fees import (
     refund_hooks,
     reports,
     setup,
+    siblings,
     sponsors,
     statements,
     structure_notice,
@@ -67,6 +68,7 @@ from app.fees import financing_repository as fin_repo
 from app.fees import late_fees as late
 from app.fees import online_repository as orepo
 from app.fees import repository as repo
+from app.fees import sibling_repository as sibling_repo
 from app.fees import sponsor_repository as sponsor_repo
 from app.fees import tax_repository as trepo
 from app.fees import upi_repository as upi_repo
@@ -263,6 +265,14 @@ get_sponsor_payment = sponsors.get_payment
 sponsor_statement = sponsors.statement
 sponsor_statement_page = sponsors.statement_page
 sponsor_utilisation = sponsors.utilisation
+
+# Sibling concessions (FR-FEE-226..245; app.fees.api_siblings)
+get_sibling_rule = siblings.get_rule
+save_sibling_rule = siblings.save_rule
+sibling_suggestions = siblings.suggestions
+request_sibling_concessions = siblings.request_concessions
+request_sibling_concession_ends = siblings.request_ends
+sibling_concession_report = siblings.report
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -609,6 +619,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *autopay_repo.export_tables(session),
         *fin_repo.export_tables(session),
         *sponsor_repo.export_tables(session),
+        *sibling_repo.export_tables(session),
     ]
 
 
@@ -624,6 +635,11 @@ _PURGE = purging.PurgeTables(
         "fin.autopay_mandates",
         "fin.autopay_plans",
         "fin.autopay_settings",
+        # Sibling concessions (0131_sibling_concessions): ends reference links and adjustments;
+        # links reference concessions, accounts, students and the rule
+        "fin.sibling_concession_ends",
+        "fin.sibling_concession_links",
+        "fin.sibling_rules",
         # FM-11 (0125_fee_sponsors): payment links reference receipts, payments and
         # sponsorships; payments and sponsorships reference sponsors; sponsorships accounts
         "fin.sponsor_payment_receipts",
@@ -907,6 +923,7 @@ __all__ = [
     "get_financed_payment",
     "get_financing_settings",
     "get_financing_settlement",
+    "get_sibling_rule",
     "get_sponsor",
     "get_sponsor_payment",
     "get_sponsorship",
@@ -953,9 +970,14 @@ __all__ = [
     "reminder_accounts",
     "reminder_dues",
     "render_tax_certificate_pdf",
+    "request_sibling_concession_ends",
+    "request_sibling_concessions",
     "request_sponsorship",
     "retry_tax_certificate_render",
+    "save_sibling_rule",
     "settle_financed_payment",
+    "sibling_concession_report",
+    "sibling_suggestions",
     "sponsor_statement",
     "sponsor_statement_page",
     "sponsor_utilisation",

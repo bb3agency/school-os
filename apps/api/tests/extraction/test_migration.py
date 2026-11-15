@@ -328,6 +328,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0128_senior_secondary",  # F9 CBSE Classes XI-XII streams (ADR-0071)
         "0129_attendance_eligibility",  # FT-07 board attendance eligibility (FR-ATT-036)
         "0130_dedicated_public",  # ADR-0072 template URL origin for dedicated parent pages
+        "0131_sibling_concessions",  # FR-FEE-226..245 sibling concessions
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

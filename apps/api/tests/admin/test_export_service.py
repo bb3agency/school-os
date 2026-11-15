@@ -335,6 +335,10 @@ EXPECTED_TABLES = {
     "fees_fee_sponsorships",
     "fees_sponsor_payments",
     "fees_sponsor_payment_receipts",
+    # Sibling concessions (0131_sibling_concessions): the rule, rule requests and their ends.
+    "fees_sibling_rules",
+    "fees_sibling_concession_links",
+    "fees_sibling_concession_ends",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",

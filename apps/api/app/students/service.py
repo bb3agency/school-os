@@ -2873,6 +2873,14 @@ def guardian_student_ids(session: Session, guardian_id: uuid.UUID) -> list[uuid.
     return repo.guardian_student_ids(session, guardian_id)
 
 
+def live_guardian_links(session: Session) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """(guardian id, student id) of every guardian link of the school's live (active or
+    provisional) students: the families of FM-07 (children sharing a guardian), for the sibling
+    concession rule (FR-FEE-228). System read of ids only; the caller names a student only after
+    :func:`summaries` under its own scope."""
+    return repo.live_guardian_links(session)
+
+
 def guardians_of_students(
     session: Session, student_ids: Collection[uuid.UUID]
 ) -> list[GuardianBrief]:

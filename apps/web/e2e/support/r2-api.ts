@@ -636,6 +636,54 @@ export function r2Answer(
       } satisfies Schemas["UtilisationOut"],
     ];
   }
+  // FR-FEE-226..238: no sibling rule in the stand-in school (the default), so nothing qualifies.
+  if (path === "/api/v1/fees/sibling-rule" && get) {
+    return [
+      200,
+      {
+        configured: false,
+        enabled: false,
+        order_by: null,
+        head_ids: [],
+        tiers: [],
+        cap: null,
+        version: null,
+        updated_at: null,
+        updated_by_name: null,
+        examples: [],
+      } satisfies Schemas["SiblingRuleOut"],
+    ];
+  }
+  if (path === "/api/v1/fees/sibling-concessions" && get) {
+    return [
+      200,
+      {
+        academic_year_id: null,
+        as_of: "2026-11-16",
+        rule_enabled: false,
+        rule_version: null,
+        families: 0,
+        suggested: 0,
+        suggestions: [],
+        ends: [],
+      } satisfies Schemas["SiblingSuggestionsOut"],
+    ];
+  }
+  if (path === "/api/v1/fees/reports/sibling-concessions" && get) {
+    return [
+      200,
+      {
+        academic_year_id: null,
+        academic_year_label: "2026-27",
+        rows: [],
+        total_approved: "0.00",
+        total_reversed: "0.00",
+        total_net_cost: "0.00",
+        by_hand_approved: 0,
+        by_hand_amount: "0.00",
+      } satisfies Schemas["SiblingReportOut"],
+    ];
+  }
   if (path.startsWith("/api/v1/fees/")) return [200, page([])];
   return undefined;
 }

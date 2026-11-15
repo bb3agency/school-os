@@ -1162,6 +1162,22 @@ CBSE refuses board-exam entry below 75% attendance unless the board condones the
 
 *As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are not built yet.
 
+#### C43 · Sibling concessions suggested by the school's rule (wave F9; lead defaults D92-C, PO to confirm)
+
+Schools often give the second and later child of a family a percentage or a fixed amount off tuition. SchoolOS keeps the school's own rule and suggests who qualifies; every suggestion is an ordinary concession request that another person approves (ADR-0042). Nothing is applied or ended by itself.
+
+**US-4301** · As the accountant, I want to set the school's sibling rule (which heads, from which child, percent or amount, a cap, and the order by date of birth or admission date), starting from an example, so that the office applies the same rule to every family. [FR-FEE-226, FR-FEE-227, FR-FEE-239]
+
+**US-4302** · As the office admin, I want a list of the children who qualify ("23 students qualify under your rule") with the concession each would get, so that I can ask for them in one go instead of one family at a time. [FR-FEE-228..FR-FEE-232, FR-FEE-234, FR-FEE-235]
+
+**US-4303** · As the principal, I want each sibling concession to reach my fee approvals inbox like any concession, so that I approve each one myself with step-up. [FR-FEE-233]
+
+**US-4304** · As the accountant, I want to see the rule concessions to end when a sibling leaves, and ask for them to end for the coming instalments, so that the school stops giving a concession the family no longer qualifies for, openly and with a second person's approval. [FR-FEE-236, FR-FEE-237]
+
+**US-4305** · As the owner, I want to see what sibling concessions cost the school this year, by child position, so that I can decide whether the rule is affordable. [FR-FEE-238]
+
+*As built (wave F9, 2026-11-16):* US-4301..US-4305 are built (`app/fees/siblings.py`, migration `0131_sibling_concessions`, web `/fees/siblings`). Lead defaults (PO to confirm): the concession comes off the family's share before a sponsor's percentage; only live students count; a missing date stops the family's suggestions; ending covers instalments not yet due.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

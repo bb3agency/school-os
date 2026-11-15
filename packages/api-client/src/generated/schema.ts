@@ -7901,6 +7901,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/reports/sibling-concessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Sibling Concession Report
+         * @description Sibling concessions given by rule in the year (default: current) by the child's position,
+         *     and their net cost to the school; hand-entered sibling concessions for comparison
+         *     (``finance.read`` or ``fee.manage``). Audited.
+         */
+        get: operations["fee_sibling_concession_report_api_v1_fees_reports_sibling_concessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/reports/sponsors": {
         parameters: {
             query?: never;
@@ -7982,6 +8004,106 @@ export interface paths {
          * @description Change the fee settings (``fee.manage``, ``If-Match``).
          */
         put: operations["put_fee_settings_api_v1_fees_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sibling-concessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fee Sibling Suggestions
+         * @description Children who qualify under the rule for the year (default: current) with the concession
+         *     each would get, and approved rule concessions to consider ending because a sibling left
+         *     (``fee.concession.request``, ``fee.concession.approve`` or ``fee.manage``). Only students
+         *     the caller may see are listed. Nothing is written.
+         */
+        get: operations["list_fee_sibling_suggestions_api_v1_fees_sibling_concessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sibling-concessions/end-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Fee Sibling Concession Ends
+         * @description Ask to end rule concessions whose child no longer qualifies (``fee.manage``; send
+         *     ``Idempotency-Key``): one ``concession_reversal`` adjustment request per instalment not yet
+         *     due, each approved by another person. Errors (422): ``concession_ids`` ``too_many``,
+         *     ``duplicate``.
+         */
+        post: operations["request_fee_sibling_concession_ends_api_v1_fees_sibling_concessions_end_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sibling-concessions/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Fee Sibling Concessions
+         * @description Turn the chosen suggestions into pending ``sibling`` concession requests
+         *     (``fee.concession.request``; send ``Idempotency-Key``). Each is recomputed on the server and
+         *     approved one by one by another person with step-up. Rows no longer suggested come back in
+         *     ``skipped`` with their status. Errors (422): ``account_ids`` ``too_many``, ``duplicate``,
+         *     ``no_sibling_rule``.
+         */
+        post: operations["request_fee_sibling_concessions_api_v1_fees_sibling_concessions_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sibling-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fee Sibling Rule
+         * @description The school's sibling concession rule (``configured = false``: none, the default) and the
+         *     versioned examples (``fee.manage``, ``fee.concession.request``, ``fee.concession.approve``
+         *     or ``finance.read``). ``ETag`` carries the rule's version.
+         */
+        get: operations["get_fee_sibling_rule_api_v1_fees_sibling_rule_get"];
+        /**
+         * Save Fee Sibling Rule
+         * @description Set or change the rule (``fee.manage``; ``If-Match`` once it exists). It only changes
+         *     what is suggested next; requests already made stay as they are. Errors (422): ``head_ids``
+         *     ``invalid``; ``tiers`` ``too_many``; ``tiers.N.from_position`` ``invalid`` (repeated or
+         *     beyond the 10th child); ``tiers.N.value`` ``above_100_percent`` / ``too_large``; ``cap``
+         *     ``too_large``. 412 when someone else changed it.
+         */
+        put: operations["save_fee_sibling_rule_api_v1_fees_sibling_rule_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -43955,6 +44077,76 @@ export interface components {
              */
             student_id: string;
         };
+        /**
+         * SiblingEndsIn
+         * @description Ask to end rule concessions (``fee.manage``): one ``concession_reversal`` adjustment
+         *     request per instalment not yet due, approved by another person.
+         */
+        SiblingEndsIn: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Concession Ids */
+            concession_ids: string[];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** SiblingEndsOut */
+        SiblingEndsOut: {
+            /** Adjustments */
+            adjustments: components["schemas"]["AdjustmentOut"][];
+            /** Skipped */
+            skipped: components["schemas"]["SiblingSkipped"][];
+        };
+        /**
+         * SiblingEndSuggestion
+         * @description An approved rule concession whose child no longer qualifies (a sibling left) or now falls
+         *     into another tier. Ending is a reversal request for the instalments not yet due; nothing ends
+         *     by itself.
+         */
+        SiblingEndSuggestion: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Approved Amount */
+            approved_amount: string;
+            /** Class Section */
+            class_section: string | null;
+            /**
+             * Concession Id
+             * Format: uuid
+             */
+            concession_id: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Family Size Now */
+            family_size_now: number;
+            /** Position Now */
+            position_now: number | null;
+            /** Position Then */
+            position_then: number;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "no_longer_qualifies" | "tier_changed";
+            /** Reversible Amount */
+            reversible_amount: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "suggested" | "end_requested" | "nothing_to_reverse";
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
         /** SiblingOut */
         SiblingOut: {
             /** Children */
@@ -43966,6 +44158,257 @@ export interface components {
             guardian_id: string;
             /** Guardian Name */
             guardian_name: string | null;
+        };
+        /** SiblingReportOut */
+        SiblingReportOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Academic Year Label */
+            academic_year_label: string | null;
+            /** By Hand Amount */
+            by_hand_amount: string;
+            /** By Hand Approved */
+            by_hand_approved: number;
+            /** Rows */
+            rows: components["schemas"]["SiblingReportRow"][];
+            /** Total Approved */
+            total_approved: string;
+            /** Total Net Cost */
+            total_net_cost: string;
+            /** Total Reversed */
+            total_reversed: string;
+        };
+        /**
+         * SiblingReportRow
+         * @description Rule concessions of one position (2 = second child; the last row is that position and
+         *     later). ``approved_amount`` is what the approvals posted; ``reversed_amount`` what approved
+         *     reversals added back; ``net_cost`` is the cost to the school.
+         */
+        SiblingReportRow: {
+            /** Approved */
+            approved: number;
+            /** Approved Amount */
+            approved_amount: string;
+            /** Net Cost */
+            net_cost: string;
+            /** Pending */
+            pending: number;
+            /** Position */
+            position: number;
+            /** Requests */
+            requests: number;
+            /** Reversed Amount */
+            reversed_amount: string;
+        };
+        /**
+         * SiblingRequestsIn
+         * @description Turn suggestions into concession requests (``fee.concession.request``; one transaction).
+         *     The server recomputes each suggestion; amounts are never taken from the client.
+         */
+        SiblingRequestsIn: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Account Ids */
+            account_ids: string[];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** SiblingRequestsOut */
+        SiblingRequestsOut: {
+            /** Requested */
+            requested: components["schemas"]["ConcessionOut"][];
+            /** Skipped */
+            skipped: components["schemas"]["SiblingSkipped"][];
+        };
+        /**
+         * SiblingRuleExample
+         * @description A versioned example (``siblings.yaml``), never applied by itself; ``head_ids`` are the
+         *     school's active heads of the example's kinds.
+         */
+        SiblingRuleExample: {
+            /** Cap */
+            cap: string | null;
+            /** Head Ids */
+            head_ids: string[];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Order By
+             * @enum {string}
+             */
+            order_by: "date_of_birth" | "admission_date";
+            /** Tiers */
+            tiers: components["schemas"]["SiblingTierOut"][];
+        };
+        /**
+         * SiblingRuleIn
+         * @description The school's sibling rule (``fee.manage``). ``enabled = false`` keeps it but stops new
+         *     suggestions. ``cap``: at most this much per child and year from the rule.
+         */
+        SiblingRuleIn: {
+            /** Cap */
+            cap?: number | string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Head Ids */
+            head_ids: string[];
+            /**
+             * Order By
+             * @enum {string}
+             */
+            order_by: "date_of_birth" | "admission_date";
+            /** Tiers */
+            tiers: components["schemas"]["SiblingTierIn"][];
+        };
+        /**
+         * SiblingRuleOut
+         * @description ``configured = false``: the school has no rule (the default).
+         */
+        SiblingRuleOut: {
+            /** Cap */
+            cap: string | null;
+            /** Configured */
+            configured: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Examples */
+            examples: components["schemas"]["SiblingRuleExample"][];
+            /** Head Ids */
+            head_ids: string[];
+            /** Order By */
+            order_by: ("date_of_birth" | "admission_date") | null;
+            /** Tiers */
+            tiers: components["schemas"]["SiblingTierOut"][];
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By Name */
+            updated_by_name: string | null;
+            /** Version */
+            version: number | null;
+        };
+        /** SiblingSkipped */
+        SiblingSkipped: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * SiblingSuggestion
+         * @description One child at the second or later position of a family with a fee account in the year.
+         *     ``status``: ``suggested`` (may be requested), ``requested`` / ``approved`` (a sibling
+         *     concession is already pending or approved on the account, by rule or by hand),
+         *     ``nothing_to_concede`` (the covered lines are paid, sponsored or already conceded),
+         *     ``order_unknown`` (a child of the family has no date to order by; fix the record).
+         */
+        SiblingSuggestion: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Admission No */
+            admission_no: string | null;
+            /** Basis */
+            basis: ("amount" | "percent") | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Concession Id */
+            concession_id: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Estimated Amount */
+            estimated_amount: string;
+            /** Family Size */
+            family_size: number;
+            /** Position */
+            position: number | null;
+            /** Skipped Lines */
+            skipped_lines: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "suggested" | "requested" | "approved" | "nothing_to_concede" | "order_unknown";
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Targets */
+            targets: components["schemas"]["SiblingTarget"][];
+            /** Value */
+            value: string | null;
+        };
+        /** SiblingSuggestionsOut */
+        SiblingSuggestionsOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Ends */
+            ends: components["schemas"]["SiblingEndSuggestion"][];
+            /** Families */
+            families: number;
+            /** Rule Enabled */
+            rule_enabled: boolean;
+            /** Rule Version */
+            rule_version: number | null;
+            /** Suggested */
+            suggested: number;
+            /** Suggestions */
+            suggestions: components["schemas"]["SiblingSuggestion"][];
+        };
+        /** SiblingTarget */
+        SiblingTarget: {
+            /** Amount */
+            amount: string;
+            /**
+             * Head Id
+             * Format: uuid
+             */
+            head_id: string;
+            /** Instalment No */
+            instalment_no: number;
+        };
+        /**
+         * SiblingTierIn
+         * @description From the ``from_position``-th child on (2 = the second child): ``percent`` of each covered
+         *     line's charge, or a fixed ``amount`` per child and year spread over the covered lines.
+         */
+        SiblingTierIn: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "amount" | "percent";
+            /** From Position */
+            from_position: number;
+            /** Value */
+            value: number | string;
+        };
+        /** SiblingTierOut */
+        SiblingTierOut: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "amount" | "percent";
+            /** From Position */
+            from_position: number;
+            /** Value */
+            value: string;
         };
         /** SkippedStudent */
         SkippedStudent: {
@@ -67479,6 +67922,50 @@ export interface operations {
             };
         };
     };
+    fee_sibling_concession_report_api_v1_fees_reports_sibling_concessions_get: {
+        parameters: {
+            query?: {
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiblingReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     fee_sponsor_utilisation_api_v1_fees_reports_sponsors_get: {
         parameters: {
             query?: {
@@ -67665,6 +68152,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeeSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_fee_sibling_suggestions_api_v1_fees_sibling_concessions_get: {
+        parameters: {
+            query?: {
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiblingSuggestionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_fee_sibling_concession_ends_api_v1_fees_sibling_concessions_end_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiblingEndsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiblingEndsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_fee_sibling_concessions_api_v1_fees_sibling_concessions_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiblingRequestsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiblingRequestsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_fee_sibling_rule_api_v1_fees_sibling_rule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiblingRuleOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_fee_sibling_rule_api_v1_fees_sibling_rule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiblingRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiblingRuleOut"];
                 };
             };
             /** @description Validation Error */

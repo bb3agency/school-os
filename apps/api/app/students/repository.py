@@ -1138,6 +1138,24 @@ def guardian_student_ids(session: Session, guardian_id: uuid.UUID) -> list[uuid.
     )
 
 
+def live_guardian_links(session: Session) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """(guardian id, student id) of every guardian link of a live (active or provisional)
+    student of the school (one query; ids only)."""
+    rows = session.execute(
+        select(StudentGuardian.guardian_id, StudentGuardian.student_id)
+        .join(
+            Student,
+            and_(
+                Student.tenant_id == StudentGuardian.tenant_id,
+                Student.id == StudentGuardian.student_id,
+            ),
+        )
+        .where(Student.status.in_(LIVE_STATUSES))
+        .order_by(StudentGuardian.guardian_id, StudentGuardian.student_id)
+    ).all()
+    return [(g, sid) for g, sid in rows]
+
+
 # --- R2-1C messaging lookups (ADR-0043; FR-MSG-019) -------------------------------------------
 
 
