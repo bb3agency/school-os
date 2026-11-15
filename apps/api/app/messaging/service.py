@@ -71,6 +71,7 @@ from app.core.ids import new_id
 from app.core.languages import Language, parent_language
 from app.core.logging import get_context, get_logger
 from app.core.records import RecordTable
+from app.core.telugu_review import telugu_blocked
 from app.documents import service as documents
 from app.identity import service as identity
 from app.messaging import catalogue as cat
@@ -1483,7 +1484,8 @@ def queue_message(
     key; ``None`` when it exists). Template purposes take the catalogue variables (encrypted on
     the row, never logged); ``optin_stopped`` is a free-form text. Language: the guardian's,
     else the school's parent language; Telugu falls back to English when the Telugu template is
-    not usable (``language_fallback``, FR-LANG-004). ``variables_by_language`` (R2-3G): the
+    not usable (``language_fallback``, FR-LANG-004) or, while Telugu is switched on, its Telugu
+    text is not reviewed (FR-LANG-011). ``variables_by_language`` (R2-3G): the
     variables per language when they differ (a notice title); a language missing there falls
     back to English. ``broadcast_id`` / ``next_attempt_at``: the notice broadcast and the
     earliest send time. ``template_version``: the catalogue version to send; by default the one
@@ -1509,6 +1511,8 @@ def queue_message(
             )
             if not rules.template_usable(state):
                 language, fallback = "en", True
+        if language == "te" and telugu_blocked([f"messaging.template.{purpose}"]):
+            language, fallback = "en", True  # FP-10 go-live guard (FR-LANG-011)
         if variables_by_language is not None:
             if language not in variables_by_language:
                 language, fallback = "en", True
@@ -1517,6 +1521,8 @@ def queue_message(
     else:
         template_version = None
         values = []
+        if language == "te" and telugu_blocked([f"messaging.text.{text_key}"]):
+            language, fallback = "en", True  # FP-10 go-live guard (FR-LANG-011)
     phone = students.guardian_phone_index(session, guardian_id) if guardian_id else None
     message_id = new_id()
     vars_blob = (
@@ -2617,9 +2623,10 @@ def account_block(session: Session, template_key: str) -> str | None:
 
 
 def telugu_usable(session: Session, template_key: str) -> bool:
-    """Whether the Telugu version of ``template_key`` is approved and usable now."""
+    """Whether the Telugu version of ``template_key`` is approved and usable now (and, while
+    Telugu is switched on, reviewed: FP-10, FR-LANG-011)."""
     account = repo.live_account(session)
-    if account is None:
+    if account is None or telugu_blocked([f"messaging.template.{template_key}"]):
         return False
     version = replies.sending_version(session, template_key)
     row = repo.template_for(session, account.id, template_key, version, "te")

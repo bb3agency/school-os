@@ -45,7 +45,7 @@ E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles test test-api test-web test-security eval-live eval-embeddings eval-embeddings-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles telugu-review test test-api test-web test-security eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi tf-validate
 
 help: ## List targets
@@ -103,6 +103,9 @@ restore-drill: ## Local backup/restore drill on synthetic data in throwaway cont
 
 sync-system-roles: ## Sync every school's system roles with roles.yaml (dry run; ARGS="--apply [--prune] [--tenant <id>]")
 	$(UV) run python -m app.identity.sync_system_roles $(ARGS)
+
+telugu-review: ## Checklist of parent-facing Telugu texts and their review records (FP-10; ARGS="--strict" | "--write-hashes")
+	$(UV) run python -m app.core.telugu_review $(if $(ARGS),$(ARGS),--report)
 
 openapi: ## Export the OpenAPI document and regenerate the TS client
 	$(UV) sync --locked --all-packages

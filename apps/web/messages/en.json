@@ -9730,6 +9730,20 @@
           "failed": "Failed",
           "not_opened": "Not opened"
         }
+      },
+      "languages": {
+        "title": "Languages parents read in",
+        "description": "Guardians who agreed to these messages, by the language they receive them in, and the messages of the last {days} days. Counts only; counts below {min} are not shown.",
+        "caption": "Guardians and messages per language",
+        "fewer": "Fewer than {min}",
+        "openedCell": "{opened} ({percent}%)",
+        "columns": {
+          "language": "Language",
+          "optedIn": "Guardians who agreed",
+          "chose": "Chose it themselves",
+          "sent": "Messages sent",
+          "opened": "Opened"
+        }
       }
     },
     "closures": {

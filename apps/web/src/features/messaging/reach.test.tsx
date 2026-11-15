@@ -62,6 +62,8 @@ function coverage(): Coverage {
     students_reached: 30,
     guardians: 60,
     guardians_opted_in: 41,
+    window_days: 90,
+    min_count: 5,
     sections: [
       {
         section_id: SECTION,
@@ -118,6 +120,41 @@ describe("FP-01 who WhatsApp reaches", () => {
     );
     const query = stub.callsTo("GET /bff/api/v1/messaging/coverage")[0]?.url.searchParams;
     expect(query?.get("category")).toBe("notices");
+    // English only: no language rows (FP-10, nothing visible changes).
+    expect(screen.queryByText(en.reach.languages.title)).not.toBeInTheDocument();
+  });
+
+  it("FR-LANG-013/014: counts per language, small counts suppressed", async () => {
+    signedIn([READ]);
+    const body: Coverage = {
+      ...coverage(),
+      window_days: 90,
+      min_count: 5,
+      languages: [
+        {
+          language: "en",
+          guardians_opted_in: 30,
+          guardians_chose: null,
+          messages_sent: 120,
+          messages_opened: 84,
+          open_rate_percent: 70,
+        },
+        {
+          language: "te",
+          guardians_opted_in: 11,
+          guardians_chose: 9,
+          messages_sent: 40,
+          messages_opened: null,
+          open_rate_percent: null,
+        },
+      ],
+    };
+    stub.routes["GET /bff/api/v1/messaging/coverage"] = () => Response.json(body);
+    renderWithIntl(<ReachScreen />);
+    const table = await screen.findByRole("table", { name: en.reach.languages.caption });
+    expect(within(table).getByText(en.log.languages.te)).toBeInTheDocument();
+    expect(within(table).getByText("84 (70%)")).toBeInTheDocument();
+    expect(within(table).getAllByText("Fewer than 5")).toHaveLength(2);
   });
 
   it("without message.read the screen says so and asks nothing", async () => {

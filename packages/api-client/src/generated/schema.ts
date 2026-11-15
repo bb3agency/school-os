@@ -19781,12 +19781,29 @@ export interface components {
             guardians: number;
             /** Guardians Opted In */
             guardians_opted_in: number;
+            /**
+             * Languages
+             * @description FP-10 per-language counts (FR-LANG-013, FR-LANG-014), English first.
+             */
+            languages?: components["schemas"]["LanguageReachOut"][];
+            /**
+             * Min Count
+             * @description Counts below this are suppressed (null).
+             * @default 5
+             */
+            min_count: number;
             /** Sections */
             sections: components["schemas"]["SectionCoverageOut"][];
             /** Students */
             students: number;
             /** Students Reached */
             students_reached: number;
+            /**
+             * Window Days
+             * @description Days of messages the language rows count.
+             * @default 90
+             */
+            window_days: number;
         };
         /**
          * DailyReportOut
@@ -25131,6 +25148,34 @@ export interface components {
              * @description Unchecked (search-only) questions in open gaps.
              */
             unchecked: number;
+        };
+        /**
+         * LanguageReachOut
+         * @description FP-10 measure (FR-LANG-013, FR-LANG-014): guardians opted in for the category per
+         *     language they receive messages in, and the category's WhatsApp messages to them in the last
+         *     ``window_days`` with how many were opened (read on WhatsApp or the parent link opened).
+         *     Counts only, no names; a count below ``min_count`` is ``null`` (suppressed), and so is the
+         *     open rate while either of its counts is.
+         */
+        LanguageReachOut: {
+            /**
+             * Guardians Chose
+             * @description Of those, guardians who chose the language themselves (guardian record or the parent opt-in page) instead of following the school's parent language.
+             */
+            guardians_chose: number | null;
+            /** Guardians Opted In */
+            guardians_opted_in: number | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "te";
+            /** Messages Opened */
+            messages_opened: number | null;
+            /** Messages Sent */
+            messages_sent: number | null;
+            /** Open Rate Percent */
+            open_rate_percent: number | null;
         };
         /**
          * LateFeeRule

@@ -44,6 +44,7 @@ from app.core.languages import (
 )
 from app.core.languages import parent_language as resolve_parent_language
 from app.core.logging import get_context
+from app.core.telugu_guard import ensure_telugu_reviewed
 from app.tenancy import offboarding
 from app.tenancy import repository as repo
 from app.tenancy.schemas import (
@@ -1052,6 +1053,13 @@ def get_tenant(session: Session) -> TenantOut:
     return _tenant_out(tenant)
 
 
+def _guard_parent_language(current: dict[str, Any], changes: dict[str, Any]) -> None:
+    """FP-10 go-live guard (FR-LANG-010; D23): with Telugu switched on, no school starts
+    writing to parents in Telugu while a parent-facing Telugu text is unreviewed."""
+    if changes.get("parent_language") == "te" and current.get("parent_language") != "te":
+        ensure_telugu_reviewed("the school's parent language")
+
+
 def update_tenant_settings(
     session: Session, data: TenantSettingsPatch, *, expected_version: int
 ) -> TenantOut:
@@ -1059,6 +1067,8 @@ def update_tenant_settings(
 
     Audit: ``tenant.settings_updated`` with the changed field names; a change of boards or of
     the operating mode also records the new value (codes only, FR-TEN-020, FR-TEN-022).
+    Setting ``parent_language`` to ``te`` while Telugu is switched on and any parent-facing
+    Telugu text is unreviewed answers 409 ``telugu_texts_unreviewed`` (FR-LANG-010).
     """
     tenant = repo.get_own_tenant(session)
     if tenant is None:
@@ -1080,6 +1090,7 @@ def update_tenant_settings(
                 }
             ]
         )
+    _guard_parent_language(current, changes)
     head = changes.get("certificate_letterhead")
     if head is not None and not telugu_enabled():
         # The form shows no Telugu lines while Telugu is hidden (ADR-0036): an empty one keeps

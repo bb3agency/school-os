@@ -138,6 +138,31 @@ def source_messages(session: Session, purpose: str, source_id: uuid.UUID) -> lis
     return list(session.scalars(stmt))
 
 
+def language_message_rows(
+    session: Session,
+    guardian_ids: Collection[uuid.UUID],
+    purposes: Collection[str],
+    since: dt.datetime,
+) -> list[tuple[uuid.UUID, str, str, uuid.UUID | None]]:
+    """FP-10 (FR-LANG-014): guardian, language, status and parent link of the template
+    messages of ``purposes`` queued since ``since`` to ``guardian_ids`` (no text, no phone)."""
+    ids = list(guardian_ids)
+    out: list[tuple[uuid.UUID, str, str, uuid.UUID | None]] = []
+    if not ids or not purposes:
+        return out
+    for start in range(0, len(ids), 5000):
+        stmt = select(
+            Message.guardian_id, Message.language, Message.status, Message.public_handle_id
+        ).where(
+            Message.kind == "template",
+            Message.purpose.in_(list(purposes)),
+            Message.queued_at >= since,
+            Message.guardian_id.in_(ids[start : start + 5000]),
+        )
+        out += [(g, lang, st, h) for g, lang, st, h in session.execute(stmt) if g is not None]
+    return out
+
+
 def queued_source_message_ids(
     session: Session, purpose: str, source_id: uuid.UUID
 ) -> list[uuid.UUID]:

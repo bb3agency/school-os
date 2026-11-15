@@ -704,6 +704,8 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 
 *As built (R2-0, R2-1C, R2-3G, R2-3H; 2026-10-17..18):* US-2301 (the parent-language card in school settings, step-up and audited, with the "not yet reviewed" warning; staff screens, receipts and certificates stay English), US-2302 (the language on the guardian and in the opt-in panel; the parent can choose it on the opt-in page) and US-2303 (a notice goes out in Telugu only with a real Telugu title and an approved Telugu template, otherwise in English, and the delivery report shows the fallback) are built (docs/03 §3.24 "As built"). Open: a fluent reviewer's sign-off of the Telugu texts (D23).
 
+*FP-10 (wave F5, 2026-11-15; lead decisions D88, PO to confirm):* US-2301 AC (added): given Telugu is switched on and a parent-facing Telugu text has no current review (never reviewed, or edited since), when I choose Telugu for parents, then SchoolOS refuses and says the texts are not reviewed yet; the same holds for a guardian's language and the parent's choice on the opt-in page, and a WhatsApp message with an unreviewed Telugu text goes out in English. US-2303 AC (added): the **Who WhatsApp reaches** screen shows, once a language other than English is in use, guardians and messages per language with how many were opened (counts only; below 5 shown as "Fewer than 5"). The review checklist is `make telugu-review` (docs/03 FR-LANG-007..016).
+
 #### C24 · Parent link pages (R2.3; ADR-0046)
 
 **US-2401** · As a parent, I want to open the full notice from the WhatsApp message on my phone without installing anything or signing in. [FR-PUB-005, FR-PUB-006, FR-PUB-008..FR-PUB-010]

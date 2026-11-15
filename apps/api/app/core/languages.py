@@ -13,11 +13,7 @@ whatever the staff switch says.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from functools import lru_cache
-from importlib import resources
 from typing import Literal
-
-import yaml
 
 from app.core.config import Settings, get_settings
 
@@ -89,29 +85,16 @@ def parent_language(
     return _as_language(setting) or ENGLISH
 
 
-@lru_cache(maxsize=1)
-def _parent_text_sources() -> dict[str, bool]:
-    raw = yaml.safe_load(
-        resources.files("app.core").joinpath("parent_texts.yaml").read_text("utf-8")
-    )
-    sources = raw.get("sources") if isinstance(raw, dict) else None
-    if not isinstance(sources, dict) or not sources:
-        raise ValueError("parent_texts.yaml needs a non-empty 'sources' mapping")
-    out: dict[str, bool] = {}
-    for key, spec in sources.items():
-        reviewed = spec.get("reviewed") if isinstance(spec, dict) else None
-        if not isinstance(key, str) or not isinstance(reviewed, bool):
-            raise ValueError(f"parent_texts.yaml: {key!r} needs reviewed: true|false")
-        out[key] = reviewed
-    return out
-
-
 def unreviewed_parent_texts(language: Language) -> list[str]:
-    """Keys of the parent-facing Telugu texts not yet signed off by a fluent reviewer that a
-    school writing to parents in ``language`` would use (FR-LANG-005); empty for English."""
+    """Keys of the parent-facing Telugu texts not signed off by a fluent reviewer, or changed
+    since the sign-off, that a school writing to parents in ``language`` would use (FR-LANG-005,
+    FR-LANG-008; review records in ``app/core/parent_texts.yaml``, read by
+    ``app.core.telugu_review``); empty for English."""
     if language != TELUGU:
         return []
-    return sorted(key for key, reviewed in _parent_text_sources().items() if not reviewed)
+    from app.core import telugu_review  # noqa: PLC0415 (telugu_review imports this module)
+
+    return telugu_review.unreviewed_keys()
 
 
 def contains_telugu(text: str) -> bool:

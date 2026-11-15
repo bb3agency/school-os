@@ -631,6 +631,23 @@ def test_FR_LANG_003_opt_in_page_shows_choices_and_sets_the_language(
     _same_404(public_client, P.current(public_client, odd))
 
 
+@pytest.mark.usefixtures("telugu_on")
+def test_FR_LANG_010_opt_in_page_refuses_unreviewed_telugu(
+    world: Any, public_client: TestClient
+) -> None:
+    """FP-10 go-live guard: with Telugu switched on and the Telugu texts unreviewed, the parent
+    cannot pick Telugu (409 problem+json; the page shows "not saved") and English still works."""
+    _, guardian = P.student_with_guardian(world.a)
+    key = _link(world.a, "parent_optin", guardian, guardian)
+    refused = P.public_call(public_client, "POST", OPTIN, token=key, body={"language": "te"})
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["code"] == "telugu_texts_unreviewed"
+    assert P.current(public_client, key).json()["optin"]["language_choice"] == "school"
+    english = P.public_call(public_client, "POST", OPTIN, token=key, body={"language": "en"})
+    assert english.status_code == 200, english.text
+    assert english.json()["language_choice"] == "en"
+
+
 def test_D31_nothing_is_processed_while_the_school_is_suspended(
     world: Any, admin_engine: Engine, public_client: TestClient
 ) -> None:

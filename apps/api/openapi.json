@@ -14639,6 +14639,20 @@
             "title": "Guardians Opted In",
             "type": "integer"
           },
+          "languages": {
+            "description": "FP-10 per-language counts (FR-LANG-013, FR-LANG-014), English first.",
+            "items": {
+              "$ref": "#/components/schemas/LanguageReachOut"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "min_count": {
+            "default": 5,
+            "description": "Counts below this are suppressed (null).",
+            "title": "Min Count",
+            "type": "integer"
+          },
           "sections": {
             "items": {
               "$ref": "#/components/schemas/SectionCoverageOut"
@@ -14652,6 +14666,12 @@
           },
           "students_reached": {
             "title": "Students Reached",
+            "type": "integer"
+          },
+          "window_days": {
+            "default": 90,
+            "description": "Days of messages the language rows count.",
+            "title": "Window Days",
             "type": "integer"
           }
         },
@@ -28776,6 +28796,85 @@
           "retention_days"
         ],
         "title": "KnowledgeGapSummaryOut",
+        "type": "object"
+      },
+      "LanguageReachOut": {
+        "description": "FP-10 measure (FR-LANG-013, FR-LANG-014): guardians opted in for the category per\nlanguage they receive messages in, and the category's WhatsApp messages to them in the last\n``window_days`` with how many were opened (read on WhatsApp or the parent link opened).\nCounts only, no names; a count below ``min_count`` is ``null`` (suppressed), and so is the\nopen rate while either of its counts is.",
+        "properties": {
+          "guardians_chose": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of those, guardians who chose the language themselves (guardian record or the parent opt-in page) instead of following the school's parent language.",
+            "title": "Guardians Chose"
+          },
+          "guardians_opted_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardians Opted In"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "messages_opened": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages Opened"
+          },
+          "messages_sent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages Sent"
+          },
+          "open_rate_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Rate Percent"
+          }
+        },
+        "required": [
+          "language",
+          "guardians_opted_in",
+          "guardians_chose",
+          "messages_sent",
+          "messages_opened",
+          "open_rate_percent"
+        ],
+        "title": "LanguageReachOut",
         "type": "object"
       },
       "LateFeeRule": {

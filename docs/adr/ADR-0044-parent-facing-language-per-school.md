@@ -44,3 +44,26 @@ FR-LANG-001..006 (docs/03 §3.23), FR-APC-004 (amended), FR-MSG-006, FR-PUB-008;
 ## Follow-up (2026-10-17, wave R2-0 built)
 
 `app.core.languages.parent_language(school, guardian)` (guardian, then school, then English) is built, with the school setting `parent_language` (audited with its value), `sis.guardians.preferred_language` (via the existing guardian PATCH) and the APAAR form language nullable (null follows the school; existing explicit values kept). FR-LANG-005's list of unreviewed Telugu texts comes from `app/core/parent_texts.yaml` (sources: the APAAR consent form, the readiness slip, the public page shell; later waves add templates and the parent catalogue). The staff "no Telugu with the switch off" test is narrowed to allow the word "Telugu" in the parent-language settings card; no Telugu script reaches a staff screen. The public pages load the self-hosted Telugu font from `/p/fonts/telugu/*` only when the page is Telugu.
+
+## Follow-up (2026-11-15, wave F5, FP-10: Telugu return plan; lead decisions D88, PO to confirm)
+
+Decision 6 ("Telugu text is reviewed before use") is made checkable and enforced:
+
+- **Review records.** Each parent-facing Telugu text in `app/core/parent_texts.yaml` names the files
+  it lives in and carries `reviewed`, `reviewer` (a role label, never a person's name),
+  `reviewed_hash` (SHA-256 of the exact text read) and `reviewed_on`. A text edited after its review
+  counts as unreviewed again. Current hashes live in `app/core/parent_text_hashes.json`, pinned
+  fresh by a test. `make telugu-review` prints the checklist. The closure template's record also
+  covers the closure reason phrases.
+- **Go-live guard (only while `SOS_TELUGU_ENABLED` is on).** The school's parent language and a
+  guardian's language (staff edit, parent opt-in page) cannot become `te` while any text is
+  unreviewed (409 `telugu_texts_unreviewed`), and a WhatsApp message whose Telugu text is
+  unreviewed goes out in English with `language_fallback`. With the switch off the independence of
+  decision 1 is unchanged: a school may still write to parents in Telugu (the review stays an
+  operational step before go-live, D23).
+- **Measure.** The coverage view counts opted-in guardians per message language, how many chose it
+  themselves, and the category's messages and opens per language (counts only; below 5
+  suppressed). Proposed trigger for more Telugu: 25 % of pilot guardians choose Telugu, read by
+  people, never automatic. AI answers in Telugu stay off (docs/14 §3).
+
+Requirements FR-LANG-007..FR-LANG-016 (docs/03 §3.24).

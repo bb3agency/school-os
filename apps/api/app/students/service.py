@@ -68,6 +68,7 @@ from app.core.ids import new_id
 from app.core.languages import Language, telugu_text
 from app.core.logging import get_context, get_logger
 from app.core.records import RecordTable
+from app.core.telugu_guard import ensure_telugu_reviewed
 from app.core.textnorm import comparison_key
 from app.documents import service as documents
 from app.identity import service as identity
@@ -2566,6 +2567,15 @@ def add_guardian(
     return _guardian_out(guardian, data.relationship, data.is_primary, reveal=reveal)
 
 
+def _guard_guardian_language(
+    session: Session, guardian_id: uuid.UUID, language: Language | None
+) -> None:
+    """FP-10 go-live guard (FR-LANG-010): Telugu for a guardian only once the parent-facing
+    Telugu texts are reviewed (while Telugu is switched on)."""
+    if language == "te" and guardian_language(session, guardian_id) != "te":
+        ensure_telugu_reviewed("this guardian's language")
+
+
 def update_guardian(
     session: Session,
     ctx: UserContext,
@@ -2609,6 +2619,7 @@ def update_guardian(
     if data.full_name is not None:
         values.update(full_name=data.full_name, full_name_norm=comparison_key(data.full_name))
     if "preferred_language" in fields:
+        _guard_guardian_language(session, guardian_id, data.preferred_language)
         values["preferred_language"] = data.preferred_language
     values.update(
         _guardian_secret_columns(
@@ -3725,6 +3736,8 @@ def set_guardian_language_from_parent_page(
         return False
     if _language(guardian.preferred_language) == language:
         return False
+    if language == "te":
+        ensure_telugu_reviewed("chosen for messages")  # FR-LANG-010
     with _db_errors():
         updated = repo.update_guardian(
             session,

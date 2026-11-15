@@ -127,6 +127,10 @@ class ReachConfig(_Model):
     not_opened_hours: int = Field(ge=1, le=240)
     # Most students listed in one follow-up list (a section or a broadcast audience).
     max_list_rows: int = Field(ge=10, le=5000)
+    # FP-10 (FR-LANG-013, FR-LANG-014; lead default, PO to confirm): the per-language rows count
+    # the category's messages of this many days and suppress any count below min_count.
+    language_window_days: int = Field(default=90, ge=7, le=400)
+    min_count: int = Field(default=5, ge=1, le=50)
 
 
 RejectReason = Literal["not_the_parent", "number_not_confirmed", "duplicate", "other"]
