@@ -43,6 +43,7 @@ from app.dq.board_marks_schemas import (
     BestOfTwoOut,
     BestOfTwoRowOut,
     BestOfTwoSubjectOut,
+    BoardExamChoiceOut,
     BoardMarkSourceOut,
     BoardMarkSourcesIn,
     BoardMarksOverviewOut,
@@ -51,7 +52,6 @@ from app.dq.board_marks_schemas import (
     BoardMarksWindowOut,
     CandidateMarksOut,
     ComponentMarkOut,
-    BoardExamChoiceOut,
     MarksComponentOut,
     MarksSubjectOut,
     SubjectLineOut,
@@ -228,7 +228,8 @@ def overview(
     return BoardMarksOverviewOut(
         academic_year_id=year.id,
         exams=[
-            BoardExamChoiceOut(id=e.id, name=e.name, held_on=e.held_on, locked=e.locked) for e in exams
+            BoardExamChoiceOut(id=e.id, name=e.name, held_on=e.held_on, locked=e.locked)
+            for e in exams
         ],
         profiles=[
             _profile_out(session, p, sources.get(p.key, {}), states, windows) for p in profiles
