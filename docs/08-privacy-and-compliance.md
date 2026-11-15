@@ -394,3 +394,14 @@ Portal reminders (ADR-0053) process no personal data beyond staff members as tas
 - **Rights.** The access report shows a guardian's enquiries (by phone or confirmed sibling link) and an admitted student's enquiry (record class `admission_enquiries`); erasure deletes them (not an official record). Offboarding deletes the register.
 - **Security.** RLS on both tables, school-wide permissions only (`admissions.read`, `admissions.manage`, `admissions.admit`, `admissions.reports`), audit of every write with ids and codes only, no names or numbers in logs, notifications or audit summaries.
 
+## 18. Report-card remark drafts (ADR-0065, wave F7)
+
+Class teachers may get a first draft of each report-card remark (FR-RC-031..050). The school chooses `off` (default), `phrase_bank` or `ai` in its settings.
+
+- **Purpose (§4, invariant 14).** Educational: the remark printed on the child's own report card. Drafts are made from that child's own results of locked exams and attendance band only; never from behaviour notes, early-warning flags or indicators, wellbeing records, guardians, other children, Aadhaar, caste or religion. Nothing is profiled, scored or kept.
+- **Phrase bank.** Deterministic text from the school's versioned phrases; nothing leaves SchoolOS.
+- **AI rewrite.** The provider (Vertex AI, India region, §8) receives per child only bands, the grades of the subjects, the trend, the attendance band label and the phrase-bank draft with a placeholder for the first name; no name, id, roll or admission number. The server fills in the first name afterwards and refuses any rewrite that states a number, grade or subject that is not the child's, names another child or writes about behaviour, health, family or identity.
+- **Human in the loop (invariant 9).** Drafts are not stored; the teacher accepts or edits and saves. The save's audit event records which remarks started from a draft (ids and counts, never text).
+- **Transparency (§8).** The AI data-handling page lists "Draft remarks (report cards)" with what is sent and never sent.
+- **Release gate.** A privacy review of the AI rewrite (this section, the DPIA outline §10 and the records of processing §11: purpose "report-card remark drafting", categories "result bands and grades", recipient "AI provider, transient") before any school uses `ai` in production. *(PO to confirm.)*
+

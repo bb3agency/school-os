@@ -61,6 +61,7 @@ from app.insights.api import router as insights_router
 from app.knowledge import service as knowledge
 from app.knowledge.api import router as knowledge_router
 from app.knowledge.gaps_api import router as knowledge_gaps_router
+from app.knowledge.remark_drafts_api import router as remark_drafts_router
 from app.messaging import webhook as messaging_webhook
 from app.messaging.api import router as messaging_router
 from app.messaging.api import webhook_router as messaging_webhook_router
@@ -145,6 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(breach_router)
     app.include_router(knowledge_router)
     app.include_router(knowledge_gaps_router)  # FA-06 knowledge gaps
+    app.include_router(remark_drafts_router)  # ADR-0065 report-card remark drafts
     app.include_router(circulars_router)
     app.include_router(academics_router)
     app.include_router(report_cards_router)

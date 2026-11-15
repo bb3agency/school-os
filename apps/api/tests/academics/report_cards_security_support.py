@@ -41,6 +41,7 @@ EXAM_ASSESSMENT = "/api/v1/exams/{exam_id}/assessment"
 RESULTS = "/api/v1/sections/{section_id}/results"
 SETTINGS = "/api/v1/report-cards/settings"
 REMARKS = "/api/v1/sections/{section_id}/report-card-remarks"
+DRAFTS = f"{REMARKS}/drafts"  # ADR-0065 remark drafts (FR-RC-031..FR-RC-050)
 READINESS = "/api/v1/sections/{section_id}/report-cards/readiness"
 GENERATE = "/api/v1/sections/{section_id}/report-cards"
 BATCHES = "/api/v1/report-card-batches"
@@ -234,6 +235,7 @@ BOLA_BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
         "entries": [{"student_id": str(uuid.UUID(int=7)), "remark": "Synthetic"}],
     },
     ("POST", GENERATE): {"period": "T1"},
+    ("POST", DRAFTS): {"period": "T1"},
     ("POST", APPROVE): None,
     ("POST", RENDER): None,
 }
@@ -262,6 +264,7 @@ BOLA_ACTOR: dict[tuple[str, str], str] = {
         "principal",
     ),
     ("PUT", REMARKS): "class_teacher",
+    ("POST", DRAFTS): "class_teacher",
 }
 
 
@@ -311,6 +314,13 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
             },
             {},
         ),
+        # ADR-0065: school A keeps remark drafts off, so the guard passes and the service
+        # answers 409 remark_drafts_off.
+        ("POST", DRAFTS): lambda w, r, a: (
+            section(w, suffix="/report-card-remarks/drafts"),
+            {"period": "T2"},
+            {},
+        ),
         ("GET", READINESS): lambda w, r, a: (
             section(w, suffix="/report-cards/readiness?period=T1"),
             None,
@@ -353,4 +363,9 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
 
 # Guard passed; the service refuses: no exam of term 2 has marks (generate), the PDF is not
 # stored yet (download).
-MATRIX_STATUS: dict[tuple[str, str], int] = {("POST", GENERATE): 409, ("GET", DOWNLOAD): 409}
+# ADR-0065: remark drafts are off in school A (409 remark_drafts_off).
+MATRIX_STATUS: dict[tuple[str, str], int] = {
+    ("POST", GENERATE): 409,
+    ("GET", DOWNLOAD): 409,
+    ("POST", DRAFTS): 409,
+}

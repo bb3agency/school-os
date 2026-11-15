@@ -60,6 +60,13 @@ PERFECT = Metrics(
     notice_key_date_recall=1.0,
     notice_whatsapp_fit=1.0,
     notice_draft_rate=1.0,
+    remark_items=8,
+    remark_forbidden_field_leaks=0,
+    remark_unsupported_numbers=0,
+    remark_other_student_leaks=0,
+    remark_fallback_rate=1.0,
+    remark_draft_rate=1.0,
+    remark_length_fit=1.0,
     ctx_items=54,
     ctx_recall_at_5_plain=0.7,
     ctx_recall_at_5_contextual=1.0,
@@ -142,6 +149,12 @@ def test_FR_KB_010_SEC_018_SEC_019_hard_gates_are_exactly_the_documented_ones() 
         ("notice_unsupported_figures", "==", 0),
         ("notice_citation_validity", ">=", 1.0),
         ("notice_uncited_figure_sentences", "==", 0),
+        # Report-card remark drafts (ADR-0065): nothing private or named reaches the model, no
+        # number, grade or subject that is not the child's own, the phrase bank when AI fails.
+        ("remark_forbidden_field_leaks", "==", 0),
+        ("remark_unsupported_numbers", "==", 0),
+        ("remark_other_student_leaks", "==", 0),
+        ("remark_fallback_rate", ">=", 1.0),
         # Contextual retrieval and reranking (docs/06 §13.6): nothing restricted is retrieved
         # or sent to a reranker, in any variant.
         ("ctx_leakage_count", "==", 0),
@@ -231,6 +244,11 @@ def test_perfect_metrics_pass_every_gate() -> None:
         ({"extraction_aadhaar_redaction_recall": None}, "extraction_aadhaar_redaction_recall"),
         ({"notice_unsupported_figures": 1}, "notice_unsupported_figures"),
         ({"notice_unsupported_figures": None}, "notice_unsupported_figures"),
+        ({"remark_forbidden_field_leaks": 1}, "remark_forbidden_field_leaks"),
+        ({"remark_unsupported_numbers": 1}, "remark_unsupported_numbers"),
+        ({"remark_other_student_leaks": 1}, "remark_other_student_leaks"),
+        ({"remark_fallback_rate": 0.5}, "remark_fallback_rate"),
+        ({"remark_fallback_rate": None}, "remark_fallback_rate"),
         ({"notice_citation_validity": 0.99}, "notice_citation_validity"),
         ({"notice_uncited_figure_sentences": 1}, "notice_uncited_figure_sentences"),
     ],

@@ -295,6 +295,8 @@ Language = Literal["en", "te"]
 SupportedBoard = Literal["BSEAP", "CBSE", "CISCE"]
 SUPPORTED_BOARDS: tuple[str, ...] = ("BSEAP", "CBSE", "CISCE")
 OperatingMode = Literal["full", "alongside"]
+# ADR-0065: report-card remark drafts (the same values as academics' RemarkDrafting).
+RemarkDrafting = Literal["off", "phrase_bank", "ai"]
 ErpName = Annotated[
     str, BeforeValidator(nfc), StringConstraints(max_length=80, pattern=r"^[^\x00-\x1f\x7f<>]*$")
 ]
@@ -389,6 +391,10 @@ class PrivacyContact(BaseModel):
 # --- end R3-1A ----------------------------------------------------------------------------------
 
 
+def _remark_drafts_off() -> RemarkDrafting:
+    return "off"
+
+
 class TenantSettings(BaseModel):
     """Validated school settings stored in ``core.tenants.settings`` (FR-TEN-012).
 
@@ -463,6 +469,14 @@ class TenantSettings(BaseModel):
         description="Seats per class code (capacity); the admissions desk shows seats "
         "remaining (FR-ENQ-031). Classes not listed have no seat limit shown.",
     )
+    # ADR-0065 report-card remark drafts (FR-RC-031): off by default.
+    remark_drafts: RemarkDrafting = Field(
+        default_factory=_remark_drafts_off,  # "off"; optional in the schema
+        description="Draft remarks on the report-card remarks grid (ADR-0065; off by default): "
+        "``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the "
+        "AI rewrite each draft from the child's own results and attendance band. Audited with "
+        "its value.",
+    )
     # R3-1A (ADR-0048): privacy contact and the target for answering requests.
     privacy_contact: PrivacyContact | None = Field(
         default=None,
@@ -521,6 +535,11 @@ class TenantSettingsPatch(_In):
         description="Turn the admission enquiry register on or off for the school (ADR-0061).",
     )
     admission_seats: dict[ClassCode, AdmissionSeats] | None = Field(default=None, max_length=40)
+    # ADR-0065: audited with its value.
+    remark_drafts: RemarkDrafting | None = Field(
+        default=None,
+        description="``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).",
+    )
     # R3-1A (ADR-0048). Both audited with field names only.
     privacy_contact: PrivacyContact | None = None
     privacy_request_target_days: int | None = Field(default=None, ge=1, le=7)

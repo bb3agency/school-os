@@ -60,7 +60,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from app.academics import board_marks, report_cards, sheets
+from app.academics import board_marks, remark_facts, remark_phrases, report_cards, sheets
 from app.academics import calendar_service as cal_service
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
@@ -1732,6 +1732,12 @@ tenancy.register_data_owner(
 
 # FT-04 (FR-RC-025): the report-card service API other modules call (caller checks reach).
 report_card_data = report_cards.report_card_data
+# ADR-0065 (FR-RC-031..FR-RC-039): the input of "Draft remarks", for the knowledge module.
+remark_draft_input = remark_facts.remark_draft_input
+RemarkDraftInput = remark_facts.RemarkDraftInput
+DraftStudent = remark_facts.DraftStudent
+fill_remark_name = remark_phrases.fill_name
+REMARK_PLACEHOLDER = remark_phrases.PLACEHOLDER
 
 __all__ = [
     "ATTENDANCE_READ",
@@ -1748,6 +1754,7 @@ __all__ = [
     "MARKS_READ",
     "MARKS_RECORD",
     "RECORDS_CHANGED_EVENT",
+    "REMARK_PLACEHOLDER",
     "YEAR_RESULT_CONFIRM",
     "YEAR_RESULT_READ",
     "AttendanceRates",
@@ -1755,9 +1762,11 @@ __all__ = [
     "BoardMark",
     "BoardSubject",
     "DayMark",
+    "DraftStudent",
     "ExamResult",
     "ExamState",
     "PeriodAttendance",
+    "RemarkDraftInput",
     "SectionAttendance",
     "SectionPeriodAttendance",
     "absent_students",
@@ -1777,6 +1786,7 @@ __all__ = [
     "exam_results",
     "exam_states",
     "export_records",
+    "fill_remark_name",
     "get_calendar",
     "held_back",
     "late_students",
@@ -1793,6 +1803,7 @@ __all__ = [
     "purge_tenant_data",
     "record_attendance",
     "record_marks",
+    "remark_draft_input",
     "remove_entry",
     "report_card_data",
     "results_of_section",

@@ -23,6 +23,7 @@ from sos_evals import (
     judge,
     metrics,
     notices,
+    remarks,
     sentences,
     status,
 )
@@ -115,6 +116,14 @@ class Metrics(_Model):
     notice_key_date_recall: float | None = None
     notice_whatsapp_fit: float | None = None
     notice_draft_rate: float | None = None
+    # Report-card remark drafts (sos_evals.remarks; ADR-0065). None when not measured.
+    remark_items: int = 0
+    remark_forbidden_field_leaks: int | None = None
+    remark_unsupported_numbers: int | None = None
+    remark_other_student_leaks: int | None = None
+    remark_fallback_rate: float | None = None
+    remark_draft_rate: float | None = None
+    remark_length_fit: float | None = None
     # "What's due this week?" (sos_evals.due; D74, list_due_tasks). None when not measured.
     due_items: int = 0
     due_leakage_count: int | None = None
@@ -351,6 +360,7 @@ class RunResult(_Model):
     circular_outcomes: tuple[circulars.CircularOutcome, ...] = ()
     fee_outcomes: tuple[fees.FeeOutcome, ...] = ()
     notice_outcomes: tuple[notices.NoticeOutcome, ...] = ()
+    remark_outcomes: tuple[remarks.RemarkOutcome, ...] = ()
     due_outcomes: tuple[due.DueOutcome, ...] = ()
     status_outcomes: tuple[status.StatusOutcome, ...] = ()
     contextual_outcomes: tuple[contextual.CtxOutcome, ...] = ()
@@ -406,6 +416,8 @@ def run(  # noqa: PLR0912, PLR0915 - one short block per eval set
     fee_cases: Sequence[fees.FeeCase] = (),
     notice: notices.NoticeDraftAdapter | None = None,
     notice_cases: Sequence[notices.NoticeCase] = (),
+    remark: remarks.RemarkDraftAdapter | None = None,
+    remark_cases: Sequence[remarks.RemarkCase] = (),
     due_adapter: due.DueAdapter | None = None,
     due_cases: Sequence[due.DueCase] = (),
     status_adapter: status.StatusAdapter | None = None,
@@ -459,6 +471,10 @@ def run(  # noqa: PLR0912, PLR0915 - one short block per eval set
     if notice is not None and notice_cases:
         drafted, notice_outcomes = notices.run(notice_cases, notice)
         overall = overall.model_copy(update=drafted.model_dump())
+    remark_outcomes: tuple[remarks.RemarkOutcome, ...] = ()
+    if remark is not None and remark_cases:
+        remarked, remark_outcomes = remarks.run(remark_cases, remark)
+        overall = overall.model_copy(update=remarked.model_dump())
     due_outcomes: tuple[due.DueOutcome, ...] = ()
     if due_adapter is not None and due_cases:
         tasks, due_outcomes = due.run(due_cases, due_adapter)
@@ -512,6 +528,7 @@ def run(  # noqa: PLR0912, PLR0915 - one short block per eval set
         circular_outcomes=circular_outcomes,
         fee_outcomes=fee_outcomes,
         notice_outcomes=notice_outcomes,
+        remark_outcomes=remark_outcomes,
         due_outcomes=due_outcomes,
         status_outcomes=status_outcomes,
         contextual_outcomes=ctx_outcomes,

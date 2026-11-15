@@ -15291,7 +15291,39 @@
       "hint": "Press Tab to move to the next student and Ctrl+Enter to save. Do not type Aadhaar numbers. Clear a box to remove its remark.",
       "save": "{count, plural, =0 {Save remarks} one {Save # remark} other {Save # remarks}}",
       "savedTitle": "Remarks saved",
-      "saved": "{saved} saved, {removed} removed."
+      "saved": "{saved} saved, {removed} removed.",
+      "drafts": {
+        "action": "Draft remarks",
+        "introPhraseBank": "Get a first draft for each student from their own marks and attendance, using the school's phrase bank. Nothing is saved until you save.",
+        "introAi": "Get a first draft for each student from their own marks and attendance. The AI rewrites the school's phrase bank; it never sees names. Nothing is saved until you save.",
+        "readyTitle": "{count, plural, =0 {No drafts: no student has results for this term yet} one {# draft ready} other {# drafts ready}}",
+        "readyBody": "Each draft is under the student's remark box. Read it, use it or write your own, then save.",
+        "fallback": "The AI could not be used just now, so these drafts come from the school's phrase bank. Read each one before you use it.",
+        "fromAi": "Suggested draft (AI, check before use)",
+        "fromPhraseBank": "Suggested draft (phrase bank)",
+        "use": "Use this draft for {name}"
+      }
+    },
+    "draftSetting": {
+      "title": "Draft remarks on report cards",
+      "description": "Class teachers can get a first draft of each report-card remark from the student's own marks and attendance. They read, edit and save every remark themselves.",
+      "current": "Now:",
+      "names": {
+        "off": "Off",
+        "phrase_bank": "Phrase bank only",
+        "ai": "Phrase bank with AI rewrite"
+      },
+      "hints": {
+        "off": "Teachers type every remark themselves.",
+        "phrase_bank": "Drafts come from the school's fixed phrase bank. Nothing is sent to an AI provider.",
+        "ai": "The AI rewrites each phrase-bank draft from the student's bands and grades only, never names, notes or flags. It uses the school's AI budget; when AI is off or the budget is used up, the phrase bank is used."
+      },
+      "switchTo": {
+        "off": "Turn drafts off",
+        "phrase_bank": "Use the phrase bank only",
+        "ai": "Use the phrase bank with AI rewrite"
+      },
+      "saved": "Saved."
     },
     "cards": {
       "readyTitle": "Before you generate",

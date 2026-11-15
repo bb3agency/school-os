@@ -325,6 +325,7 @@ export const SCHOOL_AREAS = {
     "deploymentMode",
     "errors",
     "language",
+    "reportCards.draftSetting", // ADR-0065: Draft remarks setting
     "school.nav",
     "schoolSettings",
     "status.school",

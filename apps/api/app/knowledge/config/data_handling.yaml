@@ -43,6 +43,14 @@ features:
     never:
       - "Any student, parent or staff record: this feature has no way to send one."
       - "Phone numbers, email addresses or Aadhaar-like numbers (a brief that contains them is refused)."
+  - key: remark_draft
+    title: "Draft remarks (report cards)"
+    sends:
+      - "For each child: the overall band and grade, the grades of the subjects that stand out, how results moved since the last term and the attendance band, from locked exams only."
+      - "The school's phrase-bank draft of the remark, with a placeholder where the first name goes."
+    never:
+      - "Names, roll or admission numbers, or any id: the server puts the first name in after the AI has answered."
+      - "Behaviour notes, early-warning flags, wellbeing, guardians, caste, religion or Aadhaar: this feature has no way to send them."
   - key: circular_reading
     title: "Circular reading and deadlines"
     sends:
@@ -59,14 +67,14 @@ features:
 # Everywhere, whatever the feature (each enforced in code).
 always:
   - "Every AI answer and draft is a suggestion: a person checks it and saves or sends it through the normal screens. AI tools can only read."
-  - "Answers and drafts must name the passages they came from; sentences that no passage supports are removed."
+  - "Answers and notice drafts must name the passages they came from; sentences that no passage supports are removed. A report-card remark draft is used only when every number, grade and subject it writes is the child's own (otherwise the phrase-bank draft is shown)."
   - "Your school's AI switch and monthly AI budget apply to every AI feature."
   - "SchoolOS logs ids, counts and codes for AI calls, never the questions, passages or answers."
 
 # Kept by SchoolOS (not the provider). The days come from models.yaml query_log.retention_days.
 retention:
   questions: "Ask questions and answers are stored encrypted in SchoolOS and deleted after {days} days."
-  drafts: "Notice drafts are not stored until you save the notice; the notice you save is kept like any other notice."
+  drafts: "Notice drafts and remark drafts are not stored until you save the notice or the remarks; what you save is kept like any other notice or remark."
   ledger: "For each AI call SchoolOS keeps the feature, model, token counts and cost, never the text."
 
 # Shown while SOS_KB_PROVIDER_MODE is fake (local and CI): no provider is called at all.

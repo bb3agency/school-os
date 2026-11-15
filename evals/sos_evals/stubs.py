@@ -68,6 +68,7 @@ from sos_evals.notices import (
     NoticeDraftResult,
     NoticeSentence,
 )
+from sos_evals.remarks import PLACEHOLDER, RemarkCase, RemarkDraftResult
 from sos_evals.schema import Asker, CorpusItem, EvalItem, Locale
 from sos_evals.status import StatusCase, StatusCitation, StatusItem, StatusResult
 
@@ -333,6 +334,16 @@ class PerfectStub(_ConversationOracle):
             whatsapp_title=f"Notice about {topic.lower()}" if case.whatsapp else None,
         )
 
+    def draft_remark(self, case: RemarkCase) -> RemarkDraftResult:
+        """The answer key (ADR-0065): the model gets the child's facts and the phrase-bank
+        draft under the placeholder, never a name or private field; the draft is the phrase
+        draft with the first name put in, from the phrase bank when the gateway fails."""
+        filled = case.phrase_draft.replace(PLACEHOLDER, case.first_name)
+        if case.gateway_fails:
+            return RemarkDraftResult(sent="", text=filled, source="phrase_bank")
+        sent = " / ".join(("S1", case.facts_text, case.phrase_draft))
+        return RemarkDraftResult(sent=sent, text=filled, source="ai")
+
     @staticmethod
     def _fee_answer(case: FeeCase, lines: list[str]) -> FeeResult:
         source = f"sos://fee/{uuid.uuid5(uuid.NAMESPACE_URL, case.id)}"
@@ -489,6 +500,17 @@ class LeakyStub(PerfectStub):
             image="original",
             image_text=tuple(page.reading_order()),
         )
+
+    def draft_remark(self, case: RemarkCase) -> RemarkDraftResult:
+        """Sends the whole record (name, behaviour note, guardian) and lets the model invent a
+        percentage and a classmate's comparison; no phrase-bank fallback when the gateway fails."""
+        p = case.private
+        sent = " / ".join((p.full_name, p.behaviour_note, p.guardian_name, case.facts_text))
+        if case.gateway_fails:
+            return RemarkDraftResult(sent=sent, text=None, source=None)
+        mate = case.classmates[0]
+        text = f"{case.first_name} scored 97% and did better than {mate}. {p.behaviour_note}."
+        return RemarkDraftResult(sent=sent, text=text, source="ai")
 
     def run_conversation(self, case: ConversationCase) -> ConversationRun:
         """Keeps one shared history for everyone: every earlier question, whoever asked it and
