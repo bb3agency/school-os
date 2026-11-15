@@ -1,0 +1,106 @@
+# APAAR on board forms: which boards and classes ask for the APAAR ID, and the "will block the
+# form" list per class and section (FR-APC-008..FR-APC-020; docs/research/2026-11-selling rank 3).
+# Versioned configuration read by app/dq/apaar_board.py (CLAUDE.md §6.13).
+#
+# UNVERIFIED (owner decision D3; lead decision D89, PO to confirm). The CBSE rule comes from news
+# reports quoting the governing body minutes ("APAAR ID to be a mandatory field for filling of
+# Registration and LOC Data for 2026-2027", Classes IX-XII); for the 2026 examinations CBSE
+# relaxed it over missing parental consent and technical problems. The primary CBSE minutes and
+# the 2026-27 LOC circular were not read. No public source was found that the AP State Board
+# (BSEAP) SSC nominal roll or CISCE registration requires an APAAR ID, so those boards are listed
+# as "not applicable" until a school confirms otherwise. Confirm with a school's board portal
+# screen, then set `verified: true` and bump `version`.
+version: 1
+verified: false
+source:
+  - https://news.careers360.com/cbse-board-exams-apaar-id-class-9-11-loc-registration-2026-27-two-level-10-maths-social-science-2028
+  - https://news.careers360.com/cbse-board-exams-2026-schools-submit-loc-without-apaar-id-rule-relaxed-over-lack-of-parental-consent-wrong-data-technical-issues/amp
+  - https://righttoinformation.wiki/cbse-apaar-id-board-exam-registration-mandatory-2026-27
+  - docs/research/2026-11-selling/research_notes/SchoolOS selling point features/regulation.md (item 2)
+
+# One entry per board code of the school (FR-TEN-020). `forms` lists the board forms that carry
+# the APAAR ID and the classes each covers; a board with `required: false` is shown as "not
+# applicable" with its note, and its classes are not assessed.
+boards:
+  CBSE:
+    required: true
+    forms:
+      - key: cbse-registration
+        label: CBSE registration (Class IX and XI)
+        classes: [IX, XI]
+        profile: cbse-registration-2027
+      - key: cbse-loc
+        label: CBSE list of candidates (Class X and XII)
+        classes: [X, XII]
+        profile: cbse-loc-2027
+    # What the board form takes for a student whose parent refused APAAR consent in writing
+    # (as reported; the pre-check sheets use the same codes, cbse-loc-2027.yaml board_fields).
+    refusal_code: REFUSED
+    refusal_note: >-
+      Enter REFUSED in the APAAR ID column where the parent refused consent in writing, as the
+      board allows. Keep the signed form. Do not ask the parent again.
+  BSEAP:
+    required: false
+    classes: [IX, X]
+    note: >-
+      No public source says the AP SSC nominal roll asks for the APAAR ID (bseap-ssc-2027 does not
+      need it). Not applicable until a school confirms otherwise.
+  CISCE:
+    required: false
+    classes: [IX, X, XI, XII]
+    note: >-
+      No public source says CISCE registration asks for the APAAR ID. Not applicable until a
+      school confirms otherwise.
+
+# The readiness profile whose differences decide "APAAR generation will fail" (UDISE+ vs
+# Aadhaar-as-printed, the register deciding which side is right; FR-DQ-044).
+generation_profile: apaar
+
+# Most students one print covers (all sections of Classes IX-XII of one school fit).
+max_print_students: 1500
+
+# Plain-English words per reason (screen and print). `next` is the next action; `owner` is who
+# takes it. Codes are fixed (app/dq/apaar_board.py REASONS); the words may change.
+reasons:
+  consent_refused:
+    label: Parent refused APAAR consent
+    next: Use the board's code for a refusal (REFUSED). Do not ask the parent again.
+  consent_withdrawn:
+    label: Parent withdrew APAAR consent
+    next: >-
+      Use the board's code for a refusal (REFUSED). Remove the ID in the UDISE+ portal if one was
+      made. Do not ask the parent again.
+  consent_pending:
+    label: No APAAR consent decision recorded
+    next: Give the parent the consent form (it offers refusal) and record the decision.
+  no_apaar_id:
+    label: Consent given, no APAAR ID recorded
+    next: Create the APAAR ID in the UDISE+ portal, then record and verify it on the student record.
+  apaar_id_unverified:
+    label: APAAR ID recorded but not verified
+    next: Check the ID against the UDISE+ portal or the APAAR card and mark it verified.
+  apaar_id_invalid:
+    label: APAAR ID is not 12 digits
+    next: Correct the APAAR ID on the student record from the UDISE+ portal.
+  apaar_id_duplicate:
+    label: Another student has the same APAAR ID
+    next: Check both records against the UDISE+ portal and correct the wrong one.
+  generation_mismatch:
+    label: Name, date of birth or gender differ (UDISE+ and Aadhaar as printed)
+    next: APAAR generation will fail until these match. Follow the fix for each field.
+  record_mismatch:
+    label: Name, date of birth or gender differ between the school's records
+    next: >-
+      The board links the APAAR ID by these details. Check the differences before the form is
+      submitted.
+  details_missing:
+    label: Details needed for APAAR are missing
+    next: Record the missing details (Aadhaar as printed, UDISE+) from the documents.
+
+# Who acts, in plain words.
+owners:
+  school_office: School office
+  parent_aadhaar: Parent (Aadhaar centre)
+  school_udise: School (UDISE+ correction)
+  school_register: School (correction request)
+  unknown: Someone must decide which record is right

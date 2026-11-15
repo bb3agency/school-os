@@ -219,6 +219,10 @@ routes:
   GET /api/v1/dq/udise-corrections/{correction_id}: [readiness_reads, readiness_school]
   # FA-08: the fix-letter overview assesses the readiness of the school's students
   GET /api/v1/dq/readiness/{profile_key}/fix-letters: [readiness_reads, readiness_school]
+  # FR-APC-008..020: APAAR on board forms assesses every board-class student per call
+  GET /api/v1/dq/apaar-board: [readiness_reads, readiness_school]
+  GET /api/v1/sections/{section_id}/apaar-board: [readiness_reads, readiness_school]
+  GET /api/v1/dq/apaar-board/print: [render, readiness_school]
   # R3-1D (FR-RDY-003): the portal calendar shows each event's readiness counts
   GET /api/v1/dq/calendar: [readiness_reads, readiness_school]
   POST /api/v1/academic-years/{year_id}/promotions:preview: [heavy_jobs]

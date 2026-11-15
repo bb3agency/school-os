@@ -1834,6 +1834,21 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("POST", "/api/v1/dq/readiness/{profile_key}/follow-ups"): _followup_record,
+    # FR-APC-008..020 (FR-APC-017): APAAR on board forms, read with dq.readiness.read; the class
+    # teacher reaches 9A only.
+    ("GET", "/api/v1/dq/apaar-board"): lambda w, r, a: ("/api/v1/dq/apaar-board", None, {}),
+    ("GET", "/api/v1/sections/{section_id}/apaar-board"): lambda w, r, a: (
+        f"/api/v1/sections/{w.a.ids['section_9a']}/apaar-board",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/dq/apaar-board/print"): lambda w, r, a: (
+        f"/api/v1/dq/apaar-board/print?section_id={w.a.ids['section_9a']}"
+        if _student(w, r)
+        else "",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/dq/udise-todo"): lambda w, r, a: ("/api/v1/dq/udise-todo", None, {}),
     ("PUT", "/api/v1/dq/udise-todo/{item_key}"): _todo_mark,
     ("DELETE", "/api/v1/dq/udise-todo/{item_key}"): _todo_reopen,
