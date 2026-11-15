@@ -184,7 +184,7 @@ def test_FR_MRK_042_scheme_choice_is_bounded_and_audited(own: Any, admin_engine:
     assert ix.scheme_key == "bseap-cce"
     assert "bseap-cce" in ix.suggested
     with admin_engine.connect() as c:
-        n = c.execute(
+        n: Any = c.execute(
             text(
                 "SELECT count(*) FROM audit.events WHERE tenant_id = :t "
                 "AND action = 'assessment_scheme.set'"
@@ -426,10 +426,10 @@ def test_FR_RC_013_generate_approve_render_and_regenerate(own: Any, admin_engine
     assert len(renderer.pages) == 2
     assert "DRAFT" not in renderer.pages[0]
     with admin_engine.connect() as c:
-        doc_id = c.execute(
+        doc_id: Any = c.execute(
             text("SELECT document_id FROM sis.report_cards WHERE id = :i"), {"i": card_id}
         ).scalar_one()
-        purpose = c.execute(
+        purpose: Any = c.execute(
             text("SELECT purpose FROM kb.documents WHERE id = :d"), {"d": doc_id}
         ).scalar_one()
     assert purpose == "report_card"
@@ -454,10 +454,10 @@ def test_FR_RC_013_generate_approve_render_and_regenerate(own: Any, admin_engine
             own.tenant_id, item.id, own.people["exam"].user_id, renderer=renderer
         )
     with admin_engine.connect() as c:
-        versions = c.execute(
+        versions: Any = c.execute(
             text("SELECT count(*) FROM kb.document_versions WHERE document_id = :d"), {"d": doc_id}
         ).scalar_one()
-        same_doc = c.execute(
+        same_doc: Any = c.execute(
             text("SELECT document_id FROM sis.report_cards WHERE id = :i"), {"i": card_id}
         ).scalar_one()
     assert versions == 2

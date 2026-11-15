@@ -234,6 +234,8 @@ routes:
   POST /api/v1/privacy/notices/whatsapp/preview: [search]
   # R2-3J: a fee reminder preview reads the dues and guardians of every chosen account
   POST /api/v1/fees/reminders/preview: [search]
+  # FT-02 (FR-MRK-036): the free-text subject mapping preview counts papers across the year.
+  POST /api/v1/academic-years/{year_id}/subject-mapping/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
