@@ -67,7 +67,21 @@ changes**, then **Link … marks**. The marks themselves stay the same, also in 
 student has a mark under both names in the same exam, nothing is linked until you correct those
 marks.
 
-### If something goes wrong
+### 6. Assessment schemes and report cards
+
+**Set up once a year** (Report cards > **Assessment schemes**):
+
+1. Choose each class's scheme: AP State Board CCE (FA1-FA4 20%, SA1-SA2 80%), CBSE secondary (80 written + 20 internal) or CISCE basic. These are starting points SchoolOS has not checked against the board; change the weights only within the limits shown (together 100).
+2. Under **What each exam counts for**, tag each exam with its type (for example FA1). Results are worked out from the marks of tagged exams only.
+
+**Each term**:
+
+1. Check the **Results** tab of each section.
+2. On the **Report cards** tab, lock every exam listed (only the principal can unlock an exam later, with a reason).
+3. Press **Generate report cards**. The cards wait for the principal's approval and the preview says DRAFT.
+4. To correct something after approval, fix the marks (the principal unlocks the exam) or the remarks, lock again and press **Generate again**. The earlier PDFs are kept as versions.
+
+## If something goes wrong
 
 - "Type a number from 0 to …, or AB": a mark is above the maximum or not a number.
 - "No students in this section": students are not placed in the section yet; ask the office.
