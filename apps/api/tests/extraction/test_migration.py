@@ -303,6 +303,11 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0103_bank_matching",  # FM-08 cheque and bank transfer matching
         "0104_board_candidate",  # FO-10 board candidate medium, languages, subjects, photo tick
         "0105_invoice_payment_links",  # FA-13 SchoolOS invoice payment links
+        "0106_subject_catalogue",  # FT-02 subject catalogue
+        "0107_contact_changes",  # FP-06 change of number requests
+        "0108_f5_leftovers",  # F5 follow-ups
+        "0109_absence_replies",  # FP-09 absence replies and late arrival alert
+        "0110_admissions_enquiries",  # ADR-0061 admission enquiry register (D89)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

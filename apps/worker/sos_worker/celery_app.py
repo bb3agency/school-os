@@ -16,6 +16,7 @@ from celery.schedules import crontab
 from kombu import Queue
 
 from app.admin.tasks import beat_schedule as admin_beat_schedule
+from app.admissions.tasks import beat_schedule as admissions_beat_schedule
 from app.breakglass.tasks import beat_schedule as breakglass_beat_schedule
 from app.brief.tasks import beat_schedule as brief_beat_schedule
 from app.certificates.tasks import beat_schedule as certificates_beat_schedule
@@ -53,6 +54,7 @@ import app.identity.service  # isort: skip
 # app.tenancy at import; the purge refuses to run unless all of them are registered.
 import app.academics.service  # isort: skip
 import app.admin.service  # isort: skip
+import app.admissions.service  # isort: skip
 import app.apaar.service  # isort: skip
 import app.breakglass.service  # isort: skip
 import app.brief.service  # isort: skip
@@ -150,6 +152,8 @@ TASK_MODULES: list[str] = [
     "app.brief.tasks",
     # FC-01 compliance certificates: the daily expiry reminders.
     "app.compliance.tasks",
+    # ADR-0061 admissions desk: follow-up reminders, retention, WhatsApp confirmations.
+    "app.admissions.tasks",
 ]
 
 
@@ -326,6 +330,8 @@ def create_celery() -> Celery:
             **brief_beat_schedule(),
             # FR-COMP-011 (FC-01): certificate expiry reminders to staff (daily, 07:10 IST).
             **compliance_beat_schedule(),
+            # FR-ENQ-018, FR-ENQ-036 (ADR-0061): follow-up reminders (08:00 IST) and retention.
+            **admissions_beat_schedule(),
             # FR-CERT-045 (FO-09): overdue TC request count to principal and office, 07:15 IST.
             **certificates_beat_schedule(),
             # FR-PUB-006: expired parent link handles deleted 30 days after expiry (daily).

@@ -665,3 +665,14 @@ classes:
     basis: Whether a staff member wants the weekly brief in-app and by e-mail.
     erasure: allowed
     source: Chosen by the staff member
+
+  admission_enquiries:
+    label: Admission enquiries (prospective families)
+    owner: admissions
+    tables: [sis.admission_enquiries, sis.admission_enquiry_events]
+    classification: C3
+    docs_row: Admission enquiries (prospective families)
+    retention: Not admitted, deleted 12 months after the admission season closes; admitted, contact details removed then
+    basis: The family asked the school about a seat; used only to follow the enquiry up and admit the child (ADR-0061).
+    erasure: allowed
+    source: Entered by the school office from a walk-in, call, message or referral

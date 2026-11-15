@@ -94,6 +94,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LIST_LINKS: Record<string, string> = {
   // R3-1A (FR-DPDP-006): the daily "privacy requests to answer" reminder.
   privacy_request_list: "/privacy/requests",
+  // ADR-0061 (FR-ENQ-018): admission follow-ups due today or overdue (counts only).
+  admissions_desk: "/admissions/today",
 };
 
 type LinkSource = Pick<Notification, "resource_type" | "resource_id"> &

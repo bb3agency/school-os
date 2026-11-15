@@ -261,6 +261,9 @@ EXPECTED_TABLES = {
     "messaging_absence_replies",
     # FC-01 (0096_compliance_register): the school's certificate register.
     "compliance_certificates",
+    # ADR-0061 (0110_admissions_enquiries): the admission enquiry register and its timeline.
+    "admission_enquiries",
+    "admission_enquiry_events",
     # FC-09/FC-10 (0098_drills_policies): the safety check log, policies and acknowledgements.
     "compliance_checks",
     "compliance_policies",

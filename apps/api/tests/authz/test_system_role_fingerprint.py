@@ -29,7 +29,10 @@ from app.authz.catalog import system_roles
 #   principal, office admin; D85)
 # + FT-13 (insights.counts_read: owner; D86) + FT-14 (completeness.read: principal, exam
 #   coordinator; completeness.remind: principal; D86)
-PINNED = "682deb4f5edc0c2a988914422efa325a62f57a20c809a3f2469a3a4cffac2b38"
+# + ADR-0061 admissions desk (admissions.read, admissions.manage: principal, office admin,
+#   office staff; admissions.admit: principal, office admin; admissions.reports: owner,
+#   principal; D89)
+PINNED = "87e1578bd649c44ded98e0119a0ad9b5391e319c01ec9ff2d6c8343cba2fad6f"
 
 
 def fingerprint() -> str:

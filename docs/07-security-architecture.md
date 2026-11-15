@@ -271,6 +271,10 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | disclosure.publish (R3-1C: publish the disclosure, withdraw it, change its public link; ADR-0051) | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
 | compliance.read (FC-01: the school's compliance certificate register, states, renewal history and dashboard counts; school-level facts, no personal data; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
 | compliance.manage (FC-01: record, renew, correct and remove the school's certificates, choose who renews them; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| admissions.read (ADR-0061: the admission enquiry register, prospective families' names and phones, stages, follow-ups and timeline; admission follow-up only; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
+| admissions.manage (ADR-0061: record and edit enquiries, assign them, log calls, move stages, mark duplicates, send the WhatsApp appointment confirmation; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
+| admissions.admit (ADR-0061: admit an enquiry, creating the student, guardian, admission number and admission fee receipt; also needs student.create and, for the fee, fee.collect; D89) | — | ✓ | ✓ | — | — | — | — | — | — |
+| admissions.reports (ADR-0061: admission counts by source, stage, class and week, conversion and overdue follow-ups; counts only; D89) | ✓ | ✓ | — | — | — | — | — | — | — |
 | privacy.read (R3-1A: requests and grievances list and detail within the reader's student reach, notice records, record classes) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
 | privacy.request.manage (R3-1A: log requests and grievances, record verification, link change requests, build access reports, record notice issues, write responses) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | privacy.request.decide (R3-1A: release an access report, approve an erasure, close an access, erasure or grievance request; maker-checker against the person who logged it) | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |

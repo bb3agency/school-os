@@ -83,6 +83,8 @@ roles:
       privacy.read: school
       privacy.request.manage: school
       privacy.request.decide: school_step_up
+      # ADR-0061 admissions desk (D89): the owner sees the counts
+      admissions.reports: school
 
   principal:
     name_en: Principal
@@ -189,6 +191,11 @@ roles:
       privacy.read: school
       privacy.request.manage: school
       privacy.request.decide: school_step_up
+      # ADR-0061 admissions desk (D89)
+      admissions.read: school
+      admissions.manage: school
+      admissions.admit: school
+      admissions.reports: school
 
   office_admin:
     name_en: Office admin
@@ -256,6 +263,10 @@ roles:
       # R3-1A privacy requests (ADR-0048; docs/07 §6.2)
       privacy.read: school
       privacy.request.manage: school
+      # ADR-0061 admissions desk (D89)
+      admissions.read: school
+      admissions.manage: school
+      admissions.admit: school
 
   office_staff:
     name_en: Office staff
@@ -290,6 +301,9 @@ roles:
       # R3-1B consents (ADR-0049; docs/07 §6.2)
       consent.read: school
       consent.record: school
+      # ADR-0061 admissions desk (D89): the office works the enquiry register
+      admissions.read: school
+      admissions.manage: school
 
   accountant:
     name_en: Accountant
@@ -444,3 +458,4 @@ breakglass_role:
       student.read_basic: scoped
       dq.findings.read: scoped
       document.read: scoped
+

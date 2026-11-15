@@ -1,0 +1,30 @@
+# Admissions desk settings (ADR-0061; FR-ENQ-001..FR-ENQ-040). Versioned configuration read by
+# app/admissions/config.py (invariant 13: thresholds live here, not in code). Lead decision D89,
+# PO to confirm.
+version: 1
+
+season:
+  # The admission season for an academic year closes this many days after the year starts;
+  # admissions into a running year are rare after the first term.
+  closes_after_year_start_days: 90
+  # Enquiries that did not lead to an admission are deleted this many days after the season
+  # closes (ADR-0061 decision 4). Admitted enquiries keep the link to the student but lose the
+  # contact fields at the same time (the student's record holds them now).
+  retention_days: 365
+
+follow_up:
+  # The daily reminder goes to the assigned member (or, unassigned, to the holders of
+  # admissions.manage) on the follow-up date and again every `overdue_every_days` while overdue.
+  overdue_every_days: 3
+
+duplicates:
+  # Name classes of app.dq name matching that count as "the same child" for a duplicate
+  # warning (same class and year sought). Never merged automatically (FR-ENQ-013).
+  name_classes: [EXACT, ORDER, SPACING, INITIALS, VARIANT, TYPO]
+  max_shown: 10
+
+limits:
+  page_size_default: 50
+  page_size_max: 200
+  # Seats one class may have (admission_seats school setting is checked by tenancy too).
+  seats_max: 2000
