@@ -11359,6 +11359,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description Trusts, societies and companies that run several schools (FR-PLT-035), newest first.
+         */
+        get: operations["list_groups_api_v1_platform_groups_get"];
+        put?: never;
+        /**
+         * Create Group
+         * @description Create a school group (FR-PLT-036). 409 ``duplicate`` when the name is taken.
+         */
+        post: operations["create_group_api_v1_platform_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Group
+         * @description The group and its schools in attach order (platform rows only: the school's
+         *     deployment and live subscription status; FR-PLT-037).
+         */
+        get: operations["get_group_api_v1_platform_groups__group_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Group
+         * @description Edit or archive the group. ``If-Match`` required (400 ``if_match_required``; 412 when
+         *     stale); 409 ``group_has_schools`` when archiving a group that still has schools.
+         */
+        patch: operations["update_group_api_v1_platform_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/platform/groups/{group_id}/billing-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Group Billing Account */
+        get: operations["get_group_billing_account_api_v1_platform_groups__group_id__billing_account_get"];
+        /**
+         * Put Group Billing Account
+         * @description Create the group's billing account (201) or replace it (``If-Match`` required once it
+         *     exists: 400 ``if_match_required``; 412 when stale). The recipient of its consolidated
+         *     invoices (FR-PLT-040); issued invoices keep their snapshot.
+         */
+        put: operations["put_group_billing_account_api_v1_platform_groups__group_id__billing_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/groups/{group_id}/invoice-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Group Invoice
+         * @description The consolidated invoice ``month`` (YYYY-MM) would get now: one block of lines per
+         *     school, the group discount and GST on the whole (FR-PLT-045). Writes nothing. 409
+         *     ``no_group_billing_account``.
+         */
+        get: operations["preview_group_invoice_api_v1_platform_groups__group_id__invoice_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/groups/{group_id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Group Invoice
+         * @description One consolidated draft for the month's school drafts (FR-PLT-046); issue it with
+         *     ``POST /invoices/{id}/issue``. 409 ``no_group_billing_account``, ``group_archived``,
+         *     ``nothing_to_consolidate`` or ``empty_invoice``.
+         */
+        post: operations["create_group_invoice_api_v1_platform_groups__group_id__invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/groups/{group_id}/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach Group School
+         * @description Attach a school (FR-PLT-038). 404 unknown school; 409 ``already_in_group``,
+         *     ``group_archived``, ``school_closing`` or ``group_full``.
+         */
+        post: operations["attach_group_school_api_v1_platform_groups__group_id__schools_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/groups/{group_id}/schools/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Detach Group School
+         * @description Detach a school (FR-PLT-039). 409 ``group_draft_open`` while a consolidated draft bills
+         *     one of its drafts.
+         */
+        delete: operations["detach_group_school_api_v1_platform_groups__group_id__schools__tenant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/incidents": {
         parameters: {
             query?: never;
@@ -11592,7 +11751,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Invoices */
+        /**
+         * List Invoices
+         * @description Invoices, newest first. ``group_id``: a school group's consolidated invoices only.
+         */
         get: operations["list_invoices_api_v1_platform_invoices_get"];
         put?: never;
         /** Create Invoice */
@@ -20344,6 +20506,8 @@ export interface components {
             city: string;
             /** District */
             district: string | null;
+            /** Group Id */
+            group_id?: string | null;
             /** Gstin */
             gstin: string | null;
             /**
@@ -20361,11 +20525,8 @@ export interface components {
             postal_code: string;
             /** State Code */
             state_code: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
+            /** Tenant Id */
+            tenant_id: string | null;
             /** Version */
             version: number;
         };
@@ -29266,6 +29427,86 @@ export interface components {
              */
             status: "requested" | "approved" | "active" | "expired" | "revoked" | "denied";
         };
+        /** GroupInvoiceIn */
+        GroupInvoiceIn: {
+            /** Month */
+            month: string;
+        };
+        /**
+         * GroupInvoicePreviewOut
+         * @description What a consolidated invoice for ``month`` would hold now (nothing is written).
+         */
+        GroupInvoicePreviewOut: {
+            /** Cgst Inr */
+            cgst_inr: string;
+            /** Discount Verified */
+            discount_verified: boolean;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Igst Inr */
+            igst_inr: string;
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineOut"][];
+            /** Month */
+            month: string;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Place Of Supply State Code */
+            place_of_supply_state_code: string;
+            /** Recipient Gstin */
+            recipient_gstin: string | null;
+            /** Recipient Legal Name */
+            recipient_legal_name: string;
+            /** Schools */
+            schools: components["schemas"]["GroupInvoiceSchoolOut"][];
+            /** Sgst Inr */
+            sgst_inr: string;
+            /**
+             * Tax Type
+             * @enum {string}
+             */
+            tax_type: "cgst_sgst" | "igst";
+            /** Taxable Value Inr */
+            taxable_value_inr: string;
+            /** Total Inr */
+            total_inr: string;
+        };
+        /**
+         * GroupInvoiceSchoolOut
+         * @description One school's block on a consolidated invoice (or why it has none this month).
+         */
+        GroupInvoiceSchoolOut: {
+            /**
+             * Discount Percent
+             * @default 0.00
+             */
+            discount_percent: string;
+            /** Position */
+            position?: number | null;
+            /** School Name */
+            school_name: string;
+            /** Skipped */
+            skipped?: ("no_draft" | "already_billed" | "closing") | null;
+            /** Source Invoice Ids */
+            source_invoice_ids?: string[];
+            /**
+             * Taxable Value Inr
+             * @default 0.00
+             */
+            taxable_value_inr: string;
+            /** Tenant Code */
+            tenant_code: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
         /** GroupOut */
         GroupOut: {
             /** Company */
@@ -31613,6 +31854,10 @@ export interface components {
             quantity: string;
             /** Sac Code */
             sac_code: string;
+            /** Source Invoice Id */
+            source_invoice_id?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
             /** Unit Price Inr */
             unit_price_inr: string;
             /** Usage Month */
@@ -31626,10 +31871,14 @@ export interface components {
             balance_due_inr: string;
             /** Cgst Inr */
             cgst_inr: string;
+            /** Consolidated Into Id */
+            consolidated_into_id?: string | null;
             /** Due Date */
             due_date: string | null;
             /** Financial Year */
             financial_year: string | null;
+            /** Group Id */
+            group_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -31668,11 +31917,8 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "issued" | "paid" | "void";
-            /**
-             * Subscription Id
-             * Format: uuid
-             */
-            subscription_id: string;
+            /** Subscription Id */
+            subscription_id: string | null;
             /** Supplier Gstin */
             supplier_gstin: string;
             /** Supplier Legal Name */
@@ -31688,11 +31934,8 @@ export interface components {
             taxable_value_inr: string;
             /** Tds Inr */
             tds_inr: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
+            /** Tenant Id */
+            tenant_id: string | null;
             /** Total Inr */
             total_inr: string;
             /** Version */
@@ -31732,6 +31975,8 @@ export interface components {
              * Format: date-time
              */
             expire_by: string;
+            /** Group Id */
+            group_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -31761,11 +32006,8 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "paid" | "cancelled" | "expired" | "needs_review";
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
+            /** Tenant Id */
+            tenant_id: string | null;
             /** Version */
             version: number;
         };
@@ -34748,6 +34990,13 @@ export interface components {
             data: components["schemas"]["RoleOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** Page[SchoolGroupOut] */
+        Page_SchoolGroupOut_: {
+            /** Data */
+            data: components["schemas"]["SchoolGroupOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** Page[SectionOut] */
         Page_SectionOut_: {
@@ -41196,6 +41445,168 @@ export interface components {
         SchoolChoicesOut: {
             /** Data */
             data: components["schemas"]["SchoolChoiceOut"][];
+        };
+        /** SchoolGroupAttachIn */
+        SchoolGroupAttachIn: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
+        /** SchoolGroupDetailOut */
+        SchoolGroupDetailOut: {
+            /** Created At */
+            created_at: string | null;
+            /** Gstin */
+            gstin: string | null;
+            /**
+             * Has Billing Account
+             * @default false
+             */
+            has_billing_account: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "trust" | "society" | "company" | "other";
+            /** Legal Name */
+            legal_name: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /** Pan */
+            pan: string | null;
+            /**
+             * School Count
+             * @default 0
+             */
+            school_count: number;
+            /** Schools */
+            schools?: components["schemas"]["SchoolGroupSchoolOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /** Version */
+            version: number;
+        };
+        /**
+         * SchoolGroupIn
+         * @description A trust, society or company that runs several schools. Business data only.
+         */
+        SchoolGroupIn: {
+            /** Gstin */
+            gstin?: string | null;
+            /**
+             * Kind
+             * @default trust
+             * @enum {string}
+             */
+            kind: "trust" | "society" | "company" | "other";
+            /** Legal Name */
+            legal_name: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+            /** Pan */
+            pan?: string | null;
+        };
+        /** SchoolGroupOut */
+        SchoolGroupOut: {
+            /** Created At */
+            created_at: string | null;
+            /** Gstin */
+            gstin: string | null;
+            /**
+             * Has Billing Account
+             * @default false
+             */
+            has_billing_account: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "trust" | "society" | "company" | "other";
+            /** Legal Name */
+            legal_name: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /** Pan */
+            pan: string | null;
+            /**
+             * School Count
+             * @default 0
+             */
+            school_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /** Version */
+            version: number;
+        };
+        /** SchoolGroupPatch */
+        SchoolGroupPatch: {
+            /** Gstin */
+            gstin?: string | null;
+            /** Kind */
+            kind?: ("trust" | "society" | "company" | "other") | null;
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Pan */
+            pan?: string | null;
+            /** Status */
+            status?: ("active" | "archived") | null;
+        };
+        /**
+         * SchoolGroupSchoolOut
+         * @description A school attached to a group: platform rows only (deployment and subscription).
+         */
+        SchoolGroupSchoolOut: {
+            /** Attached At */
+            attached_at: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "shared" | "dedicated";
+            /** School Name */
+            school_name: string;
+            /** Subscription Status */
+            subscription_status?: ("trial" | "active" | "past_due" | "suspended" | "cancelled") | null;
+            /** Tenant Code */
+            tenant_code: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Tenant Status
+             * @enum {string}
+             */
+            tenant_status: "provisioning" | "active" | "suspended" | "offboarding" | "deleted";
         };
         /** SchoolTicketMessageIn */
         SchoolTicketMessageIn: {
@@ -73472,6 +73883,477 @@ export interface operations {
             };
         };
     };
+    list_groups_api_v1_platform_groups_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SchoolGroupOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_group_api_v1_platform_groups_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolGroupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolGroupDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_group_api_v1_platform_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolGroupDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_group_api_v1_platform_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolGroupPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolGroupDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_group_billing_account_api_v1_platform_groups__group_id__billing_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_group_billing_account_api_v1_platform_groups__group_id__billing_account_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_group_invoice_api_v1_platform_groups__group_id__invoice_preview_get: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupInvoicePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_group_invoice_api_v1_platform_groups__group_id__invoices_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupInvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    attach_group_school_api_v1_platform_groups__group_id__schools_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolGroupAttachIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolGroupDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    detach_group_school_api_v1_platform_groups__group_id__schools__tenant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolGroupDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_incidents_api_v1_platform_incidents_get: {
         parameters: {
             query?: {
@@ -74019,6 +74901,7 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 financial_year?: string | null;
+                group_id?: string | null;
                 limit?: number;
                 status?: string | null;
                 tenant_id?: string | null;

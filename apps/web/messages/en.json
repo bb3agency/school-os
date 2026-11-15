@@ -857,7 +857,8 @@
         "operations": "Operations",
         "access": "Access and audit"
       },
-      "incidents": "Incidents"
+      "incidents": "Incidents",
+      "groups": "School groups"
     },
     "noStudentData": "Student records are never shown in the platform admin panel.",
     "dashboard": {
@@ -1470,7 +1471,8 @@
           }
         }
       },
-      "pagesLabel": "Pages of invoices"
+      "pagesLabel": "Pages of invoices",
+      "groupInvoice": "Group invoice"
     },
     "usage": {
       "title": "Usage and quotas",
@@ -2060,6 +2062,154 @@
         "phone": "By phone",
         "email": "By e-mail",
         "in_person": "In person"
+      }
+    },
+    "groups": {
+      "title": "School groups",
+      "detailTitle": "School group",
+      "description": "Trusts, societies and companies that run several schools. A group with its own billing account gets one invoice a month for all its schools.",
+      "noPermissionTitle": "You can't see school groups",
+      "noPermissionBody": "Ask a platform owner for the billing admin or viewer role.",
+      "create": "Create group",
+      "createTitle": "Create a school group",
+      "createBody": "Add the trust or society that runs the schools. You attach its schools next.",
+      "editTitle": "Edit the group",
+      "name": "Group name",
+      "nameHint": "The name operators know it by, for example the trust's short name.",
+      "legalName": "Legal name",
+      "legalNameHint": "As registered (trust deed, society or company registration).",
+      "kind": "Kind of body",
+      "kinds": {
+        "trust": "Trust",
+        "society": "Society",
+        "company": "Company",
+        "other": "Other"
+      },
+      "gstin": "GSTIN",
+      "gstinHint": "Only if the group is registered for GST. The invoice uses the billing account's GSTIN.",
+      "pan": "PAN",
+      "notes": "Notes",
+      "notesHint": "For operators only. No student or staff details.",
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "colName": "Group",
+      "colLegalName": "Legal name",
+      "colKind": "Kind",
+      "colSchools": "Schools",
+      "colBilling": "Invoicing",
+      "colStatus": "Status",
+      "billingTogether": "One invoice for the group",
+      "billingEach": "Each school separately",
+      "emptyTitle": "No school groups yet",
+      "emptyBody": "Create a group when a trust or society runs more than one school.",
+      "archive": "Archive group",
+      "archiveTitle": "Archive this group?",
+      "archiveBody": "Detach every school first. An archived group keeps its invoices.",
+      "archiveConsequence": "No school can be attached and no new group invoice can be made.",
+      "schoolsTitle": "Schools",
+      "schoolsBody": "Listed in the order they were attached. The group discount follows this order.",
+      "schoolsEmptyTitle": "No schools in this group",
+      "schoolsEmptyBody": "Attach the schools this trust or society runs.",
+      "colSchool": "School",
+      "colCode": "Code",
+      "colTier": "Tier",
+      "colSchoolStatus": "School status",
+      "colSubscription": "Subscription",
+      "colAttached": "Attached",
+      "colActions": "Actions",
+      "attach": "Attach school",
+      "attachTitle": "Attach a school to this group",
+      "attachBody": "A school can be in one group only. Its subscription and plan do not change.",
+      "school": "School",
+      "schoolHint": "Schools already in this group are not listed.",
+      "detach": "Detach",
+      "detachFor": "Detach {school}",
+      "detachTitle": "Detach {school}?",
+      "detachBody": "The school's next invoices go to its own billing account again.",
+      "detachConsequence": "Invoices already issued to the group stay as they are.",
+      "billingTitle": "Group billing account",
+      "billingBody": "Who receives the group's consolidated invoice. Without it, each school is invoiced on its own.",
+      "billingNone": "No billing account yet. Each school is invoiced on its own.",
+      "addBilling": "Add billing account",
+      "invoiceTitle": "Consolidated invoice",
+      "invoiceBody": "One tax invoice for the month's school invoices: a block of lines for each school, the group discount and GST on the whole.",
+      "month": "Month",
+      "monthHint": "The month in which the schools' billing periods start.",
+      "monthInvalid": "Choose a month.",
+      "needsBillingTitle": "Add the group billing account first",
+      "needsBillingBody": "The consolidated invoice is made out to the group's billing account.",
+      "discountUnverifiedTitle": "Group discount not confirmed yet",
+      "discountUnverifiedBody": "The discount rule is a default waiting for the product owner. Check the amounts before you issue the invoice.",
+      "nothingToBill": "No school of this group has a draft invoice starting in this month.",
+      "schoolDiscount": "Group discount {percent}%",
+      "schoolNoDiscount": "No group discount",
+      "schoolSubtotal": "Subtotal before GST",
+      "skippedTitle": "Not on this invoice",
+      "skippedLine": "{school}: {reason}",
+      "skipped": {
+        "no_draft": "no draft invoice this month",
+        "already_billed": "already on another group invoice",
+        "closing": "the school is leaving SchoolOS"
+      },
+      "recipient": "Billed to",
+      "placeOfSupply": "Place of supply",
+      "taxable": "Taxable value",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "total": "Total",
+      "createInvoice": "Make draft invoice",
+      "createInvoiceTitle": "Make the group's draft invoice?",
+      "createInvoiceBody": "A draft for {total} including GST. You issue it from the invoice page.",
+      "createInvoiceConsequence": "The schools' own drafts for this month are then billed through the group and cannot be issued on their own.",
+      "invoicesTitle": "Group invoices",
+      "errors": {
+        "duplicate": {
+          "title": "Already exists",
+          "body": "A group with this name already exists. Use another name."
+        },
+        "already_in_group": {
+          "title": "Already in a group",
+          "body": "Detach the school from its group first."
+        },
+        "group_archived": {
+          "title": "Group archived",
+          "body": "An archived group cannot change. Create a new group."
+        },
+        "school_closing": {
+          "title": "School is leaving",
+          "body": "A school that is leaving SchoolOS cannot join a group."
+        },
+        "group_full": {
+          "title": "Too many schools",
+          "body": "The group has the most schools allowed. Ask an engineer to raise the limit."
+        },
+        "group_has_schools": {
+          "title": "Schools still attached",
+          "body": "Detach every school before archiving the group."
+        },
+        "group_draft_open": {
+          "title": "Group draft open",
+          "body": "A group draft bills this school. Discard or issue it first."
+        },
+        "no_group_billing_account": {
+          "title": "No billing account",
+          "body": "Add the group billing account first."
+        },
+        "nothing_to_consolidate": {
+          "title": "Nothing to invoice",
+          "body": "No school of this group has a draft invoice starting in this month."
+        },
+        "empty_invoice": {
+          "title": "Nothing to charge",
+          "body": "The invoice total must be more than zero. Check the school drafts."
+        },
+        "gstin_pan_mismatch": {
+          "title": "GSTIN and PAN differ",
+          "body": "Characters 3 to 12 of the GSTIN must be the PAN."
+        }
       }
     }
   },

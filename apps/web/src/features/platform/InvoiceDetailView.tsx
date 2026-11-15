@@ -259,7 +259,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
       <PageHeader
         eyebrow={t("detailEyebrow")}
         title={number}
-        description={nameOf(data.tenant_id)}
+        description={data.group_id ? t("groupInvoice") : nameOf(data.tenant_id)}
         breadcrumb={[
           { label: tn("dashboard"), href: "/platform" },
           { label: t("title"), href: "/platform/invoices" },
