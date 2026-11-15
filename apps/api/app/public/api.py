@@ -14,8 +14,9 @@ after the resolve still wins. Every key that does not open a page gets the same 
   content block of its kind (R2-3H, ``app.public.pages``; FP-02 follow-up: the closure page).
   Counts a view; the first one is audited. A link whose content cannot be shown is the same
   404 (and not counted).
-- ``GET /public/links/current/document``: the notice or receipt PDF (presigned, at most 5 min);
-  202 ``preparing`` while the worker renders an expired notice PDF again (D71).
+- ``GET /public/links/current/document``: the notice, receipt or (FR-PUB-021) approved report
+  card PDF (presigned, at most 5 min); 202 ``preparing`` while the worker renders an expired
+  notice PDF again (D71).
 - ``POST /public/links/current/pay``: "Pay online" on a dues link: creates or reuses the payment
   link on the school's own Razorpay account; only new links spend ``public_pay`` (5 a day).
 - ``GET /public/links/current/payment``: the status of that link (the return page polls it).
@@ -71,7 +72,8 @@ ByBodyToken = Annotated[
 ByCookieToken = Annotated[PublicCaller, Depends(require_public_handle(*PARENT_KINDS))]
 # R2-3H: routes of one or two kinds (another kind's key is the uniform 404 at the guard).
 DocumentToken = Annotated[
-    PublicCaller, Depends(require_public_handle("parent_notice", "parent_receipt"))
+    PublicCaller,
+    Depends(require_public_handle("parent_notice", "parent_receipt", "parent_report_card")),
 ]
 DuesToken = Annotated[PublicCaller, Depends(require_public_handle("parent_dues"))]
 # FM-06: the tuition fee certificate button sits on receipt and dues pages.
@@ -143,6 +145,8 @@ def _envelope(caller: PublicCaller) -> LinkEnvelopeOut:
             content["closure"] = pages.closure(session, handle, language)
         elif kind == "parent_autopay":
             content["autopay"] = pages.autopay(session, handle)
+        elif kind == "parent_report_card":
+            content["report_card"] = pages.report_card(session, handle)
         else:
             content["optin"] = pages.optin(session, handle)
         name = tenancy.school_display_name(session)
@@ -173,8 +177,9 @@ def current_link(caller: ByCookieToken) -> LinkEnvelopeOut:
     },
 )
 def current_document(caller: DocumentToken) -> ParentDocumentLinkOut | JSONResponse:
-    """The PDF of a notice or receipt link, presigned for at most 5 minutes (FR-PUB-009); 404
-    while there is none (a cancelled receipt, a withdrawn notice). A notice whose stored render
+    """The PDF of a notice, receipt or report card link, presigned for at most 5 minutes
+    (FR-PUB-009, FR-PUB-021); 404 while there is none (a cancelled receipt, a withdrawn notice, a
+    card whose PDF is not stored yet or that prints a rank). A notice whose stored render
     expired (``render_keep_days``) or is still being made answers 202 ``preparing`` with
     ``Retry-After``: the worker renders it again (queued once; repeated requests while it is
     queued queue nothing more; D71). Audited by the owning module. Not a view."""

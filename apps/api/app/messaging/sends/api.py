@@ -15,15 +15,21 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.academics import service as academics
 from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep
-from app.messaging.sends import closures, exam_wave, reach, service
+from app.messaging.sends import closures, exam_wave, reach, report_cards, service
 from app.messaging.sends.exam_wave_schemas import (
     ExamWaveConfirmIn,
     ExamWaveIn,
     ExamWaveOut,
     ExamWavePreviewOut,
+)
+from app.messaging.sends.report_card_schemas import (
+    ReportCardMessagesConfirmIn,
+    ReportCardMessagesOut,
+    ReportCardMessagesPreviewOut,
 )
 from app.messaging.sends.schemas import (
     AutomaticOut,
@@ -61,6 +67,9 @@ Reader = Annotated[UserContext, Depends(require(service.READ))]
 SchoolReader = Annotated[UserContext, Depends(require(service.READ, scope="school"))]
 # R2-3J: the counter (fee.collect) or a sender; the service requires either school-wide.
 ReceiptSender = Annotated[UserContext, Depends(require_any(service.FEE_COLLECT, service.SEND))]
+# FR-PUB-024: report card messages need report_card.share in the batch's section (the service
+# answers 404 outside it); the class teacher's scoped grant counts.
+CardSharer = Annotated[UserContext, Depends(require(academics.REPORT_CARD_SHARE))]
 
 _UNAVAILABLE: dict[int | str, dict[str, Any]] = {
     404: {"description": "``module_unavailable`` on a dedicated host or with messaging off."}
@@ -243,6 +252,48 @@ def send_exam_fee_reminders(
     ``preview_stale`` (preview again), ``messaging_not_connected``, ``messaging_paused``,
     ``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited."""
     return idem.run(db, body, lambda: exam_wave.send(db, ctx, body), status_code=202)
+
+
+# --- FR-PUB-024 (ADR-0046 amendment of 2026-11-15): "the report card is ready" ------------------
+
+
+@router.post(
+    "/report-card-batches/{batch_id}/parent-messages/preview",
+    response_model=ReportCardMessagesPreviewOut,
+    responses=_UNAVAILABLE,
+)
+def preview_report_card_messages(
+    ctx: CardSharer, db: TenantDB, batch_id: uuid.UUID, response: Response
+) -> ReportCardMessagesPreviewOut:
+    """Before sending the approved batch's report cards to parents on WhatsApp: students and
+    messages, guardians left out by reason (no opt-in for notices, no number, already sent) and
+    the estimated Meta cost incl. GST (``report_card.share`` in scope). Counts only; nothing is
+    sent. ``blocked_reason`` says why nothing can go now (``links_off``, ``not_approved`` or a
+    messaging block). 404 for a batch outside the caller's sections."""
+    response.headers["Cache-Control"] = "no-store"
+    return report_cards.preview(db, ctx, batch_id)
+
+
+@router.post(
+    "/report-card-batches/{batch_id}/parent-messages",
+    response_model=ReportCardMessagesOut,
+    status_code=202,
+    responses=_UNAVAILABLE,
+)
+def send_report_card_messages(
+    *,
+    ctx: CardSharer,
+    db: TenantDB,
+    batch_id: uuid.UUID,
+    body: ReportCardMessagesConfirmIn,
+    idem: IdempotencyDep,
+) -> Response:
+    """Send the previewed messages (``report_card.share`` in scope; ``Idempotency-Key``): one per
+    card and opted-in guardian, once per approved card, each with a read-only link to that card;
+    sent outside quiet hours within the daily cap. Errors: 409 ``links_off``, ``not_approved``,
+    ``preview_stale``, ``messaging_not_connected``, ``messaging_paused``,
+    ``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited."""
+    return idem.run(db, body, lambda: report_cards.send(db, ctx, batch_id, body), status_code=202)
 
 
 @router.get(

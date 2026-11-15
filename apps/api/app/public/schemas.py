@@ -200,6 +200,56 @@ class ParentAutopayStopOut(_Out):
     status: Literal["cancelled"]
 
 
+class ParentReportCardColumnOut(_Out):
+    """One marks column of the card (an exam type or a scheme component) and its maximum."""
+
+    key: str
+    label: str
+    max: str | None
+
+
+class ParentReportCardSubjectOut(_Out):
+    name: str
+    cells: list[str]
+    percent: Decimal | None
+    grade: str | None
+
+
+class ParentReportCardAttendanceOut(_Out):
+    present: int
+    working_days: int | None
+
+
+class ParentReportCardGradeOut(_Out):
+    grade: str
+    min: int
+    max: int
+
+
+class ParentReportCardOut(_Out):
+    """ADR-0046 amendment of 2026-11-15 (FR-PUB-018, FR-PUB-021): one approved report card,
+    read-only: what is printed on it (the child's name, class, roll number, subjects, marks
+    columns, grades, attendance, the class teacher's remark, the grade key) and whether its
+    PDF can be opened (``GET /public/links/current/document``). Never a rank or the size of
+    the class, never the admission number, a guardian or another child."""
+
+    title: str
+    period_name: str
+    year_label: str
+    class_label: str
+    student_name: str
+    roll_no: str
+    columns: list[ParentReportCardColumnOut]
+    subjects: list[ParentReportCardSubjectOut]
+    overall_percent: Decimal | None
+    overall_grade: str | None
+    attendance: ParentReportCardAttendanceOut | None
+    remark: str | None
+    grades: list[ParentReportCardGradeOut]
+    approved_on: dt.date | None
+    has_pdf: bool
+
+
 class LinkEnvelopeOut(_Out):
     """The parent page for the cookie's link (``/p/view``): which page it is, until when it
     works, its language (the guardian's choice, else the school's parent language, else English:
@@ -215,6 +265,7 @@ class LinkEnvelopeOut(_Out):
     optin: ParentOptinOut | None = None
     closure: ParentClosureOut | None = None
     autopay: ParentAutopayOut | None = None
+    report_card: ParentReportCardOut | None = None
 
 
 class ParentDocumentLinkOut(_Out):
@@ -285,6 +336,11 @@ __all__ = [
     "ParentPaymentStatusOut",
     "ParentReceiptLineOut",
     "ParentReceiptOut",
+    "ParentReportCardAttendanceOut",
+    "ParentReportCardColumnOut",
+    "ParentReportCardGradeOut",
+    "ParentReportCardOut",
+    "ParentReportCardSubjectOut",
     "ParentTaxCertificateOut",
     "ParentUpiOut",
 ]

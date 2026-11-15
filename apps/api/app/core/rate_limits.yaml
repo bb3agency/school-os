@@ -98,6 +98,10 @@ policies:
   # rate_limit.questions_per_minute_per_user) and the school's AI budget in the gateway.
   ai_drafts:
     {quota: 20, window_s: 600, per: user, fail: open, report: true, weighted: false}
+  # FR-PUB-025 (ADR-0046 amendment of 2026-11-15): report card links made to copy or print.
+  # A class of 60 with two guardians each fits in one window; a flood does not.
+  parent_links:
+    {quota: 150, window_s: 600, per: user, fail: open, report: true, weighted: false}
   heavy_jobs:
     {quota: 10, window_s: 600, per: school, fail: open, report: true, weighted: false}
   support_tickets:
@@ -210,6 +214,10 @@ routes:
   POST /api/v1/report-cards/{card_id}/render: [render]
   POST /api/v1/report-card-batches/{batch_id}/approve: [render]
   POST /api/v1/sections/{section_id}/report-cards: [render]
+  # FR-PUB-025: every copied report card link is a new parent link (one person, per 10 minutes).
+  POST /api/v1/report-cards/{card_id}/parent-links: [parent_links]
+  # FR-PUB-024: the preview reads every guardian of the batch's students
+  POST /api/v1/report-card-batches/{batch_id}/parent-messages/preview: [search]
   POST /api/v1/notices/{notice_id}/render: [render]
   # D89: Draft with AI in the notice editor (one model call per request)
   POST /api/v1/notices/{notice_id}/ai-draft: [ai_drafts]

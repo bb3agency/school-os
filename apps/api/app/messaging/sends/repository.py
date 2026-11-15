@@ -128,6 +128,21 @@ def reminded(
     return {(a, g) for a, g in session.execute(stmt) if g is not None}
 
 
+def queued_pairs(
+    session: Session, purpose: str, source_ids: Collection[uuid.UUID], dedupe_key: str
+) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """(source, guardian) pairs that already have a message of ``purpose`` with ``dedupe_key``
+    (FR-PUB-024: one report card message per card generation and guardian)."""
+    if not source_ids:
+        return set()
+    stmt = select(Message.source_id, Message.guardian_id).where(
+        Message.purpose == purpose,
+        Message.source_id.in_(list(source_ids)),
+        Message.dedupe_key == dedupe_key,
+    )
+    return {(s, g) for s, g in session.execute(stmt) if g is not None}
+
+
 def exam_wave_messages(
     session: Session, dedupe_key: str
 ) -> list[tuple[uuid.UUID | None, uuid.UUID | None, dt.datetime]]:

@@ -268,7 +268,16 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   // FT-03 / FT-04 (D89): results, remarks, report cards and assessment schemes.
-  "report-cards": ["common", "errors", "insights", "reportCards", "school.nav", "ui", "validation"],
+  "report-cards": [
+    "common",
+    "errors",
+    "insights",
+    "messaging.log.reasons",
+    "reportCards",
+    "school.nav",
+    "ui",
+    "validation",
+  ],
   "register-photos": [
     "common",
     "errors",

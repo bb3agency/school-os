@@ -38,6 +38,8 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "exam_fee_reminder",  # FR-FEE-153 (D89): the reminder wave before an exam, utility
         # ADR-0061 (FR-ENQ-020): a visit or interaction the family booked, utility
         "admission_appointment",
+        # FR-PUB-024: "the report card is ready" with the card's read-only link, utility
+        "report_card",
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -76,6 +78,8 @@ def test_PRV_026_variables_carry_only_what_the_purpose_needs() -> None:
         # ADR-0061 (FR-ENQ-021): a fixed appointment phrase and the time of the appointment
         "appointment",
         "time",
+        # FR-PUB-024: the report card's term name ("Term 1"), never a mark or grade
+        "period",
     }
     for item in cat.catalogue().templates.values():
         assert {v.name for v in item.variables} <= allowed
@@ -288,3 +292,10 @@ def test_FR_FEE_153_exam_reminder_says_the_child_sits_the_exam() -> None:
     assert "It is not a condition for the exam" in item.en.body
     assert "will sit the exam as usual" in item.en.body
     assert [v.name for v in item.variables] == ["school_name", "amount", "child_first_name", "date"]
+
+
+def test_FR_PUB_024_report_card_message_carries_no_marks() -> None:
+    item = cat.template("report_card")
+    assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ("url",))
+    assert [v.name for v in item.variables] == ["school_name", "child_first_name", "period"]
+    assert item.te.reviewed is False

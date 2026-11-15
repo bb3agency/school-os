@@ -142,6 +142,7 @@ roles:
       report_card.remark: school  # FT-04 (D89): keeps every class-teacher grant (PO to confirm)
       marks.subject.record: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
       marks.subject.read: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
+      report_card.share: school  # FR-PUB-017 (ADR-0046 amendment 2026-11-15)
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
@@ -249,6 +250,7 @@ roles:
       attendance.record: school
       attendance.read: school
       year_result.read: school  # FT-08 (D85): the UDISE+ progression sheet
+      report_card.share: school  # FR-PUB-017: the office sends report card links
       apaar.consent.read: school
       apaar.consent.record: school
       # R2-1C messaging (ADR-0043)
@@ -400,6 +402,7 @@ roles:
       marks.read: scoped
       report_card.read: scoped  # FT-04 (D89): their sections
       report_card.remark: scoped  # FT-04 (D89): remarks for their sections
+      report_card.share: scoped  # FR-PUB-017: report card links for their sections
       support.ticket.create: school
       apaar.consent.read: scoped
       # R2-1C messaging (ADR-0043)

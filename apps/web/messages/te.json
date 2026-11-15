@@ -9127,7 +9127,8 @@
       "parent_dues": "చెల్లించవలసిన ఫీజులు",
       "parent_optin": "వాట్సాప్‌లో పాఠశాల సందేశాలు",
       "parent_closure": "పాఠశాల మూసివేత",
-      "parent_autopay": "UPI ఆటోపే"
+      "parent_autopay": "UPI ఆటోపే",
+      "parent_report_card": "రిపోర్ట్ కార్డ్"
     },
     "view": {
       "validUntil": "ఈ లింక్ {date} వరకు పనిచేస్తుంది."
@@ -9458,7 +9459,8 @@
         "school_reopening": "పాఠశాల పునఃప్రారంభం",
         "late_arrival": "ఆలస్యం సమాచారం",
         "exam_fee_reminder": "పరీక్షకు ముందు ఫీజు గుర్తు",
-        "admission_appointment": "ప్రవేశ అపాయింట్‌మెంట్ నిర్ధారణ"
+        "admission_appointment": "ప్రవేశ అపాయింట్‌మెంట్ నిర్ధారణ",
+        "report_card": "రిపోర్ట్ కార్డ్ సిద్ధం"
       },
       "languages": {
         "en": "ఇంగ్లీష్",
@@ -9499,7 +9501,8 @@
         "template_disabled": "Meta ఈ సందేశాన్ని ఆపివేసింది",
         "media_error": "WhatsApp జతను అందించలేకపోయింది",
         "unsupported_message": "తల్లిదండ్రుల WhatsApp ఈ సందేశాన్ని చూపలేదు",
-        "notice_withdrawn": "సూచన ఉపసంహరించబడింది"
+        "notice_withdrawn": "సూచన ఉపసంహరించబడింది",
+        "report_card_withdrawn": "రిపోర్ట్ కార్డ్ ఉపసంహరించబడింది"
       }
     },
     "slips": {
@@ -15414,6 +15417,69 @@
       "logoHint": "Upload a PNG or JPEG of at most 256 KB under Documents (purpose: other) and paste its ID here. Leave empty for no logo.",
       "logoInvalid": "That is not a document ID. Copy it from the document's page.",
       "save": "Save settings"
+    },
+    "share": {
+      "title": "Share with parents",
+      "switchLabel": "Let parents open approved report cards",
+      "switchHint": "Each parent gets a read-only link to their own child's card and its PDF, valid for {days} days. Turning this off stops every link at once.",
+      "offAsk": "Report card links for parents are off. Ask the principal to turn them on.",
+      "offTitle": "Report card links are off",
+      "offBody": "The principal can turn on report card links for parents here or in report card settings.",
+      "notApproved": "Only approved report cards can be shared. Approve the cards first.",
+      "counts": "{withLink, plural, one {# card has} other {# cards have}} a parent link out of {cards}. {viewed, plural, one {# was} other {# were}} opened.",
+      "send": "Send on WhatsApp",
+      "sendTitle": "Send report cards to parents",
+      "sendDescription": "Each guardian who agreed to school notices gets a WhatsApp message with a link to their own child's card. No marks are in the message.",
+      "previewLabel": "Who gets a message",
+      "students": "Students",
+      "recipients": "Messages",
+      "cost": "Estimated cost",
+      "costNote": "The school pays Meta for each message, including GST.",
+      "skipped": "Guardians left out",
+      "alreadySent": "Already got this report card",
+      "noGuardian": "{count, plural, one {# student has} other {# students have}} no guardian on record.",
+      "wordingTitle": "What parents read",
+      "wording": "Report card from (school name): the (term) report card of (child first name) is ready. Tap the button below to see it.",
+      "blockedTitle": "Nothing can be sent now",
+      "blockedOther": "WhatsApp messages cannot be sent now. Check WhatsApp settings.",
+      "nobody": "No guardian of these students can get a message now.",
+      "confirm": "{count, plural, =0 {Send} one {Send # message} other {Send # messages}}",
+      "consequence": "Messages go out outside quiet hours. A guardian gets each approved card once.",
+      "checking": "Checking who can get it...",
+      "queued": "{count, plural, =0 {Nothing new was queued.} one {# message is queued.} other {# messages are queued.}}",
+      "done": "Done",
+      "cardLink": "Parent link",
+      "cardLinkTitle": "Parent link for this report card",
+      "cardLinkDescription": "{name}: make a read-only link for one guardian, then copy it into a message or print it.",
+      "close": "Done",
+      "cardNoLink": "No parent has a link to this card yet.",
+      "cardHasLink": "A parent has a link to this card. It has not been opened yet.",
+      "cardViewed": "A parent opened this card.",
+      "noGuardians": "This student has no guardian on record. Add one on the student's page first.",
+      "primary": "primary",
+      "makeLink": "Make link",
+      "linkLabel": "Link (shown once)",
+      "copy": "Copy",
+      "copied": "Copied. Paste it into the message to this guardian only.",
+      "copyFailed": "Could not copy. Select the link and copy it yourself.",
+      "validUntil": "Works until {date}.",
+      "linkNote": "Each link works for {days} days for one guardian. Generating the cards again stops it.",
+      "errors": {
+        "links_off": {
+          "title": "Report card links are off",
+          "body": "The principal can turn them on in report card settings."
+        },
+        "not_approved": {
+          "title": "These cards are not approved",
+          "body": "Only approved report cards can be shared. Approve the cards, then try again."
+        },
+        "preview_stale": {
+          "title": "Who gets a message has changed",
+          "body": "Close this window and open it again to see the new numbers."
+        }
+      },
+      "loadFailed": "Could not load the sharing details. Reload the page to try again.",
+      "makeLinkFor": "Make link for {name}"
     }
   },
   "wellbeing": {

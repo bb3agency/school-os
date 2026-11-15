@@ -53,6 +53,7 @@ Purpose = Literal[
     "late_arrival",
     "exam_fee_reminder",
     "admission_appointment",
+    "report_card",
 ]
 TemplatePurpose = Literal[
     "optin_confirm",
@@ -65,6 +66,7 @@ TemplatePurpose = Literal[
     "late_arrival",
     "exam_fee_reminder",
     "admission_appointment",
+    "report_card",
 ]
 Button = Literal["url"]
 TextKey = Literal[

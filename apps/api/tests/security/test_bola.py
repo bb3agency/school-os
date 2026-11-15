@@ -1477,6 +1477,27 @@ BODIES.update(_report_cards().BOLA_BODIES)
 ACTOR.update(_report_cards().BOLA_ACTOR)
 
 
+def _report_card_links() -> ModuleType:
+    """tests/public/report_card_link_security_support.py (FR-PUB-017..030 report card links)."""
+    name = "sos_test_report_card_link_security_support"
+    if name not in sys.modules:
+        path = (
+            Path(__file__).resolve().parents[1] / "public" / "report_card_link_security_support.py"
+        )
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FR-PUB-017..030: report card parent links of school B's batch and card (same ids as FT-04).
+BODIES.update(_report_card_links().BOLA_BODIES)
+ACTOR.update(_report_card_links().BOLA_ACTOR)
+
+
 def _b_id(template: str, w: Any) -> uuid.UUID:
     """School B's object for ``template``: ``request_id`` is a privacy request on the privacy
     routes (R3-1A) and a break-glass request elsewhere."""

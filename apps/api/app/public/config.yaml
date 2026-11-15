@@ -17,6 +17,10 @@ lifetimes_days:
   # ADR-0064 (FR-FEE-182; lead decision D89, PO to confirm): the UPI Autopay page of a fee
   # account, from which the guardian starts or stops the mandate.
   parent_autopay: 7
+  # ADR-0046 amendment of 2026-11-15 (FR-PUB-019; lead default, PO to confirm): one approved
+  # report card, read-only (the card and its PDF). Long enough for a family to open it again
+  # before the parent-teacher meeting; a regeneration or the school's switch revokes it sooner.
+  parent_report_card: 30
 
 # Expired parent handles are deleted this many days after expiry (FR-PUB-006). The database
 # refuses anything sooner than 30 (policy purge_expired_only, migration 0055).

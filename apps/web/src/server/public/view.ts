@@ -23,6 +23,8 @@ const CURRENT_PATH = "/api/v1/public/links/current";
 export type ParentClosure = components["schemas"]["ParentClosureOut"];
 /** ADR-0064 (FR-FEE-182..184, FR-FEE-191): the UPI Autopay page of a fee account. */
 export type ParentAutopay = components["schemas"]["ParentAutopayOut"];
+/** ADR-0046 amendment of 2026-11-15 (FR-PUB-018): an approved report card, read-only. */
+export type ParentReportCard = components["schemas"]["ParentReportCardOut"];
 
 type Envelope = components["schemas"]["LinkEnvelopeOut"];
 
@@ -38,6 +40,7 @@ const KINDS = new Set([
   "parent_optin",
   "parent_closure",
   "parent_autopay",
+  "parent_report_card",
 ]);
 const CONTENT: Record<string, keyof LinkPage> = {
   parent_notice: "notice",
@@ -46,6 +49,7 @@ const CONTENT: Record<string, keyof LinkPage> = {
   parent_optin: "optin",
   parent_closure: "closure",
   parent_autopay: "autopay",
+  parent_report_card: "report_card",
 };
 
 function isEnvelope(value: unknown): value is Omit<LinkPage, "language"> & { language: string } {

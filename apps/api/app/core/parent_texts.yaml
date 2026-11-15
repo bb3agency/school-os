@@ -138,6 +138,13 @@ sources:
     reviewer: null
     reviewed_hash: null
     reviewed_on: null
+  # FR-PUB-024 (ADR-0046 amendment of 2026-11-15): "the report card is ready".
+  messaging.template.report_card:
+    files: [{path: apps/api/app/messaging/templates.yaml, select: templates.report_card.te}]
+    reviewed: false
+    reviewer: null
+    reviewed_hash: null
+    reviewed_on: null
   # FR-FEE-153 (D89): the reminder wave before an exam.
   messaging.template.exam_fee_reminder:
     files: [{path: apps/api/app/messaging/templates.yaml, select: templates.exam_fee_reminder.te}]

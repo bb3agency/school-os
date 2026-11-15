@@ -9,7 +9,12 @@ import {
   PUBLIC_TELUGU_STYLESHEET_HREF,
   type ParentLanguage,
 } from "@/server/public/messages";
-import type { LinkPage, ParentAutopay, ParentClosure } from "@/server/public/view";
+import type {
+  LinkPage,
+  ParentAutopay,
+  ParentClosure,
+  ParentReportCard,
+} from "@/server/public/view";
 import { PublicIcon } from "./PublicIcon";
 
 /**
@@ -522,6 +527,144 @@ function OptinSheet({
   );
 }
 
+// --- report card (ADR-0046 amendment of 2026-11-15; FR-PUB-018, FR-PUB-021) --------------------
+
+/**
+ * An approved report card, read-only: what is printed on it (never a rank or the admission
+ * number), and the PDF as a plain link when the school stored one without a rank. The marks
+ * table scrolls on its own at 360 px so the page never scrolls sideways.
+ */
+function ReportCardSheet({
+  card,
+  t,
+  flash,
+}: {
+  card: ParentReportCard;
+  t: T;
+  flash: PageNotice | null;
+}) {
+  const remark = (card.remark ?? "").split(/\n\s*\n/).filter((p) => p.trim() !== "");
+  return (
+    <section className="public-card" aria-labelledby="public-heading">
+      <h1 id="public-heading">{card.title}</h1>
+      <dl className="public-facts">
+        <div>
+          <dt>{t("reportCard.child")}</dt>
+          <dd>{card.student_name}</dd>
+        </div>
+        <div>
+          <dt>{t("reportCard.class")}</dt>
+          <dd>{card.class_label}</dd>
+        </div>
+        <div>
+          <dt>{t("reportCard.roll")}</dt>
+          <dd className="public-figure">{card.roll_no}</dd>
+        </div>
+        <div>
+          <dt>{t("reportCard.term")}</dt>
+          <dd>
+            {card.period_name} · {card.year_label}
+          </dd>
+        </div>
+      </dl>
+      <div
+        className="public-table-scroll"
+        role="region"
+        aria-label={t("reportCard.marks")}
+        tabIndex={0}
+      >
+        <table className="public-table">
+          <thead>
+            <tr>
+              <th scope="col">{t("reportCard.subject")}</th>
+              {card.columns.map((c) => (
+                <th key={c.key} scope="col" className="public-num">
+                  {c.label}
+                  {c.max ? <span className="public-muted"> /{c.max}</span> : null}
+                </th>
+              ))}
+              <th scope="col" className="public-num">
+                {t("reportCard.percent")}
+              </th>
+              <th scope="col" className="public-num">
+                {t("reportCard.grade")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {card.subjects.map((s, i) => (
+              <tr key={i}>
+                <th scope="row">{s.name}</th>
+                {s.cells.map((cell, j) => (
+                  <td key={j} className="public-num public-figure">
+                    {cell}
+                  </td>
+                ))}
+                <td className="public-num public-figure">{s.percent ?? "—"}</td>
+                <td className="public-num">{s.grade ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+          {card.overall_percent !== null || card.overall_grade ? (
+            <tfoot>
+              <tr>
+                <th scope="row" colSpan={card.columns.length + 1}>
+                  {t("reportCard.overall")}
+                </th>
+                <td className="public-num public-figure">{card.overall_percent ?? "—"}</td>
+                <td className="public-num">{card.overall_grade ?? "—"}</td>
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+      </div>
+      {card.attendance ? (
+        <p>
+          {card.attendance.working_days !== null
+            ? t("reportCard.attendance", {
+                present: card.attendance.present,
+                days: card.attendance.working_days,
+              })
+            : t("reportCard.attendancePresent", { present: card.attendance.present })}
+        </p>
+      ) : null}
+      {remark.length > 0 ? (
+        <>
+          <h2>{t("reportCard.remark")}</h2>
+          <div className="public-prose">
+            {remark.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {card.grades.length > 0 ? (
+        <p className="public-muted">
+          {t("reportCard.gradeKey")}{" "}
+          {card.grades.map((g) => `${g.grade} ${g.min}-${g.max}%`).join(", ")}
+        </p>
+      ) : null}
+      {card.approved_on ? (
+        <p className="public-muted">
+          {t("reportCard.approvedOn", { date: parentDay(card.approved_on) })}
+        </p>
+      ) : null}
+      {flash?.kind === "pdf" ? (
+        <Banner tone="amber" icon="alert">
+          {t("common.pdfUnavailable")}
+        </Banner>
+      ) : null}
+      {card.has_pdf ? (
+        // eslint-disable-next-line @next/next/no-html-link-for-pages -- a plain link: the parent pages ship no client router (docs/17 §5.8)
+        <a className="public-button" href="/p/document">
+          {t("common.openPdf")}
+        </a>
+      ) : null}
+      <p className="public-muted">{t("reportCard.contact")}</p>
+    </section>
+  );
+}
+
 // --- closure (FP-02 follow-up, FR-PUB-013) ------------------------------------------------------
 
 /** The closure message's page: read-only, no form, no PDF; nothing about a child. */
@@ -700,6 +843,8 @@ export function LinkFrame({
     sheet = <ClosureSheet closure={envelope.closure} t={t} />;
   } else if (envelope.kind === "parent_autopay" && envelope.autopay) {
     sheet = <AutopaySheet autopay={envelope.autopay} csrf={csrf} t={t} flash={notice} />;
+  } else if (envelope.kind === "parent_report_card" && envelope.report_card) {
+    sheet = <ReportCardSheet card={envelope.report_card} t={t} flash={notice} />;
   }
   return <Frame envelope={envelope}>{sheet}</Frame>;
 }
