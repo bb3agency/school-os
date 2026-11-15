@@ -259,7 +259,26 @@ source_modules =
     app.tally
     app.public
     app.fees
-    app.messaging
+    # Every messaging module except relay_sync: FP-12's sanctioned bridge that pulls a dedicated
+    # host's sealed Meta events through app.platform.service (ADR-0070), like app.privacy.breach_sync.
+    app.messaging.api
+    app.messaging.catalogue
+    app.messaging.config
+    app.messaging.contacts
+    app.messaging.eligibility
+    app.messaging.models
+    app.messaging.providers
+    app.messaging.replies
+    app.messaging.repository
+    app.messaging.runtime
+    app.messaging.schemas
+    app.messaging.sends
+    app.messaging.service
+    app.messaging.slips
+    app.messaging.spend
+    app.messaging.subjects
+    app.messaging.tasks
+    app.messaging.webhook
     app.disclosure
     app.brief
     app.compliance

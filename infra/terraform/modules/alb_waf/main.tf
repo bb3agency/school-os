@@ -193,7 +193,9 @@ resource "aws_lb_listener" "https" {
   }
 }
 
-# Only the exact heartbeat path + POST reaches the API; everything else under /api/v1 is internal.
+# Only the exact heartbeat and relay-pull paths + POST reach the API; everything else under
+# /api/v1 is internal. The relay pull (FP-12, ADR-0070) is the dedicated hosts' second signed call,
+# same key and switch.
 resource "aws_lb_listener_rule" "fleet_heartbeat" {
   count = var.expose_fleet_heartbeat ? 1 : 0
 
@@ -202,7 +204,7 @@ resource "aws_lb_listener_rule" "fleet_heartbeat" {
 
   condition {
     path_pattern {
-      values = ["/api/v1/fleet/heartbeat"]
+      values = ["/api/v1/fleet/heartbeat", "/api/v1/fleet/whatsapp-relay/pull"]
     }
   }
 

@@ -38,6 +38,10 @@ counts only), and plan-limit crossings (docs/16 §5.10, D57): ``plan_limit_alert
 and counts only). Both are pulled by the school side (``app.notifications.quota_sync``) into
 in-app notifications.
 
+WhatsApp relay (dedicated host side, ``app.messaging.relay_sync``; ADR-0070, FR-MSG-099):
+``pull_whatsapp_relay(store)`` (sealed deliveries opened on the host; the control plane cannot
+read them).
+
 Provisioning helpers for dev tooling: ``invite_school_owner(platform_session, ...)``.
 """
 
@@ -45,7 +49,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from decimal import Decimal
 from typing import Any
 
@@ -63,6 +67,7 @@ from app.platform import (
     repository,
     support,
     usage,
+    whatsapp_relay_client,
 )
 from app.platform.breakglass import SchoolBreakGlassRequest
 from app.platform.incidents import SchoolIncidentNotice
@@ -101,6 +106,7 @@ __all__ = [
     "list_tenant_tickets",
     "open_ticket_from_tenant",
     "plan_limit_alerts_for_school",
+    "pull_whatsapp_relay",
     "record_breakglass_outcome",
     "record_breakglass_session_started",
     "record_incident_notice_pulled",
@@ -309,3 +315,11 @@ def record_incident_reopen_pulled(
     """The school recorded a reopen of the incident on its breach (D49; idempotent; platform
     audit, ids and the reopen count only)."""
     return incidents.mark_reopen_pulled(tenant_id, incident_id, reopen_seq)
+
+
+def pull_whatsapp_relay(store: Callable[[bytes], Any]) -> dict[str, int]:
+    """Dedicated host (FP-12, ADR-0070): pull this school's sealed Meta deliveries from the
+    control plane, open them with the host's relay key and hand each to ``store`` (the
+    messaging inbox, ``app.messaging.relay_sync``); acknowledged once ``store`` returned.
+    Outbound only, signed with the heartbeat key. Counts only."""
+    return whatsapp_relay_client.pull_and_store(store)

@@ -7928,6 +7928,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/whatsapp-relay/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Whatsapp Relay Pull
+         * @description A dedicated host's signed pull (FR-MSG-096..098, SEC-053): registers its public key,
+         *     deletes the envelopes it acknowledged and answers the pending ones, oldest first, signed
+         *     with the same key (label ``rla``). 401 without detail for a bad signature, key, clock or
+         *     deployment; 409 ``replay``; 404 while the relay is off.
+         */
+        post: operations["whatsapp_relay_pull_api_v1_fleet_whatsapp_relay_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/guardians/{guardian_id}/contact-change-slip": {
         parameters: {
             query?: never;
@@ -10745,6 +10768,71 @@ export interface paths {
          *     while an earlier rotation is inside it (audit 2026-10-06 R-15).
          */
         post: operations["rotate_heartbeat_key_api_v1_platform_deployments__deployment_id__heartbeat_key_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/deployments/{deployment_id}/whatsapp-relay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Whatsapp Relay
+         * @description The dedicated deployment's WhatsApp relay (FR-MSG-094): on or off, the WABA id, the
+         *     callback URL to give the host, the host key fingerprint, the last pull and how many sealed
+         *     deliveries wait (counts only; the control plane cannot read them).
+         */
+        get: operations["get_whatsapp_relay_api_v1_platform_deployments__deployment_id__whatsapp_relay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/deployments/{deployment_id}/whatsapp-relay:activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Whatsapp Relay
+         * @description Switch the relay on for one live dedicated deployment with its school's WABA id
+         *     (FR-MSG-094; step-up; audited ``deployment.whatsapp_relay_activated``). 409
+         *     ``not_dedicated`` / ``waba_in_use``. A repeat with the same WABA changes nothing new.
+         */
+        post: operations["activate_whatsapp_relay_api_v1_platform_deployments__deployment_id__whatsapp_relay_activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/deployments/{deployment_id}/whatsapp-relay:deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Whatsapp Relay
+         * @description Switch the relay off (FR-MSG-095; step-up; audited): waiting deliveries are deleted
+         *     unread, Meta's deliveries for the route answer 404 and the host's pulls 404.
+         */
+        post: operations["deactivate_whatsapp_relay_api_v1_platform_deployments__deployment_id__whatsapp_relay_deactivate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16416,6 +16504,33 @@ export interface paths {
          *     else is acknowledged without effect (owner decisions D31, D35).
          */
         post: operations["meta_webhook_api_v1_webhooks_meta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/meta-relay/{route}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meta Relay Challenge
+         * @description Meta's check of the WABA's callback override: ``hub.challenge`` back when the verify
+         *     token matches and ``route`` is an enabled relay route (404 otherwise).
+         */
+        get: operations["meta_relay_challenge_api_v1_webhooks_meta_relay__route__get"];
+        put?: never;
+        /**
+         * Meta Relay Webhook
+         * @description Meta's events for one dedicated school (FR-MSG-092, FR-MSG-093). The signature (the app
+         *     secret over the raw body) was checked by the guard; the delivery is sealed to the school's
+         *     host and kept until the host pulls it. A replayed delivery is acknowledged without effect.
+         */
+        post: operations["meta_relay_webhook_api_v1_webhooks_meta_relay__route__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38484,6 +38599,101 @@ export interface components {
         RejectIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * RelayActivateIn
+         * @description The school's WhatsApp Business Account id (Meta Business Manager, not personal data).
+         */
+        RelayActivateIn: {
+            /** Waba Id */
+            waba_id: string;
+        };
+        /** RelayEnvelopeOut */
+        RelayEnvelopeOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Sealed */
+            sealed: string;
+        };
+        /**
+         * RelayPullOut
+         * @description The signed answer (label ``rla``): the pending envelopes, oldest first.
+         */
+        RelayPullOut: {
+            /** Acknowledged */
+            acknowledged: number;
+            /** Envelopes */
+            envelopes?: components["schemas"]["RelayEnvelopeOut"][];
+            /** Key Fingerprint */
+            key_fingerprint: string;
+            /**
+             * More
+             * @default false
+             */
+            more: boolean;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Request Nonce
+             * Format: uuid
+             */
+            request_nonce: string;
+        };
+        /**
+         * RelayRouteOut
+         * @description One dedicated deployment's relay, for the operator (ids, counts, a fingerprint).
+         */
+        RelayRouteOut: {
+            /** Callback Url */
+            callback_url?: string | null;
+            /**
+             * Deployment Id
+             * Format: uuid
+             */
+            deployment_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Host Key Fingerprint */
+            host_key_fingerprint?: string | null;
+            /** Host Key Registered At */
+            host_key_registered_at?: string | null;
+            /** Last Pull At */
+            last_pull_at?: string | null;
+            /** Oldest Pending At */
+            oldest_pending_at?: string | null;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * Server Enabled
+             * @default false
+             */
+            server_enabled: boolean;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Waba Id */
+            waba_id?: string | null;
         };
         /** RemarkDraftOut */
         RemarkDraftOut: {
@@ -62857,6 +63067,39 @@ export interface operations {
             };
         };
     };
+    whatsapp_relay_pull_api_v1_fleet_whatsapp_relay_pull_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayPullOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     contact_change_slip_api_v1_guardians__guardian_id__contact_change_slip_get: {
         parameters: {
             query: {
@@ -69286,6 +69529,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeartbeatKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_whatsapp_relay_api_v1_platform_deployments__deployment_id__whatsapp_relay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayRouteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    activate_whatsapp_relay_api_v1_platform_deployments__deployment_id__whatsapp_relay_activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelayActivateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayRouteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deactivate_whatsapp_relay_api_v1_platform_deployments__deployment_id__whatsapp_relay_deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayRouteOut"];
                 };
             };
             /** @description Validation Error */
@@ -83306,6 +83685,129 @@ export interface operations {
                     "RateLimit-Policy"?: string;
                     /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
                     "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    meta_relay_challenge_api_v1_webhooks_meta_relay__route__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Token mismatch */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    meta_relay_webhook_api_v1_webhooks_meta_relay__route__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad or missing X-Hub-Signature-256 (no detail). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown or switched-off relay route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than Meta's 3 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The school's host has too many undelivered events; Meta retries. */
+            503: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content?: never;

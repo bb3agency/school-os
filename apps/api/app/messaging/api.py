@@ -48,8 +48,6 @@ from app.messaging.schemas import (
 from app.messaging.sends import api as sends_api
 from app.messaging.slips import STYLE_CSP
 from app.messaging.spend import MAX_MONTHS
-from app.messaging.webhook import parse_entries
-from app.public import service as public
 from app.public.guards import (
     WebhookCaller,
     forget_event,
@@ -404,11 +402,7 @@ def meta_webhook(delivery: MetaDelivery) -> Response:
     if delivery.duplicate:
         return Response(status_code=200)
     try:
-        for waba_id, events in parse_entries(delivery.body).items():
-            handle = public.resolve("meta_waba", waba_id)
-            if handle is None:
-                continue
-            service.store_events(handle.tenant_id, handle.handle_id, waba_id, events)
+        service.ingest_meta_body(delivery.body)
     except Exception:
         # YM-01: not stored, so Meta's retry of this body must pass the replay check again (a
         # STOP would otherwise be lost). Schools already stored dedupe the retry by event key.

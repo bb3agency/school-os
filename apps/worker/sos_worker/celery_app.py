@@ -37,6 +37,7 @@ from app.imports.tasks import beat_schedule as imports_beat_schedule
 from app.insights.tasks import beat_schedule as insights_beat_schedule
 from app.knowledge.service import check_provider_agreements
 from app.knowledge.tasks import beat_schedule as knowledge_beat_schedule
+from app.messaging.relay_sync import beat_schedule as messaging_relay_beat_schedule
 from app.messaging.tasks import beat_schedule as messaging_beat_schedule
 from app.notifications.quota_sync import beat_schedule as ai_quota_beat_schedule
 from app.notifications.tasks import beat_schedule as notifications_beat_schedule
@@ -137,6 +138,8 @@ TASK_MODULES: list[str] = [
     "app.public.tasks",
     # R2-1C WhatsApp messaging (ADR-0043): inbox, template provisioning, sync, retention.
     "app.messaging.tasks",
+    # FP-12 (ADR-0070): dedicated hosts pull Meta events through the signed relay.
+    "app.messaging.relay_sync",
     # R2-1B fees: receipt PDFs (queue pdf) and nightly late fees.
     "app.fees.tasks",
     # R2-2E UPI: narration erasure and the morning exceptions notification.
@@ -354,6 +357,8 @@ def create_celery() -> Celery:
             # FR-MSG-006, FR-MSG-020, FR-MSG-021, FR-MSG-023: webhook inbox sweep (1 min),
             # account and template sync (hourly), retention (daily). Off while messaging is off.
             **messaging_beat_schedule(),
+            # FR-MSG-099 (ADR-0070): the relay pull, every 30 s on a dedicated relay host only.
+            **messaging_relay_beat_schedule(settings),
             # FR-FEE-009 (R2-1B): late fees posted once each, nightly at 00:30 IST.
             **fees_beat_schedule(),
             # FR-FEE-017/026 (R2-2E): UPI exceptions notified and old narrations erased, 07:00 IST.

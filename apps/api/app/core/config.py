@@ -6,8 +6,10 @@ Secrets arrive via environment variables injected from AWS Secrets Manager (or a
 
 from __future__ import annotations
 
+import base64
 import ipaddress
 import json
+import re
 from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
@@ -312,7 +314,14 @@ class Settings(BaseSettings):
     llm_verify_cache_config: bool = True
 
     @field_validator(
-        "llm_gcp_project", "llm_gcp_credentials_source", "llm_gcp_credentials_json", mode="before"
+        "llm_gcp_project",
+        "llm_gcp_credentials_source",
+        "llm_gcp_credentials_json",
+        # FP-12 (ADR-0070): optional on a dedicated host (deploy/dedicated/compose.yaml).
+        "whatsapp_relay_private_key",
+        "whatsapp_relay_callback_url",
+        "meta_webhook_verify_token",
+        mode="before",
     )
     @classmethod
     def _empty_is_unset(cls, value: object) -> object:
@@ -474,6 +483,22 @@ class Settings(BaseSettings):
     # v1-only signature (a peer on an older release) is still accepted. Set false on both sides
     # once every host and the control plane send v2.
     heartbeat_accept_v1_signature: bool = True
+
+    # --- FP-12 WhatsApp relay for dedicated hosts (ADR-0070; FR-MSG-089..110, SEC-053) ----------
+    # Shared deployment (control plane): accept Meta events for dedicated schools at
+    # /api/v1/webhooks/meta-relay/{route} (Meta app secret, SOS_META_APP_SECRET) and let hosts
+    # pull them sealed to their public key. Off: both routes answer 404.
+    whatsapp_relay_server_enabled: bool = False
+    # Dedicated host: pull this school's sealed Meta events from SOS_CONTROL_PLANE_URL (signed
+    # with the heartbeat key) and open them with SOS_WHATSAPP_RELAY_PRIVATE_KEY (X25519, 32
+    # bytes, URL-safe base64; Secrets Manager). SOS_WHATSAPP_RELAY_CALLBACK_URL is the relay
+    # URL the operator was shown when activating the relay; the host gives it to Meta as the
+    # WABA's callback override. Turning this on is what allows SOS_MESSAGING_ENABLED on a
+    # dedicated host (ADR-0043 decision 12 as amended by ADR-0070); the Meta app secret is
+    # never set on a host.
+    whatsapp_relay_enabled: bool = False
+    whatsapp_relay_private_key: SecretStr | None = None
+    whatsapp_relay_callback_url: str | None = None
 
     @property
     def is_production_like(self) -> bool:
@@ -661,10 +686,19 @@ class Settings(BaseSettings):
         """WhatsApp messaging (ADR-0043; FR-MSG-001, FR-MSG-024): never on a dedicated host in
         R2 (owner decision D24); staging/prod never use the fake provider, and live messaging
         needs the Meta app id and secret (no ``dev-only`` values)."""
+        self._guard_whatsapp_relay()
         if not self.messaging_enabled:
             return
-        if self.deployment_mode is not DeploymentMode.SHARED:
-            raise ValueError("SOS_MESSAGING_ENABLED is not offered on a dedicated host (D24)")
+        dedicated = self.deployment_mode is not DeploymentMode.SHARED
+        if dedicated and not self.whatsapp_relay_enabled:
+            raise ValueError(
+                "SOS_MESSAGING_ENABLED on a dedicated host needs SOS_WHATSAPP_RELAY_ENABLED "
+                "(D24, ADR-0070)"
+            )
+        if self.is_production_like and dedicated:
+            if self.effective_messaging_provider_mode is MessagingProviderMode.FAKE:
+                raise ValueError(f"SOS_MESSAGING_PROVIDER_MODE=fake is not allowed in {self.env}")
+            return
         if self.is_production_like:
             if self.effective_messaging_provider_mode is MessagingProviderMode.FAKE:
                 raise ValueError(f"SOS_MESSAGING_PROVIDER_MODE=fake is not allowed in {self.env}")
@@ -675,6 +709,61 @@ class Settings(BaseSettings):
                 )
             if "dev-only" in secret.get_secret_value() or len(secret.get_secret_value()) < 16:
                 raise ValueError(f"SOS_META_APP_SECRET must be the real app secret in {self.env}")
+
+    def _guard_whatsapp_relay(self) -> None:
+        """FP-12 relay (ADR-0070; FR-MSG-089, FR-MSG-090): the relay server runs only with the
+        control plane (shared); a host pulls only as a dedicated host with its heartbeat
+        identity, its relay private key, the relay callback URL and the verify token Meta's
+        challenge needs, and it never holds the Meta app secret (ADR-0043 decision 12)."""
+        shared = self.deployment_mode is DeploymentMode.SHARED
+        if self.whatsapp_relay_server_enabled and not shared:
+            raise ValueError("SOS_WHATSAPP_RELAY_SERVER_ENABLED runs on the shared tier only")
+        if not self.whatsapp_relay_enabled:
+            return
+        if shared:
+            raise ValueError("SOS_WHATSAPP_RELAY_ENABLED is for dedicated hosts only")
+        if self.meta_app_secret is not None:
+            raise ValueError("SOS_META_APP_SECRET is never set on a dedicated host (ADR-0070)")
+        required = {
+            "SOS_CONTROL_PLANE_URL": self.control_plane_url,
+            "SOS_DEPLOYMENT_ID": self.deployment_id,
+            "SOS_DEDICATED_TENANT_ID": self.dedicated_tenant_id,
+            "SOS_HEARTBEAT_KEY_ID": self.heartbeat_key_id,
+            "SOS_HEARTBEAT_KEY": self.heartbeat_key,
+            "SOS_WHATSAPP_RELAY_PRIVATE_KEY": self.whatsapp_relay_private_key,
+            "SOS_WHATSAPP_RELAY_CALLBACK_URL": self.whatsapp_relay_callback_url,
+            "SOS_META_WEBHOOK_VERIFY_TOKEN": self.meta_webhook_verify_token,
+        }
+        missing = [name for name, value in required.items() if not value]
+        if missing:
+            raise ValueError(f"SOS_WHATSAPP_RELAY_ENABLED needs {', '.join(missing)}")
+        key = self.whatsapp_relay_private_key
+        assert key is not None  # noqa: S101 - checked just above
+        raw = key.get_secret_value()
+        padded = raw + "=" * (-len(raw) % 4)
+        try:
+            decoded = base64.urlsafe_b64decode(padded)
+        except ValueError:
+            decoded = b""
+        if len(decoded) != 32:
+            raise ValueError("SOS_WHATSAPP_RELAY_PRIVATE_KEY must be 32 bytes, URL-safe base64")
+        callback = str(self.whatsapp_relay_callback_url)
+        parts = urlsplit(callback)
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.hostname
+            or re.fullmatch(r"/api/v1/webhooks/meta-relay/[A-Za-z0-9_-]{22,64}", parts.path) is None
+            or parts.query
+            or parts.fragment
+            or parts.username
+            or parts.password
+        ):
+            raise ValueError(
+                "SOS_WHATSAPP_RELAY_CALLBACK_URL must be the relay URL shown when the relay "
+                "was activated (/api/v1/webhooks/meta-relay/<route>)"
+            )
+        if self.is_production_like and not _is_public_https(callback):
+            raise ValueError(f"SOS_WHATSAPP_RELAY_CALLBACK_URL must be public https in {self.env}")
 
     @property
     def effective_payments_provider_mode(self) -> PaymentsProviderMode:

@@ -79,6 +79,16 @@ x-app-env: &app-env
   SOS_HEARTBEAT_KEY_ID: ${SOS_HEARTBEAT_KEY_ID:?}
   SOS_HEARTBEAT_KEY: ${SOS_HEARTBEAT_KEY:?}
   SOS_HOST_STATE_DIR: /run/schoolos-state
+  # WhatsApp through the signed relay (FP-12, ADR-0070; docs/10 §11): off unless host.env sets
+  # SOS_MESSAGING_ENABLED=true and SOS_WHATSAPP_RELAY_ENABLED=true with the callback URL the
+  # operator was shown; the relay private key and Meta's verify token come from the operator
+  # secret. The Meta app secret is never set here. Empty = unset.
+  SOS_MESSAGING_ENABLED: ${SOS_MESSAGING_ENABLED:-false}
+  SOS_MESSAGING_MANUAL_TOKEN_ALLOWED: ${SOS_MESSAGING_MANUAL_TOKEN_ALLOWED:-false}
+  SOS_WHATSAPP_RELAY_ENABLED: ${SOS_WHATSAPP_RELAY_ENABLED:-false}
+  SOS_WHATSAPP_RELAY_CALLBACK_URL: ${SOS_WHATSAPP_RELAY_CALLBACK_URL:-}
+  SOS_WHATSAPP_RELAY_PRIVATE_KEY: ${SOS_WHATSAPP_RELAY_PRIVATE_KEY:-}
+  SOS_META_WEBHOOK_VERIFY_TOKEN: ${SOS_META_WEBHOOK_VERIFY_TOKEN:-}
   SOS_LOG_LEVEL: ${SOS_LOG_LEVEL:-INFO}
   # Rate limits (P2-07): X-Forwarded-For is trusted only from the internal container network
   # (Caddy -> web -> api); the api is not published.

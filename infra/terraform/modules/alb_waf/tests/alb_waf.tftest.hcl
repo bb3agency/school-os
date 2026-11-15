@@ -199,8 +199,8 @@ run "heartbeat_exposes_only_one_path" {
   }
 
   assert {
-    condition     = flatten([for c in aws_lb_listener_rule.fleet_heartbeat[0].condition : [for p in c.path_pattern : tolist(p.values)]]) == ["/api/v1/fleet/heartbeat"]
-    error_message = "Only POST /api/v1/fleet/heartbeat reaches the API."
+    condition     = flatten([for c in aws_lb_listener_rule.fleet_heartbeat[0].condition : [for p in c.path_pattern : tolist(p.values)]]) == ["/api/v1/fleet/heartbeat", "/api/v1/fleet/whatsapp-relay/pull"]
+    error_message = "Only POST /api/v1/fleet/heartbeat and the relay pull reach the API."
   }
 
   assert {

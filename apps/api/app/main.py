@@ -70,6 +70,8 @@ from app.messaging.api import webhook_router as messaging_webhook_router
 from app.notifications.api import invitations_router
 from app.notifications.api import router as notifications_router
 from app.platform import payment_webhook as platform_payment_webhook
+from app.platform import whatsapp_relay as platform_whatsapp_relay
+from app.platform import whatsapp_relay_api as platform_whatsapp_relay_api
 from app.platform.api import fleet_router
 from app.platform.api import router as platform_router
 from app.platform.tenant_api import router as platform_tenant_router
@@ -113,7 +115,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # R2-1C (ADR-0043): Meta's webhook deliveries may be up to 3 MB (app/public/config.yaml); the
     # signature guard enforces the provider's limit itself.
     meta_limit = public_rules().webhook_providers["meta"].max_body_bytes
-    install_middleware(app, settings, path_body_limits={"/api/v1/webhooks/meta": meta_limit})
+    relay_limit = public_rules().webhook_providers["meta_relay"].max_body_bytes
+    install_middleware(
+        app,
+        settings,
+        path_body_limits={
+            "/api/v1/webhooks/meta": meta_limit,
+            # FP-12 (ADR-0070): the relay takes the same Meta deliveries for dedicated schools.
+            "/api/v1/webhooks/meta-relay/": relay_limit,
+        },
+    )
     app.include_router(health_router)
     # Tenant (school-side) routes stay mounted in both shared and dedicated deployments.
     app.include_router(identity_router)
@@ -226,6 +237,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         # public_routes.yaml; 404 until SOS_PLATFORM_PAYMENTS_ENABLED.
         app.include_router(platform_payment_webhook.router)
         platform_payment_webhook.install()
+        # FP-12 (ADR-0070): the WhatsApp relay for dedicated schools (operator routes, the
+        # host's signed pull, Meta's callback override), 404 until
+        # SOS_WHATSAPP_RELAY_SERVER_ENABLED; the webhook routes are pinned in public_routes.yaml.
+        app.include_router(platform_whatsapp_relay_api.operator_router)
+        app.include_router(platform_whatsapp_relay_api.fleet_router)
+        app.include_router(platform_whatsapp_relay_api.webhook_router)
+        platform_whatsapp_relay.install()
     setup_telemetry(app, settings)
     return app
 

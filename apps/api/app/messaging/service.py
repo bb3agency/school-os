@@ -118,7 +118,7 @@ from app.messaging.schemas import (
 )
 from app.messaging.sends import repository as sends_repo
 from app.messaging.subjects import erase_for_subject, subject_report
-from app.messaging.webhook import ParsedEvent
+from app.messaging.webhook import ParsedEvent, parse_entries
 from app.notifications import service as notifications
 from app.ops import service as ops
 from app.public import service as public
@@ -210,9 +210,26 @@ class ProviderFailed(DomainError):
 
 
 def available(settings: Settings | None = None) -> bool:
-    """FR-MSG-024: shared tier with ``SOS_MESSAGING_ENABLED`` only (owner decision D24)."""
+    """FR-MSG-024: ``SOS_MESSAGING_ENABLED`` on the shared tier (owner decision D24), or on a
+    dedicated host whose Meta events come through the signed relay (``SOS_WHATSAPP_RELAY_
+    ENABLED``; ADR-0070, FR-MSG-089)."""
     s = settings or messaging_settings()
-    return s.messaging_enabled and s.deployment_mode is DeploymentMode.SHARED
+    if not s.messaging_enabled:
+        return False
+    return s.deployment_mode is DeploymentMode.SHARED or s.whatsapp_relay_enabled
+
+
+def relay_callback(settings: Settings | None = None) -> tuple[str, str] | None:
+    """On a dedicated relay host: the relay URL and the verify token the school's WABA is
+    subscribed with, so Meta posts this school's events to the shared relay instead of the
+    app's one callback (ADR-0070 decision 2, FR-MSG-091). ``None`` on the shared tier."""
+    s = settings or messaging_settings()
+    if s.deployment_mode is DeploymentMode.SHARED or not s.whatsapp_relay_enabled:
+        return None
+    token = s.meta_webhook_verify_token
+    if s.whatsapp_relay_callback_url is None or token is None:
+        return None
+    return s.whatsapp_relay_callback_url, token.get_secret_value()
 
 
 def ensure_available() -> None:
@@ -476,7 +493,7 @@ def _connect(
     try:
         if pin is not None:
             provider.register_number(token, phone_number_id, pin)
-        provider.subscribe_app(token, waba_id)
+        provider.subscribe_app(token, waba_id, override=relay_callback())
         values = _apply_info(session, account, provider, token)
     except ProviderError as exc:
         raise _provider_failed(exc, "connect") from None
@@ -1921,6 +1938,22 @@ def search_messages(
 # --- webhook intake (API process) -------------------------------------------------------------
 
 
+def ingest_meta_body(body: bytes) -> int:
+    """Route a verified Meta body to the schools of its entries and store their events
+    (FR-MSG-020). The webhook route calls it after ``require_webhook_signature("meta")``; a
+    dedicated relay host calls it for each envelope it opened (ADR-0070, FR-MSG-099): the
+    relay checked Meta's signature, the host checked the relay's. Each entry's WABA id must be
+    a live ``meta_waba`` handle of this deployment, so a host only ever stores its own school's
+    events. Returns how many events were new."""
+    stored = 0
+    for waba_id, events in parse_entries(body).items():
+        handle = public.resolve("meta_waba", waba_id)
+        if handle is None:
+            continue
+        stored += store_events(handle.tenant_id, handle.handle_id, waba_id, events)
+    return stored
+
+
 def store_events(
     tenant_id: uuid.UUID, handle_id: uuid.UUID, waba_id: str, events: Sequence[ParsedEvent]
 ) -> int:
@@ -2859,6 +2892,7 @@ __all__ = [
     "get_account",
     "get_guardian_optins",
     "get_messaging_settings",
+    "ingest_meta_body",
     "join_slips",
     "list_templates",
     "live_tenant_ids",
@@ -2872,6 +2906,7 @@ __all__ = [
     "purge_tenant_data",
     "queue_message",
     "record_optin",
+    "relay_callback",
     "request_template_sync",
     "resume",
     "search_messages",

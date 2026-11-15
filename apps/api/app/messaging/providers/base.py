@@ -93,7 +93,13 @@ class MessagingProvider(Protocol):
 
     def register_number(self, token: str, phone_number_id: str, pin: str) -> None: ...
 
-    def subscribe_app(self, token: str, waba_id: str) -> None: ...
+    def subscribe_app(
+        self, token: str, waba_id: str, *, override: tuple[str, str] | None = None
+    ) -> None:
+        """Subscribe SchoolOS's app to the WABA's webhooks. ``override`` = (callback URL,
+        verify token): Meta posts this WABA's events there instead of the app's callback (a
+        dedicated host behind the relay, ADR-0070 decision 2)."""
+        ...
 
     def phone_number(self, token: str, phone_number_id: str) -> PhoneNumberInfo: ...
 
