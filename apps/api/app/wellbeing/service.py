@@ -72,11 +72,11 @@ from app.wellbeing.schemas import (
     ReferralCountsOut,
     ReferralCreate,
     ReferralOut,
+    ReferralSettingsOut,
+    ReferralSettingsUpdate,
     ReferralsOut,
     ReferralUpdate,
     ServiceRefOut,
-    ReferralSettingsOut,
-    ReferralSettingsUpdate,
     StaffRefOut,
     StudentRefOut,
 )

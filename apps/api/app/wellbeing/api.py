@@ -23,10 +23,10 @@ from app.wellbeing import service
 from app.wellbeing.schemas import (
     ReferralCreate,
     ReferralOut,
-    ReferralsOut,
-    ReferralUpdate,
     ReferralSettingsOut,
     ReferralSettingsUpdate,
+    ReferralsOut,
+    ReferralUpdate,
 )
 
 router = APIRouter(prefix="/api/v1/wellbeing", tags=["wellbeing"])
