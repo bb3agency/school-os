@@ -1107,6 +1107,27 @@ Module `app/compliance` (`app/compliance/safety_api.py`). Office routes use the 
 
 Notification templates `compliance.check.due` (resource type `compliance_check`), `compliance.policy.review_due` (`compliance_policy`) and `compliance.policy.acknowledge` (`compliance_policy_ack`). **New error codes:** `unknown_check_kind`, `check_label_required`, `check_label_not_allowed`, `done_in_future`, `drill_fields_not_allowed`, `leader_not_active`, `check_removed`, `policy_document_not_ready`, `review_in_past`, `too_many_roles`, `policy_retired`, `policy_version_changed`.
 
+### Committees (FC-05, wave F8; ADR-0068; docs/03 §3.47 FR-CMT-001..030; built 2026-11-15)
+
+Module `app/compliance` (`app/compliance/committees_api.py`). Reads need `committees.read`, writes `committees.manage` (school-wide, no step-up). Another school's committee, member or meeting is 404. Phones only for `committees.manage`.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/compliance/committees` | `committees.read` | `items` and `dissolved` (`CommitteeSummaryOut`: `kind`, `kind_label`, `display_name`, `confidential`, `term_start`, `term_end`, `term_state`, `active_members`, `composition_state`, `issues_count`, `last_meeting_on`, `next_meeting_due`, `meeting_state`, `version`), `counts`, `missing_kinds`, `kinds` (catalogue, `verified: false`), `roles`, `staff` (managers only), `today` (FR-CMT-005) |
+| POST | `/compliance/committees` | `committees.manage` | Body `{kind, name?, term_start, term_end?, list_document_id?}` → 201 `CommitteeDetailOut` + `ETag`. `Idempotency-Key`. 422 `unknown_committee_kind`, `committee_name_required`, `committee_name_too_short`, `term_end_before_start`, `document_not_found`, `aadhaar_full_number_rejected`; 409 `committee_exists` |
+| GET | `/compliance/committees/{committee_id}` | `committees.read` | Members, meetings, `issues` (composition gaps), `kind_info`, `suggested_term_end`; `ETag` (FR-CMT-006) |
+| PUT | `/compliance/committees/{committee_id}` | `committees.manage` | Body `{name?, term_start, term_end?, list_document_id?}`; `If-Match`; 409 `committee_dissolved` |
+| POST | `/compliance/committees/{committee_id}:dissolve` | `committees.manage` | `If-Match`; members marked as left, typed phones erased |
+| POST | `/compliance/committees/{committee_id}/members` | `committees.manage` | Body `{category: staff|parent|external, membership_id?, name?, role, is_woman?, phone?, from_on?}` → 201 the committee. `Idempotency-Key`. 422 `unknown_committee_role`, `membership_required`, `member_not_active`, `membership_not_allowed`, `member_name_required`, `name_not_for_staff`, `phone_not_for_staff`, `invalid_phone`, `gender_not_asked`, `joined_in_future`, `aadhaar_full_number_rejected`; 409 `already_on_committee` |
+| PUT | `/compliance/committee-members/{member_id}` | `committees.manage` | Body `{name?, role, is_woman?, phone?, from_on}`; `If-Match` with the member's `version`; answers the committee (no `ETag`); 409 `member_left` |
+| POST | `/compliance/committee-members/{member_id}:remove` | `committees.manage` | Body `{left_on?}`; `If-Match` (member); phone erased; 422 `left_before_joined`, `left_in_future` |
+| POST | `/compliance/committees/{committee_id}/meetings` | `committees.manage` | Body `{held_on, attendee_ids[], minutes_text?, minutes_document_id?, action_points[{text, owner_member_id?, due_on?, done}]}` → 201 `CommitteeMeetingDetailOut` (`masked` when an Aadhaar number was masked) + `ETag`. `Idempotency-Key`. 422 `held_in_future`, `held_before_term`, `attendee_repeated`, `attendee_not_member`, `minutes_text_confidential`, `action_points_confidential`, `action_owner_not_member`, `document_not_found` |
+| GET | `/compliance/committee-meetings/{meeting_id}` | `committees.read` | Minutes, attendees, action points and the committee's members; `ETag` |
+| PUT | `/compliance/committee-meetings/{meeting_id}` | `committees.manage` | The whole meeting (e.g. an action ticked done); `If-Match`; 409 `meeting_removed` |
+| POST | `/compliance/committee-meetings/{meeting_id}:remove` | `committees.manage` | Recorded by mistake; `If-Match` |
+
+The disclosure draft (`GET /disclosure/draft`) carries `committees` (item key → active committees backing `smc_list` / `pta_list` with their list document; FR-CMT-024). The inspection pack item `committees` has source `committees` (FR-CMT-025).
+
 ### Student wellbeing guidelines (wave F6; docs/03 §3.44 FR-WEL-001..030; built 2026-11-15)
 
 Module `app/compliance` (`app/compliance/wellbeing_api.py`). Reads need `compliance.read`, writes `compliance.manage`, both school-wide with no step-up. These records are school-level: no student data.

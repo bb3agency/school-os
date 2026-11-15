@@ -1534,6 +1534,51 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             s=ids["student"],
             u=u["user"],
         )
+        # FC-05 (0123_committees): a committee, a staff and a typed member, one meeting.
+        committee = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.committees (id, tenant_id, kind, term_start, list_document_id, "
+            "created_by) VALUES (:i, :t, 'school_safety_committee', '2026-06-01', :d, :u)",
+            i=committee,
+            t=t,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        staff_seat = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.committee_members (id, tenant_id, committee_id, category, "
+            "membership_id, role, from_on, created_by) VALUES (:i, :t, :c, 'staff', :m, "
+            "'chairperson', '2026-06-01', :u)",
+            i=staff_seat,
+            t=t,
+            c=committee,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.committee_members (id, tenant_id, committee_id, category, name, "
+            "role, from_on, created_by) VALUES (:i, :t, :c, 'parent', 'Synthetic Parent', "
+            "'parent_member', '2026-06-01', :u)",
+            i=uuid.uuid4(),
+            t=t,
+            c=committee,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.committee_meetings (id, tenant_id, committee_id, held_on, "
+            "attendee_ids, minutes_document_id, recorded_by) VALUES (:i, :t, :c, '2026-07-01', "
+            "ARRAY[CAST(:a AS uuid)], :d, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            c=committee,
+            a=staff_seat,
+            d=ids["doc"],
+            u=u["user"],
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,

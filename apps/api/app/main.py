@@ -18,6 +18,7 @@ from app.certificates.api import router as certificates_router
 from app.changes.api import router as changes_router
 from app.circulars.api import router as circulars_router
 from app.compliance.api import router as compliance_router
+from app.compliance.committees_api import router as compliance_committees_router
 from app.compliance.packs_api import router as compliance_packs_router
 from app.compliance.safety_api import router as compliance_safety_router
 from app.compliance.wellbeing_api import router as compliance_wellbeing_router
@@ -171,6 +172,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(compliance_safety_router)
     # FC-07 / FO-12 inspection readiness packs.
     app.include_router(compliance_packs_router)
+    # FC-05 committees register (ADR-0068, FR-CMT-001..030).
+    app.include_router(compliance_committees_router)
     # Student wellbeing guidelines (Sukdeb Saha, FR-WEL-001..030) and the referral register
     # behind its per-school switch (ADR-0062, FR-WEL-031..040).
     app.include_router(compliance_wellbeing_router)

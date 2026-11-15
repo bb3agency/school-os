@@ -704,6 +704,13 @@ export function SchoolShell({
           icon: "file",
         },
         {
+          // FC-05 (ADR-0068): the school's committees (safety, POSH, SMC, PTA, ...).
+          href: "/compliance/committees",
+          label: t("committees.nav"),
+          permission: "committees.read",
+          icon: "users",
+        },
+        {
           // FR-WEL-002: the Supreme Court's student mental-health guidelines checklist.
           href: "/compliance/wellbeing",
           label: t("wellbeing.nav"),

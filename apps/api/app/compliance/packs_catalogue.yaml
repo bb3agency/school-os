@@ -89,8 +89,7 @@ packs:
         fix_by: Principal
       - key: committees
         label: School management and safety committees
-        source: not_tracked
-        feature: FC-05
+        source: committees
         fix_by: Principal
       - key: student_wellbeing
         label: Student mental health guidelines (Supreme Court, 2025)
@@ -211,8 +210,7 @@ packs:
         fix_by: Office admin
       - key: committees
         label: School management and safety committees
-        source: not_tracked
-        feature: FC-05
+        source: committees
         fix_by: Principal
       - key: student_wellbeing
         label: Student mental health guidelines (Supreme Court, 2025)

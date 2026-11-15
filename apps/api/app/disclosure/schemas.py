@@ -157,6 +157,25 @@ class RegisterCertificateOut(_Out):
     )
 
 
+class RegisterCommitteeOut(_Out):
+    """An active committee whose list backs an item (FC-05, FR-CMT-024): counts and its own
+    list document only, never member names."""
+
+    committee_id: uuid.UUID
+    kind: str
+    kind_label: str
+    display_name: str
+    active_members: int
+    composition_ok: bool = Field(description="No gap against the catalogue's hints.")
+    term_end: dt.date | None
+    term_state: Literal["ok", "ending", "ended", "open"]
+    last_meeting_on: dt.date | None
+    document_id: uuid.UUID | None = Field(description="The committee's signed list, if any.")
+    publishable: bool = Field(
+        description="The list can be published (a clean PDF school document)."
+    )
+
+
 class DisclosureDraftOut(_Out):
     format_key: str
     format_version: int = Field(description="The format version the draft is edited in (current).")
@@ -181,6 +200,11 @@ class DisclosureDraftOut(_Out):
         description="Document items backed by the compliance register (FC-01): the current "
         "certificates by item key. An expired one warns before publishing (or refuses, by "
         "configuration; 422 certificate_expired).",
+    )
+    committees: dict[str, list[RegisterCommitteeOut]] = Field(
+        default_factory=dict,
+        description="Document items backed by the committees register (FC-05: the SMC and PTA "
+        "lists): the active committees by item key, with their list document.",
     )
     expired_policy: Literal["warn", "refuse"] = Field(
         default="warn", description="What publishing does when a register certificate expired."

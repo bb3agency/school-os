@@ -38,12 +38,12 @@ from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.authz.context import UserContext
+from app.compliance import committees, wellbeing
 from app.compliance import config as cfg
 from app.compliance import packs_repository as packs_repo
 from app.compliance import policies as policy_library
 from app.compliance import repository as repo
 from app.compliance import safety_repository as safety_repo
-from app.compliance import wellbeing
 from app.compliance import wellbeing_repository as wellbeing_repo
 from app.compliance.models import ComplianceCertificate as Row
 from app.compliance.schemas import (
@@ -654,16 +654,23 @@ def refuse_expired(items: Iterable[str]) -> None:
 # --- full export, offboarding --------------------------------------------------------------------
 
 
-def export_records(session: Session) -> list[RecordTable]:
+def export_records(session: Session, *, include_sensitive: bool = False) -> list[RecordTable]:
     """The school's register for its full data export (FR-COMP-016), the inspection pack log
-    (FC-07, FR-COMP-043), and the safety check log, policies and acknowledgements (FC-09, FC-10;
-    FR-COMP-055, FR-COMP-069)."""
+    (FC-07, FR-COMP-043), the safety check log, policies and acknowledgements (FC-09, FC-10;
+    FR-COMP-055, FR-COMP-069) and the committees register (FC-05, FR-CMT-027: typed phones and
+    minutes masked unless ``include_sensitive``)."""
     return [
         *repo.export_tables(session),
         *packs_repo.export_tables(session),
         *safety_repo.export_tables(session),
         *wellbeing_repo.export_tables(session),
+        *committees.export_records(session, include_sensitive=include_sensitive),
     ]
+
+
+# FC-05 (FR-CMT-024): the committees whose lists back Appendix IX items, for app.disclosure.
+DisclosureCommittee = committees.DisclosureCommittee
+disclosure_committees = committees.disclosure_committees
 
 
 _PURGE = purging.PurgeTables(
@@ -675,6 +682,10 @@ _PURGE = purging.PurgeTables(
         "ops.wellbeing_sessions",
         "ops.wellbeing_services",
         "ops.wellbeing_profile",
+        # FC-05 (0123_committees): meetings and members before their committees.
+        "ops.committee_meetings",
+        "ops.committee_members",
+        "ops.committees",
         # FC-07 (0101_inspection_packs): the pack log references no certificate.
         "ops.inspection_packs",
         # FC-10 / FC-09 (0098_drills_policies): acknowledgements before their policies.
@@ -687,11 +698,12 @@ _PURGE = purging.PurgeTables(
 
 
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """A staff member's own policy acknowledgements (FC-10) and wellbeing training attendance
-    (FR-WEL-029); [] for other kinds."""
+    """A staff member's own policy acknowledgements (FC-10), wellbeing training attendance
+    (FR-WEL-029) and committee seats (FC-05, FR-CMT-028); [] for other kinds."""
     return [
         *policy_library.subject_report(session, subject),
         *wellbeing.subject_report(session, subject),
+        *committees.subject_report(session, subject),
     ]
 
 
@@ -714,8 +726,10 @@ __all__ = [
     "READ",
     "CertificateExpired",
     "DisclosureCertificate",
+    "DisclosureCommittee",
     "ReferralService",
     "disclosure_certificates",
+    "disclosure_committees",
     "disclosure_policy",
     "export_records",
     "get_certificate",

@@ -2276,7 +2276,28 @@
       "no_sibling": "Link a sibling's parent on the enquiry first.",
       "same_enquiry": "Choose another enquiry.",
       "duplicate_loop": "That enquiry is already marked as a duplicate of this one.",
-      "invalid_phone": "Enter a 10-digit mobile number."
+      "invalid_phone": "Enter a 10-digit mobile number.",
+      "unknown_committee_kind": "Choose a committee from the list.",
+      "committee_name_required": "Type the committee's name (at least 3 characters).",
+      "committee_name_too_short": "Type at least 3 characters, or leave the name empty.",
+      "term_end_before_start": "The term cannot end before the committee was constituted.",
+      "unknown_committee_role": "Choose a role from the list.",
+      "membership_required": "Choose a staff member.",
+      "member_not_active": "This person is no longer an active member. Choose someone else.",
+      "membership_not_allowed": "Only staff are chosen from the members list.",
+      "member_name_required": "Type the member's full name (at least 2 characters).",
+      "name_not_for_staff": "Staff are chosen from the members list; leave the name empty.",
+      "phone_not_for_staff": "Staff members' phone numbers are not kept here. Leave it empty.",
+      "gender_not_asked": "This committee has no rule about women members. Leave it empty.",
+      "joined_in_future": "The date cannot be in the future.",
+      "left_before_joined": "The leaving date cannot be before they joined.",
+      "left_in_future": "The leaving date cannot be in the future.",
+      "held_before_term": "The meeting cannot be before the committee was constituted.",
+      "attendee_repeated": "Each member can be ticked once.",
+      "attendee_not_member": "Choose attendees from this committee's members. Reload the page.",
+      "minutes_text_confidential": "This committee is confidential: attach the minutes as a document instead.",
+      "action_points_confidential": "This committee is confidential: keep action points in the minutes document.",
+      "action_owner_not_member": "Choose who will do it from this committee's members."
     },
     "api": {
       "year_result_changed": {
@@ -14226,7 +14247,8 @@
         "privacy_notice": "Privacy notices",
         "dpdp_readiness": "DPDP readiness",
         "not_tracked": "School's own files",
-        "wellbeing": "Student wellbeing guidelines"
+        "wellbeing": "Student wellbeing guidelines",
+        "committees": "Committees register"
       },
       "state": {
         "ready": "Ready",
@@ -14545,6 +14567,249 @@
       "check_removed": {
         "title": "This entry was already removed",
         "body": "Reload the page to see the latest log."
+      }
+    }
+  },
+  "committees": {
+    "nav": "Committees",
+    "title": "Committees",
+    "description": "Safety, child protection, POSH, SMC, PTA, anti-bullying and grievance committees: who sits on them, their terms and their meetings.",
+    "setUpButton": "Set up a committee",
+    "setUp": "Set up",
+    "setUpAria": "Set up {name}",
+    "noPermissionTitle": "You cannot see the committees register",
+    "noPermissionBody": "Ask the principal or the school owner for access to committees.",
+    "unverifiedTitle": "These rules are not yet checked",
+    "unverifiedBody": "The committee list, members and meeting counts are SchoolOS hints from the acts and circulars as we read them. Check each against the official text; your school decides who sits on its committees.",
+    "unverifiedShort": "Not yet checked against the official text.",
+    "adultsOnly": "Only adults sit on a committee here. Never add a student.",
+    "counts": {
+      "committees": "Committees",
+      "incomplete": "Composition incomplete",
+      "meetingsDue": "Meetings due",
+      "termsEnding": "Terms ending"
+    },
+    "missingTitle": "Not set up yet",
+    "missingBody": "These committees usually apply to a school like yours.",
+    "colCommittee": "Committee",
+    "colStatus": "Status",
+    "colMembers": "Members",
+    "colLastMeeting": "Last meeting",
+    "colTerm": "Term",
+    "noMeeting": "None yet",
+    "emptyTitle": "No committees yet",
+    "emptyBody": "Set up the committees your school has, then add their members.",
+    "dissolvedTitle": "Dissolved committees",
+    "chips": {
+      "composition": {
+        "ok": "Composition complete",
+        "incomplete": "{count, plural, one {# gap in composition} other {# gaps in composition}}",
+        "no_hints": "No composition hints"
+      },
+      "meeting": {
+        "overdue": "Meeting overdue since {date}",
+        "due_soon": "Meeting due {date}",
+        "ok": "Next meeting {date}",
+        "none": "No meeting schedule"
+      },
+      "term": {
+        "ended": "Term ended {date}",
+        "ending": "Term ends {date}",
+        "ok": "Term until {date}",
+        "open": "No term end"
+      }
+    },
+    "category": {
+      "staff": "Staff",
+      "parent": "Parent",
+      "external": "External member"
+    },
+    "form": {
+      "title": "Set up a committee",
+      "description": "Choose the committee and the date it was constituted.",
+      "create": "Set up committee",
+      "kind": "Committee",
+      "choose": "Choose a committee",
+      "source": "Source: {source}",
+      "name": "Name (optional)",
+      "nameRequired": "Name",
+      "nameHint": "Leave empty to use the usual name.",
+      "termStart": "Constituted on",
+      "termEnd": "Term ends on",
+      "termEndHint": "The usual term is {months} months. Leave empty if it has no end.",
+      "termEndNone": "Leave empty if it has no end date.",
+      "termEndSuggested": "The usual term ends on {date}.",
+      "listDocument": "Signed list of members",
+      "listDocumentHint": "The constitution order or signed list in Documents (used for the CBSE disclosure).",
+      "noDocument": "No document",
+      "loading": "Loading documents…",
+      "editTitle": "Change term and list",
+      "save": "Save changes"
+    },
+    "memberForm": {
+      "title": "Add a member",
+      "add": "Add member",
+      "category": "Member is",
+      "staff": "Staff member",
+      "chooseStaff": "Choose a staff member",
+      "name": "Full name",
+      "nameHint": "An adult: a parent, an NGO member or another outside member.",
+      "phone": "Mobile number (optional)",
+      "phoneHint": "Stored encrypted and shown only to those who manage committees. Erased when they leave.",
+      "role": "Role on the committee",
+      "chooseRole": "Choose a role",
+      "woman": "Is this member a woman?",
+      "womanHint": "Asked only because this committee has a rule about women members.",
+      "notSaid": "Not recorded",
+      "yes": "Yes",
+      "no": "No",
+      "fromOn": "Member since"
+    },
+    "meetingForm": {
+      "title": "Record a meeting",
+      "record": "Record meeting",
+      "privacyNote": "Never type a student's name in the minutes or action points. A full Aadhaar number typed by mistake is hidden before it is saved.",
+      "confidentialNote": "This committee's proceedings are confidential. Attach the signed minutes as a document; they are not typed here.",
+      "heldOn": "Held on",
+      "attendees": "Who attended",
+      "noMembers": "Add members first to record who attended.",
+      "minutes": "Minutes",
+      "minutesHint": "What was discussed and decided (at most 10,000 characters).",
+      "minutesDocument": "Signed minutes (document)",
+      "minutesDocumentHint": "Optional: the signed minutes in Documents.",
+      "minutesDocumentConfidential": "Upload it to Documents first with a restricted access list.",
+      "noDocument": "No document",
+      "loading": "Loading documents…",
+      "actions": "Action points",
+      "actionsHint": "Leave a row empty if you need fewer.",
+      "actionText": "Action {n}",
+      "actionOwner": "Who will do it",
+      "nobody": "Nobody named",
+      "actionDue": "By"
+    },
+    "issues": {
+      "too_few_members": "Needs at least {needed} members (has {have}).",
+      "role_missing": "Needs {needed} {role} (has {have}).",
+      "role_too_many": "At most {needed} {role} (has {have}).",
+      "role_must_be_woman": "The {role} must be a woman.",
+      "role_wrong_category": "The {role} must be: {category}.",
+      "too_few_women": "Needs at least {needed} women members (has {have}).",
+      "women_share_low": "Needs at least {needed} women members for the required share (has {have}).",
+      "category_share_low": "Needs at least {needed} members who are: {category} (has {have}).",
+      "gender_not_recorded": "Record for each member whether they are a woman, so the rules about women members can be checked.",
+      "category": {
+        "staff": "staff",
+        "parent": "parents",
+        "external": "external members"
+      }
+    },
+    "recordMeeting": "Record a meeting",
+    "printComposition": "Print composition",
+    "notFoundTitle": "Committee not found",
+    "notFoundBody": "It may belong to another school, or the link is wrong. Go back to the committees list.",
+    "colName": "Name",
+    "staffLeftSchool": "No longer an active staff member",
+    "colRole": "Role",
+    "colCategory": "Member is",
+    "colWoman": "Woman",
+    "notRecorded": "Not recorded",
+    "yes": "Yes",
+    "no": "No",
+    "colPhone": "Mobile",
+    "colSince": "Dates",
+    "colActions": "Actions",
+    "leftAria": "Mark {name} as left",
+    "markLeft": "Mark as left",
+    "left": "Left",
+    "colDate": "Date",
+    "colAttendees": "Attended",
+    "colMinutes": "Minutes",
+    "minutesTyped": "Typed minutes",
+    "documentHidden": "A document you cannot open",
+    "noMinutes": "No minutes",
+    "colOpenActions": "Open actions",
+    "term": "Term",
+    "noEnd": "no end date",
+    "activeMembers": "Members now",
+    "listDocument": "Signed list of members",
+    "noListDocument": "None attached",
+    "editTerm": "Change term and list",
+    "dissolve": "Dissolve",
+    "dissolvedNote": "This committee was dissolved. Its record is kept and can no longer be changed.",
+    "issuesTitle": "Composition gaps",
+    "aboutKind": "About this committee",
+    "sourceLine": "Source: {source}",
+    "membersTitle": "Members",
+    "addMember": "Add a member",
+    "printedOn": "Composition as on {date}",
+    "membersEmptyTitle": "No members yet",
+    "membersEmptyBody": "Add the members named in the constitution order.",
+    "meetingsTitle": "Meetings",
+    "meetingsEmptyTitle": "No meetings recorded",
+    "meetingsEmptyBody": "Record each meeting with who attended and the minutes.",
+    "dissolveDialog": {
+      "title": "Dissolve this committee?",
+      "confirm": "Dissolve committee",
+      "consequence": "Every member is marked as left and typed phone numbers are erased. The record stays, read-only."
+    },
+    "leftDialog": {
+      "title": "Mark this member as left?",
+      "confirm": "Mark as left",
+      "consequence": "They stay on the record as a past member; their phone number is erased.",
+      "leftOn": "Left on"
+    },
+    "meeting": {
+      "pageTitle": "Committee meeting",
+      "title": "Meeting on {date}",
+      "loadingTitle": "Meeting",
+      "print": "Print minutes",
+      "remove": "Remove meeting",
+      "notFoundTitle": "Meeting not found",
+      "notFoundBody": "It may belong to another school, or the link is wrong. Go back to the committee.",
+      "removedNote": "This meeting was removed as recorded by mistake. It is kept here for the record.",
+      "maskedNote": "A full Aadhaar number was hidden before the minutes were saved.",
+      "heading": "{committee}: meeting held on {date}",
+      "attendees": "{count, plural, one {# member attended} other {# members attended}}",
+      "noAttendees": "No attendance recorded.",
+      "minutes": "Minutes",
+      "document": "Signed minutes: {title}",
+      "documentHidden": "Signed minutes are attached, but you cannot open that document.",
+      "confidentialNoDocument": "Confidential committee: attach the signed minutes as a document.",
+      "noMinutes": "No minutes recorded.",
+      "actions": "Action points",
+      "noActions": "No action points.",
+      "tickAria": "Done: {text}",
+      "owner": "By {name}",
+      "due": "due {date}",
+      "done": "Done",
+      "open": "Open",
+      "recordedBy": "Recorded by {name}",
+      "removeDialog": {
+        "title": "Remove this meeting?",
+        "confirm": "Remove meeting",
+        "consequence": "Use this only for a meeting recorded by mistake. It stays on the record as removed."
+      }
+    },
+    "errors": {
+      "committee_exists": {
+        "title": "This committee is already set up",
+        "body": "Open it from the list, or dissolve it before setting up a new one."
+      },
+      "committee_dissolved": {
+        "title": "This committee was dissolved",
+        "body": "Reload the page. A dissolved committee cannot be changed."
+      },
+      "already_on_committee": {
+        "title": "Already a member",
+        "body": "This staff member is already on the committee. Choose someone else."
+      },
+      "member_left": {
+        "title": "This member has already left",
+        "body": "Reload the page to see the latest members."
+      },
+      "meeting_removed": {
+        "title": "This meeting was removed",
+        "body": "Reload the page to see the latest meetings."
       }
     }
   },

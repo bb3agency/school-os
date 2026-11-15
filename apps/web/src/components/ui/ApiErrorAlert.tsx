@@ -52,6 +52,7 @@ export type ErrorNamespace =
   | "fixLetters"
   | "compliance"
   | "complianceChecks"
+  | "committees"
   | "compliancePolicies"
   | "myPolicies"
   | "admissions"

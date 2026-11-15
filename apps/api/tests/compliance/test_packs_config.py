@@ -40,7 +40,7 @@ def test_FR_COMP_024_pack_file_loads_unverified_with_a_source() -> None:
     assert sources == set(pc.SOURCES)
     # Evidence SchoolOS does not hold yet names the feature that would add it.
     features = {i.feature for p in cat.packs.values() for i in p.items if i.feature}
-    assert features == {"FC-04", "FC-05", "FC-09"}
+    assert features == {"FC-04", "FC-09"}  # FC-05 committees: source committees (ADR-0068)
 
 
 @pytest.mark.parametrize(

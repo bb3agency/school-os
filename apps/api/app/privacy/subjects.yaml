@@ -123,7 +123,7 @@ contributors:
   # safety check log, the policies and the wellbeing records hold nothing about one person.
   compliance:
     subjects: [member]
-    classes: [policy_acknowledgements, wellbeing_training_attendance]
+    classes: [policy_acknowledgements, wellbeing_training_attendance, committee_members]
     eraser: false
   # ADR-0062 (FR-WEL-037): a student's wellbeing referrals (dates, kind of service, status;
   # never the note, the service's name or the staff). Kept until their retention ends.

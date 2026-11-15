@@ -284,6 +284,8 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | disclosure.publish (R3-1C: publish the disclosure, withdraw it, change its public link; ADR-0051) | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
 | compliance.read (FC-01: the school's compliance certificate register, states, renewal history and dashboard counts; school-level facts, no personal data; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
 | compliance.manage (FC-01: record, renew, correct and remove the school's certificates, choose who renews them; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| committees.read (FC-05, ADR-0068: the committees register, members' names and roles, terms, meeting dates, composition hints and typed minutes of committees that are not confidential; no phones) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
+| committees.manage (FC-05, ADR-0068: set up and dissolve committees, add and remove members with their encrypted phones, record meetings, minutes and action points) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | wellbeing.referral.manage (ADR-0062: the student wellbeing referral register, only while the school has switched it on; the service also requires the principal role or being the designated counsellor, who gets the key through a custom role; C3, every view audited; D89) | — | ✓ | — | — | — | — | — | — | — |
 | admissions.read (ADR-0061: the admission enquiry register, prospective families' names and phones, stages, follow-ups and timeline; admission follow-up only; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
 | admissions.manage (ADR-0061: record and edit enquiries, assign them, log calls, move stages, mark duplicates, send the WhatsApp appointment confirmation; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |

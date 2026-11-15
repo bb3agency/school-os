@@ -82,6 +82,7 @@ SOURCE_LABELS: Final = {
     "privacy_notice": "Privacy notices",
     "dpdp_readiness": "DPDP readiness checklist",
     "wellbeing": "Student wellbeing guidelines",
+    "committees": "Committees register",
     "not_tracked": "Kept outside SchoolOS",
 }
 
@@ -173,7 +174,7 @@ def details(item: InspectionPackItemOut) -> str:  # noqa: PLR0911 - one line per
         return f"Published {_day(item.published_at.astimezone(IST).date())}"
     if item.source == "privacy_notice":
         return f"Given {_day(item.issued_on)}" if item.issued_on else "No notice recorded"
-    if item.source in ("dpdp_readiness", "wellbeing"):
+    if item.source in ("dpdp_readiness", "wellbeing", "committees"):
         return f"{item.done or 0} of {item.applicable or 0} done"
     return f"Planned in SchoolOS ({item.feature})" if item.feature else DASH
 
