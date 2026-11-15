@@ -193,6 +193,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: false,
       messaging: false,
       disclosure: false,
+      admissions: false,
     });
     connector = 200;
     const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
@@ -201,6 +202,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: false,
       messaging: false,
       disclosure: false,
+      admissions: false,
     });
   });
 
@@ -225,6 +227,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: false,
       messaging: false,
       disclosure: false,
+      admissions: false,
     });
     fees = 200;
     const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
@@ -233,6 +236,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: true,
       messaging: false,
       disclosure: false,
+      admissions: false,
     });
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/tally/status")).toBe(false);
   });
@@ -258,6 +262,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: false,
       messaging: false,
       disclosure: false,
+      admissions: false,
     });
     settings = 200;
     const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
@@ -266,6 +271,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: false,
       messaging: true,
       disclosure: false,
+      admissions: false,
     });
   });
 
@@ -301,6 +307,7 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       fees: false,
       messaging: false,
       disclosure: false,
+      admissions: false,
     });
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/tally/status")).toBe(false);
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/messaging/settings")).toBe(

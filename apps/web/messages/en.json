@@ -2242,7 +2242,19 @@
       "unknown_subject": "Choose a subject from this class's subject list.",
       "subject_not_allocated": "You don't teach this subject in this section.",
       "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
-      "unknown_class": "Choose a class of this school."
+      "unknown_class": "Choose a class of this school.",
+      "not_assignable": "Choose someone who works on admissions.",
+      "whatsapp_needs_phone": "Add the phone number the family agreed to.",
+      "appointment_required": "Enter the date and time.",
+      "appointment_not_allowed": "Only a visit or interaction has a date and time.",
+      "lost_reason_required": "Choose why the family is not joining.",
+      "lost_reason_not_allowed": "A reason is only for a closed enquiry.",
+      "section_required": "Choose a section to take the admission fee.",
+      "fees_off": "Fees are off for the school. Admit without the fee.",
+      "no_sibling": "Link a sibling's parent on the enquiry first.",
+      "same_enquiry": "Choose another enquiry.",
+      "duplicate_loop": "That enquiry is already marked as a duplicate of this one.",
+      "invalid_phone": "Enter a 10-digit mobile number."
     },
     "api": {
       "year_result_changed": {
@@ -2620,7 +2632,8 @@
     "refundAboveLeft": "The refund is more than this receipt took less the refunds already asked for. Lower it.",
     "dailyCapRange": "Enter a whole number from 1 to 10,00,000, or leave it empty for the default.",
     "writeOffReducesDue": "A write-off is a negative amount, like -1500.",
-    "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less."
+    "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less.",
+    "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32)."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -9324,7 +9337,8 @@
         "optin_stopped": "Stop confirmation",
         "school_closure": "School closure",
         "school_reopening": "School reopening",
-        "late_arrival": "Late arrival alert"
+        "late_arrival": "Late arrival alert",
+        "admission_appointment": "Admission appointment confirmation"
       },
       "languages": {
         "en": "English",
@@ -14381,6 +14395,400 @@
         "title": "The marks changed",
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
+    }
+  },
+  "admissions": {
+    "nav": "Admissions",
+    "navSettings": "Admissions settings",
+    "title": "Admissions desk",
+    "description": "Families who asked about a seat. Record each enquiry once, follow it up and admit the child from here.",
+    "todayTitle": "Follow-ups due",
+    "todayDescription": "Families to call or meet today, and those whose follow-up date has passed, earliest first.",
+    "hiddenTitle": "The admissions desk is switched off",
+    "hiddenBody": "Your school has not turned the admissions desk on. Ask the principal or owner to turn it on in admissions settings.",
+    "hiddenAction": "Open admissions settings",
+    "noPermissionTitle": "You cannot open the admissions desk",
+    "noPermissionBody": "Only the office and the principal work the enquiry register. Ask the office admin if you need it.",
+    "seatsLine": "Seats left: {list}",
+    "seatsItem": "{label} {remaining}",
+    "counts": {
+      "dueToday": "Follow-ups today",
+      "overdue": "Overdue follow-ups",
+      "open": "Open enquiries",
+      "admitted": "Admitted this year"
+    },
+    "tabs": {
+      "label": "Admissions desk",
+      "register": "Enquiries",
+      "today": "Follow-ups due",
+      "board": "Pipeline",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "stage": {
+      "new": "New",
+      "contacted": "Contacted",
+      "visit_scheduled": "Visit scheduled",
+      "visited": "Visited",
+      "application": "Application",
+      "interaction_scheduled": "Interaction scheduled",
+      "offered": "Seat offered",
+      "fee_paid": "Admission fee paid",
+      "admitted": "Admitted",
+      "closed_lost": "Closed, not joining"
+    },
+    "followUp": {
+      "none": "No follow-up",
+      "upcoming": "Upcoming",
+      "due_today": "Due today",
+      "overdue": "Overdue"
+    },
+    "source": {
+      "walk_in": "Walk-in",
+      "phone": "Phone call",
+      "whatsapp": "WhatsApp message",
+      "referral_parent": "Referred by a parent",
+      "referral_staff": "Referred by staff",
+      "signboard_pamphlet": "Signboard or pamphlet",
+      "social_media": "Social media",
+      "other": "Other"
+    },
+    "lost": {
+      "chose_other_school": "Chose another school",
+      "fees": "Fees",
+      "distance_transport": "Distance or transport",
+      "no_seat": "No seat in the class",
+      "not_eligible": "Not eligible",
+      "no_response": "No response",
+      "moved_away": "Moved away",
+      "duplicate": "Duplicate enquiry",
+      "other": "Other"
+    },
+    "outcome": {
+      "reached": "Spoke to the family",
+      "no_answer": "No answer",
+      "busy": "Line busy",
+      "wrong_number": "Wrong number",
+      "call_back_later": "Call back later",
+      "not_interested": "Not interested"
+    },
+    "relationship": {
+      "mother": "Mother",
+      "father": "Father",
+      "guardian": "Guardian"
+    },
+    "gender": {
+      "female": "Girl",
+      "male": "Boy",
+      "transgender": "Transgender"
+    },
+    "mode": {
+      "cash": "Cash",
+      "cheque": "Cheque",
+      "bank_transfer": "Bank transfer",
+      "upi_qr": "UPI QR"
+    },
+    "entry": {
+      "title": "Record an enquiry",
+      "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
+      "childFirstName": "Child's first name",
+      "childFirstNameHint": "First name only",
+      "class": "Class sought",
+      "classWithSeats": "{label} ({seats} seats left)",
+      "choose": "Choose…",
+      "guardianName": "Parent or guardian",
+      "phone": "Mobile number (optional)",
+      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "source": "How they came to us",
+      "year": "Academic year",
+      "followUp": "Next follow-up (optional)",
+      "assigned": "Follow-up by (optional)",
+      "unassigned": "Not assigned",
+      "notes": "Notes (optional)",
+      "notesHint": "Up to 500 characters. Never write an Aadhaar number, health or caste details.",
+      "whatsapp": "The family agreed to a WhatsApp confirmation of the visit on this number",
+      "whatsappHint": "Only an appointment confirmation is ever sent. Ask the family first; we record who ticked this and when.",
+      "save": "Save enquiry",
+      "keyboardHint": "Tab moves to the next field; Enter saves.",
+      "savedTitle": "Enquiry for {name} saved",
+      "openSaved": "Open the enquiry",
+      "duplicatesTitle": "{count, plural, one {An enquiry looks like this one} other {# enquiries look like this one}}",
+      "duplicatesBody": "Nothing was merged. Open them and, if it is the same child, close one as a duplicate.",
+      "duplicateLine": "{name}, {klass} ({reason, select, phone {same phone} name {similar name} other {same phone and similar name}})",
+      "siblingTitle": "This phone belongs to a current parent",
+      "siblingBody": "The child may be a sibling. Open the enquiry to link the existing parent, so admission does not create a second copy.",
+      "siblingLine": "{guardian}: {children}"
+    },
+    "filters": {
+      "label": "Filter enquiries",
+      "search": "Search",
+      "searchHint": "Part of the child's first name, or the phone number",
+      "class": "Class",
+      "all": "All",
+      "stage": "Stage",
+      "source": "Source",
+      "due": "Follow-up",
+      "dueAll": "Today and overdue",
+      "dueToday": "Today only",
+      "dueOverdue": "Overdue only",
+      "mine": "Only mine",
+      "includeClosed": "Show admitted and closed"
+    },
+    "list": {
+      "colChild": "Child",
+      "colGuardian": "Parent or guardian",
+      "contactCleared": "Contact details removed",
+      "phoneEnding": "Phone ending {last4}",
+      "colSource": "Source",
+      "colStage": "Stage",
+      "colFollowUp": "Follow-up",
+      "noFollowUp": "Not set",
+      "colAssigned": "Follow-up by",
+      "unassigned": "Not assigned",
+      "emptyTitle": "No enquiries here",
+      "emptyBody": "Record the first enquiry above, or clear a filter to see more.",
+      "emptyTodayTitle": "No follow-ups due",
+      "emptyTodayBody": "Nobody is waiting for a call today. Set follow-up dates on enquiries to see them here.",
+      "total": "{count, plural, one {# enquiry} other {# enquiries}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "timeline": {
+      "created": "Enquiry recorded",
+      "updated": "Details changed",
+      "stage_changed": "Stage changed",
+      "call_logged": "Call logged",
+      "stageChanged": "Moved to {to}",
+      "callLogged": "Call: {outcome}",
+      "duplicate_marked": "Closed as a duplicate",
+      "message_queued": "WhatsApp confirmation sent",
+      "admitted": "Admitted",
+      "contact_cleared": "Contact details removed (retention)",
+      "message": {
+        "queued": "Waiting to send",
+        "skipped": "Not sent",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Failed"
+      }
+    },
+    "detail": {
+      "title": "Enquiry",
+      "editTitle": "Edit the enquiry for {name}",
+      "editDescription": "Correct what the family told you. A new phone number needs the WhatsApp agreement again.",
+      "saveChanges": "Save changes",
+      "phoneChangeHint": "Changing it clears the WhatsApp agreement unless you tick it again",
+      "logCall": "Log a call",
+      "moveStage": "Move stage",
+      "edit": "Edit",
+      "admit": "Admit",
+      "notFoundTitle": "Enquiry not found",
+      "notFoundBody": "It may have been deleted after the admission season, or the link is wrong. Go back to the register.",
+      "appointmentOn": "Appointment: {at}",
+      "fieldsChanged": "{count, plural, one {# field changed} other {# fields changed}}",
+      "by": "By {name}",
+      "openStudent": "Open the student record",
+      "clearedTitle": "Contact details removed",
+      "clearedBody": "The admission season ended a year ago, so the family's name, phone and notes were removed here. The student record keeps them.",
+      "familyTitle": "Family",
+      "child": "Child and class sought",
+      "guardian": "Parent or guardian",
+      "phone": "Mobile number",
+      "source": "Source",
+      "assigned": "Follow-up by",
+      "unassigned": "Not assigned",
+      "followUp": "Next follow-up",
+      "noFollowUp": "Not set",
+      "appointment": "Appointment",
+      "appointmentValue": "{kind, select, interaction {Admission interaction} other {School visit}}, {at}",
+      "noAppointment": "None",
+      "whatsapp": "WhatsApp confirmation",
+      "whatsappAgreed": "Agreed, recorded by {name} on {date}",
+      "whatsappNo": "Not agreed: call the family",
+      "notes": "Notes",
+      "sendConfirmation": "Send WhatsApp confirmation",
+      "confirmationReady": "Confirms the appointment time to the family's number.",
+      "confirmationNotReady": "Needs the family's agreement, an appointment ahead and WhatsApp connected.",
+      "timelineTitle": "Timeline",
+      "duplicatesTitle": "Possible duplicates",
+      "duplicateMeta": "{klass}, {reason, select, phone {same phone} name {similar name} other {same phone and similar name}}, {date}",
+      "markDuplicateAria": "Close this enquiry as a duplicate of {name}",
+      "markDuplicate": "This is the same child",
+      "noDuplicates": "No other enquiry looks like this one.",
+      "siblingTitle": "Sibling",
+      "siblingLinked": "Linked",
+      "noSibling": "No current parent has this phone number.",
+      "confirmTitle": "Send the WhatsApp confirmation?",
+      "confirmDescription": "The family gets the school's name, the child's first name and the time: {at}.",
+      "confirmSend": "Send confirmation",
+      "confirmConsequence": "One message to the number the family agreed to. No other message is ever sent from the desk.",
+      "duplicateTitle": "Close as a duplicate?",
+      "duplicateDescription": "This enquiry is closed with the reason \"Duplicate enquiry\".",
+      "duplicateConfirm": "Close as duplicate",
+      "duplicateConsequence": "The other enquiry is not changed and nothing is merged.",
+      "linkSibling": "Link as sibling",
+      "linkSiblingTitle": "Link this parent?",
+      "linkSiblingDescription": "At admission the child is linked to this existing parent instead of a new parent record.",
+      "linkSiblingConfirm": "Link parent"
+    },
+    "stageDialog": {
+      "title": "Move {name} to another stage",
+      "description": "Choose where the enquiry stands now. Closing needs a reason.",
+      "confirm": "Move stage",
+      "stage": "Stage",
+      "appointment": "Date and time",
+      "appointmentHint": "India time",
+      "lostReason": "Reason",
+      "choose": "Choose…",
+      "followUp": "Next follow-up (optional)",
+      "note": "Note (optional)"
+    },
+    "callDialog": {
+      "title": "Log a call with {name}'s family",
+      "description": "Call {phone}, then record what happened.",
+      "noPhone": "This enquiry has no phone number. Record a conversation in person.",
+      "confirm": "Save call",
+      "outcome": "What happened",
+      "choose": "Choose…",
+      "followUp": "Next follow-up (optional)",
+      "followUpHint": "Leave empty when no follow-up is needed",
+      "note": "Note (optional)"
+    },
+    "admit": {
+      "title": "Admit {name}",
+      "description": "Type exactly what you wrote in the admission register. The register is the official record; these values are checked later like any new record.",
+      "confirm": "Admit and create the student",
+      "consequence": "Creates the student record and the parent link. Existing records are not changed.",
+      "doneTitle": "{name} is admitted",
+      "doneReceipt": "Admission fee receipt {number} for {amount} is issued.",
+      "doneBody": "The student record is ready. Add the other details there.",
+      "openStudent": "Open the student record",
+      "close": "Close",
+      "noSeatLimit": "No seat limit is set for this class.",
+      "seatsRemaining": "{count, plural, =0 {No seats left in this class.} one {# seat left in this class.} other {# seats left in this class.}}",
+      "fullName": "Child's full name",
+      "fullNameHint": "As written in the admission register",
+      "admissionNo": "Admission number",
+      "admissionNoHint": "The next number in your register: check it before saving",
+      "admissionNoFirst": "Type the number from the admission register",
+      "admissionDate": "Date of admission",
+      "dob": "Date of birth (optional)",
+      "gender": "Gender (optional)",
+      "notGiven": "Not given",
+      "section": "Section (optional)",
+      "noSection": "Place later",
+      "rollNo": "Roll number (optional)",
+      "relationship": "The enquiring parent is the child's",
+      "linkSibling": "Link to the existing parent {guardian}",
+      "linkSiblingHint": "Untick to create a new parent record from the enquiry instead",
+      "newGuardian": "A parent record is created for {guardian} with the enquiry's phone.",
+      "feeLegend": "Admission fee",
+      "takeFee": "Take the admission fee now",
+      "plan": "Fee plan",
+      "amount": "Amount received (₹)",
+      "mode": "Paid by",
+      "feeHint": "Needs a section. Opens the student's fee account on the plan and prints a receipt like the fee counter.",
+      "feeElsewhere": "Take the admission fee at the fee counter after admitting."
+    },
+    "board": {
+      "title": "Pipeline",
+      "description": "Open enquiries by stage, earliest follow-up first.",
+      "closedLine": "{admitted} admitted and {lost} closed this year are not shown.",
+      "empty": "None",
+      "more": "{count, plural, one {# more in the register} other {# more in the register}}"
+    },
+    "settings": {
+      "title": "Admissions settings",
+      "description": "Turn the admissions desk on and set the seats of each class.",
+      "switch": "Keep the admission enquiry register in SchoolOS",
+      "switchHint": "The office records families who ask about a seat and follows them up. Off by default.",
+      "offWarning": "Turning it off hides the desk. Recorded enquiries are kept and deleted on their usual date.",
+      "seatsTitle": "Seats per class",
+      "seatsHint": "How many children each class can take. The desk shows the seats left. Leave empty for no limit.",
+      "seatsInvalid": "Type a number from 1 to 2000, or leave it empty.",
+      "privacyTitle": "How families' details are kept",
+      "privacyBody": "Names and phone numbers are kept encrypted, used only to follow up the enquiry, and deleted 12 months after the admission season if the child does not join.",
+      "save": "Save settings",
+      "saved": "Saved"
+    },
+    "errors": {
+      "enquiry_admitted": {
+        "title": "This child is already admitted",
+        "body": "An admitted enquiry cannot be changed. Open the student record instead."
+      },
+      "enquiry_closed": {
+        "title": "This enquiry is closed",
+        "body": "Move it back to an open stage before you admit or message the family."
+      },
+      "whatsapp_not_agreed": {
+        "title": "The family has not agreed to WhatsApp",
+        "body": "Call the family, or record their agreement for this number first."
+      },
+      "no_appointment": {
+        "title": "There is no appointment",
+        "body": "Move the enquiry to visit or interaction scheduled with a date and time first."
+      },
+      "appointment_past": {
+        "title": "The appointment time has passed",
+        "body": "Set a new date and time, then send the confirmation."
+      },
+      "messaging_not_connected": {
+        "title": "WhatsApp is not ready",
+        "body": "WhatsApp is not connected or the confirmation template is not approved yet. Call the family."
+      },
+      "confirmation_already_sent": {
+        "title": "Already sent",
+        "body": "The confirmation for this time was already sent. Change the time to send a new one."
+      },
+      "student_create_required": {
+        "title": "You cannot add students",
+        "body": "Admitting creates a student record. Ask the principal or office admin to admit."
+      },
+      "fee_collect_required": {
+        "title": "You cannot take fees",
+        "body": "Admit without the fee and take it at the fee counter, or ask someone who collects fees."
+      },
+      "module_hidden": {
+        "title": "The admissions desk is switched off",
+        "body": "Ask the principal or owner to turn it on in admissions settings."
+      },
+      "duplicate_admission_no": {
+        "title": "This admission number is taken",
+        "body": "Check the admission register and type the number written for this child."
+      }
+    },
+    "reportsPage": {
+      "title": "Admission reports",
+      "description": "How enquiries turn into admissions this year. Counts only.",
+      "total": "Enquiries",
+      "admitted": "Admitted",
+      "purposeNote": "These counts are for running admissions. Families' details are used only to follow up their enquiry and are never shared or used for marketing.",
+      "colSource": "Source",
+      "colEnquiries": "Enquiries",
+      "colAdmitted": "Admitted",
+      "colConversion": "Admitted of enquiries",
+      "percent": "{value}%",
+      "colClass": "Class",
+      "colWeek": "Week starting",
+      "colChild": "Child",
+      "colAssigned": "Follow-up by",
+      "unassigned": "Not assigned",
+      "colDue": "Was due",
+      "bySource": "By source",
+      "byStage": "By stage",
+      "lostReasons": "Why families did not join",
+      "noLost": "No enquiry is closed yet.",
+      "byClass": "By class",
+      "byWeek": "By week",
+      "overdueTitle": "Overdue follow-ups",
+      "noOverdueTitle": "No overdue follow-ups",
+      "noOverdueBody": "Every family with a follow-up date was called on time.",
+      "countsOnly": "Names of overdue enquiries are shown only to the office.",
+      "emptyTitle": "No enquiries this year",
+      "emptyBody": "Counts appear once the office records enquiries.",
+      "year": "Academic year",
+      "currentYear": "Current year"
     }
   }
 }

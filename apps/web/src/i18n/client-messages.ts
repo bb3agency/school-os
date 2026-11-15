@@ -38,6 +38,8 @@ export const CLIENT_NAMESPACES = {
   schoolBase: [
     "admin.nav",
     "admin.suspended",
+    "admissions.nav",
+    "admissions.navSettings",
     "apaar.nav",
     "ask.chat",
     "ask.memory",

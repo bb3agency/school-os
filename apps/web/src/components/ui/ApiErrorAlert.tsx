@@ -54,6 +54,7 @@ export type ErrorNamespace =
   | "complianceChecks"
   | "compliancePolicies"
   | "myPolicies"
+  | "admissions"
   | "subjects";
 
 type LooseTranslator = ((key: string) => string) & { has: (key: string) => boolean };
