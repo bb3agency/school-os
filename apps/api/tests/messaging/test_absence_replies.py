@@ -10,6 +10,7 @@ import json
 import sys
 import time
 import uuid
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from app.academics import service as academics
 from app.academics.schemas import AttendanceEntryIn, AttendanceWrite
 from app.core.db import tenant_session
 from app.messaging import catalogue as cat
+from app.messaging import runtime
 from app.messaging import service as messaging
 from app.messaging.config import load_config, reply_code
 from app.messaging.providers.fake import STATE
@@ -32,8 +34,12 @@ W = sys.modules["sos_test_api_world"]
 
 
 @pytest.fixture(scope="module")
-def reply_school(world: object, admin_engine: Engine) -> Any:
-    """A school of its own with absence replies switched on and a class teacher for 9A."""
+def reply_school(world: object, admin_engine: Engine) -> Iterator[Any]:
+    """A school of its own with absence replies switched on and a class teacher for 9A.
+
+    ``make_school`` turns on the public origin for the process; it is restored afterwards so the
+    modules that run later (test_api.py expects it unset) are not affected."""
+    saved = runtime.current_patch()
     school = S.make_school(admin_engine)
     with admin_engine.begin() as c:
         c.execute(
@@ -41,7 +47,10 @@ def reply_school(world: object, admin_engine: Engine) -> Any:
             {"m": school.people["class_teacher"].membership_id, "s": school.ids["section_9a"]},
         )
     S.settings(school, absence_replies_enabled=True)
-    return school
+    try:
+        yield school
+    finally:
+        runtime.patch_for_tests(saved)
 
 
 def _absent(school: Any, student: uuid.UUID, status: str = "absent") -> None:
