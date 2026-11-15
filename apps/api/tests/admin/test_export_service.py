@@ -285,6 +285,11 @@ EXPECTED_TABLES = {
     "fees_provider_payments",
     "fees_reconciliation_runs",
     "fees_reconciliation_items",
+    # ADR-0064 UPI Autopay (0110_upi_autopay): no payer detail or secret is stored.
+    "fees_autopay_settings",
+    "fees_autopay_plans",
+    "fees_autopay_mandates",
+    "fees_autopay_debits",
     # DL-07: restricted document files left out of an export without restricted details.
     "documents_withheld",
     # R3-1B (0067_consents_breach, FR-DPDP-018): consents and the breach register (no texts).

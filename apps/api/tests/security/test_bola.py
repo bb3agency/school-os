@@ -896,6 +896,20 @@ def _upi() -> ModuleType:
     return sys.modules[name]
 
 
+def _autopay() -> ModuleType:
+    """tests/fees/autopay_security_support.py (ADR-0064 UPI Autopay routes)."""
+    name = "sos_test_fees_autopay_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "autopay_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def _b_upi(w: Any, key: str) -> uuid.UUID:
     value: uuid.UUID = _upi().b_objects(_ADMIN[0], w)[key]
     return value
@@ -1062,6 +1076,8 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     "addon_id": lambda w: _addons().b_addon(_ADMIN[0], w),
     # FC-07 / FO-12: an inspection pack of school B.
     "pack_id": lambda w: _compliance().b_pack(_ADMIN[0], w),
+    # ADR-0064 UPI Autopay: a mandate of school B.
+    "mandate_id": lambda w: _autopay().b_mandate(_ADMIN[0], w),
     # R2-2D online payments: a payment link and a reconciliation item of school B.
     "intent_id": lambda w: _b_fee(w, "intent_id"),
     "recon_item_id": lambda w: _b_fee(w, "recon_item_id"),
@@ -1209,6 +1225,7 @@ ID_ROUTES = _id_routes()
 
 BODIES.update(_fees().BOLA_BODIES)
 BODIES.update(_upi().BOLA_BODIES)
+BODIES.update(_autopay().BOLA_BODIES)
 BODIES.update(_tax().BOLA_BODIES)
 BODIES.update(_addons().BOLA_BODIES)
 BODIES.update(_udise().BOLA_BODIES)
