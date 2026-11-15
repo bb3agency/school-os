@@ -980,6 +980,22 @@ Selling point rank 5 (docs/research/2026-11-selling). Lead decisions D89 (PO to 
 
 *As built (wave F6, 2026-11-15):* US-3301..US-3305 are built (module `app/admissions`, migration `0117_admissions_enquiries`, web `/admissions`). The desk is off by default; the privacy review of ADR-0061 is the release gate.
 
+#### C34 · Holistic progress cards, Classes I-VIII (ADR-0066; wave F7; lead decision D90, PO to confirm)
+
+NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparatory (III-V) and middle (VI-VIII) stages. Children and parents fill in their sheets on paper; staff key them in. Behind a per-school switch, off until the privacy review.
+
+**US-3401** · As the principal, I want to turn holistic progress cards on and choose each class's stage format, so that Classes I-VIII get NEP-shaped cards while I know the formats are SchoolOS's unverified reading of PARAKH. [FR-HPC-001..FR-HPC-006, FR-HPC-031]
+
+**US-3402** · As a class teacher, I want to key in my section's descriptor levels one domain at a time with the number and arrow keys, saved as I go, so that a class of 40 takes minutes even on a slow connection. [FR-HPC-007..FR-HPC-015]
+
+**US-3403** · As a class teacher, I want to copy the children's self and peer sheets and the parents' feedback sheets into the card without naming who said what about whom, so that the card is complete without a student or parent login. [FR-HPC-016, FR-HPC-009, FR-HPC-010]
+
+**US-3404** · As the exam coordinator and the principal, I want to generate the section's cards with attendance, approve them and print A4 cards or PDFs, with no rank on them, so that families get a progress card the school stands behind. [FR-HPC-017..FR-HPC-030]
+
+**US-3405** · As the school's privacy contact, I want the cards in the access report, the full export and offboarding, and never in insights or Ask, so that children's self and peer views are used only for their card. [FR-HPC-032..FR-HPC-040]
+
+*As built (wave F7, 2026-11-15):* US-3401..US-3405 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

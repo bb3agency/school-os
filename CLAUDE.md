@@ -92,6 +92,9 @@ apps/api/app/
   admissions/    admissions desk (ADR-0061): staff-entered enquiry register of prospective families (encrypted
                  guardian name and phone), follow-ups, stages, duplicate and sibling checks, one utility WhatsApp
                  confirmation, admit through students.service and fees.service, counts; switch admissions_enabled
+  hpc/           holistic progress cards, Classes I-VIII (ADR-0066): PARAKH-shaped format files (formats/,
+                 verified: false), entry grid keyed in from paper (self, peer, parent; no peer named),
+                 cards and A4 PDFs like report cards, principal approval; switch hpc_enabled; never read by insights
   disclosure/    CBSE Appendix IX disclosure (R3-1C; ADR-0051): format file, draft, frozen snapshots,
                  public handle kind school_disclosure, /public/disclosure/{key} routes, HTML/PDF files
   platform/      control plane: operators, school provisioning, plans, subscriptions, invoices,
@@ -99,7 +102,7 @@ apps/api/app/
                  support tickets, SchoolOS incidents (incidents.py; ADR-0050), platform audit (DB role
                  sos_platform; routes /api/v1/platform/*)
   devtools/      synthetic data generator (make seed-synthetic; local/ci only)
-apps/api/migrations/  Alembic revisions 0001_baseline … 0118_board_marks (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0119_hpc_cards (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
