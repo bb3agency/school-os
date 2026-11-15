@@ -59,9 +59,10 @@ from app.core.logging import get_context, get_logger
 from app.core.pdf import PrintDocument
 from app.core.records import RecordTable
 from app.core.redaction import contains_full_aadhaar
-from app.dq import engine, readiness
+from app.dq import board_marks, engine, readiness
 from app.dq import followup_repository as followup_repo
 from app.dq import repository as repo
+from app.dq.board_marks_schemas import BoardMarksProfileOut, BoardMarksSectionOut
 from app.dq.explanations import Language, load_explanations
 from app.dq.masking import FULL_MASK
 from app.dq.models import ACTIVE_STATUSES
@@ -1340,6 +1341,8 @@ __all__ = [
     "ReadinessClassCounts",
     "ReadinessForAsk",
     "ReadinessTotals",
+    "board_marks_profile",
+    "board_marks_section",
     "execute_queued_run",
     "export_records",
     "findings_for_student",
@@ -1386,6 +1389,9 @@ _PURGE = purging.PurgeTables(
         # FO-02 (0092_udise_corrections): lines reference their request.
         "sis.udise_correction_lines",
         "sis.udise_correction_requests",
+        # FT-10 (0110_board_marks): exam per board marks component (references sis.exams, so
+        # dq is purged before academics; app/tenancy/offboarding.yaml).
+        "sis.dq_board_mark_sources",
         "sis.dq_findings",
         "sis.dq_runs",
     ),
@@ -1559,3 +1565,24 @@ def windows_closing(session: Session, today: dt.date, days: int) -> list[Closing
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="dq", count=tenant_data_counts, purge=purge_tenant_data)
 )
+
+
+# --- FT-10 board marks pre-check (FR-EXP-031..040) -----------------------------------------------
+
+
+def board_marks_profile(
+    session: Session, ctx: UserContext, profile_key: str
+) -> BoardMarksProfileOut:
+    """One marks or second-exam profile with this year's chosen exams and whether its check
+    sheet is final (for the check sheets of ``app.exports``). 422 ``unknown_profile``."""
+    profile = board_marks.marks_profile(profile_key)
+    found = board_marks.overview(session, ctx, include_all=True).profiles
+    return next(p for p in found if p.key == profile.key)
+
+
+def board_marks_section(
+    session: Session, ctx: UserContext, profile_key: str, section_id: uuid.UUID
+) -> BoardMarksSectionOut:
+    """One section's board marks lines (``marks.read`` reaching the section, 404 otherwise),
+    the same lines DQ-033 checks; for the check sheet of ``app.exports``."""
+    return board_marks.section_marks(session, ctx, profile_key, section_id)

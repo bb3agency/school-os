@@ -43,6 +43,9 @@ ROUTE_CODES: Final[tuple[str, ...]] = (
     "ROUTE-APAAR",
     "ROUTE-ERP",
     "ROUTE-CANDIDATE",  # FO-10 board candidate choices (DQ-032)
+    "ROUTE-MARKS",  # FT-10 board marks pre-check (DQ-033)
+    "ROUTE-CATALOGUE",  # FT-10 catalogue board codes (DQ-033)
+    "ROUTE-SECOND-EXAM",  # FT-10 second exam list (DQ-034)
 )
 
 _IDENTIFIER: Final = re.compile(r"^[a-z][a-z0-9_]*$")

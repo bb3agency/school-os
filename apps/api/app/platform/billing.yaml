@@ -41,6 +41,9 @@ billing:
     - {key: bseap_ssc_2027_exam_fee, name: "AP SSC March 2027 exam fee, no late fee (check readiness before paying the fee)", boards: [BSEAP], start: "2026-11-13", end: "2026-11-25", verified: false}
     - {key: bseap_ssc_2027_exam_fee_late, name: "AP SSC March 2027 exam fee with late fee (Rs 50, Rs 100, Rs 200 stages)", boards: [BSEAP], start: "2026-11-26", end: "2026-12-15", verified: false}
     - {key: cbse_second_exam_loc_2027, name: "CBSE Class X second board exam 2027, list of candidates (LOC)", boards: [CBSE], start: "2027-04-15", end: "2027-04-22", verified: false}
+    - {key: cbse_internal_marks_2027, name: "CBSE Class X and XII internal assessment, practical and project marks upload 2027", boards: [CBSE], start: "2027-01-01", end: "2027-02-14", verified: false}
+    - {key: cisce_internal_marks_2027, name: "CISCE ICSE internal assessment marks upload 2027", boards: [CISCE], start: "2027-01-15", end: "2027-02-20", verified: false}
+    - {key: bseap_ssc_internal_marks_2027, name: "AP SSC internal marks 2027 (unverified; may not apply)", boards: [BSEAP], start: "2027-02-01", end: "2027-02-28", verified: false}
     - {key: cbse_registration_2028, name: "CBSE registration, Class IX and XI (2027-28)", boards: [CBSE], start: "2027-09-01", end: "2027-10-31", verified: false}
     - {key: cbse_loc_2028, name: "CBSE list of candidates (LOC), Class X and XII, 2028 exams", boards: [CBSE], start: "2027-09-01", end: "2027-10-31", verified: false}
     - {key: cisce_registration_2028, name: "CISCE ICSE and ISC candidate registration 2027-28", boards: [CISCE], start: "2027-10-01", end: "2027-11-30", verified: false}

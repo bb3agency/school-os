@@ -80,6 +80,8 @@ class CheckKind(StrEnum):
     APAAR_DEMOGRAPHICS = "apaar_demographics"  # DQ-022 (ADR-0037)
     READINESS_DIFF = "readiness_diff"  # DQ-031 (ADR-0040)
     BOARD_CANDIDATE = "board_candidate"  # DQ-032 (FO-10, FR-STU-030..033)
+    BOARD_MARKS = "board_marks"  # DQ-033 (FT-10, FR-EXP-031..035)
+    SECOND_EXAM = "second_exam"  # DQ-034 (FT-10, FR-EXP-041..044)
 
 
 # sis.attribute_values.source (docs/05 §5) plus the resolved canonical value (docs/05 §10).

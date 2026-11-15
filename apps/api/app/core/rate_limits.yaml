@@ -222,6 +222,8 @@ routes:
   # R3-1D (FR-RDY-003): the portal calendar shows each event's readiness counts
   GET /api/v1/dq/calendar: [readiness_reads, readiness_school]
   POST /api/v1/academic-years/{year_id}/promotions:preview: [heavy_jobs]
+  # FT-02 follow-up (FR-MRK-036): the subject mapping preview counts papers across the year
+  POST /api/v1/academic-years/{year_id}/subject-mapping/preview: [search]
   # R2-3G: a broadcast preview reads every guardian of the chosen sections
   POST /api/v1/notices/{notice_id}/broadcasts/preview: [search]
   # FP-13: the privacy notice preview makes a parent notice and the same broadcast preview
@@ -246,6 +248,9 @@ routes:
   GET /api/v1/fees/refunds/{refund_id}/print: [render]
   GET /api/v1/fees/reports/daily.csv: [exports]
   GET /api/v1/fees/dues.csv: [exports]
+  # FT-10 (FR-EXP-038, FR-EXP-047): board marks and second exam check sheets (XLSX/CSV)
+  GET /api/v1/exports/board-marks/{profile_key}/sheet: [exports]
+  GET /api/v1/exports/second-exam/{profile_key}/sheet: [exports]
   POST /api/v1/fees/plans/{plan_id}/apply: [heavy_jobs]
   # R2-2E UPI and bank statements: statement import like other sheet uploads; matching again
   # and the counter's UTR check are searches; the QR is a small render

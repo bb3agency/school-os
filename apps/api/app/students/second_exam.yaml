@@ -1,0 +1,46 @@
+# Second board exam rules (FT-10; FR-EXP-041..044; lead decision D89): which students may sit
+# the CBSE Class X second (May, optional) board examination and in which subjects. Loaded and
+# validated by app.students.second_exam_rules.load_second_exam_rules(); the second exam list
+# (app/students/second_exam.py) and the dq rule DQ-034 read it through app.students.service, so
+# the list and the findings never disagree.
+#
+# UNVERIFIED (owner decision D3, docs/18 §8): built from public, mostly secondary reports of the
+# CBSE two-exam scheme announced in 2025 for Class X from 2026 (`source`). Not checked against the
+# 2026-27 circular. Confirm with a CBSE school's second-exam LOC screen, then set
+# `verified: true` and bump `version`. Nothing here corrects a record (invariant 6): a choice that
+# breaks a rule stays visible as an issue and as a DQ-034 finding.
+#
+# Per scheme
+#   board, classes     the board and class codes whose students may register
+#   candidate_scheme   the FO-10 board candidate scheme (app/students/board_catalogue.yaml) whose
+#                      recorded languages and subjects the student must already take
+#   max_subjects       the most subjects one student may take again (improvement)
+#   eligible           board codes with external (board) assessment above 50% of the marks, the
+#                      only subjects offered in the second exam (skill subjects and other subjects
+#                      with a larger internal share are left out)
+#   absent_limit       a student absent from this many subjects or more in the first exam may not
+#                      register (checked only when the school chose the exam that holds the first
+#                      exam's results on the board marks screen; null: not checked)
+#   best_of_two        information only: the better of the two results counts (rule unconfirmed)
+version: 1
+
+schemes:
+  cbse-second-exam-x:
+    version: 1
+    label_en: CBSE Class X second board exam (May, optional)
+    board: CBSE
+    classes: [X]
+    verified: false
+    source:
+      - https://www.cbse.gov.in/cbsenew/cbse.html
+      - https://www.freepressjournal.in/amp/education/cbse-releases-loc-schedule-for-class-10-second-board-exam-2026-submission-from-april-16-to-22
+    source_note: >-
+      Public reports of the two-exam scheme: the second exam in May is optional and for
+      improvement in up to three subjects among science, mathematics, social science and the
+      languages; internal assessment is done once; a student absent from three or more subjects
+      in the first exam may not sit the second; the better score counts. Unverified (D3).
+    candidate_scheme: cbse-secondary
+    max_subjects: 3
+    eligible: ["184", "002", "085", "089", "122", "003", "303", "041", "241", "086", "087"]
+    absent_limit: 3
+    best_of_two: true

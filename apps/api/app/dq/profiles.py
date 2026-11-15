@@ -16,6 +16,7 @@ from __future__ import annotations
 import functools
 import re
 from collections.abc import Mapping
+from decimal import Decimal
 from importlib import resources
 from typing import Any, Final, Literal
 
@@ -218,6 +219,89 @@ class BoardField(BaseModel):
         return value
 
 
+BOARD_CODE_RE: Final = re.compile(r"^[A-Z0-9][A-Z0-9_]{1,15}$")
+COMPONENT_KEY_RE: Final = re.compile(r"^[a-z][a-z0-9_]{1,31}$")
+MarksSubjectSource = Literal["candidate", "catalogue"]
+
+
+class MarksComponent(BaseModel):
+    """One component of a board marks upload (FT-10, FR-EXP-031): internal assessment,
+    practical, project, or an attempt of the second exam (best-of-two information)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    key: str
+    label_en: str = Field(min_length=1, max_length=80)
+
+    @field_validator("key")
+    @classmethod
+    def _key(cls, value: str) -> str:
+        if not COMPONENT_KEY_RE.match(value):
+            raise ValueError("component keys are lowercase identifiers")
+        return value
+
+
+class MarksSubject(BaseModel):
+    """One board subject of a marks upload: its board code, label and the maximum of each
+    component it has (``{}``: no internal marks for this subject)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: str
+    label_en: str = Field(min_length=1, max_length=80)
+    components: Mapping[str, Decimal]
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, value: str) -> str:
+        if not BOARD_CODE_RE.match(value):
+            raise ValueError("board codes are upper case letters, digits or _ (2-16)")
+        return value
+
+    @field_validator("components")
+    @classmethod
+    def _maxima(cls, value: Mapping[str, Decimal]) -> Mapping[str, Decimal]:
+        for key, maximum in value.items():
+            if not COMPONENT_KEY_RE.match(key) or not Decimal(0) < maximum <= Decimal(1000):
+                raise ValueError("component maxima are 0 < max <= 1000 per component key")
+        return value
+
+
+class MarksSpec(BaseModel):
+    """A board marks pre-check (FT-10, FR-EXP-031..035, DQ-033): every candidate x subject has
+    each component mark within its maximum. ``subjects_from``: ``candidate`` reads the board
+    codes recorded for the candidate (FO-10 languages and subjects); ``catalogue`` takes the
+    class's catalogue subjects carrying a listed board code (boards whose subjects are fixed).
+    ``unlisted``: a candidate code the profile does not list is a finding, or skipped."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    subjects_from: MarksSubjectSource
+    components: tuple[MarksComponent, ...] = Field(min_length=1, max_length=6)
+    subjects: tuple[MarksSubject, ...] = Field(min_length=1, max_length=80)
+    unlisted: Literal["finding", "skip"] = "finding"
+
+    @model_validator(mode="after")
+    def _consistent(self) -> MarksSpec:
+        keys = [c.key for c in self.components]
+        if len(set(keys)) != len(keys):
+            raise ValueError("a marks component is listed twice")
+        codes = [s.code for s in self.subjects]
+        if len(set(codes)) != len(codes):
+            raise ValueError("a marks subject is listed twice")
+        for subject in self.subjects:
+            unknown = sorted(set(subject.components) - set(keys))
+            if unknown:
+                raise ValueError(f"{subject.code}: unknown components {unknown}")
+        return self
+
+    def subject(self, code: str) -> MarksSubject | None:
+        return next((s for s in self.subjects if s.code == code), None)
+
+    def component(self, key: str) -> MarksComponent | None:
+        return next((c for c in self.components if c.key == key), None)
+
+
 class Profile(BaseModel):
     """One board/portal submission format (the exports module reuses the key).
 
@@ -276,6 +360,12 @@ class Profile(BaseModel):
     # FO-10 (FR-STU-030): the board candidate scheme of app/students/board_catalogue.yaml whose
     # medium, language, subject and photo choices DQ-032 checks for this profile.
     candidate_scheme: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{1,39}$")
+    # FT-10 (FR-EXP-031..035, DQ-033): the board marks upload this profile pre-checks.
+    marks: MarksSpec | None = None
+    # FT-10 (FR-EXP-041..044, DQ-034): the second-exam rules of app/students/second_exam.yaml
+    # this profile checks, and the attempts whose results the best-of-two view compares.
+    second_exam_scheme: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{1,39}$")
+    attempts: tuple[MarksComponent, ...] = Field(default=(), max_length=2)
 
     @field_validator("key")
     @classmethod
@@ -297,6 +387,14 @@ class Profile(BaseModel):
             raise ValueError("label_te must be written in Telugu script")
         if self.readiness is not None and not self.source:
             raise ValueError("a readiness profile names the public sources it was built from")
+        if (self.marks is not None or self.second_exam_scheme is not None) and (
+            not self.source or self.board is None or not self.classes
+        ):
+            raise ValueError(
+                "a marks or second-exam profile names its board, classes and public sources (D3)"
+            )
+        if self.attempts and self.second_exam_scheme is None:
+            raise ValueError("attempts belong to a second-exam profile")
         return self
 
     def label(self, language: str) -> str:

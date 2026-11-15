@@ -1,0 +1,36 @@
+# Board marks pre-check profile: CISCE ICSE (Class X) internal assessment marks 2027, basic
+# (FT-10; FR-EXP-031..036; DQ-033). The check sheet layout is in app/exports/config.yaml
+# `board_marks_sheets`.
+#
+# UNVERIFIED (owner decision D3, docs/18 §8): basic profile from public, secondary descriptions of
+# the ICSE scheme (80 external + 20 internal for group I and II subjects, 50 + 50 for group III
+# subjects such as Computer Applications). The board codes below are SchoolOS short codes equal to
+# the CISCE subject catalogue defaults (app/academics/subjects.yaml), NOT the council's own codes:
+# a school sets its catalogue's board codes to match the council's upload screen. ICSE subjects
+# are fixed per class, so the subjects come from the class's catalogue. Confirm, then set
+# `verified: true` and bump `version`.
+key: cisce-internal-2027
+version: 1
+label_en: CISCE ICSE internal assessment marks 2027 (basic)
+label_te: CISCE ICSE అంతర్గత మూల్యాంకన మార్కులు 2027 (ప్రాథమిక)
+board: CISCE
+classes: [X]
+verified: false
+source:
+  - https://cisce.org/
+required_fields: [full_name, admission_no]
+marks:
+  subjects_from: catalogue
+  components:
+    - {key: internal_assessment, label_en: Internal assessment}
+  subjects:
+    - {code: ENG, label_en: English, components: {internal_assessment: 20}}
+    - {code: HIN, label_en: Hindi, components: {internal_assessment: 20}}
+    - {code: TEL, label_en: Telugu, components: {internal_assessment: 20}}
+    - {code: HCG, label_en: "History, Civics and Geography", components: {internal_assessment: 20}}
+    - {code: MAT, label_en: Mathematics, components: {internal_assessment: 20}}
+    - {code: PHY, label_en: Physics, components: {internal_assessment: 20}}
+    - {code: CHE, label_en: Chemistry, components: {internal_assessment: 20}}
+    - {code: BIO, label_en: Biology, components: {internal_assessment: 20}}
+    - {code: CA, label_en: Computer Applications, components: {internal_assessment: 50}}
+  unlisted: skip

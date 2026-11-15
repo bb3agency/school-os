@@ -177,6 +177,53 @@ class StudentListLayout(_Model):
     _date = field_validator("date_format")(_check_date_format)
 
 
+# FT-10 (FR-EXP-038, FR-EXP-047): columns of the board marks and second exam check sheets.
+MarksSheetColumn = Literal[
+    "roll_no",
+    "admission_no",
+    "full_name",
+    "class_section",
+    "subject_code",
+    "subject_name",
+    "component",
+    "max_marks",
+    "marks",
+    "status",
+]
+SecondExamSheetColumn = Literal[
+    "roll_no", "admission_no", "full_name", "class_section", "subject_codes", "subject_names"
+]
+
+
+class MarksSheetLayout(_Model):
+    """The board's upload screen column order (``verified: false`` until confirmed, D3)."""
+
+    layout_version: int = Field(ge=1)
+    verified: bool = False
+    columns: tuple[MarksSheetColumn, ...] = Field(min_length=3)
+    # One worksheet per board subject in the XLSX (the portals upload subject by subject).
+    sheet_per_subject: bool = True
+
+    @model_validator(mode="after")
+    def _needed(self) -> MarksSheetLayout:
+        needed = {"subject_code", "component", "marks"}
+        if not needed <= set(self.columns) or len(set(self.columns)) != len(self.columns):
+            raise ValueError(f"a marks sheet lists {sorted(needed)} once each")
+        return self
+
+
+class SecondExamSheetLayout(_Model):
+    layout_version: int = Field(ge=1)
+    verified: bool = False
+    columns: tuple[SecondExamSheetColumn, ...] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def _needed(self) -> SecondExamSheetLayout:
+        if "subject_codes" not in self.columns or len(set(self.columns)) != len(self.columns):
+            raise ValueError("a second exam sheet lists subject_codes once")
+        return self
+
+
 class ExportsConfig(_Model):
     version: int = Field(ge=1)
     retention_days: int = Field(ge=1, le=30)
@@ -190,6 +237,10 @@ class ExportsConfig(_Model):
     student_list: StudentListLayout
     source_labels: dict[str, Bilingual]
     labels: dict[str, Bilingual]
+    board_marks_sheets: dict[str, MarksSheetLayout] = Field(default_factory=dict)
+    second_exam_sheets: dict[str, SecondExamSheetLayout] = Field(default_factory=dict)
+    # Text of each mark state in the "Status" column (English; staff-facing).
+    mark_states: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("aadhaar_last4_display")
     @classmethod
@@ -248,7 +299,9 @@ __all__ = [
     "ExportsConfig",
     "Language",
     "LayoutKind",
+    "MarksSheetLayout",
     "ProfileLayout",
+    "SecondExamSheetLayout",
     "StudentListLayout",
     "load_config",
     "parse_config",

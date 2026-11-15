@@ -188,7 +188,8 @@ years:
       portal: cbse
       label_en: CBSE Class X second board exam 2027, list of candidates (LOC)
       label_te: CBSE X తరగతి రెండో బోర్డు పరీక్ష 2027, అభ్యర్థుల జాబితా (LOC)
-      profile_keys: [cbse-loc-2027]
+      # FT-10 (FR-EXP-046): the second exam list (cbse-second-exam-2027) is checked before it.
+      profile_keys: [cbse-loc-2027, cbse-second-exam-2027]
       boards: [CBSE]
       classes: [X]
       opens_on: 2027-04-15
@@ -198,6 +199,56 @@ years:
       lead_days: [14, 7, 3, 1]
       source:
         - https://www.freepressjournal.in/amp/education/cbse-releases-loc-schedule-for-class-10-second-board-exam-2026-submission-from-april-16-to-22
+      verified: false
+
+    # FT-10 (FR-EXP-040): board internal-assessment, practical and project marks uploads. The 2026
+    # CBSE upload closed on 14 February 2026 (about 30% of schools were late) and uploaded marks
+    # are final, so the pre-check profiles are linked. CISCE and AP SSC windows are guesses from
+    # earlier years (unverified, D3); AP SSC may have no internal marks at all in 2027.
+    - key: cbse_internal_marks_2027
+      portal: cbse
+      label_en: CBSE Class X and XII internal assessment, practical and project marks upload 2027
+      label_te: CBSE X, XII తరగతుల అంతర్గత మూల్యాంకన, ప్రాక్టికల్, ప్రాజెక్టు మార్కుల అప్‌లోడ్ 2027
+      profile_keys: [cbse-ia-x-2027, cbse-ia-xii-2027]
+      boards: [CBSE]
+      classes: [X, XII]
+      opens_on: 2027-01-01
+      opens_approximate: true
+      closes_on: 2027-02-14
+      closes_approximate: true
+      lead_days: [30, 14, 7, 3, 1]
+      source:
+        - https://www.cbse.gov.in/cbsenew/cbse.html
+      verified: false
+
+    - key: cisce_internal_marks_2027
+      portal: cisce
+      label_en: CISCE ICSE internal assessment marks upload 2027
+      label_te: CISCE ICSE అంతర్గత మూల్యాంకన మార్కుల అప్‌లోడ్ 2027
+      profile_keys: [cisce-internal-2027]
+      boards: [CISCE]
+      classes: [X]
+      opens_on: 2027-01-15
+      opens_approximate: true
+      closes_on: 2027-02-20
+      closes_approximate: true
+      source:
+        - https://cisce.org/
+      verified: false
+
+    - key: bseap_ssc_internal_marks_2027
+      portal: bseap
+      label_en: AP SSC internal marks 2027 (unverified; may not apply)
+      label_te: AP SSC అంతర్గత మార్కులు 2027 (ధృవీకరించలేదు; వర్తించకపోవచ్చు)
+      profile_keys: [bseap-ssc-internal-2027]
+      boards: [BSEAP]
+      classes: [X]
+      opens_on: 2027-02-01
+      opens_approximate: true
+      closes_on: 2027-02-28
+      closes_approximate: true
+      source:
+        - https://www.bse.ap.gov.in/
       verified: false
 
     # CBSE OASIS: school, staff and teacher data. A February 2026 circular made the Class XI-XII
