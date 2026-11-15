@@ -192,6 +192,12 @@ Office admins can also **Request concession** on a student's fee account; a seco
 1. Open **Parent notices** and select **Start a notice**. Describe what the notice is about. Do not
    include personal details.
 2. AI drafts the notice. Edit the text, then **Save draft**.
+   On a notice you are writing, **Draft with AI** writes a first draft from a circular or from a
+   few lines you type, and shows which part of the source each sentence came from (select the
+   number after a sentence). Sentences the source does not support are left out. Check every
+   sentence, then **Use this draft**: it only fills the notice; nothing is saved or sent. Tick
+   **Also write the short WhatsApp line** to get a title that fits the WhatsApp message.
+   **Settings > AI and your data** says what the AI receives and where it runs.
 3. The principal or owner checks it and selects **Approve notice**.
 4. On the approved notice, either **Print (A4)** or (office admin) use **Send on WhatsApp**:
    choose the sections, select **Check who will get it**, read the cost and who is skipped, then
