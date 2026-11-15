@@ -470,23 +470,6 @@ years:
         - https://apaar.education.gov.in/
       verified: false
 
-    # FT-07 (FR-ATT-056): the same window a year later (unverified, D3).
-    - key: cbse_attendance_shortage_2028
-      portal: cbse
-      label_en: CBSE Class X and XII attendance shortage cases to the regional office 2028
-      label_te: CBSE X, XII తరగతుల హాజరు కొరత కేసులు ప్రాంతీయ కార్యాలయానికి 2028
-      profile_keys: []
-      boards: [CBSE]
-      classes: [X, XII]
-      opens_on: 2027-12-01
-      opens_approximate: true
-      closes_on: 2028-01-07
-      closes_approximate: true
-      lead_days: [30, 14, 7, 3, 1]
-      source:
-        - https://news.careers360.com/cbse-sticks-to-75-percent-attendance-for-class-10-12-board-exam-2026/amp
-      verified: false
-
     - key: cbse_registration_2028
       portal: cbse
       label_en: CBSE registration, Class IX and XI (2027-28)
