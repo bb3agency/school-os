@@ -6,9 +6,10 @@
   :class:`~app.knowledge.rerank.fake.FakeReranker`, whichever provider is named, so no passage
   leaves the process.
 - ``live``: the named provider's factory (the composition root passes network factories from
-  ``knowledge/gateway``, e.g. ``{"voyage": build_voyage_reranker}``). A provider without an
-  implementation (``vertex`` today) or without an evaluated model refuses with
-  :class:`RerankerNotConfiguredError`, so a live deployment cannot start on a guess.
+  ``knowledge/gateway``: ``{"voyage": build_voyage_reranker, "vertex": build_vertex_reranker}``).
+  A provider without a factory refuses with :class:`RerankerNotConfiguredError`; a factory
+  refuses a provider without an evaluated model (and ``vertex`` in staging/prod while its India
+  availability is unverified, FA-03), so a live deployment cannot start on a guess.
 """
 
 from __future__ import annotations

@@ -47,7 +47,8 @@ boosts:
 contextual_chunks: "off"
 
 # Reranking of the fused candidates (docs/06 §6 "Optional rerank"). provider: "off" | "voyage"
-# | "vertex" ("vertex" is a named candidate without an implementation: live mode refuses it).
+# | "vertex" (both need an evaluated model; "vertex" is also refused in staging/prod until its
+# India availability is verified, see rerank.vertex).
 # With SOS_KB_PROVIDER_MODE=fake any provider other than "off" runs the offline deterministic
 # reranker. Per environment the variable SOS_KB_RERANK overrides `provider`. Flow: ACL filter in
 # SQL -> hybrid candidates -> RRF + boosts -> the best `candidates` go to the reranker (their text
@@ -64,6 +65,23 @@ rerank:
     endpoint: https://api.voyageai.com/v1/rerank
     model: null             # chosen by evaluation (docs/06 §13.6); live refuses while null
     connect_timeout_s: 3
+    eval_models: [rerank-2.5, rerank-2.5-lite]   # comparison shortlist only (ADR-0006/FA-03)
+  # Vertex AI ranking API (app/knowledge/gateway/rerank_vertex.py; FA-03, FR-KB-102..FR-KB-104).
+  # Same Google Cloud project and service identity as the Gemini roles (no new secret, no new
+  # sub-processor). Request shape (Discovery Engine rankingConfigs/{config}:rank) as documented
+  # by Google on 2026-11-09; re-check on the day of the live run. The documented location is
+  # `global`; ranking in asia-south1 is UNVERIFIED, so staging/prod refuse it while
+  # `location_verified` is false (docs/08 §1: an India endpoint for school data).
+  vertex:
+    endpoint: https://discoveryengine.googleapis.com
+    api_version: v1
+    location: global
+    location_verified: false
+    ranking_config: default_ranking_config
+    model: null             # chosen by evaluation (docs/06 §13.6); live refuses while null
+    max_records: 200
+    connect_timeout_s: 3
+    eval_models: [semantic-ranker-default-004]   # comparison shortlist only
 
 translated_query_fusion:
   enabled: true                     # original + translated query (small model), fused
