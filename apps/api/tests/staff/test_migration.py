@@ -27,7 +27,7 @@ def _state(url: str) -> tuple[set[str], set[tuple[bool, bool]], set[str]]:
                 "WHERE n.nspname = 'ops' AND c.relkind = 'r' AND c.relname LIKE 'staff_%'"
             )
         ).all()
-        policies = set(
+        policies: set[str] = set(
             c.execute(
                 text("SELECT tablename FROM pg_policies WHERE tablename LIKE 'staff_%'")
             ).scalars()

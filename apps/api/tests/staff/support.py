@@ -121,7 +121,7 @@ def person_body(**extra: Any) -> dict[str, Any]:
 
 def is_enabled(admin: Engine, tenant_id: uuid.UUID) -> bool:
     with admin.connect() as c:
-        value = c.execute(
+        value: object = c.execute(
             text(
                 "SELECT coalesce((settings->>'staff_register_enabled')::boolean, false) "
                 "FROM core.tenants WHERE id = :t"

@@ -46,7 +46,10 @@ def test_FR_STF_011_a_bad_file_is_refused() -> None:
     with pytest.raises(ValueError, match="categories"):
         cfg.parse(raw)
     raw = _raw()
-    raw["training_topics"] = {"first_aid": {"label": "First aid"}, "fire_safety": {"label": "Fire safety"}}
+    raw["training_topics"] = {
+        "first_aid": {"label": "First aid"},
+        "fire_safety": {"label": "Fire safety"},
+    }
     with pytest.raises(ValueError, match="policy_briefing"):
         cfg.parse(raw)
 

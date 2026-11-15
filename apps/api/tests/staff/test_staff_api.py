@@ -529,7 +529,7 @@ def test_FR_STF_018_reminders_once_per_lead_day(
     assert service.send_reminders(school.tenant_id, day=today) == 1
     assert service.send_reminders(school.tenant_id, day=today) == 0
     with admin_engine.connect() as c:
-        n = c.execute(
+        n: int = c.execute(
             text(
                 "SELECT count(*) FROM ops.notifications WHERE tenant_id = :t "
                 "AND template_key = 'staff.verification_due'"
@@ -554,11 +554,13 @@ def test_FR_STF_035_verifications_of_leavers_are_purged_after_three_years(
         assert service.purge_verifications(db, today=dt.date(2026, 11, 15)) == 1
     assert ("staff.purge_verifications", "staff_safety_records") in holds.asked()
     with admin_engine.connect() as c:
-        left = c.execute(
-            text("SELECT staff_id FROM ops.staff_verifications WHERE tenant_id = :t"),
-            {"t": school.tenant_id},
-        ).scalars()
-        assert set(left) == {recent}
+        left: list[uuid.UUID] = list(
+            c.execute(
+                text("SELECT staff_id FROM ops.staff_verifications WHERE tenant_id = :t"),
+                {"t": school.tenant_id},
+            ).scalars()
+        )
+    assert set(left) == {recent}
     assert _actions(admin_engine, school.tenant_id, "staff.retention_purged")
 
 
