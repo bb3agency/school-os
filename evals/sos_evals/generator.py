@@ -32,6 +32,7 @@ from sos_evals.fees import FeeCase
 from sos_evals.judge import CalibrationItem
 from sos_evals.judge_cases import build as build_judge_calibration
 from sos_evals.notice_cases import CASES as NOTICE_CASES
+from sos_evals.notices import NoticeCase
 from sos_evals.schema import CATEGORIES, Asker, Category, CorpusItem, EvalItem, Locale, Role
 from sos_evals.status import StatusCase
 from sos_evals.status_cases import CASES as STATUS_CASES
@@ -806,6 +807,7 @@ def _jsonl(
     | Sequence[CtxDocument | CtxQuestion]
     | Sequence[ConversationCase]
     | Sequence[DueCase]
+    | Sequence[NoticeCase]
     | Sequence[StatusCase]
     | Sequence[ExtractionCase]
     | Sequence[CalibrationItem],
