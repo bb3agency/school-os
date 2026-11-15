@@ -1,0 +1,78 @@
+# Board attendance eligibility (FT-07; FR-ATT-036..FR-ATT-060; US-4201..US-4205). Versioned
+# configuration shipped inside the package (read by app/academics/eligibility_config.py;
+# CLAUDE.md invariant 13). Change together with tests/academics/test_eligibility.py.
+#
+# INFORMATION ONLY (owner decision D16, the fees-before-exams principle): SchoolOS shows which
+# students are below the board's attendance threshold, prints a sheet and keeps the school's
+# condonation request register. It never blocks an admit card, an exam, a report card, a TC or
+# anything else, and it never feeds the early-warning scores (invariant 14). The school decides
+# and the board decides (PRV-005).
+#
+# UNVERIFIED (owner decision D3, `verified: false`). cbse.gov.in refused our fetches (HTTP 403,
+# 2026-11-16), so nothing below was read on the board's own pages:
+# - The 75% rule for Class X and XII and a relaxation of up to 25% for medical emergencies,
+#   national or international sports and other serious reasons, with documents, come from a
+#   secondary news report that quotes a CBSE notice asking schools to follow Rules 13 and 14 of
+#   the CBSE Examination Bye-Laws (the text of those rules was not read). The same report says
+#   schools should inform parents in writing and keep a record of it, and that attendance
+#   records may not change after shortage cases are submitted.
+# - The counting date (attendance up to about 1 January) and the shortage-case deadline (about
+#   7 January) follow the 2025-26 pattern from search summaries of secondary sites; the
+#   2026-27 circular was not found. Schools confirm the real dates in the portal calendar
+#   (app/dq/config/portal_calendar.yaml event cbse_attendance_shortage_2027).
+# - How far below 75% the board may condone is the board's decision; `relaxation_points` is
+#   shown as "up to", never applied as a rule.
+version: 1
+# Bump when the computation changes (shown on the sheet and stored with each condonation request).
+rule_version: 1
+
+boards:
+  CBSE:
+    label: CBSE
+    threshold_percent: 75
+    # Points below the threshold the board may condone, as reported (never applied by SchoolOS).
+    relaxation_points: 25
+    # Board classes the rule always covers, and the classes a school may add for the same rule
+    # (the board does not ask for these; schools that want an early warning use them).
+    classes: [X, XII]
+    optional_classes: [IX, XI]
+    # Default counting window: the academic year's first day to this month and day inside the
+    # year (1 January), when the school has not set its own window.
+    default_cutoff: {month: 1, day: 1}
+    verified: false
+    sources:
+      - https://news.careers360.com/cbse-sticks-to-75-percent-attendance-for-class-10-12-board-exam-2026/amp
+      - https://www.cbse.gov.in/cbsenew/documents/Strict_Compliance_attendance_Eligibility_05082025.pdf
+    source_note: >-
+      Secondary report (Careers360, 6 August 2025) of a CBSE notice that asks schools to follow
+      Rules 13 and 14 of the Examination Bye-Laws: 75% attendance for Class X and XII, up to 25%
+      relaxation for medical emergencies, national or international sports and other serious
+      reasons with documents. The CBSE notice itself (cbse.gov.in) could not be read (HTTP 403).
+
+# Statuses that count as "attended" (present and late). Leave and absence do not count; the
+# board's condonation is the route for illness and other reasons.
+attended_statuses: [present, late]
+# "Watch": at or above the threshold but within this many points of it.
+watch_margin_points: 5
+
+# Reason categories of a condonation request, as the source lists them (medical emergencies,
+# national or international sports, other serious reasons). `sensitive: true` (medical): only the category
+# and an optional supporting document (purpose `evidence`, C3, document ACL) are stored; a typed
+# note is refused (no diagnosis text, ever). Every typed note is refused when it holds a full
+# Aadhaar number (invariant 4).
+reasons:
+  - key: medical
+    label: Medical (illness, hospitalisation)
+    sensitive: true
+  - key: sports
+    label: Sports at national or international level
+    sensitive: false
+  - key: other_serious
+    label: Other serious reason
+    sensitive: false
+
+limits:
+  max_note_chars: 300
+  max_reference_chars: 60
+  max_condonations_listed: 500
+  max_sheet_students: 200

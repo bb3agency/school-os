@@ -158,6 +158,9 @@ roles:
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
       completeness.remind: school  # FT-14 (D86): only while reminders are switched on
+      attendance_eligibility.read: school  # FT-07
+      attendance_eligibility.manage: school  # FT-07: window and condonation register
+      attendance_eligibility.recommend: school  # FT-07: only the principal recommends
       marks.record: school
       marks.read: school
       subject.allocate: school  # FT-02 (ADR-0060)
@@ -269,6 +272,7 @@ roles:
       attendance.record: school
       attendance.read: school
       year_result.read: school  # FT-08 (D85): the UDISE+ progression sheet
+      attendance_eligibility.read: school  # FT-07: the office prepares the shortage pack
       report_card.share: school  # FR-PUB-017: the office sends report card links
       ptm.read: school  # F7 PTM pack (FR-PTM-001)
       ptm.manage: school  # F7 PTM pack (FR-PTM-001)
@@ -405,6 +409,8 @@ roles:
       subject.allocate: school  # FT-02 (ADR-0060)
       year_result.read: school  # FT-08 (D85)
       completeness.read: school  # FT-14 (D86)
+      attendance_eligibility.read: school  # FT-07
+      attendance_eligibility.manage: school  # FT-07: window and condonation register
       report_card.read: school  # FT-04 (D89)
       report_card.generate: school  # FT-04 (D89)
       hpc.read: school  # FT-05 (ADR-0066)
@@ -433,6 +439,7 @@ roles:
       insights.act: scoped
       attendance.record: scoped
       attendance.read: scoped
+      attendance_eligibility.read: scoped  # FT-07: their sections
       marks.record: scoped
       marks.read: scoped
       report_card.read: scoped  # FT-04 (D89): their sections

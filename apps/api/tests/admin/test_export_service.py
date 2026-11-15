@@ -204,6 +204,9 @@ EXPECTED_TABLES = {
     "report_card_remarks",
     "report_card_batches",
     "report_cards",
+    # FT-07 (0129_attendance_eligibility): counting windows and the condonation register.
+    "attendance_eligibility_settings",
+    "attendance_condonations",
     # ADR-0066 (0121_hpc_cards): holistic progress card formats, entries, batches and cards.
     "hpc_class_formats",
     "hpc_entries",

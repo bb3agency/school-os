@@ -428,6 +428,14 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  "attendance-eligibility": [
+    "attendanceEligibility",
+    "common",
+    "errors",
+    "findings",
+    "ui",
+    "validation",
+  ],
   "year-end": ["common", "errors", "insights", "ui", "yearEnd"],
 } as const satisfies Record<string, readonly string[]>;
 

@@ -83,6 +83,9 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/(report-card-batches|report-cards)\/[0-9a-f-]{36}\/print$/i,
   // ADR-0066 (FR-HPC-024): holistic progress card print views (hashed style only).
   /^\/bff\/api\/v1\/(hpc-batches|hpc-cards)\/[0-9a-f-]{36}\/print$/i,
+  // FT-07 (FR-ATT-043, FR-ATT-055): the attendance eligibility sheet and the condonation register.
+  /^\/bff\/api\/v1\/sections\/[0-9a-f-]{36}\/attendance-eligibility\/print$/i,
+  /^\/bff\/api\/v1\/attendance-condonations\/print$/i,
   // FR-WEL-018..020: the wellbeing checklist, the helpline notice and the policy template.
   /^\/bff\/api\/v1\/compliance\/wellbeing\/(print|helplines\/print|policy-template)$/i,
 ];

@@ -56,6 +56,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   apaar: 0.16, // 0.128
   ask: 0.19, // 0.158
   attendance: 0.15, // 0.116
+  "attendance-eligibility": 0.1, // 0.074 (FT-07, 2026-11-16)
   audit: 0.09, // 0.055
   "break-glass": 0.1, // 0.064
   brief: 0.06, // 0.023

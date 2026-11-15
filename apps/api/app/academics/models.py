@@ -340,10 +340,67 @@ class ReportCard(Base):
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
 
+class EligibilitySettingsRow(Base):
+    """FT-07 (0129_attendance_eligibility): a school's counting window and classes per year and
+    board (FR-ATT-038)."""
+
+    __tablename__ = "attendance_eligibility_settings"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    board: Mapped[str] = mapped_column(Text)
+    starts_on: Mapped[dt.date] = mapped_column(Date)
+    ends_on: Mapped[dt.date] = mapped_column(Date)
+    class_codes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class CondonationRow(Base):
+    """FT-07 (0129_attendance_eligibility): one condonation request of the school's register
+    (FR-ATT-045..FR-ATT-054). ``reason`` is a category only; no diagnosis text is stored."""
+
+    __tablename__ = "attendance_condonations"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID]
+    board: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    document_id: Mapped[uuid.UUID | None]
+    note: Mapped[str | None] = mapped_column(Text)
+    days_requested: Mapped[int | None] = mapped_column(SmallInteger)
+    percent_shown: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
+    attended_shown: Mapped[int | None] = mapped_column(SmallInteger)
+    counted_shown: Mapped[int | None] = mapped_column(SmallInteger)
+    rule_version: Mapped[int] = mapped_column(Integer)
+    recommendation: Mapped[str | None] = mapped_column(Text)
+    recommended_by: Mapped[uuid.UUID | None]
+    recommended_at: Mapped[dt.datetime | None]
+    status: Mapped[str] = mapped_column(Text, server_default=text("'draft'"))
+    sent_on: Mapped[dt.date | None] = mapped_column(Date)
+    decided_on: Mapped[dt.date | None] = mapped_column(Date)
+    board_reference: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID]
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
 __all__ = [
     "AttendanceMark",
     "CalendarEntry",
     "ClassScheme",
+    "CondonationRow",
+    "EligibilitySettingsRow",
     "Exam",
     "ExamMark",
     "ExamMarkHistory",

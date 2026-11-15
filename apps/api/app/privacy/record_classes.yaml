@@ -66,11 +66,11 @@ classes:
   school_calendar:
     label: School calendar (working days and holidays)
     owner: academics
-    tables: [sis.school_calendars, sis.calendar_entries]
+    tables: [sis.school_calendars, sis.calendar_entries, sis.attendance_eligibility_settings]
     classification: C1
     docs_row: School structure, settings and keys
     retention: Life of the school
-    basis: Which days the school works; nothing about one person.
+    basis: Which days the school works and which it counts for board attendance (FT-07); nothing about one person.
     erasure: no_personal_data
     source: Set up by the school
 
@@ -269,11 +269,12 @@ classes:
   attendance_and_marks:
     label: Attendance, exams and marks
     owner: academics
-    tables: [sis.attendance_marks, sis.exams, sis.exam_marks, sis.exam_mark_history, sis.year_results]
+    tables: [sis.attendance_marks, sis.exams, sis.exam_marks, sis.exam_mark_history, sis.year_results,
+             sis.attendance_condonations]
     classification: C2
     docs_row: Attendance, exams and marks
     retention: Life of the school (school records)
-    basis: Attendance registers and marks are school records.
+    basis: Attendance registers and marks are school records; board attendance condonation requests (FT-07; reason category only, documents under the document ACL) are the school's record of what it sent to the board.
     erasure: refused_official_record
     source: Recorded by teachers
 

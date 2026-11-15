@@ -290,6 +290,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/compliance/wellbeing/print",
       "/bff/api/v1/compliance/wellbeing/helplines/print",
       "/bff/api/v1/compliance/wellbeing/policy-template",
+      // FT-07 (FR-ATT-043, FR-ATT-055): eligibility sheet and condonation register.
+      `/bff/api/v1/sections/${id}/attendance-eligibility/print`,
+      "/bff/api/v1/attendance-condonations/print",
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();
@@ -320,6 +323,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/compliance/wellbeing",
       "/bff/api/v1/compliance/wellbeing/print/x",
       "/bff/api/v1/compliance/wellbeing/sessions",
+      `/bff/api/v1/sections/${id}/attendance-eligibility`,
+      "/bff/api/v1/attendance-condonations",
     ]) {
       expect(proxy(request(path)).headers.get("content-security-policy"), path).toContain(
         "default-src 'self'",

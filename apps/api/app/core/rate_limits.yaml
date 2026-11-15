@@ -319,6 +319,9 @@ routes:
   # FR-FEE-150/151 (D89): the "before exams" list and count summary print views
   GET /api/v1/fees/before-exams/print: [render]
   GET /api/v1/fees/before-exams/summary/print: [render]
+  # FT-07 (FR-ATT-043, FR-ATT-055): the attendance eligibility sheet and the condonation register
+  GET /api/v1/sections/{section_id}/attendance-eligibility/print: [render]
+  GET /api/v1/attendance-condonations/print: [render]
   # FM-10 fee structure notice: the print view (one page per class)
   GET /api/v1/fees/structure-notice/print: [render]
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views

@@ -3707,6 +3707,23 @@ def _committees() -> ModuleType:
 SPECS.update(_committees().matrix_specs())
 
 
+def _eligibility() -> ModuleType:
+    """tests/academics/eligibility_security_support.py (FT-07 board attendance eligibility)."""
+    name = "sos_test_eligibility_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "eligibility_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_eligibility().matrix_specs())
+
+
 def _admissions() -> ModuleType:
     """tests/admissions/support.py (ADR-0061 admission enquiries of school A)."""
     name = "sos_test_admissions_support"
@@ -3811,6 +3828,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_hpc().MATRIX_STATUS[(method, path)])  # ADR-0066: guard passed
     if (method, path) in _ptm().MATRIX_STATUS:
         return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
+    if (method, path) in _eligibility().MATRIX_STATUS:
+        return int(_eligibility().MATRIX_STATUS[(method, path)])  # FT-07: no board class in A
     if (method, path) in _staff().MATRIX_STATUS:
         return int(_staff().MATRIX_STATUS[(method, path)])  # ADR-0067: creates
     if (method, path) in _senior().MATRIX_STATUS:

@@ -18290,6 +18290,508 @@
         "title": "ConcessionTarget",
         "type": "object"
       },
+      "CondonationDocumentOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the document is gone or hidden from you",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "CondonationDocumentOut",
+        "type": "object"
+      },
+      "CondonationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "days_requested": {
+            "anyOf": [
+              {
+                "maximum": 366.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Requested"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reason": {
+            "maxLength": 31,
+            "minLength": 2,
+            "pattern": "^[a-z][a-z0-9_]{1,30}$",
+            "title": "Reason",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "reason"
+        ],
+        "title": "CondonationIn",
+        "type": "object"
+      },
+      "CondonationOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "attended_shown": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attended Shown"
+          },
+          "board": {
+            "const": "CBSE",
+            "title": "Board",
+            "type": "string"
+          },
+          "board_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Reference"
+          },
+          "counted_shown": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted Shown"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "days_requested": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Requested"
+          },
+          "decided_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided On"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CondonationDocumentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "percent_shown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Attendance % when the request was recorded",
+            "title": "Percent Shown"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reason_label": {
+            "title": "Reason Label",
+            "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "recommended",
+                  "not_recommended"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "recommended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended At"
+          },
+          "recommended_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended By Name"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "sensitive": {
+            "title": "Sensitive",
+            "type": "boolean"
+          },
+          "sent_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent On"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "accepted",
+              "rejected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "student",
+          "section",
+          "board",
+          "reason",
+          "reason_label",
+          "sensitive",
+          "document",
+          "note",
+          "days_requested",
+          "percent_shown",
+          "attended_shown",
+          "counted_shown",
+          "recommendation",
+          "recommended_by_name",
+          "recommended_at",
+          "status",
+          "sent_on",
+          "decided_on",
+          "board_reference",
+          "created_at",
+          "version"
+        ],
+        "title": "CondonationOut",
+        "type": "object"
+      },
+      "CondonationRecommendIn": {
+        "additionalProperties": false,
+        "properties": {
+          "recommendation": {
+            "enum": [
+              "recommended",
+              "not_recommended"
+            ],
+            "title": "Recommendation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recommendation"
+        ],
+        "title": "CondonationRecommendIn",
+        "type": "object"
+      },
+      "CondonationRefOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "accepted",
+              "rejected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reason"
+        ],
+        "title": "CondonationRefOut",
+        "type": "object"
+      },
+      "CondonationStatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "board_reference": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Reference"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date sent or decided; default today",
+            "title": "On"
+          },
+          "status": {
+            "enum": [
+              "sent",
+              "accepted",
+              "rejected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CondonationStatusIn",
+        "type": "object"
+      },
+      "CondonationUpdate": {
+        "additionalProperties": false,
+        "description": "Replace the editable fields of a draft request.",
+        "properties": {
+          "days_requested": {
+            "anyOf": [
+              {
+                "maximum": 366.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Requested"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reason": {
+            "maxLength": 31,
+            "minLength": 2,
+            "pattern": "^[a-z][a-z0-9_]{1,30}$",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CondonationUpdate",
+        "type": "object"
+      },
+      "CondonationsOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CondonationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "items",
+          "total",
+          "truncated",
+          "reasons"
+        ],
+        "title": "CondonationsOut",
+        "type": "object"
+      },
       "ConfirmExportIn": {
         "additionalProperties": false,
         "description": "The school confirmed it has its data export, or we delivered it (runbook R8).",
@@ -23133,6 +23635,568 @@
           "written_off"
         ],
         "title": "EarlierYearBalance",
+        "type": "object"
+      },
+      "EligibilityCountsOut": {
+        "properties": {
+          "at_risk": {
+            "title": "At Risk",
+            "type": "integer"
+          },
+          "condonations_open": {
+            "description": "Requests not withdrawn",
+            "title": "Condonations Open",
+            "type": "integer"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "integer"
+          },
+          "no_data": {
+            "title": "No Data",
+            "type": "integer"
+          },
+          "short": {
+            "title": "Short",
+            "type": "integer"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "watch": {
+            "title": "Watch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "eligible",
+          "watch",
+          "at_risk",
+          "short",
+          "no_data",
+          "condonations_open"
+        ],
+        "title": "EligibilityCountsOut",
+        "type": "object"
+      },
+      "EligibilityOverviewOut": {
+        "description": "Every section of the classes the rule is shown for that the caller reaches.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "applies": {
+            "description": "False: no class of the school follows the board's rule",
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "calendar_set_up": {
+            "title": "Calendar Set Up",
+            "type": "boolean"
+          },
+          "counted_to": {
+            "description": "The last day counted so far (today or the cut-off)",
+            "format": "date",
+            "title": "Counted To",
+            "type": "string"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "information_only": {
+            "default": true,
+            "description": "Always true: the list never blocks an admit card, an exam or anything else",
+            "title": "Information Only",
+            "type": "boolean"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilitySectionSummaryOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "threshold_percent": {
+            "title": "Threshold Percent",
+            "type": "integer"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/EligibilityCountsOut"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "applies",
+          "starts_on",
+          "ends_on",
+          "counted_to",
+          "calendar_set_up",
+          "threshold_percent",
+          "verified",
+          "sections",
+          "totals"
+        ],
+        "title": "EligibilityOverviewOut",
+        "type": "object"
+      },
+      "EligibilityReasonOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "sensitive": {
+            "description": "True (medical): only the category and an optional supporting document are kept; a typed note is refused",
+            "title": "Sensitive",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "sensitive"
+        ],
+        "title": "EligibilityReasonOut",
+        "type": "object"
+      },
+      "EligibilityRuleOut": {
+        "description": "The board's rule as SchoolOS knows it (``app/academics/eligibility.yaml``).",
+        "properties": {
+          "attended_statuses": {
+            "description": "Statuses counted as attended",
+            "items": {
+              "type": "string"
+            },
+            "title": "Attended Statuses",
+            "type": "array"
+          },
+          "board": {
+            "const": "CBSE",
+            "title": "Board",
+            "type": "string"
+          },
+          "classes": {
+            "description": "Board classes the rule always covers",
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "optional_classes": {
+            "description": "Classes a school may add (early warning)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Optional Classes",
+            "type": "array"
+          },
+          "relaxation_points": {
+            "description": "Points below the threshold the board is reported to condone with documents; shown as 'up to', never applied",
+            "title": "Relaxation Points",
+            "type": "integer"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "integer"
+          },
+          "source_note": {
+            "title": "Source Note",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "threshold_percent": {
+            "title": "Threshold Percent",
+            "type": "integer"
+          },
+          "verified": {
+            "description": "False until the board's own circular is read (D3)",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "watch_margin_points": {
+            "title": "Watch Margin Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "board",
+          "label",
+          "threshold_percent",
+          "relaxation_points",
+          "classes",
+          "optional_classes",
+          "verified",
+          "sources",
+          "source_note",
+          "rule_version",
+          "attended_statuses",
+          "watch_margin_points"
+        ],
+        "title": "EligibilityRuleOut",
+        "type": "object"
+      },
+      "EligibilitySectionOut": {
+        "properties": {
+          "applies": {
+            "description": "False: the class does not follow the board's rule",
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "calendar_set_up": {
+            "title": "Calendar Set Up",
+            "type": "boolean"
+          },
+          "class_code": {
+            "title": "Class Code",
+            "type": "string"
+          },
+          "counted_to": {
+            "format": "date",
+            "title": "Counted To",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/EligibilityCountsOut"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "information_only": {
+            "default": true,
+            "title": "Information Only",
+            "type": "boolean"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "threshold_percent": {
+            "title": "Threshold Percent",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "section",
+          "class_code",
+          "applies",
+          "starts_on",
+          "ends_on",
+          "counted_to",
+          "calendar_set_up",
+          "threshold_percent",
+          "verified",
+          "counts",
+          "students"
+        ],
+        "title": "EligibilitySectionOut",
+        "type": "object"
+      },
+      "EligibilitySectionSummaryOut": {
+        "properties": {
+          "class_code": {
+            "title": "Class Code",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/EligibilityCountsOut"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          }
+        },
+        "required": [
+          "section",
+          "class_code",
+          "counts"
+        ],
+        "title": "EligibilitySectionSummaryOut",
+        "type": "object"
+      },
+      "EligibilitySettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "class_codes": {
+            "items": {
+              "maxLength": 8,
+              "minLength": 1,
+              "pattern": "^[A-Z0-9]{1,8}$",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Class Codes",
+            "type": "array"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_on",
+          "ends_on",
+          "class_codes"
+        ],
+        "title": "EligibilitySettingsIn",
+        "type": "object"
+      },
+      "EligibilitySettingsOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "board": {
+            "const": "CBSE",
+            "title": "Board",
+            "type": "string"
+          },
+          "calendar_set_up": {
+            "description": "False: no school calendar for the year, so days to the cut-off cannot be projected and 'short' is never shown",
+            "title": "Calendar Set Up",
+            "type": "boolean"
+          },
+          "class_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Class Codes",
+            "type": "array"
+          },
+          "ends_on": {
+            "description": "Last day counted (the board's attendance cut-off)",
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/EligibilityRuleOut"
+          },
+          "set_up": {
+            "description": "False: the defaults of the rule are shown",
+            "title": "Set Up",
+            "type": "boolean"
+          },
+          "starts_on": {
+            "description": "First day counted",
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "version": {
+            "description": "0 before the first save (If-Match: 0)",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "board",
+          "starts_on",
+          "ends_on",
+          "class_codes",
+          "set_up",
+          "calendar_set_up",
+          "rule",
+          "reasons",
+          "version"
+        ],
+        "title": "EligibilitySettingsOut",
+        "type": "object"
+      },
+      "EligibilityStudentOut": {
+        "properties": {
+          "attended": {
+            "description": "Days present or late among them",
+            "title": "Attended",
+            "type": "integer"
+          },
+          "beyond_relaxation": {
+            "title": "Beyond Relaxation",
+            "type": "boolean"
+          },
+          "condonation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CondonationRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counted_days": {
+            "description": "Working days counted so far",
+            "title": "Counted Days",
+            "type": "integer"
+          },
+          "days_needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Attended days still needed for the threshold",
+            "title": "Days Needed"
+          },
+          "first_day": {
+            "description": "Window start, or the student's later enrolment start",
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "max_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Best possible at the cut-off",
+            "title": "Max Percent"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "remaining_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Days"
+          },
+          "shortfall_points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortfall Points"
+          },
+          "status": {
+            "enum": [
+              "eligible",
+              "watch",
+              "at_risk",
+              "short",
+              "no_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "window_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Working days of the whole window (calendar)",
+            "title": "Window Days"
+          }
+        },
+        "required": [
+          "student",
+          "first_day",
+          "counted_days",
+          "attended",
+          "percent",
+          "window_days",
+          "remaining_days",
+          "max_percent",
+          "days_needed",
+          "shortfall_points",
+          "beyond_relaxation",
+          "status",
+          "condonation"
+        ],
+        "title": "EligibilityStudentOut",
         "type": "object"
       },
       "EmbeddedSignupIn": {
@@ -81003,6 +82067,150 @@
         ]
       }
     },
+    "/api/v1/academic-years/{year_id}/attendance-eligibility/settings": {
+      "get": {
+        "description": "The counting window, the classes the rule is shown for and the board's rule\n(``attendance_eligibility.read``; ``verified: false``). Before the school saves its own,\nthe defaults with ``version`` 0. 404 for another school's year.",
+        "operationId": "eligibility_settings_api_v1_academic_years__year_id__attendance_eligibility_settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibilitySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Eligibility Settings",
+        "tags": [
+          "attendance and marks"
+        ]
+      },
+      "put": {
+        "description": "Save the window (the board's attendance cut-off) and the classes\n(``attendance_eligibility.manage``; If-Match, 0 for the first save). 412\n``eligibility_settings_changed``; 422 ``window_outside_year``, ``window_end_before_start``,\n``class_not_allowed``, ``board_class_required``.",
+        "operationId": "save_eligibility_settings_api_v1_academic_years__year_id__attendance_eligibility_settings_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EligibilitySettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibilitySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Eligibility Settings",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
     "/api/v1/academic-years/{year_id}/calendar": {
       "get": {
         "description": "The year's school calendar: weekly pattern, holidays, vacations and extra working days\n(``student.read_basic``; FR-CAL-001). Before it is set up: the default pattern with\n``set_up`` false. ``ETag`` carries the version (0 before set-up).",
@@ -84597,6 +85805,630 @@
         "summary": "Assessment Schemes",
         "tags": [
           "report cards"
+        ]
+      }
+    },
+    "/api/v1/attendance-condonations": {
+      "get": {
+        "description": "The year's condonation requests, newest first (``attendance_eligibility.read``; class\nteachers: their sections). 409 ``no_current_year``.",
+        "operationId": "list_condonations_api_v1_attendance_condonations_get",
+        "parameters": [
+          {
+            "description": "Academic year; default the current one",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Academic year; default the current one",
+              "title": "Academic Year Id"
+            }
+          },
+          {
+            "description": "Only these statuses",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "draft",
+                      "sent",
+                      "accepted",
+                      "rejected",
+                      "withdrawn"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these statuses",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CondonationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Condonations",
+        "tags": [
+          "attendance and marks"
+        ]
+      },
+      "post": {
+        "description": "Record a condonation request as a draft (``attendance_eligibility.manage``): reason\ncategory, optional supporting document (an ``evidence`` upload) and note (never for a\nmedical reason). 422 ``student_not_found``, ``unknown_reason``, ``note_not_allowed``,\n``document_not_found``, ``aadhaar_full_number_rejected``; 409 ``condonation_exists``,\n``no_current_year``. Accepts ``Idempotency-Key``.",
+        "operationId": "record_condonation_api_v1_attendance_condonations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CondonationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CondonationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Condonation",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-condonations/print": {
+      "get": {
+        "description": "The year's condonation register as an A4 page (``attendance_eligibility.read``).\nAudited.",
+        "operationId": "condonations_print_api_v1_attendance_condonations_print_get",
+        "parameters": [
+          {
+            "description": "Academic year; default the current one",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Academic year; default the current one",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Condonations Print",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-condonations/{condonation_id}": {
+      "get": {
+        "description": "One condonation request (``attendance_eligibility.read``).",
+        "operationId": "get_condonation_api_v1_attendance_condonations__condonation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "condonation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Condonation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CondonationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Condonation",
+        "tags": [
+          "attendance and marks"
+        ]
+      },
+      "put": {
+        "description": "Change a draft request (``attendance_eligibility.manage``; If-Match). 409\n``condonation_not_draft``; 412 ``condonation_changed``; 422 as for recording.",
+        "operationId": "update_condonation_api_v1_attendance_condonations__condonation_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "condonation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Condonation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CondonationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CondonationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Condonation",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-condonations/{condonation_id}/recommendation": {
+      "post": {
+        "description": "The principal recommends a draft request, or not (``attendance_eligibility.recommend``;\nIf-Match). 409 ``condonation_not_draft``; 412 ``condonation_changed``.",
+        "operationId": "recommend_condonation_api_v1_attendance_condonations__condonation_id__recommendation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "condonation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Condonation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CondonationRecommendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CondonationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Recommend Condonation",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-condonations/{condonation_id}/status": {
+      "post": {
+        "description": "Record that the request was sent to the board, accepted or rejected by it, or withdrawn\n(``attendance_eligibility.manage``; If-Match). SchoolOS sends nothing to the board. 409\n``invalid_transition``, ``recommendation_missing``; 412 ``condonation_changed``; 422\n``future_date``, ``decided_before_sent``.",
+        "operationId": "condonation_status_api_v1_attendance_condonations__condonation_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "condonation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Condonation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CondonationStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CondonationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Condonation Status",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-eligibility": {
+      "get": {
+        "description": "Counts per section (eligible, close to the line, below now, cannot reach, no days) for\nthe board classes the caller reaches (``attendance_eligibility.read``). Information only.\n409 ``no_current_year``.",
+        "operationId": "eligibility_overview_api_v1_attendance_eligibility_get",
+        "parameters": [
+          {
+            "description": "Academic year; default the current one",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Academic year; default the current one",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibilityOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Eligibility Overview",
+        "tags": [
+          "attendance and marks"
         ]
       }
     },
@@ -138704,6 +140536,166 @@
           }
         },
         "summary": "Record Attendance",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/attendance-eligibility": {
+      "get": {
+        "description": "Each student's attendance against the threshold: days counted, attended, %, the best %\nstill possible at the cut-off, the days still needed, the status and any condonation\nrequest (``attendance_eligibility.read``; class teachers: their sections, 404 for\nothers).",
+        "operationId": "section_eligibility_api_v1_sections__section_id__attendance_eligibility_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only students below the threshold",
+            "in": "query",
+            "name": "below_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only students below the threshold",
+              "title": "Below Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibilitySectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Eligibility",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/attendance-eligibility/print": {
+      "get": {
+        "description": "The section's A4 eligibility sheet with signature lines (``attendance_eligibility.read``).\nAudited.",
+        "operationId": "section_eligibility_print_api_v1_sections__section_id__attendance_eligibility_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only students below the threshold",
+            "in": "query",
+            "name": "below_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only students below the threshold",
+              "title": "Below Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Eligibility Print",
         "tags": [
           "attendance and marks"
         ]

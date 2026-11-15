@@ -328,6 +328,21 @@ permissions:
     description: Confirm each student's annual result (passed, promoted, detained, not appeared) with a reason for detention
     sensitivity: sensitive
     step_up: false
+  # FT-07 board attendance eligibility (0129_attendance_eligibility; FR-ATT-036..060). Read
+  # follows attendance.read (class teachers: their sections); manage and recommend are
+  # school-wide only. Information only: nothing blocks an admit card or an exam (D16).
+  attendance_eligibility.read:
+    description: "See board attendance eligibility (attendance % against the board's threshold, the below-threshold list and sheet) and the condonation register (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  attendance_eligibility.manage:
+    description: Set the attendance counting window and classes, and keep the condonation request register (reason category, supporting document, sent, accepted or rejected by the board)
+    sensitivity: sensitive
+    step_up: false
+  attendance_eligibility.recommend:
+    description: Record the principal's recommendation on a condonation request
+    sensitivity: sensitive
+    step_up: false
   # FT-14 records completeness (D86; FR-ATT-016.., FR-MRK-016..). Migration 0097_ew_followups.
   completeness.read:
     description: See how complete attendance and marks entry is per section (counts) and whose entry it waits on

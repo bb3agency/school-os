@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from app.academics.api import router as academics_router
+from app.academics.eligibility_api import router as attendance_eligibility_router
 from app.academics.report_card_api import router as report_cards_router
 from app.academics.report_card_share_api import router as report_card_share_router
 from app.admin.api import router as admin_router
@@ -170,6 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(academics_router)
     app.include_router(report_cards_router)
     app.include_router(report_card_share_router)  # FR-PUB-017..030 report card parent links
+    app.include_router(attendance_eligibility_router)  # FT-07 board attendance eligibility
     # Wave F7 parent-teacher meetings and the section PTM pack (FR-PTM-001..030).
     app.include_router(ptm_router)
     app.include_router(insights_router)

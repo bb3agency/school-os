@@ -2,7 +2,8 @@
 ADR-0048 decision 6, PRV-031).
 
 A student's attendance as monthly counts per status, their marks per exam and subject (or
-"Absent"), their confirmed annual results (FT-08), and (FT-03, FT-04) the computed term and
+"Absent"), their confirmed annual results (FT-08), their board attendance condonation requests
+(FT-07), and (FT-03, FT-04) the computed term and
 annual results with their grade, the class teacher's report-card remarks and the report cards
 generated for them. Attendance registers, marks, results and report cards are school records
 (``refused_official_record``): this module never erases.
@@ -17,6 +18,7 @@ from typing import Final
 
 from sqlalchemy.orm import Session
 
+from app.academics import eligibility_repository as erepo
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
 from app.academics import subject_repository as srepo
@@ -33,6 +35,14 @@ STATUSES: Final = ("present", "late", "absent", "leave")
 ATTENDANCE_COLUMNS: Final = ("Month", "Present", "Late", "Absent", "On leave")
 MARKS_COLUMNS: Final = ("Exam", "Held on", "Subject", "Marks", "Maximum marks")
 RESULT_COLUMNS: Final = ("Confirmed on", "Result", "Marks %", "Days attended", "Reason")
+CONDONATION_COLUMNS: Final = ("Recorded on", "Reason", "Attendance %", "Status", "Decided on")
+CONDONATION_STATUS: Final = {
+    "draft": "Being prepared",
+    "sent": "Sent to the board",
+    "accepted": "Accepted by the board",
+    "rejected": "Rejected by the board",
+    "withdrawn": "Withdrawn",
+}
 RESULT_LABELS: Final = {
     "passed": "Passed",
     "promoted": "Promoted",
@@ -119,6 +129,35 @@ def _year_results(session: Session, subject: Subject) -> ReportSection | None:
     )
 
 
+def _condonations(session: Session, subject: Subject) -> ReportSection | None:
+    """FT-07 (FR-ATT-058): the board attendance condonation requests the school recorded (the
+    reason category only; a typed note is shown, a supporting document is not)."""
+    from app.academics.eligibility_config import load_rules  # noqa: PLC0415 - pure config
+
+    found = erepo.condonations_of_student(session, subject.id, limit=MAX_SECTION_ROWS)
+    if not found:
+        return None
+    labels = {r.key: r.label for r in load_rules().reasons}
+    rows = [
+        (
+            fmt_date(row.created_at.date()),
+            fmt_text(labels.get(row.reason, row.reason)),
+            _number(row.percent_shown),
+            CONDONATION_STATUS.get(row.status, row.status),
+            fmt_date(row.decided_on) if row.decided_on else fmt_text(None),
+        )
+        for row in found
+    ]
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=CLASS_KEY,
+        title="Attendance condonation requests",
+        columns=CONDONATION_COLUMNS,
+        rows=tuple(kept),
+        note=note,
+    )
+
+
 def _computed(session: Session, subject: Subject) -> list[ReportSection]:
     results = rrepo.results_of_student(session, subject.id)
     found = srepo.subjects_by_id(session, {r.subject_id for r in results})
@@ -196,6 +235,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _attendance(session, subject),
         _marks(session, subject),
         _year_results(session, subject),
+        _condonations(session, subject),
     ]
     return [s for s in sections if s is not None] + _computed(session, subject)
 
