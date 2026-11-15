@@ -54,7 +54,7 @@ EVENTS = "sis.admission_enquiry_events"
 
 OLD_PURPOSES = (
     "'optin_confirm','school_notice','absence_alert','fee_reminder','fee_receipt',"
-    "'optin_stopped','school_closure','school_reopening','late_arrival'"
+    "'optin_stopped','school_closure','school_reopening','late_arrival','exam_fee_reminder'"
 )
 NEW_PURPOSES = OLD_PURPOSES + ",'admission_appointment'"
 
