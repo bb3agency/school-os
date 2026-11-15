@@ -93,7 +93,8 @@ def test_FR_MSG_003_manual_token_connect_disconnect_and_audit(
     assert out["default_daily_cap"] == 225  # TIER_250 minus 10% (D25)
     # nine templates (FP-02 closure and its reopening message, FP-09 late arrival, the exam
     # fee reminder of FR-FEE-153) plus the legacy absence alert v2 (FR-MSG-067), en and te
-    assert len(out["templates"]) == 20
+    # FR-ENQ-020 (ADR-0061): the admission appointment template in en and te.
+    assert len(out["templates"]) == 22
     assert token not in res.text
     again = api.call(owner, "POST", "/api/v1/messaging/account/manual", json=body)
     assert again.status_code == 409

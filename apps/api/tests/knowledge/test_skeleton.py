@@ -73,6 +73,8 @@ KNOWLEDGE_ROUTES = {
     ("GET", "/api/v1/knowledge/gaps/summary"): "kb.verified_answer.manage",
     ("POST", "/api/v1/knowledge/gaps/{gap_id}/close"): "kb.verified_answer.manage",
     ("POST", "/api/v1/knowledge/gaps/{gap_id}/verified-answer"): "kb.verified_answer.manage",
+    # FR-KB-118..121 (D89): the AI data-handling page (require_any with tenant.settings.manage).
+    ("GET", "/api/v1/knowledge/data-handling"): "kb.ask",
 }
 
 
