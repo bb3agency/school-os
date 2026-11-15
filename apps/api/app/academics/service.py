@@ -1705,7 +1705,7 @@ _PURGE = purging.PurgeTables(
     deleted=(
         # FT-04 (0110): cards reference batches, documents and students; results reference
         # subjects and students; all go before the tables they point at.
-        # FT-07 (0128): condonation requests reference students, sections and documents.
+        # FT-07 (0129): condonation requests reference students, sections and documents.
         "sis.attendance_condonations",
         "sis.attendance_eligibility_settings",
         "sis.report_cards",

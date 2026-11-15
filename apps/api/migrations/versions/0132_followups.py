@@ -105,7 +105,7 @@ ALTER TABLE ops.privacy_requests DROP COLUMN staff_member_id;
 UNFORCE_PRIVACY = "ALTER TABLE ops.privacy_requests NO FORCE ROW LEVEL SECURITY"  # nosemgrep: sos-migration-rls-bypass -- owner counts every school's staff-subject privacy requests on downgrade before refusing it; FORCE is restored in the same transaction
 REFORCE_PRIVACY = "ALTER TABLE ops.privacy_requests FORCE ROW LEVEL SECURITY"
 
-# The purposes as 0122_ptm_pack left them (no later revision rebuilt the CHECK before 0128).
+# The purposes as 0122_ptm_pack left them (no later revision rebuilt the CHECK before 0132).
 PURPOSES_0127 = (
     "'optin_confirm','school_notice','absence_alert','fee_reminder','fee_receipt',"
     "'optin_stopped','school_closure','school_reopening','late_arrival','exam_fee_reminder',"

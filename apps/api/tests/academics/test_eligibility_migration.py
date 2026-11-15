@@ -47,7 +47,7 @@ def _state(url: str) -> tuple[set[str], set[tuple[bool, bool]]]:
 def test_FR_ATT_054_upgrade_downgrade_upgrade(
     test_database: object, make_alembic_config: Callable[[str], Config]
 ) -> None:
-    url = test_database.create_fresh("schoolos_migration_0128")  # type: ignore[attr-defined]
+    url = test_database.create_fresh("schoolos_migration_0129")  # type: ignore[attr-defined]
     cfg = make_alembic_config(url)
     command.upgrade(cfg, "0129_attendance_eligibility")
     tables, flags = _state(url)

@@ -1644,7 +1644,7 @@ def _optin_state(
 def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bool:
     """ADR-0072 (FR-DED-020): a URL-button template created for another parent origin than
     today's ``SOS_PUBLIC_BASE_URL`` would send the parent to a host that no longer serves the
-    page (a school moved to its own host, a renamed parent host). Rows created before 0128
+    page (a school moved to its own host, a renamed parent host). Rows created before 0130
     (origin unknown) are accepted as before."""
     if row.url_origin is None or not cat.has_url_button(key, version):
         return False

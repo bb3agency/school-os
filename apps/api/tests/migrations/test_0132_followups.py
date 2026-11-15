@@ -48,10 +48,10 @@ def _purpose_check(url: str) -> set[str]:
     return set(re.findall(r"'([a-z_]+)'", definition))
 
 
-def test_0128_upgrade_downgrade_upgrade(
+def test_0132_upgrade_downgrade_upgrade(
     test_database: object, make_alembic_config: Callable[[str], Config]
 ) -> None:
-    url = test_database.create_fresh("schoolos_migration_0128")  # type: ignore[attr-defined]
+    url = test_database.create_fresh("schoolos_migration_0132")  # type: ignore[attr-defined]
     cfg = make_alembic_config(url)
     command.upgrade(cfg, "0132_followups")
     assert "teacher_count_source" in _columns(url, "ops", "disclosure_drafts")

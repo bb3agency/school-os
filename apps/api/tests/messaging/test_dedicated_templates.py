@@ -130,7 +130,7 @@ def test_FR_DED_020_a_template_made_for_another_origin_is_not_used(
     assert messaging._stale_url_origin(optin, "optin_confirm", optin.template_version) is False
 
 
-def test_FR_DED_021_rows_from_before_0128_are_accepted(admin_engine: Engine, origin: Any) -> None:
+def test_FR_DED_021_rows_from_before_0130_are_accepted(admin_engine: Engine, origin: Any) -> None:
     """Origin unknown (created before the column existed): used as before."""
     origin(PARENT)
     school = _school(admin_engine)

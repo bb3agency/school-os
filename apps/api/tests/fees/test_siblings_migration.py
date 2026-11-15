@@ -59,7 +59,7 @@ def _migration() -> Any:
         / "versions"
         / "0131_sibling_concessions.py"
     )
-    spec = importlib.util.spec_from_file_location("sos_migration_0128", path)
+    spec = importlib.util.spec_from_file_location("sos_migration_0131", path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
