@@ -347,6 +347,9 @@ ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
         # M5: attendance, marks and insights are not owner permissions (08 PRV-004).
         ("GET", "/api/v1/sections/{section_id}/attendance"),
         ("GET", "/api/v1/sections/{section_id}/attendance/month"),
+        # FP-09: absence replies need attendance.read too.
+        ("GET", "/api/v1/sections/{section_id}/absence-replies"),
+        ("GET", "/api/v1/students/{student_id}/absence-replies"),
         ("POST", "/api/v1/sections/{section_id}/attendance"),
         ("POST", "/api/v1/sections/{section_id}/attendance/sheet"),
         ("GET", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"),
@@ -1308,6 +1311,12 @@ QUERY: dict[tuple[str, str], dict[str, str]] = {
     ("GET", "/api/v1/sections/{section_id}/attendance/month"): {"month": "2026-09"},
     ("GET", "/api/v1/imports/{import_id}/preset-mapping"): {"preset": "register-excel"},
     ("GET", "/api/v1/sections/{section_id}/join-slips"): {"categories": "notices"},
+    # FP-09 (FR-MSG-071, FR-MSG-072): parents' quick replies to absence messages.
+    ("GET", "/api/v1/sections/{section_id}/absence-replies"): {"on_date": "2026-11-02"},
+    ("GET", "/api/v1/students/{student_id}/absence-replies"): {
+        "date_from": "2026-11-02",
+        "date_to": "2026-11-02",
+    },
     ("GET", "/api/v1/academic-years/{year_id}/calendar/month"): {"month": "2026-11"},
     **_disclosure().BOLA_QUERY,
 }
