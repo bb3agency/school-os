@@ -25,6 +25,11 @@ KNOWN_EVENTS: Final = frozenset(
         "refund.failed",
         "settlement.processed",
         "account.app.authorization_revoked",
+        # ADR-0064 (UPI Autopay): mandate states of the school's own customer tokens.
+        "token.confirmed",
+        "token.rejected",
+        "token.paused",
+        "token.cancelled",
     }
 )
 
