@@ -67,6 +67,7 @@ function settings(): Settings {
     absence_alerts_enabled: true,
     fee_reminders_enabled: false,
     fee_receipts_enabled: true,
+    contact_changes_enabled: false,
     absence_alert_time: "11:00:00",
     quiet_start: "21:00:00",
     quiet_end: "07:00:00",

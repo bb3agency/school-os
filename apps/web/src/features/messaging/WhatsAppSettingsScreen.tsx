@@ -420,7 +420,11 @@ function TemplatesCard({
 }
 
 type SwitchName =
-  "notices_enabled" | "absence_alerts_enabled" | "fee_reminders_enabled" | "fee_receipts_enabled";
+  | "notices_enabled"
+  | "absence_alerts_enabled"
+  | "fee_reminders_enabled"
+  | "fee_receipts_enabled"
+  | "contact_changes_enabled";
 
 function formSnapshot(form: HTMLFormElement): string {
   const pairs: [string, string][] = [];
@@ -496,6 +500,8 @@ function SettingsForm({
     absence_alerts_enabled: settings.absence_alerts_enabled,
     fee_reminders_enabled: settings.fee_reminders_enabled,
     fee_receipts_enabled: settings.fee_receipts_enabled,
+    // FP-06 (FR-MSG-076): change-of-number requests from WhatsApp (off by default).
+    contact_changes_enabled: settings.contact_changes_enabled,
   });
   const form = useApiForm({
     schema: settingsSchema,
@@ -664,6 +670,7 @@ function SettingsCard({ canConfigure }: { canConfigure: boolean }) {
                   current.absence_alerts_enabled ? t("switch.absence_alerts_enabled") : null,
                   current.fee_reminders_enabled ? t("switch.fee_reminders_enabled") : null,
                   current.fee_receipts_enabled ? t("switch.fee_receipts_enabled") : null,
+                  current.contact_changes_enabled ? t("switch.contact_changes_enabled") : null,
                 ]
                   .filter(Boolean)
                   .join(", ") || t("allOff")}
