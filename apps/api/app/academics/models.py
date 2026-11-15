@@ -266,6 +266,8 @@ class ReportCardSettings(Base):
     tenant_id: Mapped[uuid.UUID]
     print_rank: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     logo_document_id: Mapped[uuid.UUID | None]
+    # FR-PUB-023 (0119_parent_report_card_link): report card links for parents, off by default.
+    parent_links_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     updated_by: Mapped[uuid.UUID]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))

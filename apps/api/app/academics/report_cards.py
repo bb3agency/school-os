@@ -45,6 +45,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.academics import report_card_repository as rrepo
+from app.academics import report_card_share as share
 from app.academics import report_card_templates as templates
 from app.academics import scheme_service as scheme_svc
 from app.academics import subject_repository as srepo
@@ -851,6 +852,8 @@ def generate(
             },
         )
     else:
+        # FR-PUB-020: generating again withdraws the approved cards; their parent links stop.
+        share.revoke_batch_links(session, batch.id, reason="report_card_regenerated")
         batch = rrepo.update_batch(
             session,
             batch.id,

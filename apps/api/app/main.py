@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from app.academics.api import router as academics_router
 from app.academics.report_card_api import router as report_cards_router
+from app.academics.report_card_share_api import router as report_card_share_router
 from app.admin.api import router as admin_router
 from app.admissions.api import router as admissions_router
 from app.apaar.api import router as apaar_router
@@ -148,6 +149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(circulars_router)
     app.include_router(academics_router)
     app.include_router(report_cards_router)
+    app.include_router(report_card_share_router)  # FR-PUB-017..030 report card parent links
     app.include_router(insights_router)
     # R3-1A privacy requests, notices and record classes (ADR-0048).
     app.include_router(privacy_router)

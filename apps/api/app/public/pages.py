@@ -6,7 +6,8 @@ school's ``tenant_session`` (RLS) on a handle already re-read by
 :func:`app.public.service.load_handle`, and reads ONLY through other modules' public services:
 ``circulars.service`` (the notice), ``fees.service`` (receipt, dues, payment links, UPI),
 ``students.service`` (the guardian's links, the child's first name and class, the guardian's
-language) and ``messaging.service`` (the opt-in state, the office phone, the closure page).
+language), ``messaging.service`` (the opt-in state, the office phone, the closure page) and
+``academics.service`` (an approved report card and its PDF; FR-PUB-018).
 
 The page shows exactly ADR-0046 decision 2 for its kind; every response is an explicit allowlist
 (``app.public.schemas``). Anything that does not open a page raises
@@ -31,6 +32,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
+from app.academics import service as academics
 from app.circulars import service as circulars
 from app.core.errors import DomainError
 from app.core.languages import Language
@@ -57,6 +59,7 @@ from app.public.schemas import (
     ParentPayOut,
     ParentReceiptLineOut,
     ParentReceiptOut,
+    ParentReportCardOut,
     ParentTaxCertificateOut,
     ParentUpiOut,
 )
@@ -323,6 +326,9 @@ def document(
     elif handle.kind == "parent_receipt":
         _receipt(session, handle)
         found = fees.parent_receipt_pdf(session, target(handle, "parent_receipt"))
+    elif handle.kind == "parent_report_card":
+        card_id = _report_card(session, handle).card_id
+        found = academics.parent_report_card_pdf(session, card_id)
     else:
         raise PublicNotFound()
     if found is None:
@@ -407,6 +413,27 @@ def closure(session: Session, handle: HandleView, language: Language) -> ParentC
     )
 
 
+# --- report card (ADR-0046 amendment of 2026-11-15; FR-PUB-017..FR-PUB-022) -------------------
+
+
+def _report_card(session: Session, handle: HandleView) -> academics.ParentReportCard:
+    """The link's card while it can be shown (approved, this generation, the school's switch on)
+    and its guardian is still linked to the card's student; else the uniform 404."""
+    found = academics.parent_report_card(session, target(handle, "parent_report_card"))
+    if found is None:
+        raise PublicNotFound()
+    _guardian_of(session, handle, found.student_id)
+    return found
+
+
+def report_card(session: Session, handle: HandleView) -> ParentReportCardOut:
+    """The approved report card, read-only (FR-PUB-018): exactly what is printed on it without
+    a rank, the admission number, a guardian or another child. Views are counted on the link
+    (the first one audited ``public.link.viewed``), never with a name or number."""
+    found = _report_card(session, handle)
+    return ParentReportCardOut.model_validate(found.page)
+
+
 def set_language(session: Session, handle: HandleView, choice: LanguageChoice) -> ParentOptinOut:
     """The parent's message language (ADR-0044 decision 4; FR-LANG-003). Never processed while
     the school is suspended (owner decision D31: the guard's resolver already refuses an opt-in
@@ -434,6 +461,7 @@ __all__ = [
     "pay",
     "payment",
     "receipt",
+    "report_card",
     "set_language",
     "target",
     "tax_certificate",

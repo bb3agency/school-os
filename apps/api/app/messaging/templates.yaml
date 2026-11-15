@@ -134,6 +134,30 @@ templates:
       body: "ఫీజు సమాచారం ({{1}}): {{4}} నాటికి {{3}} కోసం ₹{{2}} చెల్లించాల్సి ఉంది. పరీక్షలకు ముందు మీ సమాచారం కోసం మాత్రమే దీన్ని పంపుతున్నాము. ఇది పరీక్షకు షరతు కాదు, మీ పిల్లలు ఎప్పటిలాగే పరీక్ష రాస్తారు. వివరాలు చూడటానికి కింద ఉన్న బటన్ నొక్కండి."
       url_label: వివరాలు చూడండి
 
+  # FR-PUB-024 (ADR-0046 amendment of 2026-11-15; lead default, PO to confirm): "the report
+  # card is ready", sent by a person for an approved batch, with a button to the card's
+  # read-only parent page (parent_report_card link). Utility, notices opt-ins. No marks, grades
+  # or rank in the message: only the child's first name and the term. New template: Meta
+  # approves it per school before the first send (a release step).
+  report_card:
+    version: 1
+    purpose: report_card
+    category: utility
+    optin_category: notices
+    variables:
+      - {name: school_name, max_length: 60}
+      - {name: child_first_name, max_length: 40}
+      - {name: period, max_length: 40}
+    buttons: [url]
+    en:
+      reviewed: true
+      body: "Report card from {{1}}: the {{3}} report card of {{2}} is ready. Tap the button below to see it."
+      url_label: See report card
+    te:
+      reviewed: false
+      body: "రిపోర్ట్ కార్డ్ ({{1}}): {{2}} యొక్క {{3}} రిపోర్ట్ కార్డ్ సిద్ధంగా ఉంది. చూడటానికి కింద ఉన్న బటన్ నొక్కండి."
+      url_label: రిపోర్ట్ కార్డ్ చూడండి
+
   fee_receipt:
     version: 2
     purpose: fee_receipt

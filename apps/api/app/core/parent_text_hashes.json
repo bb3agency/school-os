@@ -12,6 +12,7 @@
     "messaging.template.fee_reminder": "d89353861f86fad15c4e46a9d6d84000ab631d22681860813f991af651e1da77",
     "messaging.template.late_arrival": "5726396bb9cf1506d2972acb15629b95bfb02cf39ac0fa622fd5cf37b75dbf5b",
     "messaging.template.optin_confirm": "0da99cb611c3cf4e69dd981fa40a22551292f0788ecd2bf63775ded3db1719dd",
+    "messaging.template.report_card": "afa0a0bbd2f42b8c2644b87c13536777212681612bb98cd0190e5018a42d13e9",
     "messaging.template.school_closure": "701eecc0023cc74b6b272104e11dcc3b6e4aeaeab71109615114de6c5c42e1d3",
     "messaging.template.school_notice": "5e346524ba55ea9a9d6fadcf13f888fe670089c1197f51f2b1829a7f7e067c5d",
     "messaging.template.school_reopening": "2ee1d049644252bf250fc4f58b5844813588e49d56f02c91ae8202059929d88b",
@@ -21,7 +22,7 @@
     "messaging.text.contact_change_received": "c0342bf00ab5a8bde70e6fae33fd8b7792dde5390871661abc6b5dfea9c52b1a",
     "messaging.text.optin_stopped": "c8def9c9b636bebf9cc4b223576fbcaaee65e8641cd671766af2b9e132a0984b",
     "privacy.consent_form": "8dfe008470605db7a3aec8e4631b2acddceea576ca71c90d4f51be4e55ce9e5e",
-    "public.pages": "cfd10f24472cf32ec8403b52b948777ba28831c73cfb90f2f7c93cb66dc8dc4c",
-    "public.shell": "9f90ea774075a12de40ca6237bb19d97fef5d7d7c9953ef999339f0b35d8d4cd"
+    "public.pages": "65fc03f37d80c9f9c49475d011a42af0f59457ff5ed85fe19aa5246dfae552ff",
+    "public.shell": "7612f390516a99760433a7251f13aa48b0c9fe121b7275693b48808e2d31682d"
   }
 }
