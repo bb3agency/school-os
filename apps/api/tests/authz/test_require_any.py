@@ -491,6 +491,17 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
             False,
         ),
         ("GET", "/api/v1/report-cards/settings"): ANY_REPORT_CARD,
+        # FR-PUB-023: the parent link switch is read by any report-card permission or sharers.
+        ("GET", "/api/v1/report-cards/settings/parent-links"): (
+            "report_card.read",
+            (
+                "report_card.generate",
+                "report_card.approve",
+                "report_card.remark",
+                "report_card.share",
+            ),
+            False,
+        ),
         ("GET", "/api/v1/report-card-batches"): ANY_REPORT_CARD,
         ("GET", "/api/v1/report-card-batches/{batch_id}"): REPORT_CARD_READERS,
         ("GET", "/api/v1/report-card-batches/{batch_id}/print"): REPORT_CARD_READERS,

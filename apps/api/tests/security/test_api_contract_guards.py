@@ -512,6 +512,12 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
     "preview digest",
+    # FR-PUB-018, FR-PUB-024: a report card's marks column code (FA1, SA1) on the parent page,
+    # and the digest of who would get "the report card is ready"; neither grants anything.
+    "app.public.schemas.ParentReportCardColumnOut.key": "marks column code",
+    "app.messaging.sends.report_card_schemas.ReportCardMessagesPreviewOut.preview_token": (
+        "report card message preview digest"
+    ),
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -580,6 +586,10 @@ IDEMPOTENCY_EXEMPT = {
     "repeat answers 409 reopen_not_pending",
     ("POST", "/api/v1/disclosure/link/rotate"): "a state change (step-up, audited): a repeat "
     "only issues another link and revokes the previous one",
+    # FR-PUB-025: the link key is shown once and never stored, so a replayed answer cannot hold
+    # it; a repeat only makes another 30-day link for the same guardian (audited, rate-limited).
+    ("POST", "/api/v1/report-cards/{card_id}/parent-links"): "a one-time link key is never "
+    "stored for replay; a repeat issues another guardian-bound link",
     ("POST", "/api/v1/fleet/heartbeat"): "machine route; nonce and timestamp make it replay-safe",
     # FC-10 (FR-COMP-064, FR-COMP-067): both are repeat-safe by design.
     ("POST", "/api/v1/compliance/policies/{policy_id}:request-acknowledgement"): "notices are "
@@ -655,6 +665,8 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/fees/reminders/preview"): "computes counts (R2-3J); stores and sends nothing",
     ("POST", "/api/v1/fees/before-exams/reminders/preview"): "computes counts (FR-FEE-155, "
     "D89); stores and sends nothing",
+    ("POST", "/api/v1/report-card-batches/{batch_id}/parent-messages/preview"): "computes "
+    "counts (FR-PUB-024); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "
