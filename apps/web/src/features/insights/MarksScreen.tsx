@@ -29,9 +29,12 @@ import {
   changedAfterLock,
   examLock,
   examSchema,
+  markFor,
+  marksColumns,
   todayIst,
   useExams,
   useMarks,
+  useMyAllocations,
   type MarkIn,
   type MarksGrid,
   type MarksSheet,
@@ -110,6 +113,9 @@ function NewExamCard({ onCreated }: { onCreated: (id: string) => void }) {
 
 function MarksTable({ grid }: { grid: MarksGrid }) {
   const t = useTranslations("marks");
+  const columns = marksColumns(grid);
+  // FR-MRK-033: a subject teacher sees only their subjects, so no overall percentage.
+  const showPercent = grid.subject_scope !== "allocated";
   if (grid.students.length === 0) {
     return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
   }
@@ -120,12 +126,12 @@ function MarksTable({ grid }: { grid: MarksGrid }) {
           <Tr>
             <Th>{t("columns.roll")}</Th>
             <Th>{t("columns.student")}</Th>
-            {grid.subjects.map((subject) => (
-              <Th key={subject} numeric>
-                {subject}
+            {columns.map((column) => (
+              <Th key={column.subject_id ?? column.subject} numeric>
+                {column.subject}
               </Th>
             ))}
-            <Th numeric>{t("columns.percent")}</Th>
+            {showPercent ? <Th numeric>{t("columns.percent")}</Th> : null}
           </Tr>
         </THead>
         <TBody>
@@ -135,10 +141,10 @@ function MarksTable({ grid }: { grid: MarksGrid }) {
                 <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
               </Td>
               <Td>{row.student.full_name ?? t("unnamed")}</Td>
-              {grid.subjects.map((subject) => {
-                const mark = row.marks.find((m) => m.subject === subject);
+              {columns.map((column) => {
+                const mark = markFor(row, column);
                 return (
-                  <Td key={subject} numeric>
+                  <Td key={column.subject_id ?? column.subject} numeric>
                     <span>
                       {mark
                         ? mark.absent
@@ -155,11 +161,13 @@ function MarksTable({ grid }: { grid: MarksGrid }) {
                   </Td>
                 );
               })}
-              <Td numeric>
-                <span>
-                  {row.percent === null || row.percent === undefined ? "—" : `${row.percent}%`}
-                </span>
-              </Td>
+              {showPercent ? (
+                <Td numeric>
+                  <span>
+                    {row.percent === null || row.percent === undefined ? "—" : `${row.percent}%`}
+                  </span>
+                </Td>
+              ) : null}
             </Tr>
           ))}
         </TBody>
@@ -189,8 +197,13 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   const t = useTranslations("marks.entry");
   const api = useBffClient("staff");
   const narrow = useMediaQuery(NARROW_QUERY);
+  // FT-02 (FR-MRK-032): with a catalogue (or for a subject teacher) the subject is chosen
+  // from the grid's columns; a class without one keeps the free-text subject.
+  const columns = marksColumns(grid);
+  const choose = columns.some((column) => column.subject_id != null);
   const [subject, setSubject] = useState("");
   const [max, setMax] = useState("100");
+  const chosen = choose ? columns.find((column) => column.subject === subject) : undefined;
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<SummaryError[]>([]);
   const [bad, setBad] = useState<ReadonlySet<string>>(new Set());
@@ -220,8 +233,12 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
     const maximum = Number(max);
     const problems: SummaryError[] = [];
     if (!subject.trim()) {
-      problems.push({ fieldId: SUBJECT_ID, message: t("problem.subjectRequired") });
+      problems.push({
+        fieldId: SUBJECT_ID,
+        message: choose ? t("problem.subjectChoose") : t("problem.subjectRequired"),
+      });
     }
+    const subjectId = chosen?.subject_id ?? null;
     const maxValid = MARKS_NUMBER.test(max.trim()) && maximum > 0 && maximum <= 1000;
     if (!maxValid) problems.push({ fieldId: MAX_ID, message: t("problem.maxInvalid") });
     const entries: MarkIn[] = [];
@@ -234,6 +251,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
         entries.push({
           student_id: id,
           subject: subject.trim(),
+          ...(subjectId ? { subject_id: subjectId } : {}),
           max_marks: max.trim(),
           marks: null,
           absent: true,
@@ -250,6 +268,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
       entries.push({
         student_id: id,
         subject: subject.trim(),
+        ...(subjectId ? { subject_id: subjectId } : {}),
         max_marks: max.trim(),
         marks: raw,
         absent: false,
@@ -368,14 +387,34 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
       <form onSubmit={(event) => void save(event)} noValidate className="space-y-4">
         <ErrorSummary errors={errors} attempt={attempt} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
-            id={SUBJECT_ID}
-            label={t("subject")}
-            value={subject}
-            maxLength={60}
-            error={fieldError(SUBJECT_ID)}
-            onChange={(event) => setSubject(event.target.value)}
-          />
+          {choose ? (
+            <SelectField
+              id={SUBJECT_ID}
+              label={t("subject")}
+              value={subject}
+              placeholder={t("chooseSubject")}
+              error={fieldError(SUBJECT_ID)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setSubject(next);
+                const column = columns.find((c) => c.subject === next);
+                if (column?.max_marks != null) setMax(String(Number(column.max_marks)));
+              }}
+              options={columns.map((column) => ({
+                value: column.subject,
+                label: column.code ? `${column.subject} (${column.code})` : column.subject,
+              }))}
+            />
+          ) : (
+            <TextField
+              id={SUBJECT_ID}
+              label={t("subject")}
+              value={subject}
+              maxLength={60}
+              error={fieldError(SUBJECT_ID)}
+              onChange={(event) => setSubject(event.target.value)}
+            />
+          )}
           <TextField
             id={MAX_ID}
             label={t("max")}
@@ -487,6 +526,35 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   );
 }
 
+/** The subject teacher's allocated sections of the current year (FR-MRK-034). */
+function AllocatedSectionPicker({
+  value,
+  onChange,
+  label,
+  mine,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  mine: ReturnType<typeof useMyAllocations>;
+}) {
+  const t = useTranslations("insights");
+  const sections = new Map<string, string>();
+  if (mine.status === "ready") {
+    for (const a of mine.data.allocations) sections.set(a.section.id, a.section.label);
+  }
+  return (
+    <SelectField
+      label={label}
+      value={value}
+      disabled={mine.status !== "ready"}
+      placeholder={t("chooseSection")}
+      onChange={(event) => onChange(event.target.value)}
+      options={[...sections].map(([id, sectionLabel]) => ({ value: id, label: sectionLabel }))}
+    />
+  );
+}
+
 /**
  * Marks (US-1703): choose a section and an exam, see the grid with each student's overall
  * percentage, enter a subject's marks or import the exam's sheet. Exams are added by the exam
@@ -497,9 +565,20 @@ export function MarksScreen() {
   const tn = useTranslations("school.nav");
   const can = useStaffCan();
   const meLoaded = useStaffMe() !== undefined;
-  const allowed = can([PERM.marksRead, PERM.marksRecord, PERM.examManage]);
-  const canRead = can(PERM.marksRead);
-  const canRecord = can(PERM.marksRecord);
+  const allowed = can([
+    PERM.marksRead,
+    PERM.marksRecord,
+    PERM.examManage,
+    PERM.marksSubjectRead,
+    PERM.marksSubjectRecord,
+  ]);
+  // FT-02 (ADR-0060): a subject teacher reaches only their allocated sections and subjects.
+  const subjectOnly =
+    !can([PERM.marksRead, PERM.marksRecord]) &&
+    can([PERM.marksSubjectRead, PERM.marksSubjectRecord]);
+  const canRead = can([PERM.marksRead, PERM.marksSubjectRead]);
+  const canRecord = can([PERM.marksRecord, PERM.marksSubjectRecord]);
+  const mine = useMyAllocations(subjectOnly);
   const [section, setSection] = useState("");
   const [exam, setExam] = useState("");
   const exams = useExams(allowed);
@@ -526,7 +605,16 @@ export function MarksScreen() {
         <>
           <Card padding="sm">
             <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end sm:gap-4">
-              <SectionPicker label={t("section")} value={section} onChange={setSection} />
+              {subjectOnly ? (
+                <AllocatedSectionPicker
+                  label={t("section")}
+                  value={section}
+                  onChange={setSection}
+                  mine={mine}
+                />
+              ) : (
+                <SectionPicker label={t("section")} value={section} onChange={setSection} />
+              )}
               <SelectField
                 label={t("exam")}
                 value={exam}
@@ -543,6 +631,11 @@ export function MarksScreen() {
               />
             </div>
           </Card>
+          {subjectOnly && mine.status === "ready" && mine.data.allocations.length === 0 ? (
+            <Alert tone="info" title={t("subjectTeacher.noneTitle")}>
+              {t("subjectTeacher.noneBody")}
+            </Alert>
+          ) : null}
           {!section || !exam ? (
             <EmptyState icon="clipboard" title={t("pickTitle")} body={t("pickBody")} />
           ) : canRead ? (
@@ -554,6 +647,9 @@ export function MarksScreen() {
                     <Alert tone="warning" title={t("lock.bannerTitle")}>
                       {t("lock.bannerBody")}
                     </Alert>
+                  ) : null}
+                  {value.subject_scope === "allocated" ? (
+                    <Alert tone="info">{t("subjectTeacher.scopeNote")}</Alert>
                   ) : null}
                   <Card title={t("gridTitle", { exam: value.exam.name })}>
                     <MarksTable grid={value} />
@@ -572,7 +668,7 @@ export function MarksScreen() {
               )}
             </LoadGate>
           ) : null}
-          {canRecord && section && exam && !selectedLocked ? (
+          {can(PERM.marksRecord) && section && exam && !selectedLocked ? (
             <SheetImport<MarkIn, MarksSheet>
               // XA-01: a sheet read for one exam or section is never offered for another.
               key={`${section}:${exam}`}

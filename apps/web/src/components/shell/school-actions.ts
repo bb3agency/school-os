@@ -54,7 +54,8 @@ export const SCHOOL_ACTIONS: readonly SchoolAction[] = [
     labelKey: "enterMarks",
     href: "/marks",
     icon: "chart",
-    permission: "marks.record",
+    // FT-02 (ADR-0060): subject teachers enter their own subjects' marks.
+    permission: ["marks.record", "marks.subject.record"],
   },
   {
     id: "new-change-request",

@@ -257,7 +257,9 @@
         "classroom": "Classroom",
         "fees": "Fees",
         "privacy": "Privacy"
-      }
+      },
+      "subjects": "Subjects",
+      "subjectTeachers": "Subject teachers"
     },
     "home": {
       "title": "Home",
@@ -2218,7 +2220,14 @@
       "not_in_scheme": "This is not in the board's list for this class. Choose one from the list.",
       "not_for_this_class": "This board does not apply to this class. Choose another board.",
       "board_code_required": "Enter the board's code, for example 184 or HINDI.",
-      "board_codes_required": "Enter the board's subject codes separated by commas, for example 041,086,087."
+      "board_codes_required": "Enter the board's subject codes separated by commas, for example 041,086,087.",
+      "subject_code_taken": "This class already has a subject with this code or name. Choose another code.",
+      "subject_name_taken": "This class already has a subject with this name or code. Choose another name.",
+      "subject_name_invalid": "Type a subject name with letters or numbers.",
+      "unknown_subject": "Choose a subject from this class's subject list.",
+      "subject_not_allocated": "You don't teach this subject in this section.",
+      "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
+      "unknown_class": "Choose a class of this school."
     },
     "api": {
       "year_result_changed": {
@@ -8062,7 +8071,8 @@
         "subjectRequired": "Type the subject name.",
         "maxInvalid": "Type the maximum marks as a number above 0 (at most 1000).",
         "marksInvalid": "Some marks are not numbers between 0 and the maximum. Fix them or type AB for absent.",
-        "nothingEntered": "Type at least one student's marks."
+        "nothingEntered": "Type at least one student's marks.",
+        "subjectChoose": "Choose the subject."
       },
       "cellInvalid": "Type a number from 0 to {max}, or AB.",
       "position": "Student {current, number} of {total, number}",
@@ -8071,7 +8081,8 @@
       "keyboardHint": "Press Enter or the down arrow to go to the next student.",
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
-      "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change."
+      "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
+      "chooseSubject": "Choose a subject"
     },
     "import": {
       "title": "Add marks from a sheet",
@@ -8120,6 +8131,11 @@
         "when": "When",
         "reason": "Reason"
       }
+    },
+    "subjectTeacher": {
+      "noneTitle": "No subjects are given to you yet",
+      "noneBody": "Ask the principal or the exam coordinator to choose you as the teacher of your subjects on the Subject teachers page.",
+      "scopeNote": "You see and enter only the subjects you teach in this section. The overall percentage is shown to the class teacher."
     }
   },
   "insights": {
@@ -8425,8 +8441,11 @@
         "subject_too_long": "The subject name is longer than 60 characters.",
         "unknown_student": "Not a student of this section.",
         "before_enrolment": "Before the student joined this section.",
+        "unknown_subject": "Not a subject of this class. Use the subject's name or code from the subject list.",
+        "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
         "other": "Check this cell."
-      }
+      },
+      "closest": "Did you mean {subject}?"
     },
     "problems": {
       "not_in_section": "Some students are not in this section. Reload the page and try again.",
@@ -8459,7 +8478,9 @@
       "not_utf8": "Save the CSV file as UTF-8 and try again.",
       "no_worksheet": "The file has no sheet with data.",
       "before_enrolment": "A date is before the student joined this section. Remove that day for the student.",
-      "other": "Check the values and try again."
+      "other": "Check the values and try again.",
+      "subject_not_allocated": "Some marks are for a subject you don't teach in this section. Choose one of your subjects.",
+      "unknown_subject": "This class has a subject list. Choose a subject from it, or ask the office to add the subject."
     },
     "errors": {
       "flag_closed": {
@@ -14103,6 +14124,136 @@
       "payOnline": "Pay online",
       "payOnlineLabel": "Pay online: invoice {number}",
       "payNote": "\"Pay online\" opens SchoolOS's secure Razorpay page in a new tab for the amount still to pay. The invoice shows as paid here once Razorpay confirms the payment."
+    }
+  },
+  "subjects": {
+    "title": "Subjects",
+    "description": "The subjects each class studies this year, with their maximum marks. Marks are entered against these subjects.",
+    "year": "Academic year",
+    "noClassesTitle": "No classes yet",
+    "noClassesBody": "Add the school's classes on School structure first.",
+    "noSubjects": "No subjects yet.",
+    "boardOf": "Board: {board}",
+    "tableLabel": "Subjects of {class}",
+    "columns": {
+      "state": "Notes",
+      "actions": "Actions"
+    },
+    "state": {
+      "retired": "Retired",
+      "optional": "Optional",
+      "inUse": "Used in marks",
+      "default": "From board defaults, check it"
+    },
+    "fields": {
+      "code": "Code",
+      "codeHint": "Up to 12 letters or numbers, for example MAT.",
+      "name": "Subject name",
+      "maxMarks": "Maximum marks",
+      "language": "Language group",
+      "optional": "Optional subject (not every student takes it)",
+      "retired": "Retired (hide it from new marks)"
+    },
+    "language": {
+      "none": "Not a language",
+      "first_language": "First language",
+      "second_language": "Second language",
+      "third_language": "Third language"
+    },
+    "add": {
+      "trigger": "Add a subject",
+      "title": "Add a subject",
+      "description": "Add a subject to one class for this academic year.",
+      "class": "Class",
+      "chooseClass": "Choose a class",
+      "save": "Add subject"
+    },
+    "edit": {
+      "trigger": "Edit",
+      "triggerFor": "Edit {name}",
+      "title": "Edit {name}",
+      "description": "Change the subject. You can retire it instead of deleting it.",
+      "inUse": "Marks already use this subject, so its code and name cannot change. You can still change the maximum marks or retire it.",
+      "save": "Save subject"
+    },
+    "defaults": {
+      "title": "Start from the board's subjects",
+      "description": "Add the usual subjects of your board to every class that does not have them yet. Subjects you already have are never changed.",
+      "board": "Board",
+      "schoolBoard": "Each class's board (from school settings)",
+      "boards": {
+        "BSEAP": "AP State Board",
+        "CBSE": "CBSE",
+        "CISCE": "CISCE"
+      },
+      "add": "Add the board's subjects",
+      "unverified": "These lists are a starting point and have not been checked against this year's board notices. Check each class and change what differs.",
+      "result": "{added, plural, =0 {No subjects were added: every class already has them.} one {Added # subject} other {Added # subjects}}{added, plural, =0 {} other { to {classes, plural, one {# class} other {# classes}}.}}",
+      "skipped": "{count, plural, one {# class was left out because its board is not known: choose a board above.} other {# classes were left out because their board is not known: choose a board above.}}"
+    },
+    "mapping": {
+      "title": "Old subject names in marks",
+      "description": "Marks typed before the subject list keep the subject name as it was typed. Link each one to a subject of the list. Nothing changes until you confirm, and the marks themselves stay the same.",
+      "none": "All marks of this year use the subject list.",
+      "item": "“{text}” in {class}: {papers, plural, one {# mark} other {# marks}} in {exams, plural, one {# exam} other {# exams}}.",
+      "target": "Subject for “{text}”",
+      "chooseSubject": "Choose a subject",
+      "noCatalogue": "This class has no subject list yet. Add its subjects first.",
+      "preview": "Check what changes",
+      "previewText": "{papers, plural, one {# mark} other {# marks}} in {exams, plural, one {# exam} other {# exams}} will be shown under {subject} ({locked, plural, =0 {no locked exams} one {# locked exam} other {# locked exams}}; the marks stay the same).",
+      "conflicts": "{count, plural, one {# student already has} other {# students already have}} a mark for this subject in the same exam. Correct those marks first; nothing is merged.",
+      "confirm": "{count, plural, one {Link # mark} other {Link # marks}}",
+      "done": "{count, plural, one {Linked # mark} other {Linked # marks}} of “{text}”.",
+      "truncated": "More old subject names exist than are shown. Link these first, then come back."
+    },
+    "teachers": {
+      "title": "Subject teachers",
+      "description": "For each section, choose who enters the marks of each subject. This is not a timetable.",
+      "noAccessTitle": "You can't choose subject teachers",
+      "noAccessBody": "The principal and the exam coordinator choose subject teachers.",
+      "year": "Academic year",
+      "section": "Section",
+      "chooseSection": "Choose a section",
+      "pickTitle": "Choose a section",
+      "pickBody": "Choose a section to see its subjects and teachers.",
+      "sectionTitle": "Subjects and teachers",
+      "sectionDescription": "A teacher sees and enters only the marks of the subjects chosen for them here. Subject teachers do not see attendance.",
+      "tableLabel": "Subjects and teachers of {section}",
+      "subject": "Subject",
+      "teacher": "Teacher",
+      "teacherFor": "Teacher of {subject}",
+      "nobody": "No subject teacher",
+      "alsoTaughtBy": "Also: {names}",
+      "formerMember": "a former member",
+      "noTeachers": "Nobody has the Teacher role yet. Give teachers that role on Users and roles.",
+      "noSubjectsTitle": "This class has no subjects yet",
+      "noSubjectsBody": "Add the class's subjects first, then choose their teachers.",
+      "toSubjects": "Open subjects",
+      "save": "Save teachers",
+      "discard": "Undo changes",
+      "saved": "Saved. Teachers see their subjects the next time they open Marks."
+    },
+    "errors": {
+      "subject_in_use": {
+        "title": "This subject is used in marks",
+        "body": "Its code and name cannot change any more. Add a new subject and retire this one if the name is wrong."
+      },
+      "subject_changed": {
+        "title": "Someone else changed this subject",
+        "body": "Close the dialog to see their change, then edit it again."
+      },
+      "nothing_to_map": {
+        "title": "Nothing to link",
+        "body": "There are no marks with this subject name any more."
+      },
+      "mapping_conflict": {
+        "title": "Some students have both marks",
+        "body": "A student has a mark under the old name and under the subject in the same exam. Correct those marks on the Marks page first; nothing is merged."
+      },
+      "mapping_changed": {
+        "title": "The marks changed",
+        "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
+      }
     }
   }
 }

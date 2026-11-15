@@ -30,6 +30,9 @@ export const PERM = {
   examUnlock: "exam.unlock",
   marksRead: "marks.read",
   marksRecord: "marks.record",
+  // FT-02 (ADR-0060): marks of the allocated (section, subject) pairs only.
+  marksSubjectRead: "marks.subject.read",
+  marksSubjectRecord: "marks.subject.record",
   insightsRead: "insights.read",
   insightsNote: "insights.note",
   insightsAct: "insights.act",
@@ -74,6 +77,8 @@ export type MarksGrid = S["MarksGridOut"];
 export type MarkIn = S["MarkIn-Input"];
 export type MarksSheet = S["MarksSheetOut"];
 export type SheetIssue = S["SheetIssueOut"];
+export type MarksColumn = S["MarksColumnOut"];
+export type MyAllocations = S["MyAllocationsOut"];
 export type ActionKind = S["ActionIn"]["kind"];
 export type CloseReason = S["CloseIn"]["reason"];
 export type EraseReason = S["EraseIn"]["reason"];
@@ -136,6 +141,7 @@ export const KEYS = {
   marks: (section: string, exam: string) => ["staff", "marks", section, exam] as const,
   marksHistory: (section: string, exam: string) =>
     ["staff", "marks", section, exam, "history"] as const,
+  myAllocations: ["staff", "subject-allocations", "mine"] as const,
 } as const;
 
 /** `W/"3"` for If-Match (the API's ETag format). */
@@ -351,6 +357,46 @@ export function useMarks(section: string, exam: string, enabled: boolean): Loada
     retry,
   });
   return toLoadable(query);
+}
+
+/** FT-02 (FR-MRK-034): the subject teacher's own (section, subject) pairs this year. */
+export function useMyAllocations(enabled: boolean): Loadable<MyAllocations> {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: KEYS.myAllocations,
+    queryFn: () => unwrap(api.GET("/api/v1/subject-allocations/mine")),
+    enabled,
+    retry,
+  });
+  return toLoadable(query);
+}
+
+/**
+ * The grid's subject columns (FR-MRK-033): the API's `columns` (catalogue subjects first), or
+ * the stored subjects of an older answer.
+ */
+export function marksColumns(grid: MarksGrid): MarksColumn[] {
+  if (grid.columns && grid.columns.length > 0) return grid.columns;
+  return grid.subjects.map((subject) => ({
+    subject,
+    subject_id: null,
+    code: null,
+    max_marks: null,
+    optional: false,
+  }));
+}
+
+/** A student's mark for a column: by catalogue subject, else by name whatever its case. */
+export function markFor(
+  row: MarksGrid["students"][number],
+  column: Pick<MarksColumn, "subject" | "subject_id">,
+): MarksGrid["students"][number]["marks"][number] | undefined {
+  const name = column.subject.toLowerCase();
+  return row.marks.find(
+    (mark) =>
+      (column.subject_id != null && mark.subject_id === column.subject_id) ||
+      mark.subject.toLowerCase() === name,
+  );
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
