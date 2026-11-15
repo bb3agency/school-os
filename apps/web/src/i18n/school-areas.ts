@@ -398,6 +398,7 @@ export const SCHOOL_AREAS = {
     "insights",
     "messaging",
     "school.nav",
+    "seniorSecondary",
     "sheets.errors",
     "status",
     "students",

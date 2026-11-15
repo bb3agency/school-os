@@ -1118,6 +1118,20 @@ A dedicated school gets the same WhatsApp parent messages as a shared one. Meta'
 
 *As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default.
 
+#### C41 · CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (ADR-0071; wave F9; lead defaults, PO to confirm)
+
+A CBSE school sets up its Class XI-XII streams with the CBSE subject codes, records each student's stream and subjects in the order the board's form takes them, and checks them against the CBSE scheme of studies before the Class XI registration and the Class XII list of candidates. Nothing changes for schools whose Class XI and XII do not follow CBSE.
+
+**US-4101** · As the principal of a CBSE school, I want to set up our Class XI and XII streams (Science, Commerce, Humanities as we offer them) with the CBSE subjects each offers and the ones every student of the stream takes, starting from a suggestion if I like, so that the office records choices within what we teach. [FR-SNR-011..FR-SNR-017]
+
+**US-4102** · As an office clerk, I want to type each Class XI student's stream and subject codes in order, section by section, from the keyboard, and see at once what breaks a CBSE rule or the stream, so that the registration goes in right the first time. [FR-SNR-018..FR-SNR-023]
+
+**US-4103** · As the exam coordinator, I want a Class XI registration and a Class XII list-of-candidates pre-check showing every student's main and additional subjects, the CBSE mark split and what to fix, and the same issues as data-quality findings, so that I can clear them before the Pariksha Sangam window. [FR-SNR-021, FR-SNR-022, FR-SNR-031..FR-SNR-035]
+
+**US-4104** · As the exam coordinator, I want the Class XII practical and internal marks pre-check to use each student's own subjects, so that it neither misses an elective nor asks for one the student does not take. [FR-SNR-036..FR-SNR-038]
+
+*As built (wave F9, 2026-11-16):* US-4101..US-4104 are built (`app/students/senior*.py`, `senior_secondary.yaml`, migration `0128_senior_secondary`; screens `/students/senior-streams`, `/students/senior-subjects`, `/students/senior-precheck`). The CBSE list is `verified: false`.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |
@@ -1137,7 +1151,7 @@ A dedicated school gets the same WhatsApp parent messages as a shared one. Meta'
 | DQ-021 | APAAR ID not 12 digits, or one APAAR ID on two students of the school (FR-DQ-021; the second case reads "Same APAAR ID as {student}. One of them is wrong.") | blocker | "The APAAR ID is not 12 digits." |
 | DQ-022 | UDISE+ name, date of birth or gender differs from Aadhaar-as-printed, for a student without a verified APAAR ID (FR-DQ-022) | high | "UDISE+ details differ from Aadhaar. APAAR generation will fail until these match." |
 | DQ-030 | Office records (source `manual_entry`, including a refresh from the school's current ERP) differ from the register for name, date of birth, gender or a parent's name (FR-DQ-033, ADR-0041) | medium | "Office records (or your other school system) differ from the admission register." |
-| DQ-032 | Board candidate profiles only (`bseap-ssc-2027`, `cbse-loc-2027`): the medium, a language, the subject choice or the photo and signature tick is missing, or a code is not in the board's list, repeated, or the subject combination is incomplete, for students of the board scheme's classes (FR-STU-030..033, FO-10) | high | "For {profile}: {field} is not recorded." |
+| DQ-032 | Board candidate profiles only (`bseap-ssc-2027`, `cbse-loc-2027`): the medium, a language, the subject choice or the photo and signature tick is missing, or a code is not in the board's list, repeated, or the subject combination is incomplete, for students of the board scheme's classes (FR-STU-030..033, FO-10); for Class XI (`cbse-registration-2027`) and XII (`cbse-loc-2027`) also fewer than five subjects or two subjects CBSE does not allow together (FR-SNR-021, FR-SNR-022, ADR-0071) | high | "For {profile}: {field} is not recorded." |
 | DQ-033 | Board marks profiles only (`cbse-ia-x-2027`, `cbse-ia-xii-2027`, `cisce-internal-2027`, `bseap-ssc-internal-2027`; unverified): a candidate's internal-assessment, practical or project mark for a board subject is missing, absent, above the maximum, on a paper out of another maximum, without a chosen exam or without a catalogue subject carrying the board code (FR-EXP-031..035, FT-10) | high | "For {profile}: the {component} mark for {subject} is missing." |
 | DQ-034 | Second-exam profile only (`cbse-second-exam-2027`; unverified): a CBSE Class X student registered for the second exam without a subject, with a subject not offered or not taken, with too many subjects, or absent from too many subjects in the first exam (FR-EXP-041..044, FT-10) | high | "For {profile}: the student is registered but no subject is chosen." |
 | DQ-031 | Readiness profiles only (`bseap-ssc-2027`, `apaar`): name, date of birth, gender or a parent's name differs exactly (letter for letter, spaces count) between the register, Aadhaar-as-printed, UDISE+ and the board record; each difference names who fixes it, which sets its severity and text (FR-DQ-040..046, ADR-0040) | blocker | "Records must match exactly for {profile}." |

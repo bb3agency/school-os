@@ -217,9 +217,10 @@ def load_context(
         canonical_keys.update(profile.required_fields)
         if profile.name_format is not None:
             canonical_keys.update(profile.name_format.fields)
-        scheme = schemes.get(profile.candidate_scheme) if profile.candidate_scheme else None
-        if scheme is not None:
-            canonical_keys.update(scheme.keys)
+        for scheme_key in profile.candidate_schemes:  # FO-10 and ADR-0071 (XI, XII)
+            scheme = schemes.get(scheme_key)
+            if scheme is not None:
+                canonical_keys.update(scheme.keys)
         # FT-10 (DQ-033, DQ-034): the recorded board codes and the second-exam registration.
         if uses_marks(profile):
             canonical_keys.update(MARKS_CODE_KEYS)

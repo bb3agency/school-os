@@ -2211,6 +2211,53 @@ Meta's events for a dedicated school are posted to the shared deployment's relay
 
 *As built (wave F8, 2026-11-15):* FR-MSG-089..100, 103..109 are built and tested (`tests/core/test_sealed.py`, `tests/platform/test_whatsapp_relay.py`, `tests/platform/test_whatsapp_relay_migration.py`, `tests/messaging/test_relay_host.py`, the route-enumeration, contract-guard, boundary and deploy suites); FR-MSG-109 relies on the unchanged inbox code (`store_events`). No operator screen yet. FR-MSG-110 is a release step.
 
+### 3.51 CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (FR-SNR-001..040) (ADR-0071; wave F9; lead defaults, PO to confirm)
+
+The CBSE senior secondary scheme of studies as versioned configuration, the school's streams, each student's ordered subjects (the FO-10 board candidate values), the board rules through DQ-032 and the Class XI registration / Class XII list-of-candidates pre-checks (US-4101..US-4104; docs/05 §16.15; docs/09 Students). Codes, marks and rules from the CBSE curriculum 2026-27, Secondary Curriculum Part 2 (XI-XII), section 3, read 2026-11-16, `verified: false`. All *(lead default, PO to confirm)*.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-SNR-001 | `app/students/senior_secondary.yaml` MUST carry `version`, `verified: false`, `read_on` and https `source` URLs (the CBSE curriculum page and its PDF), the medium list (english, hindi) and the pre-check profile per class (XI `cbse-registration-2027`, XII `cbse-loc-2027`, each naming the senior scheme). | T |
+| FR-SNR-002 | Every subject MUST have a unique three-digit CBSE code, a name, its group (L languages, A academic electives, S skill electives) and theory, practical and internal assessment marks totalling 100, copied as printed in the CBSE list of subjects. | T |
+| FR-SNR-003 | Loading MUST refuse malformed codes, a subject 1 option outside Group L, non-https sources and a pre-check map without both XI and XII. | T |
+| FR-SNR-004 | Loading MUST refuse a subject whose marks do not total 100. | T |
+| FR-SNR-005 | The board candidate scheme `cbse-senior-secondary` (classes XI, XII, `entry: ordered`) MUST be built from the YAML: subject 1 as the `first_language` slot (001, 301, 002, 302), subjects 2 onwards as one group of at least `min_subjects − 1`, at most `max_subjects − 1` codes in `board_subjects`, medium optional (english, hindi), the photo and signature tick required. | T |
+| FR-SNR-006 | Five subjects with subject 1 Hindi or English and no disallowed pair MUST have no issue; a sixth (additional) subject MUST be allowed. | T |
+| FR-SNR-007 | Fewer than five subjects MUST be issue `too_few` (group `electives`); more than six MUST be `too_many`; no subject after subject 1 MUST be `missing`. The maximum is `to confirm` (`max_subjects_to_confirm`). | T |
+| FR-SNR-008 | A subject 1 outside Hindi Elective, Hindi Core, English Elective, English Core MUST be `not_in_list`. | T |
+| FR-SNR-009 | Two codes of one exclusive set MUST be issue `exclusive` (group = the set, code = the second code): the same language at core and elective level (English, Hindi, Urdu, Sanskrit), 041 with 241, more than one of 065, 083, 802, 054 with 833, and one music, fine arts and dance subject each (the "Any One" rows); Telugu 107 with 189 is marked `to_confirm`. | T |
+| FR-SNR-010 | An ordered subject list MUST map to `first_language` = subject 1 and `board_subjects` = subjects 2 onwards in order, and back, without repeats. | T |
+| FR-SNR-011 | `GET /senior-secondary/catalogue` (`student.read_basic`) MUST return the version, `verified`, sources, rules, groups, subjects with their mark split, exclusive sets with their source sentence, internal-assessment areas, starter streams and `applies` for the school. | T |
+| FR-SNR-012 | `POST /senior-secondary/streams` (`tenant.structure.manage`, school-wide; `Idempotency-Key` replays the first answer) MUST create a stream (name 2-80, unique among active streams: `409 name_taken`; optional template key from the YAML: `422 unknown_template`; subjects: CBSE codes, `422 unknown_code` / `repeated`, at most 60, each with `required`); audited `student.senior_stream.created` (template key and counts only). | T |
+| FR-SNR-013 | Stream rules MUST be: a chosen code the stream does not list is `not_offered`; a `required` code not chosen is `stream_required`; a student without a stream is `no_stream`; a stream with no subjects offers every CBSE subject. Stream rules MUST NOT become DQ findings and MUST NOT block a save. | T |
+| FR-SNR-014 | Starter streams MUST use only codes of the YAML and MUST be labelled a lead default (CBSE has no streams). | T |
+| FR-SNR-015 | Stream setup MUST be refused to roles without `tenant.structure.manage` or with a scoped grant (403). | T |
+| FR-SNR-016 | `PUT /senior-secondary/streams/{id}` MUST replace the name, order and subject list, or retire / revive the stream, with `If-Match` (the version read; `412 stale` otherwise; 404 for another school's stream); audited `student.senior_stream.updated` (changed fields, counts, version). A retired stream keeps its students and is not offered for new choices. | T |
+| FR-SNR-017 | Where neither Class XI nor XII follows CBSE (the class to board map, else the declared boards; FR-TEN-020/021), the catalogue and streams MUST answer `applies: false`, stream writes `409 not_cbse_senior`, and the school console MUST hide the three Class XI-XII menu items (`features.senior`, from `GET /senior-secondary/streams`). | T |
+| FR-SNR-018 | `PUT /sections/{id}/senior-subjects` (`student.update_nonidentity` with its scope on every student; full Aadhaar refused first) MUST record per row the stream (`sis.senior_student_streams`) and the ordered subjects, medium and photo tick through the FO-10 values (`student.value.recorded` per new value), and one `student.senior_subjects.saved` event (scheme and version, source, counts; never a code or name), in the same transaction. Fields left out are not changed; sending the same again records nothing. | T |
+| FR-SNR-019 | Incomplete or disallowed combinations MUST be recorded as sent and listed as issues, never corrected (invariant 6). | T |
+| FR-SNR-020 | The save MUST refuse, before writing, a section whose class is not CBSE XI or XII (`422 not_for_this_class`), a student outside the section or listed twice (`not_in_section`), a code outside the CBSE list (`not_in_scheme` on `rows.<n>.subjects`) and a stream that is not an active stream of the school (`unknown_stream`). | T |
+| FR-SNR-021 | DQ-032 MUST check the senior scheme for profiles naming it as `senior_scheme` (`cbse-registration-2027` for Class XI, `cbse-loc-2027` for Class XII) with the explanations `DQ-032-FEW` and `DQ-032-EXCLUSIVE` (code and group label only; never a typed value). | T |
+| FR-SNR-022 | The registration export (layout 3) MUST carry subject 1, subjects 2 onwards and the photo tick; the LOC export's first-language and subjects columns MUST carry the XII values. | T |
+| FR-SNR-023 | `GET /sections/{id}/senior-subjects` (`student.read_basic`; 404 outside scope or school) MUST list the section's live students with stream, ordered codes, medium, photo tick, board issues (the same as DQ-032), stream issues and `ready`, the active streams and the scheme; `applies: false` and no rows for a class that is not CBSE XI or XII. | T |
+| FR-SNR-024 | The FO-10 board candidate grid MUST list `entry: groups` schemes only (Classes IX and X); the per-student board candidate view MUST show the senior scheme for a Class XI or XII student. | T |
+| FR-SNR-025 | The subject grid MUST be keyboard-first: one text field of codes in order per student (spaces or commas), unknown codes flagged before saving (save disabled), the stream's required subjects added with one button, the same stream filled for students without one; usable at 1366×768. | T |
+| FR-SNR-026 | Streams and the students' streams MUST be RLS ENABLE + FORCE tenant tables with composite FKs; `sos_app` MUST NOT delete streams or students' streams or truncate any of the three. | T |
+| FR-SNR-027 | The three tables MUST be purged with the students module at offboarding (children first) and appear in the full export (`senior_streams`, `senior_stream_subjects`, `senior_student_streams`). | T |
+| FR-SNR-028 | Record classes: `senior_streams` (C1, no personal data) and the student's stream in `student_identity`. | T |
+| FR-SNR-029 | No new permission: the authz matrix, BOLA and route enumeration MUST cover the seven routes. | T |
+| FR-SNR-030 | No code, subject or name of a student MUST appear in logs or audit summaries of these routes. | T |
+| FR-SNR-031 | `GET /senior-secondary/precheck?class_code=XI|XII` (`student.read_basic` with its scope) MUST list every current student of the class the caller reaches with class-section, stream, ordered subjects (position, name or null for a code outside the list, main for the first five, the mark split), board and stream issues, and counts (ready, without a stream), with the profile key and scheme version. | T |
+| FR-SNR-032 | The pre-check MUST answer `applies: false` with no rows where the class is not CBSE, and MUST refuse other class codes (422). | T |
+| FR-SNR-033 | The pre-check screen MUST switch between the XI registration and the XII list of candidates, print from the browser (A4, controls hidden) and point to the DQ run that raises the findings. | T |
+| FR-SNR-034 | The pre-check MUST NOT widen what the caller sees: a section-scoped reader sees only students of its scope. | T |
+| FR-SNR-035 | The screens MUST show the `verified: false` notice and the `to confirm` maximum. | T |
+| FR-SNR-036 | The board marks spec MUST accept `subjects_from: candidate_or_catalogue`: the candidate's recorded codes when there are any, else the class catalogue as before. | T |
+| FR-SNR-037 | `cbse-ia-xii-2027` (version 2) MUST use `candidate_or_catalogue`, and every subject it lists MUST carry in total the practical plus internal assessment marks of the CBSE list. | T |
+| FR-SNR-038 | Subjects added to `cbse-ia-xii-2027` MUST follow the CBSE list's columns (Practical → `practical`, IA → `internal_assessment`); the version 1 "project" names stay (owner to confirm). | R |
+| FR-SNR-039 | Migration `0128_senior_secondary` MUST upgrade, downgrade (lossy: the three tables) and upgrade again cleanly on a fresh database. | T |
+| FR-SNR-040 | The security suites (authz matrix, BOLA, route enumeration, contract guards) MUST include the senior routes; other-school ids MUST answer 404. | T |
+
 ---
 
 ## 4. Non-functional requirements

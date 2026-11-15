@@ -37,6 +37,12 @@ const ADMISSIONS_PERMISSIONS = ["admissions.read", "admissions.reports"];
 const HPC_PERMISSIONS = ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"];
 // ADR-0067 (FR-STF-001): who sees the staff register item while the school's switch is on.
 const STAFF_PERMISSIONS = ["staff.read", "staff.safety.read", "tenant.settings.manage"];
+// ADR-0071 (FR-SNR-017): who sees the Class XI and XII items, in schools where XI or XII is CBSE.
+const SENIOR_PERMISSIONS = [
+  "student.update_nonidentity",
+  "dq.readiness.read",
+  "tenant.structure.manage",
+];
 
 /** Codes that mean "this session has no usable school right now: pick one". */
 const CHOOSE_AGAIN = new Set(["active_tenant_required", "no_membership", "invalid_active_tenant"]);
@@ -137,6 +143,14 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
     : null;
   const staff =
     staffTenant?.status === 200 && !(staffTenant.data?.modules_hidden ?? []).includes("staff");
+  // ADR-0071 (FR-SNR-017): the Class XI and XII items show only where Class XI or XII follows
+  // CBSE (nothing changes for state-board schools); the streams answer says whether it applies.
+  const seniorUser =
+    !suspended && (profile?.permissions ?? []).some((key) => SENIOR_PERMISSIONS.includes(key));
+  const seniorStreams = seniorUser
+    ? await apiGetAsSession<{ applies?: boolean }>("staff", "/api/v1/senior-secondary/streams")
+    : null;
+  const senior = seniorStreams?.status === 200 && seniorStreams.data?.applies === true;
 
   const activeTenantId = profile?.tenant_id ?? session.activeTenantId;
   const schoolName =
@@ -156,7 +170,7 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
         permissions={profile?.permissions ?? (suspended ? [] : null)}
         canSwitchSchool={(profile?.tenant_ids.length ?? 0) > 1}
         languages={settings?.languages ?? null}
-        features={{ tally, fees, messaging, disclosure, admissions, hpc, staff }}
+        features={{ tally, fees, messaging, disclosure, admissions, hpc, staff, senior }}
         banner={
           <>
             {support ? <SupportAccessBanner /> : null}

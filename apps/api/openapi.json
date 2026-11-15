@@ -7558,7 +7558,9 @@
               "repeated",
               "group_missing",
               "too_many",
-              "photo"
+              "photo",
+              "too_few",
+              "exclusive"
             ],
             "title": "Reason",
             "type": "string"
@@ -7754,6 +7756,33 @@
           "locked"
         ],
         "title": "BoardExamChoiceOut",
+        "type": "object"
+      },
+      "BoardExclusiveOut": {
+        "description": "At most one code of the set may be chosen (combinations the board disallows).",
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label_en",
+          "codes"
+        ],
+        "title": "BoardExclusiveOut",
         "type": "object"
       },
       "BoardFieldOut": {
@@ -8030,7 +8059,8 @@
               {
                 "enum": [
                   "candidate",
-                  "catalogue"
+                  "catalogue",
+                  "candidate_or_catalogue"
                 ],
                 "type": "string"
               },
@@ -8195,6 +8225,22 @@
             "title": "Classes",
             "type": "array"
           },
+          "entry": {
+            "description": "groups: one code per subject group (board candidates screen); ordered: an ordered subject list (senior secondary subjects screen, ADR-0071).",
+            "enum": [
+              "groups",
+              "ordered"
+            ],
+            "title": "Entry",
+            "type": "string"
+          },
+          "exclusive": {
+            "items": {
+              "$ref": "#/components/schemas/BoardExclusiveOut"
+            },
+            "title": "Exclusive",
+            "type": "array"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -8279,7 +8325,9 @@
           "subjects",
           "max_subjects",
           "photo_required",
-          "keys"
+          "keys",
+          "entry",
+          "exclusive"
         ],
         "title": "BoardSchemeOut",
         "type": "object"
@@ -50047,6 +50095,230 @@
         "title": "PrecheckCreate",
         "type": "object"
       },
+      "PrecheckOut": {
+        "description": "The Class XI registration or Class XII list-of-candidates subject pre-check: what to fix\nbefore the portal upload (nothing is corrected; DQ-032 raises the board issues as findings\nwhen the profile is checked).",
+        "properties": {
+          "applies": {
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "class_code": {
+            "enum": [
+              "XI",
+              "XII"
+            ],
+            "title": "Class Code",
+            "type": "string"
+          },
+          "no_stream_count": {
+            "title": "No Stream Count",
+            "type": "integer"
+          },
+          "profile_key": {
+            "title": "Profile Key",
+            "type": "string"
+          },
+          "ready_count": {
+            "title": "Ready Count",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PrecheckRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "scheme_key": {
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "scheme_version": {
+            "title": "Scheme Version",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "class_code",
+          "profile_key",
+          "scheme_key",
+          "scheme_version",
+          "verified",
+          "applies",
+          "rows",
+          "ready_count",
+          "no_stream_count"
+        ],
+        "title": "PrecheckOut",
+        "type": "object"
+      },
+      "PrecheckRowOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/BoardCandidateIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "stream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream"
+          },
+          "stream_issues": {
+            "items": {
+              "$ref": "#/components/schemas/StreamIssueOut"
+            },
+            "title": "Stream Issues",
+            "type": "array"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/PrecheckSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_id",
+          "admission_no",
+          "display_name",
+          "class_section",
+          "stream",
+          "subjects",
+          "issues",
+          "stream_issues",
+          "ready"
+        ],
+        "title": "PrecheckRowOut",
+        "type": "object"
+      },
+      "PrecheckSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ia"
+          },
+          "main": {
+            "title": "Main",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a code outside the CBSE list.",
+            "title": "Name"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "practical": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practical"
+          },
+          "theory": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theory"
+          }
+        },
+        "required": [
+          "position",
+          "code",
+          "name",
+          "main",
+          "theory",
+          "practical",
+          "ia"
+        ],
+        "title": "PrecheckSubjectOut",
+        "type": "object"
+      },
       "PresetColumnMatch": {
         "properties": {
           "header": {
@@ -63608,6 +63880,613 @@
         "title": "SendRunOut",
         "type": "object"
       },
+      "SeniorCatalogueOut": {
+        "description": "The CBSE scheme of studies for Classes XI and XII (``verified: false`` until a school\nconfirmed it) and whether it applies to this school's board configuration.",
+        "properties": {
+          "applies": {
+            "description": "True when Class XI or XII of this school follows CBSE (FR-TEN-020/021).",
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "exclusive": {
+            "items": {
+              "$ref": "#/components/schemas/SeniorExclusiveOut"
+            },
+            "title": "Exclusive",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SeniorGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "internal_areas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Internal Areas",
+            "type": "array"
+          },
+          "medium": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Medium",
+            "type": "array"
+          },
+          "precheck_profiles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Precheck Profiles",
+            "type": "object"
+          },
+          "read_on": {
+            "title": "Read On",
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/SeniorRulesOut"
+          },
+          "scheme_key": {
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "source": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source",
+            "type": "array"
+          },
+          "source_note": {
+            "title": "Source Note",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SeniorSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/SeniorTemplateOut"
+            },
+            "title": "Templates",
+            "type": "array"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "verified",
+          "read_on",
+          "source",
+          "source_note",
+          "applies",
+          "scheme_key",
+          "precheck_profiles",
+          "medium",
+          "rules",
+          "groups",
+          "subjects",
+          "exclusive",
+          "internal_areas",
+          "templates"
+        ],
+        "title": "SeniorCatalogueOut",
+        "type": "object"
+      },
+      "SeniorEntryIn": {
+        "additionalProperties": false,
+        "description": "One student's changes; a field left out (null) is not changed. Subjects are the whole\nordered list (the first five are the main subjects); values are never cleared.",
+        "properties": {
+          "exam_medium": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Medium"
+          },
+          "photo_signature_ready": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Signature Ready"
+          },
+          "stream_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Id"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "subjects": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[0-9]{3}$",
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjects"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "SeniorEntryIn",
+        "type": "object"
+      },
+      "SeniorExclusiveOut": {
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "to_confirm": {
+            "title": "To Confirm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label_en",
+          "codes",
+          "source",
+          "to_confirm"
+        ],
+        "title": "SeniorExclusiveOut",
+        "type": "object"
+      },
+      "SeniorGridOut": {
+        "properties": {
+          "applies": {
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "class_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Code"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "ready_count": {
+            "title": "Ready Count",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SeniorRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "scheme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoardSchemeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "streams": {
+            "items": {
+              "$ref": "#/components/schemas/StreamOut"
+            },
+            "title": "Streams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "section_id",
+          "class_section",
+          "class_code",
+          "applies",
+          "scheme",
+          "streams",
+          "rows",
+          "ready_count"
+        ],
+        "title": "SeniorGridOut",
+        "type": "object"
+      },
+      "SeniorGroupOut": {
+        "properties": {
+          "key": {
+            "enum": [
+              "L",
+              "A",
+              "S"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label_en"
+        ],
+        "title": "SeniorGroupOut",
+        "type": "object"
+      },
+      "SeniorRowOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "exam_medium": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Medium"
+          },
+          "issues": {
+            "description": "Board rules (the same as DQ-032).",
+            "items": {
+              "$ref": "#/components/schemas/BoardCandidateIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "photo_signature_ready": {
+            "title": "Photo Signature Ready",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "stream_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Id"
+          },
+          "stream_issues": {
+            "description": "The school's stream rules.",
+            "items": {
+              "$ref": "#/components/schemas/StreamIssueOut"
+            },
+            "title": "Stream Issues",
+            "type": "array"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "subjects": {
+            "description": "CBSE codes in order; the first five are main.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_id",
+          "admission_no",
+          "display_name",
+          "roll_no",
+          "stream_id",
+          "subjects",
+          "exam_medium",
+          "photo_signature_ready",
+          "issues",
+          "stream_issues",
+          "ready"
+        ],
+        "title": "SeniorRowOut",
+        "type": "object"
+      },
+      "SeniorRulesOut": {
+        "properties": {
+          "main_subjects": {
+            "title": "Main Subjects",
+            "type": "integer"
+          },
+          "max_subjects": {
+            "title": "Max Subjects",
+            "type": "integer"
+          },
+          "max_subjects_to_confirm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Subjects To Confirm"
+          },
+          "min_subjects": {
+            "title": "Min Subjects",
+            "type": "integer"
+          },
+          "same_subjects_in_xii": {
+            "title": "Same Subjects In Xii",
+            "type": "boolean"
+          },
+          "subject_one": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subject One",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_subjects",
+          "max_subjects",
+          "max_subjects_to_confirm",
+          "subject_one",
+          "main_subjects",
+          "same_subjects_in_xii"
+        ],
+        "title": "SeniorRulesOut",
+        "type": "object"
+      },
+      "SeniorSaveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SeniorEntryIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "default": "manual_entry",
+            "enum": [
+              "manual_entry",
+              "parent_form",
+              "board_registration"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "SeniorSaveIn",
+        "type": "object"
+      },
+      "SeniorSaveOut": {
+        "properties": {
+          "grid": {
+            "$ref": "#/components/schemas/SeniorGridOut"
+          },
+          "recorded": {
+            "description": "Subject, medium and photo values recorded (new or changed).",
+            "title": "Recorded",
+            "type": "integer"
+          },
+          "streams_recorded": {
+            "description": "Students whose stream was recorded or changed.",
+            "title": "Streams Recorded",
+            "type": "integer"
+          },
+          "unchanged": {
+            "description": "Values that were already recorded as sent.",
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recorded",
+          "unchanged",
+          "streams_recorded",
+          "grid"
+        ],
+        "title": "SeniorSaveOut",
+        "type": "object"
+      },
+      "SeniorSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "L",
+              "A",
+              "S"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "ia": {
+            "description": "Internal assessment out of 100 as printed in the scheme.",
+            "title": "Ia",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "practical": {
+            "title": "Practical",
+            "type": "integer"
+          },
+          "theory": {
+            "title": "Theory",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "group",
+          "theory",
+          "practical",
+          "ia"
+        ],
+        "title": "SeniorSubjectOut",
+        "type": "object"
+      },
+      "SeniorTemplateOut": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "required",
+          "choices"
+        ],
+        "title": "SeniorTemplateOut",
+        "type": "object"
+      },
       "SeriesCheck": {
         "description": "One numbering series of a financial year: numbers used, cancelled and missing. A gap-free\nseries has ``missing_count`` 0 and ``last_number`` equal to the counter.",
         "properties": {
@@ -69128,6 +70007,239 @@
           "withdrawn"
         ],
         "title": "StatusCounts",
+        "type": "object"
+      },
+      "StreamCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/StreamSubjectIn"
+            },
+            "maxItems": 60,
+            "title": "Subjects",
+            "type": "array"
+          },
+          "template_key": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{1,39}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Key"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "StreamCreateIn",
+        "type": "object"
+      },
+      "StreamIssueOut": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "reason": {
+            "enum": [
+              "not_offered",
+              "stream_required",
+              "no_stream"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "StreamIssueOut",
+        "type": "object"
+      },
+      "StreamListOut": {
+        "properties": {
+          "applies": {
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "streams": {
+            "items": {
+              "$ref": "#/components/schemas/StreamOut"
+            },
+            "title": "Streams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applies",
+          "streams"
+        ],
+        "title": "StreamListOut",
+        "type": "object"
+      },
+      "StreamOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "students": {
+            "description": "Students recorded in this stream (any class).",
+            "title": "Students",
+            "type": "integer"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/StreamSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "template_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Key"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "template_key",
+          "sort_order",
+          "retired",
+          "subjects",
+          "students",
+          "version"
+        ],
+        "title": "StreamOut",
+        "type": "object"
+      },
+      "StreamSubjectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[0-9]{3}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "StreamSubjectIn",
+        "type": "object"
+      },
+      "StreamSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "required"
+        ],
+        "title": "StreamSubjectOut",
+        "type": "object"
+      },
+      "StreamUpdateIn": {
+        "additionalProperties": false,
+        "description": "The whole stream as it should be (the subject list is replaced). Sent with ``If-Match``\n(the version read); a different current version is ``412 stale``.",
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "retired": {
+            "default": false,
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "sort_order": {
+            "default": 0,
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/StreamSubjectIn"
+            },
+            "maxItems": 60,
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "StreamUpdateIn",
         "type": "object"
       },
       "StudentConsentOut": {
@@ -139468,6 +140580,150 @@
         ]
       }
     },
+    "/api/v1/sections/{section_id}/senior-subjects": {
+      "get": {
+        "description": "The section's students with their stream, ordered subjects and what to fix before the\nCBSE registration or list of candidates (permission ``student.read_basic``; 404 outside\nscope; ``applies: false`` for a class that is not CBSE XI or XII).",
+        "operationId": "section_senior_subjects_api_v1_sections__section_id__senior_subjects_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeniorGridOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Senior Subjects",
+        "tags": [
+          "students"
+        ]
+      },
+      "put": {
+        "description": "Record the stream and ordered subjects of many students of one section (permission\n``student.update_nonidentity`` with its scope on each student). Fields left out are not\nchanged; nothing is corrected automatically.",
+        "operationId": "save_section_senior_subjects_api_v1_sections__section_id__senior_subjects_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeniorSaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeniorSaveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Section Senior Subjects",
+        "tags": [
+          "students"
+        ]
+      }
+    },
     "/api/v1/sections/{section_id}/subject-allocations": {
       "get": {
         "description": "The section's catalogue subjects and who teaches each (``subject.allocate``;\nFR-MRK-030). Not a timetable. 404 for another school's section.",
@@ -139821,6 +141077,311 @@
         "summary": "Confirm Year Results",
         "tags": [
           "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/senior-secondary/catalogue": {
+      "get": {
+        "description": "The CBSE Classes XI and XII scheme of studies: subjects with their codes and mark split,\nthe combination rules and starter streams (``verified: false``), and whether Class XI or XII\nof this school follows CBSE (permission ``student.read_basic``).",
+        "operationId": "senior_catalogue_api_v1_senior_secondary_catalogue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeniorCatalogueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Senior Catalogue",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/api/v1/senior-secondary/precheck": {
+      "get": {
+        "description": "The Class XI registration or Class XII list-of-candidates subject pre-check for the\nstudents the caller reaches (permission ``student.read_basic``).",
+        "operationId": "senior_precheck_api_v1_senior_secondary_precheck_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "class_code",
+            "required": true,
+            "schema": {
+              "enum": [
+                "XI",
+                "XII"
+              ],
+              "title": "Class Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Senior Precheck",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/api/v1/senior-secondary/streams": {
+      "get": {
+        "description": "The school's Class XI and XII streams with the subjects each offers (permission\n``student.read_basic``).",
+        "operationId": "list_senior_streams_api_v1_senior_secondary_streams_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Senior Streams",
+        "tags": [
+          "students"
+        ]
+      },
+      "post": {
+        "description": "Add a stream (permission ``tenant.structure.manage``, school-wide; ``Idempotency-Key``).\n``409 not_cbse_senior`` when neither Class XI nor XII follows CBSE; ``409 name_taken``;\n``422 unknown_code`` for a code outside the CBSE list. ``ETag`` for ``If-Match``.",
+        "operationId": "create_senior_stream_api_v1_senior_secondary_streams_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Senior Stream",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/api/v1/senior-secondary/streams/{stream_id}": {
+      "put": {
+        "description": "Change a stream's name, order and subjects, or retire it (permission\n``tenant.structure.manage``, school-wide; ``If-Match`` with the version read; ``412 stale``\notherwise).",
+        "operationId": "update_senior_stream_api_v1_senior_secondary_streams__stream_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stream_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stream Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Senior Stream",
+        "tags": [
+          "students"
         ]
       }
     },

@@ -77,6 +77,7 @@ from app.ops import service as ops
 from app.public import service as public
 from app.students import crypto
 from app.students import repository as repo
+from app.students import senior_repository as senior_repo
 from app.students.board_catalogue import (  # FO-10 board candidate catalogue (re-exports)
     CANDIDATE_KEYS as CANDIDATE_KEYS,  # noqa: PLC0414
 )
@@ -3618,7 +3619,8 @@ def export_records(
 
     Tables: ``students``, ``student_values`` (every recorded value from every source, history
     included, with ``value_state``), ``enrollments``, ``guardians``, ``student_guardians``,
-    ``promotion_runs``, ``promotion_items``. Restricted (C3) values, guardian phone numbers and
+    ``promotion_runs``, ``promotion_items``, ``senior_streams``, ``senior_stream_subjects``,
+    ``senior_student_streams`` (ADR-0071). Restricted (C3) values, guardian phone numbers and
     addresses are ``••••`` (state ``masked``) unless ``include_sensitive``; attributes in
     ``withheld`` (the Aadhaar-as-printed fields) never carry a value (state ``withheld``);
     ``aadhaar_last4`` is shown only as ``XXXX XXXX 1234`` (PRV-014). Full Aadhaar numbers are
@@ -3687,6 +3689,8 @@ def export_records(
         links,
         runs,
         items,
+        # ADR-0071: the school's Class XI and XII streams and the students' streams.
+        *senior_repo.export_tables(session),
     ]
 
 
@@ -3705,6 +3709,10 @@ def sensitive_export_fields(session: Session, *, withheld: Collection[str]) -> l
 # them as sos_purger (children before parents) inside the school's tenant_session.
 _PURGE = purging.PurgeTables(
     deleted=(
+        # ADR-0071 (0128_senior_secondary): students' streams before the streams and students.
+        "sis.senior_student_streams",
+        "sis.senior_stream_subjects",
+        "sis.senior_streams",
         "sis.promotion_runs",
         "sis.student_guardians",
         "sis.guardians",

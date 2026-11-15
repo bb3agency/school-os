@@ -1891,6 +1891,14 @@ All three: RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_p
 - **`ops.staff_trainings`** / **`ops.staff_training_attendees`** (C1): `held_on`, `topic`, `label` (only for `other`), `provider`, `policy_id` (composite FK to `ops.compliance_policies`, only for `policy_briefing`), `document_id`, `status` (`recorded`, `removed`); one attendee row per training and register person.
 - All four: RLS ENABLE + FORCE, composite FKs, column-level grants for `sos_app`, offboarding owner `staff` (before `compliance`), full export. Record classes `staff_register`, `staff_safety_records`, `staff_training_attendance`. School setting `staff_register_enabled` (default false) lives in `core.tenants.settings`.
 
+### 16.15 CBSE Classes XI and XII streams (`sis`; ADR-0071, FR-SNR-001..040; `0128_senior_secondary`)
+
+- **`sis.senior_streams`** (C1, no personal data): `name` (2-80, unique among active streams per school), `template_key` (a starter stream of `app/students/senior_secondary.yaml`, or null), `sort_order`, `retired_at` / `retired_by`, who created and changed it, `version`.
+- **`sis.senior_stream_subjects`** (C1): `stream_id` (composite FK), `code` (three-digit CBSE code, checked against the YAML by the service), `required` (every student of the stream takes it), `position`; replaced as a whole when the stream changes.
+- **`sis.senior_student_streams`** (C2, not an identity field): one row per student (`student_id`, composite FK to `sis.students`), `stream_id`, who recorded and changed it, `version`. The XI-XII course is one composite course, so the stream carries into XII.
+- The **subject choice itself is not here**: it is the FO-10 attribute values `first_language` (subject 1) and `board_subjects` (subjects 2 onwards, in order; the first five are the main subjects), checked by DQ-032 with the scheme `cbse-senior-secondary`.
+- All three: RLS ENABLE + FORCE, composite FKs, column-level grants for `sos_app` (no DELETE on streams or students' streams, DELETE on stream subjects for the replace, never TRUNCATE), purged with the students module (before `sis.students`), full export. Record classes `senior_streams` and `student_identity` (the student's stream).
+
 ### 16.7 Classification, export and offboarding (as built)
 
 - Privacy requests, their events, consents and breach records are **C2**; request texts, nominee details, breach descriptions and containment steps are **C3 (encrypted)**; RTE admissions and claim lines (when built) are **C3** because they reveal a family's economic or social category (ADR-0052).

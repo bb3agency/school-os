@@ -3535,6 +3535,23 @@ def _staff() -> ModuleType:
 SPECS.update(_staff().matrix_specs())  # ADR-0067 (FR-STF-002)
 
 
+def _senior() -> ModuleType:
+    """tests/students/senior_security_support.py (ADR-0071 CBSE Classes XI and XII)."""
+    name = "sos_test_senior_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "senior_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_senior().matrix_specs())  # ADR-0071 (FR-SNR-040)
+
+
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
     """FO-04 (FR-UDI-014): skip the unmatched row of a fresh UDISE+ list of school A."""
     data = IM.xlsx_bytes(
@@ -3796,6 +3813,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
     if (method, path) in _staff().MATRIX_STATUS:
         return int(_staff().MATRIX_STATUS[(method, path)])  # ADR-0067: creates
+    if (method, path) in _senior().MATRIX_STATUS:
+        return int(_senior().MATRIX_STATUS[(method, path)])  # ADR-0071: a stream is created
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:

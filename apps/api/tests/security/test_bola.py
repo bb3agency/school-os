@@ -1616,6 +1616,26 @@ BODIES.update(_staff().BOLA_BODIES)
 ACTOR.update(_staff().BOLA_ACTOR)
 
 
+def _senior() -> ModuleType:
+    """tests/students/senior_security_support.py (ADR-0071 CBSE Classes XI and XII)."""
+    name = "sos_test_senior_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "senior_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# ADR-0071: school B's Class XI-XII stream; the subject grid names school B's section.
+PARAM_TO_B["stream_id"] = lambda w: _senior().b_stream(_ADMIN[0], w)
+BODIES.update(_senior().BOLA_BODIES)
+ACTOR.update(_senior().BOLA_ACTOR)
+
+
 def _b_id(template: str, w: Any) -> uuid.UUID:
     """School B's object for ``template``: ``request_id`` is a privacy request on the privacy
     routes (R3-1A) and a break-glass request elsewhere."""

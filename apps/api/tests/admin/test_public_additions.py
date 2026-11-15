@@ -67,6 +67,10 @@ def test_FR_ADM_001_students_export_records_masks_c3_unless_asked(
         "student_guardians",
         "promotion_runs",
         "promotion_items",
+        # ADR-0071: Class XI-XII streams and the students' streams.
+        "senior_streams",
+        "senior_stream_subjects",
+        "senior_student_streams",
     ]
     m = _values(masked, student)
     assert m["religion"]["value"] == "••••"

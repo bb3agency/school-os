@@ -151,6 +151,14 @@ rules:
   DQ-032-MANY:
     en: "For {profile}: {field} has more subjects than the board allows."
     te: "{profile} కోసం: {field} లో బోర్డు అనుమతించిన దానికంటే ఎక్కువ సబ్జెక్టులు ఉన్నాయి."
+  # ADR-0071 (CBSE Classes XI and XII): {group} is the label of the scheme's subject group or
+  # of the combination; {code} a catalogue code (never a typed value).
+  DQ-032-FEW:
+    en: "For {profile}: {field} has fewer subjects than the board needs. Add the missing subjects."
+    te: "{profile} కోసం: {field} లో బోర్డుకు కావలసిన దానికంటే తక్కువ సబ్జెక్టులు ఉన్నాయి. మిగిలిన సబ్జెక్టులు చేర్చండి."
+  DQ-032-EXCLUSIVE:
+    en: "For {profile}: {field} has two subjects that cannot be taken together ({group}; {code}). Keep one."
+    te: "{profile} కోసం: {field} లో కలిసి తీసుకోలేని రెండు సబ్జెక్టులు ఉన్నాయి ({group}; {code}). ఒకటి ఉంచండి."
   DQ-032-PHOTO:
     en: "For {profile}: the photograph and signature are not yet marked as collected for the board portal."
     te: "{profile} కోసం: బోర్డు పోర్టల్ కోసం ఫోటో, సంతకం సేకరించినట్లు ఇంకా గుర్తించలేదు."

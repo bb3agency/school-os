@@ -20,8 +20,9 @@ classes:
   student_identity:
     label: Admission record and student details
     owner: students
+    # ADR-0071: sis.senior_student_streams is the stream a student studies in (Classes XI-XII).
     tables: [sis.students, sis.enrollments, sis.student_profiles, sis.attribute_values,
-             sis.promotion_runs, sis.promotion_items]
+             sis.promotion_runs, sis.promotion_items, sis.senior_student_streams]
     classification: C3
     docs_row: Student records (active/left)
     retention: Per school policy; admission-register-equivalent data kept long-term
@@ -50,6 +51,17 @@ classes:
     basis: Configuration of which details the school records; nothing about one person.
     erasure: no_personal_data
     source: SchoolOS defaults and the school's settings
+
+  senior_streams:
+    label: Class XI and XII streams
+    owner: students
+    tables: [sis.senior_streams, sis.senior_stream_subjects]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: The streams the school offers and the CBSE subjects of each; nothing about one person (ADR-0071).
+    erasure: no_personal_data
+    source: Set up by the school from the CBSE scheme of studies
 
   school_calendar:
     label: School calendar (working days and holidays)

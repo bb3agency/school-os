@@ -41,6 +41,10 @@ parent_verification_slip: true
 
 # FO-10 (DQ-032): languages, subjects and the photo tick for Class X (the scheme also covers IX).
 candidate_scheme: cbse-secondary
+# ADR-0071 (FR-SNR-022): Class XII subject choices from the CBSE senior secondary scheme
+# (verified: false); for Class XII the first language column is subject 1 and the subjects
+# column subjects 2 onwards in order.
+senior_scheme: cbse-senior-secondary
 
 board_fields:
   - {name: "Registration number (from Class IX/XI)", attribute: null,

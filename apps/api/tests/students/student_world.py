@@ -242,3 +242,30 @@ def small_section(w: Any, admin: Engine) -> tuple[uuid.UUID, uuid.UUID]:
         w.a.ids["section_9p"] = section_id
         w.a.ids["s9p"] = create(w.a, name="Synthetica Matrix Pupil", section_key="section_9p")
     return w.a.ids["section_9p"], w.a.ids["s9p"]
+
+
+def senior_section(w: Any, admin: Engine) -> tuple[uuid.UUID, uuid.UUID]:
+    """School A's class XI and its section ``section_11a`` with one synthetic student, for the
+    CBSE senior secondary suites (ADR-0071; school A declares no board, so every scheme applies,
+    FR-TEN-020). Returns ``(section_id, student_id)``; created once per process."""
+    if "section_11a" not in w.a.ids:
+        class_id, section_id = uuid.uuid4(), uuid.uuid4()
+        with admin.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO core.classes (id, tenant_id, code, display_en, display_te, "
+                    "sort_order) VALUES (:c, :t, 'XI', 'Class XI', '11వ తరగతి', 140)"
+                ),
+                {"c": class_id, "t": w.a.tenant_id},
+            )
+            c.execute(
+                text(
+                    "INSERT INTO core.sections (id, tenant_id, class_id, academic_year_id, name) "
+                    "VALUES (:s, :t, :c, :y, 'A')"
+                ),
+                {"s": section_id, "t": w.a.tenant_id, "c": class_id, "y": w.a.ids["year"]},
+            )
+        w.a.ids["class_xi"] = class_id
+        w.a.ids["section_11a"] = section_id
+        w.a.ids["s11a"] = create(w.a, name="Synthetica Senior Pupil", section_key="section_11a")
+    return w.a.ids["section_11a"], w.a.ids["s11a"]

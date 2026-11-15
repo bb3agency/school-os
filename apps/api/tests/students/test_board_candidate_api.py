@@ -47,7 +47,7 @@ def test_FR_STU_026_schemes_are_listed_for_readers(world: Any, api: Any) -> None
     res = api.call(world.person("exam_coordinator"), "GET", "/api/v1/board-candidates/schemes")
     assert res.status_code == 200, res.text
     keys = {s["key"]: s for s in res.json()}
-    assert set(keys) == {"bseap-ssc", "cbse-secondary"}
+    assert set(keys) == {"bseap-ssc", "cbse-secondary", "cbse-senior-secondary"}
     assert keys["cbse-secondary"]["verified"] is False
     maths = keys["cbse-secondary"]["subjects"][0]
     assert {o["code"] for o in maths["options"]} == {"041", "241"}

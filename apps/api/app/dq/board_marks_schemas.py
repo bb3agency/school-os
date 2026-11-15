@@ -65,7 +65,7 @@ class BoardMarksProfileOut(_Out):
     applies_to_classes: list[str]
     verified: bool = Field(description="False until a school confirmed the format (D3)")
     source: list[str]
-    subjects_from: Literal["candidate", "catalogue"] | None
+    subjects_from: Literal["candidate", "catalogue", "candidate_or_catalogue"] | None
     components: list[MarksComponentOut]
     subjects: list[MarksSubjectOut]
     sources: list[BoardMarkSourceOut] = Field(description="The exam chosen per component")

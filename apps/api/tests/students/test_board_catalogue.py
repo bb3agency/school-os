@@ -56,7 +56,8 @@ CBSE_READY = {
 
 def test_FR_STU_020_catalogue_is_unverified_with_sources() -> None:
     catalogue = load_board_catalogue()
-    assert set(catalogue.schemes) == {"bseap-ssc", "cbse-secondary"}
+    # ADR-0071: the CBSE senior secondary scheme (XI, XII) is built from senior_secondary.yaml.
+    assert set(catalogue.schemes) == {"bseap-ssc", "cbse-secondary", "cbse-senior-secondary"}
     for scheme in catalogue.schemes.values():
         assert scheme.verified is False, "owner decision D3: unverified until a school confirms"
         assert scheme.source
@@ -162,24 +163,32 @@ def test_catalogue_validation_refuses_bad_entries(change: dict[str, Any], messag
 def test_FR_STU_034_profiles_name_a_scheme_of_their_board_and_sheets_hold_its_keys() -> None:
     catalogue = load_board_catalogue()
     layouts = load_config().profiles
-    named = {p.key: p for p in load_profiles().values() if p.candidate_scheme}
-    assert set(named) == {"bseap-ssc-2027", "cbse-loc-2027"}
+    named = {p.key: p for p in load_profiles().values() if p.candidate_schemes}
+    # ADR-0071: the CBSE registration (XI) and LOC (XII) also check the senior scheme.
+    assert set(named) == {"bseap-ssc-2027", "cbse-loc-2027", "cbse-registration-2027"}
+    assert named["cbse-registration-2027"].candidate_schemes == ("cbse-senior-secondary",)
+    assert named["cbse-loc-2027"].candidate_schemes == ("cbse-secondary", "cbse-senior-secondary")
     for profile in named.values():
-        assert profile.candidate_scheme is not None
-        scheme = catalogue.schemes[profile.candidate_scheme]
-        assert scheme.board == profile.board
-        assert set(profile.classes) & set(scheme.classes)
-        fields = set(layouts[profile.key].fields)
-        wanted = {k for k in scheme.keys if k != "exam_medium" or scheme.medium.required}
-        assert wanted <= fields, (profile.key, wanted - fields)
-        columns = {f.attribute for f in profile.board_fields}
-        assert wanted <= columns, (profile.key, wanted - columns)
+        for key in profile.candidate_schemes:
+            scheme = catalogue.schemes[key]
+            assert scheme.board == profile.board
+            assert set(profile.classes) & set(scheme.classes)
+            fields = set(layouts[profile.key].fields)
+            wanted = {k for k in scheme.keys if k != "exam_medium" or scheme.medium.required}
+            assert wanted <= fields, (profile.key, wanted - fields)
+            columns = {f.attribute for f in profile.board_fields}
+            assert wanted <= columns, (profile.key, wanted - columns)
 
 
 def test_FR_STU_024_subject_capture_is_secondary_only() -> None:
-    # CBSE Classes IX and X and BSEAP SSC only: no XI/XII, no subject-teacher allocation.
+    # The FO-10 grid (entry "groups") covers CBSE Classes IX and X and BSEAP SSC only; Classes XI
+    # and XII are the ordered CBSE senior secondary scheme of its own screen (ADR-0071).
     for scheme in load_board_catalogue().schemes.values():
-        assert set(scheme.classes) <= {"IX", "X"}, scheme.key
+        if scheme.entry == "groups":
+            assert set(scheme.classes) <= {"IX", "X"}, scheme.key
+        else:
+            assert scheme.key == "cbse-senior-secondary"
+            assert set(scheme.classes) == {"XI", "XII"}
 
 
 def test_FR_STU_025_no_photo_or_signature_attribute_is_stored() -> None:

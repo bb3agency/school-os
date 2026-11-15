@@ -197,7 +197,11 @@ rules:
   # signature tick) for profiles with a `candidate_scheme` (bseap-ssc-2027, cbse-loc-2027),
   # checked against app/students/board_catalogue.yaml (verified: false). One finding per field
   # to fix; the reason sets the explanation. The office enters the choice; nothing is corrected
-  # automatically (invariant 6).
+  # automatically (invariant 6). ADR-0071: profiles with a `senior_scheme` (cbse-registration-2027
+  # for Class XI, cbse-loc-2027 for Class XII) also check the CBSE senior secondary scheme
+  # (app/students/senior_secondary.yaml): at least five subjects, subject 1 Hindi or English,
+  # the combinations CBSE disallows (DQ-032-FEW, DQ-032-EXCLUSIVE). The version stays 1: the
+  # IX and X findings are unchanged.
   - id: DQ-032
     version: 1
     check: board_candidate
