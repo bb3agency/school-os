@@ -40,6 +40,10 @@ from app.public.config import PARENT_TARGET_TYPES, ParentKind, is_parent_kind, r
 from app.public.guards import PublicNotFound
 from app.public.schemas import (
     LanguageChoice,
+    ParentAutopayInstalmentOut,
+    ParentAutopayOut,
+    ParentAutopayStartOut,
+    ParentAutopayStopOut,
     ParentClosureOut,
     ParentDocumentLinkOut,
     ParentDocumentPreparingOut,
@@ -226,6 +230,74 @@ def payment(session: Session, handle: HandleView, intent_ref: str | None) -> Par
     )
 
 
+# --- UPI Autopay (ADR-0064 amends ADR-0046; FR-FEE-182..184, FR-FEE-191) ----------------------
+
+
+def _autopay_account(session: Session, handle: HandleView) -> tuple[uuid.UUID, uuid.UUID]:
+    """``(account id, guardian id)`` of an Autopay link whose guardian is still the child's."""
+    account_id = target(handle, "parent_autopay")
+    student_id = fees.parent_account_student(session, account_id)
+    if student_id is None:
+        raise PublicNotFound()
+    return account_id, _guardian_of(session, handle, student_id)
+
+
+def autopay(session: Session, handle: HandleView) -> ParentAutopayOut:
+    """The Autopay page: 404 while fees or the school's Autopay switch are off."""
+    account_id, _ = _autopay_account(session, handle)
+    found = fees.parent_autopay(session, account_id)
+    if found is None:
+        raise PublicNotFound()
+    child = students.parent_page_child(session, found.student_id)
+    if child is None:
+        raise PublicNotFound()
+    return ParentAutopayOut(
+        child_first_name=child.first_name,
+        class_name=child.class_name,
+        status=found.status or "none",
+        limit=found.limit,
+        notice_hours=found.notice_hours,
+        notify_days_before_due=found.notify_days_before_due,
+        upcoming=[
+            ParentAutopayInstalmentOut(
+                instalment_no=i.instalment_no, label=i.label, due_on=i.due_on, amount=i.amount
+            )
+            for i in found.upcoming
+        ],
+        can_start=found.can_start,
+        can_stop=found.can_stop,
+        office_phone=messaging.office_phone(session),
+    )
+
+
+def autopay_start(session: Session, handle: HandleView) -> ParentAutopayStartOut:
+    """Start (or reuse while open) the mandate on the school's own provider account
+    (ADR-0064 decision 6): a parent write, behind the school switch. Errors from
+    ``fees.service`` pass through (409 ``autopay_off``, ``autopay_mandate_exists``,
+    ``nothing_due``, ``payments_not_connected``; 502 ``autopay_link_failed``); the provider's
+    page must be on ``pay_redirect_hosts`` (else 502 ``payment_link_failed``)."""
+    account_id, guardian_id = _autopay_account(session, handle)
+    if fees.parent_autopay(session, account_id) is None:
+        raise PublicNotFound()
+    made = fees.parent_autopay_start(
+        session, account_id, guardian_id=guardian_id, public_handle_id=handle.handle_id
+    )
+    parts = urlsplit(made.redirect_url)
+    if parts.scheme != "https" or not rules().pay_redirect_allowed(parts.hostname):
+        raise PaymentLinkRefused()
+    return ParentAutopayStartOut(redirect_url=made.redirect_url, reused=made.reused)
+
+
+def autopay_stop(session: Session, handle: HandleView) -> ParentAutopayStopOut:
+    """The parent stops Autopay (RBI: the payer may withdraw a mandate at any time); 404 when
+    there is nothing to stop."""
+    account_id, _ = _autopay_account(session, handle)
+    if fees.parent_autopay(session, account_id) is None:
+        raise PublicNotFound()
+    fees.parent_autopay_stop(session, account_id)
+    return ParentAutopayStopOut(status="cancelled")
+
+
 # --- documents ----------------------------------------------------------------------------------
 
 
@@ -350,6 +422,9 @@ def set_language(session: Session, handle: HandleView, choice: LanguageChoice) -
 
 __all__ = [
     "PaymentLinkRefused",
+    "autopay",
+    "autopay_start",
+    "autopay_stop",
     "closure",
     "document",
     "dues",

@@ -11,14 +11,19 @@ Left out on purpose: reasons and decision notes (staff free text), cheque/bank/U
 provider's raw notices (``provider_inboxes``): they carry no student reference other than inside
 the encrypted payload, so nothing is matched to a student and the class is omitted.
 
-A guardian: the schema records no payer guardian on receipts or payments, so a guardian's report
-has no fee section ([]). Fee records are kept for the school's accounts: this module never
-erases.
+UPI Autopay (ADR-0064) under ``autopay_mandates``: for a student, each mandate (code, status,
+started, ended, limit) and each debit request (instalment, due date, amount, status); for a
+guardian, the mandates that guardian started from an Autopay link (code, status, started,
+ended). No UPI ID, bank or provider id (none is stored).
+
+A guardian otherwise: the schema records no payer guardian on receipts or payments, so there is
+no other fee section. Fee records are kept for the school's accounts: this module never erases.
 """
 
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -33,6 +38,7 @@ from app.core.report_format import (
 )
 from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 from app.fees import _common as c
+from app.fees import autopay_repository as autopay_repo
 from app.fees import ledger
 from app.fees import repository as repo
 from app.fees import upi_repository as upi_repo
@@ -41,6 +47,7 @@ from app.tenancy import service as tenancy
 
 FINANCIAL = "financial_records"
 BANK = "bank_statements"
+AUTOPAY = "autopay_mandates"
 
 _MODES = {
     "cash": "Cash",
@@ -168,9 +175,81 @@ def _refunds_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSe
     )
 
 
+def _mandate_rows(mandates: list[Any]) -> list[tuple[str, ...]]:
+    return [
+        (
+            fmt_text(m.mandate_code),
+            humanise(m.status),
+            fmt_date(m.created_at),
+            fmt_date(m.cancelled_at) if m.cancelled_at else EMPTY,
+            fmt_money(m.max_amount),
+        )
+        for m in mandates
+    ]
+
+
+_MANDATE_COLUMNS = ("Mandate", "Status", "Started on", "Ended on", "Most per debit")
+
+
+def _autopay_sections(session: Session, account_ids: list[uuid.UUID]) -> list[ReportSection]:
+    mandates = autopay_repo.mandates_of_accounts(session, account_ids)
+    if not mandates:
+        return []
+    kept, note = cap_rows(_mandate_rows(mandates))
+    out = [
+        ReportSection(
+            class_key=AUTOPAY,
+            title="UPI Autopay mandates",
+            columns=_MANDATE_COLUMNS,
+            rows=tuple(kept),
+            note=note,
+        )
+    ]
+    debits = autopay_repo.account_debits(session, account_ids)
+    if debits:
+        rows = [
+            (
+                fmt_count(d.instalment_no),
+                fmt_date(d.due_on),
+                fmt_money(d.amount),
+                humanise(d.status),
+            )
+            for d in debits
+        ]
+        kept, note = cap_rows(rows)
+        out.append(
+            ReportSection(
+                class_key=AUTOPAY,
+                title="UPI Autopay debit requests",
+                columns=("Instalment", "Due on", "Amount", "Status"),
+                rows=tuple(kept),
+                note=note,
+            )
+        )
+    return out
+
+
+def _guardian_report(session: Session, guardian_id: uuid.UUID) -> list[ReportSection]:
+    mandates = autopay_repo.mandates_of_guardian(session, guardian_id)
+    if not mandates:
+        return []
+    kept, note = cap_rows(_mandate_rows(mandates))
+    return [
+        ReportSection(
+            class_key=AUTOPAY,
+            title="UPI Autopay mandates started by this guardian",
+            columns=_MANDATE_COLUMNS,
+            rows=tuple(kept),
+            note=note,
+        )
+    ]
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """The student's fee records; [] for a guardian or member, or a student without a fee
-    account."""
+    """The student's fee records; for a guardian the Autopay mandates they started; [] for a
+    member or a student without a fee account."""
+    if subject.kind == "guardian":
+        return _guardian_report(session, subject.id)
     if subject.kind != "student":
         return []
     accounts = repo.accounts_of_students(session, [subject.id])
@@ -196,6 +275,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
                 note="The bank's narration text is not shown; it is erased after 90 days.",
             )
         )
+    sections.extend(_autopay_sections(session, account_ids))
     return sections
 
 

@@ -206,6 +206,17 @@ classes:
     erasure: refused_legal_obligation
     source: Recorded by the school's fee counter or its payment provider
 
+  autopay_mandates:
+    label: UPI Autopay mandates and debits
+    owner: fees
+    tables: [fin.autopay_settings, fin.autopay_plans, fin.autopay_mandates, fin.autopay_debits]
+    classification: C2
+    docs_row: UPI Autopay mandates and debit requests
+    retention: 8 years after the end of the financial year of the mandate's last debit (as receipts)
+    basis: The parent's standing instruction to pay the school's fees and each debit taken under it are part of the school's accounts.
+    erasure: refused_legal_obligation
+    source: Started by the parent on the school's payment provider; statuses from the provider
+
   bank_statements:
     label: Bank statement lines
     owner: fees

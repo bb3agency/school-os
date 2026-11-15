@@ -47,7 +47,7 @@ import json
 import secrets
 import uuid
 from collections import Counter
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -1184,6 +1184,24 @@ class _Retry(Exception):
         self.code = code
 
 
+# ADR-0064 (UPI Autopay): app.fees.autopay raises this from its inbox hook when the provider
+# cannot be reached, so the event is retried with the same backoff.
+RetryLater = _Retry
+
+# Inbox hooks (ADR-0064): called for every event of an active connection before the payment-link
+# handling below; a hook answers an outcome for the events it owns and ``None`` for the rest.
+EventHook = Callable[
+    [Session, PaymentConnection, str, dict[str, Any], dt.datetime | None], str | None
+]
+_EVENT_HOOKS: list[EventHook] = []
+
+
+def register_event_hook(hook: EventHook) -> None:
+    """Register an inbox hook once (``app.fees.autopay`` at import)."""
+    if hook not in _EVENT_HOOKS:
+        _EVENT_HOOKS.append(hook)
+
+
 def _system_ctx(tenant_id: uuid.UUID) -> UserContext:
     """Whole-school student read for the receipt's frozen content (worker only)."""
     return UserContext(
@@ -1656,6 +1674,10 @@ def _apply_event(  # noqa: PLR0911 - one branch per event type
         return _confirm_revocation(session, conn)
     if conn.status != "active":
         raise _Retry("connection_revoked")
+    for hook in _EVENT_HOOKS:
+        handled = hook(session, conn, kind, payload, event.event_at)
+        if handled is not None:
+            return handled
     if kind in ("payment_link.paid", "payment.captured", "payment.failed", "payment.authorized"):
         payment_id = payment.get("id")
         if not isinstance(payment_id, str):
