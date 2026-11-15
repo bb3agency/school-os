@@ -282,6 +282,8 @@ export const SCHOOL_AREAS = {
   hpc: ["common", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   // Wave F7 (FR-PTM-030): parent-teacher meetings.
   ptm: ["common", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
+  // ADR-0067 (FR-STF-039): the staff register; trainings pick a policy from the library.
+  "staff-register": ["common", "errors", "school.nav", "staffRegister", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",

@@ -79,6 +79,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   privacy: 0.17, // 0.136
   "register-photos": 0.15, // 0.114
   ptm: 0.1, // F7 (FR-PTM-030)
+  "staff-register": 0.1, // ADR-0067 (FR-STF-039)
   "report-cards": 0.13, // FT-04 (D89): insights for the section picker, as marks
   hpc: 0.13, // ADR-0066 (D90): insights for the section picker, as report cards
   registers: 0.09, // 0.055

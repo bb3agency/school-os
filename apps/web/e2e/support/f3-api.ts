@@ -528,6 +528,7 @@ function policy(): Schemas["CompliancePolicyOut"] {
     ack_requested_at: at(20),
     targeted: 3,
     acknowledged: 1,
+    briefed_offline: 0,
     created_at: at(400),
     updated_at: at(20),
     version: 2,
