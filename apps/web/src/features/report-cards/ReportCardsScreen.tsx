@@ -43,6 +43,7 @@ import {
   type RemarksWriteOut,
   type SectionResults,
 } from "./data";
+import { CardLinkButton, ParentSharePanel } from "./ShareWithParents";
 
 /**
  * FT-03 / FT-04 report cards (FR-MRK-047, FR-RC-008..FR-RC-022): pick a section and a term (or
@@ -516,6 +517,7 @@ function BatchCard({ batch }: { batch: Batch }) {
             <span className="text-sm text-ink-muted">{t("approveHint")}</span>
           </div>
         ) : null}
+        {approved ? <ParentSharePanel batch={batch} /> : null}
         <ApiErrorAlert error={approve.error} />
         <ApiErrorAlert error={retry.error} />
         <ApiErrorAlert error={downloadError} />
@@ -559,6 +561,12 @@ function BatchCard({ batch }: { batch: Batch }) {
                         <Button variant="ghost" size="sm" onClick={() => void download(card.id)}>
                           {t("download")}
                         </Button>
+                      ) : null}
+                      {approved ? (
+                        <CardLinkButton
+                          cardId={card.id}
+                          studentName={card.student.full_name ?? t("unnamed")}
+                        />
                       ) : null}
                       {card.pdf_status === "failed" && can(RC_PERM.generate) ? (
                         <Button

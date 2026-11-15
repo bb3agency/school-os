@@ -55,3 +55,7 @@ Wave R2-1C proposed amending decision 2 so that `meta_waba` handles of suspended
 ## Lead decision (2026-10-21): STOP recorded while suspended (D35)
 
 D35 amends the owner decision above for one case. `core.resolve_public_handle` now also resolves `meta_waba` handles while the school is `suspended` (migration `0063_r2_closeout`; same signature, owner `sos_definer` and `sos_app`-only grant; an offboarding or deleted school still resolves nothing), so the Meta webhook can reach a suspended school. The messaging service then records **only** inbound STOP replies, silently, and drops every other event; nothing is sent (ADR-0043 follow-up 2026-10-21). Receipts and certificate codes keep resolving while suspended as before; parent notice, dues and opt-in links still do not.
+
+## Amendment (2026-11-15, lead): handle kind `parent_report_card` (PO to confirm)
+
+Decision 1's kind list also takes `parent_report_card` (ADR-0046 amendment of 2026-11-15; FR-PUB-017..FR-PUB-030): a guardian-bound parent link whose target is one approved report card (`target_type` `report_card`). It resolves like every parent kind through `core.resolve_public_handle` (active schools only; no change to the function), and is accepted only by `POST /public/links/exchange`, `GET /public/links/current` and `GET /public/links/current/document` (`public_routes.yaml`). Migration `0119_parent_report_card_link`.
