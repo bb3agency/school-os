@@ -9324,7 +9324,8 @@
         "optin_stopped": "Stop confirmation",
         "school_closure": "School closure",
         "school_reopening": "School reopening",
-        "late_arrival": "Late arrival alert"
+        "late_arrival": "Late arrival alert",
+        "exam_fee_reminder": "Fee reminder before an exam"
       },
       "languages": {
         "en": "English",
