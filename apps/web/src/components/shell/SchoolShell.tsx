@@ -232,6 +232,13 @@ export function SchoolShell({
           permission: "year_result.read",
           icon: "clipboard",
         },
+        {
+          // FT-07 (FR-ATT-060): CBSE attendance eligibility and the condonation register.
+          href: "/attendance-eligibility",
+          label: t("attendanceEligibility.nav"),
+          permission: "attendance_eligibility.read",
+          icon: "calendar",
+        },
         { href: "/flags", label: t("insights.nav"), permission: "insights.read", icon: "flag" },
       ],
     },

@@ -1,0 +1,273 @@
+import { screen, within } from "@testing-library/react";
+import type * as Navigation from "next/navigation";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { messages, renderWithIntl } from "@/test/render";
+import { SECTION, STUDENT, me, structureRoutes } from "@/test/school-fixtures";
+import { CondonationsScreen } from "./CondonationsScreen";
+import { EligibilityScreen } from "./EligibilityScreen";
+import {
+  condonationBody,
+  nextStatuses,
+  percentText,
+  sheetHref,
+  type Condonation,
+  type EligibilityOverview,
+  type EligibilitySection,
+  type EligibilitySettings,
+} from "./data";
+
+/**
+ * Board attendance eligibility (FT-07; FR-ATT-039..FR-ATT-060): the counts per section, the
+ * below-threshold list, the print links, the information-only line and the condonation
+ * register's actions per permission. Synthetic data only.
+ */
+
+vi.mock("next/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof Navigation>();
+  return {
+    ...actual,
+    usePathname: () => "/attendance-eligibility",
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+    useParams: () => ({ locale: "en" }),
+  };
+});
+
+const t = messages.en.attendanceEligibility;
+const YEAR = "0192f3a4-0000-7000-8000-0000000000y1";
+const CLASS = "0192f3a4-0000-7000-8000-0000000000c9";
+const REQUEST = "0192f3a4-0000-7000-8000-0000000ft007";
+const READ = ["attendance_eligibility.read", "student.read_basic"];
+let stub: BffStub;
+
+beforeEach(() => {
+  stub = installBffStub("staff");
+  Object.assign(stub.routes, structureRoutes());
+});
+
+afterEach(() => {
+  uninstallBffStub();
+});
+
+function signIn(permissions: string[]) {
+  stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(permissions));
+}
+
+const counts = {
+  students: 40,
+  eligible: 30,
+  watch: 4,
+  at_risk: 3,
+  short: 2,
+  no_data: 1,
+  condonations_open: 1,
+};
+const sectionRef = { id: SECTION, class_id: CLASS, academic_year_id: YEAR, label: "X-A" };
+
+function overview(over: Partial<EligibilityOverview> = {}): EligibilityOverview {
+  return {
+    academic_year_id: YEAR,
+    applies: true,
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    counted_to: "2026-11-13",
+    calendar_set_up: true,
+    threshold_percent: 75,
+    verified: false,
+    sections: [{ section: sectionRef, class_code: "X", counts }],
+    totals: counts,
+    information_only: true,
+    ...over,
+  };
+}
+
+function settings(): EligibilitySettings {
+  return {
+    academic_year_id: YEAR,
+    board: "CBSE",
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    class_codes: ["X", "XII"],
+    set_up: false,
+    calendar_set_up: true,
+    rule: {
+      board: "CBSE",
+      label: "CBSE",
+      threshold_percent: 75,
+      relaxation_points: 25,
+      classes: ["X", "XII"],
+      optional_classes: ["IX", "XI"],
+      verified: false,
+      sources: ["https://example.invalid/cbse"],
+      source_note: "Synthetic source note for the test.",
+      rule_version: 1,
+      attended_statuses: ["present", "late"],
+      watch_margin_points: 5,
+    },
+    reasons: [
+      { code: "medical", label: "Medical (illness, hospitalisation)", sensitive: true },
+      { code: "sports", label: "Sports at national or international level", sensitive: false },
+    ],
+    version: 0,
+  };
+}
+
+function section(): EligibilitySection {
+  return {
+    section: sectionRef,
+    class_code: "X",
+    applies: true,
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    counted_to: "2026-11-13",
+    calendar_set_up: true,
+    threshold_percent: 75,
+    verified: false,
+    counts,
+    information_only: true,
+    students: [
+      {
+        student: {
+          student_id: STUDENT,
+          full_name: "Synthetica Lakshmi Venkata Naga Sai Durga",
+          admission_no: "SYN-12",
+          roll_no: "12",
+        },
+        first_day: "2026-06-01",
+        counted_days: 100,
+        attended: 60,
+        percent: 60,
+        window_days: 130,
+        remaining_days: 30,
+        max_percent: 69.2,
+        days_needed: 38,
+        shortfall_points: 15,
+        beyond_relaxation: false,
+        status: "short",
+        condonation: null,
+      },
+    ],
+  };
+}
+
+function condonation(over: Partial<Condonation> = {}): Condonation {
+  return {
+    id: REQUEST,
+    academic_year_id: YEAR,
+    student: {
+      student_id: STUDENT,
+      full_name: "Synthetica Rao",
+      admission_no: "SYN-13",
+      roll_no: "3",
+    },
+    section: sectionRef,
+    board: "CBSE",
+    reason: "medical",
+    reason_label: "Medical (illness, hospitalisation)",
+    sensitive: true,
+    document: { id: "0192f3a4-0000-7000-8000-00000000doc1", title: null },
+    note: null,
+    days_requested: 12,
+    percent_shown: 62.5,
+    attended_shown: 50,
+    counted_shown: 80,
+    recommendation: null,
+    recommended_by_name: null,
+    recommended_at: null,
+    status: "draft",
+    sent_on: null,
+    decided_on: null,
+    board_reference: null,
+    created_at: "2026-11-10T05:00:00Z",
+    version: 1,
+    ...over,
+  };
+}
+
+describe("FR-ATT-050 helpers", () => {
+  it("offer sent only after the principal's recommendation and never a note for medical", () => {
+    expect(nextStatuses(condonation())).toEqual(["withdrawn"]);
+    expect(nextStatuses(condonation({ recommendation: "recommended" }))).toEqual([
+      "sent",
+      "withdrawn",
+    ]);
+    expect(nextStatuses(condonation({ status: "sent" }))).toEqual([
+      "accepted",
+      "rejected",
+      "withdrawn",
+    ]);
+    expect(nextStatuses(condonation({ status: "accepted" }))).toEqual([]);
+    const body = condonationBody(
+      { student_id: STUDENT, reason: "medical", note: "Synthetic illness", days_requested: "12" },
+      settings().reasons,
+    );
+    expect(body.note).toBeNull();
+    expect(body.days_requested).toBe(12);
+    expect(percentText(69.25)).toBe("69.3");
+    expect(sheetHref(SECTION, true)).toBe(
+      `/bff/api/v1/sections/${SECTION}/attendance-eligibility/print?below_only=true`,
+    );
+  });
+});
+
+describe("FR-ATT-060 eligibility screen", () => {
+  it("shows counts, the information-only line and the section's students with print links", async () => {
+    signIn([...READ, "attendance_eligibility.manage"]);
+    stub.routes["GET /bff/api/v1/attendance-eligibility"] = () => Response.json(overview());
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/attendance-eligibility/settings`] = () =>
+      Response.json(settings());
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance-eligibility`] = () =>
+      Response.json(section());
+    renderWithIntl(<EligibilityScreen sectionId={SECTION} belowOnly={false} />);
+    expect(await screen.findByText(t.infoTitle)).toBeInTheDocument();
+    expect(await screen.findByText(t.unverifiedTitle)).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Students of X-A" });
+    const row = within(table).getByText("Synthetica Lakshmi Venkata Naga Sai Durga").closest("tr")!;
+    expect(within(row).getByText(t.status.short)).toBeInTheDocument();
+    expect(within(row).getByText("69.2%")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /Record request/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: t.printAll })).toHaveAttribute(
+      "href",
+      `/bff/api/v1/sections/${SECTION}/attendance-eligibility/print`,
+    );
+    expect(screen.getByRole("button", { name: t.settings.open })).toBeInTheDocument();
+  });
+
+  it("says when no class follows the rule and hides manager actions from readers", async () => {
+    signIn(READ);
+    stub.routes["GET /bff/api/v1/attendance-eligibility"] = () =>
+      Response.json(overview({ applies: false, sections: [] }));
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/attendance-eligibility/settings`] = () =>
+      Response.json(settings());
+    renderWithIntl(<EligibilityScreen sectionId={null} belowOnly={false} />);
+    expect(await screen.findByText(t.notAppliedTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t.settings.open })).not.toBeInTheDocument();
+  });
+});
+
+describe("FR-ATT-047 condonation register", () => {
+  it("lets the principal recommend and keeps the medical reason without a note", async () => {
+    signIn([...READ, "attendance_eligibility.recommend"]);
+    stub.routes["GET /bff/api/v1/attendance-condonations"] = () =>
+      Response.json({
+        academic_year_id: YEAR,
+        items: [condonation()],
+        total: 1,
+        truncated: false,
+        reasons: settings().reasons,
+      });
+    renderWithIntl(<CondonationsScreen />);
+    const table = await screen.findByRole("table", { name: t.registerTitle });
+    const row = within(table).getByText("Synthetica Rao").closest("tr")!;
+    expect(within(row).getByText("Medical (illness, hospitalisation)")).toBeInTheDocument();
+    expect(within(row).getByText(t.awaitingPrincipal)).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /Recommend/ })).toBeInTheDocument();
+    // No attendance_eligibility.manage: no status button.
+    expect(within(row).queryByRole("button", { name: /Record status/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: t.printRegister })).toHaveAttribute(
+      "href",
+      "/bff/api/v1/attendance-condonations/print",
+    );
+  });
+});

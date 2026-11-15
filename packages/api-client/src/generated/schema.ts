@@ -95,6 +95,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{year_id}/attendance-eligibility/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eligibility Settings
+         * @description The counting window, the classes the rule is shown for and the board's rule
+         *     (``attendance_eligibility.read``; ``verified: false``). Before the school saves its own,
+         *     the defaults with ``version`` 0. 404 for another school's year.
+         */
+        get: operations["eligibility_settings_api_v1_academic_years__year_id__attendance_eligibility_settings_get"];
+        /**
+         * Save Eligibility Settings
+         * @description Save the window (the board's attendance cut-off) and the classes
+         *     (``attendance_eligibility.manage``; If-Match, 0 for the first save). 412
+         *     ``eligibility_settings_changed``; 422 ``window_outside_year``, ``window_end_before_start``,
+         *     ``class_not_allowed``, ``board_class_required``.
+         */
+        put: operations["save_eligibility_settings_api_v1_academic_years__year_id__attendance_eligibility_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{year_id}/calendar": {
         parameters: {
             query?: never;
@@ -1071,6 +1100,147 @@ export interface paths {
          *     grade scale, ``source`` and ``verified`` (false: not checked against the board, D3).
          */
         get: operations["assessment_schemes_api_v1_assessment_schemes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-condonations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Condonations
+         * @description The year's condonation requests, newest first (``attendance_eligibility.read``; class
+         *     teachers: their sections). 409 ``no_current_year``.
+         */
+        get: operations["list_condonations_api_v1_attendance_condonations_get"];
+        put?: never;
+        /**
+         * Record Condonation
+         * @description Record a condonation request as a draft (``attendance_eligibility.manage``): reason
+         *     category, optional supporting document (an ``evidence`` upload) and note (never for a
+         *     medical reason). 422 ``student_not_found``, ``unknown_reason``, ``note_not_allowed``,
+         *     ``document_not_found``, ``aadhaar_full_number_rejected``; 409 ``condonation_exists``,
+         *     ``no_current_year``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["record_condonation_api_v1_attendance_condonations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-condonations/{condonation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Condonation
+         * @description One condonation request (``attendance_eligibility.read``).
+         */
+        get: operations["get_condonation_api_v1_attendance_condonations__condonation_id__get"];
+        /**
+         * Update Condonation
+         * @description Change a draft request (``attendance_eligibility.manage``; If-Match). 409
+         *     ``condonation_not_draft``; 412 ``condonation_changed``; 422 as for recording.
+         */
+        put: operations["update_condonation_api_v1_attendance_condonations__condonation_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-condonations/{condonation_id}/recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recommend Condonation
+         * @description The principal recommends a draft request, or not (``attendance_eligibility.recommend``;
+         *     If-Match). 409 ``condonation_not_draft``; 412 ``condonation_changed``.
+         */
+        post: operations["recommend_condonation_api_v1_attendance_condonations__condonation_id__recommendation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-condonations/{condonation_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Condonation Status
+         * @description Record that the request was sent to the board, accepted or rejected by it, or withdrawn
+         *     (``attendance_eligibility.manage``; If-Match). SchoolOS sends nothing to the board. 409
+         *     ``invalid_transition``, ``recommendation_missing``; 412 ``condonation_changed``; 422
+         *     ``future_date``, ``decided_before_sent``.
+         */
+        post: operations["condonation_status_api_v1_attendance_condonations__condonation_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-condonations/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Condonations Print
+         * @description The year's condonation register as an A4 page (``attendance_eligibility.read``).
+         *     Audited.
+         */
+        get: operations["condonations_print_api_v1_attendance_condonations_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eligibility Overview
+         * @description Counts per section (eligible, close to the line, below now, cannot reach, no days) for
+         *     the board classes the caller reaches (``attendance_eligibility.read``). Information only.
+         *     409 ``no_current_year``.
+         */
+        get: operations["eligibility_overview_api_v1_attendance_eligibility_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15131,6 +15301,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/attendance-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Eligibility
+         * @description Each student's attendance against the threshold: days counted, attended, %, the best %
+         *     still possible at the cut-off, the days still needed, the status and any condonation
+         *     request (``attendance_eligibility.read``; class teachers: their sections, 404 for
+         *     others).
+         */
+        get: operations["section_eligibility_api_v1_sections__section_id__attendance_eligibility_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/attendance-eligibility/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Eligibility Print
+         * @description The section's A4 eligibility sheet with signature lines (``attendance_eligibility.read``).
+         *     Audited.
+         */
+        get: operations["section_eligibility_print_api_v1_sections__section_id__attendance_eligibility_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/attendance/month": {
         parameters: {
             query?: never;
@@ -24962,6 +25176,167 @@ export interface components {
             /** Instalment No */
             instalment_no: number;
         };
+        /** CondonationDocumentOut */
+        CondonationDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Title
+             * @description null when the document is gone or hidden from you
+             */
+            title: string | null;
+        };
+        /** CondonationIn */
+        CondonationIn: {
+            /** Days Requested */
+            days_requested?: number | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** CondonationOut */
+        CondonationOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Attended Shown */
+            attended_shown: number | null;
+            /**
+             * Board
+             * @constant
+             */
+            board: "CBSE";
+            /** Board Reference */
+            board_reference: string | null;
+            /** Counted Shown */
+            counted_shown: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Days Requested */
+            days_requested: number | null;
+            /** Decided On */
+            decided_on: string | null;
+            document: components["schemas"]["CondonationDocumentOut"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Percent Shown
+             * @description Attendance % when the request was recorded
+             */
+            percent_shown: number | null;
+            /** Reason */
+            reason: string;
+            /** Reason Label */
+            reason_label: string;
+            /** Recommendation */
+            recommendation: ("recommended" | "not_recommended") | null;
+            /** Recommended At */
+            recommended_at: string | null;
+            /** Recommended By Name */
+            recommended_by_name: string | null;
+            section: components["schemas"]["RecordSectionOut"];
+            /** Sensitive */
+            sensitive: boolean;
+            /** Sent On */
+            sent_on: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "sent" | "accepted" | "rejected" | "withdrawn";
+            student: components["schemas"]["RosterStudentOut"];
+            /** Version */
+            version: number;
+        };
+        /** CondonationRecommendIn */
+        CondonationRecommendIn: {
+            /**
+             * Recommendation
+             * @enum {string}
+             */
+            recommendation: "recommended" | "not_recommended";
+        };
+        /** CondonationRefOut */
+        CondonationRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "sent" | "accepted" | "rejected" | "withdrawn";
+        };
+        /** CondonationsOut */
+        CondonationsOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Items */
+            items: components["schemas"]["CondonationOut"][];
+            /** Reasons */
+            reasons: components["schemas"]["EligibilityReasonOut"][];
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** CondonationStatusIn */
+        CondonationStatusIn: {
+            /** Board Reference */
+            board_reference?: string | null;
+            /**
+             * On
+             * @description Date sent or decided; default today
+             */
+            on?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "accepted" | "rejected" | "withdrawn";
+        };
+        /**
+         * CondonationUpdate
+         * @description Replace the editable fields of a draft request.
+         */
+        CondonationUpdate: {
+            /** Days Requested */
+            days_requested?: number | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Reason */
+            reason: string;
+        };
         /**
          * ConfirmationCreate
          * @description Confirm a duty SchoolOS cannot see (dated; counts for a year).
@@ -26755,6 +27130,289 @@ export interface components {
             balance: string;
             /** Written Off */
             written_off: string;
+        };
+        /** EligibilityCountsOut */
+        EligibilityCountsOut: {
+            /** At Risk */
+            at_risk: number;
+            /**
+             * Condonations Open
+             * @description Requests not withdrawn
+             */
+            condonations_open: number;
+            /** Eligible */
+            eligible: number;
+            /** No Data */
+            no_data: number;
+            /** Short */
+            short: number;
+            /** Students */
+            students: number;
+            /** Watch */
+            watch: number;
+        };
+        /**
+         * EligibilityOverviewOut
+         * @description Every section of the classes the rule is shown for that the caller reaches.
+         */
+        EligibilityOverviewOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Applies
+             * @description False: no class of the school follows the board's rule
+             */
+            applies: boolean;
+            /** Calendar Set Up */
+            calendar_set_up: boolean;
+            /**
+             * Counted To
+             * Format: date
+             * @description The last day counted so far (today or the cut-off)
+             */
+            counted_to: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Information Only
+             * @description Always true: the list never blocks an admit card, an exam or anything else
+             * @default true
+             */
+            information_only: boolean;
+            /** Sections */
+            sections: components["schemas"]["EligibilitySectionSummaryOut"][];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Threshold Percent */
+            threshold_percent: number;
+            totals: components["schemas"]["EligibilityCountsOut"];
+            /** Verified */
+            verified: boolean;
+        };
+        /** EligibilityReasonOut */
+        EligibilityReasonOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /**
+             * Sensitive
+             * @description True (medical): only the category and an optional supporting document are kept; a typed note is refused
+             */
+            sensitive: boolean;
+        };
+        /**
+         * EligibilityRuleOut
+         * @description The board's rule as SchoolOS knows it (``app/academics/eligibility.yaml``).
+         */
+        EligibilityRuleOut: {
+            /**
+             * Attended Statuses
+             * @description Statuses counted as attended
+             */
+            attended_statuses: string[];
+            /**
+             * Board
+             * @constant
+             */
+            board: "CBSE";
+            /**
+             * Classes
+             * @description Board classes the rule always covers
+             */
+            classes: string[];
+            /** Label */
+            label: string;
+            /**
+             * Optional Classes
+             * @description Classes a school may add (early warning)
+             */
+            optional_classes: string[];
+            /**
+             * Relaxation Points
+             * @description Points below the threshold the board is reported to condone with documents; shown as 'up to', never applied
+             */
+            relaxation_points: number;
+            /** Rule Version */
+            rule_version: number;
+            /** Source Note */
+            source_note: string;
+            /** Sources */
+            sources: string[];
+            /** Threshold Percent */
+            threshold_percent: number;
+            /**
+             * Verified
+             * @description False until the board's own circular is read (D3)
+             */
+            verified: boolean;
+            /** Watch Margin Points */
+            watch_margin_points: number;
+        };
+        /** EligibilitySectionOut */
+        EligibilitySectionOut: {
+            /**
+             * Applies
+             * @description False: the class does not follow the board's rule
+             */
+            applies: boolean;
+            /** Calendar Set Up */
+            calendar_set_up: boolean;
+            /** Class Code */
+            class_code: string;
+            /**
+             * Counted To
+             * Format: date
+             */
+            counted_to: string;
+            counts: components["schemas"]["EligibilityCountsOut"];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Information Only
+             * @default true
+             */
+            information_only: boolean;
+            section: components["schemas"]["RecordSectionOut"];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Students */
+            students: components["schemas"]["EligibilityStudentOut"][];
+            /** Threshold Percent */
+            threshold_percent: number;
+            /** Verified */
+            verified: boolean;
+        };
+        /** EligibilitySectionSummaryOut */
+        EligibilitySectionSummaryOut: {
+            /** Class Code */
+            class_code: string;
+            counts: components["schemas"]["EligibilityCountsOut"];
+            section: components["schemas"]["RecordSectionOut"];
+        };
+        /** EligibilitySettingsIn */
+        EligibilitySettingsIn: {
+            /** Class Codes */
+            class_codes: string[];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** EligibilitySettingsOut */
+        EligibilitySettingsOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Board
+             * @constant
+             */
+            board: "CBSE";
+            /**
+             * Calendar Set Up
+             * @description False: no school calendar for the year, so days to the cut-off cannot be projected and 'short' is never shown
+             */
+            calendar_set_up: boolean;
+            /** Class Codes */
+            class_codes: string[];
+            /**
+             * Ends On
+             * Format: date
+             * @description Last day counted (the board's attendance cut-off)
+             */
+            ends_on: string;
+            /** Reasons */
+            reasons: components["schemas"]["EligibilityReasonOut"][];
+            rule: components["schemas"]["EligibilityRuleOut"];
+            /**
+             * Set Up
+             * @description False: the defaults of the rule are shown
+             */
+            set_up: boolean;
+            /**
+             * Starts On
+             * Format: date
+             * @description First day counted
+             */
+            starts_on: string;
+            /**
+             * Version
+             * @description 0 before the first save (If-Match: 0)
+             */
+            version: number;
+        };
+        /** EligibilityStudentOut */
+        EligibilityStudentOut: {
+            /**
+             * Attended
+             * @description Days present or late among them
+             */
+            attended: number;
+            /** Beyond Relaxation */
+            beyond_relaxation: boolean;
+            condonation: components["schemas"]["CondonationRefOut"] | null;
+            /**
+             * Counted Days
+             * @description Working days counted so far
+             */
+            counted_days: number;
+            /**
+             * Days Needed
+             * @description Attended days still needed for the threshold
+             */
+            days_needed: number | null;
+            /**
+             * First Day
+             * Format: date
+             * @description Window start, or the student's later enrolment start
+             */
+            first_day: string;
+            /**
+             * Max Percent
+             * @description Best possible at the cut-off
+             */
+            max_percent: number | null;
+            /** Percent */
+            percent: number | null;
+            /** Remaining Days */
+            remaining_days: number | null;
+            /** Shortfall Points */
+            shortfall_points: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "eligible" | "watch" | "at_risk" | "short" | "no_data";
+            student: components["schemas"]["RosterStudentOut"];
+            /**
+             * Window Days
+             * @description Working days of the whole window (calendar)
+             */
+            window_days: number | null;
         };
         /**
          * EmbeddedSignupIn
@@ -48454,6 +49112,98 @@ export interface operations {
             };
         };
     };
+    eligibility_settings_api_v1_academic_years__year_id__attendance_eligibility_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibilitySettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_eligibility_settings_api_v1_academic_years__year_id__attendance_eligibility_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EligibilitySettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibilitySettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_calendar_api_v1_academic_years__year_id__calendar_get: {
         parameters: {
             query?: never;
@@ -50642,6 +51392,377 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssessmentSchemesOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_condonations_api_v1_attendance_condonations_get: {
+        parameters: {
+            query?: {
+                /** @description Academic year; default the current one */
+                academic_year_id?: string | null;
+                /** @description Only these statuses */
+                status?: ("draft" | "sent" | "accepted" | "rejected" | "withdrawn")[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CondonationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_condonation_api_v1_attendance_condonations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CondonationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CondonationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_condonation_api_v1_attendance_condonations__condonation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condonation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CondonationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_condonation_api_v1_attendance_condonations__condonation_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condonation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CondonationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CondonationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recommend_condonation_api_v1_attendance_condonations__condonation_id__recommendation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condonation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CondonationRecommendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CondonationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    condonation_status_api_v1_attendance_condonations__condonation_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condonation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CondonationStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CondonationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    condonations_print_api_v1_attendance_condonations_print_get: {
+        parameters: {
+            query?: {
+                /** @description Academic year; default the current one */
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    eligibility_overview_api_v1_attendance_eligibility_get: {
+        parameters: {
+            query?: {
+                /** @description Academic year; default the current one */
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibilityOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -83443,6 +84564,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WriteResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    section_eligibility_api_v1_sections__section_id__attendance_eligibility_get: {
+        parameters: {
+            query?: {
+                /** @description Only students below the threshold */
+                below_only?: boolean;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibilitySectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    section_eligibility_print_api_v1_sections__section_id__attendance_eligibility_print_get: {
+        parameters: {
+            query?: {
+                /** @description Only students below the threshold */
+                below_only?: boolean;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */

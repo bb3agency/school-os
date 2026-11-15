@@ -2460,7 +2460,15 @@
       "issuer_too_short": "Write the station or agency name in full.",
       "policy_required": "Choose the policy the briefing was about.",
       "policy_not_allowed": "Only a policy briefing names a policy.",
-      "staff_not_found": "Tick people from this school's staff register only."
+      "staff_not_found": "Tick people from this school's staff register only.",
+      "note_not_allowed": "Do not type a note for a medical reason. Attach the document instead.",
+      "unknown_reason": "Choose one of the reasons offered.",
+      "student_not_found": "This student is not in a board class this year.",
+      "window_outside_year": "Keep the dates inside the academic year.",
+      "window_end_before_start": "The last day must be on or after the first day.",
+      "class_not_allowed": "Choose only the classes offered.",
+      "board_class_required": "The board's own classes are always counted.",
+      "decided_before_sent": "The board cannot decide before the request was sent."
     },
     "api": {
       "year_result_changed": {
@@ -17222,6 +17230,167 @@
       "training_removed": {
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
+      }
+    }
+  },
+  "attendanceEligibility": {
+    "nav": "Board attendance",
+    "title": "Board attendance eligibility",
+    "description": "Class X and XII attendance against the board's 75% rule, the students below it and the school's condonation requests.",
+    "crumbHome": "Home",
+    "registerLink": "Condonation register",
+    "infoTitle": "Information only",
+    "infoBody": "This list never stops a student from getting an admit card or sitting an exam. The school and the board decide.",
+    "unverifiedTitle": "Check the board's circular",
+    "unverifiedBody": "SchoolOS could not read the board's own pages. The {threshold}% rule, the relaxation of up to {relaxation} points for listed reasons and the dates come from other sources. Confirm them with the circular you received.",
+    "sources": "Where this comes from",
+    "notAppliedTitle": "No class follows the board's rule",
+    "notAppliedBody": "The rule is shown for CBSE classes X and XII (and IX or XI if the school adds them). Set the school's boards in the school settings.",
+    "summaryTitle": "Summary",
+    "window": "Counted from {start} to {end} (the cut-off), so far up to {counted}. Threshold {threshold}%.",
+    "noCalendar": "No school calendar is set up for this year: the days the register was marked are counted and the best % at the cut-off cannot be worked out.",
+    "noSectionsTitle": "No section to show",
+    "noSectionsBody": "None of the board-class sections is in your reach.",
+    "sectionsTitle": "Sections",
+    "colSection": "Section",
+    "colStudents": "Students",
+    "colRequests": "Requests",
+    "openSection": "Open",
+    "status": {
+      "short": "Cannot reach by cut-off",
+      "at_risk": "Below now",
+      "watch": "Close to the line",
+      "no_data": "No days counted",
+      "eligible": "At or above"
+    },
+    "studentsTitle": "Students of {section}",
+    "section": "the section",
+    "belowHint": "Only students below the threshold.",
+    "allHint": "Every student of the section, in roll order.",
+    "showAll": "Show every student",
+    "showBelow": "Show only those below the threshold",
+    "printBelow": "Print the below-threshold sheet",
+    "printAll": "Print the sheet",
+    "sectionNotAppliedTitle": "This class does not follow the board's rule",
+    "sectionNotAppliedBody": "Choose a Class X or XII section, or add this class in the settings.",
+    "noneBelow": "No student of this section is below the threshold.",
+    "noStudents": "No student is enrolled in this section.",
+    "colStudent": "Student",
+    "roll": "Roll {roll}",
+    "colDays": "Attended",
+    "attendedOf": "{attended} of {counted}",
+    "colPercent": "%",
+    "colBest": "Best at cut-off",
+    "colNeeded": "Days needed",
+    "colStatus": "Status",
+    "beyondRelaxation": "Below what the board is reported to condone",
+    "colCondonation": "Condonation",
+    "condonationStatus": {
+      "draft": "Being prepared",
+      "sent": "Sent to the board",
+      "accepted": "Accepted by the board",
+      "rejected": "Rejected by the board",
+      "withdrawn": "Withdrawn"
+    },
+    "recordRequest": "Record request",
+    "noRequest": "None",
+    "settings": {
+      "open": "Counting window",
+      "title": "Counting window and classes",
+      "description": "Use the dates of the board's circular. Classes {classes} are always counted.",
+      "save": "Save window",
+      "startsOn": "First day counted",
+      "endsOn": "Last day counted (cut-off)",
+      "endsOnHint": "The board's attendance cut-off, about 1 January last year.",
+      "optionalClasses": "Also show these classes",
+      "optionalHint": "The board does not ask for them; use them for an early warning.",
+      "classLabel": "Class {code}"
+    },
+    "record": {
+      "title": "Condonation request for {name}",
+      "description": "Record what the school will send to the board. Nothing is sent from SchoolOS.",
+      "save": "Record request",
+      "consequence": "The request is kept as being prepared until the principal recommends it.",
+      "reason": "Reason",
+      "choose": "Choose a reason",
+      "sensitiveTitle": "No note for medical reasons",
+      "sensitiveBody": "Only the reason and the supporting document are kept. Do not type any illness or treatment details.",
+      "note": "Note (optional)",
+      "noteHint": "For example the event and its dates. No Aadhaar numbers.",
+      "document": "Supporting document (optional)",
+      "documentHint": "Upload it first in Documents as evidence, for example a medical certificate.",
+      "noDocument": "No document",
+      "loading": "Loading documents",
+      "days": "Days asked to condone (optional)",
+      "daysHint": "A whole number."
+    },
+    "recommend": {
+      "title": "Principal's recommendation for {name}",
+      "description": "The board's proforma asks for the principal's recommendation.",
+      "save": "Save recommendation",
+      "label": "Recommendation",
+      "choose": "Choose",
+      "recommended": "Recommended",
+      "not_recommended": "Not recommended"
+    },
+    "statusDialog": {
+      "title": "What happened to the request for {name}",
+      "description": "Record what the school did or what the board decided.",
+      "save": "Save",
+      "consequence": "Only the register changes; nothing is sent.",
+      "status": "New status",
+      "choose": "Choose a status",
+      "on": "Date",
+      "onHint": "Leave empty for today.",
+      "reference": "Board's reference (optional)",
+      "referenceHint": "The letter or portal number, if any."
+    },
+    "registerTitle": "Condonation register",
+    "registerDescription": "The attendance condonation requests of this year: reason, supporting document, the principal's recommendation and what the board decided.",
+    "printRegister": "Print the register",
+    "registerInfoTitle": "Kept by the school",
+    "registerInfoBody": "SchoolOS sends nothing to the board. Staff record when a request was sent and what the board decided.",
+    "registerCount": "{count} requests this year.",
+    "registerTruncated": "Only the newest are shown.",
+    "registerEmpty": "No condonation request is recorded this year.",
+    "colReason": "Reason",
+    "documentKept": "Document: {title}",
+    "documentHidden": "kept (not visible to you)",
+    "colPercentShown": "% when recorded",
+    "colRecommendation": "Principal",
+    "awaitingPrincipal": "Not yet recommended",
+    "sentOn": "Sent {date}",
+    "decidedOn": "Decided {date}",
+    "recommendAction": "Recommend",
+    "statusAction": "Record status",
+    "errors": {
+      "condonation_exists": {
+        "title": "This student already has a request",
+        "body": "Open it in the condonation register, or withdraw it before recording a new one."
+      },
+      "condonation_not_draft": {
+        "title": "The request was already sent",
+        "body": "Only a request being prepared can be changed. Reload the register."
+      },
+      "condonation_changed": {
+        "title": "Someone else changed this request",
+        "body": "Reload the register, then try again."
+      },
+      "recommendation_missing": {
+        "title": "The principal has not recommended it",
+        "body": "Ask the principal to recommend the request before you record it as sent."
+      },
+      "invalid_transition": {
+        "title": "That status cannot follow",
+        "body": "Reload the register and choose one of the statuses offered."
+      },
+      "eligibility_settings_changed": {
+        "title": "Someone else changed the window",
+        "body": "Reload the page, then save again."
+      },
+      "no_current_year": {
+        "title": "No current academic year",
+        "body": "Set the current academic year in the school structure first."
       }
     }
   }

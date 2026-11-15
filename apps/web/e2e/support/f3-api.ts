@@ -84,6 +84,7 @@ const PERMISSIONS = [
   "compliance.read",
   "compliance.manage",
   "committees.read",
+  "attendance_eligibility.read",
   "finance.read",
   "fee.collect",
   "fee.reconcile",
@@ -480,6 +481,75 @@ function committeesOverview(): Schemas["CommitteesOverviewOut"] {
     meeting_due_soon_days: 7,
     verified: false,
     today: today(),
+  };
+}
+
+/** FT-07 (FR-ATT-060): board attendance eligibility, read-only for the office here. */
+const F3_ELIGIBILITY_YEAR = "0192f3a4-0000-7000-8000-0000000ft071";
+function eligibilityCounts(): Schemas["EligibilityCountsOut"] {
+  return {
+    students: 42,
+    eligible: 33,
+    watch: 4,
+    at_risk: 3,
+    short: 2,
+    no_data: 0,
+    condonations_open: 1,
+  };
+}
+
+function eligibilityOverview(): Schemas["EligibilityOverviewOut"] {
+  return {
+    academic_year_id: F3_ELIGIBILITY_YEAR,
+    applies: true,
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    counted_to: today(),
+    calendar_set_up: true,
+    threshold_percent: 75,
+    verified: false,
+    sections: [
+      {
+        section: {
+          id: "0192f3a4-0000-7000-8000-0000000ft072",
+          class_id: "0192f3a4-0000-7000-8000-0000000ft073",
+          academic_year_id: F3_ELIGIBILITY_YEAR,
+          label: "X-A",
+        },
+        class_code: "X",
+        counts: eligibilityCounts(),
+      },
+    ],
+    totals: eligibilityCounts(),
+    information_only: true,
+  };
+}
+
+function eligibilitySettings(): Schemas["EligibilitySettingsOut"] {
+  return {
+    academic_year_id: F3_ELIGIBILITY_YEAR,
+    board: "CBSE",
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    class_codes: ["X", "XII"],
+    set_up: false,
+    calendar_set_up: true,
+    rule: {
+      board: "CBSE",
+      label: "CBSE",
+      threshold_percent: 75,
+      relaxation_points: 25,
+      classes: ["X", "XII"],
+      optional_classes: ["IX", "XI"],
+      verified: false,
+      sources: ["https://example.invalid/synthetic-cbse-source"],
+      source_note: "Synthetic source note for the stand-in.",
+      rule_version: 1,
+      attended_statuses: ["present", "late"],
+      watch_margin_points: 5,
+    },
+    reasons: [{ code: "medical", label: "Medical (illness, hospitalisation)", sensitive: true }],
+    version: 0,
   };
 }
 
@@ -1286,6 +1356,14 @@ export function f3Answer(
   if (path === "/api/v1/compliance/checks" && get) return [200, checksOverview(state)];
   // FC-05: the committees register (read-only here).
   if (path === "/api/v1/compliance/committees" && get) return [200, committeesOverview()];
+  // FT-07: board attendance eligibility (read-only here).
+  if (path === "/api/v1/attendance-eligibility" && get) return [200, eligibilityOverview()];
+  if (
+    path === `/api/v1/academic-years/${F3_ELIGIBILITY_YEAR}/attendance-eligibility/settings` &&
+    get
+  ) {
+    return [200, eligibilitySettings()];
+  }
   if (path === "/api/v1/compliance/checks/entries" && post) {
     const entry: Schemas["ComplianceCheckOut"] = {
       ...checkEntry(),
