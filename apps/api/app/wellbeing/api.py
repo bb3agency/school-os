@@ -25,8 +25,8 @@ from app.wellbeing.schemas import (
     ReferralOut,
     ReferralsOut,
     ReferralUpdate,
-    SettingsOut,
-    SettingsUpdate,
+    ReferralSettingsOut,
+    ReferralSettingsUpdate,
 )
 
 router = APIRouter(prefix="/api/v1/wellbeing", tags=["wellbeing"])
@@ -34,22 +34,22 @@ router = APIRouter(prefix="/api/v1/wellbeing", tags=["wellbeing"])
 Keeper = Annotated[UserContext, Depends(require(service.MANAGE, scope="school"))]
 
 
-def _etag[M: (ReferralOut, SettingsOut)](response: Response, item: M) -> M:
+def _etag[M: (ReferralOut, ReferralSettingsOut)](response: Response, item: M) -> M:
     response.headers["ETag"] = etag(item.version)
     return item
 
 
-@router.get("/referral-settings", response_model=SettingsOut)
-def get_settings(ctx: Keeper, db: TenantDB, response: Response) -> SettingsOut:
+@router.get("/referral-settings", response_model=ReferralSettingsOut)
+def get_settings(ctx: Keeper, db: TenantDB, response: Response) -> ReferralSettingsOut:
     """Whether the register is on for this school and who the designated counsellor is
     (permission ``wellbeing.referral.manage``). ``ETag`` for ``If-Match``."""
     return _etag(response, service.get_settings(db, ctx))
 
 
-@router.put("/referral-settings", response_model=SettingsOut)
+@router.put("/referral-settings", response_model=ReferralSettingsOut)
 def put_settings(
-    ctx: Keeper, db: TenantDB, body: SettingsUpdate, version: IfMatch, response: Response
-) -> SettingsOut:
+    ctx: Keeper, db: TenantDB, body: ReferralSettingsUpdate, version: IfMatch, response: Response
+) -> ReferralSettingsOut:
     """Switch the register on or off and designate the counsellor (the principal only, with a
     recent MFA sign-in; ``If-Match``, ``W/"0"`` before the first save). Errors: 403
     ``principal_only``, 412 stale, 422 ``counsellor_not_active``, 428 ``step_up_required``."""

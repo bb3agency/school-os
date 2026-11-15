@@ -15606,22 +15606,6 @@ export interface components {
              */
             user_id: string;
         };
-        /** SettingsOut */
-        app__insights__schemas__SettingsOut: {
-            /** Due Days */
-            due_days: number;
-            /** Rules */
-            rules: components["schemas"]["RuleSettingOut"][];
-            /** Rules Version */
-            rules_version: number;
-            /** Updated At */
-            updated_at: string | null;
-            /**
-             * Version
-             * @description ETag for PUT (0 until the school first changes them)
-             */
-            version: number;
-        };
         /** MeOut */
         app__platform__schemas__MeOut: {
             /**
@@ -15642,32 +15626,6 @@ export interface components {
             data: components["schemas"]["TicketOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
-        };
-        /** SettingsOut */
-        app__wellbeing__schemas__SettingsOut: {
-            /**
-             * Can Change
-             * @description You are the principal (only they switch or designate).
-             */
-            can_change: boolean;
-            /**
-             * Can Use
-             * @description The register is on and you are the principal or the designated counsellor.
-             */
-            can_use: boolean;
-            counsellor: components["schemas"]["StaffRefOut"] | null;
-            /** Enabled */
-            enabled: boolean;
-            /**
-             * Staff
-             * @description Active staff (the counsellor picker; principal only).
-             */
-            staff: components["schemas"]["StaffRefOut"][];
-            /**
-             * Version
-             * @description 0 until first saved (send If-Match W/"0").
-             */
-            version: number;
         };
         /**
          * ApprovalItem
@@ -31970,6 +31928,46 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ReferralSettingsOut */
+        ReferralSettingsOut: {
+            /**
+             * Can Change
+             * @description You are the principal (only they switch or designate).
+             */
+            can_change: boolean;
+            /**
+             * Can Use
+             * @description The register is on and you are the principal or the designated counsellor.
+             */
+            can_use: boolean;
+            counsellor: components["schemas"]["StaffRefOut"] | null;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Staff
+             * @description Active staff (the counsellor picker; principal only).
+             */
+            staff: components["schemas"]["StaffRefOut"][];
+            /**
+             * Version
+             * @description 0 until first saved (send If-Match W/"0").
+             */
+            version: number;
+        };
+        /**
+         * ReferralSettingsUpdate
+         * @description Switch the register on or off and choose the designated counsellor (principal only,
+         *     recent MFA; ``If-Match``, ``W/"0"`` before the first save).
+         */
+        ReferralSettingsUpdate: {
+            /**
+             * Counsellor Membership Id
+             * @description The staff member who keeps the register with the principal. They also need a role with wellbeing.referral.manage and student.read_basic.
+             */
+            counsellor_membership_id?: string | null;
+            /** Enabled */
+            enabled: boolean;
+        };
         /** ReferralsOut */
         ReferralsOut: {
             counts: components["schemas"]["ReferralCountsOut"];
@@ -33334,19 +33332,21 @@ export interface components {
                 [key: string]: components["schemas"]["RuleSettingIn"];
             };
         };
-        /**
-         * SettingsUpdate
-         * @description Switch the register on or off and choose the designated counsellor (principal only,
-         *     recent MFA; ``If-Match``, ``W/"0"`` before the first save).
-         */
-        SettingsUpdate: {
+        /** SettingsOut */
+        SettingsOut: {
+            /** Due Days */
+            due_days: number;
+            /** Rules */
+            rules: components["schemas"]["RuleSettingOut"][];
+            /** Rules Version */
+            rules_version: number;
+            /** Updated At */
+            updated_at: string | null;
             /**
-             * Counsellor Membership Id
-             * @description The staff member who keeps the register with the principal. They also need a role with wellbeing.referral.manage and student.read_basic.
+             * Version
+             * @description ETag for PUT (0 until the school first changes them)
              */
-            counsellor_membership_id?: string | null;
-            /** Enabled */
-            enabled: boolean;
+            version: number;
         };
         /** SeverityPolicyOut */
         SeverityPolicyOut: {
@@ -53992,7 +53992,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__insights__schemas__SettingsOut"];
+                    "application/json": components["schemas"]["SettingsOut"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -54029,7 +54029,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__insights__schemas__SettingsOut"];
+                    "application/json": components["schemas"]["SettingsOut"];
                 };
             };
             /** @description Validation Error */
@@ -70757,7 +70757,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__wellbeing__schemas__SettingsOut"];
+                    "application/json": components["schemas"]["ReferralSettingsOut"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -70784,7 +70784,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsUpdate"];
+                "application/json": components["schemas"]["ReferralSettingsUpdate"];
             };
         };
         responses: {
@@ -70794,7 +70794,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__wellbeing__schemas__SettingsOut"];
+                    "application/json": components["schemas"]["ReferralSettingsOut"];
                 };
             };
             /** @description Validation Error */

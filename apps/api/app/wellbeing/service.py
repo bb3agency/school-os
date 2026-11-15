@@ -75,8 +75,8 @@ from app.wellbeing.schemas import (
     ReferralsOut,
     ReferralUpdate,
     ServiceRefOut,
-    SettingsOut,
-    SettingsUpdate,
+    ReferralSettingsOut,
+    ReferralSettingsUpdate,
     StaffRefOut,
     StudentRefOut,
 )
@@ -188,7 +188,7 @@ def _staff_ref(session: Session, membership_id: uuid.UUID | None) -> StaffRefOut
     )
 
 
-def get_settings(session: Session, ctx: UserContext) -> SettingsOut:
+def get_settings(session: Session, ctx: UserContext) -> ReferralSettingsOut:
     """The switch and the designated counsellor (``wellbeing.referral.manage``)."""
     row = repo.get_settings(session)
     principal = PRINCIPAL in ctx.roles
@@ -201,7 +201,7 @@ def get_settings(session: Session, ctx: UserContext) -> SettingsOut:
             ),
             key=lambda o: (o.display_name or "").casefold(),
         )
-    return SettingsOut(
+    return ReferralSettingsOut(
         enabled=bool(row and row.enabled),
         counsellor=_staff_ref(session, row.counsellor_membership_id) if row else None,
         can_change=principal,
@@ -212,8 +212,8 @@ def get_settings(session: Session, ctx: UserContext) -> SettingsOut:
 
 
 def update_settings(
-    session: Session, ctx: UserContext, data: SettingsUpdate, *, expected_version: int
-) -> SettingsOut:
+    session: Session, ctx: UserContext, data: ReferralSettingsUpdate, *, expected_version: int
+) -> ReferralSettingsOut:
     """Switch the register on or off and designate the counsellor (principal only, recent MFA,
     ``If-Match``; FR-WEL-031, FR-WEL-032). Errors: 403 ``principal_only``, 412 stale, 422
     ``counsellor_not_active``, 428 ``step_up_required``. Switching off hides the register; the

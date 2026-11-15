@@ -46186,6 +46186,85 @@
         "title": "ReferralOut",
         "type": "object"
       },
+      "ReferralSettingsOut": {
+        "properties": {
+          "can_change": {
+            "description": "You are the principal (only they switch or designate).",
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "can_use": {
+            "description": "The register is on and you are the principal or the designated counsellor.",
+            "title": "Can Use",
+            "type": "boolean"
+          },
+          "counsellor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "staff": {
+            "description": "Active staff (the counsellor picker; principal only).",
+            "items": {
+              "$ref": "#/components/schemas/StaffRefOut"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "version": {
+            "description": "0 until first saved (send If-Match W/\"0\").",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "counsellor",
+          "can_change",
+          "can_use",
+          "staff",
+          "version"
+        ],
+        "title": "ReferralSettingsOut",
+        "type": "object"
+      },
+      "ReferralSettingsUpdate": {
+        "additionalProperties": false,
+        "description": "Switch the register on or off and choose the designated counsellor (principal only,\nrecent MFA; ``If-Match``, ``W/\"0\"`` before the first save).",
+        "properties": {
+          "counsellor_membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The staff member who keeps the register with the principal. They also need a role with wellbeing.referral.manage and student.read_basic.",
+            "title": "Counsellor Membership Id"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ReferralSettingsUpdate",
+        "type": "object"
+      },
       "ReferralUpdate": {
         "additionalProperties": false,
         "description": "Record a follow-up or close the referral (every field; ``If-Match``).",
@@ -49598,32 +49677,49 @@
         "title": "SettingsIn",
         "type": "object"
       },
-      "SettingsUpdate": {
-        "additionalProperties": false,
-        "description": "Switch the register on or off and choose the designated counsellor (principal only,\nrecent MFA; ``If-Match``, ``W/\"0\"`` before the first save).",
+      "SettingsOut": {
         "properties": {
-          "counsellor_membership_id": {
+          "due_days": {
+            "title": "Due Days",
+            "type": "integer"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSettingOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "integer"
+          },
+          "updated_at": {
             "anyOf": [
               {
-                "format": "uuid",
+                "format": "date-time",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The staff member who keeps the register with the principal. They also need a role with wellbeing.referral.manage and student.read_basic.",
-            "title": "Counsellor Membership Id"
+            "title": "Updated At"
           },
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
+          "version": {
+            "description": "ETag for PUT (0 until the school first changes them)",
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
-          "enabled"
+          "rules",
+          "rules_version",
+          "due_days",
+          "version",
+          "updated_at"
         ],
-        "title": "SettingsUpdate",
+        "title": "SettingsOut",
         "type": "object"
       },
       "SeverityPolicyOut": {
@@ -61045,51 +61141,6 @@
         "title": "MeOut",
         "type": "object"
       },
-      "app__insights__schemas__SettingsOut": {
-        "properties": {
-          "due_days": {
-            "title": "Due Days",
-            "type": "integer"
-          },
-          "rules": {
-            "items": {
-              "$ref": "#/components/schemas/RuleSettingOut"
-            },
-            "title": "Rules",
-            "type": "array"
-          },
-          "rules_version": {
-            "title": "Rules Version",
-            "type": "integer"
-          },
-          "updated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated At"
-          },
-          "version": {
-            "description": "ETag for PUT (0 until the school first changes them)",
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "rules",
-          "rules_version",
-          "due_days",
-          "version",
-          "updated_at"
-        ],
-        "title": "SettingsOut",
-        "type": "object"
-      },
       "app__platform__schemas__MeOut": {
         "properties": {
           "operator_id": {
@@ -61150,57 +61201,6 @@
           "data"
         ],
         "title": "Page[TicketOut]",
-        "type": "object"
-      },
-      "app__wellbeing__schemas__SettingsOut": {
-        "properties": {
-          "can_change": {
-            "description": "You are the principal (only they switch or designate).",
-            "title": "Can Change",
-            "type": "boolean"
-          },
-          "can_use": {
-            "description": "The register is on and you are the principal or the designated counsellor.",
-            "title": "Can Use",
-            "type": "boolean"
-          },
-          "counsellor": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StaffRefOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "staff": {
-            "description": "Active staff (the counsellor picker; principal only).",
-            "items": {
-              "$ref": "#/components/schemas/StaffRefOut"
-            },
-            "title": "Staff",
-            "type": "array"
-          },
-          "version": {
-            "description": "0 until first saved (send If-Match W/\"0\").",
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "enabled",
-          "counsellor",
-          "can_change",
-          "can_use",
-          "staff",
-          "version"
-        ],
-        "title": "SettingsOut",
         "type": "object"
       }
     }
@@ -88944,7 +88944,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__insights__schemas__SettingsOut"
+                  "$ref": "#/components/schemas/SettingsOut"
                 }
               }
             },
@@ -88998,7 +88998,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__insights__schemas__SettingsOut"
+                  "$ref": "#/components/schemas/SettingsOut"
                 }
               }
             },
@@ -116116,7 +116116,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__wellbeing__schemas__SettingsOut"
+                  "$ref": "#/components/schemas/ReferralSettingsOut"
                 }
               }
             },
@@ -116159,7 +116159,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SettingsUpdate"
+                "$ref": "#/components/schemas/ReferralSettingsUpdate"
               }
             }
           },
@@ -116170,7 +116170,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__wellbeing__schemas__SettingsOut"
+                  "$ref": "#/components/schemas/ReferralSettingsOut"
                 }
               }
             },

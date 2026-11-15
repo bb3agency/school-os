@@ -40,7 +40,7 @@ class _In(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class SettingsUpdate(_In):
+class ReferralSettingsUpdate(_In):
     """Switch the register on or off and choose the designated counsellor (principal only,
     recent MFA; ``If-Match``, ``W/"0"`` before the first save)."""
 
@@ -121,7 +121,7 @@ class ReferralsOut(BaseModel):
     today: dt.date
 
 
-class SettingsOut(BaseModel):
+class ReferralSettingsOut(BaseModel):
     enabled: bool
     counsellor: StaffRefOut | None
     can_change: bool = Field(description="You are the principal (only they switch or designate).")
@@ -141,8 +141,8 @@ __all__ = [
     "ReferralUpdate",
     "ReferralsOut",
     "ServiceRefOut",
-    "SettingsOut",
-    "SettingsUpdate",
+    "ReferralSettingsOut",
+    "ReferralSettingsUpdate",
     "StaffRefOut",
     "Status",
     "StudentRefOut",
