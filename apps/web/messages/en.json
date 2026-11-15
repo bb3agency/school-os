@@ -8995,7 +8995,8 @@
       "parent_receipt": "Fee receipt",
       "parent_dues": "Fees due",
       "parent_optin": "School messages on WhatsApp",
-      "parent_closure": "School closed"
+      "parent_closure": "School closed",
+      "parent_autopay": "UPI Autopay"
     },
     "view": {
       "validUntil": "This link works until {date}."
@@ -9979,7 +9980,8 @@
       "leftWithDues": "Left with dues",
       "reports": "Fee reports",
       "addons": "Add-on fees",
-      "cheques": "Cheques"
+      "cheques": "Cheques",
+      "autopay": "UPI Autopay"
     },
     "modes": {
       "cash": "Cash",
@@ -10669,6 +10671,46 @@
       "adjustment_exceeds_due": {
         "title": "More than what is due",
         "body": "This would take the line below zero. Lower it to what is still due; money already paid is returned with a refund."
+      },
+      "autopay_off": {
+        "title": "UPI Autopay is off",
+        "body": "UPI Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay."
+      },
+      "autopay_mandate_exists": {
+        "title": "Autopay is already set up",
+        "body": "This student already has an Autopay mandate. Stop it first to start a new one."
+      },
+      "autopay_plan_not_monthly": {
+        "title": "This plan is not monthly",
+        "body": "Autopay needs a fee plan with monthly instalments. Change the plan's due dates first."
+      },
+      "autopay_plan_not_active": {
+        "title": "This plan is not active",
+        "body": "Only an active fee plan can use Autopay. Activate the plan first."
+      },
+      "autopay_not_active": {
+        "title": "Mandate not active",
+        "body": "Only an active mandate can be paused. Reload to see its status."
+      },
+      "autopay_not_paused": {
+        "title": "Mandate not paused",
+        "body": "This mandate is not paused. Reload to see its status."
+      },
+      "autopay_paused_by_payer": {
+        "title": "Paused by the parent",
+        "body": "The parent paused this mandate in their UPI app. Only the parent can resume it."
+      },
+      "autopay_mandate_not_live": {
+        "title": "Mandate already stopped",
+        "body": "This mandate is already stopped. Reload to see its status."
+      },
+      "autopay_cancel_failed": {
+        "title": "Not cancelled",
+        "body": "Razorpay did not cancel the mandate. Try again in a few minutes."
+      },
+      "public_link_unavailable": {
+        "title": "Parent links not set up",
+        "body": "Parent links are not set up for this school yet. Contact support."
       }
     },
     "upi": {
@@ -11212,6 +11254,101 @@
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
       "empty": "No cheque receipts in this period."
+    },
+    "autopay": {
+      "tab": "Autopay",
+      "title": "UPI Autopay",
+      "description": "Parents approve a UPI Autopay mandate once; each month's fee is then debited on its due date from their bank account into the school's.",
+      "moneyTitle": "The money goes straight to the school",
+      "moneyBody": "Debits are made by the school's own payment account (Razorpay) into the school's bank account. SchoolOS never holds the money and does not store the parent's UPI ID. Each debit gets a receipt in the same series as the counter.",
+      "switchesTitle": "Who can use Autopay",
+      "switchesBody": "One debit takes at most {limit} (the RBI limit without an extra PIN). Late fees are never debited; they are paid at the office.",
+      "notConnectedTitle": "Online payments are not connected",
+      "notConnectedBody": "Autopay uses the school's online payment account. Connect it first.",
+      "notConnectedLink": "Go to Online payments",
+      "schoolSwitch": "Offer UPI Autopay to parents",
+      "schoolSwitchHint": "The bank tells the parent at least {hours} hours before each debit. SchoolOS asks for the debit {days} days before the due date and tries at most {attempts} times.",
+      "plansTitle": "Fee plans with Autopay",
+      "noPlans": "There is no active fee plan yet.",
+      "planHint": "{count} monthly instalments · largest {largest}",
+      "planNotMonthly": "Not monthly: Autopay needs instalments about a month apart.",
+      "mandatesTitle": "Mandates",
+      "mandatesBody": "Every Autopay mandate with its status, the next debit and failed debits.",
+      "filter": "Show",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "paused": "Paused",
+        "created": "Waiting for parent",
+        "cancelled": "Stopped"
+      },
+      "empty": "No mandates yet",
+      "emptyBody": "Make an Autopay link from a student's fee account and give it to the parent.",
+      "tableLabel": "Autopay mandates",
+      "tableCaption": "Autopay mandates with status, next debit and failed debits",
+      "student": "Student",
+      "status": "Status",
+      "nextDebit": "Next debit",
+      "failures": "Failed debits",
+      "actions": "Actions",
+      "unknownStudent": "Student",
+      "rowLabel": "Autopay of {name}",
+      "statuses": {
+        "created": "Waiting for parent",
+        "active": "Active",
+        "paused": "Paused",
+        "cancelled": "Stopped",
+        "rejected": "Not approved",
+        "expired": "Link not used"
+      },
+      "pausedBy": {
+        "school": "Paused by the school",
+        "payer": "Paused by the parent"
+      },
+      "cancelledBy": {
+        "payer": "Stopped by the parent on {date}",
+        "school": "Stopped by the school on {date}",
+        "provider": "Stopped on {date}: payments disconnected"
+      },
+      "activeSince": "Since {date}",
+      "noNextDebit": "None planned",
+      "next": {
+        "planned": "Asked for on {date}",
+        "notified": "Due on {date}",
+        "retry": "Tried again on {date}"
+      },
+      "lastFailed": "Last debit failed",
+      "pause": "Pause",
+      "pauseTitle": "Pause Autopay of {name}?",
+      "pauseBody": "SchoolOS asks for no new debit until you resume it. A debit the bank has already told the parent about still runs.",
+      "pauseConsequence": "The parent's mandate stays valid at the bank.",
+      "resume": "Resume",
+      "resumeTitle": "Resume Autopay of {name}?",
+      "resumeBody": "The next instalment is debited as usual.",
+      "cancel": "Stop Autopay",
+      "cancelTitle": "Stop Autopay of {name}?",
+      "cancelBody": "The mandate is cancelled at the bank. To use Autopay again the parent must approve a new one.",
+      "cancelConsequence": "This cannot be undone.",
+      "cancelConfirm": "Stop Autopay",
+      "cancelReason": "Reason",
+      "reasons": {
+        "parent_request": "The parent asked",
+        "left_school": "The student left",
+        "fee_change": "The fees changed",
+        "other": "Other"
+      },
+      "noMandate": "No Autopay for this student",
+      "noMandateBody": "Make an Autopay link and give it to the parent. They approve the mandate in their UPI app.",
+      "unavailable": "Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay.",
+      "invite": "Make Autopay link",
+      "inviteTitle": "Autopay link for a parent",
+      "inviteBody": "The parent opens the link, sees the monthly amounts and approves the mandate in their UPI app. The link works for 7 days.",
+      "inviteConfirm": "Make link",
+      "inviteLink": "Autopay link (works until {date})",
+      "inviteDone": "Done",
+      "guardian": "Parent",
+      "guardianHint": "The link works only for this parent.",
+      "noGuardian": "Add a parent to the student first."
     }
   },
   "payments": {

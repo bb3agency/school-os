@@ -255,6 +255,18 @@ a:focus-visible,
   background: var(--ledger-strong);
 }
 
+/* ADR-0064: "Stop UPI Autopay", the quieter of the Autopay page's two forms. */
+.public-button-secondary {
+  border: 1px solid var(--ledger);
+  background: transparent;
+  color: var(--ledger);
+}
+
+.public-button-secondary:hover {
+  background: var(--ledger);
+  color: #fff;
+}
+
 @media (min-width: 30rem) {
   .public-button {
     width: auto;

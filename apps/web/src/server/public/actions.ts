@@ -32,6 +32,8 @@ const TAX_CERTIFICATE_PATH = "/api/v1/public/links/current/tax-certificate";
 const PAY_PATH = "/api/v1/public/links/current/pay";
 const PAYMENT_PATH = "/api/v1/public/links/current/payment";
 const OPTIN_PATH = "/api/v1/public/links/current/optin";
+const AUTOPAY_PATH = "/api/v1/public/links/current/autopay";
+const AUTOPAY_STOP_PATH = "/api/v1/public/links/current/autopay/stop";
 const MAX_INSTALMENTS = 24;
 
 const HEADERS = {
@@ -292,4 +294,97 @@ export async function optinFromForm(runtime: PublicRuntime, request: Request): P
   await upstream.body?.cancel();
   if (upstream.status === 404) return see(PUBLIC_EXPIRED_PATH);
   return see(`${PUBLIC_VIEW_PATH}?saved=${upstream.status === 200 ? "1" : "0"}`);
+}
+
+// --- UPI Autopay (ADR-0064; FR-FEE-183, FR-FEE-191) --------------------------------------------
+
+export type AutopayError =
+  "off" | "exists" | "nothing_due" | "not_connected" | "limit" | "failed" | "expired";
+export const AUTOPAY_ERRORS: readonly AutopayError[] = [
+  "off",
+  "exists",
+  "nothing_due",
+  "not_connected",
+  "limit",
+  "failed",
+  "expired",
+];
+
+function autopayError(status: number, code: unknown): AutopayError {
+  if (status === 404) return "expired";
+  if (status === 429) return "limit";
+  if (status === 409) {
+    if (code === "autopay_off") return "off";
+    if (code === "autopay_mandate_exists") return "exists";
+    if (code === "nothing_due") return "nothing_due";
+    if (code === "payments_not_connected") return "not_connected";
+  }
+  return "failed";
+}
+
+function autopayBack(error: AutopayError | "stopped"): Response {
+  if (error === "expired") return see(PUBLIC_EXPIRED_PATH);
+  return error === "stopped"
+    ? see(`${PUBLIC_VIEW_PATH}?autopay=stopped#autopay`)
+    : see(`${PUBLIC_VIEW_PATH}?autopay=${error}#autopay`);
+}
+
+/**
+ * POST /p/autopay: "Start UPI Autopay" (a plain form post with the cookie's CSRF token, same
+ * origin). 303 to the provider's hosted mandate page (a pay host only) or back to the page with
+ * the reason.
+ */
+export async function autopayFromForm(runtime: PublicRuntime, request: Request): Promise<Response> {
+  const post = await checkedPost(runtime, request);
+  if (!post) return refused();
+  let upstream: Response;
+  try {
+    upstream = await callPublicApi(runtime, {
+      method: "POST",
+      path: AUTOPAY_PATH,
+      token: post.token,
+      incomingHeaders: request.headers,
+    });
+  } catch {
+    logEvent("public_api_unreachable_autopay", {}, "error");
+    return autopayBack("failed");
+  }
+  const body = (await upstream.json().catch(() => null)) as
+    (Partial<components["schemas"]["ParentAutopayStartOut"]> & { code?: unknown }) | null;
+  if (upstream.status !== 200) {
+    if (upstream.status >= 500) {
+      logEvent("public_autopay_failed", { status: upstream.status }, "warn");
+    }
+    return autopayBack(autopayError(upstream.status, body?.code));
+  }
+  const target = body?.redirect_url;
+  if (typeof target !== "string" || !isPayUrl(target, isDev())) {
+    logEvent("public_autopay_refused_redirect", {}, "error");
+    return autopayBack("failed");
+  }
+  return see(target);
+}
+
+/** POST /p/autopay-stop: "Stop UPI Autopay"; back to the page saying it is stopped. */
+export async function autopayStopFromForm(
+  runtime: PublicRuntime,
+  request: Request,
+): Promise<Response> {
+  const post = await checkedPost(runtime, request);
+  if (!post) return refused();
+  let upstream: Response;
+  try {
+    upstream = await callPublicApi(runtime, {
+      method: "POST",
+      path: AUTOPAY_STOP_PATH,
+      token: post.token,
+      incomingHeaders: request.headers,
+    });
+  } catch {
+    logEvent("public_api_unreachable_autopay_stop", {}, "error");
+    return autopayBack("failed");
+  }
+  await upstream.body?.cancel();
+  if (upstream.status === 200) return autopayBack("stopped");
+  return autopayBack(upstream.status === 404 ? "expired" : "failed");
 }
