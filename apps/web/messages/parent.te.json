@@ -32,8 +32,10 @@
       "bank_transfer": "బ్యాంకు బదిలీ",
       "upi_qr": "UPI",
       "razorpay": "ఆన్‌లైన్ చెల్లింపు",
-      "other": "ఇతర"
-    }
+      "other": "ఇతర",
+      "financing": "ఫైనాన్సింగ్ భాగస్వామి"
+    },
+    "financedBy": "{partner} ద్వారా చెల్లించారు (భాగస్వామితో EMI)"
   },
   "dues": {
     "title": "{name} చెల్లించవలసిన ఫీజులు",

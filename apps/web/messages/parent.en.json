@@ -32,8 +32,10 @@
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI",
       "razorpay": "Online payment",
-      "other": "Other"
-    }
+      "other": "Other",
+      "financing": "Financing partner"
+    },
+    "financedBy": "Paid through {partner} (EMI with partner)"
   },
   "dues": {
     "title": "Fees due for {name}",

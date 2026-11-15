@@ -8745,7 +8745,9 @@
         "cheque": "Cheque",
         "bank_transfer": "Bank transfer",
         "upi_qr": "UPI (school QR)",
-        "razorpay": "Online payment"
+        "razorpay": "Online payment",
+        "financing": "Financing partner (settlement)",
+        "financing_cost": "Fee financing cost"
       },
       "kinds": {
         "receipt": "Receipts",
@@ -9979,7 +9981,9 @@
       "leftWithDues": "Left with dues",
       "reports": "Fee reports",
       "addons": "Add-on fees",
-      "cheques": "Cheques"
+      "cheques": "Cheques",
+      "financing": "Fee financing",
+      "financingSettings": "Fee financing"
     },
     "modes": {
       "cash": "Cash",
@@ -9987,7 +9991,8 @@
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI (school QR)",
       "razorpay": "Online (Razorpay)",
-      "original_method": "Back to the payer (Razorpay)"
+      "original_method": "Back to the payer (Razorpay)",
+      "financing": "Financing partner"
     },
     "modeDetails": {
       "cheque_number": "Cheque number",
@@ -10014,7 +10019,8 @@
       "wrong_amount": "Wrong amount",
       "cheque_dishonoured": "Cheque bounced",
       "duplicate_entry": "Entered twice",
-      "other": "Other reason"
+      "other": "Other reason",
+      "financing_clawback": "Taken back by the financing partner"
     },
     "concessionTypes": {
       "sibling": "Sibling",
@@ -10669,6 +10675,50 @@
       "adjustment_exceeds_due": {
         "title": "More than what is due",
         "body": "This would take the line below zero. Lower it to what is still due; money already paid is returned with a refund."
+      },
+      "financing_off": {
+        "title": "Fee financing is off",
+        "body": "Turn it on in Settings > Fees > Fee financing."
+      },
+      "amount_differs": {
+        "title": "Amounts do not match",
+        "body": "What the partner paid plus its fee is not the financed amount. Check the partner's report."
+      },
+      "exceeds_due": {
+        "title": "No longer due",
+        "body": "Some instalments were paid another way. Withdraw the financed payment and record it again."
+      },
+      "already_financed": {
+        "title": "Already financed",
+        "body": "Part of this is on a financed payment waiting for the partner. Withdraw that one first."
+      },
+      "settlement_recorded": {
+        "title": "Already recorded",
+        "body": "This settlement reference of the partner is already recorded."
+      },
+      "financed_payment_decided": {
+        "title": "Already settled or withdrawn",
+        "body": "Reload the page to see it."
+      },
+      "partner_exists": {
+        "title": "Partner already added",
+        "body": "Edit the partner in the list instead."
+      },
+      "partner_inactive": {
+        "title": "Partner switched off",
+        "body": "Switch the partner on in the fee financing settings first."
+      },
+      "partner_differs": {
+        "title": "Another partner",
+        "body": "This settlement is from another partner than the financed payment."
+      },
+      "refund_through_partner": {
+        "title": "Paid through a partner",
+        "body": "This fee is not refunded to the parent. If the partner takes it back, record a clawback."
+      },
+      "not_settled": {
+        "title": "Not settled",
+        "body": "Only a settled financed payment can be taken back."
       }
     },
     "upi": {
@@ -11212,6 +11262,174 @@
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
       "empty": "No cheque receipts in this period."
+    },
+    "financing": {
+      "title": "Fee financing",
+      "description": "Fees a financing partner pays the school while the parent repays the partner in EMIs.",
+      "tab": "Fee financing",
+      "tabsLabel": "Fee financing sections",
+      "tabReview": "Needs review",
+      "tabUpload": "Settlement report",
+      "tabFinanced": "Financed payments",
+      "tabReport": "Report",
+      "off": "Fee financing is off for this school. Records made earlier are still shown.",
+      "offLink": "Turn it on in settings",
+      "offAccount": "Fee financing is off for this school, so no new financed payment can be recorded.",
+      "partnerNote": "The partner lends to the parent and owns the EMI schedule. SchoolOS only records what the partner paid the school and shares nothing with the partner.",
+      "partner": "Partner",
+      "choosePartner": "Choose a partner",
+      "partnerRequired": "Choose the partner whose report this is.",
+      "partnerRef": "Partner's reference (optional)",
+      "partnerRefHint": "The partner's application or loan ID for this student, used to match its report.",
+      "noPartners": "Add a partner in Settings > Fees > Fee financing first.",
+      "record": "Record financed payment",
+      "recordTitle": "Record a financed payment",
+      "recordBody": "Tick the instalments and heads the partner will pay. Each is taken in full as due now.",
+      "recordConsequence": "Nothing is paid yet: the receipt is issued when the partner's settlement arrives.",
+      "covers": "Covers",
+      "chooseLines": "Tick at least one instalment.",
+      "lateFee": "Late fee",
+      "accountEmpty": "No financed payments on this account.",
+      "student": "Student",
+      "amount": "Amount",
+      "lineStatus": "Status",
+      "actions": "Actions",
+      "settle": "Record settlement",
+      "settleTitle": "Record the partner's settlement of {amount}",
+      "settleBody": "Type it from {partner}'s settlement advice. What the partner paid plus its fee must equal the financed amount.",
+      "settleConsequence": "A receipt is issued today for the full fee; the partner's fee is recorded as the school's cost.",
+      "settleConfirm": "Issue receipt",
+      "settlementDate": "Settlement date",
+      "reference": "Settlement reference",
+      "referenceHint": "The partner's settlement ID or the bank UTR.",
+      "received": "Paid to the school",
+      "receivedHint": "What reached the school's account.",
+      "deduction": "Partner's fee or subvention",
+      "deductionHint": "What the partner kept back. With the amount paid it must make {amount}.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this financed payment?",
+      "withdrawBody": "The partner will not pay these instalments. The parent pays them in the usual way.",
+      "withdrawReason": "Reason",
+      "withdrawReasons": {
+        "loan_not_approved": "The partner did not approve the loan",
+        "parent_paid_otherwise": "The parent paid another way",
+        "entered_by_mistake": "Entered by mistake"
+      },
+      "clawback": "Record clawback",
+      "clawbackTitle": "Partner took back the settlement of {number}?",
+      "clawbackBody": "Another person approves the cancellation of the receipt in Fee approvals.",
+      "clawbackConsequence": "Once approved, the fee is owed again and the financing cost is reversed.",
+      "clawbackConfirm": "Ask for cancellation",
+      "clawbackReason": "Reason",
+      "clawbackReasonDefault": "The financing partner took back this settlement.",
+      "match": "Match",
+      "matchTitle": "Match settlement {reference}",
+      "matchBody": "Choose the financed payment of {amount} this settlement pays.",
+      "matchConsequence": "A receipt is issued today. A different amount is refused, never forced.",
+      "matchConfirm": "Match and issue receipt",
+      "matchWith": "Financed payment",
+      "candidate": "{name} ({admission}), {amount}",
+      "ignore": "Not ours",
+      "ignoreTitle": "Set aside settlement {reference}?",
+      "ignoreBody": "No receipt is issued for this line.",
+      "ignoreReason": "Reason",
+      "ignoreReasons": {
+        "not_a_fee": "Not a fee of this school",
+        "paid_otherwise": "Already paid another way",
+        "partner_error": "The partner's mistake",
+        "other": "Other reason"
+      },
+      "linesLabel": "Settlement lines",
+      "lineStatuses": {
+        "posted": "Receipt issued",
+        "needs_review": "Needs review",
+        "ignored": "Set aside"
+      },
+      "reviewReasons": {
+        "no_student": "No student with this admission number",
+        "several_students": "Several students have this admission number",
+        "no_account": "The student has no fee account",
+        "account_closed": "The fee account is closed",
+        "no_financed_payment": "No financed payment waiting for this partner",
+        "several_financed_payments": "Several financed payments could match",
+        "amount_differs": "The amount differs from the financed amount",
+        "exceeds_due": "The instalments are no longer due",
+        "not_collectable": "A taxable head cannot be receipted"
+      },
+      "reviewTitle": "{count, plural, =0 {Nothing to review} one {# settlement to review} other {# settlements to review}}",
+      "reviewBody": "Lines of the partner's reports that did not match exactly. Match each one or set it aside.",
+      "reviewEmpty": "Every settlement is matched.",
+      "uploadTitle": "Read a settlement report",
+      "uploadBody": "Upload the partner's report as CSV or Excel. Exact matches become receipts; the rest wait for review.",
+      "deletedNote": "The file is deleted as soon as it is read. Uploading the same report again records nothing twice.",
+      "file": "Settlement report file",
+      "read": "Read report",
+      "reading": "Reading the report…",
+      "readDone": "Receipts issued: {posted}. To review: {review}. Already recorded: {duplicates}.",
+      "importsTitle": "Reports read",
+      "importsEmpty": "No settlement reports yet.",
+      "importedAt": "Read on",
+      "posted": "Receipts",
+      "toReview": "To review",
+      "duplicates": "Already recorded",
+      "sources": {
+        "csv": "Report",
+        "manual": "Typed"
+      },
+      "financedTitle": "Financed payments",
+      "financedBody": "What partners are to pay, and what they paid.",
+      "financedLabel": "Financed payments",
+      "financedEmpty": "No financed payments here.",
+      "filter": "Show",
+      "allStatuses": "All",
+      "status": {
+        "awaiting": "Waiting for the partner",
+        "settled": "Settled",
+        "withdrawn": "Withdrawn",
+        "clawed_back": "Taken back by the partner"
+      },
+      "settledText": "Paid {received}, partner's fee {deduction}, on {date}",
+      "reportTitle": "From {from} to {to}",
+      "reportFinanced": "Settled through partners",
+      "reportCost": "Financing cost",
+      "reportUnmatched": "{count, plural, one {# unmatched settlement} other {# unmatched settlements}}",
+      "reportAwaiting": "{count, plural, one {# financed payment awaited} other {# financed payments awaited}}",
+      "month": "Month",
+      "settledCount": "Settlements",
+      "clawedBack": "Taken back",
+      "download": "Download CSV",
+      "settings": {
+        "title": "Fee financing",
+        "description": "Partners that pay the school upfront while parents repay them in EMIs.",
+        "onTitle": "Fee financing is on",
+        "offTitle": "Fee financing is off",
+        "switchBody": "When on, the office records financed payments and the accountant records the partners' settlements.",
+        "privacy": "SchoolOS never lends, never rates a family and shares no student or parent details with any partner. Parents apply with the partner directly.",
+        "turnOn": "Turn on",
+        "turnOff": "Turn off",
+        "turnOnTitle": "Turn on fee financing?",
+        "turnOnBody": "Staff can then record financed payments and partners' settlements.",
+        "turnOffTitle": "Turn off fee financing?",
+        "turnOffBody": "Nothing recorded is lost. No new financed payments or settlements can be recorded until it is on again.",
+        "partnersTitle": "Partners",
+        "partnersBody": "Names come from a list not yet confirmed with the partners.",
+        "partnersEmpty": "No partners yet.",
+        "add": "Add partner",
+        "addTitle": "Add a financing partner",
+        "addBody": "Choose the partner, or Other and type its name.",
+        "partner": "Partner",
+        "otherPartner": "Other (type the name)",
+        "name": "Partner name",
+        "accountRef": "Where the partner pays",
+        "accountRefHint": "For example, current account ending 4321. Never type a full account number.",
+        "edit": "Edit",
+        "editTitle": "Edit {name}",
+        "save": "Save",
+        "activeLabel": "In use",
+        "active": "In use",
+        "inactive": "Switched off",
+        "unverified": "Not yet confirmed with the partner"
+      }
     }
   },
   "payments": {

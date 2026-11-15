@@ -296,7 +296,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  "settings/fees": ["common", "errors", "fees", "school.nav", "ui"],
+  "settings/fees": ["common", "errors", "fees", "school.nav", "ui", "validation"],
   "settings/payments": ["common", "errors", "payments", "school.nav", "ui", "validation"],
   "settings/privacy": ["common", "errors", "privacy", "school.nav", "ui", "validation"],
   "settings/retention": [

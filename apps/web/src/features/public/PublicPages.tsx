@@ -176,7 +176,7 @@ function TaxCertificate({
 
 // --- receipt -----------------------------------------------------------------------------------
 
-const MODES = new Set(["cash", "cheque", "bank_transfer", "upi_qr", "razorpay"]);
+const MODES = new Set(["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"]);
 
 function ReceiptSheet({
   receipt,
@@ -221,7 +221,11 @@ function ReceiptSheet({
         </div>
         <div>
           <dt>{t("receipt.mode")}</dt>
-          <dd>{t(`receipt.modes.${mode}` as "receipt.modes.cash")}</dd>
+          <dd>
+            {receipt.financing_partner
+              ? t("receipt.financedBy", { partner: receipt.financing_partner })
+              : t(`receipt.modes.${mode}` as "receipt.modes.cash")}
+          </dd>
         </div>
       </dl>
       <table className="public-table">
