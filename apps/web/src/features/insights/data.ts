@@ -492,3 +492,67 @@ export function useMarksHistory(
   });
   return toLoadable(query);
 }
+
+// --- FP-09 parents' answers to absence messages (FR-MSG-071, FR-MSG-072) ------------------------
+export type AbsenceReply = S["AbsenceReplyOut"];
+export type AbsenceReplyCode = AbsenceReply["reply_code"];
+
+export const REPLY_KEYS = {
+  day: (section: string, date: string) =>
+    ["staff", "absence-replies", "day", section, date] as const,
+  student: (student: string, from: string, to: string) =>
+    ["staff", "absence-replies", "student", student, from, to] as const,
+} as const;
+
+/**
+ * GET /sections/{id}/absence-replies (attendance.read, scope): the tapped answers to a day's
+ * absence messages, keyed by student. Empty where WhatsApp is not offered (404
+ * module_unavailable) or the school has not turned replies on: the chips are extra, never a
+ * reason to block the register.
+ */
+export function useDayReplies(
+  section: string,
+  date: string,
+  enabled: boolean,
+): Record<string, AbsenceReply> {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: REPLY_KEYS.day(section, date),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/sections/{section_id}/absence-replies", {
+          params: { path: { section_id: section }, query: { on_date: date } },
+        }),
+      ),
+    enabled: enabled && section !== "" && date !== "",
+    retry,
+  });
+  const out: Record<string, AbsenceReply> = {};
+  for (const item of query.data?.items ?? []) {
+    // Two guardians may answer: a request for a call wins over "on leave".
+    if (out[item.student_id]?.reply_code !== "call_me") out[item.student_id] = item;
+  }
+  return out;
+}
+
+/** GET /students/{id}/absence-replies (attendance.read, scope): answers between two dates. */
+export function useStudentReplies(
+  student: string,
+  from: string,
+  to: string,
+  enabled: boolean,
+): readonly AbsenceReply[] {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: REPLY_KEYS.student(student, from, to),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/students/{student_id}/absence-replies", {
+          params: { path: { student_id: student }, query: { date_from: from, date_to: to } },
+        }),
+      ),
+    enabled: enabled && student !== "" && from !== "" && to !== "" && from <= to,
+    retry,
+  });
+  return query.data?.items ?? [];
+}

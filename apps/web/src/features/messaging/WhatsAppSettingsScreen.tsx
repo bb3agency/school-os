@@ -420,7 +420,13 @@ function TemplatesCard({
 }
 
 type SwitchName =
-  "notices_enabled" | "absence_alerts_enabled" | "fee_reminders_enabled" | "fee_receipts_enabled";
+  | "notices_enabled"
+  | "absence_alerts_enabled"
+  | "fee_reminders_enabled"
+  | "fee_receipts_enabled"
+  // FP-09 (FR-MSG-066, FR-MSG-074): parents' quick replies and the late arrival message.
+  | "absence_replies_enabled"
+  | "late_alerts_enabled";
 
 function formSnapshot(form: HTMLFormElement): string {
   const pairs: [string, string][] = [];
@@ -496,6 +502,8 @@ function SettingsForm({
     absence_alerts_enabled: settings.absence_alerts_enabled,
     fee_reminders_enabled: settings.fee_reminders_enabled,
     fee_receipts_enabled: settings.fee_receipts_enabled,
+    absence_replies_enabled: settings.absence_replies_enabled ?? false,
+    late_alerts_enabled: settings.late_alerts_enabled ?? false,
   });
   const form = useApiForm({
     schema: settingsSchema,
@@ -547,6 +555,9 @@ function SettingsForm({
             labelFirst
           />
         ))}
+        {switchState.absence_replies_enabled && !settings.absence_replies_template_ready ? (
+          <Alert tone="info">{t("repliesWaiting")}</Alert>
+        ) : null}
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField
@@ -664,6 +675,8 @@ function SettingsCard({ canConfigure }: { canConfigure: boolean }) {
                   current.absence_alerts_enabled ? t("switch.absence_alerts_enabled") : null,
                   current.fee_reminders_enabled ? t("switch.fee_reminders_enabled") : null,
                   current.fee_receipts_enabled ? t("switch.fee_receipts_enabled") : null,
+                  current.absence_replies_enabled ? t("switch.absence_replies_enabled") : null,
+                  current.late_alerts_enabled ? t("switch.late_alerts_enabled") : null,
                 ]
                   .filter(Boolean)
                   .join(", ") || t("allOff")}

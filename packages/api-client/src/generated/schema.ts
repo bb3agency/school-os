@@ -11467,6 +11467,29 @@ export interface paths {
         patch: operations["update_section_api_v1_sections__section_id__patch"];
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/absence-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Absence Replies
+         * @description Parents' answers to that day's WhatsApp absence messages for the section's students
+         *     (FP-09, FR-MSG-071; ``attendance.read``, scope; 404 outside it): the tapped code only
+         *     (``on_leave``: the parent says the school knows about the leave, the school checks;
+         *     ``call_me``: the parent asks the class teacher to call), never typed text.
+         */
+        get: operations["section_absence_replies_api_v1_sections__section_id__absence_replies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/apaar-consent-forms": {
         parameters: {
             query?: never;
@@ -11894,6 +11917,28 @@ export interface paths {
          *     ``If-Match`` required).
          */
         patch: operations["update_student_api_v1_students__student_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/students/{student_id}/absence-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student Absence Replies
+         * @description One student's answers to absence messages between two dates, oldest first (FP-09,
+         *     FR-MSG-072: shown on the 3-day absence flag; ``attendance.read``, scope; 404 outside it;
+         *     422 ``before_date_from`` / ``range_too_long`` past 62 days).
+         */
+        get: operations["student_absence_replies_api_v1_students__student_id__absence_replies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/students/{student_id}/apaar-consent": {
@@ -13353,6 +13398,44 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbsenceRepliesOut */
+        AbsenceRepliesOut: {
+            /** Items */
+            items: components["schemas"]["AbsenceReplyOut"][];
+        };
+        /**
+         * AbsenceReplyOut
+         * @description A parent's quick reply to one absence message: a code, never free text. ``on_leave``
+         *     means the parent says the school knows about the leave (the school checks; it is not
+         *     permission), ``call_me`` that the parent asks the class teacher to call.
+         */
+        AbsenceReplyOut: {
+            /**
+             * Absent On
+             * Format: date
+             */
+            absent_on: string;
+            /**
+             * Replied At
+             * Format: date-time
+             */
+            replied_at: string;
+            /**
+             * Reply Code
+             * @enum {string}
+             */
+            reply_code: "on_leave" | "call_me";
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Task Id
+             * @description The class teacher's task a "Please call me" created, when there is one.
+             */
+            task_id: string | null;
+        };
         /** AcademicYearCreate */
         AcademicYearCreate: {
             /**
@@ -15201,6 +15284,12 @@ export interface components {
             absence_alert_time: string;
             /** Absence Alerts Enabled */
             absence_alerts_enabled: boolean;
+            /**
+             * Absence Replies Enabled
+             * @description FP-09 (FR-MSG-066): absence alerts with quick replies
+             * @default false
+             */
+            absence_replies_enabled: boolean;
             /** Fee Receipts Enabled */
             fee_receipts_enabled: boolean;
             /**
@@ -15210,6 +15299,12 @@ export interface components {
             fee_reminder_time: string;
             /** Fee Reminders Enabled */
             fee_reminders_enabled: boolean;
+            /**
+             * Late Alerts Enabled
+             * @description FP-09 (FR-MSG-074): late arrival messages at the absence time
+             * @default false
+             */
+            late_alerts_enabled: boolean;
             /** No Message Dates */
             no_message_dates: string[];
             /** Queued Now */
@@ -25137,7 +25232,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival";
             /**
              * Queued At
              * Format: date-time
@@ -25191,7 +25286,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -25214,12 +25309,22 @@ export interface components {
             absence_alert_time: string;
             /** Absence Alerts Enabled */
             absence_alerts_enabled: boolean;
+            /**
+             * Absence Replies Enabled
+             * @description FP-09 (FR-MSG-066): absence alerts carry the quick replies "On leave, school knows" and "Please call me" (once Meta approved the new template version). Omitted or null keeps the current value; off by default.
+             */
+            absence_replies_enabled?: boolean | null;
             /** Daily Cap */
             daily_cap?: number | null;
             /** Fee Receipts Enabled */
             fee_receipts_enabled: boolean;
             /** Fee Reminders Enabled */
             fee_reminders_enabled: boolean;
+            /**
+             * Late Alerts Enabled
+             * @description FP-09 (FR-MSG-074): a late arrival message for today's late marks, at the absence alert time. Omitted or null keeps the current value; off by default.
+             */
+            late_alerts_enabled?: boolean | null;
             /**
              * No Message Dates
              * @description IST dates without automatic messages (absence alerts, fee reminders); omitted or null keeps the current list.
@@ -25252,6 +25357,17 @@ export interface components {
             absence_alert_time: string;
             /** Absence Alerts Enabled */
             absence_alerts_enabled: boolean;
+            /**
+             * Absence Replies Enabled
+             * @default false
+             */
+            absence_replies_enabled: boolean;
+            /**
+             * Absence Replies Template Ready
+             * @description Whether Meta approved the absence alert version with quick replies for this school; until then absence alerts go out without buttons even with the switch on.
+             * @default false
+             */
+            absence_replies_template_ready: boolean;
             /** Daily Cap */
             daily_cap: number | null;
             /** Default Daily Cap */
@@ -25262,6 +25378,11 @@ export interface components {
             fee_reminders_enabled: boolean;
             /** Gst Percent */
             gst_percent: string;
+            /**
+             * Late Alerts Enabled
+             * @default false
+             */
+            late_alerts_enabled: boolean;
             /** No Message Dates */
             no_message_dates: string[];
             /** Notices Enabled */
@@ -31413,7 +31534,7 @@ export interface components {
              * Job
              * @enum {string}
              */
-            job: "absence_alerts" | "fee_reminders";
+            job: "absence_alerts" | "fee_reminders" | "late_alerts";
             /** Queued */
             queued: number;
             /**
@@ -32710,7 +32831,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "manual" | "circular" | "portal_calendar";
+            source: "manual" | "circular" | "portal_calendar" | "parent_reply";
             /**
              * Status
              * @enum {string}
@@ -62188,6 +62309,60 @@ export interface operations {
             };
         };
     };
+    section_absence_replies_api_v1_sections__section_id__absence_replies_get: {
+        parameters: {
+            query: {
+                /** @description The absence date (IST). */
+                on_date: string;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceRepliesOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     print_section_forms_api_v1_sections__section_id__apaar_consent_forms_get: {
         parameters: {
             query?: {
@@ -63271,6 +63446,62 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StudentOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    student_absence_replies_api_v1_students__student_id__absence_replies_get: {
+        parameters: {
+            query: {
+                /** @description First absence date (IST). */
+                date_from: string;
+                /** @description Last absence date (IST). */
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceRepliesOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -8123,6 +8123,12 @@
     }
   },
   "insights": {
+    "replies": {
+      "on_leave": "Parent: on leave, school knows",
+      "call_me": "Parent asked for a call",
+      "flagTitle": "Parents' answers to absence messages",
+      "checkNote": "\"On leave\" is what the parent says. It is not leave permission: check it before you record leave."
+    },
     "nav": "Students to follow up",
     "title": "Students to follow up",
     "description": "Flags from fixed rules on attendance, behaviour notes and marks. Each flag needs a person to act; nothing here is decided by AI.",
@@ -9169,14 +9175,19 @@
         "notices_enabled": "School notices",
         "absence_alerts_enabled": "Absence alerts",
         "fee_reminders_enabled": "Fee reminders",
-        "fee_receipts_enabled": "Fee receipts"
+        "fee_receipts_enabled": "Fee receipts",
+        "absence_replies_enabled": "Absence alert answers",
+        "late_alerts_enabled": "Late arrival alerts"
       },
       "switchHint": {
         "notices_enabled": "Approved notices, when the office chooses to send one.",
         "absence_alerts_enabled": "Once a day, for children marked absent.",
         "fee_reminders_enabled": "Before and after due dates.",
-        "fee_receipts_enabled": "Right after a receipt is issued."
+        "fee_receipts_enabled": "Right after a receipt is issued.",
+        "absence_replies_enabled": "Parents can tap \"On leave, school knows\" or \"Please call me\" on an absence alert. Only the tap is kept, never a typed message. The class teacher sees it and gets a task to call. Turn on only after your privacy review.",
+        "late_alerts_enabled": "At the absence alert time, for children marked late."
       },
+      "repliesWaiting": "Absence alerts go out without the answer buttons until Meta approves the new message for your number. Select Sync now in the message list to check.",
       "allOff": "All off",
       "absenceTime": "Absence alerts at",
       "quietStart": "No messages from",
@@ -9273,7 +9284,8 @@
         "fee_receipt": "Fee receipt",
         "optin_stopped": "Stop confirmation",
         "school_closure": "School closure",
-        "school_reopening": "School reopening"
+        "school_reopening": "School reopening",
+        "late_arrival": "Late arrival alert"
       },
       "languages": {
         "en": "English",
@@ -9516,7 +9528,8 @@
       },
       "jobs": {
         "absence_alerts": "Absence alerts",
-        "fee_reminders": "Fee reminders"
+        "fee_reminders": "Fee reminders",
+        "late_alerts": "Late arrival alerts"
       },
       "emptyTitle": "No automatic messages yet",
       "emptyBody": "Runs appear here once absence alerts or fee reminders are switched on.",
