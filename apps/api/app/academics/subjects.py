@@ -2,8 +2,9 @@
 ADR-0048 decision 6, PRV-031).
 
 A student's attendance as monthly counts per status, their marks per exam and subject (or
-"Absent") and their confirmed annual results (FT-08). SchoolOS stores no grade, so none is
-shown. Attendance registers, marks and annual results are school records
+"Absent"), their confirmed annual results (FT-08), and (FT-03, FT-04) the computed term and
+annual results with their grade, the class teacher's report-card remarks and the report cards
+generated for them. Attendance registers, marks, results and report cards are school records
 (``refused_official_record``): this module never erases.
 """
 
@@ -16,12 +17,18 @@ from typing import Final
 
 from sqlalchemy.orm import Session
 
+from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
+from app.academics import subject_repository as srepo
 from app.academics import year_end_repository as yrepo
 from app.core.report_format import cap_rows, fmt_count, fmt_date, fmt_text
 from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 
 CLASS_KEY: Final = "attendance_and_marks"
+REPORT_CLASS_KEY: Final = "report_cards"
+COMPUTED_COLUMNS: Final = ("Period", "Subject", "Result %", "Grade")
+REMARK_COLUMNS: Final = ("Period", "Remark", "Written on")
+CARD_COLUMNS: Final = ("Period", "Generated on", "Status")
 STATUSES: Final = ("present", "late", "absent", "leave")
 ATTENDANCE_COLUMNS: Final = ("Month", "Present", "Late", "Absent", "On leave")
 MARKS_COLUMNS: Final = ("Exam", "Held on", "Subject", "Marks", "Maximum marks")
@@ -112,6 +119,74 @@ def _year_results(session: Session, subject: Subject) -> ReportSection | None:
     )
 
 
+def _computed(session: Session, subject: Subject) -> list[ReportSection]:
+    results = rrepo.results_of_student(session, subject.id)
+    found = srepo.subjects_by_id(session, {r.subject_id for r in results})
+    names = {k: v.name for k, v in found.items()}
+    out: list[ReportSection] = []
+    if results:
+        rows = [
+            (
+                fmt_text("Annual" if r.period == "annual" else r.period),
+                fmt_text(names.get(r.subject_id)),
+                _number(r.percent),
+                fmt_text(r.grade),
+            )
+            for r in results
+        ]
+        kept, note = cap_rows(rows)
+        out.append(
+            ReportSection(
+                class_key=REPORT_CLASS_KEY,
+                title="Computed results",
+                columns=COMPUTED_COLUMNS,
+                rows=tuple(kept),
+                note=note,
+            )
+        )
+    remarks = rrepo.remarks_of_student(session, subject.id)
+    if remarks:
+        remark_rows = [
+            (
+                fmt_text("Annual" if r.period == "annual" else r.period),
+                fmt_text(r.remark),
+                fmt_date(r.updated_at.date()),
+            )
+            for r in remarks
+        ]
+        remark_kept, remark_note = cap_rows(remark_rows)
+        out.append(
+            ReportSection(
+                class_key=REPORT_CLASS_KEY,
+                title="Report-card remarks",
+                columns=REMARK_COLUMNS,
+                rows=tuple(remark_kept),
+                note=remark_note,
+            )
+        )
+    cards = rrepo.cards_with_batches_of_student(session, subject.id)
+    if cards:
+        card_rows = [
+            (
+                fmt_text("Annual" if b.period == "annual" else b.period),
+                fmt_date(b.generated_at.date()),
+                "Approved" if b.status == "approved" else "Waiting for approval",
+            )
+            for _, b in cards
+        ]
+        card_kept, card_note = cap_rows(card_rows)
+        out.append(
+            ReportSection(
+                class_key=REPORT_CLASS_KEY,
+                title="Report cards",
+                columns=CARD_COLUMNS,
+                rows=tuple(card_kept),
+                note=card_note,
+            )
+        )
+    return out
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """The student's monthly attendance and exam marks, newest first; [] for other subject
     kinds or when nothing is recorded."""
@@ -122,7 +197,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _marks(session, subject),
         _year_results(session, subject),
     ]
-    return [s for s in sections if s is not None]
+    return [s for s in sections if s is not None] + _computed(session, subject)
 
 
 __all__ = ["subject_report"]

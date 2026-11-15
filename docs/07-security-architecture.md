@@ -227,6 +227,10 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | subject.allocate (FT-02: choose which teacher teaches which subject in which section; not a timetable; ADR-0060) | — | ✓ | — | — | — | ✓ | — | — | — |
 | year_result.read (FT-08: annual results, held-back suggestions, UDISE+ progression sheet; school-wide only) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | year_result.confirm (FT-08: confirm each student's annual result; detained needs a reason) | — | ✓ | — | — | — | — | — | — | — |
+| report_card.read (FT-04: report-card batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D89) | — | ✓ | — | — | — | ✓ | S | — | — |
+| report_card.remark (FT-04: the class teacher's typed remark per student and term; length-limited, Aadhaar-checked, never derived from flags or behaviour notes; D89) | — | — | — | — | — | — | S | — | — |
+| report_card.generate (FT-04: generate and regenerate a section's report cards from locked exams only; school-wide; D89) | — | ✓ | — | — | — | ✓ | — | — | — |
+| report_card.approve (FT-04: approve and release a section's report cards, and the report-card settings: rank on or off, letterhead logo; D89) | — | ✓ | — | — | — | — | — | — | — |
 | completeness.read (FT-14: attendance and marks entry completeness per section, counts and the class teacher it waits on; never a teacher score or ranking; D86) | — | ✓ | — | — | — | ✓ | — | — | — |
 | completeness.remind (FT-14: in-app reminder to a section's class teacher; refused while reminders are off, the default; D86) | — | ✓ | — | — | — | — | — | — | — |
 | tally.device.manage (M6: enrol the Tally edge agent with a one-time code, revoke it; ADR-0032 Proposed, behind a flag) | ✓ᴿ | — | — | — | — | — | — | — | — |

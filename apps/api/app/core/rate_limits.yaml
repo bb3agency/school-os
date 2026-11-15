@@ -201,6 +201,12 @@ routes:
   POST /api/v1/certificates/{certificate_id}/duplicates: [render]
   GET /api/v1/certificates/{certificate_id}/print: [render]
   GET /api/v1/students/{student_id}/certificates/preview: [render]
+  # FT-04 report cards (D89): print views, the PDF retry, and approval (queues one PDF per card)
+  GET /api/v1/report-card-batches/{batch_id}/print: [render]
+  GET /api/v1/report-cards/{card_id}/print: [render]
+  POST /api/v1/report-cards/{card_id}/render: [render]
+  POST /api/v1/report-card-batches/{batch_id}/approve: [render]
+  POST /api/v1/sections/{section_id}/report-cards: [render]
   POST /api/v1/notices/{notice_id}/render: [render]
   # D89: Draft with AI in the notice editor (one model call per request)
   POST /api/v1/notices/{notice_id}/ai-draft: [ai_drafts]

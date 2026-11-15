@@ -195,6 +195,16 @@ facts SchoolOS gives you.
 - **Policies to read**: every staff member sees the policies asked of them, opens each one and
   clicks **I have read this version**. A new version of the document needs a new confirmation.
 
+## 13. Report cards
+
+Open **Report cards**, choose a section and the term, then the **Report cards** tab.
+
+1. Open **Print all cards** to read the draft.
+2. Press **Approve**: SchoolOS makes one PDF per card and keeps it with the school's documents. Print from the print view or download each PDF.
+3. Report-card settings (Report cards > Assessment schemes): the section rank is off by default; turn it on only if the school decided to rank children. You can also set the letterhead logo (an uploaded PNG or JPEG).
+
+Approving is refused if an exam was unlocked after the cards were generated: lock it and ask the exam coordinator to generate again.
+
 ## If something goes wrong
 
 - "Not done: we still need to confirm it's you": the step-up window was closed. Try again and choose

@@ -74,6 +74,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{year_id}/assessment-schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Class Assessment Schemes
+         * @description The scheme and weights each class follows in a year, with the schemes made for it
+         *     (FR-MRK-042). 404 for another school's year.
+         */
+        get: operations["class_assessment_schemes_api_v1_academic_years__year_id__assessment_schemes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{year_id}/calendar": {
         parameters: {
             query?: never;
@@ -185,6 +206,30 @@ export interface paths {
          */
         get: operations["calendar_suggestions_api_v1_academic_years__year_id__calendar_suggestions_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-years/{year_id}/classes/{class_id}/assessment-scheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Class Assessment Scheme
+         * @description Choose the class's scheme and weights (``exam.manage``; FR-MRK-042, FR-MRK-043): weights
+         *     only within each component's bounds and together 100 (422 ``weight_out_of_bounds``,
+         *     ``weights_not_100``, ``scheme_not_for_class``...). ``If-Match`` (0 before the first choice)
+         *     is honoured when sent. The class's results are recomputed. Audited
+         *     ``assessment_scheme.set``.
+         */
+        put: operations["set_class_assessment_scheme_api_v1_academic_years__year_id__classes__class_id__assessment_scheme_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -684,6 +729,28 @@ export interface paths {
          *     within 5 minutes, ``If-Match`` (``W/"0"`` before the first save). Audited.
          */
         put: operations["put_settings_api_v1_apaar_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment-schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assessment Schemes
+         * @description Every assessment scheme SchoolOS ships (``exam.manage``, ``marks.read`` or a report-card
+         *     permission; FR-MRK-041): terms, components with default weights and bounds, exam types,
+         *     grade scale, ``source`` and ``verified`` (false: not checked against the board, D3).
+         */
+        get: operations["assessment_schemes_api_v1_assessment_schemes_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3878,6 +3945,29 @@ export interface paths {
          *     ``date_out_of_range``. Accepts ``Idempotency-Key``.
          */
         post: operations["create_exam_api_v1_exams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{exam_id}/assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Exam Assessment
+         * @description Set or clear what an exam counts for in a scheme (``exam.manage``; FR-MRK-048): its term
+         *     and component come from the scheme. 409 ``exam_locked``; 422 ``unknown_exam_type``,
+         *     ``exam_type_taken``; 412 when ``If-Match`` is stale. Results are recomputed. Audited
+         *     ``exam.assessment_set``.
+         */
+        put: operations["set_exam_assessment_api_v1_exams__exam_id__assessment_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12099,6 +12189,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/report-card-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Batches
+         * @description Report-card batches in the sections the caller reaches (FR-RC-020).
+         */
+        get: operations["report_card_batches_api_v1_report_card_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Batch
+         * @description One batch with each card's PDF status (FR-RC-020). 404 outside the caller's reach.
+         */
+        get: operations["report_card_batch_api_v1_report_card_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Report Cards
+         * @description Approve and release the batch (``report_card.approve``: the principal; FR-RC-016): one
+         *     PDF per card is made and kept as a document (a new version after a regeneration). 409
+         *     ``already_approved``, ``exams_not_locked``; 412 when ``If-Match`` is stale. Audited.
+         */
+        post: operations["approve_report_cards_api_v1_report_card_batches__batch_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-card-batches/{batch_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Report Card Batch
+         * @description Every card of the batch as A4 pages, marked DRAFT until approved (FR-RC-014). Audited.
+         */
+        get: operations["print_report_card_batch_api_v1_report_card_batches__batch_id__print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/{card_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Download Url
+         * @description A link to the card's PDF, valid for at most 5 minutes (``report_card.read`` in scope;
+         *     FR-RC-022). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.
+         */
+        get: operations["report_card_download_url_api_v1_report_cards__card_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/{card_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Report Card
+         * @description One card as an A4 page (FR-RC-014). Audited.
+         */
+        get: operations["print_report_card_api_v1_report_cards__card_id__print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/{card_id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Report Card Pdf
+         * @description Make the card's PDF again after it failed (``report_card.generate``; FR-RC-018). 409
+         *     ``not_approved``.
+         */
+        post: operations["retry_report_card_pdf_api_v1_report_cards__card_id__render_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Settings
+         * @description The school's report-card settings (any report-card permission; FR-RC-004).
+         */
+        get: operations["report_card_settings_api_v1_report_cards_settings_get"];
+        /**
+         * Set Report Card Settings
+         * @description Print the section rank or not (off by default) and choose the letterhead logo
+         *     (``report_card.approve``: the principal; FR-RC-004, FR-RC-005). 412 when ``If-Match`` is
+         *     stale. Audited ``report_card.settings_changed``.
+         */
+        put: operations["set_report_card_settings_api_v1_report_cards_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/enrolment-statistics": {
         parameters: {
             query?: never;
@@ -12697,6 +12957,100 @@ export interface paths {
          *     have no mobile number (US-2202 AC3; ``message.read``, scope). Counts only.
          */
         get: operations["section_summary_api_v1_sections__section_id__optins_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/report-card-remarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Remarks
+         * @description The class teacher's remarks for the section and period (``report_card.remark`` or
+         *     ``report_card.read`` in scope; FR-RC-009). 409 ``no_scheme``.
+         */
+        get: operations["report_card_remarks_api_v1_sections__section_id__report_card_remarks_get"];
+        /**
+         * Save Report Card Remarks
+         * @description Save remarks, all or nothing (``report_card.remark`` in scope; FR-RC-008): typed, at most
+         *     the configured length, no full Aadhaar numbers (422 ``remark_too_long``,
+         *     ``aadhaar_full_number_rejected``, ``not_in_section``); 412 ``remarks_changed``; 409
+         *     ``report_cards_approved``. Audited with counts only.
+         */
+        put: operations["save_report_card_remarks_api_v1_sections__section_id__report_card_remarks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Report Cards
+         * @description Generate (or regenerate) the section's cards for a period from LOCKED exams only
+         *     (``report_card.generate``; FR-RC-011..FR-RC-013): 409 ``exams_not_locked``,
+         *     ``no_locked_exams``, ``no_scheme``. Each card is frozen; the batch waits for the principal.
+         *     Accepts ``Idempotency-Key``. Audited ``report_card.generated``.
+         */
+        post: operations["generate_report_cards_api_v1_sections__section_id__report_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/report-cards/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Card Readiness
+         * @description What generating the section's cards needs: the period's exams with papers here and
+         *     whether each is locked, missing exam types and remarks written (FR-RC-011).
+         */
+        get: operations["report_card_readiness_api_v1_sections__section_id__report_cards_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Results
+         * @description The section's computed term or annual results per student and subject with the grade
+         *     (``marks.read`` or ``report_card.read`` in scope; FR-MRK-047). Derived from the marks, never
+         *     typed; 404 for a section outside the caller's reach.
+         */
+        get: operations["section_results_api_v1_sections__section_id__results_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16156,6 +16510,101 @@ export interface components {
             /** Included */
             included: number | null;
         };
+        /** AssessmentComponentOut */
+        AssessmentComponentOut: {
+            /**
+             * Annual
+             * @enum {string}
+             */
+            annual: "all" | "last_term";
+            /**
+             * Best
+             * @description For ``best_of``: how many papers count
+             */
+            best?: number | null;
+            /**
+             * Combine
+             * @enum {string}
+             */
+            combine: "average" | "best_of" | "latest";
+            /** Key */
+            key: string;
+            /** Max Weight */
+            max_weight: number;
+            /** Min Weight */
+            min_weight: number;
+            /** Name */
+            name: string;
+            /**
+             * Weight
+             * @description The scheme's default weight (per cent)
+             */
+            weight: number;
+        };
+        /** AssessmentExamTypeOut */
+        AssessmentExamTypeOut: {
+            /** Component */
+            component: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Term */
+            term: string;
+        };
+        /** AssessmentSchemeOut */
+        AssessmentSchemeOut: {
+            /**
+             * Absent
+             * @enum {string}
+             */
+            absent: "left_out" | "zero";
+            /**
+             * Board
+             * @enum {string}
+             */
+            board: "BSEAP" | "CBSE" | "CISCE";
+            /** Classes */
+            classes: string[];
+            /** Components */
+            components: components["schemas"]["AssessmentComponentOut"][];
+            /** Exam Types */
+            exam_types: components["schemas"]["AssessmentExamTypeOut"][];
+            /** Grades */
+            grades: components["schemas"]["GradeBandOut"][];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Report Format
+             * @enum {string}
+             */
+            report_format: "cce" | "board_internal" | "internal_written";
+            /** Source */
+            source: string;
+            /** Terms */
+            terms: components["schemas"]["AssessmentTermOut"][];
+            /**
+             * Verified
+             * @description Always false until checked against the board (D3)
+             */
+            verified: boolean;
+            /** Version */
+            version: number;
+        };
+        /** AssessmentSchemesOut */
+        AssessmentSchemesOut: {
+            /** Schemes */
+            schemes: components["schemas"]["AssessmentSchemeOut"][];
+        };
+        /** AssessmentTermOut */
+        AssessmentTermOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /** AssigneeOut */
         AssigneeOut: {
             /** Display Name */
@@ -19557,6 +20006,67 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ClassSchemeOut */
+        ClassSchemeOut: {
+            /** Board */
+            board: ("BSEAP" | "CBSE" | "CISCE") | null;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Scheme Key
+             * @description None: no scheme chosen yet
+             */
+            scheme_key: string | null;
+            /** Scheme Version */
+            scheme_version: number | null;
+            /**
+             * Suggested
+             * @description Scheme keys made for this class, the school's board first
+             */
+            suggested: string[];
+            /**
+             * Version
+             * @description 0 while no scheme is chosen; send it as If-Match
+             */
+            version: number;
+            /**
+             * Weights
+             * @description The school's weight per component (per cent)
+             */
+            weights: {
+                [key: string]: number;
+            };
+        };
+        /** ClassSchemesOut */
+        ClassSchemesOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Classes */
+            classes: components["schemas"]["ClassSchemeOut"][];
+        };
+        /** ClassSchemeWrite */
+        ClassSchemeWrite: {
+            /**
+             * Scheme Key
+             * @example bseap-cce
+             */
+            scheme_key: string;
+            /**
+             * Weights
+             * @description Weight per component; each within the scheme's bounds and together 100. Leave out for the scheme's defaults.
+             */
+            weights?: {
+                [key: string]: number;
+            } | null;
+        };
         /** ClassSection */
         ClassSection: {
             /**
@@ -20257,6 +20767,25 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+        };
+        /** ComponentScoreOut */
+        ComponentScoreOut: {
+            /** Absent */
+            absent: number;
+            /** Key */
+            key: string;
+            /** Papers */
+            papers: number;
+            /**
+             * Percent
+             * @description None: no counted paper (left out)
+             */
+            percent: string | null;
+            /**
+             * Weight
+             * @description Weight used for this period (spread when another component had no paper)
+             */
+            weight: string;
         };
         /**
          * ConcessionCreate
@@ -21590,7 +22119,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt";
+            purpose: "evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt" | "report_card";
             /**
              * Sensitivity
              * @enum {string}
@@ -21658,7 +22187,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt";
+            purpose: "evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt" | "report_card";
             /**
              * Sensitivity
              * @enum {string}
@@ -22328,6 +22857,16 @@ export interface components {
              */
             reason: "parent_request" | "entered_in_error";
         };
+        /** ExamAssessmentIn */
+        ExamAssessmentIn: {
+            /** Exam Type */
+            exam_type?: string | null;
+            /**
+             * Scheme Key
+             * @description None (with ``exam_type`` None) clears the tag
+             */
+            scheme_key?: string | null;
+        };
         /**
          * ExamChoiceOut
          * @description An exam a dues picture can be made for.
@@ -22385,12 +22924,22 @@ export interface components {
         /** ExamCreate */
         ExamCreate: {
             /**
+             * Exam Type
+             * @description The scheme's exam type (e.g. FA1); its term and component come from the scheme. At most one exam per scheme and exam type in a year.
+             */
+            exam_type?: string | null;
+            /**
              * Held On
              * Format: date
              */
             held_on: string;
             /** Name */
             name: string;
+            /**
+             * Scheme Key
+             * @description FT-03 (FR-MRK-048): the assessment scheme this exam belongs to; send with ``exam_type``
+             */
+            scheme_key?: string | null;
         };
         /**
          * ExamDuesOut
@@ -22508,6 +23057,16 @@ export interface components {
              */
             academic_year_id: string;
             /**
+             * Component
+             * @description From the scheme: the component key, e.g. formative
+             */
+            component?: string | null;
+            /**
+             * Exam Type
+             * @description The scheme's exam type, e.g. FA1
+             */
+            exam_type?: string | null;
+            /**
              * Held On
              * Format: date
              */
@@ -22527,6 +23086,16 @@ export interface components {
             locked_at?: string | null;
             /** Name */
             name: string;
+            /**
+             * Scheme Key
+             * @description FT-03: the assessment scheme the exam belongs to
+             */
+            scheme_key?: string | null;
+            /**
+             * Term
+             * @description From the scheme: the term key, e.g. T1
+             */
+            term?: string | null;
             /**
              * Unlock Reason
              * @description The principal's reason for the last unlock
@@ -24053,6 +24622,32 @@ export interface components {
             subject_text: string;
             /** @description The closest catalogue subject of the class (never applied without a confirmation) */
             suggestion: components["schemas"]["SubjectBriefOut"] | null;
+        };
+        /** GenerateIn */
+        GenerateIn: {
+            /**
+             * Period
+             * @example T1
+             * @example annual
+             */
+            period: string;
+        };
+        /** GradeBandOut */
+        GradeBandOut: {
+            /** Grade */
+            grade: string;
+            /**
+             * Max
+             * @description Highest whole percentage of the band
+             */
+            max: number;
+            /**
+             * Min
+             * @description Lowest whole percentage of the band
+             */
+            min: number;
+            /** Points */
+            points?: number | null;
         };
         /**
          * GrantOut
@@ -29830,6 +30425,13 @@ export interface components {
             /** Refunded */
             refunded: string;
         };
+        /** PeriodOut */
+        PeriodOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /**
          * PeriodReceipt
          * @description One receipt numbered in the period. ``status`` is today's status: a receipt cancelled
@@ -33224,12 +33826,280 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RemarkIn */
+        RemarkIn: {
+            /**
+             * Expected Version
+             * @description The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved
+             */
+            expected_version?: number | null;
+            /**
+             * Remark
+             * @description Empty or None removes the remark
+             */
+            remark?: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** RemarkRowOut */
+        RemarkRowOut: {
+            /** Remark */
+            remark: string | null;
+            student: components["schemas"]["RosterStudentOut"];
+            /**
+             * Version
+             * @description 0: no remark yet
+             */
+            version: number;
+        };
+        /** RemarksOut */
+        RemarksOut: {
+            /** Max Chars */
+            max_chars: number;
+            /** Period */
+            period: string;
+            section: components["schemas"]["RecordSectionOut"];
+            /** Students */
+            students: components["schemas"]["RemarkRowOut"][];
+        };
+        /** RemarksWrite */
+        RemarksWrite: {
+            /** Entries */
+            entries: components["schemas"]["RemarkIn"][];
+            /**
+             * Period
+             * @example T1
+             * @example annual
+             */
+            period: string;
+        };
+        /** RemarksWriteOut */
+        RemarksWriteOut: {
+            /** Removed */
+            removed: number;
+            /** Saved */
+            saved: number;
+            /** Unchanged */
+            unchanged: number;
+        };
         /** RematchOut */
         RematchOut: {
             /** Looked At */
             looked_at: number;
             /** Proposed */
             proposed: number;
+        };
+        /** ReportCardBatchDetailOut */
+        ReportCardBatchDetailOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Approved At */
+            approved_at: string | null;
+            /** Cards */
+            cards: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generation */
+            generation: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["ReportCardOut"][];
+            /** Pdfs Ready */
+            pdfs_ready: number;
+            /** Period */
+            period: string;
+            /** Period Name */
+            period_name: string;
+            /** Print Rank */
+            print_rank: boolean;
+            /** Scheme Key */
+            scheme_key: string;
+            /** Scheme Version */
+            scheme_version: number;
+            section: components["schemas"]["RecordSectionOut"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "approved";
+            /** Version */
+            version: number;
+        };
+        /** ReportCardBatchesOut */
+        ReportCardBatchesOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Batches */
+            batches: components["schemas"]["ReportCardBatchOut"][];
+        };
+        /** ReportCardBatchOut */
+        ReportCardBatchOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Approved At */
+            approved_at: string | null;
+            /** Cards */
+            cards: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generation */
+            generation: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pdfs Ready */
+            pdfs_ready: number;
+            /** Period */
+            period: string;
+            /** Period Name */
+            period_name: string;
+            /** Print Rank */
+            print_rank: boolean;
+            /** Scheme Key */
+            scheme_key: string;
+            /** Scheme Version */
+            scheme_version: number;
+            section: components["schemas"]["RecordSectionOut"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "approved";
+            /** Version */
+            version: number;
+        };
+        /** ReportCardDownloadOut */
+        ReportCardDownloadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
+            /** Url */
+            url: string;
+        };
+        /** ReportCardOut */
+        ReportCardOut: {
+            /** Generation */
+            generation: number;
+            /** Has Pdf */
+            has_pdf: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Pdf Generation
+             * @description Which generation the stored PDF shows
+             */
+            pdf_generation: number | null;
+            /**
+             * Pdf Status
+             * @enum {string}
+             */
+            pdf_status: "none" | "queued" | "ready" | "failed";
+            student: components["schemas"]["RosterStudentOut"];
+            /** Version */
+            version: number;
+        };
+        /** ReportCardReadinessExamOut */
+        ReportCardReadinessExamOut: {
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Exam Type */
+            exam_type: string;
+            /** Locked */
+            locked: boolean;
+            /** Name */
+            name: string;
+            /** Papers */
+            papers: number;
+        };
+        /** ReportCardReadinessOut */
+        ReportCardReadinessOut: {
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Exams
+             * @description Exams with papers in this section for the period; each must be locked
+             */
+            exams: components["schemas"]["ReportCardReadinessExamOut"][];
+            /**
+             * Missing Exam Types
+             * @description Exam types of the period with no exam yet
+             */
+            missing_exam_types: string[];
+            /** Period */
+            period: string;
+            /**
+             * Ready
+             * @description Scheme set, at least one locked exam with papers, none unlocked
+             */
+            ready: boolean;
+            /** Remarks Written */
+            remarks_written: number;
+            /** Scheme Key */
+            scheme_key: string | null;
+            section: components["schemas"]["RecordSectionOut"];
+            /** Students */
+            students: number;
+            /** Unlocked Exam Ids */
+            unlocked_exam_ids: string[];
+        };
+        /** ReportCardSettingsIn */
+        ReportCardSettingsIn: {
+            /**
+             * Logo Document Id
+             * @description An uploaded, virus-checked PNG or JPEG document (at most 256 KB) printed on the letterhead
+             */
+            logo_document_id?: string | null;
+            /**
+             * Print Rank
+             * @default false
+             */
+            print_rank: boolean;
+        };
+        /** ReportCardSettingsOut */
+        ReportCardSettingsOut: {
+            /** Logo Document Id */
+            logo_document_id: string | null;
+            /**
+             * Print Rank
+             * @description Print each student's rank in the section (off by default)
+             */
+            print_rank: boolean;
+            /**
+             * Version
+             * @description 0 until first saved; send it as If-Match
+             */
+            version: number;
         };
         /**
          * ResolveIn
@@ -33262,6 +34132,41 @@ export interface components {
              * @enum {string}
              */
             kind: "doc" | "student" | "finding" | "change" | "verified" | "count" | "fee" | "conversation" | "task" | "readiness" | "attendance" | "certificate" | "compliance";
+        };
+        /** ResultExamOut */
+        ResultExamOut: {
+            /** Component */
+            component: string;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Exam Type */
+            exam_type: string;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /** Locked */
+            locked: boolean;
+            /** Name */
+            name: string;
+            /** Term */
+            term: string;
+        };
+        /** ResultSubjectOut */
+        ResultSubjectOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** RetentionCategoryOut */
         RetentionCategoryOut: {
@@ -34074,6 +34979,32 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+        };
+        /** SectionResultsOut */
+        SectionResultsOut: {
+            /**
+             * Exams
+             * @description The scheme's exams that feed this period
+             */
+            exams: components["schemas"]["ResultExamOut"][];
+            /** Period */
+            period: string;
+            /** Periods */
+            periods: components["schemas"]["PeriodOut"][];
+            /** Scheme Key */
+            scheme_key: string | null;
+            /** Scheme Name */
+            scheme_name: string | null;
+            section: components["schemas"]["RecordSectionOut"];
+            /** Students */
+            students: components["schemas"]["StudentResultsOut"][];
+            /** Subjects */
+            subjects: components["schemas"]["ResultSubjectOut"][];
+            /**
+             * Unlinked Papers
+             * @description Papers of these exams stored under free text (not in the results until mapped to the catalogue)
+             */
+            unlinked_papers: number;
         };
         /** SectionSummaryOut */
         SectionSummaryOut: {
@@ -35064,6 +35995,19 @@ export interface components {
              */
             id: string;
         };
+        /** StudentResultsOut */
+        StudentResultsOut: {
+            /** Overall Grade */
+            overall_grade: string | null;
+            /**
+             * Overall Percent
+             * @description Mean of the subject percentages (subjects with a result)
+             */
+            overall_percent: string | null;
+            /** Results */
+            results: components["schemas"]["SubjectResultOut"][];
+            student: components["schemas"]["RosterStudentOut"];
+        };
         /**
          * StudentSearchIn
          * @description ``POST /students/search`` body (SEC-008): names and admission numbers are personal data
@@ -35366,6 +36310,20 @@ export interface components {
             source: "default" | "school";
             /** Version */
             version: number;
+        };
+        /** SubjectResultOut */
+        SubjectResultOut: {
+            /** Components */
+            components: components["schemas"]["ComponentScoreOut"][];
+            /** Grade */
+            grade: string | null;
+            /** Percent */
+            percent: string | null;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
         };
         /** SubjectUpdate */
         SubjectUpdate: {
@@ -37244,7 +38202,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt";
+            purpose: "evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt" | "report_card";
             /**
              * Upload Id
              * Format: uuid
@@ -38507,6 +39465,50 @@ export interface operations {
             };
         };
     };
+    class_assessment_schemes_api_v1_academic_years__year_id__assessment_schemes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassSchemesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_calendar_api_v1_academic_years__year_id__calendar_get: {
         parameters: {
             query?: never;
@@ -38757,6 +39759,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarSuggestionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_class_assessment_scheme_api_v1_academic_years__year_id__classes__class_id__assessment_scheme_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassSchemeWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassSchemeOut"];
                 };
             };
             /** @description Validation Error */
@@ -39920,6 +40971,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assessment_schemes_api_v1_assessment_schemes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentSchemesOut"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -44219,7 +45303,7 @@ export interface operations {
                 doc_type?: ("circular" | "policy" | "minutes" | "register_scan" | "certificate" | "letter" | "form" | "report" | "verified_answer" | "other" | "evidence" | "import_file") | null;
                 /** @description Page size (max 200). */
                 limit?: number;
-                purpose?: ("evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt") | null;
+                purpose?: ("evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt" | "report_card") | null;
                 status?: ("active" | "archived") | null;
             };
             header?: never;
@@ -46985,6 +48069,54 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_exam_assessment_api_v1_exams__exam_id__assessment_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamAssessmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -66412,6 +67544,394 @@ export interface operations {
             };
         };
     };
+    report_card_batches_api_v1_report_card_batches_get: {
+        parameters: {
+            query?: {
+                /** @description Default: the current academic year */
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardBatchesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_batch_api_v1_report_card_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardBatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_report_cards_api_v1_report_card_batches__batch_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardBatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_report_card_batch_api_v1_report_card_batches__batch_id__print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_download_url_api_v1_report_cards__card_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_report_card_api_v1_report_cards__card_id__print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retry_report_card_pdf_api_v1_report_cards__card_id__render_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_settings_api_v1_report_cards_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardSettingsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_report_card_settings_api_v1_report_cards_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCardSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_enrolment_statistics_api_v1_reports_enrolment_statistics_get: {
         parameters: {
             query?: {
@@ -67837,6 +69357,243 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_remarks_api_v1_sections__section_id__report_card_remarks_get: {
+        parameters: {
+            query: {
+                /** @description T1..T4 or annual */
+                period: string;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemarksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_report_card_remarks_api_v1_sections__section_id__report_card_remarks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemarksWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemarksWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    generate_report_cards_api_v1_sections__section_id__report_cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardBatchDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_card_readiness_api_v1_sections__section_id__report_cards_readiness_get: {
+        parameters: {
+            query: {
+                /** @description T1..T4 or annual */
+                period: string;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardReadinessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    section_results_api_v1_sections__section_id__results_get: {
+        parameters: {
+            query?: {
+                /** @description Default: the first term */
+                period?: string | null;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionResultsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -1,0 +1,43 @@
+# Assessment scheme: AP State Board continuous and comprehensive evaluation (FT-03; FR-MRK-041;
+# invariant 13). Versioned configuration read by app/academics/assessment_schemes.py.
+#
+# verified: false (D3). Drawn up from general knowledge of the AP CCE pattern (four formative
+# assessments worth 20% together, two summative assessments worth 80%) for English-medium private
+# schools; NOT checked against the 2026-27 SCERT/BSEAP circulars. A school picks it per class and
+# year and may move the weights only within min_weight..max_weight (no formulas).
+key: bseap-cce
+version: 1
+verified: false
+source: >-
+  General knowledge of the Andhra Pradesh CCE pattern (FA1-FA4 together 20%, SA1-SA2 together
+  80%, eight-point grade scale); not checked against the 2026-27 SCERT/BSEAP circulars (lead
+  default D89, PO to confirm with the pilot schools).
+name: AP State Board CCE (FA and SA)
+board: BSEAP
+classes: [I, II, III, IV, V, VI, VII, VIII, IX, X]
+report_format: cce
+absent: left_out
+terms:
+  - {key: T1, name: Term 1}
+  - {key: T2, name: Term 2}
+components:
+  - {key: formative, name: Formative assessments, weight: 20, min_weight: 20, max_weight: 50,
+     combine: average, annual: all}
+  - {key: summative, name: Summative assessments, weight: 80, min_weight: 50, max_weight: 80,
+     combine: average, annual: all}
+exam_types:
+  - {key: FA1, name: Formative assessment 1, component: formative, term: T1}
+  - {key: FA2, name: Formative assessment 2, component: formative, term: T1}
+  - {key: SA1, name: Summative assessment 1, component: summative, term: T1}
+  - {key: FA3, name: Formative assessment 3, component: formative, term: T2}
+  - {key: FA4, name: Formative assessment 4, component: formative, term: T2}
+  - {key: SA2, name: Summative assessment 2, component: summative, term: T2}
+grades:
+  - {grade: A1, min: 91, points: 10}
+  - {grade: A2, min: 81, points: 9}
+  - {grade: B1, min: 71, points: 8}
+  - {grade: B2, min: 61, points: 7}
+  - {grade: C1, min: 51, points: 6}
+  - {grade: C2, min: 41, points: 5}
+  - {grade: D, min: 35, points: 4}
+  - {grade: E, min: 0, points: 0}

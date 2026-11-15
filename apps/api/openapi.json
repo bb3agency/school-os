@@ -3884,6 +3884,236 @@
         "title": "AskOut",
         "type": "object"
       },
+      "AssessmentComponentOut": {
+        "properties": {
+          "annual": {
+            "enum": [
+              "all",
+              "last_term"
+            ],
+            "title": "Annual",
+            "type": "string"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For ``best_of``: how many papers count",
+            "title": "Best"
+          },
+          "combine": {
+            "enum": [
+              "average",
+              "best_of",
+              "latest"
+            ],
+            "title": "Combine",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "max_weight": {
+            "title": "Max Weight",
+            "type": "integer"
+          },
+          "min_weight": {
+            "title": "Min Weight",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "weight": {
+            "description": "The scheme's default weight (per cent)",
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "weight",
+          "min_weight",
+          "max_weight",
+          "combine",
+          "annual"
+        ],
+        "title": "AssessmentComponentOut",
+        "type": "object"
+      },
+      "AssessmentExamTypeOut": {
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "component",
+          "term"
+        ],
+        "title": "AssessmentExamTypeOut",
+        "type": "object"
+      },
+      "AssessmentSchemeOut": {
+        "properties": {
+          "absent": {
+            "enum": [
+              "left_out",
+              "zero"
+            ],
+            "title": "Absent",
+            "type": "string"
+          },
+          "board": {
+            "enum": [
+              "BSEAP",
+              "CBSE",
+              "CISCE"
+            ],
+            "title": "Board",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentComponentOut"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "exam_types": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentExamTypeOut"
+            },
+            "title": "Exam Types",
+            "type": "array"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBandOut"
+            },
+            "title": "Grades",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "report_format": {
+            "enum": [
+              "cce",
+              "board_internal",
+              "internal_written"
+            ],
+            "title": "Report Format",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentTermOut"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "verified": {
+            "description": "Always false until checked against the board (D3)",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "name",
+          "board",
+          "classes",
+          "verified",
+          "source",
+          "report_format",
+          "absent",
+          "terms",
+          "components",
+          "exam_types",
+          "grades"
+        ],
+        "title": "AssessmentSchemeOut",
+        "type": "object"
+      },
+      "AssessmentSchemesOut": {
+        "properties": {
+          "schemes": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentSchemeOut"
+            },
+            "title": "Schemes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schemes"
+        ],
+        "title": "AssessmentSchemesOut",
+        "type": "object"
+      },
+      "AssessmentTermOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "AssessmentTermOut",
+        "type": "object"
+      },
       "AssignIn": {
         "additionalProperties": false,
         "properties": {
@@ -12696,6 +12926,151 @@
         "title": "ClassOut",
         "type": "object"
       },
+      "ClassSchemeOut": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "BSEAP",
+                  "CBSE",
+                  "CISCE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "scheme_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: no scheme chosen yet",
+            "title": "Scheme Key"
+          },
+          "scheme_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheme Version"
+          },
+          "suggested": {
+            "description": "Scheme keys made for this class, the school's board first",
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested",
+            "type": "array"
+          },
+          "version": {
+            "description": "0 while no scheme is chosen; send it as If-Match",
+            "title": "Version",
+            "type": "integer"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The school's weight per component (per cent)",
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "class_id",
+          "label",
+          "board",
+          "scheme_key",
+          "scheme_version",
+          "weights",
+          "suggested",
+          "version"
+        ],
+        "title": "ClassSchemeOut",
+        "type": "object"
+      },
+      "ClassSchemeWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "scheme_key": {
+            "examples": [
+              "bseap-cce"
+            ],
+            "pattern": "^[a-z][a-z0-9-]{1,31}$",
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "maxProperties": 8,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{1,31}$": {
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Weight per component; each within the scheme's bounds and together 100. Leave out for the scheme's defaults.",
+            "title": "Weights"
+          }
+        },
+        "required": [
+          "scheme_key"
+        ],
+        "title": "ClassSchemeWrite",
+        "type": "object"
+      },
+      "ClassSchemesOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSchemeOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "classes"
+        ],
+        "title": "ClassSchemesOut",
+        "type": "object"
+      },
       "ClassSection": {
         "properties": {
           "academic_year_id": {
@@ -14339,6 +14714,50 @@
           "version"
         ],
         "title": "CompliancePolicyOut",
+        "type": "object"
+      },
+      "ComponentScoreOut": {
+        "properties": {
+          "absent": {
+            "title": "Absent",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "papers": {
+            "title": "Papers",
+            "type": "integer"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: no counted paper (left out)",
+            "title": "Percent"
+          },
+          "weight": {
+            "description": "Weight used for this period (spread when another component had no paper)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Weight",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "percent",
+          "weight",
+          "papers",
+          "absent"
+        ],
+        "title": "ComponentScoreOut",
         "type": "object"
       },
       "ConcessionCreate": {
@@ -18043,7 +18462,8 @@
               "other",
               "import_file",
               "certificate",
-              "fee_receipt"
+              "fee_receipt",
+              "report_card"
             ],
             "title": "Purpose",
             "type": "string"
@@ -18237,7 +18657,8 @@
               "other",
               "import_file",
               "certificate",
-              "fee_receipt"
+              "fee_receipt",
+              "report_card"
             ],
             "title": "Purpose",
             "type": "string"
@@ -19842,6 +20263,44 @@
         "title": "ErasedOut",
         "type": "object"
       },
+      "ExamAssessmentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "exam_type": {
+            "anyOf": [
+              {
+                "examples": [
+                  "FA1"
+                ],
+                "pattern": "^[A-Z][A-Z0-9]{0,7}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Type"
+          },
+          "scheme_key": {
+            "anyOf": [
+              {
+                "examples": [
+                  "bseap-cce"
+                ],
+                "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None (with ``exam_type`` None) clears the tag",
+            "title": "Scheme Key"
+          }
+        },
+        "title": "ExamAssessmentIn",
+        "type": "object"
+      },
       "ExamChoiceOut": {
         "description": "An exam a dues picture can be made for.",
         "properties": {
@@ -19938,6 +20397,19 @@
       "ExamCreate": {
         "additionalProperties": false,
         "properties": {
+          "exam_type": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z][A-Z0-9]{0,7}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The scheme's exam type (e.g. FA1); its term and component come from the scheme. At most one exam per scheme and exam type in a year.",
+            "title": "Exam Type"
+          },
           "held_on": {
             "format": "date",
             "title": "Held On",
@@ -19948,6 +20420,19 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "scheme_key": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FT-03 (FR-MRK-048): the assessment scheme this exam belongs to; send with ``exam_type``",
+            "title": "Scheme Key"
           }
         },
         "required": [
@@ -20196,6 +20681,30 @@
             "title": "Academic Year Id",
             "type": "string"
           },
+          "component": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the scheme: the component key, e.g. formative",
+            "title": "Component"
+          },
+          "exam_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The scheme's exam type, e.g. FA1",
+            "title": "Exam Type"
+          },
           "held_on": {
             "format": "date",
             "title": "Held On",
@@ -20227,6 +20736,30 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "scheme_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FT-03: the assessment scheme the exam belongs to",
+            "title": "Scheme Key"
+          },
+          "term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the scheme: the term key, e.g. T1",
+            "title": "Term"
           },
           "unlock_reason": {
             "anyOf": [
@@ -24166,6 +24699,61 @@
           "suggestion"
         ],
         "title": "FreeTextSubjectOut",
+        "type": "object"
+      },
+      "GenerateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "examples": [
+              "T1",
+              "annual"
+            ],
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "GenerateIn",
+        "type": "object"
+      },
+      "GradeBandOut": {
+        "properties": {
+          "grade": {
+            "title": "Grade",
+            "type": "string"
+          },
+          "max": {
+            "description": "Highest whole percentage of the band",
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "description": "Lowest whole percentage of the band",
+            "title": "Min",
+            "type": "integer"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          }
+        },
+        "required": [
+          "grade",
+          "min",
+          "max"
+        ],
+        "title": "GradeBandOut",
         "type": "object"
       },
       "GrantOut": {
@@ -39896,6 +40484,24 @@
         "title": "PeriodModeTotal",
         "type": "object"
       },
+      "PeriodOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "PeriodOut",
+        "type": "object"
+      },
       "PeriodReceipt": {
         "description": "One receipt numbered in the period. ``status`` is today's status: a receipt cancelled\nlater keeps its number in the series and is listed again under ``cancellations``.",
         "properties": {
@@ -48857,6 +49463,160 @@
         "title": "RejectIn",
         "type": "object"
       },
+      "RemarkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved",
+            "title": "Expected Version"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty or None removes the remark",
+            "title": "Remark"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "RemarkIn",
+        "type": "object"
+      },
+      "RemarkRowOut": {
+        "properties": {
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "version": {
+            "description": "0: no remark yet",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student",
+          "remark",
+          "version"
+        ],
+        "title": "RemarkRowOut",
+        "type": "object"
+      },
+      "RemarksOut": {
+        "properties": {
+          "max_chars": {
+            "title": "Max Chars",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/RemarkRowOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "section",
+          "period",
+          "max_chars",
+          "students"
+        ],
+        "title": "RemarksOut",
+        "type": "object"
+      },
+      "RemarksWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RemarkIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
+          "period": {
+            "examples": [
+              "T1",
+              "annual"
+            ],
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "entries"
+        ],
+        "title": "RemarksWrite",
+        "type": "object"
+      },
+      "RemarksWriteOut": {
+        "properties": {
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "saved",
+          "removed",
+          "unchanged"
+        ],
+        "title": "RemarksWriteOut",
+        "type": "object"
+      },
       "RematchOut": {
         "properties": {
           "looked_at": {
@@ -48873,6 +49633,495 @@
           "proposed"
         ],
         "title": "RematchOut",
+        "type": "object"
+      },
+      "ReportCardBatchDetailOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCardOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pdfs_ready": {
+            "title": "Pdfs Ready",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "period_name": {
+            "title": "Period Name",
+            "type": "string"
+          },
+          "print_rank": {
+            "title": "Print Rank",
+            "type": "boolean"
+          },
+          "scheme_key": {
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "scheme_version": {
+            "title": "Scheme Version",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "section",
+          "period",
+          "period_name",
+          "scheme_key",
+          "scheme_version",
+          "status",
+          "generation",
+          "print_rank",
+          "generated_at",
+          "approved_at",
+          "cards",
+          "pdfs_ready",
+          "version",
+          "items"
+        ],
+        "title": "ReportCardBatchDetailOut",
+        "type": "object"
+      },
+      "ReportCardBatchOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pdfs_ready": {
+            "title": "Pdfs Ready",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "period_name": {
+            "title": "Period Name",
+            "type": "string"
+          },
+          "print_rank": {
+            "title": "Print Rank",
+            "type": "boolean"
+          },
+          "scheme_key": {
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "scheme_version": {
+            "title": "Scheme Version",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "section",
+          "period",
+          "period_name",
+          "scheme_key",
+          "scheme_version",
+          "status",
+          "generation",
+          "print_rank",
+          "generated_at",
+          "approved_at",
+          "cards",
+          "pdfs_ready",
+          "version"
+        ],
+        "title": "ReportCardBatchOut",
+        "type": "object"
+      },
+      "ReportCardBatchesOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCardBatchOut"
+            },
+            "title": "Batches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "batches"
+        ],
+        "title": "ReportCardBatchesOut",
+        "type": "object"
+      },
+      "ReportCardDownloadOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename"
+        ],
+        "title": "ReportCardDownloadOut",
+        "type": "object"
+      },
+      "ReportCardOut": {
+        "properties": {
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "has_pdf": {
+            "title": "Has Pdf",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pdf_generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which generation the stored PDF shows",
+            "title": "Pdf Generation"
+          },
+          "pdf_status": {
+            "enum": [
+              "none",
+              "queued",
+              "ready",
+              "failed"
+            ],
+            "title": "Pdf Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "student",
+          "generation",
+          "pdf_status",
+          "pdf_generation",
+          "has_pdf",
+          "version"
+        ],
+        "title": "ReportCardOut",
+        "type": "object"
+      },
+      "ReportCardReadinessExamOut": {
+        "properties": {
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_type": {
+            "title": "Exam Type",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "papers": {
+            "title": "Papers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "name",
+          "exam_type",
+          "locked",
+          "papers"
+        ],
+        "title": "ReportCardReadinessExamOut",
+        "type": "object"
+      },
+      "ReportCardReadinessOut": {
+        "properties": {
+          "batch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "exams": {
+            "description": "Exams with papers in this section for the period; each must be locked",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReadinessExamOut"
+            },
+            "title": "Exams",
+            "type": "array"
+          },
+          "missing_exam_types": {
+            "description": "Exam types of the period with no exam yet",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Exam Types",
+            "type": "array"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "ready": {
+            "description": "Scheme set, at least one locked exam with papers, none unlocked",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "remarks_written": {
+            "title": "Remarks Written",
+            "type": "integer"
+          },
+          "scheme_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheme Key"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "unlocked_exam_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Unlocked Exam Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "section",
+          "period",
+          "scheme_key",
+          "students",
+          "remarks_written",
+          "exams",
+          "missing_exam_types",
+          "unlocked_exam_ids",
+          "ready",
+          "batch_id"
+        ],
+        "title": "ReportCardReadinessOut",
+        "type": "object"
+      },
+      "ReportCardSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "logo_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An uploaded, virus-checked PNG or JPEG document (at most 256 KB) printed on the letterhead",
+            "title": "Logo Document Id"
+          },
+          "print_rank": {
+            "default": false,
+            "title": "Print Rank",
+            "type": "boolean"
+          }
+        },
+        "title": "ReportCardSettingsIn",
+        "type": "object"
+      },
+      "ReportCardSettingsOut": {
+        "properties": {
+          "logo_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Document Id"
+          },
+          "print_rank": {
+            "description": "Print each student's rank in the section (off by default)",
+            "title": "Print Rank",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "0 until first saved; send it as If-Match",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "print_rank",
+          "logo_document_id",
+          "version"
+        ],
+        "title": "ReportCardSettingsOut",
         "type": "object"
       },
       "ResolveIn": {
@@ -48955,6 +50204,75 @@
           "href"
         ],
         "title": "ResolveOut",
+        "type": "object"
+      },
+      "ResultExamOut": {
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_type": {
+            "title": "Exam Type",
+            "type": "string"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_id",
+          "name",
+          "exam_type",
+          "term",
+          "component",
+          "held_on",
+          "locked"
+        ],
+        "title": "ResultExamOut",
+        "type": "object"
+      },
+      "ResultSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "ResultSubjectOut",
         "type": "object"
       },
       "RetentionCategoryOut": {
@@ -51051,6 +52369,86 @@
           "updated_at"
         ],
         "title": "SectionOut",
+        "type": "object"
+      },
+      "SectionResultsOut": {
+        "properties": {
+          "exams": {
+            "description": "The scheme's exams that feed this period",
+            "items": {
+              "$ref": "#/components/schemas/ResultExamOut"
+            },
+            "title": "Exams",
+            "type": "array"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodOut"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "scheme_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheme Key"
+          },
+          "scheme_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheme Name"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentResultsOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/ResultSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "unlinked_papers": {
+            "description": "Papers of these exams stored under free text (not in the results until mapped to the catalogue)",
+            "title": "Unlinked Papers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section",
+          "scheme_key",
+          "scheme_name",
+          "period",
+          "periods",
+          "subjects",
+          "exams",
+          "students",
+          "unlinked_papers"
+        ],
+        "title": "SectionResultsOut",
         "type": "object"
       },
       "SectionSummaryOut": {
@@ -53446,6 +54844,52 @@
         "title": "StudentRef",
         "type": "object"
       },
+      "StudentResultsOut": {
+        "properties": {
+          "overall_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Grade"
+          },
+          "overall_percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean of the subject percentages (subjects with a result)",
+            "title": "Overall Percent"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          }
+        },
+        "required": [
+          "student",
+          "results",
+          "overall_percent",
+          "overall_grade"
+        ],
+        "title": "StudentResultsOut",
+        "type": "object"
+      },
       "StudentSearchIn": {
         "additionalProperties": false,
         "description": "``POST /students/search`` body (SEC-008): names and admission numbers are personal data\nand never travel in the URL, where proxies and load balancers log them. Same filters, page\nsize and cursor as ``GET /students``.",
@@ -54148,6 +55592,53 @@
           "version"
         ],
         "title": "SubjectOut",
+        "type": "object"
+      },
+      "SubjectResultOut": {
+        "properties": {
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentScoreOut"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_id",
+          "percent",
+          "grade",
+          "components"
+        ],
+        "title": "SubjectResultOut",
         "type": "object"
       },
       "SubjectUpdate": {
@@ -59247,7 +60738,8 @@
               "other",
               "import_file",
               "certificate",
-              "fee_receipt"
+              "fee_receipt",
+              "report_card"
             ],
             "title": "Purpose",
             "type": "string"
@@ -62663,6 +64155,74 @@
         ]
       }
     },
+    "/api/v1/academic-years/{year_id}/assessment-schemes": {
+      "get": {
+        "description": "The scheme and weights each class follows in a year, with the schemes made for it\n(FR-MRK-042). 404 for another school's year.",
+        "operationId": "class_assessment_schemes_api_v1_academic_years__year_id__assessment_schemes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSchemesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Class Assessment Schemes",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
     "/api/v1/academic-years/{year_id}/calendar": {
       "get": {
         "description": "The year's school calendar: weekly pattern, holidays, vacations and extra working days\n(``student.read_basic``; FR-CAL-001). Before it is set up: the default pattern with\n``set_up`` false. ``ETag`` carries the version (0 before set-up).",
@@ -63120,6 +64680,94 @@
         "summary": "Calendar Suggestions",
         "tags": [
           "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/classes/{class_id}/assessment-scheme": {
+      "put": {
+        "description": "Choose the class's scheme and weights (``exam.manage``; FR-MRK-042, FR-MRK-043): weights\nonly within each component's bounds and together 100 (422 ``weight_out_of_bounds``,\n``weights_not_100``, ``scheme_not_for_class``...). ``If-Match`` (0 before the first choice)\nis honoured when sent. The class's results are recomputed. Audited\n``assessment_scheme.set``.",
+        "operationId": "set_class_assessment_scheme_api_v1_academic_years__year_id__classes__class_id__assessment_scheme_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassSchemeWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSchemeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Class Assessment Scheme",
+        "tags": [
+          "report cards"
         ]
       }
     },
@@ -65023,6 +66671,52 @@
         "summary": "Put Settings",
         "tags": [
           "apaar"
+        ]
+      }
+    },
+    "/api/v1/assessment-schemes": {
+      "get": {
+        "description": "Every assessment scheme SchoolOS ships (``exam.manage``, ``marks.read`` or a report-card\npermission; FR-MRK-041): terms, components with default weights and bounds, exam types,\ngrade scale, ``source`` and ``verified`` (false: not checked against the board, D3).",
+        "operationId": "assessment_schemes_api_v1_assessment_schemes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentSchemesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assessment Schemes",
+        "tags": [
+          "report cards"
         ]
       }
     },
@@ -72163,7 +73857,8 @@
                     "other",
                     "import_file",
                     "certificate",
-                    "fee_receipt"
+                    "fee_receipt",
+                    "report_card"
                   ],
                   "type": "string"
                 },
@@ -77179,6 +78874,84 @@
         "summary": "Create Exam",
         "tags": [
           "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/assessment": {
+      "put": {
+        "description": "Set or clear what an exam counts for in a scheme (``exam.manage``; FR-MRK-048): its term\nand component come from the scheme. 409 ``exam_locked``; 422 ``unknown_exam_type``,\n``exam_type_taken``; 412 when ``If-Match`` is stale. Results are recomputed. Audited\n``exam.assessment_set``.",
+        "operationId": "set_exam_assessment_api_v1_exams__exam_id__assessment_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamAssessmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Exam Assessment",
+        "tags": [
+          "report cards"
         ]
       }
     },
@@ -108762,6 +110535,601 @@
         ]
       }
     },
+    "/api/v1/report-card-batches": {
+      "get": {
+        "description": "Report-card batches in the sections the caller reaches (FR-RC-020).",
+        "operationId": "report_card_batches_api_v1_report_card_batches_get",
+        "parameters": [
+          {
+            "description": "Default: the current academic year",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the current academic year",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardBatchesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Batches",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}": {
+      "get": {
+        "description": "One batch with each card's PDF status (FR-RC-020). 404 outside the caller's reach.",
+        "operationId": "report_card_batch_api_v1_report_card_batches__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Batch",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}/approve": {
+      "post": {
+        "description": "Approve and release the batch (``report_card.approve``: the principal; FR-RC-016): one\nPDF per card is made and kept as a document (a new version after a regeneration). 409\n``already_approved``, ``exams_not_locked``; 412 when ``If-Match`` is stale. Audited.",
+        "operationId": "approve_report_cards_api_v1_report_card_batches__batch_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Report Cards",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-card-batches/{batch_id}/print": {
+      "get": {
+        "description": "Every card of the batch as A4 pages, marked DRAFT until approved (FR-RC-014). Audited.",
+        "operationId": "print_report_card_batch_api_v1_report_card_batches__batch_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Report Card Batch",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-cards/settings": {
+      "get": {
+        "description": "The school's report-card settings (any report-card permission; FR-RC-004).",
+        "operationId": "report_card_settings_api_v1_report_cards_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Settings",
+        "tags": [
+          "report cards"
+        ]
+      },
+      "put": {
+        "description": "Print the section rank or not (off by default) and choose the letterhead logo\n(``report_card.approve``: the principal; FR-RC-004, FR-RC-005). 412 when ``If-Match`` is\nstale. Audited ``report_card.settings_changed``.",
+        "operationId": "set_report_card_settings_api_v1_report_cards_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Report Card Settings",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-cards/{card_id}/download-url": {
+      "get": {
+        "description": "A link to the card's PDF, valid for at most 5 minutes (``report_card.read`` in scope;\nFR-RC-022). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.",
+        "operationId": "report_card_download_url_api_v1_report_cards__card_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Download Url",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-cards/{card_id}/print": {
+      "get": {
+        "description": "One card as an A4 page (FR-RC-014). Audited.",
+        "operationId": "print_report_card_api_v1_report_cards__card_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Report Card",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/report-cards/{card_id}/render": {
+      "post": {
+        "description": "Make the card's PDF again after it failed (``report_card.generate``; FR-RC-018). 409\n``not_approved``.",
+        "operationId": "retry_report_card_pdf_api_v1_report_cards__card_id__render_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retry Report Card Pdf",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
     "/api/v1/reports/enrolment-statistics": {
       "get": {
         "description": "Enrolment counts per class on one day of an academic year, in the UDISE+ table shapes\n(permission ``export.portal`` school-wide, and school-wide ``student.read_basic``, else 403\n``school_wide_read_required``): by gender, by age (completed years on the day), repeaters,\nadmissions and leavers; with school-wide ``student.read_sensitive`` also by social category,\nminority group and CWSN (else ``restricted_hidden``). Counts only, never names. ``gaps``\ncounts students without a value. ``verified`` is false: the shapes are not checked against\nthe official form. 422 ``as_of_out_of_year``. No RTE count (the RTE register is not\nbuilt).",
@@ -111341,6 +113709,407 @@
         "summary": "Section Summary",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/report-card-remarks": {
+      "get": {
+        "description": "The class teacher's remarks for the section and period (``report_card.remark`` or\n``report_card.read`` in scope; FR-RC-009). 409 ``no_scheme``.",
+        "operationId": "report_card_remarks_api_v1_sections__section_id__report_card_remarks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "T1..T4 or annual",
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "description": "T1..T4 or annual",
+              "pattern": "^(T[1-4]|annual)$",
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemarksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Remarks",
+        "tags": [
+          "report cards"
+        ]
+      },
+      "put": {
+        "description": "Save remarks, all or nothing (``report_card.remark`` in scope; FR-RC-008): typed, at most\nthe configured length, no full Aadhaar numbers (422 ``remark_too_long``,\n``aadhaar_full_number_rejected``, ``not_in_section``); 412 ``remarks_changed``; 409\n``report_cards_approved``. Audited with counts only.",
+        "operationId": "save_report_card_remarks_api_v1_sections__section_id__report_card_remarks_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemarksWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemarksWriteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Report Card Remarks",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/report-cards": {
+      "post": {
+        "description": "Generate (or regenerate) the section's cards for a period from LOCKED exams only\n(``report_card.generate``; FR-RC-011..FR-RC-013): 409 ``exams_not_locked``,\n``no_locked_exams``, ``no_scheme``. Each card is frozen; the batch waits for the principal.\nAccepts ``Idempotency-Key``. Audited ``report_card.generated``.",
+        "operationId": "generate_report_cards_api_v1_sections__section_id__report_cards_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate Report Cards",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/report-cards/readiness": {
+      "get": {
+        "description": "What generating the section's cards needs: the period's exams with papers here and\nwhether each is locked, missing exam types and remarks written (FR-RC-011).",
+        "operationId": "report_card_readiness_api_v1_sections__section_id__report_cards_readiness_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "T1..T4 or annual",
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "description": "T1..T4 or annual",
+              "pattern": "^(T[1-4]|annual)$",
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardReadinessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report Card Readiness",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/results": {
+      "get": {
+        "description": "The section's computed term or annual results per student and subject with the grade\n(``marks.read`` or ``report_card.read`` in scope; FR-MRK-047). Derived from the marks, never\ntyped; 404 for a section outside the caller's reach.",
+        "operationId": "section_results_api_v1_sections__section_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: the first term",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(T[1-4]|annual)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the first term",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionResultsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Results",
+        "tags": [
+          "report cards"
         ]
       }
     },

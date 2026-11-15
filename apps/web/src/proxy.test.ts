@@ -280,6 +280,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       `/bff/api/v1/compliance/inspection-packs/${id}/index`,
       // FR-APC-015: the APAAR on board forms list.
       "/bff/api/v1/dq/apaar-board/print",
+      // FT-04 (FR-RC-014): report-card print views.
+      `/bff/api/v1/report-card-batches/${id}/print`,
+      `/bff/api/v1/report-cards/${id}/print`,
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();

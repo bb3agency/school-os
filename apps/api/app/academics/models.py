@@ -1,5 +1,6 @@
-"""Attendance, exams, marks and school calendar tables (migrations 0035_student_insights,
-0084_exam_lock_enrol, 0089_school_calendar, 0106_subject_catalogue; docs/05 §6.4).
+"""Attendance, exams, marks, school calendar and report-card tables (migrations
+0035_student_insights, 0084_exam_lock_enrol, 0089_school_calendar, 0106_subject_catalogue,
+0114_report_cards; docs/05 §6.4).
 
 Typed mappings for queries only; DDL (RLS, CHECKs, composite FKs, column grants, the offboarding
 purge policy) lives in the migration.
@@ -10,9 +11,10 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import Boolean, Date, Integer, Numeric, SmallInteger, Text, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Boolean, Date, Integer, LargeBinary, Numeric, SmallInteger, Text, Uuid, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.model_base import Base
@@ -50,6 +52,9 @@ class Exam(Base):
     unlocked_at: Mapped[dt.datetime | None]
     unlocked_by: Mapped[uuid.UUID | None]
     unlock_reason: Mapped[str | None] = mapped_column(Text)
+    # FT-03 (0110): what the exam is in an assessment scheme (both or neither).
+    scheme_key: Mapped[str | None] = mapped_column(Text)
+    exam_type: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
@@ -206,14 +211,145 @@ class SubjectAllocation(Base):
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
 
 
+class ClassScheme(Base):
+    """The assessment scheme of a class in one academic year (FT-03, FR-MRK-042)."""
+
+    __tablename__ = "class_schemes"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    class_id: Mapped[uuid.UUID]
+    scheme_key: Mapped[str] = mapped_column(Text)
+    scheme_version: Mapped[int] = mapped_column(Integer)
+    weights: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_by: Mapped[uuid.UUID]
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class SubjectResult(Base):
+    """A derived weighted result per student, subject and period (FT-03, FR-MRK-044)."""
+
+    __tablename__ = "subject_results"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    class_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    subject_id: Mapped[uuid.UUID]
+    period: Mapped[str] = mapped_column(Text)
+    scheme_key: Mapped[str] = mapped_column(Text)
+    scheme_version: Mapped[int] = mapped_column(Integer)
+    percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    grade: Mapped[str | None] = mapped_column(Text)
+    points: Mapped[int | None] = mapped_column(SmallInteger)
+    components: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    exam_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid))
+    computed_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+
+
+class ReportCardSettings(Base):
+    """One school's report-card settings (FT-04, FR-RC-004)."""
+
+    __tablename__ = "report_card_settings"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    print_rank: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    logo_document_id: Mapped[uuid.UUID | None]
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class ReportCardRemark(Base):
+    """The class teacher's remark per student and period (FT-04, FR-RC-008)."""
+
+    __tablename__ = "report_card_remarks"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID]
+    period: Mapped[str] = mapped_column(Text)
+    remark: Mapped[str] = mapped_column(Text)
+    written_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class ReportCardBatch(Base):
+    """A section's report cards for one period (FT-04, FR-RC-012)."""
+
+    __tablename__ = "report_card_batches"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID]
+    period: Mapped[str] = mapped_column(Text)
+    scheme_key: Mapped[str] = mapped_column(Text)
+    scheme_version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'pending_approval'"))
+    generation: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    print_rank: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    generated_by: Mapped[uuid.UUID]
+    generated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    approved_by: Mapped[uuid.UUID | None]
+    approved_at: Mapped[dt.datetime | None]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class ReportCard(Base):
+    """One student's frozen report card in a batch (FT-04, FR-RC-013)."""
+
+    __tablename__ = "report_cards"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    batch_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    generation: Mapped[int] = mapped_column(Integer)
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    content_sha256: Mapped[bytes] = mapped_column(LargeBinary)
+    document_id: Mapped[uuid.UUID | None]
+    pdf_generation: Mapped[int | None] = mapped_column(Integer)
+    pdf_status: Mapped[str] = mapped_column(Text, server_default=text("'none'"))
+    pdf_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
 __all__ = [
     "AttendanceMark",
     "CalendarEntry",
+    "ClassScheme",
     "Exam",
     "ExamMark",
     "ExamMarkHistory",
+    "ReportCard",
+    "ReportCardBatch",
+    "ReportCardRemark",
+    "ReportCardSettings",
     "SchoolCalendar",
     "Subject",
     "SubjectAllocation",
+    "SubjectResult",
     "YearResultRow",
 ]

@@ -236,6 +236,19 @@ FEE_SETUP_READERS = ("finance.read", ("fee.manage",), False)
 FEE_VIEWERS = ("fee.collect", ("finance.read",), False)
 FEE_CANCEL_MAKERS = ("fee.collect", ("fee.manage",), False)
 UPI_READERS = ("fee.collect", ("fee.manage", "finance.read", "fee.reconcile"), False)
+SUBJECT_MARKS_READERS = ("marks.read", ("marks.subject.read",), False)
+SUBJECT_MARKS_WRITERS = ("marks.record", ("marks.subject.record",), False)
+SCHEME_READERS = (
+    "exam.manage",
+    ("marks.read", "report_card.read", "report_card.generate", "report_card.approve"),
+    False,
+)
+ANY_REPORT_CARD = (
+    "report_card.read",
+    ("report_card.generate", "report_card.approve", "report_card.remark"),
+    False,
+)
+REPORT_CARD_READERS = ("report_card.read", ("report_card.generate", "report_card.approve"), False)
 
 
 def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
@@ -248,6 +261,8 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         # R3-1B (FR-DPDP-023): consent forms for optional purposes.
         "consent.read",
         "consent.record",
+        # FO-11 (FR-EXP-028): scheme packs are made by attendance readers.
+        "attendance.read",
     )
     readers = (PORTAL, STUDENT_EXPORT, *printers, READ_ALL)
     expected = {
@@ -298,7 +313,11 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         ("GET", "/api/v1/task-assignees"): ("task.manage", ("circular.review",), False),
         # Exams (FR-MRK-001): the current year's exam list (C1: names and dates) for whoever
         # reads or records marks or manages exams; marks themselves stay section-scoped.
-        ("GET", "/api/v1/exams"): ("marks.read", ("marks.record", "exam.manage"), False),
+        ("GET", "/api/v1/exams"): (
+            "marks.read",
+            ("marks.record", "exam.manage", "marks.subject.read", "marks.subject.record"),
+            False,
+        ),
         # Ask source links (FR-KB-042): askers, or document readers for a document page (search
         # results); the service then applies the source's own permission and scope (404).
         ("GET", "/api/v1/knowledge/resolve"): ("kb.ask", ("document.read",), False),
@@ -444,6 +463,42 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         ("POST", "/api/v1/privacy/requests/{request_id}/close"): (
             "privacy.request.manage",
             ("privacy.request.decide",),
+            False,
+        ),
+        # FT-02 (ADR-0060): subject teachers reach marks through their allocations; the service
+        # decides the reach per section (404) and subject (422).
+        ("GET", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"): SUBJECT_MARKS_READERS,
+        ("GET", "/api/v1/sections/{section_id}/exams/{exam_id}/marks/history"): (
+            SUBJECT_MARKS_READERS
+        ),
+        ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"): SUBJECT_MARKS_WRITERS,
+        ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet"): (
+            SUBJECT_MARKS_WRITERS
+        ),
+        ("GET", "/api/v1/subject-allocations/mine"): (
+            "marks.subject.read",
+            ("marks.subject.record",),
+            False,
+        ),
+        # FT-03 / FT-04 (D89): the scheme files and class schemes for exam managers, marks
+        # readers and report-card holders; results for marks or report-card readers; report-card
+        # reads for any report-card permission. The service checks the section scope (404).
+        ("GET", "/api/v1/assessment-schemes"): SCHEME_READERS,
+        ("GET", "/api/v1/academic-years/{year_id}/assessment-schemes"): SCHEME_READERS,
+        ("GET", "/api/v1/sections/{section_id}/results"): (
+            "marks.read",
+            ("report_card.read",),
+            False,
+        ),
+        ("GET", "/api/v1/report-cards/settings"): ANY_REPORT_CARD,
+        ("GET", "/api/v1/report-card-batches"): ANY_REPORT_CARD,
+        ("GET", "/api/v1/report-card-batches/{batch_id}"): REPORT_CARD_READERS,
+        ("GET", "/api/v1/report-card-batches/{batch_id}/print"): REPORT_CARD_READERS,
+        ("GET", "/api/v1/report-cards/{card_id}/print"): REPORT_CARD_READERS,
+        ("GET", "/api/v1/sections/{section_id}/report-cards/readiness"): REPORT_CARD_READERS,
+        ("GET", "/api/v1/sections/{section_id}/report-card-remarks"): (
+            "report_card.remark",
+            ("report_card.read",),
             False,
         ),
     }

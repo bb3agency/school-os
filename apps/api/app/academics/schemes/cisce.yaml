@@ -1,0 +1,39 @@
+# Assessment scheme: CISCE basic (internal assessment + written examination per term) (FT-03;
+# FR-MRK-041; invariant 13). Versioned configuration read by app/academics/assessment_schemes.py.
+#
+# verified: false (D3). A basic school pattern for ICSE classes (internal assessment 20, written
+# 80 per term; annual from the final written paper and all internal work). CISCE prescribes no
+# single school report format for these classes, so this is a starting point only, NOT checked
+# against the 2026-27 CISCE regulations. Weights move only within the bounds.
+key: cisce
+version: 1
+verified: false
+source: >-
+  A basic ICSE school pattern (internal assessment 20, written examination 80; simple six-band
+  grade scale); CISCE prescribes no single school report format and nothing here was checked
+  against the 2026-27 regulations (lead default D89, PO to confirm).
+name: CISCE basic (internal + written)
+board: CISCE
+classes: [I, II, III, IV, V, VI, VII, VIII, IX, X]
+report_format: internal_written
+absent: left_out
+terms:
+  - {key: T1, name: Half-yearly}
+  - {key: T2, name: Annual}
+components:
+  - {key: internal, name: Internal assessment, weight: 20, min_weight: 20, max_weight: 40,
+     combine: average, annual: all}
+  - {key: written, name: Written examination, weight: 80, min_weight: 60, max_weight: 80,
+     combine: latest, annual: last_term}
+exam_types:
+  - {key: IA1, name: Internal assessment 1, component: internal, term: T1}
+  - {key: HY, name: Half-yearly examination, component: written, term: T1}
+  - {key: IA2, name: Internal assessment 2, component: internal, term: T2}
+  - {key: AE, name: Annual examination, component: written, term: T2}
+grades:
+  - {grade: A+, min: 90}
+  - {grade: A, min: 75}
+  - {grade: B, min: 60}
+  - {grade: C, min: 45}
+  - {grade: D, min: 33}
+  - {grade: E, min: 0}

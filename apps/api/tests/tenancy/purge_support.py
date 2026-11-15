@@ -1261,6 +1261,83 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             subj=subject,
             m=mark,
         )
+        # FT-03 / FT-04 (0114_report_cards): the class's scheme, the exam as SA1, a derived
+        # result, settings with the logo document, a remark, a batch and its card (with a PDF).
+        _run(
+            c,
+            "INSERT INTO sis.class_schemes (id, tenant_id, academic_year_id, class_id, scheme_key, "
+            "scheme_version, weights, created_by, updated_by) VALUES (:i, :t, :y, :c, "
+            "'bseap-cce', 1, '{\"formative\": 20, \"summative\": 80}', :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "UPDATE sis.exams SET scheme_key = 'bseap-cce', exam_type = 'SA1' WHERE id = :e",
+            e=exam,
+        )
+        _run(
+            c,
+            "INSERT INTO sis.subject_results (id, tenant_id, academic_year_id, class_id, "
+            "student_id, subject_id, period, scheme_key, scheme_version, percent, grade, "
+            "components, exam_ids) VALUES (:i, :t, :y, :c, :s, :subj, 'T1', 'bseap-cce', 1, 40, "
+            "'D', '[]', ARRAY[:e]::uuid[])",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            s=ids["student"],
+            subj=subject,
+            e=exam,
+        )
+        _run(
+            c,
+            "INSERT INTO sis.report_card_settings (id, tenant_id, print_rank, logo_document_id, "
+            "updated_by) VALUES (:i, :t, false, :d, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.report_card_remarks (id, tenant_id, academic_year_id, student_id, "
+            "section_id, period, remark, written_by) VALUES (:i, :t, :y, :s, :sec, 'T1', "
+            "'Synthetic remark.', :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            s=ids["student"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        batch = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.report_card_batches (id, tenant_id, academic_year_id, section_id, "
+            "period, scheme_key, scheme_version, generated_by) VALUES (:i, :t, :y, :sec, 'T1', "
+            "'bseap-cce', 1, :u)",
+            i=batch,
+            t=t,
+            y=ids["year1"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.report_cards (id, tenant_id, batch_id, student_id, generation, "
+            "content, content_sha256, document_id, pdf_generation, pdf_status) VALUES (:i, :t, "
+            ":b, :s, 1, '{}', :h, :d, 1, 'ready')",
+            i=uuid.uuid4(),
+            t=t,
+            b=batch,
+            s=ids["student"],
+            h=b"\x00" * 32,
+            d=ids["doc"],
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,

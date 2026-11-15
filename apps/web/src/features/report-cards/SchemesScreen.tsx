@@ -1,0 +1,321 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Badge } from "@/components/ui/Badge";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input, TextField } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Select, SelectField } from "@/components/ui/Select";
+import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { Toggle } from "@/components/ui/Toggle";
+import { useStructureLists } from "@/features/academic-structure/data";
+import { LoadGate } from "@/features/insights/parts";
+import { useApiMutation, useBffClient } from "@/lib/bff/query";
+import { useStaffCan } from "@/lib/bff/staff-me";
+import {
+  RC_KEYS,
+  RC_PERM,
+  saveCardSettings,
+  setClassScheme,
+  setExamAssessment,
+  useCardSettings,
+  useClassSchemes,
+  useSchemes,
+  useYearExams,
+  weightProblem,
+  weightsFor,
+  type AssessmentScheme,
+  type CardSettings,
+  type ClassScheme,
+  type Exam,
+} from "./data";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * FT-03 assessment scheme settings (FR-MRK-041..FR-MRK-043, FR-MRK-048) and the FT-04
+ * report-card settings (FR-RC-004, FR-RC-005): each class's scheme and weights (only within the
+ * scheme's bounds, together 100), what each exam counts for, and the rank and logo settings.
+ * Scheme files are unverified starting points (D3): the screen says so.
+ */
+export function SchemesScreen() {
+  const t = useTranslations("reportCards.schemes");
+  const can = useStaffCan();
+  const manage = can(RC_PERM.examManage);
+  const { years } = useStructureLists();
+  const yearList = years.status === "ready" ? years.data : [];
+  const yearId = yearList.find((y) => y.is_current)?.id ?? yearList[0]?.id ?? null;
+  const schemes = useSchemes(manage || can([RC_PERM.read, RC_PERM.approve]));
+  const classes = useClassSchemes(manage ? yearId : null);
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <ButtonLink href="/report-cards" variant="secondary">
+            {t("back")}
+          </ButtonLink>
+        }
+      />
+      <Alert tone="warning" title={t("unverifiedTitle")}>
+        {t("unverifiedBody")}
+      </Alert>
+      {manage ? (
+        <LoadGate data={schemes}>
+          {(catalog) => (
+            <LoadGate data={classes}>
+              {(data) =>
+                data.classes.length === 0 ? (
+                  <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />
+                ) : (
+                  <>
+                    <Card title={t("classesTitle")} description={t("classesBody")}>
+                      <ul className="space-y-6">
+                        {data.classes.map((c) => (
+                          <ClassRow
+                            key={`${c.class_id}-${c.version}`}
+                            yearId={data.academic_year_id}
+                            row={c}
+                            schemes={catalog.schemes}
+                          />
+                        ))}
+                      </ul>
+                    </Card>
+                    <ExamTypes yearId={data.academic_year_id} schemes={catalog.schemes} />
+                  </>
+                )
+              }
+            </LoadGate>
+          )}
+        </LoadGate>
+      ) : (
+        <Alert tone="info" title={t("noAccessTitle")}>
+          {t("noAccessBody")}
+        </Alert>
+      )}
+      {can(RC_PERM.approve) ? <SettingsCard /> : null}
+    </div>
+  );
+}
+
+function ClassRow({
+  yearId,
+  row,
+  schemes,
+}: {
+  yearId: string;
+  row: ClassScheme;
+  schemes: readonly AssessmentScheme[];
+}) {
+  const t = useTranslations("reportCards.schemes");
+  const api = useBffClient("staff");
+  const offered = schemes.filter((s) => row.suggested.includes(s.key));
+  const [key, setKey] = useState(row.scheme_key ?? "");
+  const scheme = offered.find((s) => s.key === key) ?? null;
+  const [weights, setWeights] = useState<Record<string, number>>(() =>
+    scheme ? weightsFor(scheme, row.weights) : {},
+  );
+  const problem = scheme ? weightProblem(scheme, weights) : null;
+  const save = useApiMutation(
+    () => setClassScheme(api, yearId, row.class_id, { scheme_key: key, weights }, row.version),
+    { invalidate: [RC_KEYS.all] },
+  );
+  return (
+    <li className="space-y-3 border-b border-line pb-6 last:border-b-0 last:pb-0">
+      <div className="flex flex-wrap items-end gap-4">
+        <h3 className="min-w-32 text-base font-medium">{row.label}</h3>
+        <div className="w-full max-w-sm">
+          <SelectField
+            label={t("schemeFor", { label: row.label })}
+            value={key}
+            placeholder={t("chooseScheme")}
+            onChange={(event) => {
+              const next = offered.find((s) => s.key === event.target.value) ?? null;
+              setKey(event.target.value);
+              setWeights(next ? weightsFor(next, {}) : {});
+            }}
+            options={offered.map((s) => ({ value: s.key, label: s.name }))}
+          />
+        </div>
+        {row.scheme_key ? <Badge>{t("inUse")}</Badge> : null}
+      </div>
+      {offered.length === 0 ? <p className="text-sm text-ink-muted">{t("noneForClass")}</p> : null}
+      {scheme ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-4">
+            {scheme.components.map((c) => (
+              <div key={c.key} className="w-40">
+                <TextField
+                  label={c.name}
+                  hint={t("bounds", { min: c.min_weight, max: c.max_weight })}
+                  inputMode="numeric"
+                  value={String(weights[c.key] ?? "")}
+                  disabled={c.min_weight === c.max_weight}
+                  onChange={(event) =>
+                    setWeights((w) => ({
+                      ...w,
+                      [c.key]: Number.parseInt(event.target.value || "0", 10) || 0,
+                    }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+          {problem ? <p className="text-sm text-danger">{t(`problems.${problem}`)}</p> : null}
+          <p className="text-sm text-ink-muted">
+            {t("grades", {
+              grades: scheme.grades.map((g) => `${g.grade} ${g.min}-${g.max}`).join(", "),
+            })}
+          </p>
+          <ApiErrorAlert error={save.error} />
+          <Button
+            onClick={() => save.mutate(undefined)}
+            disabled={problem !== null || save.isPending}
+            loading={save.isPending}
+          >
+            {t("save", { label: row.label })}
+          </Button>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function ExamTypes({ yearId, schemes }: { yearId: string; schemes: readonly AssessmentScheme[] }) {
+  const t = useTranslations("reportCards.schemes.exams");
+  const exams = useYearExams(yearId, true);
+  return (
+    <Card title={t("title")} description={t("body")}>
+      <LoadGate data={exams}>
+        {(list) =>
+          list.length === 0 ? (
+            <p className="text-sm text-ink-muted">{t("none")}</p>
+          ) : (
+            <TableScroll label={t("title")}>
+              <Table>
+                <THead>
+                  <Tr>
+                    <Th>{t("exam")}</Th>
+                    <Th>{t("type")}</Th>
+                    <Th>{t("term")}</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {list.map((exam) => (
+                    <ExamTypeRow key={`${exam.id}-${exam.version}`} exam={exam} schemes={schemes} />
+                  ))}
+                </TBody>
+              </Table>
+            </TableScroll>
+          )
+        }
+      </LoadGate>
+    </Card>
+  );
+}
+
+function ExamTypeRow({ exam, schemes }: { exam: Exam; schemes: readonly AssessmentScheme[] }) {
+  const t = useTranslations("reportCards.schemes.exams");
+  const api = useBffClient("staff");
+  const current = exam.scheme_key && exam.exam_type ? `${exam.scheme_key}:${exam.exam_type}` : "";
+  const save = useApiMutation(
+    (value: string) => {
+      const [scheme, type] = value === "" ? [null, null] : value.split(":");
+      return setExamAssessment(api, exam, scheme ?? null, type ?? null);
+    },
+    { invalidate: [RC_KEYS.all] },
+  );
+  const options = [
+    { value: "", label: t("notCounted") },
+    ...schemes.flatMap((s) =>
+      s.exam_types.map((e) => ({ value: `${s.key}:${e.key}`, label: `${s.name}: ${e.name}` })),
+    ),
+  ];
+  return (
+    <Tr>
+      <Td>
+        <span className="block">{exam.name}</span>
+        {exam.locked ? <span className="text-xs text-ink-muted">{t("locked")}</span> : null}
+      </Td>
+      <Td>
+        <div className="min-w-64">
+          <Select
+            aria-label={t("typeFor", { name: exam.name })}
+            value={current}
+            disabled={exam.locked || save.isPending}
+            onChange={(event) => save.mutate(event.target.value)}
+            options={options}
+          />
+          <ApiErrorAlert error={save.error} />
+        </div>
+      </Td>
+      <Td>{exam.term ?? "—"}</Td>
+    </Tr>
+  );
+}
+
+function SettingsCard() {
+  const can = useStaffCan();
+  const settings = useCardSettings(can(RC_PERM.approve));
+  return (
+    <LoadGate data={settings}>{(data) => <SettingsForm key={data.version} data={data} />}</LoadGate>
+  );
+}
+
+function SettingsForm({ data }: { data: CardSettings }) {
+  const t = useTranslations("reportCards.settings");
+  const api = useBffClient("staff");
+  const [rank, setRank] = useState(data.print_rank);
+  const [logo, setLogo] = useState(data.logo_document_id ?? "");
+  const logoOk = logo.trim() === "" || UUID.test(logo.trim());
+  const save = useApiMutation(
+    () =>
+      saveCardSettings(
+        api,
+        { print_rank: rank, logo_document_id: logo.trim() === "" ? null : logo.trim() },
+        data.version,
+      ),
+    { invalidate: [RC_KEYS.settings] },
+  );
+  return (
+    <Card title={t("title")} description={t("body")}>
+      <div className="max-w-xl space-y-4">
+        <Toggle
+          label={t("rank")}
+          description={t("rankHint")}
+          checked={rank}
+          onCheckedChange={setRank}
+        />
+        <div>
+          <label htmlFor="report-card-logo" className="block text-sm font-medium">
+            {t("logo")}
+          </label>
+          <Input
+            id="report-card-logo"
+            value={logo}
+            aria-invalid={!logoOk || undefined}
+            aria-describedby="report-card-logo-hint"
+            onChange={(event) => setLogo(event.target.value)}
+          />
+          <p id="report-card-logo-hint" className="mt-1 text-sm text-ink-muted">
+            {logoOk ? t("logoHint") : t("logoInvalid")}
+          </p>
+        </div>
+        <ApiErrorAlert error={save.error} />
+        <Button
+          onClick={() => save.mutate(undefined)}
+          disabled={!logoOk || save.isPending}
+          loading={save.isPending}
+        >
+          {t("save")}
+        </Button>
+      </div>
+    </Card>
+  );
+}

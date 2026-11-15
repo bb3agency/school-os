@@ -1367,6 +1367,29 @@ BODIES.update(_subjects().BOLA_BODIES)
 ACTOR.update(dict.fromkeys(_subjects().BOLA_PRINCIPAL, "principal"))
 
 
+def _report_cards() -> ModuleType:
+    """tests/academics/report_cards_security_support.py (FT-03 schemes, FT-04 report cards)."""
+    name = "sos_test_report_cards_security_support"
+    if name not in sys.modules:
+        path = (
+            Path(__file__).resolve().parents[1] / "academics" / "report_cards_security_support.py"
+        )
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FT-03 / FT-04 (D89): school B's report-card batch and card.
+PARAM_TO_B["batch_id"] = lambda w: _report_cards().b_batch(w, SW.ensure_students(w)["b_sb"])
+PARAM_TO_B["card_id"] = lambda w: _report_cards().b_card(w, SW.ensure_students(w)["b_sb"])
+BODIES.update(_report_cards().BOLA_BODIES)
+ACTOR.update(_report_cards().BOLA_ACTOR)
+
+
 def _b_id(template: str, w: Any) -> uuid.UUID:
     """School B's object for ``template``: ``request_id`` is a privacy request on the privacy
     routes (R3-1A) and a break-glass request elsewhere."""
@@ -1400,6 +1423,7 @@ QUERY: dict[tuple[str, str], dict[str, str]] = {
     },
     ("GET", "/api/v1/academic-years/{year_id}/calendar/month"): {"month": "2026-11"},
     **_disclosure().BOLA_QUERY,
+    **_report_cards().BOLA_QUERY,
 }
 
 
