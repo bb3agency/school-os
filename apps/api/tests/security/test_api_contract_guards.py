@@ -698,6 +698,8 @@ IDEMPOTENCY_EXEMPT = {
     "counts (FR-PUB-024); stores and sends nothing",
     ("POST", "/api/v1/ptm-events/{ptm_id}/invitations/preview"): "computes counts (FR-PTM-022); "
     "stores and sends nothing",
+    ("POST", "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview"): "computes counts "
+    "(FR-PTM-036); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

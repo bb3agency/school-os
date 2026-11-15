@@ -1,11 +1,12 @@
 """Migration 0128_followups upgrades and downgrades cleanly (invariant 12; wave F9;
-FR-DISC-020).
+FR-DISC-020, FR-PTM-031).
 
 Runs on a separate, freshly bootstrapped database so the shared test database is untouched.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 import pytest
@@ -34,6 +35,19 @@ def _columns(url: str, schema: str, table: str) -> set[str]:
     return names
 
 
+def _purpose_check(url: str) -> set[str]:
+    engine = create_engine(url)
+    with engine.connect() as c:
+        definition: str = c.execute(
+            text(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'messages_purpose_check'"
+            )
+        ).scalar_one()
+    engine.dispose()
+    return set(re.findall(r"'([a-z_]+)'", definition))
+
+
 def test_0128_upgrade_downgrade_upgrade(
     test_database: object, make_alembic_config: Callable[[str], Config]
 ) -> None:
@@ -41,9 +55,13 @@ def test_0128_upgrade_downgrade_upgrade(
     cfg = make_alembic_config(url)
     command.upgrade(cfg, "0128_followups")
     assert "teacher_count_source" in _columns(url, "ops", "disclosure_drafts")
+    assert "ptm_cancelled" in _purpose_check(url)
 
     command.downgrade(cfg, "0127_whatsapp_relay")
     assert "teacher_count_source" not in _columns(url, "ops", "disclosure_drafts")
+    check = _purpose_check(url)
+    assert "ptm_cancelled" not in check
+    assert {"exam_fee_reminder", "admission_appointment", "report_card", "ptm_invitation"} <= check
 
     command.upgrade(cfg, "0128_followups")
     assert "teacher_count_source" in _columns(url, "ops", "disclosure_drafts")

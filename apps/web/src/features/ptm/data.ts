@@ -24,6 +24,9 @@ export type PtmPackFile = S["PtmPackFileOut"];
 export type InvitePreview = S["PtmInvitePreviewOut"];
 export type InviteResult = S["PtmInviteOut"];
 export type InviteLog = S["PtmInviteLogOut"];
+/** Wave F9 (FR-PTM-031..038): telling invited families that the meeting is cancelled. */
+export type CancellationPreview = S["PtmCancellationPreviewOut"];
+export type CancellationResult = S["PtmCancellationOut"];
 export type PtmPeriod = "T1" | "T2" | "T3" | "T4" | "annual";
 
 export const PTM_PERM = {
@@ -41,6 +44,7 @@ export const PTM_KEYS = {
   event: (id: string) => ["staff", "ptm", "event", id] as const,
   section: (id: string, sectionId: string) => ["staff", "ptm", "section", id, sectionId] as const,
   invites: (id: string) => ["staff", "ptm", "invites", id] as const,
+  cancellation: (id: string) => ["staff", "ptm", "cancellation", id] as const,
   packFile: (exportId: string) => ["staff", "ptm", "pack-file", exportId] as const,
 };
 
@@ -358,6 +362,29 @@ export function sendInvites(
         preview_token: preview.preview_token,
         ...(sectionIds ? { section_ids: [...sectionIds] } : {}),
       },
+    }),
+  );
+}
+
+export function previewCancellation(api: ApiClient, id: string): Promise<CancellationPreview> {
+  return unwrap(
+    api.POST("/api/v1/ptm-events/{ptm_id}/cancellation-message/preview", {
+      params: { path: { ptm_id: id } },
+    }),
+  );
+}
+
+export function sendCancellation(
+  api: ApiClient,
+  id: string,
+  preview: CancellationPreview,
+  key: string,
+): Promise<CancellationResult> {
+  return unwrap(
+    api.POST("/api/v1/ptm-events/{ptm_id}/cancellation-message", {
+      params: { path: { ptm_id: id } },
+      headers: { "Idempotency-Key": key },
+      body: { preview_token: preview.preview_token },
     }),
   );
 }

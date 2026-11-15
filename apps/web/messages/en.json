@@ -9646,7 +9646,8 @@
         "exam_fee_reminder": "Fee reminder before an exam",
         "admission_appointment": "Admission appointment confirmation",
         "report_card": "Report card ready",
-        "ptm_invitation": "Parent-teacher meeting invitation"
+        "ptm_invitation": "Parent-teacher meeting invitation",
+        "ptm_cancelled": "Parent-teacher meeting cancelled"
       },
       "languages": {
         "en": "English",
@@ -15984,6 +15985,38 @@
       "export_failed": "The pack could not be made. Make it again.",
       "export_expired": "This pack file was deleted. Make it again.",
       "not_in_meeting": "A chosen section is not part of this meeting."
+    },
+    "cancellationMessage": {
+      "panelTitle": "Tell invited families",
+      "panelBody": "Families who got the WhatsApp invitation can get one message that the meeting is cancelled. You see who gets it before anything is sent.",
+      "open": "Tell invited families",
+      "title": "Tell invited families the meeting is cancelled",
+      "counting": "Counting the families who were invited…",
+      "summary": "{recipients} messages to the {invited} families who were invited.",
+      "leftOut": "Left out",
+      "reasons": {
+        "left_section": "{count} parents whose child left the section",
+        "no_optin": "{count} parents have not agreed to WhatsApp notices",
+        "opted_out": "{count} parents stopped WhatsApp messages",
+        "optin_for_other_number": "{count} parents agreed with another mobile number",
+        "no_mobile_number": "{count} parents have no mobile number",
+        "already_told": "{count} parents were already told",
+        "other": "{count} others"
+      },
+      "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
+      "blockedTitle": "Nothing can be sent now",
+      "blocked": {
+        "ptm_not_cancelled": "The meeting is not cancelled.",
+        "ptm_passed": "The meeting day has passed.",
+        "messaging_not_connected": "WhatsApp is not connected. Connect it in Messages settings.",
+        "messaging_paused": "WhatsApp messages are paused for the school.",
+        "template_not_approved": "Meta has not approved the cancellation message yet. Try again later.",
+        "template_paused": "Meta paused the cancellation message. Try again later.",
+        "messaging_currency_not_inr": "The WhatsApp account does not bill in rupees.",
+        "other": "WhatsApp cannot send this now."
+      },
+      "confirm": "{count, plural, one {Send # message} other {Send # messages}}",
+      "consequence": "Each family gets one message now or after quiet hours. Sent messages cannot be taken back."
     }
   },
   "reportCards": {

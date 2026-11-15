@@ -40852,7 +40852,8 @@
               "exam_fee_reminder",
               "admission_appointment",
               "report_card",
-              "ptm_invitation"
+              "ptm_invitation",
+              "ptm_cancelled"
             ],
             "title": "Purpose",
             "type": "string"
@@ -41059,7 +41060,8 @@
                   "exam_fee_reminder",
                   "admission_appointment",
                   "report_card",
-                  "ptm_invitation"
+                  "ptm_invitation",
+                  "ptm_cancelled"
                 ],
                 "type": "string"
               },
@@ -53381,6 +53383,132 @@
           "entries"
         ],
         "title": "PtmAttendanceWrite",
+        "type": "object"
+      },
+      "PtmCancellationConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409\n``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "PtmCancellationConfirmIn",
+        "type": "object"
+      },
+      "PtmCancellationOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          }
+        },
+        "required": [
+          "recipients",
+          "queued",
+          "skipped_guardians"
+        ],
+        "title": "PtmCancellationOut",
+        "type": "object"
+      },
+      "PtmCancellationPreviewOut": {
+        "properties": {
+          "already_told": {
+            "description": "Guardians the cancellation was queued for before.",
+            "title": "Already Told",
+            "type": "integer"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (ptm_not_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "invited_families": {
+            "description": "Different guardians who were sent the meeting's invitation.",
+            "title": "Invited Families",
+            "type": "integer"
+          },
+          "last_queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the cancellation was last queued for this meeting, if ever.",
+            "title": "Last Queued At"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per guardian, never more).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Invited guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, left_section: the child is no longer in the meeting's sections, already_told: the cancellation was sent already).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "invited_families",
+          "recipients",
+          "skipped_guardians",
+          "already_told",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason",
+          "last_queued_at"
+        ],
+        "title": "PtmCancellationPreviewOut",
         "type": "object"
       },
       "PtmEventOut": {
@@ -133268,6 +133396,158 @@
         "summary": "Update Event",
         "tags": [
           "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message": {
+      "post": {
+        "description": "Send the previewed cancellation (``message.send`` and ``ptm.read``;\n``Idempotency-Key``): the ``ptm_cancelled`` utility template to each invited guardian still\nopted in for notices, once per meeting, outside quiet hours within the daily cap. Errors:\n409 ``preview_stale``, ``ptm_not_cancelled``, ``ptm_passed``, ``messaging_not_connected``,\n``messaging_paused``, ``template_not_approved``, ``template_paused``,\n``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmCancellationConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmCancellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Ptm Cancellation",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview": {
+      "post": {
+        "description": "Before telling invited families that the meeting is cancelled: families invited,\nmessages to queue (one per guardian), who is left out by reason (no opt-in, STOP, already\ntold) and the estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``).\nCounts only; nothing is sent. Errors: 404 meeting outside your reach.",
+        "operationId": "preview_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmCancellationPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Ptm Cancellation",
+        "tags": [
+          "messaging"
         ]
       }
     },

@@ -2225,6 +2225,20 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-DISC-022 | With `staff_register` chosen and the register on, `teachers_total` and the teacher-section ratio MUST be the register's working `teaching` people from `staff.service.staff_counts()` (counts only, never names), in the draft and in what is published; `disclosure.published` records the source used. | T |
 | FR-DISC-023 | When the register is switched off after it was chosen, the counts MUST fall back to memberships and the draft MUST say so; the choice is kept. | T |
 
+**Telling invited families that a parent-teacher meeting is cancelled (US-4502; wave F7 follow-up; ADR-0043, ADR-0046).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-PTM-031 | A utility WhatsApp template `ptm_cancelled` (notice opt-ins, no button, variables school name and the meeting's date; Telugu `reviewed: false`) MUST exist with the message purpose `ptm_cancelled`; migration `0128_followups` rebuilds the purpose CHECK from the list at 0127 plus the new value. | T |
+| FR-PTM-032 | Only guardians who were sent the meeting's `ptm_invitation` (any status but `skipped` or `failed`), about slots of the sections the caller reaches with `ptm.read`, MUST be told; a guardian whose invited children left the meeting's sections is left out (`left_section`). | T |
+| FR-PTM-033 | A guardian MUST still be opted in for notices on their current number; a STOP recorded after the invitation is honoured (`opted_out`), like every message (FR-MSG-010). | T |
+| FR-PTM-034 | One message per guardian and meeting (dedupe key `ptm_cancel`, source the meeting), whatever the number of children invited; a later preview counts them `already_told` and a later send queues nothing for them. | T |
+| FR-PTM-035 | The message MUST carry only the school's name and the meeting's date (no child's name, no new date, no link). | T |
+| FR-PTM-036 | `POST /ptm-events/{id}/cancellation-message/preview` MUST count invited families, messages, who is left out by reason and the estimated Meta cost (no names); `POST /ptm-events/{id}/cancellation-message` (`Idempotency-Key`) MUST recompute the preview token (409 `preview_stale`) and refuse a meeting that is not cancelled (409 `ptm_not_cancelled`) or whose day has passed (409 `ptm_passed`), and the messaging blocks (not connected, paused, template not approved or paused, not INR). | T |
+| FR-PTM-037 | The send MUST be audited `messaging.ptm_cancellations.sent` on the meeting with counts only (and `messaging.message.queued` per message); logs carry counts only. | T |
+| FR-PTM-038 | Both routes MUST declare `message.send` school-wide and need `ptm.read` reach on the meeting (another school's meeting: 404); the web MUST offer "Tell invited families" on a cancelled meeting to people who send messages, with the preview before the send; English strings. | T |
+
+
 ---
 
 ## 4. Non-functional requirements

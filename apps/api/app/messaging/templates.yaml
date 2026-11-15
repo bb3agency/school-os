@@ -286,6 +286,24 @@ templates:
     te:
       reviewed: false
       body: "తల్లిదండ్రులు-ఉపాధ్యాయుల సమావేశం ({{1}}): {{2}} క్లాస్ టీచర్‌ను {{3}} తేదీన {{4}} గంటలకు కలవడానికి మిమ్మల్ని ఆహ్వానిస్తున్నాము. ఈ సమయం కుదరకపోతే ఈ సందేశానికి జవాబు ఇవ్వండి లేదా పాఠశాల కార్యాలయానికి ఫోన్ చేయండి."
+  # Wave F9 (FR-PTM-031..FR-PTM-038): the meeting the family was invited to is cancelled. Sent
+  # only by a person after the preview, once per family, to guardians who got the invitation and
+  # are still opted in for notices. No button, no new date: the school tells families separately.
+  ptm_cancelled:
+    version: 1
+    purpose: ptm_cancelled
+    category: utility
+    optin_category: notices
+    variables:
+      - {name: school_name, max_length: 60}
+      - {name: date, max_length: 20}
+    buttons: []
+    en:
+      reviewed: true
+      body: "Update from {{1}}: the parent-teacher meeting on {{2}} is cancelled. Your invitation for that day no longer applies. Please call the school office if you have questions."
+    te:
+      reviewed: false
+      body: "సమాచారం ({{1}}): {{2}} తేదీన జరగాల్సిన తల్లిదండ్రులు-ఉపాధ్యాయుల సమావేశం రద్దయింది. ఆ రోజుకు మీకు పంపిన ఆహ్వానం ఇక వర్తించదు. సందేహాలుంటే దయచేసి పాఠశాల కార్యాలయానికి ఫోన్ చేయండి."
 
 legacy:
   # FR-MSG-067: the version without buttons, still sent to schools that did not turn absence

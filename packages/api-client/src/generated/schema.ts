@@ -13920,6 +13920,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Ptm Cancellation
+         * @description Send the previewed cancellation (``message.send`` and ``ptm.read``;
+         *     ``Idempotency-Key``): the ``ptm_cancelled`` utility template to each invited guardian still
+         *     opted in for notices, once per meeting, outside quiet hours within the daily cap. Errors:
+         *     409 ``preview_stale``, ``ptm_not_cancelled``, ``ptm_passed``, ``messaging_not_connected``,
+         *     ``messaging_paused``, ``template_not_approved``, ``template_paused``,
+         *     ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Ptm Cancellation
+         * @description Before telling invited families that the meeting is cancelled: families invited,
+         *     messages to queue (one per guardian), who is left out by reason (no opt-in, STOP, already
+         *     told) and the estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``).
+         *     Counts only; nothing is sent. Errors: 404 meeting outside your reach.
+         */
+        post: operations["preview_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ptm-events/{ptm_id}/invitations": {
         parameters: {
             query?: never;
@@ -33591,7 +33639,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled";
             /**
              * Queued At
              * Format: date-time
@@ -33645,7 +33693,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -38204,6 +38252,72 @@ export interface components {
         PtmAttendanceWrite: {
             /** Entries */
             entries: components["schemas"]["PtmAttendanceEntryIn"][];
+        };
+        /**
+         * PtmCancellationConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409
+         *     ``preview_stale`` when that changed).
+         */
+        PtmCancellationConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** PtmCancellationOut */
+        PtmCancellationOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+        };
+        /** PtmCancellationPreviewOut */
+        PtmCancellationPreviewOut: {
+            /**
+             * Already Told
+             * @description Guardians the cancellation was queued for before.
+             */
+            already_told: number;
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (ptm_not_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Invited Families
+             * @description Different guardians who were sent the meeting's invitation.
+             */
+            invited_families: number;
+            /**
+             * Last Queued At
+             * @description When the cancellation was last queued for this meeting, if ever.
+             */
+            last_queued_at: string | null;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per guardian, never more).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Invited guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, left_section: the child is no longer in the meeting's sections, already_told: the cancellation was sent already).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
         };
         /** PtmEventOut */
         PtmEventOut: {
@@ -80645,6 +80759,112 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PtmEventOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmCancellationConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmCancellationOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmCancellationPreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

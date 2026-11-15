@@ -72,6 +72,7 @@ export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
   "exam_fee_reminder",
   "report_card",
   "ptm_invitation",
+  "ptm_cancelled",
 ];
 
 export const KEYS = {

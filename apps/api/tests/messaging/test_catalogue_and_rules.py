@@ -42,6 +42,8 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "report_card",
         # F7 (FR-PTM-021): the parent-teacher meeting invitation with the family's slot, utility
         "ptm_invitation",
+        # Wave F9 (FR-PTM-035): the meeting the family was invited to is cancelled, utility
+        "ptm_cancelled",
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -308,5 +310,14 @@ def test_FR_PTM_021_ptm_invitation_is_a_utility_slot_message_without_booking() -
     assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ())
     assert [v.name for v in item.variables] == ["school_name", "child_first_name", "date", "time"]
     assert "reply to this message or call the school office" in item.en.body
+    assert item.te is not None
+    assert item.te.reviewed is False
+
+
+def test_FR_PTM_035_ptm_cancelled_is_a_utility_message_without_a_new_date() -> None:
+    item = cat.template("ptm_cancelled")
+    assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ())
+    assert [v.name for v in item.variables] == ["school_name", "date"]
+    assert "cancelled" in item.en.body
     assert item.te is not None
     assert item.te.reviewed is False

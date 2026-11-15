@@ -31,16 +31,19 @@ import {
   hhmm,
   makeSlots,
   meetingOpen,
+  previewCancellation,
   previewInvites,
   requestPack,
   saveAttendance,
   saveSlots,
+  sendCancellation,
   sendInvites,
   updateEvent,
   useInviteLog,
   usePtmEvent,
   usePtmSection,
   type Came,
+  type CancellationPreview,
   type InvitePreview,
   type PtmEvent,
   type PtmPackFile,
@@ -328,6 +331,119 @@ function InvitePanel({ event, canSend }: { event: PtmEvent; canSend: boolean }) 
         </p>
       ) : null}
       {open ? <InviteDialog event={event} onClose={() => setOpen(false)} /> : null}
+    </Card>
+  );
+}
+
+// --- wave F9: telling invited families that the meeting is cancelled (FR-PTM-031..038) ---------
+
+const CANCEL_BLOCKED = [
+  "ptm_not_cancelled",
+  "ptm_passed",
+  "messaging_not_connected",
+  "messaging_paused",
+  "template_not_approved",
+  "template_paused",
+  "messaging_currency_not_inr",
+] as const;
+const CANCEL_REASONS = [
+  "left_section",
+  "no_optin",
+  "opted_out",
+  "optin_for_other_number",
+  "no_mobile_number",
+  "already_told",
+] as const;
+
+function cancelBlockedKey(code: string): (typeof CANCEL_BLOCKED)[number] | "other" {
+  return (CANCEL_BLOCKED as readonly string[]).includes(code)
+    ? (code as (typeof CANCEL_BLOCKED)[number])
+    : "other";
+}
+
+function cancelReasonKey(code: string): (typeof CANCEL_REASONS)[number] | "other" {
+  return (CANCEL_REASONS as readonly string[]).includes(code)
+    ? (code as (typeof CANCEL_REASONS)[number])
+    : "other";
+}
+
+function CancellationDialog({ event, onClose }: { event: PtmEvent; onClose: () => void }) {
+  const t = useTranslations("ptm.cancellationMessage");
+  const api = useBffClient("staff");
+  const preview = useQuery({
+    queryKey: [...PTM_KEYS.cancellation(event.id), "preview"],
+    queryFn: () => previewCancellation(api, event.id),
+    gcTime: 0,
+    retry: false,
+  });
+  const data: CancellationPreview | undefined = preview.data;
+  const blocked = data?.blocked_reason ?? null;
+  return (
+    <ActionDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={t("title")}
+      description={event.title}
+      confirmLabel={t("confirm", { count: data?.recipients ?? 0 })}
+      confirmDisabled={!data || blocked !== null || data.recipients === 0}
+      consequence={t("consequence")}
+      schema={z.object({})}
+      invalidate={[PTM_KEYS.cancellation(event.id)]}
+      errorNamespace="ptm"
+      submit={(_, key) => {
+        if (!data) throw new Error("preview missing");
+        return sendCancellation(api, event.id, data, key);
+      }}
+      onSuccess={onClose}
+    >
+      {() => {
+        if (preview.isPending) return <LoadingState label={t("counting")} />;
+        if (preview.isError || !data)
+          return <ApiErrorAlert error={preview.error} namespace="ptm" />;
+        return (
+          <div className="space-y-3 text-sm">
+            {blocked ? (
+              <Alert tone="warning" title={t("blockedTitle")}>
+                {t(`blocked.${cancelBlockedKey(blocked)}`)}
+              </Alert>
+            ) : null}
+            <p>{t("summary", { recipients: data.recipients, invited: data.invited_families })}</p>
+            {Object.keys(data.skipped_guardians).length > 0 ? (
+              <div>
+                <p className="font-semibold">{t("leftOut")}</p>
+                <ul className="list-disc pl-5">
+                  {Object.entries(data.skipped_guardians).map(([reason, count]) => (
+                    <li key={reason}>{t(`reasons.${cancelReasonKey(reason)}`, { count })}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="text-ink-muted">{t("cost", { cost: data.estimated_cost_inr })}</p>
+          </div>
+        );
+      }}
+    </ActionDialog>
+  );
+}
+
+/** Shown on a cancelled meeting to people who send messages: tell the families already invited. */
+function CancellationPanel({ event }: { event: PtmEvent }) {
+  const t = useTranslations("ptm.cancellationMessage");
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">{t("panelTitle")}</h2>
+          <p className="text-sm text-ink-muted">{t("panelBody")}</p>
+        </div>
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          {t("open")}
+        </Button>
+      </div>
+      {open ? <CancellationDialog event={event} onClose={() => setOpen(false)} /> : null}
     </Card>
   );
 }
@@ -629,6 +745,9 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
               ))}
             </dl>
             <InvitePanel event={e} canSend={can(PTM_PERM.send)} />
+            {e.status === "cancelled" && can(PTM_PERM.send) ? (
+              <CancellationPanel event={e} />
+            ) : null}
             {e.sections.length > 1 ? (
               <SelectField
                 label={t("chooseSection")}

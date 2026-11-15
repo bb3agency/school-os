@@ -561,6 +561,8 @@ Staff assign every slot; parents never book (ADR-0046: no parent writes). A pare
 | POST | `/ptm-events/{ptm_id}/invitations/preview` (`section_ids[]` optional) | `message.send` (school) and `ptm.read`; counts only: `students`, `guardians`, `recipients`, `skipped_students`, `skipped_guardians`, cost, `blocked_reason` (`ptm_cancelled`, `ptm_passed`, account reasons), `preview_token`; 422 `not_in_meeting` (FR-PTM-022) |
 | POST | `/ptm-events/{ptm_id}/invitations` (`Idempotency-Key`; the preview body and `preview_token`) | `message.send` and `ptm.read`; 202; queues template `ptm_invitation` per student with a slot and guardian opted in for notices, once per slot time; 409 `preview_stale`, `ptm_cancelled`, `ptm_passed` and the account reasons; audited `messaging.ptm_invitations.sent` (FR-PTM-020..024) |
 | GET | `/ptm-events/{ptm_id}/invitations` | `ptm.read` and `message.read`; invitations per status in total and per section (FR-PTM-025) |
+| POST | `/ptm-events/{ptm_id}/cancellation-message/preview` (wave F9) | `message.send` (school) and `ptm.read`; counts only: `invited_families`, `recipients`, `skipped_guardians` (`left_section`, opt-in reasons, `already_told`), `already_told`, cost, `blocked_reason` (`ptm_not_cancelled`, `ptm_passed`, account reasons), `last_queued_at`, `preview_token` (FR-PTM-036) |
+| POST | `/ptm-events/{ptm_id}/cancellation-message` (`Idempotency-Key`; `preview_token`) | `message.send` and `ptm.read`; 202; queues template `ptm_cancelled` once per invited guardian still opted in for notices; 409 `preview_stale`, `ptm_not_cancelled`, `ptm_passed` and the account reasons; audited `messaging.ptm_cancellations.sent` (FR-PTM-031..037) |
 
 ### Tally connector (M6; US-1801..US-1805, FR-TALLY-001..010; behind flag; ADR Proposed)
 

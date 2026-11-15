@@ -1124,6 +1124,8 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 
 **US-4501** · As a CBSE school's principal, I want the disclosure's teacher counts to come from the staff register when we keep it, so that teachers who never sign in to SchoolOS are counted too. [FR-DISC-020..FR-DISC-023]
 
+**US-4502** · As the office admin, I want to tell the families we already invited to a parent-teacher meeting that it is cancelled, with one WhatsApp message each after I see who gets it, so that no parent comes to school for a meeting that will not happen. [FR-PTM-031..FR-PTM-038]
+
 
 ## 5. Data-quality rules catalog (initial)
 
