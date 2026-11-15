@@ -276,6 +276,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics/print",
       "/bff/api/v1/scheme-packs/attendance/print",
       `/bff/api/v1/compliance/inspection-packs/${id}/index`,
+      // FR-APC-015: the APAAR on board forms list.
+      "/bff/api/v1/dq/apaar-board/print",
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();
@@ -298,6 +300,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics",
       "/bff/api/v1/scheme-packs/attendance",
       `/bff/api/v1/compliance/inspection-packs/${id}`,
+      "/bff/api/v1/dq/apaar-board",
+      "/bff/api/v1/dq/apaar-board/print/x",
       `/bff/api/v1/compliance/inspection-packs/${id}/index/x`,
     ]) {
       expect(proxy(request(path)).headers.get("content-security-policy"), path).toContain(

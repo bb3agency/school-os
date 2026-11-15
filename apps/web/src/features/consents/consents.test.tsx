@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerStepUpHandler } from "@/lib/bff/step-up";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
-import { StudentConsentsPanel } from "./StudentConsentsPanel";
+import { buildDecisionSchema, StudentConsentsPanel } from "./StudentConsentsPanel";
 import { ID, me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { ConsentsScreen } from "./ConsentsScreen";
@@ -245,6 +245,23 @@ describe("US-2603 consent register summary", () => {
     renderWithIntl(<ConsentsScreen />);
     expect(await screen.findByText(cm.noPermissionTitle)).toBeInTheDocument();
     expect(stub.callsTo("GET /bff/api/v1/consents/summary")).toEqual([]);
+  });
+});
+
+describe("FR-DPDP-068 parent check", () => {
+  it("a family's agreement needs how the parent was checked; a refusal does not", () => {
+    const schema = buildDecisionSchema("2026-11-15");
+    const base = { purpose_id: "p", relationship: "father", decided_on: "15/07/2026" };
+    expect(schema.safeParse({ ...base, status: "refused" }).success).toBe(true);
+    const missing = schema.safeParse({ ...base, status: "given" });
+    expect(missing.error?.issues.map((i) => i.message)).toContain("chooseParentCheck");
+    const ok = schema.safeParse({
+      ...base,
+      status: "given",
+      guardian_id: "g",
+      parent_check: "guardian_on_record",
+    });
+    expect(ok.success).toBe(true);
   });
 });
 

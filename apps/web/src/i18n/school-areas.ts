@@ -182,6 +182,7 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   findings: [
+    "apaarBoard",
     "common",
     "errors",
     "exports",

@@ -22,6 +22,7 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { useSectionOptions } from "@/features/findings/data";
 import { isRunFinished, RunProgress } from "@/features/findings/RunChecks";
 import type { DqRun } from "@/features/findings/types";
+import { ApaarBoardLine } from "@/features/apaar-board/ApaarBoardScreen";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
 import { NextWindow } from "@/features/portal-calendar/NextWindow";
 import { FollowupSummaryLine, MarkSlipsGiven } from "@/features/udise-followup/ReadinessFollowups";
@@ -424,6 +425,7 @@ export function ReadinessScreen({
             </div>
           </div>
           <FollowupSummaryLine profileKey={profileKey} />
+          <ApaarBoardLine />
           <p className="inline-flex flex-wrap items-center gap-2 text-sm text-ink-muted">
             <span>{t("lastRun")}:</span>
             <Pill variant="date">{lastRun ?? t("neverRun")}</Pill>
