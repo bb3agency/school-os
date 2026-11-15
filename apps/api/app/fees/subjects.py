@@ -33,8 +33,8 @@ from app.core.report_format import (
 )
 from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 from app.fees import _common as c
-from app.fees import ledger
 from app.fees import financing_repository as frepo
+from app.fees import ledger
 from app.fees import repository as repo
 from app.fees import upi_repository as upi_repo
 from app.fees.models import StudentFeeAccount

@@ -50,7 +50,7 @@ def _ref() -> str:
     return f"STL{secrets.randbelow(10**9):09d}"
 
 
-# --- configuration and the pure parse (FR-FEE-161, FR-FEE-167) -------------------------------------
+# --- configuration and the pure parse (FR-FEE-161, FR-FEE-167) ------------------------------------
 
 
 def test_FR_FEE_161_catalogue_is_unverified_and_has_other() -> None:
@@ -104,7 +104,11 @@ def test_FR_FEE_167_report_is_parsed_with_amount_and_deduction() -> None:
         ([HEADER, ["14/11/2026", "A1", "", "", "10", "0"]], "rows_unreadable"),
         ([HEADER, ["14/11/2026", "A1", "F/1", "", "-5", "0"]], "rows_unreadable"),
         (
-            [HEADER, ["14/11/2026", "A1", "F/1", "", "10", "0"], ["14/11/2026", "a1", "F/2", "", "9", "0"]],
+            [
+                HEADER,
+                ["14/11/2026", "A1", "F/1", "", "10", "0"],
+                ["14/11/2026", "a1", "F/2", "", "9", "0"],
+            ],
             "rows_unreadable",
         ),
     ],
@@ -115,7 +119,7 @@ def test_FR_FEE_167_unreadable_reports_are_refused(rows: list[list[Any]], code: 
     assert exc.value.code == code
 
 
-# --- database shape (invariants 1, 12) ---------------------------------------------------------------
+# --- database shape (invariants 1, 12) ------------------------------------------------------------
 
 
 @pytest.mark.db
@@ -136,7 +140,7 @@ def test_INV_1_financing_tables_have_forced_rls_and_narrow_grants(admin_engine: 
     with admin_engine.connect() as c:
         for model in FINANCING_MODELS:
             name = f"fin.{model.__tablename__}"
-            forced = c.execute(
+            forced: Any = c.execute(
                 text(
                     "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class k JOIN "
                     "pg_namespace n ON n.oid = k.relnamespace WHERE n.nspname = 'fin' "
@@ -146,12 +150,13 @@ def test_INV_1_financing_tables_have_forced_rls_and_narrow_grants(admin_engine: 
             ).scalar_one()
             assert forced is True, name
             for priv, role in (("DELETE", "sos_app"), ("SELECT", "sos_platform")):
-                held = c.execute(
-                    text("SELECT has_table_privilege(:r, :n, :p)"), {"r": role, "n": name, "p": priv}
+                held: Any = c.execute(
+                    text("SELECT has_table_privilege(:r, :n, :p)"),
+                    {"r": role, "n": name, "p": priv},
                 ).scalar_one()
                 assert held is False, (name, role, priv)
         for name in ("fin.financing_settlement_imports", "fin.financing_cost_entries"):
-            updates = c.execute(
+            updates: Any = c.execute(
                 text("SELECT has_any_column_privilege('sos_app', :n, 'UPDATE')"), {"n": name}
             ).scalar_one()
             assert updates is False, name
@@ -176,7 +181,9 @@ def _partner(school: Any, key: str = "jodo") -> uuid.UUID:
     if key not in cache:
         _switch(school, on=True)
         found = [
-            p for p in F.call(school, "accountant", fees.list_financing_partners) if p.partner_key == key
+            p
+            for p in F.call(school, "accountant", fees.list_financing_partners)
+            if p.partner_key == key
         ]
         if found:
             cache[key] = found[0].id
@@ -229,11 +236,14 @@ def _admission(admin: Engine, account_id: uuid.UUID) -> str:
 def _upload(school: Any, admin: Engine, partner: uuid.UUID, rows: list[list[Any]]) -> Any:
     doc = U.upload(admin, school, U.csv_bytes([HEADER, *rows]))
     ctx = F.ctx(school, school.people["accountant"], "accountant")
-    return fees.import_financing_settlements(ctx, SettlementImportIn(partner_id=partner, document_id=doc))
+    return fees.import_financing_settlements(
+        ctx, SettlementImportIn(partner_id=partner, document_id=doc)
+    )
 
 
 def _day() -> str:
-    return F.today().strftime("%d/%m/%Y")
+    value: str = F.today().strftime("%d/%m/%Y")
+    return value
 
 
 def _audits(admin: Engine, tenant_id: uuid.UUID, action: str) -> list[dict[str, Any]]:
@@ -248,7 +258,7 @@ def _audits(admin: Engine, tenant_id: uuid.UUID, action: str) -> list[dict[str, 
     return [dict(r[0]) for r in rows]
 
 
-# --- switch and partners (FR-FEE-160..162) ---------------------------------------------------------
+# --- switch and partners (FR-FEE-160..162) --------------------------------------------------------
 
 
 @pytest.mark.db
@@ -285,9 +295,7 @@ def test_FR_FEE_161_partners_take_catalogue_names_and_other_needs_one(school: An
     with pytest.raises(ValidationFailed):
         F.call(school, "accountant", fees.create_financing_partner, PartnerIn(partner_key="other"))
     with pytest.raises(ValidationFailed):
-        F.call(
-            school, "accountant", fees.create_financing_partner, PartnerIn(partner_key="nobank")
-        )
+        F.call(school, "accountant", fees.create_financing_partner, PartnerIn(partner_key="nobank"))
     with pytest.raises(ValidationFailed):
         F.call(
             school,
@@ -314,12 +322,10 @@ def test_FR_FEE_162_office_staff_cannot_manage_partners(school: Any) -> None:
     from app.core.errors import Forbidden
 
     with pytest.raises(Forbidden):
-        F.call(
-            school, "office_staff", fees.create_financing_partner, PartnerIn(partner_key="leo1")
-        )
+        F.call(school, "office_staff", fees.create_financing_partner, PartnerIn(partner_key="leo1"))
 
 
-# --- financed payments (FR-FEE-163..166) ------------------------------------------------------------
+# --- financed payments (FR-FEE-163..166) ----------------------------------------------------------
 
 
 @pytest.mark.db
@@ -398,7 +404,7 @@ def test_FR_FEE_165_withdrawn_financed_payment_frees_its_lines(school: Any) -> N
         )
 
 
-# --- manual settlement (FR-FEE-168..170, FR-FEE-177) -------------------------------------------------
+# --- manual settlement (FR-FEE-168..170, FR-FEE-177) ----------------------------------------------
 
 
 @pytest.mark.db
@@ -427,12 +433,12 @@ def test_FR_FEE_168_manual_settlement_posts_a_financing_receipt_and_cost(
     assert receipt.mode == "financing"
     assert receipt.amount == Decimal("3500.00"), "the parent's fee is paid in full"
     with admin_engine.connect() as c:
-        details = c.execute(
+        details: Any = c.execute(
             text("SELECT mode_details FROM fin.receipts WHERE id = :r"), {"r": out.receipt_id}
         ).scalar_one()
         assert details["method"] == "financing:jodo"
         assert details["reference"] == ref
-        paid = c.execute(
+        paid: Any = c.execute(
             text(
                 "SELECT sum(amount) FROM fin.ledger_entries WHERE receipt_id = :r "
                 "AND entry_kind = 'payment'"
@@ -441,15 +447,13 @@ def test_FR_FEE_168_manual_settlement_posts_a_financing_receipt_and_cost(
         ).scalar_one()
         assert paid == Decimal("-3500.00")
         # FR-FEE-169: the subvention is an expense line, never on the student's fee ledger.
-        kinds = c.execute(
+        kinds: Any = c.execute(
             text("SELECT DISTINCT entry_kind FROM fin.ledger_entries WHERE account_id = :a"),
             {"a": account},
         ).scalars()
         assert "concession" not in set(kinds)
         cost = c.execute(
-            text(
-                "SELECT entry_kind, amount FROM fin.financing_cost_entries WHERE receipt_id = :r"
-            ),
+            text("SELECT entry_kind, amount FROM fin.financing_cost_entries WHERE receipt_id = :r"),
             {"r": out.receipt_id},
         ).all()
         assert [(k, a) for k, a in cost] == [("subvention", Decimal("175.00"))]
@@ -517,7 +521,7 @@ def test_FR_FEE_170_lines_paid_another_way_are_not_settled(school: Any) -> None:
     assert exc.value.code == "exceeds_due"
 
 
-# --- settlement report upload and review (FR-FEE-167, FR-FEE-171) ------------------------------------
+# --- settlement report upload and review (FR-FEE-167, FR-FEE-171) ---------------------------------
 
 
 @pytest.mark.db
@@ -608,7 +612,11 @@ def test_FR_FEE_171_review_match_checks_amount_and_ignore_takes_a_reason(
     assert matched.status == "posted"
     assert matched.receipt_number
     ignored = F.call(
-        school, "accountant", fees.ignore_financing_line, lines[short].id, LineIgnoreIn(reason="not_a_fee")
+        school,
+        "accountant",
+        fees.ignore_financing_line,
+        lines[short].id,
+        LineIgnoreIn(reason="not_a_fee"),
     )
     assert ignored.status == "ignored"
     with pytest.raises(Conflict):
@@ -619,14 +627,14 @@ def test_FR_FEE_171_review_match_checks_amount_and_ignore_takes_a_reason(
             lines[short].id,
             LineIgnoreIn(reason="other"),
         )
-    with admin_engine.begin() as c, pytest.raises(DBAPIError, match="frozen|never edited"):
+    with admin_engine.begin() as c, pytest.raises(DBAPIError, match=r"frozen|never edited"):
         c.execute(
             text("UPDATE fin.financing_settlement_lines SET amount = 1 WHERE id = :i"),
             {"i": lines[exact].id},
         )
 
 
-# --- clawback and refunds (FR-FEE-172, FR-FEE-173) ---------------------------------------------------
+# --- clawback and refunds (FR-FEE-172, FR-FEE-173) ------------------------------------------------
 
 
 @pytest.mark.db
@@ -691,7 +699,7 @@ def test_FR_FEE_172_clawback_goes_through_the_cancellation_maker_checker(
             ("subvention", Decimal("200.00")),
             ("subvention_reversal", Decimal("-200.00")),
         ]
-        reversed_ = c.execute(
+        reversed_: Any = c.execute(
             text(
                 "SELECT sum(amount) FROM fin.ledger_entries WHERE receipt_id = :r "
                 "AND entry_kind = 'payment_reversal'"
@@ -717,7 +725,7 @@ def test_FR_FEE_172_clawback_reason_only_for_financing_receipts(school: Any) -> 
     assert exc.value.code == "not_a_financing_receipt"
 
 
-# --- report and Tally (FR-FEE-174..176, FR-FEE-178) ---------------------------------------------------
+# --- report and Tally (FR-FEE-174..176, FR-FEE-178) -----------------------------------------------
 
 
 @pytest.mark.db

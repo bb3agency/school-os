@@ -57,7 +57,7 @@ def test_INV_12_financing_round_trip(
     engine = create_engine(admin_url)
     try:
         with engine.connect() as c:
-            check = c.execute(
+            check: Any = c.execute(
                 text(
                     "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
                     "WHERE conname = 'receipts_mode_check'"

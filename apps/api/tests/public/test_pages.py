@@ -433,8 +433,9 @@ def test_US_2402_receipt_page_shows_the_receipt_card_and_refuses_other_guardians
     assert set(card) == {
         "receipt_number", "receipt_date", "student_name", "class_section", "admission_no",
         "lines", "amount", "amount_in_words", "mode", "cancelled_on", "has_pdf",
-        "tax_certificate",
+        "tax_certificate", "financing_partner",
     }  # fmt: skip
+    assert card["financing_partner"] is None  # FR-FEE-177: a cash receipt names no partner
     assert card["receipt_number"] == receipt.receipt_number
     assert card["amount"] == "1500.00"
     assert card["mode"] == "cash"

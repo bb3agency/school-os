@@ -251,9 +251,7 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
             lambda w, a: f"/api/v1/fees/accounts/{_shared(w, a)['account']}/financed-payments"
         ),
         ("POST", "/api/v1/fees/accounts/{account_id}/financed-payments"): financed_post,
-        ("GET", "/api/v1/fees/financed-payments"): g(
-            lambda w, a: "/api/v1/fees/financed-payments"
-        ),
+        ("GET", "/api/v1/fees/financed-payments"): g(lambda w, a: "/api/v1/fees/financed-payments"),
         ("GET", "/api/v1/fees/financed-payments/{financed_payment_id}"): g(
             lambda w, a: f"/api/v1/fees/financed-payments/{_shared(w, a)['financed']}"
         ),
@@ -288,7 +286,7 @@ MATRIX_CREATES = frozenset(
 )
 
 
-# --- BOLA: financing objects of school B ------------------------------------------------------------
+# --- BOLA: financing objects of school B ----------------------------------------------------------
 
 _B: dict[uuid.UUID, dict[str, uuid.UUID]] = {}
 
