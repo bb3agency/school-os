@@ -60,8 +60,12 @@ templates:
       body: "కొత్త నోటీసు ({{1}}): {{2}}. పూర్తి నోటీసు చదవడానికి కింద ఉన్న బటన్ నొక్కండి."
       url_label: నోటీసు చదవండి
 
+  # FP-09 (FR-MSG-066..068; ADR-0043 amendment of 2026-11-15, Proposed pending privacy review):
+  # version 3 adds two quick replies. Sent only when the school turned absence replies on and
+  # Meta approved version 3 for it; otherwise version 2 (legacy below) is sent. The wording says
+  # the school will check: a tap is never permission for leave. No free text is collected.
   absence_alert:
-    version: 2
+    version: 3
     purpose: absence_alert
     category: utility
     optin_category: attendance
@@ -70,12 +74,19 @@ templates:
       - {name: child_first_name, max_length: 40}
       - {name: date, max_length: 20}
     buttons: []
+    quick_replies: [on_leave, call_me]
     en:
       reviewed: true
-      body: "Attendance update from {{1}}: {{2}} was marked absent on {{3}} at the time of this message. Please contact the school office if this is not right."
+      body: "Attendance update from {{1}}: {{2}} was marked absent on {{3}} at the time of this message. If the school already knows about this leave, tap \"On leave, school knows\": the school will check, it is not permission for leave. Tap \"Please call me\" if you want the class teacher to call you."
+      quick_reply_labels:
+        on_leave: On leave, school knows
+        call_me: Please call me
     te:
       reviewed: false
-      body: "హాజరు సమాచారం ({{1}}): ఈ సందేశం పంపిన సమయానికి {{2}} ను {{3}} తేదీన గైర్హాజరుగా నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+      body: "హాజరు సమాచారం ({{1}}): ఈ సందేశం పంపిన సమయానికి {{2}} ను {{3}} తేదీన గైర్హాజరుగా నమోదు చేశారు. ఈ సెలవు గురించి పాఠశాలకు ముందే తెలిసి ఉంటే \"సెలవు, పాఠశాలకు తెలుసు\" నొక్కండి: పాఠశాల దీనిని తనిఖీ చేస్తుంది, ఇది సెలవు అనుమతి కాదు. తరగతి ఉపాధ్యాయులు మీకు ఫోన్ చేయాలంటే \"నాకు ఫోన్ చేయండి\" నొక్కండి."
+      quick_reply_labels:
+        on_leave: సెలవు, పాఠశాలకు తెలుసు
+        call_me: నాకు ఫోన్ చేయండి
 
   fee_reminder:
     version: 2
@@ -161,6 +172,46 @@ templates:
       reviewed: false
       body: "సమాచారం ({{1}}): పాఠశాల {{2}} న మళ్ళీ తెరుచుకుంటుంది. ప్రశ్నలు ఉంటే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
 
+  # FP-09 (FR-MSG-074; ADR-0043 amendment of 2026-11-15): the late arrival message, behind the
+  # school's own switch (msg.settings.late_alerts_enabled, off). Sent with the absence alerts for
+  # today's `late` marks to guardians opted in for attendance. Needs Meta's approval per school.
+  late_arrival:
+    version: 1
+    purpose: late_arrival
+    category: utility
+    optin_category: attendance
+    variables:
+      - {name: school_name, max_length: 60}
+      - {name: child_first_name, max_length: 40}
+      - {name: date, max_length: 20}
+    buttons: []
+    en:
+      reviewed: true
+      body: "Attendance update from {{1}}: {{2}} was marked late on {{3}}. Please contact the school office if this is not right."
+    te:
+      reviewed: false
+      body: "హాజరు సమాచారం ({{1}}): {{2}} ను {{3}} తేదీన ఆలస్యంగా వచ్చినట్లు నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+
+legacy:
+  # FR-MSG-067: the version without buttons, still sent to schools that did not turn absence
+  # replies on (or whose version 3 is not approved yet). Same purpose and variables.
+  absence_alert:
+    - version: 2
+      purpose: absence_alert
+      category: utility
+      optin_category: attendance
+      variables:
+        - {name: school_name, max_length: 60}
+        - {name: child_first_name, max_length: 40}
+        - {name: date, max_length: 20}
+      buttons: []
+      en:
+        reviewed: true
+        body: "Attendance update from {{1}}: {{2}} was marked absent on {{3}} at the time of this message. Please contact the school office if this is not right."
+      te:
+        reviewed: false
+        body: "హాజరు సమాచారం ({{1}}): ఈ సందేశం పంపిన సమయానికి {{2}} ను {{3}} తేదీన గైర్హాజరుగా నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+
 texts:
   optin_stopped:
     en:
@@ -176,6 +227,15 @@ texts:
     te:
       reviewed: false
       body: "ఈ నంబర్ నుండి పాఠశాల సందేశాలు మాత్రమే వస్తాయి; ఇక్కడ పంపిన జవాబులను ఎవరూ చదవరు. ప్రశ్నల కోసం దయచేసి పాఠశాల కార్యాలయానికి {office_phone} నంబర్‌కు ఫోన్ చేయండి."
+  # FP-09 (FR-MSG-069): the one reply to a stored absence quick reply (inside the window the
+  # parent's tap opened). It repeats that the school will check.
+  absence_reply_thanks:
+    en:
+      reviewed: true
+      body: "Thank you. Your answer is shown to the class teacher of {school_name}; the school will check it."
+    te:
+      reviewed: false
+      body: "ధన్యవాదాలు. మీ జవాబు {school_name} తరగతి ఉపాధ్యాయులకు కనిపిస్తుంది; పాఠశాల దీనిని తనిఖీ చేస్తుంది."
   auto_reply_no_phone:
     en:
       reviewed: true

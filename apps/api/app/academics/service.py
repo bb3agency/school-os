@@ -1209,6 +1209,21 @@ def absent_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
     return repo.students_with_status(session, on_date, "absent")
 
 
+def late_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
+    """Students marked ``late`` on ``on_date``, as marked now. System read for the WhatsApp late
+    arrival alert (FP-09, FR-MSG-074): IDs only; the caller decides who is told."""
+    return repo.students_with_status(session, on_date, "late")
+
+
+def mark_sections(
+    session: Session, on_date: dt.date, student_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """The section each student's attendance mark of ``on_date`` was recorded in (students
+    without a mark that day are left out). System read for a parent's absence reply (FP-09,
+    FR-MSG-069): the caller already holds the student from its own absence message."""
+    return repo.mark_sections(session, on_date, list(student_ids))
+
+
 @dataclass(frozen=True, slots=True)
 class ExamResult:
     exam_id: uuid.UUID
@@ -1422,8 +1437,10 @@ __all__ = [
     "export_records",
     "get_calendar",
     "held_back",
+    "late_students",
     "list_exams",
     "lock_exam",
+    "mark_sections",
     "marks_completeness",
     "marks_history",
     "percent_of",

@@ -438,6 +438,17 @@ classes:
     erasure: allowed_after_retention
     source: Sent by parents to the school's WhatsApp number
 
+  message_replies:
+    label: Answers to absence messages
+    owner: messaging
+    tables: [msg.absence_replies]
+    classification: C2
+    docs_row: Absence message answers
+    retention: 13 months (with the message it answers)
+    basis: A parent's tapped answer to an absence message (on leave with the school's knowledge, or please call me), used only to follow up the child's attendance; typed text is never stored.
+    erasure: allowed
+    source: Tapped by parents on the school's WhatsApp absence message
+
   messaging_setup:
     label: WhatsApp set-up
     owner: messaging

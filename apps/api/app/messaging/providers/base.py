@@ -76,6 +76,8 @@ class TemplateMessage:
     url_button_index: int | None = None
     stop_button_index: int | None = None
     stop_payload: str | None = None
+    # FP-09 (FR-MSG-068): one static payload per quick-reply button, in button order.
+    quick_reply_payloads: tuple[str, ...] = ()
     extra: dict[str, Any] = field(default_factory=dict)
 
 

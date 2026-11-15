@@ -34,6 +34,7 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "fee_receipt",
         "school_closure",  # FP-02 (FR-MSG-047): a safety update, utility
         "school_reopening",  # FP-02 follow-up (FR-MSG-059): the school reopens, utility
+        "late_arrival",  # FP-09 (FR-MSG-074): the optional late arrival message, utility
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -80,16 +81,23 @@ def test_FR_MSG_006_deterministic_provider_names() -> None:
 
 def test_D32_no_template_offers_an_opt_out_button_or_stop_text() -> None:
     """Owner decision D32 (2026-10-18): utility messages only, so no "Stop messages" button and
-    no "reply STOP" text in any template; inbound STOP is still honoured (FR-MSG-010)."""
-    for item in cat.catalogue().templates.values():
+    no "reply STOP" text in any template; inbound STOP is still honoured (FR-MSG-010). The only
+    quick replies are FP-09's absence answers (FR-MSG-066), never an opt-out."""
+    stop_labels = set(load_config().keywords.stop_button_labels)
+    for key, item in cat.template_versions():
         assert item.buttons in ((), ("url",))
+        assert set(item.quick_replies) <= {"on_leave", "call_me"}
+        assert not item.quick_replies or key == "absence_alert"
         for language in LANGUAGES:
             body = item.text(language).body
             assert "STOP" not in body
             assert "ఆపు" not in body
-        components = cat.build_components(item.purpose, "en", "https://my.schoolos.example")
+            assert not set((item.text(language).quick_reply_labels or {}).values()) & stop_labels
+        components = cat.build_components(
+            item.purpose, "en", "https://my.schoolos.example", item.version
+        )
         kinds = [b["type"] for c in components if c["type"] == "BUTTONS" for b in c["buttons"]]
-        assert "QUICK_REPLY" not in kinds
+        assert kinds.count("QUICK_REPLY") == len(item.quick_replies)
     for language in LANGUAGES:
         assert "stop_note" not in cat.catalogue().slip[language].model_dump()
 

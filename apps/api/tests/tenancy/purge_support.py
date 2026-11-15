@@ -728,16 +728,29 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             k=uuid.uuid4().hex,
             g=ids["guardian"],
         )
+        msg_message = uuid.uuid4()
         _run(
             c,
             "INSERT INTO msg.messages (id, tenant_id, purpose, kind, language, guardian_id, "
             "student_id, source_type, source_id, dedupe_key, status) VALUES (:i, :t, "
             "'optin_stopped', 'text', 'en', :g, :s, 'inbound', :e, 'stop', 'sent')",
-            i=uuid.uuid4(),
+            i=msg_message,
             t=t,
             g=ids["guardian"],
             s=ids["student"],
             e=msg_event,
+        )
+        # FP-09 (0106_absence_replies): a parent's quick reply to that message (a code only).
+        _run(
+            c,
+            "INSERT INTO msg.absence_replies (id, tenant_id, message_id, student_id, guardian_id, "
+            "absent_on, reply_code, first_replied_at, replied_at) VALUES (:i, :t, :m, :s, :g, "
+            "current_date, 'call_me', now(), now())",
+            i=uuid.uuid4(),
+            t=t,
+            m=msg_message,
+            g=ids["guardian"],
+            s=ids["student"],
         )
         _run(
             c,

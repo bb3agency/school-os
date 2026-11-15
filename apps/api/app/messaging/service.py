@@ -74,8 +74,8 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.messaging import catalogue as cat
 from app.messaging import eligibility as rules
+from app.messaging import replies, slips, spend
 from app.messaging import repository as repo
-from app.messaging import slips, spend
 from app.messaging.config import OPTIN_CATEGORIES, OptinCategory, load_config
 from app.messaging.models import (
     Account,
@@ -93,6 +93,7 @@ from app.messaging.providers import (
 )
 from app.messaging.runtime import settings as messaging_settings
 from app.messaging.schemas import (
+    AbsenceRepliesOut,
     CategoryCounts,
     CategoryStateOut,
     EmbeddedSignupIn,
@@ -319,7 +320,9 @@ def _currency_state(account: Account) -> str:
 
 def _template_out(row: MessageTemplate) -> MessagingTemplateOut:
     try:
-        reviewed = cat.template(row.template_key).text(row.language).reviewed  # type: ignore[arg-type]
+        reviewed = (
+            cat.template(row.template_key, row.template_version).text(row.language).reviewed  # type: ignore[arg-type]
+        )
     except KeyError:
         reviewed = False
     state = rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
@@ -686,7 +689,7 @@ def _ensure_template_rows(session: Session, account_id: uuid.UUID) -> None:
             "provider_name": cat.provider_name(key, item.version, language),
             "status": "not_created",
         }
-        for key, item in cat.catalogue().templates.items()
+        for key, item in cat.template_versions()
         for language in ("en", "te")
     ]
     repo.ensure_template_rows(session, account_id, rows)
@@ -708,7 +711,12 @@ def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str
             if row.status != "not_created":
                 continue
             try:
-                components = cat.build_components(row.template_key, row.language, base_url)  # type: ignore[arg-type]
+                components = cat.build_components(
+                    row.template_key,
+                    row.language,  # type: ignore[arg-type]
+                    base_url,
+                    row.template_version,
+                )
                 info = provider.create_template(
                     token,
                     account.waba_id,
@@ -716,6 +724,8 @@ def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str
                     language=cat.meta_language(row.language),  # type: ignore[arg-type]
                     components=components,
                 )
+            except KeyError:
+                continue  # a version no longer in the catalogue is never created
             except ValueError:
                 repo.update_template(session, row.id, {"error_code": "public_base_url_unset"})
                 counts["failed"] += 1
@@ -889,6 +899,9 @@ def _settings_out(session: Session, row: MessagingSettings) -> MessagingSettings
         utility_rate_inr=str(cfg.cost.utility_rate_inr),
         gst_percent=str(cfg.cost.gst_percent),
         version=row.version,
+        absence_replies_enabled=row.absence_replies_enabled,
+        absence_replies_template_ready=replies.template_ready(session),
+        late_alerts_enabled=row.late_alerts_enabled,
     )
 
 
@@ -914,6 +927,7 @@ def get_messaging_settings(session: Session, ctx: UserContext) -> MessagingSetti
             utility_rate_inr=str(load_config().cost.utility_rate_inr),
             gst_percent=str(load_config().cost.gst_percent),
             version=0,
+            absence_replies_template_ready=replies.template_ready(session),
         )
     return _settings_out(session, row)
 
@@ -1012,6 +1026,17 @@ def update_messaging_settings(
             sorted(set(data.no_message_dates))
             if data.no_message_dates is not None
             else sorted(row.no_message_dates or [])
+        ),
+        # FP-09 (FR-MSG-066, FR-MSG-074): omitted keeps the current value.
+        "absence_replies_enabled": (
+            data.absence_replies_enabled
+            if data.absence_replies_enabled is not None
+            else row.absence_replies_enabled
+        ),
+        "late_alerts_enabled": (
+            data.late_alerts_enabled
+            if data.late_alerts_enabled is not None
+            else row.late_alerts_enabled
         ),
         "updated_by": ctx.user_id,
     }
@@ -1439,6 +1464,7 @@ def queue_message(
     broadcast_id: uuid.UUID | None = None,
     next_attempt_at: dt.datetime | None = None,
     audit_each: bool = True,
+    template_version: int | None = None,
 ) -> QueuedMessage | None:
     """Queue one message to a guardian (idempotent per purpose, source, guardian and dedupe
     key; ``None`` when it exists). Template purposes take the catalogue variables (encrypted on
@@ -1447,14 +1473,18 @@ def queue_message(
     not usable (``language_fallback``, FR-LANG-004). ``variables_by_language`` (R2-3G): the
     variables per language when they differ (a notice title); a language missing there falls
     back to English. ``broadcast_id`` / ``next_attempt_at``: the notice broadcast and the
-    earliest send time. Audit ``messaging.message.queued`` (``audit_each``)."""
+    earliest send time. ``template_version``: the catalogue version to send; by default the one
+    :func:`app.messaging.replies.sending_version` picks (FP-09: ``absence_alert`` version 3 with
+    quick replies only for schools that turned replies on). Audit ``messaging.message.queued``
+    (``audit_each``)."""
     own = students.guardian_language(session, guardian_id) if guardian_id else None
     language: Language = parent_language(tenancy.parent_language(session), own)
     fallback = False
     template_key: str | None = None
-    template_version: int | None = None
     if text_key is None:
-        item = cat.template(purpose)
+        if template_version is None:
+            template_version = replies.sending_version(session, purpose)
+        item = cat.template(purpose, template_version)
         template_key, template_version = purpose, item.version
         account = repo.live_account(session)
         if language == "te" and account is not None:
@@ -1470,8 +1500,9 @@ def queue_message(
             if language not in variables_by_language:
                 language, fallback = "en", True
             variables = variables_by_language[language]
-        values = cat.check_variables(purpose, variables or {})
+        values = cat.check_variables(purpose, variables or {}, template_version)
     else:
+        template_version = None
         values = []
     phone = students.guardian_phone_index(session, guardian_id) if guardian_id else None
     message_id = new_id()
@@ -1570,7 +1601,7 @@ def _prepare(
             message.template_version or 1,
             message.language,
         )
-        category = cat.template(message.template_key).optin_category
+        category = cat.template(message.template_key, message.template_version).optin_category
     template_state = (
         rules.TemplateState(
             template_row.status, template_row.provider_category, template_row.paused_by_sos
@@ -1615,13 +1646,16 @@ def _prepare(
                     row_id=message.id,
                 )
             )
-        buttons = cat.template(message.template_key).buttons
+        buttons = cat.template(message.template_key, message.template_version).buttons
         template = TemplateMessage(
             name=template_row.provider_name,
             language=cat.meta_language(message.language),  # type: ignore[arg-type]
             body_values=values,
             url_suffix=url_suffix if "url" in buttons else None,
             url_button_index=buttons.index("url") if "url" in buttons else None,
+            quick_reply_payloads=replies.quick_reply_payloads(
+                message.template_key, message.template_version
+            ),
         )
     return _Prepared(
         message_id=message.id,
@@ -2155,6 +2189,25 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         received_at=repo.now(session),
     )
     school = tenancy.school_display_name(session)
+    if kind == "reply":
+        # FP-09 (FR-MSG-068): a quick-reply tap on an absence alert; only its code is stored.
+        result = replies.apply_reply(session, dict(payload), guardian_ids, today)
+        if result.stored:
+            if result.outcome == "absence_reply":
+                own_language = students.guardian_language(session, guardian_ids[0])
+                thanks_in = parent_language(tenancy.parent_language(session), own_language)
+                outbox.replies.append(
+                    (wa_id, cat.render_text("absence_reply_thanks", thanks_in, school_name=school))
+                )
+            repo.mark_inbound(
+                session,
+                inbound.id,
+                replied=result.outcome == "absence_reply",
+                outcome=result.outcome,
+            )
+            return "processed"
+        log.info("messaging.absence_reply.not_stored", outcome=result.outcome)
+        # Not stored: answered like any other message below.
     if kind == "stop":
         if not guardian_ids:
             repo.mark_inbound(session, inbound.id, replied=False, outcome="unknown_number")
@@ -2379,6 +2432,26 @@ def process_inbox(tenant_id: uuid.UUID) -> dict[str, int]:  # noqa: PLR0912 - on
     return dict(totals)
 
 
+# --- absence replies, staff reads (FP-09; FR-MSG-071, FR-MSG-072) -----------------------------
+
+
+def section_absence_replies(
+    session: Session, ctx: UserContext, section_id: uuid.UUID, on_date: dt.date
+) -> AbsenceRepliesOut:
+    """Parents' quick replies to a day's absence messages in a section (``attendance.read``,
+    scope; 404 ``module_unavailable`` where messaging is not offered)."""
+    ensure_available()
+    return replies.section_replies(session, ctx, section_id, on_date)
+
+
+def student_absence_replies(
+    session: Session, ctx: UserContext, student_id: uuid.UUID, date_from: dt.date, date_to: dt.date
+) -> AbsenceRepliesOut:
+    """One student's quick replies between two absence dates (``attendance.read``, scope)."""
+    ensure_available()
+    return replies.student_replies(session, ctx, student_id, date_from, date_to)
+
+
 # --- retention (FR-MSG-023) -------------------------------------------------------------------
 
 
@@ -2387,6 +2460,7 @@ _HELD_BY: Final[dict[str, tuple[str, str]]] = {
     "provider_events": ("messaging.purge_expired.inbound", "message_inbound"),
     "inbound_events": ("messaging.purge_expired.inbound", "message_inbound"),
     "message_vars": ("messaging.purge_expired", "messages"),
+    "absence_replies": ("messaging.purge_expired.replies", "message_replies"),
     "messages": ("messaging.purge_expired", "messages"),
 }
 
@@ -2399,6 +2473,7 @@ def purge_expired(tenant_id: uuid.UUID) -> dict[str, int]:
     jobs: list[tuple[str, Callable[[Session, dt.datetime, int], int], int]] = [
         ("provider_events", repo.purge_provider_events, cfg.provider_events_days),
         ("inbound_events", repo.purge_inbound, cfg.inbound_events_days),
+        ("absence_replies", replies.purge_expired, cfg.absence_replies_days),
         ("message_vars", repo.erase_message_vars, cfg.message_vars_days),
         ("messages", repo.purge_messages, cfg.messages_days),
         ("join_codes", repo.purge_join_codes, cfg.join_codes_after_expiry_days),
@@ -2444,8 +2519,8 @@ def account_block(session: Session, template_key: str) -> str | None:
     state = rules.AccountState(account.status, account.currency) if account else None
     template = None
     if account is not None:
-        item = cat.template(template_key)
-        row = repo.template_for(session, account.id, template_key, item.version, "en")
+        version = replies.sending_version(session, template_key)
+        row = repo.template_for(session, account.id, template_key, version, "en")
         template = (
             rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
             if row
@@ -2468,8 +2543,8 @@ def telugu_usable(session: Session, template_key: str) -> bool:
     account = repo.live_account(session)
     if account is None:
         return False
-    item = cat.template(template_key)
-    row = repo.template_for(session, account.id, template_key, item.version, "te")
+    version = replies.sending_version(session, template_key)
+    row = repo.template_for(session, account.id, template_key, version, "te")
     state = (
         rules.TemplateState(row.status, row.provider_category, row.paused_by_sos) if row else None
     )
@@ -2544,6 +2619,8 @@ _PURGE = purging.PurgeTables(
     deleted=(
         "msg.provider_events",
         "msg.inbound_events",
+        # 0106_absence_replies: replies reference messages, tasks and guardians
+        "msg.absence_replies",
         "msg.messages",
         # 0061_messaging_sends: messages reference broadcasts
         "msg.send_runs",

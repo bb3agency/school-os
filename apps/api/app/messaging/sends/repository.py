@@ -255,7 +255,7 @@ def messages_of_run(session: Session, purpose: str, day: dt.date) -> dict[str, i
     dedupe key; reminders are counted by the IST day they were queued)."""
     start = dt.datetime.combine(day, dt.time(0), tzinfo=dt.UTC)
     stmt = select(Message.status, func.count()).where(Message.purpose == purpose)
-    if purpose == "absence_alert":
+    if purpose in ("absence_alert", "late_arrival"):
         stmt = stmt.where(Message.dedupe_key == day.isoformat())
     else:
         stmt = stmt.where(

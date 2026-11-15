@@ -10,7 +10,13 @@ Pure module (no database or web). Loads and validates the packaged catalogue onc
 - buttons: only the dynamic URL to the parent link page (ADR-0046); no opt-out button and no
   "reply STOP" text (owner decision D32: utility messages only; an inbound STOP is still honoured,
   FR-MSG-010);
-- ``reviewed`` per language (FR-LANG-005).
+- ``reviewed`` per language (FR-LANG-005);
+- quick replies (FP-09, FR-MSG-066): only the absence reply codes, each with a label of at most
+  25 characters per language (Meta's limit); the payload sent with them is static
+  (``config.yaml`` ``absence_replies``);
+- ``legacy``: older versions of a template that are still sent (FR-MSG-067: ``absence_alert``
+  v2 for schools that did not turn absence replies on). They are created in every school's WABA
+  like the current version.
 
 :func:`provider_name` gives the deterministic name a template has in every school's WABA
 (``sos_<key>_v<version>_<lang>``) and :func:`build_components` the Meta component list used to
@@ -33,7 +39,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.languages import contains_telugu
-from app.messaging.config import LANGUAGES, Language, OptinCategory
+from app.messaging.config import LANGUAGES, REPLY_CODES, Language, OptinCategory, ReplyCode
 
 Purpose = Literal[
     "optin_confirm",
@@ -44,6 +50,7 @@ Purpose = Literal[
     "optin_stopped",
     "school_closure",
     "school_reopening",
+    "late_arrival",
 ]
 TemplatePurpose = Literal[
     "optin_confirm",
@@ -53,9 +60,10 @@ TemplatePurpose = Literal[
     "fee_receipt",
     "school_closure",
     "school_reopening",
+    "late_arrival",
 ]
 Button = Literal["url"]
-TextKey = Literal["optin_stopped", "auto_reply", "auto_reply_no_phone"]
+TextKey = Literal["optin_stopped", "auto_reply", "auto_reply_no_phone", "absence_reply_thanks"]
 
 _VAR: Final = re.compile(r"\{\{(\d+)\}\}")
 _NAMED: Final = re.compile(r"\{([a-z_]+)\}")
@@ -91,6 +99,7 @@ class TemplateText(_Model):
     reviewed: bool
     body: str = Field(min_length=10, max_length=1024)
     url_label: str | None = Field(default=None, min_length=1, max_length=25)
+    quick_reply_labels: dict[ReplyCode, str] | None = None
 
 
 class Template(_Model):
@@ -100,6 +109,7 @@ class Template(_Model):
     optin_category: OptinCategory | None
     variables: tuple[Variable, ...] = Field(min_length=1, max_length=10)
     buttons: tuple[Button, ...] = ()
+    quick_replies: tuple[ReplyCode, ...] = ()
     en: TemplateText
     te: TemplateText
 
@@ -124,8 +134,21 @@ class Template(_Model):
                 raise ValueError(f"{language} body may not start or end with a variable")
             if ("url" in self.buttons) != (text.url_label is not None):
                 raise ValueError(f"{language} url_label exactly when a url button is listed")
+            labels = text.quick_reply_labels
+            if bool(self.quick_replies) != (labels is not None):
+                raise ValueError(f"{language} quick_reply_labels exactly with quick_replies")
+            if labels is not None and (
+                set(labels) != set(self.quick_replies)
+                or any(not 1 <= len(v) <= 25 for v in labels.values())
+            ):
+                raise ValueError(f"{language} one label (1-25 characters) per quick reply")
             if re.search(r"\bSTOP\b|ఆపు", text.body):
                 raise ValueError(f"{language} body may not ask parents to reply STOP (D32)")
+        replies = set(self.quick_replies)
+        if len(replies) != len(self.quick_replies) or not replies <= set(REPLY_CODES):
+            raise ValueError("quick replies repeat or are not absence reply codes")
+        if self.quick_replies and self.buttons:
+            raise ValueError("a template has either a url button or quick replies")
         if contains_telugu(self.en.body) or not contains_telugu(self.te.body):
             raise ValueError("the en body is English and the te body Telugu")
         return self
@@ -158,6 +181,7 @@ class SlipText(_Model):
 class Catalogue(_Model):
     version: int = Field(ge=1)
     templates: dict[str, Template]
+    legacy: dict[str, tuple[Template, ...]] = Field(default_factory=dict)
     texts: dict[TextKey, TextEntry]
     slip: dict[Language, SlipText]
 
@@ -169,6 +193,7 @@ class Catalogue(_Model):
         for key, template in self.templates.items():
             if not _KEY.fullmatch(key) or key != template.purpose:
                 raise ValueError(f"template key {key!r} must equal its purpose")
+        self._check_legacy()
         for entry in self.texts.values():
             for language in LANGUAGES:
                 names = set(_NAMED.findall(entry.text(language).body))
@@ -180,6 +205,20 @@ class Catalogue(_Model):
                 raise ValueError(f"slip.{language} must have exactly {sorted(SLIP_KEYS)}")
         return self
 
+    def _check_legacy(self) -> None:
+        """Legacy versions (FR-MSG-067): older than the current one, same purpose and
+        variables, no version twice."""
+        for key, older in self.legacy.items():
+            current = self.templates.get(key)
+            if current is None:
+                raise ValueError(f"legacy template {key!r} has no current version")
+            versions = [t.version for t in older]
+            if len(set(versions)) != len(versions) or any(v >= current.version for v in versions):
+                raise ValueError(f"legacy versions of {key!r} repeat or are not older")
+            for item in older:
+                if item.purpose != current.purpose or item.variables != current.variables:
+                    raise ValueError(f"legacy {key!r} must keep the purpose and variables")
+
 
 @lru_cache(maxsize=1)
 def catalogue() -> Catalogue:
@@ -187,11 +226,25 @@ def catalogue() -> Catalogue:
     return Catalogue.model_validate(yaml.safe_load(text))
 
 
-def template(key: str) -> Template:
+def template(key: str, version: int | None = None) -> Template:
+    """The current version of ``key``, or the given ``version`` (current or legacy)."""
     found = catalogue().templates.get(key)
     if found is None:
         raise KeyError(f"unknown template {key!r}")
-    return found
+    if version is None or version == found.version:
+        return found
+    for older in catalogue().legacy.get(key, ()):
+        if older.version == version:
+            return older
+    raise KeyError(f"unknown template {key!r} version {version}")
+
+
+def template_versions() -> list[tuple[str, Template]]:
+    """Every version that is created and may be sent: current ones and legacy ones."""
+    cat = catalogue()
+    out = list(cat.templates.items())
+    out += [(key, item) for key, older in cat.legacy.items() for item in older]
+    return out
 
 
 def provider_name(key: str, version: int, language: Language) -> str:
@@ -216,10 +269,13 @@ def _example(var: Variable) -> str:
     }.get(var.name, "Example")
 
 
-def build_components(key: str, language: Language, public_base_url: str | None) -> list[Any]:
+def build_components(
+    key: str, language: Language, public_base_url: str | None, version: int | None = None
+) -> list[Any]:
     """Meta's ``components`` for creating the template (body with examples, buttons). A URL
-    button needs ``public_base_url`` (``SOS_PUBLIC_BASE_URL``); ``ValueError`` without it."""
-    item = template(key)
+    button needs ``public_base_url`` (``SOS_PUBLIC_BASE_URL``); ``ValueError`` without it.
+    Quick replies (FP-09) become ``QUICK_REPLY`` buttons with the language's labels."""
+    item = template(key, version)
     text = item.text(language)
     components: list[Any] = [
         {
@@ -244,14 +300,16 @@ def build_components(key: str, language: Language, public_base_url: str | None) 
             )
         else:
             raise ValueError(f"unknown button {button!r}")  # pragma: no cover - Literal
+    labels = text.quick_reply_labels or {}
+    buttons += [{"type": "QUICK_REPLY", "text": labels[code]} for code in item.quick_replies]
     if buttons:
         components.append({"type": "BUTTONS", "buttons": buttons})
     return components
 
 
-def check_variables(key: str, values: Mapping[str, str]) -> list[str]:
+def check_variables(key: str, values: Mapping[str, str], version: int | None = None) -> list[str]:
     """The template's variables in order, each checked against its maximum length."""
-    item = template(key)
+    item = template(key, version)
     out: list[str] = []
     for var in item.variables:
         value = values.get(var.name)
@@ -298,5 +356,6 @@ __all__ = [
     "provider_name",
     "render_text",
     "template",
+    "template_versions",
     "unreviewed",
 ]

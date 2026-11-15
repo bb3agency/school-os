@@ -255,6 +255,8 @@ EXPECTED_TABLES = {
     # FP-02 (0093_msg_reach_closure): urgent closure messages.
     "messaging_closures",
     "messaging_closure_reopenings",
+    # FP-09 (0106_absence_replies): parents' quick replies to absence messages.
+    "messaging_absence_replies",
     # FC-01 (0096_compliance_register): the school's certificate register.
     "compliance_certificates",
     # FC-09/FC-10 (0098_drills_policies): the safety check log, policies and acknowledgements.
