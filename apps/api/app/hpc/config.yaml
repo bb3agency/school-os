@@ -1,0 +1,13 @@
+# Holistic progress card rules (FT-05; ADR-0066; FR-HPC-*). Lead defaults, PO to confirm.
+version: 1
+# Statuses counted as days present on the card (same as report cards).
+attended_statuses: [present, late]
+# Students in one section batch (a section is at most a few dozen children).
+max_students_per_batch: 120
+# Cells in one save of the entry grid (one section x one domain: students x items).
+max_entries_per_save: 600
+# Who may open a stored card PDF through the documents module (the HPC routes check hpc.read
+# and the section scope themselves).
+document_acl_roles: [owner, principal, exam_coordinator]
+# Presigned PDF download lifetime (FR-DOC-004: at most 5 minutes).
+download_url_ttl_s: 300

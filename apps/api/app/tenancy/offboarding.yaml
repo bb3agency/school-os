@@ -9,6 +9,9 @@ purge_order:
   # receipts, messages, memberships and the structure, and nothing references them, so they go
   # first.
   - admissions
+  # ADR-0066 (0119_hpc_cards): progress cards reference students, sections, documents and
+  # members, and nothing references them, so they go first.
+  - hpc
   # R2-1A (ADR-0045): certificates before public, because sis.certificate_verifications
   # references core.public_handles (certificates reference only students, documents and the
   # academic structure, all purged later).

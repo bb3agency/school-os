@@ -1,0 +1,141 @@
+# Holistic progress card, middle stage (Classes VI-VIII) (ADR-0066 decision 2; FT-05;
+# FR-HPC-001..FR-HPC-006).
+#
+# STRUCTURE AND SHORT LABELS ONLY, written by SchoolOS from its reading of the PARAKH
+# middle-stage card and the NCF-SE 2023 curricular areas. No artwork and no paragraph of the
+# official card is copied. The scale names are OUR READING, not NCERT's wording. `verified` stays
+# false until a person checks this file against the official PARAKH PDF for the stage and a new
+# version is published with `verified: true`.
+#
+# Parts and items as in parakh-foundational.v1.yaml.
+key: parakh-middle
+version: 1
+stage: middle
+title: Holistic progress card, middle stage (Classes VI-VIII)
+classes: [VI, VII, VIII, "6", "7", "8"]
+verified: false
+sources:
+  - title: "PARAKH, NCERT: about PARAKH and the holistic progress card (official PDFs per stage not yet checked)"
+    url: https://parakh.ncert.gov.in/about-parakh
+  - title: "National Curriculum Framework for School Education 2023 (curricular areas; not yet checked)"
+terms:
+  - {key: T1, name: Term 1}
+  - {key: T2, name: Term 2}
+scales:
+  teacher:
+    - {value: 1, label: Beginner}
+    - {value: 2, label: Progressing}
+    - {value: 3, label: Proficient}
+    - {value: 4, label: Advanced}
+  child:
+    - {value: 1, label: Not yet}
+    - {value: 2, label: Sometimes}
+    - {value: 3, label: "Yes"}
+  parent:
+    - {value: 1, label: Not yet}
+    - {value: 2, label: Sometimes}
+    - {value: 3, label: Often}
+parts:
+  - key: teacher
+    title: Teacher's assessment
+    scale: teacher
+    domains:
+      - key: language_r1
+        title: Language (R1)
+        items:
+          - {key: speaking, label: Speaks and discusses with clarity}
+          - {key: reading, label: Reads and interprets texts}
+          - {key: writing, label: Writes for different purposes}
+      - key: language_r2
+        title: Language (R2)
+        items:
+          - {key: speaking, label: Speaks and discusses with clarity}
+          - {key: reading, label: Reads and interprets texts}
+          - {key: writing, label: Writes for different purposes}
+      - key: language_r3
+        title: Language (R3)
+        items:
+          - {key: speaking, label: Listens and speaks with understanding}
+          - {key: reading, label: Reads simple texts}
+      - key: mathematics
+        title: Mathematics
+        items:
+          - {key: reasoning, label: Reasons with numbers and algebra}
+          - {key: geometry, label: "Works with shapes, space and measures"}
+          - {key: data, label: Reads and uses data}
+      - key: science
+        title: Science
+        items:
+          - {key: inquiry, label: Plans and carries out simple inquiries}
+          - {key: concepts, label: Explains scientific ideas}
+      - key: social_science
+        title: Social science
+        items:
+          - {key: understanding, label: "Understands people, places and the past"}
+          - {key: sources, label: Uses maps and sources}
+      - key: arts
+        title: Art education
+        items:
+          - {key: create, label: Creates and performs}
+          - {key: appreciate, label: Responds to art and culture}
+      - key: physical
+        title: Physical education and wellbeing
+        items:
+          - {key: skills, label: Shows movement and game skills}
+          - {key: wellbeing, label: Looks after own health and wellbeing}
+      - key: vocational
+        title: Vocational education
+        items:
+          - {key: hands_on, label: Works safely with tools and materials}
+          - {key: project, label: Plans and completes a project}
+      - key: overall
+        title: Teacher's note
+        items:
+          - {key: note, label: Teacher's note for the term, type: text, max_length: 300}
+  - key: self
+    title: Self-assessment (keyed in from the student's sheet)
+    scale: child
+    domains:
+      - key: my_learning
+        title: My learning
+        items:
+          - {key: goals, label: I set goals for my learning}
+          - {key: ask, label: I ask for help when I need it}
+          - {key: finish, label: I finish my work on time}
+          - {key: reflect, label: I think about what I could do better}
+      - key: with_others
+        title: Me and others
+        items:
+          - {key: respect, label: "I respect other people's views"}
+          - {key: help, label: I help my classmates}
+  - key: peer
+    title: Peer assessment (keyed in from the class's sheet)
+    scale: child
+    domains:
+      - key: with_others
+        title: My classmate
+        items:
+          - {key: group_work, label: Contributes to group work}
+          - {key: listens, label: "Listens to others' ideas"}
+          - {key: dependable, label: Can be relied on}
+  - key: parent
+    title: Parent's feedback (keyed in from the parent's sheet)
+    scale: parent
+    domains:
+      - key: at_home
+        title: At home
+        items:
+          - {key: talks_school, label: Talks about school at home}
+          - {key: studies, label: Studies on their own}
+          - {key: responsibility, label: Takes responsibility at home}
+          - {key: comment, label: "Parent's comment", type: text, max_length: 300}
+  - key: about_me
+    title: All about me
+    scale: child
+    domains:
+      - key: about_me
+        title: All about me
+        items:
+          - {key: interests, label: My interests, type: text, max_length: 120}
+          - {key: strengths, label: My strengths, type: text, max_length: 120}
+          - {key: aspiration, label: When I grow up I want to, type: text, max_length: 120}

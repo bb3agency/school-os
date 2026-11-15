@@ -57,6 +57,7 @@ import app.identity.service  # isort: skip
 import app.academics.service  # isort: skip
 import app.admin.service  # isort: skip
 import app.admissions.service  # isort: skip
+import app.hpc.service  # isort: skip
 import app.apaar.service  # isort: skip
 import app.breakglass.service  # isort: skip
 import app.brief.service  # isort: skip
@@ -161,6 +162,8 @@ TASK_MODULES: list[str] = [
     "app.wellbeing.tasks",
     # ADR-0061 admissions desk: follow-up reminders, retention, WhatsApp confirmations.
     "app.admissions.tasks",
+    # ADR-0066 holistic progress cards: one approved card's A4 PDF (queue pdf).
+    "app.hpc.tasks",
 ]
 
 
@@ -233,6 +236,8 @@ def create_celery() -> Celery:
             "certificates.render": {"queue": "pdf"},
             # FR-RC-018: report-card PDFs render on the Chromium workers.
             "academics.render_report_card": {"queue": "pdf"},
+            # FR-HPC-026: holistic progress card PDFs render on the Chromium workers.
+            "hpc.render_card": {"queue": "pdf"},
             # FR-CERT-045: the daily overdue TC request reminder is database work only.
             "certificates.tc_overdue_reminders": {"queue": "maintenance"},
             # FR-FEE-011: receipt PDFs on the Chromium workers; FR-FEE-009 late fees nightly.

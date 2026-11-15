@@ -764,3 +764,25 @@ classes:
     basis: The family asked the school about a seat; used only to follow the enquiry up and admit the child (ADR-0061).
     erasure: allowed
     source: Entered by the school office from a walk-in, call, message or referral
+
+  hpc_formats:
+    label: Holistic progress card formats per class
+    owner: hpc
+    tables: [sis.hpc_class_formats]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: Which holistic progress card format each class follows in a year; nothing about a student.
+    erasure: no_personal_data
+    source: SchoolOS format files (unverified) and the school's own choices
+
+  hpc_records:
+    label: Holistic progress card entries and printed cards
+    owner: hpc
+    tables: [sis.hpc_entries, sis.hpc_batches, sis.hpc_cards]
+    classification: C2
+    docs_row: Holistic progress cards
+    retention: Life of the school (school records)
+    basis: The teacher's assessment and the self, peer and parent sections keyed in by staff from paper, and the cards the principal approved, are the school's progress records (ADR-0066).
+    erasure: refused_official_record
+    source: Keyed in by staff from the teacher's, child's, class's and parent's paper sheets

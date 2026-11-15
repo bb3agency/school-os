@@ -210,6 +210,12 @@ routes:
   POST /api/v1/report-cards/{card_id}/render: [render]
   POST /api/v1/report-card-batches/{batch_id}/approve: [render]
   POST /api/v1/sections/{section_id}/report-cards: [render]
+  # ADR-0066 holistic progress cards: print views, the PDF retry, approval and generation
+  GET /api/v1/hpc-batches/{hpc_batch_id}/print: [render]
+  GET /api/v1/hpc-cards/{hpc_card_id}/print: [render]
+  POST /api/v1/hpc-cards/{hpc_card_id}/render: [render]
+  POST /api/v1/hpc-batches/{hpc_batch_id}/approve: [render]
+  POST /api/v1/sections/{section_id}/hpc-cards: [render]
   POST /api/v1/notices/{notice_id}/render: [render]
   # D89: Draft with AI in the notice editor (one model call per request)
   POST /api/v1/notices/{notice_id}/ai-draft: [ai_drafts]
