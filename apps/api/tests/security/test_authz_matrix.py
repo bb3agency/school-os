@@ -3452,6 +3452,23 @@ def _report_cards() -> ModuleType:
 SPECS.update(_report_cards().matrix_specs(_m5_s9a))  # FT-03 / FT-04 (D89)
 
 
+def _ptm() -> ModuleType:
+    """tests/ptm/ptm_security_support.py (wave F7 parent-teacher meetings)."""
+    name = "sos_test_ptm_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "ptm" / "ptm_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_ptm().matrix_specs(_m5_s9a))  # Wave F7 (FR-PTM-001, FR-PTM-020)
+
+
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
     """FO-04 (FR-UDI-014): skip the unmatched row of a fresh UDISE+ list of school A."""
     data = IM.xlsx_bytes(
@@ -3688,6 +3705,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_subjects().MATRIX_STATUS[(method, path)])  # FT-02: nothing to map
     if (method, path) in _report_cards().MATRIX_STATUS:
         return int(_report_cards().MATRIX_STATUS[(method, path)])  # FT-04: guard passed
+    if (method, path) in _ptm().MATRIX_STATUS:
+        return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:

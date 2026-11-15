@@ -38,6 +38,8 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "exam_fee_reminder",  # FR-FEE-153 (D89): the reminder wave before an exam, utility
         # ADR-0061 (FR-ENQ-020): a visit or interaction the family booked, utility
         "admission_appointment",
+        # F7 (FR-PTM-021): the parent-teacher meeting invitation with the family's slot, utility
+        "ptm_invitation",
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -288,3 +290,12 @@ def test_FR_FEE_153_exam_reminder_says_the_child_sits_the_exam() -> None:
     assert "It is not a condition for the exam" in item.en.body
     assert "will sit the exam as usual" in item.en.body
     assert [v.name for v in item.variables] == ["school_name", "amount", "child_first_name", "date"]
+
+
+def test_FR_PTM_021_ptm_invitation_is_a_utility_slot_message_without_booking() -> None:
+    item = cat.template("ptm_invitation")
+    assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ())
+    assert [v.name for v in item.variables] == ["school_name", "child_first_name", "date", "time"]
+    assert "reply to this message or call the school office" in item.en.body
+    assert item.te is not None
+    assert item.te.reviewed is False

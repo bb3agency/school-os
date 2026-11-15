@@ -512,6 +512,9 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
     "preview digest",
+    # Wave F7 (FR-PTM-022): the PTM invitation preview's digest of who would get a message.
+    "app.messaging.sends.ptm_invites_schemas.PtmInvitePreviewOut.preview_token": "PTM "
+    "invitation preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -655,6 +658,8 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/fees/reminders/preview"): "computes counts (R2-3J); stores and sends nothing",
     ("POST", "/api/v1/fees/before-exams/reminders/preview"): "computes counts (FR-FEE-155, "
     "D89); stores and sends nothing",
+    ("POST", "/api/v1/ptm-events/{ptm_id}/invitations/preview"): "computes counts (FR-PTM-022); "
+    "stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

@@ -1477,6 +1477,26 @@ BODIES.update(_report_cards().BOLA_BODIES)
 ACTOR.update(_report_cards().BOLA_ACTOR)
 
 
+def _ptm() -> ModuleType:
+    """tests/ptm/ptm_security_support.py (wave F7 parent-teacher meetings)."""
+    name = "sos_test_ptm_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "ptm" / "ptm_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# Wave F7 (FR-PTM-001): school B's parent-teacher meeting.
+PARAM_TO_B["ptm_id"] = lambda w: _ptm().b_meeting(w)
+BODIES.update(_ptm().BOLA_BODIES)
+ACTOR.update(_ptm().BOLA_ACTOR)
+
+
 def _b_id(template: str, w: Any) -> uuid.UUID:
     """School B's object for ``template``: ``request_id`` is a privacy request on the privacy
     routes (R3-1A) and a break-glass request elsewhere."""

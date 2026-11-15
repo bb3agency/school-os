@@ -276,6 +276,20 @@ permissions:
     description: Approve and release a section's report cards for printing
     sensitivity: sensitive
     step_up: false
+  # Wave F7 parent-teacher meetings (0119_ptm_pack; FR-PTM-*): read and attendance follow the
+  # membership's section scopes (class teachers: their sections); manage is school-wide only.
+  ptm.read:
+    description: "See parent-teacher meetings, their slots and attendance, and download a section's PTM pack (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  ptm.manage:
+    description: "Plan parent-teacher meetings: date, time window, sections and the families' slots"
+    sensitivity: sensitive
+    step_up: false
+  ptm.attendance:
+    description: "Tick which families came to a parent-teacher meeting (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
   # FT-08 year-end progression pack (D85; 0090_year_end; FR-YRE-*): school-wide only.
   year_result.read:
     description: See annual results, held-back decisions and the UDISE+ progression sheet

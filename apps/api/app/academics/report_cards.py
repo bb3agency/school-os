@@ -1082,6 +1082,24 @@ def batch_print_page(session: Session, ctx: UserContext, batch_id: uuid.UUID) ->
     return page
 
 
+def approved_cards_page(
+    session: Session, ctx: UserContext, section_id: uuid.UUID, period: str
+) -> str | None:
+    """The section's approved report cards for ``period`` as A4 pages (FR-PTM-016: the PTM
+    pack), or ``None`` when the caller does not hold ``report_card.read`` for the section or no
+    approved batch exists. Audit ``report_card.print_viewed`` (as the batch print view)."""
+    try:
+        section = tenancy.get_section(session, section_id)
+    except NotFound:
+        return None
+    if not section_visible(ctx, READ, section):
+        return None
+    batch = rrepo.batch_for(session, section.academic_year_id, section.id, period)
+    if batch is None or batch.status != "approved":
+        return None
+    return batch_print_page(session, ctx, batch.id)
+
+
 def card_print_page(session: Session, ctx: UserContext, card_id: uuid.UUID) -> str:
     """One card as an A4 page (any report-card permission in scope). Audit
     ``report_card.print_viewed``."""

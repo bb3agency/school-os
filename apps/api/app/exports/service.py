@@ -208,7 +208,9 @@ SUBJECT_REPORT: Final = "subject_report"
 PRIVACY_NOTICE: Final = "privacy_notice"
 # FC-07/FO-12 follow-up (FR-COMP-071, D88): an inspection pack's parts in one PDF (compliance).
 INSPECTION_PACK: Final = "inspection_pack"
-MODULE_KINDS: Final = (SUBJECT_REPORT, PRIVACY_NOTICE, INSPECTION_PACK)
+# Wave F7 (FR-PTM-013): one section's parent-teacher meeting pack in one PDF (ptm).
+PTM_PACK: Final = "ptm_pack"
+MODULE_KINDS: Final = (SUBJECT_REPORT, PRIVACY_NOTICE, INSPECTION_PACK, PTM_PACK)
 
 GENERATE_EVENT: Final = "export.requested"
 RENDER_EVENT: Final = "export.render_requested"

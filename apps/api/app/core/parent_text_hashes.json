@@ -12,6 +12,7 @@
     "messaging.template.fee_reminder": "d89353861f86fad15c4e46a9d6d84000ab631d22681860813f991af651e1da77",
     "messaging.template.late_arrival": "5726396bb9cf1506d2972acb15629b95bfb02cf39ac0fa622fd5cf37b75dbf5b",
     "messaging.template.optin_confirm": "0da99cb611c3cf4e69dd981fa40a22551292f0788ecd2bf63775ded3db1719dd",
+    "messaging.template.ptm_invitation": "447145c68e3405a246965ac9ea0eb16be34333634bfa84d8221d423e1863d6c7",
     "messaging.template.school_closure": "701eecc0023cc74b6b272104e11dcc3b6e4aeaeab71109615114de6c5c42e1d3",
     "messaging.template.school_notice": "5e346524ba55ea9a9d6fadcf13f888fe670089c1197f51f2b1829a7f7e067c5d",
     "messaging.template.school_reopening": "2ee1d049644252bf250fc4f58b5844813588e49d56f02c91ae8202059929d88b",

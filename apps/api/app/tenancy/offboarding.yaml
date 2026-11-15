@@ -9,6 +9,9 @@ purge_order:
   # receipts, messages, memberships and the structure, and nothing references them, so they go
   # first.
   - admissions
+  # Wave F7 (0119_ptm_pack): parent-teacher meetings reference students, sections, the
+  # academic year and users, and nothing references them, so they go first too.
+  - ptm
   # R2-1A (ADR-0045): certificates before public, because sis.certificate_verifications
   # references core.public_handles (certificates reference only students, documents and the
   # academic structure, all purged later).

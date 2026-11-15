@@ -201,6 +201,9 @@ EXPECTED_TABLES = {
     "report_card_batches",
     "report_cards",
     "dq_board_mark_sources",  # FT-10 (0118_board_marks)
+    "ptm_events",  # Wave F7 (0119_ptm_pack): parent-teacher meetings and slots
+    "ptm_sections",
+    "ptm_slots",
     "behaviour_notes",
     "insight_flags",
     "flag_actions",

@@ -139,6 +139,9 @@ roles:
       report_card.read: school  # FT-04 (D89)
       report_card.generate: school  # FT-04 (D89)
       report_card.approve: school  # FT-04 (D89): only the principal approves and releases
+      ptm.read: school  # F7 PTM pack (FR-PTM-001)
+      ptm.manage: school  # F7 PTM pack (FR-PTM-001)
+      ptm.attendance: school  # F7 PTM pack (FR-PTM-001)
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
@@ -246,6 +249,9 @@ roles:
       attendance.record: school
       attendance.read: school
       year_result.read: school  # FT-08 (D85): the UDISE+ progression sheet
+      ptm.read: school  # F7 PTM pack (FR-PTM-001)
+      ptm.manage: school  # F7 PTM pack (FR-PTM-001)
+      ptm.attendance: school  # F7 PTM pack (FR-PTM-001)
       apaar.consent.read: school
       apaar.consent.record: school
       # R2-1C messaging (ADR-0043)
@@ -397,6 +403,8 @@ roles:
       marks.read: scoped
       report_card.read: scoped  # FT-04 (D89): their sections
       report_card.remark: scoped  # FT-04 (D89): remarks for their sections
+      ptm.read: scoped  # F7 PTM pack (FR-PTM-001): their sections
+      ptm.attendance: scoped  # F7 PTM pack (FR-PTM-001): tick who came in their sections
       support.ticket.create: school
       apaar.consent.read: scoped
       # R2-1C messaging (ADR-0043)

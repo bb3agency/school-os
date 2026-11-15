@@ -18,12 +18,19 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep
-from app.messaging.sends import closures, exam_wave, reach, service
+from app.messaging.sends import closures, exam_wave, ptm_invites, reach, service
 from app.messaging.sends.exam_wave_schemas import (
     ExamWaveConfirmIn,
     ExamWaveIn,
     ExamWaveOut,
     ExamWavePreviewOut,
+)
+from app.messaging.sends.ptm_invites_schemas import (
+    PtmInviteConfirmIn,
+    PtmInviteIn,
+    PtmInviteLogOut,
+    PtmInviteOut,
+    PtmInvitePreviewOut,
 )
 from app.messaging.sends.schemas import (
     AutomaticOut,
@@ -59,6 +66,9 @@ router = APIRouter()
 Sender = Annotated[UserContext, Depends(require(service.SEND, scope="school"))]
 Reader = Annotated[UserContext, Depends(require(service.READ))]
 SchoolReader = Annotated[UserContext, Depends(require(service.READ, scope="school"))]
+# F7 (FR-PTM-025): the invitation log is part of the meeting (``ptm.read``; the service also
+# requires ``message.read``, which every ptm.read role holds).
+PtmReader = Annotated[UserContext, Depends(require(ptm_invites.PTM_READ))]
 # R2-3J: the counter (fee.collect) or a sender; the service requires either school-wide.
 ReceiptSender = Annotated[UserContext, Depends(require_any(service.FEE_COLLECT, service.SEND))]
 
@@ -417,6 +427,56 @@ def send_reopening(
     return idem.run(
         db, body, lambda: closures.send_reopening(db, ctx, closure_id, body), status_code=202
     )
+
+
+# --- F7 (FR-PTM-020..026): the parent-teacher meeting invitation ------------------------------
+
+
+@router.post(
+    "/ptm-events/{ptm_id}/invitations/preview",
+    response_model=PtmInvitePreviewOut,
+    responses=_UNAVAILABLE,
+)
+def preview_ptm_invitations(
+    ptm_id: uuid.UUID, ctx: Sender, db: TenantDB, body: PtmInviteIn, response: Response
+) -> PtmInvitePreviewOut:
+    """Before sending the meeting's invitation: students with a slot, guardians and messages to
+    queue, who is left out by reason (no slot, no opt-in, already invited for this time) and the
+    estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``). Counts only;
+    nothing is sent. Errors: 404 meeting outside your reach; 422 ``section_ids``
+    (``not_in_meeting``)."""
+    response.headers["Cache-Control"] = "no-store"
+    return ptm_invites.preview(db, ctx, ptm_id, body)
+
+
+@router.post(
+    "/ptm-events/{ptm_id}/invitations",
+    response_model=PtmInviteOut,
+    status_code=202,
+    responses=_UNAVAILABLE,
+)
+def send_ptm_invitations(
+    *, ptm_id: uuid.UUID, ctx: Sender, db: TenantDB, body: PtmInviteConfirmIn, idem: IdempotencyDep
+) -> Response:
+    """Send the previewed invitations (``message.send`` and ``ptm.read``; ``Idempotency-Key``):
+    the ``ptm_invitation`` utility template with the family's slot to each guardian opted in for
+    notices, once per slot time, outside quiet hours within the daily cap. Parents reply or call;
+    the office moves slots by hand. Errors: 409 ``preview_stale``, ``ptm_cancelled``,
+    ``ptm_passed``, ``messaging_not_connected``, ``messaging_paused``, ``template_not_approved``,
+    ``template_paused``, ``messaging_currency_not_inr``. Audited."""
+    return idem.run(db, body, lambda: ptm_invites.send(db, ctx, ptm_id, body), status_code=202)
+
+
+@router.get(
+    "/ptm-events/{ptm_id}/invitations",
+    response_model=PtmInviteLogOut,
+    responses=_UNAVAILABLE,
+)
+def ptm_invitation_log(ptm_id: uuid.UUID, ctx: PtmReader, db: TenantDB) -> PtmInviteLogOut:
+    """The meeting's invitations per status and section, counts only (``ptm.read`` and
+    ``message.read``; class teachers: their sections). Errors: 403 without ``message.read``;
+    404 meeting outside your reach."""
+    return ptm_invites.delivery_log(db, ctx, ptm_id)
 
 
 __all__ = ["router"]

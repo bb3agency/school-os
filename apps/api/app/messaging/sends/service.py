@@ -117,6 +117,8 @@ SENDING_PURPOSES: Final = frozenset(
         "late_arrival",
         # FR-FEE-153 (D89): the reminder wave before an exam, always sent by a person.
         "exam_fee_reminder",
+        # F7 (FR-PTM-020): the parent-teacher meeting invitation, always sent by a person.
+        "ptm_invitation",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.

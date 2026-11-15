@@ -65,6 +65,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -108,6 +109,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -151,6 +153,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -197,6 +200,7 @@ forbidden_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 
@@ -256,6 +260,7 @@ source_modules =
     app.brief
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     # Every privacy module except breach_sync (and breach_tasks, which runs it): R3-1B's sanctioned
     # bridge that pulls SchoolOS incident notices through app.platform.service (ADR-0050), like
@@ -332,6 +337,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -375,6 +381,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -420,6 +427,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -463,6 +471,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -506,6 +515,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -548,6 +558,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -675,6 +686,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -743,6 +755,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -786,6 +799,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -828,6 +842,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -892,6 +907,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -937,6 +953,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1003,6 +1020,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1197,6 +1215,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1261,6 +1280,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1335,6 +1355,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1379,6 +1400,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1479,6 +1501,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1547,6 +1570,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1611,6 +1635,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.fees
     app.privacy
@@ -1680,6 +1705,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1773,6 +1799,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
     app.privacy
 forbidden_modules =
@@ -1912,6 +1939,7 @@ source_modules =
     app.privacy
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
 forbidden_modules =
     app.disclosure.repository
@@ -1959,6 +1987,7 @@ source_modules =
     app.disclosure
     app.privacy
     app.wellbeing
+    app.ptm
 forbidden_modules =
     app.compliance.repository
     app.compliance.models
@@ -2095,6 +2124,7 @@ source_modules =
     app.disclosure
     app.compliance
     app.wellbeing
+    app.ptm
     app.admissions
 forbidden_modules =
     app.privacy.repository
@@ -2191,3 +2221,66 @@ forbidden_modules =
     app.fees
     app.messaging
 allow_indirect_imports = False
+
+# --- wave F7 parent-teacher meetings (FR-PTM-*): other modules use only app.ptm.service ------
+
+[importlinter:contract:ptm-internals]
+name = ptm: repository/models are private (use app.ptm.service)
+type = forbidden
+source_modules =
+    app.main
+    app.core
+    app.audit
+    app.authz
+    app.identity
+    app.tenancy
+    app.platform
+    app.ops
+    app.devtools
+    app.dq
+    app.students
+    app.documents
+    app.notifications
+    app.breakglass
+    app.brief
+    app.imports
+    app.changes
+    app.extraction
+    app.exports
+    app.knowledge
+    app.admin
+    app.circulars
+    app.certificates
+    app.apaar
+    app.academics
+    app.insights
+    app.tally
+    app.public
+    app.fees
+    app.messaging
+    app.disclosure
+    app.compliance
+    app.wellbeing
+    app.admissions
+    app.privacy
+forbidden_modules =
+    app.ptm.repository
+    app.ptm.models
+allow_indirect_imports = True
+
+# The pack pages and the configuration stay pure (no database, web or feature modules).
+[importlinter:contract:ptm-pure-library]
+name = ptm pack pages and config stay pure (no DB, web or features)
+type = forbidden
+source_modules =
+    app.ptm.pack_page
+    app.ptm.config
+forbidden_modules =
+    sqlalchemy
+    fastapi
+    app.core.db
+    app.audit
+    app.authz
+    app.students
+    app.academics
+    app.exports

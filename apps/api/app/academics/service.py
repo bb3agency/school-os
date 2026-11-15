@@ -1732,6 +1732,8 @@ tenancy.register_data_owner(
 
 # FT-04 (FR-RC-025): the report-card service API other modules call (caller checks reach).
 report_card_data = report_cards.report_card_data
+# FR-PTM-016: a section's approved cards for the PTM pack (None without reach or approval).
+approved_report_cards_page = report_cards.approved_cards_page
 
 __all__ = [
     "ATTENDANCE_READ",
@@ -1762,6 +1764,7 @@ __all__ = [
     "SectionPeriodAttendance",
     "absent_students",
     "add_entry",
+    "approved_report_cards_page",
     "attendance_completeness",
     "attendance_day",
     "attendance_history",
