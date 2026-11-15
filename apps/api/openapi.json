@@ -3018,6 +3018,492 @@
         "title": "AnswerCounts",
         "type": "object"
       },
+      "ApaarBoardCounts": {
+        "properties": {
+          "blocked": {
+            "description": "The form would reject them today",
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "check": {
+            "description": "An ID exists but something should be checked first",
+            "title": "Check",
+            "type": "integer"
+          },
+          "ready": {
+            "description": "The form would accept them today",
+            "title": "Ready",
+            "type": "integer"
+          },
+          "refused": {
+            "description": "Parent refused or withdrew consent (lawful; recorded)",
+            "title": "Refused",
+            "type": "integer"
+          },
+          "students": {
+            "description": "Students of the class or section in your reach",
+            "title": "Students",
+            "type": "integer"
+          },
+          "with_apaar_id": {
+            "description": "Students with a verified, 12-digit APAAR ID",
+            "title": "With Apaar Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "with_apaar_id",
+          "ready",
+          "blocked",
+          "check",
+          "refused"
+        ],
+        "title": "ApaarBoardCounts",
+        "type": "object"
+      },
+      "ApaarBoardFormOut": {
+        "properties": {
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board",
+          "key",
+          "label",
+          "classes",
+          "profile"
+        ],
+        "title": "ApaarBoardFormOut",
+        "type": "object"
+      },
+      "ApaarBoardNotApplicableOut": {
+        "properties": {
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board",
+          "classes",
+          "note"
+        ],
+        "title": "ApaarBoardNotApplicableOut",
+        "type": "object"
+      },
+      "ApaarBoardReasonCount": {
+        "properties": {
+          "code": {
+            "enum": [
+              "consent_refused",
+              "consent_withdrawn",
+              "consent_pending",
+              "no_apaar_id",
+              "apaar_id_unverified",
+              "apaar_id_invalid",
+              "apaar_id_duplicate",
+              "generation_mismatch",
+              "record_mismatch",
+              "details_missing"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "students"
+        ],
+        "title": "ApaarBoardReasonCount",
+        "type": "object"
+      },
+      "ApaarBoardReasonOut": {
+        "properties": {
+          "actions": {
+            "description": "The fix flows that apply, in order",
+            "items": {
+              "enum": [
+                "board_refusal_code",
+                "print_consent_form",
+                "record_consent",
+                "record_apaar_id",
+                "verify_apaar_id",
+                "correct_apaar_id",
+                "parent_letter",
+                "udise_correction",
+                "change_request",
+                "decide_record",
+                "record_details"
+              ],
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "attributes": {
+            "description": "Attribute keys involved (never a value)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "blocking": {
+            "description": "true: the form would reject the student for this",
+            "title": "Blocking",
+            "type": "boolean"
+          },
+          "code": {
+            "enum": [
+              "consent_refused",
+              "consent_withdrawn",
+              "consent_pending",
+              "no_apaar_id",
+              "apaar_id_unverified",
+              "apaar_id_invalid",
+              "apaar_id_duplicate",
+              "generation_mismatch",
+              "record_mismatch",
+              "details_missing"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "owner": {
+            "description": "Who takes the next action",
+            "enum": [
+              "school_office",
+              "parent_aadhaar",
+              "school_udise",
+              "school_register",
+              "unknown"
+            ],
+            "title": "Owner",
+            "type": "string"
+          },
+          "sources": {
+            "description": "Records to correct, when known",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "owner",
+          "actions",
+          "blocking",
+          "attributes",
+          "sources"
+        ],
+        "title": "ApaarBoardReasonOut",
+        "type": "object"
+      },
+      "ApaarBoardSectionOut": {
+        "properties": {
+          "blocked": {
+            "description": "The form would reject them today",
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "check": {
+            "description": "An ID exists but something should be checked first",
+            "title": "Check",
+            "type": "integer"
+          },
+          "class_code": {
+            "title": "Class Code",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "form_key": {
+            "title": "Form Key",
+            "type": "string"
+          },
+          "ready": {
+            "description": "The form would accept them today",
+            "title": "Ready",
+            "type": "integer"
+          },
+          "refused": {
+            "description": "Parent refused or withdrew consent (lawful; recorded)",
+            "title": "Refused",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "students": {
+            "description": "Students of the class or section in your reach",
+            "title": "Students",
+            "type": "integer"
+          },
+          "with_apaar_id": {
+            "description": "Students with a verified, 12-digit APAAR ID",
+            "title": "With Apaar Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "with_apaar_id",
+          "ready",
+          "blocked",
+          "check",
+          "refused",
+          "section_id",
+          "class_id",
+          "class_code",
+          "board",
+          "form_key"
+        ],
+        "title": "ApaarBoardSectionOut",
+        "type": "object"
+      },
+      "ApaarBoardSectionStudentsOut": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "class_code": {
+            "title": "Class Code",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ApaarBoardCounts"
+          },
+          "form_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Key"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the class is not applicable, when it is not",
+            "title": "Note"
+          },
+          "refusal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Code"
+          },
+          "required": {
+            "description": "false: this class's board form does not ask for APAAR",
+            "title": "Required",
+            "type": "boolean"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "students": {
+            "description": "Every student of the section in your reach, worst first",
+            "items": {
+              "$ref": "#/components/schemas/ApaarBoardStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "section_id",
+          "class_code",
+          "required",
+          "board",
+          "form_key",
+          "refusal_code",
+          "note",
+          "counts",
+          "students"
+        ],
+        "title": "ApaarBoardSectionStudentsOut",
+        "type": "object"
+      },
+      "ApaarBoardStudentOut": {
+        "properties": {
+          "consent": {
+            "description": "given, refused, pending or withdrawn",
+            "title": "Consent",
+            "type": "string"
+          },
+          "has_apaar_id": {
+            "title": "Has Apaar Id",
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ApaarBoardReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "blocked",
+              "check",
+              "refused"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentRef"
+          }
+        },
+        "required": [
+          "student",
+          "status",
+          "has_apaar_id",
+          "consent",
+          "reasons"
+        ],
+        "title": "ApaarBoardStudentOut",
+        "type": "object"
+      },
+      "ApaarBoardSummaryOut": {
+        "properties": {
+          "forms": {
+            "description": "Board forms that ask for the APAAR ID",
+            "items": {
+              "$ref": "#/components/schemas/ApaarBoardFormOut"
+            },
+            "title": "Forms",
+            "type": "array"
+          },
+          "not_applicable": {
+            "description": "The school's boards whose forms do not ask for it (as far as we know)",
+            "items": {
+              "$ref": "#/components/schemas/ApaarBoardNotApplicableOut"
+            },
+            "title": "Not Applicable",
+            "type": "array"
+          },
+          "reasons": {
+            "description": "Students per reason",
+            "items": {
+              "$ref": "#/components/schemas/ApaarBoardReasonCount"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ApaarBoardSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "source": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ApaarBoardCounts"
+          },
+          "verified": {
+            "description": "false: built from public sources, not yet confirmed",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "verified",
+          "source",
+          "forms",
+          "not_applicable",
+          "totals",
+          "reasons",
+          "sections"
+        ],
+        "title": "ApaarBoardSummaryOut",
+        "type": "object"
+      },
       "ApaarSettingsIn": {
         "additionalProperties": false,
         "properties": {
@@ -3102,6 +3588,21 @@
           "has_form": {
             "title": "Has Form",
             "type": "boolean"
+          },
+          "parent_check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "guardian_on_record",
+                  "identity_document_seen"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Check"
           },
           "recorded_at": {
             "anyOf": [
@@ -13692,6 +14193,21 @@
             ],
             "title": "Note"
           },
+          "parent_check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "guardian_on_record",
+                  "identity_document_seen"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Check"
+          },
           "recorded_at": {
             "format": "date-time",
             "title": "Recorded At",
@@ -13895,6 +14411,22 @@
             ],
             "description": "Optional note (at most 500 characters; no Aadhaar numbers).",
             "title": "Note"
+          },
+          "parent_check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "guardian_on_record",
+                  "identity_document_seen"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the school checked that the signer is the child's parent or guardian and an adult (DPDP Rules 2025, Rule 10): guardian_on_record (needs guardian_id) or identity_document_seen (no document number is recorded). Required for given.",
+            "title": "Parent Check"
           },
           "relationship": {
             "anyOf": [
@@ -42687,6 +43219,21 @@
             ],
             "title": "Note"
           },
+          "parent_check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "guardian_on_record",
+                  "identity_document_seen"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Check"
+          },
           "privacy_request_id": {
             "anyOf": [
               {
@@ -42897,6 +43444,22 @@
             ],
             "description": "Optional note (at most 500 characters; no Aadhaar numbers).",
             "title": "Note"
+          },
+          "parent_check": {
+            "anyOf": [
+              {
+                "enum": [
+                  "guardian_on_record",
+                  "identity_document_seen"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the school checked that the signer is the child's parent or guardian and an adult (DPDP Rules 2025, Rule 10): guardian_on_record (needs guardian_id) or identity_document_seen (no document number is recorded). Required for given.",
+            "title": "Parent Check"
           },
           "purpose_id": {
             "format": "uuid",
@@ -43400,7 +43963,8 @@
               "test_request",
               "breach_contact",
               "retention_reviewed",
-              "consent_forms"
+              "consent_forms",
+              "parent_checks"
             ],
             "title": "Key",
             "type": "string"
@@ -70704,6 +71268,127 @@
         "summary": "Add Version",
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/api/v1/dq/apaar-board": {
+      "get": {
+        "description": "APAAR on board forms: per section of the classes whose board form asks for the APAAR ID\n(CBSE registration and LOC, Classes IX-XII; ``verified: false``), the students in your\nreach, those with a verified APAAR ID, ready, would block the form, to check and refused,\nplus students per reason; the school's other boards are listed as not applicable\n(permission ``dq.readiness.read``). Counts only.",
+        "operationId": "apaar_board_summary_api_v1_dq_apaar_board_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApaarBoardSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Apaar Board Summary",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/apaar-board/print": {
+      "get": {
+        "description": "The list as a print-ready A4 page, for one section or every board class in your reach:\nthe counts per section and every student who is not ready with reason, owner and next action\n(permission ``dq.readiness.read``; a section outside your reach: 404). Audited\n(``dq.apaar_board.printed``). 409 ``nothing_to_print`` or ``too_many_students``.",
+        "operationId": "apaar_board_print_api_v1_dq_apaar_board_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 list"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Apaar Board Print",
+        "tags": [
+          "data-quality"
         ]
       }
     },
@@ -105864,6 +106549,74 @@
         "summary": "Section Absence Replies",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/apaar-board": {
+      "get": {
+        "description": "The students of one section, worst first, each with the reasons the board form would\nreject them (no APAAR ID, consent pending, ID not 12 digits or on two records, UDISE+ and\nAadhaar-as-printed differ), the owner and the fix flows; refusals are shown as refusals\n(permission ``dq.readiness.read``; 404 outside your reach). Never a value or an ID.",
+        "operationId": "apaar_board_section_api_v1_sections__section_id__apaar_board_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApaarBoardSectionStudentsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Apaar Board Section",
+        "tags": [
+          "data-quality"
         ]
       }
     },
