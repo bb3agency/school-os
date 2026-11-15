@@ -9190,13 +9190,15 @@
         "notices_enabled": "School notices",
         "absence_alerts_enabled": "Absence alerts",
         "fee_reminders_enabled": "Fee reminders",
-        "fee_receipts_enabled": "Fee receipts"
+        "fee_receipts_enabled": "Fee receipts",
+        "contact_changes_enabled": "Number change requests"
       },
       "switchHint": {
         "notices_enabled": "Approved notices, when the office chooses to send one.",
         "absence_alerts_enabled": "Once a day, for children marked absent.",
         "fee_reminders_enabled": "Before and after due dates.",
-        "fee_receipts_enabled": "Right after a receipt is issued."
+        "fee_receipts_enabled": "Right after a receipt is issued.",
+        "contact_changes_enabled": "Parents send a code from a new number; the office approves the change before it is used."
       },
       "allOff": "All off",
       "absenceTime": "Absence alerts at",
@@ -9754,6 +9756,62 @@
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
       }
+    },
+    "contacts": {
+      "open": "Number changes",
+      "title": "Number changes",
+      "description": "Parents who asked to use a new WhatsApp number, and numbers where messages keep failing. A number changes only when you approve it.",
+      "noAccessTitle": "You cannot see number changes",
+      "noAccessBody": "Ask the office or the principal for access.",
+      "off": "Number change requests are off. Turn them on in Settings → WhatsApp.",
+      "pendingTitle": "Waiting for a decision",
+      "pendingCaption": "Requests to change a WhatsApp number",
+      "pendingEmptyTitle": "No requests waiting",
+      "pendingEmptyBody": "When a parent sends the code from a change-of-number slip, the request appears here.",
+      "columns": {
+        "guardian": "Parent",
+        "students": "Children",
+        "numbers": "Number",
+        "requested": "Asked on",
+        "actions": "Decision",
+        "reason": "Why",
+        "failed": "Failed messages"
+      },
+      "numberChange": "Ending {old} → ending {new}",
+      "numberNew": "No number → ending {new}",
+      "onRecord": "Another parent already has this number.",
+      "hidden": "Not in your classes",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Approved. The new number gets messages from now on.",
+      "rejected": "Rejected. Nothing changed for this family.",
+      "rejectTitle": "Reject this request?",
+      "rejectBody": "The family's number stays as it is. Choose why.",
+      "rejectReason": "Reason",
+      "rejectReasons": {
+        "not_the_parent": "Not the parent",
+        "number_not_confirmed": "The family did not confirm this number",
+        "duplicate": "Already handled",
+        "other": "Other reason"
+      },
+      "approveTitle": "Approve the new number?",
+      "approveBody": "The parent's number changes to the one ending {new}. Links sent to the old number stop working, and WhatsApp messages go to the new number.",
+      "cancel": "Cancel",
+      "checkTitle": "Numbers to check",
+      "checkDescription": "Messages to these numbers keep failing. Check the number with the family, or print a change-of-number slip.",
+      "checkCaption": "Parents whose WhatsApp number may be wrong",
+      "checkEmptyTitle": "No numbers to check",
+      "checkEmptyBody": "Messages to every parent's number are getting through.",
+      "checkReasons": {
+        "number_not_on_whatsapp": "Not on WhatsApp",
+        "repeated_failures": "Last messages failed"
+      },
+      "endsIn": "Ending {last4}",
+      "openSlip": "Slip printed",
+      "openPending": "Request waiting",
+      "printSlip": "Print change-of-number slip",
+      "slipHint": "The parent sends the code on the slip from the new number. You approve the change here.",
+      "truncated": "Only the first rows are shown."
     }
   },
   "fees": {

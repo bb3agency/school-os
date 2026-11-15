@@ -31,6 +31,7 @@ from app.core.db import context_free_session
 from app.core.logging import get_logger
 from app.messaging import service
 from app.messaging.config import load_config
+from app.messaging.contacts import tasks as contact_tasks  # noqa: F401 - registers the FP-06 task
 from app.messaging.sends import service as sends
 from app.messaging.sends import tasks as sends_tasks
 from app.ops.service import TenantTask

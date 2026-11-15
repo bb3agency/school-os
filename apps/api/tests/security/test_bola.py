@@ -384,6 +384,10 @@ ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
         # ADR-0043: recording WhatsApp opt-ins is not an owner permission (docs/07 §6.2).
         ("POST", "/api/v1/guardians/{guardian_id}/optins"),
         ("GET", "/api/v1/sections/{section_id}/join-slips"),
+        # FP-06: change-of-number slips and decisions need messaging.optin.record.
+        ("GET", "/api/v1/guardians/{guardian_id}/contact-change-slip"),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve"),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:reject"),
         # R3-1D: readiness.calendar.manage is not an owner permission (docs/07 §6.2).
         ("POST", "/api/v1/tasks/{task_id}/portal-event"),
     ),
@@ -1077,7 +1081,40 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     "policy_id": lambda w: _safety().b_id(_ADMIN[0], w, "/api/v1/compliance/policies/"),
     # FP-02 follow-up (FR-MSG-060): an urgent closure message of school B.
     "closure_id": lambda w: _b_closure(_ADMIN[0], w),
+    # FP-06 (FR-MSG-081): a change-of-number slip of school B.
+    "change_id": lambda w: _b_contact_change(_ADMIN[0], w),
 }
+
+
+def _b_contact_change(admin: Engine, w: Any) -> uuid.UUID:
+    """An issued change-of-number slip of school B (a code hash only)."""
+    if "bola_contact_change" not in w.b.ids:
+        change_id = uuid.uuid4()
+        with admin.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO msg.contact_changes (id, tenant_id, guardian_id, code_hash, "
+                    "categories, expires_at) VALUES (:i, :t, :g, sha256(convert_to(:k, 'UTF8')), "
+                    "ARRAY['notices'], now() + interval '14 days')"
+                ),
+                {
+                    "i": change_id,
+                    "t": w.b.tenant_id,
+                    "g": SW.ensure_students(w)["b_gb"],
+                    "k": change_id.hex,
+                },
+            )
+        w.b.ids["bola_contact_change"] = change_id
+    value: uuid.UUID = w.b.ids["bola_contact_change"]
+    return value
+
+
+BODIES.update(
+    {
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve"): None,
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:reject"): {"reason": "other"},
+    }
+)
 
 
 def _b_brief(admin: Engine, w: Any) -> uuid.UUID:
@@ -1329,6 +1366,7 @@ QUERY: dict[tuple[str, str], dict[str, str]] = {
     ("GET", "/api/v1/sections/{section_id}/attendance/month"): {"month": "2026-09"},
     ("GET", "/api/v1/imports/{import_id}/preset-mapping"): {"preset": "register-excel"},
     ("GET", "/api/v1/sections/{section_id}/join-slips"): {"categories": "notices"},
+    ("GET", "/api/v1/guardians/{guardian_id}/contact-change-slip"): {"categories": "notices"},
     ("GET", "/api/v1/academic-years/{year_id}/calendar/month"): {"month": "2026-11"},
     **_disclosure().BOLA_QUERY,
 }

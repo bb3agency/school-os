@@ -2922,7 +2922,54 @@ def _closure_row(w: Any, a: Engine) -> uuid.UUID:
 
 # --- R2-3J: manual fee reminders, a receipt on WhatsApp, notice withdrawal ---------------------
 
+
 # Guard passed; the service refuses: manual fee reminders also need finance.read (FR-MSG-025).
+# FP-06 (FR-MSG-076..085): change-of-number slips, decisions and the numbers to check.
+def _contact_slip(w: Any, r: str, a: Engine) -> Request:
+    _msg().connect(w.a)
+    _msg().contact_changes_on(w.a)
+    guardian = SW.ensure_students(w)["g9a"]
+    return f"/api/v1/guardians/{guardian}/contact-change-slip?categories=notices", None, {}
+
+
+def _contact_decision(verb: str) -> Builder:
+    def build(w: Any, r: str, a: Engine) -> Request:
+        change_id, version = _msg().pending_contact_change(w.a)
+        body = {"reason": "other"} if verb == "reject" else None
+        return (
+            f"/api/v1/messaging/contact-changes/{change_id}:{verb}",
+            body,
+            _if_match(version),
+        )
+
+    return build
+
+
+SPECS.update(
+    {
+        ("GET", "/api/v1/guardians/{guardian_id}/contact-change-slip"): _contact_slip,
+        ("GET", "/api/v1/messaging/contact-changes"): lambda w, r, a: (
+            "/api/v1/messaging/contact-changes",
+            None,
+            {},
+        ),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve"): _contact_decision(
+            "approve"
+        ),
+        ("POST", "/api/v1/messaging/contact-changes/{change_id}:reject"): _contact_decision(
+            "reject"
+        ),
+        ("GET", "/api/v1/messaging/numbers-to-check"): lambda w, r, a: (
+            "/api/v1/messaging/numbers-to-check",
+            None,
+            {},
+        ),
+    }
+)
+# Approving also changes the guardian record: the students service checks
+# student.update_nonidentity for every linked student (FR-MSG-082).
+CONTACT_APPROVE = ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve")
+
 REMINDER_ROUTES = frozenset(
     {("POST", "/api/v1/fees/reminders/preview"), ("POST", "/api/v1/fees/reminders")}
 )
@@ -3548,6 +3595,8 @@ def test_SEC_003_role_route_matrix(
     also = _consents().ALSO_NEEDS.get(key)
     if also is not None and granted and also not in held:
         expected = 403  # R3-1B: recording a withdrawal also needs consent.record (FR-DPDP-026)
+    if key == CONTACT_APPROVE and granted and "student.update_nonidentity" not in held:
+        expected = 403  # FP-06: approving needs the guardian edit permission (FR-MSG-082)
     if key in REMINDER_ROUTES and granted and "finance.read" not in held:
         expected = 403  # R2-3J: the fees service checks finance.read (FR-MSG-025)
     grant = system_roles()[role].grant(guard.sos_permission)

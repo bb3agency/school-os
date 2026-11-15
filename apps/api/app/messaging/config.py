@@ -127,6 +127,31 @@ class ReachConfig(_Model):
     max_list_rows: int = Field(ge=10, le=5000)
 
 
+RejectReason = Literal["not_the_parent", "number_not_confirmed", "duplicate", "other"]
+REJECT_REASONS: Final[tuple[RejectReason, ...]] = get_args(RejectReason)
+
+
+class ContactChangeConfig(_Model):
+    """FP-06 (FR-MSG-076..085; lead decision D88, PO to confirm): change-of-number slips and the
+    requests a ``JOIN <code>`` from the new number makes."""
+
+    # A change-of-number code is valid this many days (shorter than a join slip's 30).
+    code_days: int = Field(ge=1, le=60)
+    # A request not decided this many days after the parent sent it expires.
+    decide_days: int = Field(ge=1, le=90)
+    # Most requests one WhatsApp number may make in 24 hours (code guessing, mistakes).
+    max_requests_per_number_per_day: int = Field(ge=1, le=10)
+    # Slips and requests are deleted this many days after they were printed.
+    keep_days: int = Field(ge=30, le=800)
+    # "Numbers to check" (FR-MSG-084): messages failed in the last ``check_window_days`` with a
+    # Meta error that means the number is wrong, or the last ``check_after_failures`` finished
+    # messages to the guardian's current number all failed.
+    check_window_days: int = Field(ge=7, le=395)
+    check_error_codes: tuple[int, ...] = Field(min_length=1, max_length=20)
+    check_after_failures: int = Field(ge=2, le=10)
+    max_list_rows: int = Field(ge=10, le=5000)
+
+
 ClosureReason = Literal["weather", "government_order", "local_situation", "other"]
 CLOSURE_REASONS: Final[tuple[ClosureReason, ...]] = get_args(ClosureReason)
 
@@ -252,6 +277,7 @@ class MessagingConfig(_Model):
     automatic: AutomaticConfig
     reach: ReachConfig
     closures: ClosureConfig
+    contact_changes: ContactChangeConfig
 
     @model_validator(mode="after")
     def _age_inside_dedupe(self) -> MessagingConfig:
@@ -314,14 +340,17 @@ __all__ = [
     "LANGUAGES",
     "OPTIN_CATEGORIES",
     "RATE_KEYS",
+    "REJECT_REASONS",
     "ClosureConfig",
     "ClosureReason",
+    "ContactChangeConfig",
     "Keyword",
     "Language",
     "MessagingConfig",
     "OptinCategory",
     "Rate",
     "RateKey",
+    "RejectReason",
     "classify",
     "load_config",
 ]

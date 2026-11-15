@@ -277,6 +277,8 @@ routes:
   POST /api/v1/messages/search: [search]
   POST /api/v1/messaging/join-slips: [render]
   GET /api/v1/sections/{section_id}/join-slips: [render]
+  # FP-06 (FR-MSG-077): the change-of-number slip (one guardian, a new code each time).
+  GET /api/v1/guardians/{guardian_id}/contact-change-slip: [render]
   # --- R3-1A privacy requests (ADR-0048): request search, letters and notices as print views,
   # access reports and notice PDFs as exports
   POST /api/v1/privacy/requests/search: [search]

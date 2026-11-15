@@ -112,6 +112,9 @@ CIPHERTEXT_COLUMNS: Final[tuple[tuple[str, str], ...]] = (
     # registers their re-encryption, and refreshes opt-in phone indexes in the same pass).
     ("msg.messages", "vars_ciphertext"),
     ("msg.provider_events", "payload_ciphertext"),
+    # FP-06 (0107_contact_changes): a pending contact change request's new number (erased when
+    # decided or expired; app.messaging re-encrypts it in the same pass).
+    ("msg.contact_changes", "new_phone_ciphertext"),
     # R2-2E (0060_fees_upi): bank statement narrations (app.fees registers their re-encryption;
     # erased after 90 days).
     ("fin.bank_statement_lines", "narration_ciphertext"),

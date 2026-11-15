@@ -77,6 +77,8 @@ from app.messaging import eligibility as rules
 from app.messaging import repository as repo
 from app.messaging import slips, spend
 from app.messaging.config import OPTIN_CATEGORIES, OptinCategory, load_config
+from app.messaging.contacts import inbound as contact_inbound
+from app.messaging.contacts import repository as contact_repo
 from app.messaging.models import (
     Account,
     Message,
@@ -886,6 +888,7 @@ def _settings_out(session: Session, row: MessagingSettings) -> MessagingSettings
         default_daily_cap=cfg.default_daily_cap(account.messaging_limit if account else None),
         office_phone=row.office_phone,
         no_message_dates=sorted(row.no_message_dates or []),
+        contact_changes_enabled=bool(row.contact_changes_enabled),
         utility_rate_inr=str(cfg.cost.utility_rate_inr),
         gst_percent=str(cfg.cost.gst_percent),
         version=row.version,
@@ -911,6 +914,7 @@ def get_messaging_settings(session: Session, ctx: UserContext) -> MessagingSetti
             ),
             office_phone=None,
             no_message_dates=[],
+            contact_changes_enabled=False,
             utility_rate_inr=str(load_config().cost.utility_rate_inr),
             gst_percent=str(load_config().cost.gst_percent),
             version=0,
@@ -1012,6 +1016,11 @@ def update_messaging_settings(
             sorted(set(data.no_message_dates))
             if data.no_message_dates is not None
             else sorted(row.no_message_dates or [])
+        ),
+        "contact_changes_enabled": (
+            data.contact_changes_enabled
+            if data.contact_changes_enabled is not None
+            else bool(row.contact_changes_enabled)
         ),
         "updated_by": ctx.user_id,
     }
@@ -2197,6 +2206,19 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         if outcome in ("join_other_number", "join_before_stop"):
             repo.mark_inbound(session, inbound.id, replied=False, outcome=outcome)
             return "processed"
+        if outcome == "join_code_invalid":
+            # FP-06 (FR-MSG-079): a change-of-number code proposes the sender's number.
+            proposal = contact_inbound.propose(session, payload.get("code"), mobile, index.digest)
+            if proposal is not None:
+                if proposal.reply:
+                    own = students.guardian_language(session, proposal.guardian_id)
+                    language = parent_language(tenancy.parent_language(session), own)
+                    reply = cat.render_text("contact_change_received", language, school_name=school)
+                    outbox.replies.append((wa_id, reply))
+                repo.mark_inbound(
+                    session, inbound.id, replied=proposal.reply, outcome=proposal.outcome
+                )
+                return "processed"
         # A join without a valid code is answered like any other message.
     # Any other message: at most one automatic reply a day per number (FR-MSG-018).
     start = dt.datetime.combine(today, dt.time(0), tzinfo=IST)
@@ -2393,7 +2415,8 @@ _HELD_BY: Final[dict[str, tuple[str, str]]] = {
 
 def purge_expired(tenant_id: uuid.UUID) -> dict[str, int]:
     """Daily: provider events 30 days after processing, inbound kinds after 90 days, message
-    variables after 180 days, messages after 13 months, expired join codes (docs/05 §13)."""
+    variables after 180 days, messages after 13 months, expired join codes, expired and old
+    contact change requests (docs/05 §13)."""
     cfg = load_config().retention
     out: Counter[str] = Counter()
     jobs: list[tuple[str, Callable[[Session, dt.datetime, int], int], int]] = [
@@ -2402,6 +2425,10 @@ def purge_expired(tenant_id: uuid.UUID) -> dict[str, int]:
         ("message_vars", repo.erase_message_vars, cfg.message_vars_days),
         ("messages", repo.purge_messages, cfg.messages_days),
         ("join_codes", repo.purge_join_codes, cfg.join_codes_after_expiry_days),
+        # FP-06 (FR-MSG-083): open slips and requests past their date expire (the pending
+        # number erased); every slip and request is deleted ``keep_days`` after printing.
+        ("contact_changes_expired", lambda s, at, _n: contact_repo.expire_due(s, at), 0),
+        ("contact_changes", contact_repo.purge_before, load_config().contact_changes.keep_days),
     ]
     for name, job, days in jobs:
         held_class = _HELD_BY.get(name)
@@ -2512,6 +2539,19 @@ def reencrypt_batch(
         )
         repo.set_event_payload(session, event.id, blob)
         done += 1
+    for change in contact_repo.stale_ciphertexts(session, target_version, limit - done):
+        # FP-06: a pending request's new number (C3) under the old key version.
+        blob = crypto.reencrypt_value(
+            session,
+            bytes(change.new_phone_ciphertext or b""),
+            table=contact_inbound.TABLE,
+            column=contact_inbound.COLUMN,
+            row_id=change.id,
+            key_version=target_version,
+            keyring=keyring,
+        )
+        contact_repo.set_values(session, change.id, {"new_phone_ciphertext": blob})
+        done += 1
     for optin in repo.stale_optin_indexes(session, target_version, limit - done):
         still_same = _for_current_number(session, optin.guardian_id, optin)
         fresh = (
@@ -2552,6 +2592,8 @@ _PURGE = purging.PurgeTables(
         "msg.closure_reopenings",
         # 0093_msg_reach_closure: closure messages reference closures by source id only
         "msg.closures",
+        # 0107_contact_changes: change-of-number slips and requests (FK to guardians only)
+        "msg.contact_changes",
         "msg.join_codes",
         "msg.optins",
         "msg.settings",

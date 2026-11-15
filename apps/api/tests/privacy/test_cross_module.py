@@ -173,9 +173,11 @@ def test_FR_DPDP_013_erasure_removes_exactly_the_erasable_classes(
         and (c.owner not in registry or "student" in registry[c.owner].subjects)
     }
     erasable = {k for k, r in rows.items() if r["outcome"] == "erasable"}
-    # WhatsApp opt-ins are a guardian's: never offered on a student's plan.
-    assert erasable == expected_erasable - {"message_optins"}
+    # WhatsApp opt-ins and number change requests (FP-06) are a guardian's: never offered on a
+    # student's plan.
+    assert erasable == expected_erasable - {"message_optins", "contact_changes"}
     assert "message_optins" not in rows
+    assert "contact_changes" not in rows
     for key in erasable:
         assert rows[key]["count"] is not None, f"{key} is offered but no eraser counted it"
     assert rows["behaviour_notes"]["count"] == 1

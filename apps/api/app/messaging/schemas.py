@@ -169,6 +169,11 @@ class MessagingSettingsIn(_In):
         description="IST dates without automatic messages (absence alerts, fee reminders); "
         "omitted or null keeps the current list.",
     )
+    contact_changes_enabled: bool | None = Field(
+        default=None,
+        description="FP-06 (FR-MSG-076): change-of-number slips and requests from WhatsApp; "
+        "omitted or null keeps the current value (off by default).",
+    )
 
 
 class MessagingSettingsOut(_Out):
@@ -183,6 +188,7 @@ class MessagingSettingsOut(_Out):
     default_daily_cap: int | None
     office_phone: str | None
     no_message_dates: list[dt.date]
+    contact_changes_enabled: bool
     utility_rate_inr: str
     gst_percent: str
     version: int

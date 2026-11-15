@@ -183,6 +183,14 @@ texts:
     te:
       reviewed: false
       body: "ఈ నంబర్ నుండి పాఠశాల సందేశాలు మాత్రమే వస్తాయి; ఇక్కడ పంపిన జవాబులను ఎవరూ చదవరు. ప్రశ్నల కోసం దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+  # FP-06 (FR-MSG-079): the answer to a JOIN from a new number with a change-of-number code.
+  contact_change_received:
+    en:
+      reviewed: true
+      body: "We got your request to use this number for messages from {school_name}. The school office will check it and then confirm on this number."
+    te:
+      reviewed: false
+      body: "{school_name} నుండి సందేశాల కోసం ఈ నంబర్‌ను ఉపయోగించాలన్న మీ అభ్యర్థన మాకు అందింది. పాఠశాల కార్యాలయం దానిని పరిశీలించి, ఈ నంబర్‌కే నిర్ధారణ పంపుతుంది."
 
 slip:
   en:
@@ -209,5 +217,33 @@ slip:
     step_scan: మీ ఫోన్ కెమెరాతో కోడ్‌ను స్కాన్ చేయండి, లేదా ఈ లింక్ తెరవండి
     step_send: "మీ సొంత WhatsApp నంబర్ నుండి ఈ సందేశం పంపండి:"
     voluntary: చేరడం మీ ఇష్టం. పాఠశాలలో మీ పిల్లల స్థానం దీనిపై ఆధారపడదు.
+    valid_until: కోడ్ చెల్లుబాటు గడువు
+    footer: పాఠశాల తన సొంత WhatsApp నంబర్ నుండి SchoolOS ద్వారా ఈ సందేశాలు పంపుతుంది.
+
+# FP-06 (FR-MSG-077): the "change of number" slip the office prints for one guardian. The parent
+# sends JOIN <code> from the NEW number; the office approves the change before it is used.
+contact_slip:
+  en:
+    reviewed: true
+    title: Change your WhatsApp number for school messages
+    for_parents_of: For the parents of
+    intro: "Use this slip to give the school your new mobile number for WhatsApp messages."
+    current_number: "Number the school has now ends in"
+    no_number: The school has no mobile number for you yet.
+    step_scan: Scan the code with your phone camera, or open this link
+    step_send: "Send this message from your NEW WhatsApp number:"
+    after: The school office will check your request. Messages go to the new number only after the office confirms it.
+    valid_until: Code valid until
+    footer: The school sends these messages from its own WhatsApp number through SchoolOS.
+  te:
+    reviewed: false
+    title: పాఠశాల సందేశాల కోసం మీ WhatsApp నంబర్ మార్చండి
+    for_parents_of: వీరి తల్లిదండ్రుల కోసం
+    intro: "WhatsApp సందేశాల కోసం మీ కొత్త మొబైల్ నంబర్‌ను పాఠశాలకు ఇవ్వడానికి ఈ స్లిప్ ఉపయోగించండి."
+    current_number: "పాఠశాల వద్ద ఉన్న నంబర్ చివరి అంకెలు"
+    no_number: పాఠశాల వద్ద ఇంకా మీ మొబైల్ నంబర్ లేదు.
+    step_scan: మీ ఫోన్ కెమెరాతో కోడ్‌ను స్కాన్ చేయండి, లేదా ఈ లింక్ తెరవండి
+    step_send: "మీ కొత్త WhatsApp నంబర్ నుండి ఈ సందేశం పంపండి:"
+    after: పాఠశాల కార్యాలయం మీ అభ్యర్థనను పరిశీలిస్తుంది. కార్యాలయం నిర్ధారించిన తర్వాతే కొత్త నంబర్‌కు సందేశాలు వస్తాయి.
     valid_until: కోడ్ చెల్లుబాటు గడువు
     footer: పాఠశాల తన సొంత WhatsApp నంబర్ నుండి SchoolOS ద్వారా ఈ సందేశాలు పంపుతుంది.

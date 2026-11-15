@@ -728,6 +728,17 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             k=uuid.uuid4().hex,
             g=ids["guardian"],
         )
+        # FP-06 (0107_contact_changes): a printed change-of-number slip.
+        _run(
+            c,
+            "INSERT INTO msg.contact_changes (id, tenant_id, guardian_id, code_hash, categories, "
+            "expires_at) VALUES (:i, :t, :g, sha256(convert_to(:k, 'UTF8')), "
+            "ARRAY['notices'], now() + interval '14 days')",
+            i=uuid.uuid4(),
+            t=t,
+            k=uuid.uuid4().hex,
+            g=ids["guardian"],
+        )
         _run(
             c,
             "INSERT INTO msg.messages (id, tenant_id, purpose, kind, language, guardian_id, "
