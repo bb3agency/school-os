@@ -37,6 +37,7 @@ const SCREENS: ReadonlyArray<readonly [string, string | RegExp, string]> = [
   ["/exports/scheme-packs", "Scheme verification pack", "Show attendance list"],
   ["/compliance/inspection", "Prepare for an inspection", "Fire safety certificate (NOC)"],
   ["/compliance/checks", "Safety drills and checks", "CCTV working check"],
+  ["/compliance/committees", "Committees", "School Safety Committee"],
   ["/compliance/policies", "School policies", F3_TEXT.policy],
   [`/compliance/policies/${F3_IDS.policy}`, F3_TEXT.policy, "Synthetica Office Admin"],
   ["/compliance/acknowledge", "Policies to read", F3_TEXT.policy],

@@ -83,6 +83,7 @@ const PERMISSIONS = [
   "dq.readiness.manage",
   "compliance.read",
   "compliance.manage",
+  "committees.read",
   "finance.read",
   "fee.collect",
   "fee.reconcile",
@@ -412,6 +413,73 @@ function checkEntry(): Schemas["ComplianceCheckOut"] {
     created_at: at(40),
     status: "recorded",
     version: 1,
+  };
+}
+
+/** FC-05 (ADR-0068): the committees register, read-only for the office in the stand-in. */
+function committeesOverview(): Schemas["CommitteesOverviewOut"] {
+  const composition = {
+    min_members: 3,
+    women_min: null,
+    women_share_min: null,
+    category_share_min: {},
+    roles: [],
+    asks_gender: false,
+  };
+  return {
+    items: [
+      {
+        id: "0192f3a4-0000-7000-8000-0000000fc005",
+        kind: "school_safety_committee",
+        kind_label: "School Safety Committee",
+        name: null,
+        display_name: "School Safety Committee",
+        confidential: false,
+        status: "active",
+        term_start: "2026-06-01",
+        term_end: "2027-05-31",
+        term_state: "ok",
+        active_members: 2,
+        composition_state: "incomplete",
+        issues_count: 1,
+        last_meeting_on: null,
+        next_meeting_due: "2026-09-01",
+        meeting_state: "overdue",
+        version: 1,
+      },
+    ],
+    dissolved: [],
+    counts: {
+      committees: 1,
+      composition_incomplete: 1,
+      meetings_due: 1,
+      terms_ending: 0,
+      missing_kinds: 1,
+    },
+    missing_kinds: ["parent_teacher_association"],
+    kinds: [
+      {
+        kind: "parent_teacher_association",
+        label: "Parent Teacher Association (PTA)",
+        boards: [],
+        confidential: false,
+        term_months: 12,
+        meetings_per_year: 4,
+        composition,
+        note: "Synthetic note.",
+        applies_note: null,
+        source: "Synthetic source to confirm",
+        verified: false,
+        applies: true,
+        disclosure_items: ["pta_list"],
+      },
+    ],
+    roles: [{ key: "member", label: "Member" }],
+    staff: [],
+    term_due_soon_days: 30,
+    meeting_due_soon_days: 7,
+    verified: false,
+    today: today(),
   };
 }
 
@@ -1215,6 +1283,8 @@ export function f3Answer(
 
   // FC-09: drills and checks.
   if (path === "/api/v1/compliance/checks" && get) return [200, checksOverview(state)];
+  // FC-05: the committees register (read-only here).
+  if (path === "/api/v1/compliance/committees" && get) return [200, committeesOverview()];
   if (path === "/api/v1/compliance/checks/entries" && post) {
     const entry: Schemas["ComplianceCheckOut"] = {
       ...checkEntry(),

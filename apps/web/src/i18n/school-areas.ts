@@ -112,6 +112,7 @@ export const SCHOOL_AREAS = {
     "common",
     "compliance",
     "complianceChecks",
+    "committees",
     "compliancePolicies",
     "errors",
     "findings",
