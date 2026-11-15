@@ -7,3 +7,6 @@ timeout_ms: 60000
 # run as root, where Chromium cannot sandbox itself; there the renderer runs without it
 # (JavaScript stays off and every network request is still refused).
 chromium_sandbox: true
+# Render budget of one combined PDF (FR-COMP-071, FR-COMP-074; D88): at most this many parts
+# (pages printed separately by Chromium, then joined in order) per print job.
+max_combined_parts: 12

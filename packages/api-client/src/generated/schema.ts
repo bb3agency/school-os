@@ -1874,6 +1874,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/inspection-pack-files/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inspection Pack File
+         * @description The state of a pack's combined PDF (permission ``compliance.read``; FR-COMP-073).
+         */
+        get: operations["get_inspection_pack_file_api_v1_compliance_inspection_pack_files__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspection-pack-files/{export_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inspection Pack File Download Url
+         * @description A link (5 minutes) to a ready combined PDF (permission ``compliance.read``; a pack with
+         *     registers also needs ``register.read`` and a recent MFA sign-in). Errors (409):
+         *     ``export_not_ready``, ``export_failed``, ``export_expired``. Audited
+         *     (``export.downloaded``).
+         */
+        get: operations["get_inspection_pack_file_download_url_api_v1_compliance_inspection_pack_files__export_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/inspection-packs": {
         parameters: {
             query?: never;
@@ -1938,6 +1981,31 @@ export interface paths {
         get: operations["inspection_pack_index_api_v1_compliance_inspection_packs__pack_id__index_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspection-packs/{pack_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Inspection Pack Pdf
+         * @description Download the pack as one PDF (FR-COMP-071, FR-COMP-072): the index, the registers the
+         *     pack includes, the Appendix IX page and the parents' privacy notice, made in the background
+         *     (202; poll ``GET /compliance/inspection-pack-files/{export_id}``). Certificate copies stay
+         *     in Documents. Permission ``compliance.read``; a pack with registers also needs
+         *     ``register.read`` (403) and a recent MFA sign-in (428). Audited (``export.requested``).
+         *     Accepts ``Idempotency-Key``.
+         */
+        post: operations["request_inspection_pack_pdf_api_v1_compliance_inspection_packs__pack_id__pdf_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3872,6 +3940,32 @@ export interface paths {
          *     ``Idempotency-Key``.
          */
         post: operations["create_readiness_slips_export_api_v1_exports_readiness_slips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/scheme-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Scheme Attendance Pdf
+         * @description Download a scheme's attendance lists as one PDF (FR-COMP-074): up to 12 sections for
+         *     one period, each section on its own pages as the print view prints it. ``attendance.read``
+         *     in every section's scope (404 outside it), ``student.read_basic`` and a recent MFA sign-in
+         *     (428). Made in the background (202); the export at ``Location`` shows its status and gives a
+         *     download link like other exports (audited). Errors (422): ``unknown_scheme``,
+         *     ``invalid_period``, ``date_out_of_range``, ``future_date``, ``too_many_sections``,
+         *     ``no_students``, ``too_many_students``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20684,7 +20778,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "board_precheck" | "portal_precheck" | "student_list" | "readiness_slips" | "apaar_consent_forms" | "consent_forms";
+            kind: "board_precheck" | "portal_precheck" | "student_list" | "readiness_slips" | "apaar_consent_forms" | "consent_forms" | "scheme_attendance";
             /**
              * Language
              * @enum {string}
@@ -23496,6 +23590,53 @@ export interface components {
             verified: boolean;
             /** Visit On */
             visit_on: string | null;
+        };
+        /** InspectionPackDownloadOut */
+        InspectionPackDownloadOut: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Url
+             * @description Presigned link, valid at most 5 minutes.
+             */
+            url: string;
+        };
+        /**
+         * InspectionPackFileOut
+         * @description The combined PDF of a pack (FR-COMP-071..073): its state, no file link.
+         */
+        InspectionPackFileOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Expires At
+             * @description When the file is deleted.
+             */
+            expires_at: string | null;
+            /**
+             * Export Id
+             * Format: uuid
+             */
+            export_id: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "ready" | "failed" | "expired";
         };
         /** InspectionPackItemOut */
         InspectionPackItemOut: {
@@ -31061,6 +31202,27 @@ export interface components {
             section_label: string;
             /** Students */
             students: components["schemas"]["SchemeAttendanceStudentOut"][];
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+        };
+        /**
+         * SchemeAttendancePdfCreate
+         * @description One scheme's attendance lists of several sections for one period as one PDF
+         *     (FR-COMP-074). At most 12 sections (the render budget, ``pdf.yaml`` max_combined_parts).
+         */
+        SchemeAttendancePdfCreate: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** Scheme Key */
+            scheme_key: string;
+            /** Section Ids */
+            section_ids: string[];
             /**
              * To Date
              * Format: date
@@ -39712,6 +39874,94 @@ export interface operations {
             };
         };
     };
+    get_inspection_pack_file_api_v1_compliance_inspection_pack_files__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPackFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_inspection_pack_file_download_url_api_v1_compliance_inspection_pack_files__export_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPackDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_inspection_packs_api_v1_compliance_inspection_packs_get: {
         parameters: {
             query?: never;
@@ -39853,6 +40103,50 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_inspection_pack_pdf_api_v1_compliance_inspection_packs__pack_id__pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPackFileOut"];
                 };
             };
             /** @description Validation Error */
@@ -44099,6 +44393,52 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReadinessSlipsCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemeAttendancePdfCreate"];
             };
         };
         responses: {

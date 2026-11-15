@@ -254,3 +254,108 @@ def test_FR_EXP_024_026_bulk_certificates(
     )
     assert other.status_code == 201
     assert other.json()["results"][0]["error_code"] == "not_found"
+
+
+# --- one PDF (FR-COMP-074; D88) ---------------------------------------------------------------
+
+
+class PagesRenderer:
+    """A renderer that prints one real (blank) PDF page per HTML page, so joining works."""
+
+    def __init__(self) -> None:
+        self.pages: list[str] = []
+
+    def render(self, html: str) -> bytes:
+        import io
+
+        import pypdfium2 as pdfium
+
+        self.pages.append(html)
+        doc = pdfium.PdfDocument.new()
+        doc.new_page(595, 842)
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        doc.close()
+        return buffer.getvalue()
+
+
+def _combined_body(school: Any, *sections: str) -> dict[str, Any]:
+    return {
+        "scheme_key": "thalliki_vandanam",
+        "section_ids": [str(school.ids[s]) for s in sections],
+        **PERIOD,
+    }
+
+
+@pytest.mark.db
+def test_FR_COMP_074_attendance_lists_of_several_sections_in_one_pdf(
+    pack_school: Any, api: Any, admin_engine: Engine
+) -> None:
+    import pypdfium2 as pdfium
+
+    from app.exports import service as exports
+
+    office = pack_school.people["office_admin"]
+    url = "/api/v1/exports/scheme-attendance"
+    body = _combined_body(pack_school, "section_9a", "section_10a")
+    stale = api.call(
+        office,
+        "POST",
+        url,
+        json=body,
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+        auth_age_s=3600,
+    )
+    assert stale.status_code == 428
+    res = api.call(office, "POST", url, json=body, headers={"Idempotency-Key": uuid.uuid4().hex})
+    assert res.status_code == 202, res.text
+    out = res.json()
+    assert (out["kind"], out["formats"]) == ("scheme_attendance", ["pdf"])
+    export_id = uuid.UUID(out["id"])
+    renderer = PagesRenderer()
+    EX.install()
+    assert exports.run_export(pack_school.tenant_id, export_id, renderer=renderer) == "ready"
+    assert len(renderer.pages) == 2  # each section printed on its own, then joined
+    assert "IX-A" in renderer.pages[0]
+    assert "X-A" in renderer.pages[1]
+    assert "80.0%" in renderer.pages[0]
+    joined = pdfium.PdfDocument(EX.stored(export_id, "pdf"))
+    assert len(joined) == 2
+    link = api.call(office, "GET", f"/api/v1/exports/{export_id}/download-url")
+    assert link.status_code == 200, link.text
+    actions = [r["action"] for r in EX.audit_rows(admin_engine, pack_school.tenant_id, export_id)]
+    assert actions == ["export.requested", "export.completed", "export.downloaded"]
+    summary = EX.audit_rows(admin_engine, pack_school.tenant_id, export_id)[0]["summary"]
+    assert (summary["scheme_key"], summary["sections"]) == ("thalliki_vandanam", 2)
+    assert "Synthetica" not in str(summary)
+
+
+@pytest.mark.db
+def test_FR_COMP_074_one_pdf_keeps_reach_permission_and_budget(
+    pack_school: Any, world: Any, api: Any
+) -> None:
+    url = "/api/v1/exports/scheme-attendance"
+
+    def post(who: Any, body: dict[str, Any]) -> Any:
+        return api.call(who, "POST", url, json=body, headers={"Idempotency-Key": uuid.uuid4().hex})
+
+    teacher = pack_school.people["class_teacher"]
+    assert post(teacher, _combined_body(pack_school, "section_9a")).status_code == 202
+    # A section outside the class teacher's reach is 404, like another school's.
+    assert (
+        post(teacher, _combined_body(pack_school, "section_9a", "section_10a")).status_code == 404
+    )
+    foreign = _combined_body(pack_school, "section_9a")
+    foreign["section_ids"].append(str(world.b.ids["section_9a"]))
+    assert post(pack_school.people["office_admin"], foreign).status_code == 404
+    # Without attendance.read: 403.
+    assert (
+        post(
+            pack_school.people["office_staff"], _combined_body(pack_school, "section_9a")
+        ).status_code
+        == 403
+    )
+    # The render budget: at most 12 sections in one PDF.
+    many = _combined_body(pack_school, "section_9a")
+    many["section_ids"] = [str(uuid.uuid4()) for _ in range(13)]
+    assert post(pack_school.people["office_admin"], many).status_code == 422

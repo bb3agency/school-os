@@ -4522,7 +4522,8 @@
       "student_list": "Student list",
       "readiness_slips": "Parent verification slips",
       "apaar_consent_forms": "APAAR consent forms",
-      "consent_forms": "Consent forms"
+      "consent_forms": "Consent forms",
+      "scheme_attendance": "Scheme attendance lists"
     },
     "format": {
       "xlsx": "Excel (XLSX)",
@@ -13612,7 +13613,16 @@
         "printAria": "Print the index of {name}",
         "newTab": "opens in a new tab",
         "emptyTitle": "No packs made yet",
-        "emptyBody": "Choose an inspection above and make the pack before the visit."
+        "emptyBody": "Choose an inspection above and make the pack before the visit.",
+        "colPdf": "One PDF"
+      },
+      "pdf": {
+        "make": "Download as one PDF",
+        "making": "Making the PDF. This can take a minute.",
+        "download": "Download PDF",
+        "failed": "The PDF could not be made.",
+        "expired": "The PDF was deleted.",
+        "again": "Make it again"
       }
     }
   },
@@ -13709,6 +13719,14 @@
     "refusal": {
       "not_found": "Not issued: outside your classes",
       "other": "Not issued: check the student's record"
+    },
+    "onePdf": {
+      "title": "All chosen sections in one PDF",
+      "body": "The attendance lists of the scheme and period above, each section on its own pages, in one PDF. Up to {max} sections at a time.",
+      "sections": "Sections",
+      "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
+      "tooMany": "Choose at most {max} sections for one PDF.",
+      "make": "Download as one PDF"
     }
   },
   "completeness": {

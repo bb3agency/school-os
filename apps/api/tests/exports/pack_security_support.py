@@ -16,6 +16,7 @@ from sqlalchemy import Engine
 
 STATS = "/api/v1/reports/enrolment-statistics"
 SCHEMES = "/api/v1/scheme-packs"
+SCHEME_PDF = "/api/v1/exports/scheme-attendance"
 
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 Builder = Callable[[Any, str, Engine], Request]
@@ -52,7 +53,19 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
             {"scheme_key": "scholarship", "student_ids": [str(uuid.uuid4())]},
             {"Idempotency-Key": uuid.uuid4().hex},
         ),
+        # FR-COMP-074 (D88): the attendance lists as one PDF (a print job).
+        ("POST", SCHEME_PDF): lambda w, r, a: (
+            SCHEME_PDF,
+            {
+                "scheme_key": "thalliki_vandanam",
+                "section_ids": [str(w.a.ids["section_9a"])],
+                "from_date": "2026-07-01",
+                "to_date": "2026-07-31",
+            },
+            {"Idempotency-Key": uuid.uuid4().hex},
+        ),
     }
 
 
 MATRIX_CREATES: frozenset[str] = frozenset({f"{SCHEMES}/certificates"})
+MATRIX_ACCEPTED: frozenset[str] = frozenset({SCHEME_PDF})

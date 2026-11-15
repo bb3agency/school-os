@@ -58,6 +58,8 @@ import app.breakglass.service  # isort: skip
 import app.brief.service  # isort: skip
 import app.changes.service  # isort: skip
 import app.compliance.service  # isort: skip
+# FR-COMP-071: the inspection pack builds its one-PDF module document (exports registry).
+import app.compliance.packs  # isort: skip
 import app.circulars.service  # isort: skip
 import app.documents.service  # isort: skip
 import app.disclosure.service  # isort: skip

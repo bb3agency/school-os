@@ -278,3 +278,128 @@ def test_FR_COMP_038_index_prints_with_its_own_csp(api: Any, school: Any) -> Non
     assert "<script" not in body.lower()
     res = api.call(school.people["teacher"], "GET", f"{BASE}/inspection-packs/{made['id']}/index")
     assert res.status_code == 403
+
+
+# --- one PDF (FR-COMP-071..073; D88) -------------------------------------------------------------
+
+
+class PagesRenderer:
+    """One real (blank) PDF page per HTML page, so the parts can be joined."""
+
+    def __init__(self) -> None:
+        self.pages: list[str] = []
+
+    def render(self, html: str) -> bytes:
+        import io
+
+        import pypdfium2 as pdfium
+
+        self.pages.append(html)
+        doc = pdfium.PdfDocument.new()
+        doc.new_page(595, 842)
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        doc.close()
+        return buffer.getvalue()
+
+
+def _post_pdf(api: Any, who: Any, pack_id: str, **kw: Any) -> Any:
+    return api.call(
+        who,
+        "POST",
+        f"{BASE}/inspection-packs/{pack_id}/pdf",
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+        **kw,
+    )
+
+
+def test_FR_COMP_071_072_pack_as_one_pdf_with_its_registers(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    import pypdfium2 as pdfium
+
+    from app.exports import service as exports
+
+    office = school.people["office_admin"]
+    made = _generate(
+        api, office, pack_key="deo_inspection", registers=["admission_register", "tc_register"]
+    )
+    stale = _post_pdf(api, office, made["id"], auth_age_s=3600)
+    assert stale.status_code == 428  # registers list students: a recent MFA sign-in
+    res = _post_pdf(api, office, made["id"])
+    assert res.status_code == 202, res.text
+    file = res.json()
+    assert file["status"] == "queued"
+    export_id = uuid.UUID(file["export_id"])
+    renderer = PagesRenderer()
+    assert exports.run_export(school.tenant_id, export_id, renderer=renderer) == "ready"
+    # The index first, then the two registers chosen, each printed on its own.
+    assert len(renderer.pages) == 3
+    assert "Inspection pack:" in renderer.pages[0]
+    assert "register" in renderer.pages[1].lower()
+    assert "register" in renderer.pages[2].lower()
+    viewed = W.audit_events(admin_engine, school.tenant_id, "register.viewed")
+    assert len(viewed) == 2  # audited like the separate print views
+    state = api.call(office, "GET", f"{BASE}/inspection-pack-files/{export_id}")
+    assert state.status_code == 200, state.text
+    assert state.json()["status"] == "ready"
+    link = api.call(office, "GET", f"{BASE}/inspection-pack-files/{export_id}/download-url")
+    assert link.status_code == 200, link.text
+    assert link.json()["filename"].startswith("schoolos-inspection-pack-")
+    stale_link = api.call(
+        office,
+        "GET",
+        f"{BASE}/inspection-pack-files/{export_id}/download-url",
+        auth_age_s=3600,
+    )
+    assert stale_link.status_code == 428
+    stored = [
+        o.data
+        for k, o in S.D.memory_store().objects.items()
+        if f"/exports/{export_id}/" in k and k.endswith(".pdf")
+    ]
+    assert len(stored) == 1
+    assert len(pdfium.PdfDocument(stored[0])) == 3
+    with admin_engine.connect() as c:
+        actions: list[str] = list(
+            c.execute(
+                text(
+                    "SELECT action FROM audit.events WHERE tenant_id = :t "
+                    "AND resource_type = 'export' AND resource_id = :r ORDER BY seq"
+                ),
+                {"t": school.tenant_id, "r": export_id},
+            ).scalars()
+        )
+    assert actions == ["export.requested", "export.completed", "export.downloaded"]
+
+
+def test_FR_COMP_073_pack_pdf_access(api: Any, school: Any, world: Any) -> None:
+    made = _generate(api, school.people["principal"], pack_key="fire_inspection")
+    # No registers: compliance.read is enough (the auditor reads packs).
+    auditor = school.people["auditor_readonly"]
+    res = _post_pdf(api, auditor, made["id"])
+    assert res.status_code == 202, res.text
+    export_id = res.json()["export_id"]
+    assert _post_pdf(api, school.people["teacher"], made["id"]).status_code == 403
+    assert _post_pdf(api, auditor, str(uuid.uuid4())).status_code == 404
+    assert (
+        api.call(school.people["teacher"], "GET", f"{BASE}/inspection-pack-files/{export_id}")
+    ).status_code == 403
+    # A file id that is not an inspection pack's (or another school's) is 404.
+    missing = api.call(auditor, "GET", f"{BASE}/inspection-pack-files/{uuid.uuid4()}")
+    assert missing.status_code == 404
+    not_ready = api.call(auditor, "GET", f"{BASE}/inspection-pack-files/{export_id}/download-url")
+    assert (not_ready.status_code, not_ready.json()["code"]) == (409, "export_not_ready")
+
+
+def test_FR_COMP_071_render_budget_caps_the_parts() -> None:
+    from app.core import pdf
+
+    assert pdf.load_config().max_combined_parts == 12
+    docs = [pdf.PrintDocument(html="<p>x</p>")] * 13
+    with pytest.raises(pdf.RenderError):
+        pdf.render_documents(docs, PagesRenderer())
+    joined = pdf.render_documents(docs[:3], PagesRenderer())
+    import pypdfium2 as pdfium
+
+    assert len(pdfium.PdfDocument(joined)) == 3

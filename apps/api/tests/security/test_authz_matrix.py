@@ -3397,6 +3397,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
     }
     if method == "POST" and path in accepted | _privacy().MATRIX_ACCEPTED | (
         _consents().MATRIX_ACCEPTED
+        | _compliance().MATRIX_ACCEPTED
+        | _export_packs().MATRIX_ACCEPTED
     ):
         return 202
     if (method, path) in _udise().MATRIX_STATUS:
@@ -3409,6 +3411,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:
         return int(_disclosure().MATRIX_STATUS[(method, path)])
+    if (method, path) in _compliance().MATRIX_STATUS:
+        return int(_compliance().MATRIX_STATUS[(method, path)])  # FR-COMP-073: still queued
     if (method, path) in _consents().MATRIX_STATUS:
         return int(_consents().MATRIX_STATUS[(method, path)])
     if method == "POST" and path in (

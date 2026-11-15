@@ -82,10 +82,18 @@ from app.core.errors import Conflict, Forbidden, NotFound, StepUpRequired, Valid
 from app.core.ids import new_id
 from app.core.languages import output_language, telugu_text
 from app.core.logging import get_context, get_logger
-from app.core.pdf import PdfRenderer, PrintDocument, get_renderer, render_document
+from app.core.pdf import (
+    PdfRenderer,
+    PrintDocument,
+    get_renderer,
+    render_document,
+    render_documents,
+)
+from app.core.pdf import load_config as pdf_config
 from app.documents import service as documents
 from app.dq import service as dq
 from app.exports import repository as repo
+from app.exports import scheme_packs as schemes
 from app.exports.config import (
     STRUCTURE_COLUMNS,
     ExportsConfig,
@@ -94,6 +102,7 @@ from app.exports.config import (
     load_config,
 )
 from app.exports.models import Export
+from app.exports.pack_schemas import SchemeAttendancePdfCreate
 from app.exports.report import (
     FindingLine,
     PrecheckInput,
@@ -156,8 +165,13 @@ PURPOSE_RECORD: Final = "consent.record"
 PURPOSE_FORMS: Final = "consent_forms"
 # Parent-facing forms keep the school's language (D9), whatever SOS_TELUGU_ENABLED says.
 PARENT_FORM_KINDS: Final = (CONSENT_FORMS, PURPOSE_FORMS)
+# FO-11 follow-up (FR-COMP-074, D88): a scheme's attendance lists of several sections in one PDF.
+SCHEME_ATTENDANCE: Final = "scheme_attendance"
+# Scope entries of a print job that are keys or dates, not ids: kept for the worker, not shown.
+NON_ID_SCOPE_KEYS: Final = frozenset({"scheme_key", "period"})
+ATTENDANCE_READ: Final = schemes.ATTENDANCE_READ
 # Print jobs (R1): pages that also have a browser print view, printed to one PDF by the worker.
-PRINT_KINDS: Final = (SLIPS, CONSENT_FORMS, PURPOSE_FORMS)
+PRINT_KINDS: Final = (SLIPS, CONSENT_FORMS, PURPOSE_FORMS, SCHEME_ATTENDANCE)
 PRINT_LAYOUT_VERSION: Final = 1
 
 KIND_OF_LAYOUT: Final = {"board": "board_precheck", "portal": "portal_precheck"}
@@ -168,6 +182,7 @@ PERMISSION_OF_KIND: Final = {
     SLIPS: READINESS_READ,
     CONSENT_FORMS: CONSENT_READ,
     PURPOSE_FORMS: PURPOSE_READ,
+    SCHEME_ATTENDANCE: ATTENDANCE_READ,
 }
 # Any one of these permits the kind (the consent forms' print views take read or record).
 PERMISSIONS_OF_KIND: Final[dict[str, tuple[str, ...]]] = {
@@ -183,6 +198,7 @@ OWN_EXPORT_PERMISSIONS: Final = (
     CONSENT_RECORD,
     PURPOSE_READ,
     PURPOSE_RECORD,
+    ATTENDANCE_READ,
 )
 
 # R3-1A module documents (ADR-0048): one PDF another module builds (the access report, a filled
@@ -190,7 +206,9 @@ OWN_EXPORT_PERMISSIONS: Final = (
 # which check its own permissions; never listed or downloadable under /exports.
 SUBJECT_REPORT: Final = "subject_report"
 PRIVACY_NOTICE: Final = "privacy_notice"
-MODULE_KINDS: Final = (SUBJECT_REPORT, PRIVACY_NOTICE)
+# FC-07/FO-12 follow-up (FR-COMP-071, D88): an inspection pack's parts in one PDF (compliance).
+INSPECTION_PACK: Final = "inspection_pack"
+MODULE_KINDS: Final = (SUBJECT_REPORT, PRIVACY_NOTICE, INSPECTION_PACK)
 
 GENERATE_EVENT: Final = "export.requested"
 RENDER_EVENT: Final = "export.render_requested"
@@ -623,6 +641,54 @@ def _print_scope(
     return {"section_ids": [str(section_id)]}
 
 
+def request_scheme_attendance(
+    session: Session, ctx: UserContext, data: SchemeAttendancePdfCreate
+) -> ExportOut:
+    """``POST /exports/scheme-attendance`` (FR-COMP-074): one scheme's attendance lists of up
+    to ``max_combined_parts`` sections for one period as one A4 PDF (each section on its own
+    pages, as the print view prints it). ``attendance.read`` in every section's scope (404
+    outside it), ``student.read_basic`` and step-up (ADR-0021). The students are frozen; the
+    download checks they are still in reach. Audit ``export.requested``."""
+    _need(ctx, ATTENDANCE_READ, detail="You cannot see attendance.")
+    _need(ctx, STUDENT_READ, detail="You cannot see student records.")
+    _require_step_up(ctx)
+    sections = list(dict.fromkeys(data.section_ids))
+    if len(sections) > pdf_config().max_combined_parts:
+        raise _invalid("section_ids", "too_many_sections")
+    ids: list[uuid.UUID] = []
+    for section_id in sections:
+        out = schemes.attendance_list(
+            session,
+            ctx,
+            scheme_key=data.scheme_key,
+            section_id=section_id,
+            from_date=data.from_date,
+            to_date=data.to_date,
+        )
+        ids.extend(s.student_id for s in out.students if s.student_id not in ids)
+    _check_print_size(ids)
+    return _create(
+        session,
+        ctx,
+        kind=SCHEME_ATTENDANCE,
+        formats=["pdf"],
+        language="en",
+        scope={
+            "section_ids": [str(s) for s in sections],
+            "scheme_key": [data.scheme_key],
+            "period": [data.from_date.isoformat(), data.to_date.isoformat()],
+        },
+        student_ids=ids,
+        layout_version=PRINT_LAYOUT_VERSION,
+        details={
+            "scheme_key": data.scheme_key,
+            "sections": len(sections),
+            "from_date": data.from_date.isoformat(),
+            "to_date": data.to_date.isoformat(),
+        },
+    )
+
+
 def _check_print_size(ids: Sequence[uuid.UUID]) -> None:
     if not ids:
         raise _invalid("scope", "no_students")
@@ -867,7 +933,11 @@ def _outs(session: Session, ctx: UserContext, rows: Sequence[Export]) -> list[Ex
             layout_version=row.layout_version,
             formats=list(row.formats),
             language=row.language,
-            scope={k: [uuid.UUID(str(v)) for v in vs] for k, vs in (row.scope or {}).items()},
+            scope={
+                k: [uuid.UUID(str(v)) for v in vs]
+                for k, vs in (row.scope or {}).items()
+                if k not in NON_ID_SCOPE_KEYS
+            },
             columns=list(row.columns) if row.columns is not None else None,
             include_sensitive=row.include_sensitive,
             student_count=row.student_count,
@@ -1537,6 +1607,8 @@ def _build_print(
     """Slips (FR-DQ-047) or consent forms (FR-APC-007): the owning module builds the page with
     the requester's current reach (students who left it are left out); it is printed to one
     PDF outside the transaction. A Telugu parent page brings its own font (D9)."""
+    if snap.kind == SCHEME_ATTENDANCE:
+        return _build_scheme_attendance(session, ctx, snap, ids)
     if snap.kind == SLIPS:
         document, count = dq.readiness_slips_document(
             session, ctx, snap.profile_key or "", ids, include_sensitive=snap.include_sensitive
@@ -1554,6 +1626,49 @@ def _build_print(
     def make_print(renderer: PdfRenderer) -> _Built:
         blob = render_document(document, renderer)
         return _Built(files=(_File("pdf", filename, blob),), students=count)
+
+    return make_print
+
+
+def _build_scheme_attendance(
+    session: Session, ctx: UserContext, snap: _Snapshot, ids: Sequence[uuid.UUID]
+) -> Callable[[PdfRenderer], _Built]:
+    """FR-COMP-074: each section's attendance list with the requester's current reach (a
+    section now outside it fails ``not_found``; students who left it are left out), printed
+    separately and joined in order outside the transaction."""
+    scheme_key = (snap.scope.get("scheme_key") or [""])[0]
+    period = snap.scope.get("period") or []
+    if len(period) != 2:
+        raise _Stop("worker_error")
+    first, last = dt.date.fromisoformat(period[0]), dt.date.fromisoformat(period[1])
+    reach = set(ids)
+    pages: list[PrintDocument] = []
+    count = 0
+    try:
+        for section in snap.scope.get("section_ids") or []:
+            out = schemes.attendance_list(
+                session,
+                ctx,
+                scheme_key=scheme_key,
+                section_id=uuid.UUID(section),
+                from_date=first,
+                to_date=last,
+            )
+            kept = out.model_copy(
+                update={"students": [s for s in out.students if s.student_id in reach]}
+            )
+            count += len(kept.students)
+            pages.append(PrintDocument(html=schemes.attendance_page(session, kept)))
+    except NotFound:
+        raise _Stop("not_found") from None
+    if count == 0:
+        raise _Stop("no_students")
+
+    def make_print(renderer: PdfRenderer) -> _Built:
+        blob = render_documents(pages, renderer)
+        return _Built(
+            files=(_File("pdf", f"scheme-attendance-{scheme_key}.pdf", blob),), students=count
+        )
 
     return make_print
 
@@ -1734,11 +1849,18 @@ def _complete(tenant_id: uuid.UUID, snap: _Snapshot, built: _Built) -> str:
 @dataclass(frozen=True, slots=True)
 class ModuleDocument:
     """What a module's builder returns: the finished, escaped page, the file name and how long
-    the file may be kept (``None``: the school's export retention)."""
+    the file may be kept (``None``: the school's export retention). ``parts``: more pages
+    printed separately (their own styles) and joined after ``document`` into one PDF, at most
+    ``max_combined_parts`` in all (FR-COMP-071)."""
 
     document: PrintDocument
     filename: str
     keep: dt.timedelta | None = None
+    parts: tuple[PrintDocument, ...] = ()
+
+
+class ModuleDocumentStop(_Stop):
+    """A builder's permanent refusal (``code``): the document fails without a retry."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1870,6 +1992,12 @@ def module_document_state(
     return _module_state(row)
 
 
+def module_document_scope(session: Session, export_id: uuid.UUID) -> Mapping[str, Any]:
+    """What a module document was made from (ids and keys only; empty when unknown)."""
+    row = repo.get_export(session, export_id)
+    return dict(row.scope or {}) if row is not None else {}
+
+
 def module_document_download_url(
     session: Session,
     export_id: uuid.UUID,
@@ -1946,7 +2074,7 @@ def _run_module_document(
     except NotFound:
         _fail(tenant_id, snap.id, "not_found")
         return "failed"
-    blob = render_document(made.document, renderer or get_renderer())
+    blob = render_documents((made.document, *made.parts), renderer or get_renderer())
     built = _Built(
         files=(_File("pdf", made.filename, blob),),
         students=len(snap.student_ids),
@@ -2031,6 +2159,7 @@ __all__ = [
     "SUBJECT_REPORT",
     "ModuleDocument",
     "ModuleDocumentState",
+    "ModuleDocumentStop",
     "abandon",
     "download_url",
     "get_export",
@@ -2038,6 +2167,7 @@ __all__ = [
     "list_profiles",
     "member_context",
     "module_document_download_url",
+    "module_document_scope",
     "module_document_state",
     "purge_expired",
     "purge_tenant_data",

@@ -18256,7 +18256,8 @@
               "student_list",
               "readiness_slips",
               "apaar_consent_forms",
-              "consent_forms"
+              "consent_forms",
+              "scheme_attendance"
             ],
             "title": "Kind",
             "type": "string"
@@ -25849,6 +25850,108 @@
           "items"
         ],
         "title": "InspectionPackDetailOut",
+        "type": "object"
+      },
+      "InspectionPackDownloadOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "description": "Presigned link, valid at most 5 minutes.",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename",
+          "content_type"
+        ],
+        "title": "InspectionPackDownloadOut",
+        "type": "object"
+      },
+      "InspectionPackFileOut": {
+        "description": "The combined PDF of a pack (FR-COMP-071..073): its state, no file link.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the file is deleted.",
+            "title": "Expires At"
+          },
+          "export_id": {
+            "format": "uuid",
+            "title": "Export Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "export_id",
+          "status",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "expires_at"
+        ],
+        "title": "InspectionPackFileOut",
         "type": "object"
       },
       "InspectionPackItemOut": {
@@ -46278,6 +46381,45 @@
         "title": "SchemeAttendanceListOut",
         "type": "object"
       },
+      "SchemeAttendancePdfCreate": {
+        "additionalProperties": false,
+        "description": "One scheme's attendance lists of several sections for one period as one PDF\n(FR-COMP-074). At most 12 sections (the render budget, ``pdf.yaml`` max_combined_parts).",
+        "properties": {
+          "from_date": {
+            "format": "date",
+            "title": "From Date",
+            "type": "string"
+          },
+          "scheme_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Scheme Key",
+            "type": "string"
+          },
+          "section_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Section Ids",
+            "type": "array"
+          },
+          "to_date": {
+            "format": "date",
+            "title": "To Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme_key",
+          "section_ids",
+          "from_date",
+          "to_date"
+        ],
+        "title": "SchemeAttendancePdfCreate",
+        "type": "object"
+      },
       "SchemeAttendanceStudentOut": {
         "properties": {
           "admission_no": {
@@ -65141,6 +65283,142 @@
         ]
       }
     },
+    "/api/v1/compliance/inspection-pack-files/{export_id}": {
+      "get": {
+        "description": "The state of a pack's combined PDF (permission ``compliance.read``; FR-COMP-073).",
+        "operationId": "get_inspection_pack_file_api_v1_compliance_inspection_pack_files__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Inspection Pack File",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/inspection-pack-files/{export_id}/download-url": {
+      "get": {
+        "description": "A link (5 minutes) to a ready combined PDF (permission ``compliance.read``; a pack with\nregisters also needs ``register.read`` and a recent MFA sign-in). Errors (409):\n``export_not_ready``, ``export_failed``, ``export_expired``. Audited\n(``export.downloaded``).",
+        "operationId": "get_inspection_pack_file_download_url_api_v1_compliance_inspection_pack_files__export_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPackDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Inspection Pack File Download Url",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/compliance/inspection-packs": {
       "get": {
         "description": "The packs the office made, newest first (permission ``compliance.read``).",
@@ -65386,6 +65664,74 @@
           }
         },
         "summary": "Inspection Pack Index",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/inspection-packs/{pack_id}/pdf": {
+      "post": {
+        "description": "Download the pack as one PDF (FR-COMP-071, FR-COMP-072): the index, the registers the\npack includes, the Appendix IX page and the parents' privacy notice, made in the background\n(202; poll ``GET /compliance/inspection-pack-files/{export_id}``). Certificate copies stay\nin Documents. Permission ``compliance.read``; a pack with registers also needs\n``register.read`` (403) and a recent MFA sign-in (428). Audited (``export.requested``).\nAccepts ``Idempotency-Key``.",
+        "operationId": "request_inspection_pack_pdf_api_v1_compliance_inspection_packs__pack_id__pdf_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pack_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pack Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Inspection Pack Pdf",
         "tags": [
           "compliance"
         ]
@@ -72598,6 +72944,72 @@
           }
         },
         "summary": "Create Readiness Slips Export",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports/scheme-attendance": {
+      "post": {
+        "description": "Download a scheme's attendance lists as one PDF (FR-COMP-074): up to 12 sections for\none period, each section on its own pages as the print view prints it. ``attendance.read``\nin every section's scope (404 outside it), ``student.read_basic`` and a recent MFA sign-in\n(428). Made in the background (202); the export at ``Location`` shows its status and gives a\ndownload link like other exports (audited). Errors (422): ``unknown_scheme``,\n``invalid_period``, ``date_out_of_range``, ``future_date``, ``too_many_sections``,\n``no_students``, ``too_many_students``. Accepts ``Idempotency-Key``.",
+        "operationId": "create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemeAttendancePdfCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Scheme Attendance Pdf",
         "tags": [
           "exports"
         ]

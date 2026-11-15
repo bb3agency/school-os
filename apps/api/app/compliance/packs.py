@@ -23,21 +23,30 @@ own screens (certificate copies, register print views, the Appendix IX page, the
   style block (no scripts, links or images), school name, authority, date, the "unverified"
   note and the contents with states and dates; counts only, no personal data.
 - **Log (FR-COMP-041, FR-COMP-042).** The packs made, newest first; another school's pack is 404.
+- **One PDF (FR-COMP-071..073; lead default D88).** "Download as one PDF" queues a print job (an
+  ``exports`` module document, worker queue ``pdf``): the index, then each register the pack
+  includes (as its print view prints it, for the pack's academic year; audited
+  ``register.viewed``), the Appendix IX page as published now and the parents' privacy notice,
+  each printed separately and joined in order (at most ``max_combined_parts``). Certificate
+  copies are uploaded files and stay in Documents (the index lists them). A pack with registers
+  needs ``register.read`` and a recent MFA sign-in to make and to download its PDF. Audited
+  ``export.requested`` / ``export.completed`` / ``export.downloaded``.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import cached_property
-from typing import Final
+from typing import Any, Final, cast
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.authz.context import UserContext
+from app.certificates import service as certificates
 from app.compliance import config as cfg
 from app.compliance import packs_page as page
 from app.compliance import packs_repository as packs_repo
@@ -49,17 +58,22 @@ from app.compliance.packs_schemas import (
     InspectionPackCountsOut,
     InspectionPackCreate,
     InspectionPackDetailOut,
+    InspectionPackDownloadOut,
+    InspectionPackFileOut,
     InspectionPackItemOut,
     InspectionPackOut,
     InspectionPackReadinessOut,
     InspectionReadinessOut,
     ItemState,
 )
-from app.core.errors import Forbidden, NotFound, ValidationFailed
+from app.core.errors import DomainError, Forbidden, NotFound, StepUpRequired, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
+from app.core.pdf import PrintDocument
 from app.disclosure import service as disclosure
+from app.exports import service as exports
 from app.identity import service as identity
+from app.identity.principal import STEP_UP_MAX_AGE
 from app.privacy import readiness_service as dpdp
 from app.privacy import service as privacy
 from app.tenancy import service as tenancy
@@ -380,6 +394,134 @@ def index_page(session: Session, ctx: UserContext, pack_id: uuid.UUID) -> str:
     )
 
 
+# --- one PDF (FR-COMP-071..073) ------------------------------------------------------------------
+
+PARENTS_NOTICE: Final = "notice_parents"
+
+
+def _require_step_up(ctx: UserContext) -> None:
+    """A recent MFA sign-in (428 ``step_up_required``), as the register print views ask."""
+    if not ctx.mfa or ctx.auth_time is None:
+        raise StepUpRequired()
+    age = dt.datetime.now(dt.UTC) - ctx.auth_time
+    if age > STEP_UP_MAX_AGE or age < -dt.timedelta(seconds=30):
+        raise StepUpRequired()
+
+
+def _need_registers(ctx: UserContext) -> None:
+    if not ctx.has(REGISTER_READ):
+        raise Forbidden("This pack includes registers: printing them needs permission.")
+    _require_step_up(ctx)
+
+
+def _file_out(state: exports.ModuleDocumentState) -> InspectionPackFileOut:
+    status = "expired" if state.files_deleted and state.status == "ready" else state.status
+    return InspectionPackFileOut(
+        export_id=state.id,
+        status=cast(Any, status),
+        error_code=state.error_code,
+        created_at=state.created_at,
+        finished_at=state.finished_at,
+        expires_at=state.expires_at,
+    )
+
+
+def request_pdf(session: Session, ctx: UserContext, pack_id: uuid.UUID) -> InspectionPackFileOut:
+    """Queue the pack as one PDF (``compliance.read``; FR-COMP-071). A pack with registers
+    also needs ``register.read`` (403) and a recent MFA sign-in (428). Another school's pack:
+    404. Audit ``export.requested`` in this transaction."""
+    row = _load(session, pack_id)
+    if row.registers:
+        _need_registers(ctx)
+    state = exports.request_module_document(
+        session,
+        ctx,
+        kind=exports.INSPECTION_PACK,
+        scope={"pack_id": str(row.id), "registers": list(row.registers)},
+        details={
+            "pack_id": str(row.id),
+            "pack_key": row.pack_key,
+            "registers": list(row.registers),
+        },
+    )
+    return _file_out(state)
+
+
+def _pack_file(session: Session, export_id: uuid.UUID) -> exports.ModuleDocumentState:
+    state = exports.module_document_state(session, export_id, kind=exports.INSPECTION_PACK)
+    if state is None:
+        raise NotFound("File not found")
+    return state
+
+
+def pdf_state(session: Session, export_id: uuid.UUID) -> InspectionPackFileOut:
+    """The combined PDF's state (``compliance.read``; FR-COMP-073)."""
+    return _file_out(_pack_file(session, export_id))
+
+
+def pdf_download(
+    session: Session, ctx: UserContext, export_id: uuid.UUID
+) -> InspectionPackDownloadOut:
+    """A link (5 minutes) to a ready combined PDF (``compliance.read``; with registers also
+    ``register.read`` and a recent MFA sign-in). Audit ``export.downloaded``."""
+    _pack_file(session, export_id)
+    if exports.module_document_scope(session, export_id).get("registers"):
+        _need_registers(ctx)
+    out = exports.module_document_download_url(
+        session, export_id, kind=exports.INSPECTION_PACK, filename_stem="inspection-pack"
+    )
+    return InspectionPackDownloadOut(
+        url=out.url, expires_at=out.expires_at, filename=out.filename, content_type=out.content_type
+    )
+
+
+def _register_page(session: Session, ctx: UserContext, view: str, year_id: uuid.UUID | None) -> str:
+    if view == "admission_withdrawal":
+        return certificates.admission_register_page(session, ctx, academic_year_id=year_id)
+    kind = "transfer" if view == "transfer_certificates" else "certificates"
+    return certificates.register_page(session, ctx, kind=kind, academic_year_id=year_id)
+
+
+def _pack_document(
+    session: Session, ctx: UserContext, scope: Mapping[str, Any]
+) -> exports.ModuleDocument:
+    """Worker: the index and the parts SchoolOS prints, in pack order (FR-COMP-072)."""
+    row = _load(session, uuid.UUID(str(scope.get("pack_id"))))
+    detail = _detail(session, row)
+    parts: list[PrintDocument] = []
+    try:
+        for item in detail.items:
+            if item.source == "register" and item.included and item.register_view:
+                if not ctx.has(REGISTER_READ):
+                    raise exports.ModuleDocumentStop("permission_revoked")
+                html = _register_page(session, ctx, item.register_view, row.academic_year_id)
+                parts.append(PrintDocument(html=html))
+            elif item.source == "disclosure" and item.state == "ready":
+                page = disclosure.live_snapshot_page(session)
+                if page is not None:
+                    parts.append(PrintDocument(html=page))
+            elif item.source == "privacy_notice" and item.state == "ready":
+                parts.append(PrintDocument(html=privacy.preview_template(session, PARENTS_NOTICE)))
+    except exports.ModuleDocumentStop:
+        raise
+    except NotFound:
+        raise
+    except DomainError as exc:  # e.g. a register over its row limit: no retry helps
+        raise exports.ModuleDocumentStop(
+            str(getattr(exc, "code", None) or "not_printable")
+        ) from None
+    return exports.ModuleDocument(
+        document=PrintDocument(html=index_page(session, ctx, row.id)),
+        parts=tuple(parts),
+        filename=f"inspection-pack-{row.pack_key.replace('_', '-')}.pdf",
+    )
+
+
+exports.register_module_document(
+    exports.INSPECTION_PACK, permissions=(READ,), builder=_pack_document
+)
+
+
 __all__ = [
     "ACTION",
     "MANAGE",
@@ -389,5 +531,8 @@ __all__ = [
     "get_pack",
     "index_page",
     "list_packs",
+    "pdf_download",
+    "pdf_state",
     "readiness",
+    "request_pdf",
 ]
