@@ -387,6 +387,8 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.hpc.schemas.HpcTermOut.key": "term code (T1..T4)",
     # ADR-0061 (FR-ENQ-032): a stage or lost-reason code in the admission counts.
     "app.admissions.schemas.CountOut.key": "stage or lost-reason code",
+    # FC-05 (ADR-0068): a committee role code of the catalogue.
+    "app.compliance.committees_schemas.CommitteeRoleOut.key": "committee role code",
     # FC-07 (FR-COMP-024..045): inspection pack catalogue and item codes.
     "app.compliance.packs_schemas.InspectionPackOut.pack_key": "inspection pack code",
     "app.compliance.packs_schemas.InspectionPackDetailOut.pack_key": "inspection pack code",
