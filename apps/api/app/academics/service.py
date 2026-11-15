@@ -69,6 +69,7 @@ from app.academics import (
     sheets,
 )
 from app.academics import calendar_service as cal_service
+from app.academics import eligibility_repository as erepo
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
 from app.academics import scheme_service as scheme_svc
@@ -1696,6 +1697,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *repo.export_tables(session),
         *srepo.export_tables(session),
         *rrepo.export_tables(session),
+        *erepo.export_tables(session),
     ]
 
 
@@ -1703,6 +1705,9 @@ _PURGE = purging.PurgeTables(
     deleted=(
         # FT-04 (0110): cards reference batches, documents and students; results reference
         # subjects and students; all go before the tables they point at.
+        # FT-07 (0128): condonation requests reference students, sections and documents.
+        "sis.attendance_condonations",
+        "sis.attendance_eligibility_settings",
         "sis.report_cards",
         "sis.report_card_batches",
         "sis.report_card_remarks",

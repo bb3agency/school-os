@@ -1639,6 +1639,33 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             sec=ids["section"],
             u=u["user"],
         )
+        # FT-07 (0128_attendance_eligibility): a counting window and a condonation request with
+        # its supporting document.
+        _run(
+            c,
+            "INSERT INTO sis.attendance_eligibility_settings (id, tenant_id, academic_year_id, "
+            "board, starts_on, ends_on, class_codes, updated_by) VALUES (:i, :t, :y, 'CBSE', "
+            "'2026-06-01', '2027-01-01', ARRAY['X','XII'], :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.attendance_condonations (id, tenant_id, academic_year_id, student_id, "
+            "section_id, board, reason, document_id, rule_version, recommendation, "
+            "recommended_by, recommended_at, status, sent_on, created_by, updated_by) VALUES "
+            "(:i, :t, :y, :s, :sec, 'CBSE', 'medical', :d, 1, 'recommended', :u, now(), 'sent', "
+            "'2026-12-20', :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            s=ids["student"],
+            sec=ids["section"],
+            d=ids["doc"],
+            u=u["user"],
+        )
         # FT-08 (0090_year_end): the student's confirmed annual result.
         _run(
             c,

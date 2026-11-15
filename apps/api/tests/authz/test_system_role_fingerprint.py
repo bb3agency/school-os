@@ -49,7 +49,10 @@ from app.authz.catalog import system_roles
 #   committees.manage: owner, principal, office admin; ADR-0068)
 # + ADR-0067 staff register (staff.read, staff.manage, staff.safety.read, staff.safety.manage:
 #   principal, office admin; FR-STF-002)
-PINNED = "0b2ee93358ace31ddee9e84c032fbe75feff51ed73d695c8b44e26811d049a5f"
+# + F9 FT-07 board attendance eligibility (attendance_eligibility.read: principal, office admin,
+#   exam coordinator, class teacher scoped; attendance_eligibility.manage: principal, exam
+#   coordinator; attendance_eligibility.recommend: principal; FR-ATT-036)
+PINNED = "a1f5ec15625ec67e92aa6e27729ec8f8c5065700194cbe204f8fff758d291a42"
 
 
 def fingerprint() -> str:

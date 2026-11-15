@@ -1436,6 +1436,27 @@ def _committees() -> ModuleType:
 BODIES.update(_committees().BOLA_BODIES)
 
 
+def _eligibility() -> ModuleType:
+    """tests/academics/eligibility_security_support.py (FT-07: a condonation request of
+    school B)."""
+    name = "sos_test_eligibility_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "eligibility_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FT-07: school B's condonation request; the eligibility routes are the principal's.
+PARAM_TO_B["condonation_id"] = lambda w: _eligibility().b_condonation(_ADMIN[0], w)
+BODIES.update(_eligibility().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_eligibility().BOLA_PRINCIPAL, "principal"))
+
+
 def _gaps() -> ModuleType:
     """tests/knowledge/gaps_security_support.py (FA-06 knowledge gaps)."""
     name = "sos_test_knowledge_gaps_security_support"
