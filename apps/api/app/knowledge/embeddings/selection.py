@@ -9,7 +9,8 @@
 
 Network providers live in ``knowledge/gateway`` (the only place with outbound model traffic),
 which this package may not import; the composition root (``knowledge.service``) passes their
-factories in ``network``, keyed by ``Candidate.provider`` (e.g. ``{"voyage": ...}``).
+factories in ``network``, keyed by ``Candidate.provider`` (``{"voyage": ..., "vertex": ...}``;
+``self_hosted`` has no implementation yet).
 """
 
 from __future__ import annotations
