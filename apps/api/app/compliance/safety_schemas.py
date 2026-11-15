@@ -227,6 +227,29 @@ class PoliciesOut(BaseModel):
     today: dt.date
 
 
+class PolicyTemplateSectionOut(BaseModel):
+    heading: str
+    text: str
+
+
+class PolicyTemplateOut(BaseModel):
+    """A policy text the school can start from (FR-KB-122..FR-KB-125), filled with facts read
+    from the configuration now. Print it, edit it if you want, and add the clean PDF as a
+    policy."""
+
+    key: str
+    version: int
+    title: str
+    summary: str
+    suggested_roles: list[str]
+    sections: list[PolicyTemplateSectionOut]
+    school_name: str
+
+
+class PolicyTemplatesOut(BaseModel):
+    items: list[PolicyTemplateOut]
+
+
 class PolicyAckRequestOut(BaseModel):
     notified: int = Field(description="Members who were asked (those still to acknowledge).")
 
@@ -277,5 +300,8 @@ __all__ = [
     "PolicyReview",
     "PolicyRoleOut",
     "PolicyStatus",
+    "PolicyTemplateOut",
+    "PolicyTemplateSectionOut",
+    "PolicyTemplatesOut",
     "PolicyUpdate",
 ]

@@ -196,6 +196,8 @@ def matrix_specs() -> dict[tuple[str, str], Any]:
             ":request-acknowledgement", None
         ),
         ("GET", MINE): lambda w, r, a: (MINE, None, {}),
+        # D89 (FR-KB-122): policy templates such as "Use of AI tools by staff".
+        ("GET", f"{BASE}/policy-templates"): lambda w, r, a: (f"{BASE}/policy-templates", None, {}),
         ("GET", f"{MINE}/{{policy_id}}/file"): mine("/file", False),
         ("POST", f"{MINE}/{{policy_id}}:acknowledge"): mine(":acknowledge", True),
     }

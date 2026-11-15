@@ -479,6 +479,10 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.students.schemas.RevealOut.attribute_key": "attribute catalog key",
     "app.students.schemas.ValueRecorded.attribute_key": "attribute catalog key",
     "app.platform.schemas.UsageDailyOut.storage_bytes": "a usage count, not a location",
+    # D89 (FR-KB-118, FR-KB-122): catalogue keys of versioned configuration.
+    "app.compliance.safety_schemas.PolicyTemplateOut.key": "policy template catalogue key",
+    "app.knowledge.schemas.DataHandlingFeatureOut.key": "AI feature catalogue key",
+    "app.knowledge.schemas.DataHandlingOut.provider_key": "models.yaml provider id (gemini)",
     "app.platform.schemas.JobOut.idempotency_key": "server-made job key (e.g. the invoice month)",
     # One-time secrets, shown once to the party that must hold them (by design).
     "app.tally.schemas.EnrolOut.secret": "device secret, returned once to the enrolling agent "
@@ -601,6 +605,8 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/webhooks/meta"): "machine route; signed, replayed bodies and event keys "
     "are deduplicated",
     ("POST", "/api/v1/messaging/account/resume"): "a state transition (409 when not paused)",
+    ("POST", "/api/v1/notices/{notice_id}/ai-draft"): "draft-only (D89, invariant 9): returns a "
+    "draft for the editor and stores nothing; a replay store would keep notice text",
     ("POST", "/api/v1/notices/{notice_id}/broadcasts/preview"): "computes counts (R2-3G); the "
     "stored preview sends nothing and expires in 30 minutes",
     ("POST", "/api/v1/messages/{message_id}/revoke-link"): "a state transition (revoked false on "

@@ -254,6 +254,11 @@ BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     },
     ("DELETE", "/api/v1/tally/parties/{party_id}/links/{student_id}"): None,
     ("POST", "/api/v1/notices/{notice_id}/draft"): {},
+    # D89 (FR-KB-108): Draft with AI for another school's notice is 404 before any model call.
+    ("POST", "/api/v1/notices/{notice_id}/ai-draft"): {
+        "source": "brief",
+        "brief": "Sports day is on 14/11/2026.",
+    },
     # R2-1C WhatsApp opt-ins (ADR-0043): another school's guardian is 404 like a random id.
     ("POST", "/api/v1/guardians/{guardian_id}/optins"): {
         "category": "notices",

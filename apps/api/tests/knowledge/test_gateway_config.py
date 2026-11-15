@@ -46,6 +46,8 @@ def test_SEC_020_output_caps_per_role() -> None:
         "extraction": 2000,
         "circular": 2000,
         "notice": 1200,
+        # D89: "Draft with AI" in the notice editor (FR-KB-108).
+        "notice_draft": 1200,
         "contextualize": 2000,
         # ADR-0034: the cheap Ask conversation roles.
         "followups": 400,
@@ -165,6 +167,7 @@ def test_ADR_0033_every_role_has_an_evaluated_anthropic_fallback() -> None:
         "extraction": ("anthropic", "claude-haiku-4-5-20251001", "disabled"),
         "circular": ("anthropic", "claude-haiku-4-5-20251001", "disabled"),
         "notice": ("anthropic", "claude-sonnet-5", "disabled"),
+        "notice_draft": ("anthropic", "claude-sonnet-5", "disabled"),
         # ADR-0035 contextual chunk headers: the model the feature was built and tested with.
         "contextualize": ("anthropic", "claude-haiku-4-5-20251001", "disabled"),
         # ADR-0034 conversation roles: the models the backend was built and tested with.

@@ -60,6 +60,11 @@ from app.circulars.schemas import (
     CitationOut,
     DueWindow,
     MemberOut,
+    NoticeAiCitationOut,
+    NoticeAiDraftIn,
+    NoticeAiDraftOut,
+    NoticeAiPassageOut,
+    NoticeAiSentenceOut,
     NoticeCreate,
     NoticeDownloadOut,
     NoticeFileFormat,
@@ -1774,6 +1779,171 @@ def list_notices(
     )
     shown = [n for n in rows if _notice_visible(session, ctx, n)]
     return Page[NoticeOut](data=[_notice_out(session, n) for n in shown], next_cursor=next_cursor)
+
+
+AI_DRAFT_EVENT: Final = "kb.notice_drafted"
+_AI_PASSAGE_CHARS: Final = 800
+
+
+def _ai_draft_source(
+    session: Session, ctx: UserContext, data: NoticeAiDraftIn
+) -> tuple[uuid.UUID | None, tuple[knowledge.Passage, ...], str]:
+    """What "Draft with AI" may send (FR-KB-109, FR-KB-110), checked with the caller's access:
+    a circular they can see (C1 only, 422 ``notice_source_personal``; one without indexed text
+    422 ``no_text``) or their brief (422 ``notice_personal_data`` with phone numbers, emails or
+    Aadhaar-like numbers). Returns the circular id, its passages and its title. Never student
+    data: nothing here reads a student, guardian or record field."""
+    if data.source == "brief":
+        if not data.brief:
+            raise ValidationFailed([_error("brief", "required")])
+        _refuse_personal({"brief": data.brief})
+        brief = knowledge.brief_passages(data.brief, knowledge.circulars_config().cited_notice)
+        if not brief:
+            raise ValidationFailed([_error("brief", "required")])
+        return None, brief, ""
+    if data.document_id is None:
+        raise ValidationFailed([_error("document_id", "required")])
+    try:
+        doc = _circular(session, ctx, data.document_id)
+    except NotFound:
+        raise ValidationFailed([_error("document_id", "not_found")]) from None
+    if doc.sensitivity != "C1":
+        raise ValidationFailed([_error("document_id", "notice_source_personal")])
+    version = doc.current_version
+    passages: tuple[knowledge.Passage, ...] = ()
+    if version is not None:
+        passages = knowledge.circular_passages(session, doc.id, version.id, version.version_no)
+    if not passages:
+        raise ValidationFailed([_error("document_id", knowledge.CIRCULAR_NO_TEXT)])
+    return doc.id, passages, doc.title
+
+
+def _ai_draft_out(
+    notice_id: uuid.UUID,
+    data: NoticeAiDraftIn,
+    document_id: uuid.UUID | None,
+    outcome: knowledge.CitedNoticeOutcome,
+) -> NoticeAiDraftOut:
+    draft = outcome.draft
+
+    def source_of(value: str) -> str | None:
+        return None if value == knowledge.BRIEF_SOURCE else value
+
+    return NoticeAiDraftOut(
+        notice_id=notice_id,
+        source=data.source,
+        document_id=document_id,
+        title_en=draft.title_en,
+        body_en=draft.body_en,
+        sentences=[
+            NoticeAiSentenceOut(
+                text=s.text,
+                citations=[
+                    NoticeAiCitationOut(
+                        passage=c.passage, source=source_of(c.source), page=c.page, quote=c.quote
+                    )
+                    for c in s.citations
+                ],
+            )
+            for s in draft.sentences
+        ],
+        passages=[
+            NoticeAiPassageOut(
+                number=p.number,
+                page=p.page,
+                text=" ".join(p.text.split())[:_AI_PASSAGE_CHARS],
+            )
+            for p in outcome.passages
+        ],
+        whatsapp_title=draft.whatsapp_title,
+        dropped_sentences=draft.dropped_sentences,
+        model=outcome.model,
+        prompt=outcome.prompt,
+    )
+
+
+def ai_draft_notice(
+    ctx: UserContext,
+    notice_id: uuid.UUID,
+    data: NoticeAiDraftIn,
+    *,
+    scope: MutableMapping[str, Any] | None = None,
+) -> NoticeAiDraftOut:
+    """ "Draft with AI" in the notice editor (``notice.draft``; FR-KB-108..FR-KB-117; D89).
+
+    Draft-only (invariant 9): nothing is written to the notice; the answer fills the editor and
+    a person edits, saves (``PATCH``), approves and sends through the normal endpoints. Three
+    short steps, so no transaction is open while the model works (it may outlast
+    ``idle_in_transaction_session_timeout``): read the notice (``draft`` or ``draft_failed``;
+    409 ``notice_drafting``, ``notice_approved``, ``notice_withdrawn``) and the source with the
+    caller's current access; one model call (``knowledge.draft_cited_notice``: the school's
+    name and the source's passages only, never student data; the per-person AI admission as
+    Ask, 429 ``ai_rate_limited``; the school's AI switch and monthly AI budget, 503
+    ``ai_disabled`` / 429 ``ai_budget_exhausted``); then the audit event ``kb.notice_drafted``
+    (ids, counts and codes, no text). 422 ``notice_draft_unsupported`` when the passages do not
+    support a notice (also audited)."""
+    if not ctx.has(NOTICE_DRAFT):
+        raise Forbidden()
+    with tenant_session(ctx.tenant_id, ctx.user_id) as session:
+        notice = _visible_notice(session, ctx, notice_id)
+        _refuse_drafting(notice)
+        _refuse_withdrawn(notice)
+        if notice.status == "approved":
+            raise Conflict(
+                "An approved notice cannot be changed. Start a new one.", code="notice_approved"
+            )
+        document_id, passages, title = _ai_draft_source(session, ctx, data)
+        school = tenancy.school_display_name(session)
+    knowledge.admit_ai_request(ctx, scope=scope)
+    source = knowledge.CitedNoticeSource(
+        kind=data.source,
+        school_name=school,
+        passages=passages,
+        title=title,
+        whatsapp=data.whatsapp,
+    )
+    summary: dict[str, Any] = {
+        "source": data.source,
+        "document_id": document_id,
+        "whatsapp": data.whatsapp,
+        "passages": len(passages),
+    }
+    try:
+        outcome = knowledge.draft_cited_notice(ctx.tenant_id, source)
+    except knowledge.DraftUnsupported:
+        with tenant_session(ctx.tenant_id, ctx.user_id) as session:
+            _audit(
+                session,
+                AI_DRAFT_EVENT,
+                "parent_notice",
+                notice_id,
+                summary | {"outcome": "unsupported"},
+            )
+        raise ValidationFailed(
+            [_error("source", "notice_draft_unsupported")],
+            "The AI could not write a notice that the source supports. Write it yourself.",
+        ) from None
+    except knowledge.AiUnavailable as exc:
+        raise ValidationFailed([_error("source", exc.code)]) from None
+    draft = outcome.draft
+    with tenant_session(ctx.tenant_id, ctx.user_id) as session:
+        _audit(
+            session,
+            AI_DRAFT_EVENT,
+            "parent_notice",
+            notice_id,
+            summary
+            | {
+                "outcome": "drafted",
+                "sentences": len(draft.sentences),
+                "citations": draft.citation_count,
+                "dropped_sentences": draft.dropped_sentences,
+                "whatsapp_line": draft.whatsapp_title is not None,
+                "prompt_version": outcome.prompt,
+                "model": outcome.model,
+            },
+        )
+    return _ai_draft_out(notice_id, data, document_id, outcome)
 
 
 def get_notice(session: Session, ctx: UserContext, notice_id: uuid.UUID) -> NoticeOut:

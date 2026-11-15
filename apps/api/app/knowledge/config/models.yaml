@@ -119,6 +119,22 @@ roles:
       provider: anthropic
       model: claude-sonnet-5
       thinking: disabled
+  # "Draft with AI" in the notice editor (FR-KB-108..FR-KB-117; docs/06 §10.6; D89, lead
+  # default, PO to confirm): a cited English parent notice and, when asked, the short WhatsApp
+  # line (the school_notice template's notice title), from ONE circular's passages or one staff
+  # brief, plus the school's name. Never any student field: the request builder takes none.
+  # Every sentence carries [n] markers that the server validates like Ask (docs/06 §9). Same
+  # tier as `notice` (plain-language quality); provisional until the live evaluation.
+  notice_draft:
+    provider: gemini
+    model: gemini-3.5-flash
+    max_output_tokens: 1200
+    thinking: level
+    thinking_level: low
+    fallback:
+      provider: anthropic
+      model: claude-sonnet-5
+      thinking: disabled
   # Contextual retrieval (docs/06 §4.11; PO approval 2026-09-30, behind retrieval.yaml
   # `contextual_chunks`): a 50-100 token context situating each chunk in its document, written at
   # ingestion from the document's already-masked text (document first and stable, chunks last,

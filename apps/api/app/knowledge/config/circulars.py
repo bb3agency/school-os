@@ -62,10 +62,37 @@ class NoticeConfig(LanguagePrompts):
     max_body_chars: int = Field(ge=200, le=5000)
 
 
+class CitedNoticeConfig(ConfigModel):
+    """ "Draft with AI" in the notice editor (FR-KB-108..FR-KB-117; D89): a cited English notice
+    and the optional WhatsApp line, validated sentence by sentence like Ask (docs/06 §9)."""
+
+    prompt: PromptRef
+    max_passages: int = Field(ge=1, le=200)
+    max_input_chars: int = Field(ge=1000, le=50_000)
+    max_brief_chars: int = Field(ge=200, le=20_000)
+    max_brief_paragraphs: int = Field(ge=1, le=100)
+    max_title_chars: int = Field(ge=20, le=300)
+    max_body_chars: int = Field(ge=200, le=5000)
+    max_body_words: int = Field(ge=30, le=1000)
+    """Plain-language length the prompt asks for; sentences past it are left out."""
+    max_sentence_words: int = Field(ge=8, le=80)
+    """Plain-language rule for the eval (docs/06 §13.15); the prompt asks for short sentences."""
+    max_quote_chars: int = Field(ge=20, le=2000)
+    whatsapp_title_max_chars: int = Field(ge=20, le=120)
+    """At most the ``school_notice`` template's ``notice_title`` limit (messaging/templates.yaml;
+    a test pins it)."""
+    courtesy_phrases: tuple[str, ...] = Field(min_length=1, max_length=30)
+    """Greetings and closings with no facts ("Dear parents,", "Thank you."): kept uncited."""
+    max_uncited_factual_fraction: float = Field(ge=0.0, le=1.0)
+    """Above this share of dropped factual sentences the draft lost its core: refused (422
+    ``notice_draft_unsupported``) instead of a draft with holes."""
+
+
 class CircularsConfig(ConfigModel):
     version: int = Field(ge=1)
     reading: ReadingConfig
     notice: NoticeConfig
+    cited_notice: CitedNoticeConfig
 
 
 def load_circulars_config(path: Path | None = None) -> CircularsConfig:
@@ -79,6 +106,7 @@ def _load(path: Path) -> CircularsConfig:
 
 __all__ = [
     "CircularsConfig",
+    "CitedNoticeConfig",
     "LanguagePrompts",
     "NoticeConfig",
     "PromptRef",

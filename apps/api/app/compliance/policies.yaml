@@ -26,3 +26,27 @@ reminders:
   overdue_every_days: 30
 due_soon_days: 30
 max_roles: 20
+
+# Policy templates (FR-KB-122..FR-KB-125; D89, lead default, PO to confirm). A school starts its
+# own policy from one: SchoolOS fills the placeholders with facts read from its configuration
+# at that moment ({school_name}, {ai_provider}, {ai_region}, {ai_retention_line},
+# {query_retention_days}; nothing else), the school prints it, edits it if it wants, and adds
+# the clean PDF to the library like any other policy. A changed text is a new `version`; the
+# printed copy names the version it came from. No claim here may go beyond what the
+# configuration makes true (the provider's zero data retention line comes from
+# SOS_LLM_ZDR_CONFIRMED and says "not confirmed" until it is).
+templates:
+  - key: ai_use_by_staff
+    version: 1
+    title: Use of AI tools by staff
+    summary: How staff may use AI for school work without putting student, parent or staff data into personal or public AI tools.
+    suggested_roles: [principal, office_admin, office_staff, accountant, exam_coordinator, class_teacher, teacher]
+    sections:
+      - [Purpose, "This policy says how staff of {school_name} may use AI tools for school work. It protects the personal data of our students, parents and staff."]
+      - [Use the school's AI for school records, "Use the AI features inside SchoolOS (Ask the school, circular reading, Draft with AI for parent notices) for work with school records. They run on {ai_provider} in {ai_region}. {ai_retention_line}"]
+      - [Never paste personal data into other AI tools, "Never type, paste or upload the personal data of a student, parent or staff member into a personal or public AI tool, chatbot or app, on a school or personal phone or computer. Personal data includes names together with marks, attendance, health, caste or fees; phone numbers; addresses; photos; and Aadhaar, APAAR or other ID numbers."]
+      - [Check before you use, "AI can be wrong. Check every AI answer and draft before you use it: SchoolOS shows the passage each sentence came from, so compare it with the source. A person edits, approves and sends every notice; AI never sends anything."]
+      - [People decide, "Do not ask an AI tool to decide anything about a child, such as admission, marks, promotion or discipline. AI may help with wording; staff make the decision."]
+      - [If something goes wrong, "If personal data was put into an AI tool by mistake, tell the principal the same day, so the school can act under its data protection duties."]
+      - [What SchoolOS keeps, "Questions asked in Ask the school and their answers are stored encrypted by SchoolOS and deleted after {query_retention_days} days. Notice drafts are kept only when you save the notice."]
+      - [Review, "The school reviews this policy every year and when its AI tools change."]
