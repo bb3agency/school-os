@@ -58,6 +58,7 @@ exempt_jobs:
   ops.purge_idempotency_keys: Request de-duplication keys; ids only, no record about a person.
   ops.dispatch_outbox: Delivered outbox events (ids and counts only, record class jobs).
   documents.purge_objects: Removes the stored file of a document the school already deleted (no retention decision).
+  fleet.whatsapp_relay_purge: Sealed WhatsApp relay envelopes in the control plane (ADR-0070), unreadable without the host's key, deleted after delivery or 72 hours; the school's own message records stay on its host, where holds apply.
   documents.purge_expired_uploads: Abandoned uploads that never became a document.
   documents.sweep_discarded_objects: Objects of uploads the school discarded before saving.
   knowledge.purge_orphan_vectors: Search index entries of documents already deleted.
