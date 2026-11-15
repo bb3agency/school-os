@@ -139,6 +139,9 @@ roles:
       report_card.read: school  # FT-04 (D89)
       report_card.generate: school  # FT-04 (D89)
       report_card.approve: school  # FT-04 (D89): only the principal approves and releases
+      report_card.remark: school  # FT-04 (D89): keeps every class-teacher grant (PO to confirm)
+      marks.subject.record: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
+      marks.subject.read: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
