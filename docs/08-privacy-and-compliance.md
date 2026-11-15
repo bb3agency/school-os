@@ -423,3 +423,14 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Retention.** Record class `hpc_records` (C2): life of the school, like report cards (school records, never erased on request); the privacy review may shorten it for the self and peer entries once the card is approved (question 3). The format choices (`hpc_formats`) hold no personal data.
 - **Rights.** The access report shows a student's own entries (part, item and value) and cards; the card PDF is a document of the student. No entry names another child.
 - **Security.** RLS on every table with composite FKs, section scope for class teachers, audit of every write and print with ids and counts only (never values or texts), no values in logs.
+
+## 21. Committees register: adults on school committees (ADR-0068, wave F8)
+
+**Status: built 2026-11-15.** **Release gate:** the privacy review in ADR-0068 signs off before schools are told about the register (PO to confirm). **Not legal advice.**
+
+- **Data held.** Committees (kind, name, term, status, the signed list document), members (staff by membership; parents and external members by name and role; "is a woman" only on committees with a women rule; an optional phone, encrypted under the school's key) and meetings (date, attendees, minutes typed by staff and encrypted, or a minutes document, action points). Adults only: no student is a member in this register.
+- **Not held.** Student names or details (the form warns; a full Aadhaar number typed by mistake is masked before it is stored), addresses, email addresses, and minutes of confidential committees as text (POSH Internal Committee, child protection, anti-bullying and grievance proceedings are kept only as documents with their own access list).
+- **Purpose.** Constituting and evidencing the school's statutory and board-required committees (POSH Act 2013, RTE Act s.21, CBSE bye-laws and circulars, MoE safety guidelines). Never used by Ask, insights or messaging.
+- **Lawful basis and notice.** The school's legal obligations and its own governance (DPDP Act s.7) **(to confirm)**; the school tells parents and external members it records their name, role and, if they agree, their phone.
+- **Retention.** Record classes `committees` and `committee_members` (C2; phones and typed minutes C3): life of the school, as the record of how each committee was constituted and met; a member's phone is erased when they leave or the committee is dissolved. Not erasable on request (school record); the access report shows a staff member's own seats.
+- **Security.** `committees.read` and `committees.manage` only (owner, principal, office admin; the auditor reads), phones only to `committees.manage`, RLS and composite FKs, audit of every write with ids and counts (never names, phones or minutes), in the full export with phones and minutes masked unless restricted values are included, re-encrypted by the DEK rotation, deleted at offboarding.

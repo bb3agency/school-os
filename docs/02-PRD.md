@@ -1030,6 +1030,32 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 
 *As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
+#### C37 · Committees register (FC-05; ADR-0068; wave F8, PO to confirm)
+
+Personas: the principal, Lakshmi (office admin), the correspondent (owner), an inspector looking at the papers. Source: docs/research/2026-11-features/compliance-safety.md FC-05. Every committee kind is `verified: false` with its own source.
+
+**US-3701** · As principal, I want one list of the committees the school must have (safety, child protection, POSH Internal Committee, School Managing or Management Committee, PTA, anti-bullying, grievance) with chips for "composition complete", "meeting due" and "term ending", and the kinds we have not set up yet, so that I know what an inspector will find missing. [FR-CMT-001..FR-CMT-006, FR-CMT-017]
+- AC1: Each kind shows its source and "unverified"; CBSE-only kinds do not appear for a state-board school.
+- AC2: A kind that applies with no committee is listed as "not set up".
+
+**US-3702** · As office admin, I want to set up a committee with its term and add its members (staff from our members list; parents and external members by name and role, a phone only if needed), so that the register matches the constitution order. [FR-CMT-007..FR-CMT-014]
+- AC1: Only adults; staff need no typed name or phone; a phone is stored encrypted, shown only to those who manage committees and erased when the member leaves.
+- AC2: "Is a woman" is asked only on committees with a women rule (POSH, RTE SMC, child protection).
+- AC3: A member who leaves stays on the record as a past member with the date they left.
+
+**US-3703** · As principal, I want the composition checked against the hints (for example "POSH IC needs an external member", "the presiding officer must be a woman", "at least half the members women", "three quarters parents"), so that I can fix it before an inspection. [FR-CMT-015..FR-CMT-016]
+- AC1: Gaps are shown, never enforced.
+
+**US-3704** · As office admin, I want to record each meeting (date, who attended, minutes typed or as a signed document, action points with an owner and a date) and print the composition and a meeting's minutes on A4, so that I can show them to an inspector. [FR-CMT-019..FR-CMT-023, FR-CMT-030]
+- AC1: The form warns never to type a student's name; a full Aadhaar number typed by mistake is masked before it is stored and the screen says so.
+- AC2: POSH, child protection, anti-bullying and grievance committees take the minutes only as a document (its own access list applies).
+
+**US-3705** · As office admin, I want a reminder before a committee's term ends and when its next meeting is due, so that no committee lapses. [FR-CMT-018]
+
+**US-3706** · As principal, I want the SMC and PTA items of the Appendix IX disclosure and the inspection packs to show the committee behind them, so that the disclosure and the pack use the same register. [FR-CMT-024..FR-CMT-025]
+
+*As built (wave F8, 2026-11-15):* US-3701..US-3706 are built (`app/compliance/committees*.py`, migration `0123_committees`, web `/compliance/committees`). No switch (like the rest of compliance); the privacy review of ADR-0068 is the release gate.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

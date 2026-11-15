@@ -2029,6 +2029,45 @@ A staff-entered register of families who ask about a seat, with follow-ups, a st
 
 *As built (wave F6, 2026-11-15):* FR-ENQ-001..040 are built and tested (`apps/api/tests/admissions/`, the authz matrix and BOLA suites through `tests/admissions/support.py`); web `/admissions` (register and fast entry), `/admissions/today`, `/admissions/board`, `/admissions/enquiries/[enquiryId]` (timeline, stage, call log, confirmation, admit), `/admissions/reports` and `/admissions/settings` (the switch and seats). Not done: a public enquiry form (needs a new ADR), the privacy review sign-off (release gate).
 
+### 3.47 Committees register (FR-CMT) (FC-05, ADR-0068, wave F8)
+
+The school's statutory and board-required committees with members, terms, meetings, minutes, composition hints and reminders (module `app/compliance`, `committees*.py`; migration `0123_committees`; docs/05 §16.13; docs/09 "Committees"; docs/08 §21). Lead defaults (wave F8, PO to confirm). Release gate: the privacy review in ADR-0068.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-CMT-001 | Committee kinds MUST come from the versioned `app/compliance/committees.yaml` (`verified: false`), validated at start-up: kinds, roles, boards, `confidential`, usual term, meetings a year (1, 2, 3, 4, 6, 12 or none), composition hints, the Appendix IX items backed; the reserved kind `other` has no hints or meeting frequency. | T |
+| FR-CMT-002 | Every kind MUST carry its own `source` and `verified` flag; a circular number MUST NOT be named unless read, otherwise the source says "source to confirm". | T |
+| FR-CMT-003 | The POSH Internal Committee kind MUST hint a woman presiding officer (exactly one, staff), at least two staff members, one external member, at least half women and a term of 36 months; the RTE School Management Committee at least three quarters parents and half women. | T |
+| FR-CMT-004 | Kinds with board lists MUST apply only to schools with one of those boards. | T |
+| FR-CMT-005 | `GET /compliance/committees` (`committees.read`) MUST list active committees with their composition, meeting and term states, dissolved ones separately, counts, the applicable kinds with no active committee, the catalogue and roles, and (for `committees.manage` only) the active staff to pick from. | T |
+| FR-CMT-006 | `GET /compliance/committees/{id}` MUST return the committee with current and past members, recorded meetings, composition gaps and the kind; another school's committee MUST be 404. | T |
+| FR-CMT-007 | `POST /compliance/committees` (`committees.manage`, `Idempotency-Key`) MUST create a committee with kind, optional name (required for `other`, 3-120), term start, optional term end (not before the start) and optional list document; a second active committee of a catalogue kind MUST be 409 `committee_exists`. | T |
+| FR-CMT-008 | `PUT /compliance/committees/{id}` (`If-Match`) MUST change the name, term and list document; a new term end MUST restart the term reminders. | T |
+| FR-CMT-009 | `POST /compliance/committees/{id}:dissolve` (`If-Match`) MUST keep the committee read-only, mark its active members as left and erase typed phones; writes on it MUST be 409 `committee_dissolved`. | T |
+| FR-CMT-010 | `POST /compliance/committees/{id}/members` MUST add a staff member (an active membership, no typed name or phone) or a typed parent or external member (name 2-120, optional Indian mobile); no student. | T |
+| FR-CMT-011 | A typed member's phone MUST be stored encrypted under the school's DEK (AAD `ops.committee_members|phone_ciphertext|<id>`), returned only to `committees.manage` and never logged or audited. | T |
+| FR-CMT-012 | "Is a woman" MUST be accepted only on kinds with a women rule (422 `gender_not_asked`); a typed name holding a full Aadhaar number MUST be 422 `aadhaar_full_number_rejected`; a staff member already seated MUST be 409 `already_on_committee`. | T |
+| FR-CMT-013 | `PUT /compliance/committee-members/{id}` (`If-Match` of the member) MUST change the role, typed name, phone and start date. | T |
+| FR-CMT-014 | `POST /compliance/committee-members/{id}:remove` MUST record the leaving date (not before joining, not in the future), keep the member as a past member and erase the phone. | T |
+| FR-CMT-015 | Composition MUST be checked on active members against the kind's hints: member count, role min and max, role holder must be a woman or of a category, women count and share, category share; a missing "is a woman" answer on such a kind MUST be its own gap. | T |
+| FR-CMT-016 | Gaps MUST be shown with their code, role, category, needed and have counts and MUST NOT block any write. | T |
+| FR-CMT-017 | Committees MUST carry `composition_state` (`ok`, `incomplete`, `no_hints`), `term_state` (`ok`, `ending`, `ended`, `open`) and `meeting_state` (`ok`, `due_soon`, `overdue`, `none`). | T |
+| FR-CMT-018 | The daily compliance job MUST send in-app reminders to `committees.manage` holders: term ending at 30, 7 and 0 days then every 30 days once ended; next meeting (one interval after the latest meeting or the term start) at 7 and 0 days then every 14 days; idempotent per committee and lead day; a new meeting restarts the meeting reminders. | T |
+| FR-CMT-019 | `POST /compliance/committees/{id}/meetings` MUST record a meeting with its date (not in the future, not before the term start), attendees (members of the committee, no repeats), typed minutes (at most 10,000 characters) or a minutes document the caller can see, and at most 30 action points (text, owner member, due date, done). | T |
+| FR-CMT-020 | Typed minutes MUST be stored encrypted; a full Aadhaar number in minutes or action points MUST be masked before storing and the response MUST say `masked`; confidential kinds MUST refuse typed minutes and action points (422 `minutes_text_confidential`, `action_points_confidential`). | T |
+| FR-CMT-021 | `GET /compliance/committee-meetings/{id}` MUST return the minutes, attendees, action points and the committee's members; a minutes document's title MUST show only when its access list allows. | T |
+| FR-CMT-022 | `PUT /compliance/committee-meetings/{id}` (`If-Match`) MUST replace the meeting (e.g. tick an action done). | T |
+| FR-CMT-023 | `POST /compliance/committee-meetings/{id}:remove` MUST keep a meeting recorded by mistake as removed and leave it out of the next-meeting date. | T |
+| FR-CMT-024 | The disclosure draft MUST show, for the `smc_list` and `pta_list` items, the active committees of the kinds that back them with member count, composition and term state, last meeting and their list document (no member names). | T |
+| FR-CMT-025 | The inspection packs' committees item MUST be `ready` when every applicable kind has an active committee with no gap and a term not ended, else `incomplete` with done and applicable counts. | T |
+| FR-CMT-026 | Reads MUST need `committees.read`, writes `committees.manage` (school-wide); another school's rows MUST be 404; every write MUST be audited in the same transaction with ids, kind, dates, counts and codes only. | T |
+| FR-CMT-027 | The full data export MUST include the three tables, with phones and typed minutes masked unless the export includes restricted values; the offboarding purge MUST delete them; the DEK rotation MUST re-encrypt phones and minutes. | T |
+| FR-CMT-028 | A staff member's access report MUST list their own committee seats (committee, role, dates) under record class `committee_members`. | T |
+| FR-CMT-029 | Migration `0123_committees` MUST upgrade and downgrade cleanly (RLS ENABLE + FORCE, composite FKs, the two permissions). | T |
+| FR-CMT-030 | The web MUST show the list with status chips, the committee detail with members and meetings, forms to add members and meetings, and A4 prints of a committee's composition and of a meeting's minutes, usable at 1366×768 and by keyboard. | T, M |
+
+*As built (wave F8, 2026-11-15):* FR-CMT-001..030 are built and tested (`apps/api/tests/compliance/test_committees_*.py`, the authz matrix and BOLA suites through `tests/compliance/committees_support.py`; web vitest). Not done: the privacy review sign-off (release gate); student representatives (owner question).
+
 ---
 
 ## 4. Non-functional requirements
