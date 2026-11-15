@@ -1030,6 +1030,18 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 
 *As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
+#### C40 · WhatsApp for dedicated-tier schools through a signed relay (ADR-0070; FP-12; wave F8)
+
+A dedicated school gets the same WhatsApp parent messages as a shared one. Meta's events reach its host through a relay on the shared deployment that keeps them only sealed to the host's key; the host sends straight to Meta. Off by default; the privacy and security reviews are the release gates.
+
+**US-4001** · As the owner of a dedicated-tier school, I want WhatsApp parent messages (notices, absence alerts, fee messages, opt-ins and STOP) on my own host, so that the premium tier has every feature of the shared one. [FR-MSG-089, FR-MSG-091, FR-MSG-099, FR-MSG-101, FR-MSG-102]
+
+**US-4002** · As a SchoolOS operator, I want to switch the relay on for one dedicated deployment with its school's WhatsApp Business Account id, see whether its host is pulling and how many events wait, and switch it off, so that I can run the relay school by school. [FR-MSG-094, FR-MSG-095, FR-MSG-105]
+
+**US-4003** · As the school's privacy contact, I want parents' numbers and messages that pass through SchoolOS's shared deployment to be unreadable there, kept for at most 72 hours and deleted once my host has them, so that the control plane never holds my families' data. [FR-MSG-092, FR-MSG-093, FR-MSG-096..FR-MSG-098, FR-MSG-100, FR-MSG-103, FR-MSG-104]
+
+*As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0123_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

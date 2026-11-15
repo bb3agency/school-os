@@ -160,3 +160,17 @@ FR-MSG-001..075 (docs/03 §3.21-3.22), FR-PUB-001..012, SEC-034, SEC-035, SEC-03
 - Meta, webhooks overview (retries up to 7 days, overrides) and create a webhook endpoint (`X-Hub-Signature-256`, verify token, mTLS): https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview , https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint
 - WhatsApp Business Messaging Policy (opt-in, opt-out): https://whatsappbusiness.com/policy/
 - Research notes: docs/research/2026-10-market/notes/parent_comms_fees.md §1-§3
+
+## Amendment (2026-11-15): dedicated-tier schools through the signed relay (FP-12; ADR-0070)
+
+Decision 12 is amended by [ADR-0070](ADR-0070-whatsapp-relay-for-dedicated-hosts.md) (Accepted
+by the lead; privacy and security reviews are the release gates). A dedicated school's WABA is
+subscribed with Meta's per-WABA callback override to the shared relay
+(`/api/v1/webhooks/meta-relay/{route}`), which checks Meta's signature with the app secret (it
+stays on the shared deployment) and keeps each delivery only sealed to the host's public key;
+the host pulls the deliveries signed with its heartbeat key and stores them through the same
+inbox code as decision 6. Sends go from the host straight to Meta (decision 1 unchanged).
+`SOS_MESSAGING_ENABLED` is allowed on a dedicated host only together with
+`SOS_WHATSAPP_RELAY_ENABLED`, which refuses `SOS_META_APP_SECRET` there; dedicated hosts
+connect with the manual-token mode (Embedded Signup needs the app secret). All switches are off
+by default (FR-MSG-089..FR-MSG-110).
