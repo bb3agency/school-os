@@ -276,6 +276,10 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics/print",
       "/bff/api/v1/scheme-packs/attendance/print",
       `/bff/api/v1/compliance/inspection-packs/${id}/index`,
+      // FR-WEL-018..020: wellbeing checklist, helpline notice, policy template.
+      "/bff/api/v1/compliance/wellbeing/print",
+      "/bff/api/v1/compliance/wellbeing/helplines/print",
+      "/bff/api/v1/compliance/wellbeing/policy-template",
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();
@@ -299,6 +303,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/scheme-packs/attendance",
       `/bff/api/v1/compliance/inspection-packs/${id}`,
       `/bff/api/v1/compliance/inspection-packs/${id}/index/x`,
+      "/bff/api/v1/compliance/wellbeing",
+      "/bff/api/v1/compliance/wellbeing/print/x",
+      "/bff/api/v1/compliance/wellbeing/sessions",
     ]) {
       expect(proxy(request(path)).headers.get("content-security-policy"), path).toContain(
         "default-src 'self'",

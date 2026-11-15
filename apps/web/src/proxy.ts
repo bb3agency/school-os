@@ -73,6 +73,8 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/scheme-packs\/attendance\/print$/i,
   // FC-07 / FO-12 (FR-COMP-038): the inspection pack index.
   /^\/bff\/api\/v1\/compliance\/inspection-packs\/[0-9a-f-]{36}\/index$/i,
+  // FR-WEL-018..020: the wellbeing checklist, the helpline notice and the policy template.
+  /^\/bff\/api\/v1\/compliance\/wellbeing\/(print|helplines\/print|policy-template)$/i,
 ];
 
 function isNonLocalised(pathname: string): boolean {

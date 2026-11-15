@@ -602,6 +602,20 @@ export function SchoolShell({
           icon: "file",
         },
         {
+          // FR-WEL-002: the Supreme Court's student mental-health guidelines checklist.
+          href: "/compliance/wellbeing",
+          label: t("wellbeing.nav"),
+          permission: "compliance.read",
+          icon: "checkCircle",
+        },
+        {
+          // ADR-0062: the restricted referral register (principal, designated counsellor).
+          href: "/compliance/wellbeing/referrals",
+          label: t("wellbeingReferrals.nav"),
+          permission: "wellbeing.referral.manage",
+          icon: "file",
+        },
+        {
           // FC-10 (FR-COMP-063): policies the signed-in member is asked to read; any member.
           href: "/compliance/acknowledge",
           label: t("myPolicies.nav"),

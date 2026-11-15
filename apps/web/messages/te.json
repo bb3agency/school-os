@@ -322,7 +322,8 @@
         "complianceTitle": "పాఠశాల సర్టిఫికెట్లు",
         "complianceAction": "సర్టిఫికెట్లు తెరవండి",
         "complianceNone": "పాఠశాలకు అవసరమైన ప్రతి సర్టిఫికెట్ నమోదై చెల్లుబాటులో ఉంది.",
-        "complianceBody": "{expired, plural, one {1 సర్టిఫికెట్ గడువు ముగిసింది} other {# సర్టిఫికెట్ల గడువు ముగిసింది}}, {expiring} త్వరలో ముగుస్తాయి, {missing} ఇంకా నమోదు కాలేదు."
+        "complianceBody": "{expired, plural, one {1 సర్టిఫికెట్ గడువు ముగిసింది} other {# సర్టిఫికెట్ల గడువు ముగిసింది}}, {expiring} త్వరలో ముగుస్తాయి, {missing} ఇంకా నమోదు కాలేదు.",
+        "wellbeingOpen": "{count, plural, one {1 student wellbeing duty needs attention} other {# student wellbeing duties need attention}}."
       },
       "steps": {
         "label": "ప్రారంభించడానికి దశలు",
@@ -2242,7 +2243,26 @@
       "unknown_subject": "ఈ తరగతి సబ్జెక్టుల జాబితాలోంచి సబ్జెక్టును ఎంచుకోండి.",
       "subject_not_allocated": "ఈ సెక్షన్‌లో మీరు ఈ సబ్జెక్టు బోధించరు.",
       "not_a_subject_teacher": "ఈ వ్యక్తికి సబ్జెక్టు ఇవ్వలేం. ముందుగా వినియోగదారులు మరియు పాత్రలు పేజీలో వారికి ఉపాధ్యాయుల పాత్ర ఇవ్వండి.",
-      "unknown_class": "ఈ పాఠశాల తరగతిని ఎంచుకోండి."
+      "unknown_class": "ఈ పాఠశాల తరగతిని ఎంచుకోండి.",
+      "policy_not_found": "Choose an active policy from the policy library.",
+      "grievance_contact_not_active": "This person is no longer an active member. Choose someone else.",
+      "counsellor_member_not_allowed": "Only an in-house counsellor is linked to a staff member. Leave this empty.",
+      "counsellor_not_active": "This person is no longer an active member. Choose someone else.",
+      "phone_required": "Type the service's phone number, for example 14416.",
+      "unknown_topic": "Choose a topic from the list.",
+      "topic_label_required": "Type the topic of the session.",
+      "topic_label_not_allowed": "Only an 'Other topic' session takes a name.",
+      "held_in_future": "The session can't be in the future.",
+      "attendees_not_allowed": "A parent session records a head count, not names. Leave the staff list empty.",
+      "parents_count_not_allowed": "A staff session lists who attended, not a head count. Leave this empty.",
+      "attendee_not_active": "Someone on the list is no longer an active member. Reload the page and choose again.",
+      "unknown_duty": "This duty is not on the checklist. Reload the page.",
+      "confirmation_not_needed": "SchoolOS checks this duty from its own records. Nothing to confirm.",
+      "confirmed_in_future": "The date can't be in the future.",
+      "service_not_found": "Choose a service from the school's wellbeing list.",
+      "referred_in_future": "The referral date can't be in the future.",
+      "follow_up_before_referral": "The follow-up date can't be before the referral.",
+      "note_too_long": "Keep the note to 200 characters or fewer."
     },
     "api": {
       "year_result_changed": {
@@ -13658,6 +13678,7 @@
         "disclosure": "CBSE ప్రకటన",
         "privacy_notice": "గోప్యతా నోటీసులు",
         "dpdp_readiness": "DPDP సన్నద్ధత",
+        "wellbeing": "Student wellbeing guidelines",
         "not_tracked": "పాఠశాల స్వంత ఫైళ్లు"
       },
       "state": {
@@ -14068,6 +14089,258 @@
       "policy_document_not_ready": {
         "title": "విధాన పత్రం సిద్ధంగా లేదు",
         "body": "పత్రాల్లో PDF వెర్షన్ అప్‌లోడ్ చేసి, వైరస్ స్కాన్ పూర్తయ్యే వరకు ఆగండి."
+      }
+    }
+  },
+  "wellbeing": {
+    "nav": "Student wellbeing",
+    "title": "Student wellbeing guidelines",
+    "description": "What the Supreme Court's student mental-health guidelines ask of the school, and the evidence SchoolOS holds for each duty.",
+    "newTab": "opens in a new tab",
+    "noPermissionTitle": "You can't see this page",
+    "noPermissionBody": "Ask the principal for access to the school's compliance records.",
+    "printChecklist": "Print checklist",
+    "printNotice": "Print helpline notice",
+    "printTemplate": "Print policy template",
+    "policiesLink": "Open the policy library",
+    "referralsLink": "Referral register",
+    "unverifiedTitle": "Based on public summaries of the judgment",
+    "unverifiedBody": "This checklist follows public summaries of Sukdeb Saha v. State of Andhra Pradesh (2025 INSC 893, 25 July 2025). The judgment's own wording has not been checked yet. It is not legal advice.",
+    "counts": {
+      "notMet": "Duties not met",
+      "dueSoon": "Due soon",
+      "met": "Met (of {total})"
+    },
+    "state": {
+      "met": "Met",
+      "due_soon": "Due soon",
+      "not_met": "Not met"
+    },
+    "setupTitle": "School set-up",
+    "editSetup": "Edit set-up",
+    "policy": "Mental health policy",
+    "policyLine": "{title}, next review {date}",
+    "policyNone": "Not chosen yet. Print the template, adopt it, then add it to the policy library.",
+    "grievance": "Grievance contact",
+    "grievanceNone": "Not chosen yet",
+    "students": "Students",
+    "studentsLine": "{count, plural, one {1 student} other {# students}}. With {threshold} or more the school needs its own counsellor.",
+    "training": "Staff training",
+    "trainingLine": "{count, plural, one {1 session} other {# sessions}} in the last 12 months. Next due by {date}.",
+    "trainingNone": "No staff training logged yet. Train all staff at least twice a year.",
+    "dutiesTitle": "Duties",
+    "colDuty": "Duty",
+    "colState": "State",
+    "colEvidence": "Evidence in SchoolOS",
+    "colActions": "Actions",
+    "guideline": "Guideline {n}",
+    "fixBy": "Fixed by {who}",
+    "until": "Until {date}",
+    "confirmButton": "Confirm",
+    "confirmAria": "Confirm: {name}",
+    "emptyTitle": "No duties",
+    "emptyBody": "The checklist could not be loaded. Reload the page.",
+    "servicesTitle": "Counsellor, referral services and helplines",
+    "addService": "Add service",
+    "colService": "Service",
+    "colPhone": "Phone",
+    "colChecked": "Number checked",
+    "notChecked": "Not checked",
+    "onNotice": "on the notice",
+    "checkedToday": "Checked today",
+    "checkedAria": "Checked today: {name}",
+    "remove": "Remove",
+    "removeAria": "Remove {name}",
+    "removeSessionAria": "Remove the session of {date}",
+    "suggestionsLabel": "Suggested helplines",
+    "addHelpline": "Add to notice",
+    "addHelplineAria": "Add to notice: {name}",
+    "checkLocally": "check the number locally",
+    "servicesEmptyTitle": "No services yet",
+    "servicesEmptyBody": "Add the school's counsellor, the services and hospitals it refers to, and the helplines to display.",
+    "sessionsTitle": "Training and parent sessions",
+    "logTraining": "Log staff training",
+    "logParents": "Log parent session",
+    "colDate": "Date",
+    "colTopic": "Topic",
+    "colAttended": "Attended",
+    "forStaff": "Staff",
+    "forParents": "Parents",
+    "people": "{count, plural, one {1 person} other {# people}}",
+    "sessionsEmptyTitle": "No sessions logged",
+    "sessionsEmptyBody": "Log each staff training and parent session after it is held.",
+    "profile": {
+      "title": "School set-up",
+      "description": "Choose the school's mental health policy and grievance contact, and say whether it has a hostel.",
+      "save": "Save",
+      "policy": "Mental health policy",
+      "policyHint": "A policy from the policy library. Add it there first.",
+      "noPolicy": "Not chosen",
+      "grievance": "Grievance contact",
+      "grievanceHint": "The staff member students and parents can go to in confidence about harassment, ragging or bullying.",
+      "nobody": "Nobody chosen",
+      "residential": "Hostel",
+      "residentialHint": "With a hostel, two more duties apply (a safe campus and safety fittings).",
+      "yes": "The school has a hostel",
+      "no": "No hostel"
+    },
+    "service": {
+      "title": "Add a service",
+      "description": "A counsellor, a mental health service or hospital the school refers to, or a helpline to display.",
+      "add": "Add service",
+      "kind": "Kind",
+      "choose": "Choose a kind",
+      "name": "Name",
+      "nameHint": "The service or organisation, for example the district mental health programme.",
+      "phone": "Phone",
+      "phoneHint": "The service's public or office number. Never a private person's mobile.",
+      "member": "Staff member",
+      "memberHint": "If the counsellor works at the school and signs in to SchoolOS.",
+      "notStaff": "Not a staff member",
+      "verifiedOn": "Number checked on",
+      "verifiedOnHint": "The day someone called or checked the number.",
+      "display": "Show it on the printed helpline notice"
+    },
+    "session": {
+      "titleStaff": "Log staff training",
+      "titleParents": "Log a parent session",
+      "descriptionStaff": "Training by a certified mental health professional, for teaching and non-teaching staff.",
+      "descriptionParents": "A sensitisation session for parents and guardians. Record how many came, not their names.",
+      "record": "Log session",
+      "topic": "Topic",
+      "choose": "Choose a topic",
+      "label": "Topic name",
+      "heldOn": "Held on",
+      "mode": "How",
+      "inPerson": "In person",
+      "online": "Online",
+      "trainer": "Trainer",
+      "trainerHint": "The professional or organisation who gave it.",
+      "attendees": "Staff who attended",
+      "attendeesHint": "Tick each staff member who attended. Only staff who sign in to SchoolOS are listed; keep the paper sheet in Documents.",
+      "parentsCount": "Parents who came",
+      "parentsCountHint": "A number only."
+    },
+    "confirm": {
+      "title": "Confirm this duty",
+      "confirm": "Confirm",
+      "confirmedOn": "Checked on",
+      "note": "Note",
+      "noteHint": "Where or how, in a few words. Never a student's name."
+    },
+    "removeService": {
+      "title": "Remove this service?",
+      "consequence": "It leaves the list and the notice. Referrals that name it keep the name."
+    },
+    "removeSession": {
+      "title": "Remove this session?",
+      "consequence": "Use this only for a session logged by mistake. It no longer counts for the checklist."
+    },
+    "errors": {
+      "service_removed": {
+        "title": "This service was already removed",
+        "body": "Reload the page to see the current list."
+      },
+      "session_removed": {
+        "title": "This session was already removed",
+        "body": "Reload the page to see the current log."
+      }
+    }
+  },
+  "wellbeingReferrals": {
+    "nav": "Wellbeing referrals",
+    "title": "Student wellbeing referrals",
+    "description": "Which students were referred for support, to whom and when to follow up. Restricted to the principal and the designated counsellor.",
+    "noPermissionTitle": "This register is restricted",
+    "noPermissionBody": "Only the principal and the counsellor the principal designates can open it.",
+    "restrictedTitle": "Restricted and confidential",
+    "restrictedBody": "Every time this list is opened it is recorded in the audit log. Do not print it, photograph it or share it. Write no diagnosis and nothing the child said.",
+    "privacyNote": "Record only the referral: the date, the service and when to follow up. No diagnosis, no reasons, nothing the child said.",
+    "settingsButton": "Settings",
+    "newButton": "Record referral",
+    "onLine": "The register is on. Designated counsellor: {name}.",
+    "offLine": "The register is off for this school.",
+    "noCounsellor": "none",
+    "offTitle": "The referral register is off",
+    "offBody": "The principal can switch it on after the school's privacy review.",
+    "offBodyPrincipal": "Switch it on in Settings only after the school's privacy review. It stays off by default.",
+    "notDesignatedTitle": "You are not the designated counsellor",
+    "notDesignatedBody": "Only the principal and the counsellor the principal chose can open the register.",
+    "openOnly": "Show open referrals only",
+    "counts": "{open} open, {followedUp} followed up, {due} follow-ups due",
+    "colStudent": "Student",
+    "colService": "Referred to",
+    "colDates": "Dates",
+    "colStatus": "Status",
+    "colNote": "Note",
+    "colActions": "Actions",
+    "outOfReach": "Student outside your reach",
+    "referredOn": "Referred {date}",
+    "followUpOn": "Follow up {date}",
+    "due": "Follow-up due",
+    "followButton": "Follow up",
+    "followAria": "Follow up: {name}",
+    "emptyTitle": "No referrals",
+    "emptyBody": "Referrals you record appear here.",
+    "retention": "A referral is deleted {days} days after the student leaves the school.",
+    "status": {
+      "open": "Open",
+      "followed_up": "Followed up",
+      "closed": "Closed"
+    },
+    "settings": {
+      "title": "Referral register settings",
+      "description": "Switch the register on and choose the counsellor who keeps it with you.",
+      "save": "Save settings",
+      "consequence": "Saving asks you to confirm it's you. The change is recorded in the audit log.",
+      "enabled": "Use the referral register in this school",
+      "counsellor": "Designated counsellor",
+      "counsellorHint": "They also need a role with the referral register permission and student lookup (Users and roles).",
+      "nobody": "Only the principal"
+    },
+    "form": {
+      "title": "Record a referral",
+      "description": "The student, the service they were referred to and when to follow up.",
+      "record": "Record referral",
+      "student": "Student",
+      "studentHint": "Type a name or admission number, then Find.",
+      "find": "Find",
+      "results": "Students found",
+      "choose": "Choose {name}",
+      "chosen": "Chosen: {name}",
+      "service": "Referred to",
+      "serviceHint": "A service from the Student wellbeing page.",
+      "chooseService": "Choose a service",
+      "referredOn": "Referred on",
+      "followUpOn": "Follow up on",
+      "note": "Follow-up note",
+      "noteHint": "Optional, at most {max} characters. No diagnosis."
+    },
+    "followUp": {
+      "title": "Record a follow-up",
+      "save": "Save",
+      "status": "Status",
+      "statusHint": "Close the referral when no more follow-up is needed. A closed referral can't be changed.",
+      "followUpOn": "Next follow-up on",
+      "note": "Follow-up note",
+      "noteHint": "Optional, at most 200 characters. No diagnosis."
+    },
+    "errors": {
+      "module_hidden": {
+        "title": "The referral register is off",
+        "body": "The principal can switch it on in Settings."
+      },
+      "not_designated_counsellor": {
+        "title": "You are not the designated counsellor",
+        "body": "Ask the principal to choose you in the register's settings."
+      },
+      "principal_only": {
+        "title": "Only the principal can change this",
+        "body": "Ask the principal to change the settings."
+      },
+      "referral_closed": {
+        "title": "This referral is closed",
+        "body": "Record a new referral if the student needs support again."
       }
     }
   },

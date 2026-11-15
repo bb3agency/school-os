@@ -116,8 +116,11 @@ export const SCHOOL_AREAS = {
     "findings",
     "myPolicies",
     "school.nav",
+    "status",
     "ui",
     "validation",
+    "wellbeing",
+    "wellbeingReferrals",
   ],
   consents: [
     "common",
