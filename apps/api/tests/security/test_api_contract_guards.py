@@ -653,6 +653,9 @@ IDEMPOTENCY_EXEMPT = {
     # R3-2F (D48): the first step of a two-operator reopen on an existing incident.
     ("POST", "/api/v1/platform/incidents/{incident_id}/reopen"): "a state transition: a repeat "
     "answers 409 reopen_requested",
+    # FA-09 (ADR-0069): attaching a school to a group is keyed by the school.
+    ("POST", "/api/v1/platform/groups/{group_id}/schools"): "keyed by the school (one group "
+    "per school): a repeat answers 409 already_in_group",
     ("POST", "/api/v1/edge/tally/enrol"): "machine route; the one-time code is consumed",
     ("POST", "/api/v1/edge/tally/syncs"): "machine route; sync ids are unique per device",
     ("POST", "/api/v1/sections/{section_id}/attendance"): "an upsert keyed by student and day",

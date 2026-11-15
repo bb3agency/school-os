@@ -674,3 +674,14 @@ permissions:
     sensitivity: critical
     step_up: true
     is_platform: true
+  # FA-09 (ADR-0069): school groups (trusts and societies running several schools).
+  platform.groups.read:
+    description: See school groups (trusts and societies) and their schools
+    sensitivity: normal
+    step_up: false
+    is_platform: true
+  platform.groups.manage:
+    description: Create school groups, attach and detach schools, set the group's billing account
+    sensitivity: critical
+    step_up: true
+    is_platform: true

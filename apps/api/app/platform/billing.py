@@ -1419,6 +1419,16 @@ def _totals(s: Session, invoice: Mapping[Any, Any]) -> dict[str, Any]:
     }
 
 
+def invoice_totals(s: Session, invoice: Mapping[Any, Any]) -> dict[str, Any]:
+    """Tax and totals of ``invoice`` from its stored lines (also for group invoices)."""
+    return _totals(s, invoice)
+
+
+def recipient_address(account: Mapping[Any, Any]) -> dict[str, Any]:
+    """The recipient address snapshot an invoice keeps of its billing account."""
+    return _recipient(account)
+
+
 def _plan_for_period(s: Session, sub: Mapping[Any, Any], period_start: dt.date) -> RowMapping:
     """The plan that bills the period starting on ``period_start``: the scheduled (pending)
     plan for a period from the next period start on, else the current plan."""
@@ -1516,11 +1526,17 @@ def _invoice_out(s: Session, row: Mapping[Any, Any]) -> InvoiceOut:
     return InvoiceOut.model_validate({**dict(row), "balance_due_inr": balance, "lines": lines})
 
 
+def invoice_out(s: Session, row: Mapping[Any, Any]) -> InvoiceOut:
+    """The operator view of an invoice row with its lines and balance due."""
+    return _invoice_out(s, row)
+
+
 def list_invoices(
     *,
     status: str | None = None,
     fy: str | None = None,
     tenant_id: uuid.UUID | None = None,
+    group_id: uuid.UUID | None = None,
     limit: int = 50,
     cursor: str | None = None,
 ) -> tuple[list[InvoiceOut], str | None]:
@@ -1532,6 +1548,8 @@ def list_invoices(
         conds.append(m.invoices.c.financial_year == fy)
     if tenant_id:
         conds.append(m.invoices.c.tenant_id == tenant_id)
+    if group_id:
+        conds.append(m.invoices.c.group_id == group_id)
     with platform_session() as s:
         rows = repo.list_rows(s, m.invoices, *conds, limit=limit, cursor=parse_cursor(cursor))
         items = [_invoice_out(s, r) for r in rows[:limit]]
@@ -1568,7 +1586,27 @@ def _draft_or_409(s: Session, invoice_id: uuid.UUID) -> RowMapping:
         raise NotFound("Invoice not found")
     if row["status"] != "draft":
         raise Conflict("Only draft invoices can change.", code="invoice_issued")
+    if row["consolidated_into_id"] is not None:
+        raise Conflict(
+            "This draft is billed on its group's consolidated invoice. Discard or void that "
+            "invoice first.",
+            code="consolidated",
+        )
     return row
+
+
+def release_consolidated(s: Session, group_invoice_id: uuid.UUID) -> int:
+    """The school drafts a consolidated invoice billed become ordinary drafts again (the group
+    draft was discarded, or the issued invoice voided; ADR-0069)."""
+    rows: list[uuid.UUID] = list(
+        s.execute(
+            m.invoices.update()
+            .where(m.invoices.c.consolidated_into_id == group_invoice_id)
+            .values(consolidated_into_id=None)
+            .returning(m.invoices.c.id)
+        ).scalars()
+    )
+    return len(rows)
 
 
 def update_draft(
@@ -1584,6 +1622,12 @@ def update_draft(
         row = _draft_or_409(s, invoice_id)
         if expected_version is not None and row["version"] != expected_version:
             raise PreconditionFailed()
+        if lines is not None and row["group_id"] is not None:
+            raise Conflict(
+                "A consolidated invoice's lines come from its schools' drafts. Discard it, "
+                "change the school draft and build it again.",
+                code="group_invoice_lines",
+            )
         fields = []
         if lines is not None:
             sub = must(repo.get(s, m.subscriptions, row["subscription_id"], for_update=True))
@@ -1636,6 +1680,7 @@ def _check_overage_months(
 def discard_draft(actor: Actor, invoice_id: uuid.UUID) -> None:
     with platform_session() as s, db_errors():
         row = _draft_or_409(s, invoice_id)
+        released = release_consolidated(s, invoice_id) if row["group_id"] is not None else 0
         repo.delete_row(s, m.invoices, invoice_id)
         audit_platform(
             s,
@@ -1643,7 +1688,9 @@ def discard_draft(actor: Actor, invoice_id: uuid.UUID) -> None:
             "invoice.draft_discarded",
             "invoice",
             invoice_id,
-            {},
+            {"group_id": str(row["group_id"]), "released": released}
+            if row["group_id"] is not None
+            else {},
             tenant_id=row["tenant_id"],
         )
 
@@ -1718,13 +1765,17 @@ def void_invoice(actor: Actor, invoice_id: uuid.UUID, reason: str) -> InvoiceOut
                 "void_reason": reason,
             },
         )
+        summary: dict[str, Any] = {"invoice_number": row["invoice_number"]}
+        if row["group_id"] is not None:
+            # The school drafts it billed are drafts again: re-consolidate or issue them.
+            summary["released"] = release_consolidated(s, invoice_id)
         audit_platform(
             s,
             actor,
             "invoice.voided",
             "invoice",
             invoice_id,
-            {"invoice_number": row["invoice_number"]},
+            summary,
             tenant_id=row["tenant_id"],
         )
         return _invoice_out(s, row)
@@ -1741,12 +1792,9 @@ def _settle(s: Session, invoice: Mapping[Any, Any], today: dt.date) -> RowMappin
         audit_platform(
             s, SYSTEM, "invoice.paid", "invoice", invoice["id"], {}, tenant_id=invoice["tenant_id"]
         )
-    sub = repo.get(s, m.subscriptions, invoice["subscription_id"], for_update=True)
-    if (
-        sub is not None
-        and sub["status"] == "past_due"
-        and not repo.overdue_invoices(s, sub["id"], today)
-    ):
+    for sub in _billed_subscriptions(s, invoice):
+        if sub["status"] != "past_due" or repo.overdue_invoices(s, sub["id"], today):
+            continue
         repo.update_row(
             s,
             m.subscriptions,
@@ -1763,6 +1811,21 @@ def _settle(s: Session, invoice: Mapping[Any, Any], today: dt.date) -> RowMappin
             tenant_id=sub["tenant_id"],
         )
     return row
+
+
+def _billed_subscriptions(s: Session, invoice: Mapping[Any, Any]) -> list[RowMapping]:
+    """The subscriptions an invoice bills, locked: its own, or for a group's consolidated
+    invoice those of the school drafts it bills (ADR-0069)."""
+    if invoice["subscription_id"] is not None:
+        sub = repo.get(s, m.subscriptions, invoice["subscription_id"], for_update=True)
+        return [] if sub is None else [sub]
+    ids: Iterable[uuid.UUID] = s.execute(
+        select(m.invoices.c.subscription_id)
+        .where(m.invoices.c.consolidated_into_id == invoice["id"])
+        .order_by(m.invoices.c.subscription_id)
+    ).scalars()
+    subs = [repo.get(s, m.subscriptions, sid, for_update=True) for sid in dict.fromkeys(ids)]
+    return [sub for sub in subs if sub is not None]
 
 
 def settle_invoice(

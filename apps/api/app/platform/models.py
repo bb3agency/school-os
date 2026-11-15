@@ -102,7 +102,9 @@ billing_accounts = Table(
     "billing_accounts",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("tenant_id", Uuid, nullable=False),
+    # Exactly one of tenant_id (a school's account) and group_id (a school group's; 0123).
+    Column("tenant_id", Uuid),
+    Column("group_id", Uuid),
     Column("legal_name", Text, nullable=False),
     Column("gstin", Text),
     Column("pan", Text),
@@ -204,8 +206,12 @@ invoices = Table(
     "invoices",
     metadata,
     Column("id", Uuid, primary_key=True),
-    Column("tenant_id", Uuid, nullable=False),
-    Column("subscription_id", Uuid, nullable=False),
+    # A school invoice has tenant_id and subscription_id; a group's consolidated invoice has
+    # group_id instead (0123, ADR-0069). consolidated_into_id marks a school draft it bills.
+    Column("tenant_id", Uuid),
+    Column("subscription_id", Uuid),
+    Column("group_id", Uuid),
+    Column("consolidated_into_id", Uuid),
     Column("billing_account_id", Uuid, nullable=False),
     Column("status", Text, nullable=False),
     Column("financial_year", Text),
@@ -256,6 +262,9 @@ invoice_lines = Table(
     Column("amount_inr", Numeric(14, 2), nullable=False),
     Column("gst_rate", Numeric(5, 2), nullable=False),
     Column("usage_month", Date),
+    # Lines of a consolidated group invoice: the school and the draft they bill (0123).
+    Column("tenant_id", Uuid),
+    Column("source_invoice_id", Uuid),
 )
 
 payments = Table(
@@ -263,7 +272,9 @@ payments = Table(
     metadata,
     Column("id", Uuid, primary_key=True),
     Column("invoice_id", Uuid, nullable=False),
-    Column("tenant_id", Uuid, nullable=False),
+    # Exactly one of tenant_id and group_id (a group invoice's payment; 0123).
+    Column("tenant_id", Uuid),
+    Column("group_id", Uuid),
     Column("provider", Text, nullable=False),
     Column("method", Text, nullable=False),
     Column("amount_inr", Numeric(14, 2), nullable=False),
@@ -287,7 +298,9 @@ invoice_payment_links = Table(
     metadata,
     Column("id", Uuid, primary_key=True),
     Column("invoice_id", Uuid, nullable=False),
-    Column("tenant_id", Uuid, nullable=False),
+    # Exactly one of tenant_id and group_id (a group invoice's link; 0123).
+    Column("tenant_id", Uuid),
+    Column("group_id", Uuid),
     Column("provider", Text, nullable=False),
     Column("provider_link_id", Text, nullable=False),
     Column("short_url", Text, nullable=False),
@@ -638,4 +651,31 @@ incident_schools = Table(
     Column("reopen_pulled", Integer, nullable=False),
     Column("reopen_pulled_at", DateTime(timezone=True)),
     Column("created_at", DateTime(timezone=True)),
+)
+
+
+# School groups: trusts and societies running several schools (0123; FA-09, ADR-0069).
+school_groups = Table(
+    "school_groups",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("legal_name", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("gstin", Text),
+    Column("pan", Text),
+    Column("notes", Text),
+    Column("status", Text, nullable=False),
+    Column("created_by", Uuid, nullable=False),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
+    Column("version", Integer),
+)
+school_group_members = Table(
+    "school_group_members",
+    metadata,
+    Column("tenant_id", Uuid, primary_key=True),
+    Column("group_id", Uuid, nullable=False),
+    Column("attached_by", Uuid, nullable=False),
+    Column("attached_at", DateTime(timezone=True)),
 )

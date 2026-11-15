@@ -371,7 +371,9 @@ class BillingAccountOut(Out):
     """School business contact (not student data; 08 §14)."""
 
     id: uuid.UUID
-    tenant_id: uuid.UUID
+    # Exactly one of the two: a school's account or a school group's (ADR-0069).
+    tenant_id: uuid.UUID | None
+    group_id: uuid.UUID | None = None
     legal_name: str
     gstin: str | None
     pan: str | None
@@ -487,6 +489,9 @@ class InvoiceLineOut(Out):
     amount_inr: Decimal
     gst_rate: Decimal
     usage_month: dt.date | None = None
+    # A consolidated group invoice's line: the school it bills and that school's draft.
+    tenant_id: uuid.UUID | None = None
+    source_invoice_id: uuid.UUID | None = None
 
 
 class InvoiceCreate(In):
@@ -508,8 +513,13 @@ class InvoicePatch(In):
 
 class InvoiceOut(Out):
     id: uuid.UUID
-    tenant_id: uuid.UUID
-    subscription_id: uuid.UUID
+    # A school invoice has tenant_id and subscription_id; a group's consolidated invoice has
+    # group_id instead (ADR-0069).
+    tenant_id: uuid.UUID | None
+    subscription_id: uuid.UUID | None
+    group_id: uuid.UUID | None = None
+    # A school draft billed by this consolidated invoice of its group (it is never issued).
+    consolidated_into_id: uuid.UUID | None = None
     status: InvoiceStatus
     invoice_number: str | None
     financial_year: str | None
@@ -595,7 +605,9 @@ class InvoicePaymentLinkOut(Out):
 
     id: uuid.UUID
     invoice_id: uuid.UUID
-    tenant_id: uuid.UUID
+    # Exactly one of the two (a group's consolidated invoice: group_id; ADR-0069).
+    tenant_id: uuid.UUID | None
+    group_id: uuid.UUID | None = None
     provider: str
     provider_link_id: str
     short_url: str
@@ -621,6 +633,126 @@ class InvoicePaymentLinksOut(Out):
 
     enabled: bool
     data: list[InvoicePaymentLinkOut]
+
+
+# --- school groups (FA-09; ADR-0069; FR-PLT-035..060) -----------------------------------------
+
+SchoolGroupKind = Literal["trust", "society", "company", "other"]
+SchoolGroupStatus = Literal["active", "archived"]
+BillingMonth = Annotated[str, StringConstraints(pattern=r"^2[0-9]{3}-(0[1-9]|1[0-2])$")]
+GroupNotes = Annotated[
+    str, BeforeValidator(_nfc), StringConstraints(max_length=1000, pattern=_NO_CONTROL_LINES)
+]
+
+
+class _GroupTax(In):
+    @model_validator(mode="after")
+    def _pan(self) -> Self:
+        gstin = getattr(self, "gstin", None)
+        pan = getattr(self, "pan", None)
+        if gstin is not None and pan is not None and gstin[2:12] != pan:
+            raise ValueError("GSTIN must contain the PAN")
+        return self
+
+
+class SchoolGroupIn(_GroupTax):
+    """A trust, society or company that runs several schools. Business data only."""
+
+    name: Text200
+    legal_name: Text200
+    kind: SchoolGroupKind = "trust"
+    gstin: Gstin | None = None
+    pan: Pan | None = None
+    notes: GroupNotes | None = None
+
+
+class SchoolGroupPatch(_GroupTax):
+    name: Text200 | None = None
+    legal_name: Text200 | None = None
+    kind: SchoolGroupKind | None = None
+    gstin: Gstin | None = None
+    pan: Pan | None = None
+    notes: GroupNotes | None = None
+    status: SchoolGroupStatus | None = None
+
+
+class SchoolGroupOut(Out):
+    id: uuid.UUID
+    name: str
+    legal_name: str
+    kind: SchoolGroupKind
+    gstin: str | None
+    pan: str | None
+    notes: str | None
+    status: SchoolGroupStatus
+    school_count: int = 0
+    # The group has its own billing account, so its schools can be invoiced together.
+    has_billing_account: bool = False
+    created_at: dt.datetime | None
+    version: int
+
+
+class SchoolGroupSchoolOut(Out):
+    """A school attached to a group: platform rows only (deployment and subscription)."""
+
+    tenant_id: uuid.UUID
+    tenant_code: str
+    school_name: str
+    mode: Tier
+    tenant_status: TenantStatus
+    subscription_status: SubscriptionStatus | None = None
+    attached_at: dt.datetime | None
+
+
+class SchoolGroupDetailOut(SchoolGroupOut):
+    schools: list[SchoolGroupSchoolOut] = Field(default_factory=list)
+
+
+class SchoolGroupAttachIn(In):
+    tenant_id: uuid.UUID
+
+
+class GroupInvoiceIn(In):
+    month: BillingMonth
+
+
+class GroupInvoiceSchoolOut(Out):
+    """One school's block on a consolidated invoice (or why it has none this month)."""
+
+    tenant_id: uuid.UUID
+    tenant_code: str
+    school_name: str
+    # 1-based position among the schools billed, in attach order (the discount bands use it).
+    position: int | None = None
+    # The school's drafts of the month that the invoice bills.
+    source_invoice_ids: list[uuid.UUID] = Field(default_factory=list)
+    discount_percent: Decimal = Decimal("0.00")
+    taxable_value_inr: Decimal = Decimal("0.00")
+    # Why the school is not on the invoice: no_draft (nothing drafted for the month),
+    # already_billed (its drafts are on another consolidated invoice), closing (offboarding).
+    skipped: Literal["no_draft", "already_billed", "closing"] | None = None
+
+
+class GroupInvoicePreviewOut(Out):
+    """What a consolidated invoice for ``month`` would hold now (nothing is written)."""
+
+    group_id: uuid.UUID
+    month: str
+    recipient_legal_name: str
+    recipient_gstin: str | None
+    place_of_supply_state_code: str
+    tax_type: Literal["cgst_sgst", "igst"]
+    period_start: dt.date | None
+    period_end: dt.date | None
+    schools: list[GroupInvoiceSchoolOut]
+    lines: list[InvoiceLineOut]
+    taxable_value_inr: Decimal
+    cgst_inr: Decimal
+    sgst_inr: Decimal
+    igst_inr: Decimal
+    total_inr: Decimal
+    # billing.yaml groups.discount.verified: false until the product owner confirms the rule.
+    discount_verified: bool
 
 
 class InvoiceRunIn(In):

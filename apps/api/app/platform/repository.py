@@ -55,6 +55,13 @@ _CONSTRAINT_MESSAGES: dict[str, tuple[str, str]] = {
         "duplicate",
         "A payment with this reference was already recorded.",
     ),
+    "payments_group_reference": (
+        "duplicate",
+        "A payment with this reference was already recorded.",
+    ),
+    "school_groups_name": ("duplicate", "A group with this name already exists."),
+    "school_group_members_pkey": ("already_in_group", "This school already belongs to a group."),
+    "billing_accounts_group_id_key": ("duplicate", "This group already has a billing account."),
     "plans_code_version_key": ("duplicate", "This plan version already exists."),
     "billing_accounts_gstin_state": ("invalid", "GSTIN must start with the state code."),
     "billing_accounts_gstin_pan": ("invalid", "GSTIN must contain the PAN."),
@@ -410,18 +417,36 @@ def payments_with_names(
     return list(session.execute(stmt).mappings())
 
 
-def overdue_invoices(session: Session, subscription_id: uuid.UUID, today: dt.date) -> int:
-    return int(
-        session.execute(
-            select(func.count())
-            .select_from(m.invoices)
-            .where(
-                m.invoices.c.subscription_id == subscription_id,
-                m.invoices.c.status == "issued",
-                m.invoices.c.due_date < today,
-            )
-        ).scalar_one()
+def _overdue_for(subscription_id: ColumnElement[Any] | uuid.UUID, today: dt.date) -> Any:
+    """EXISTS: an issued invoice past its due date bills the subscription, its own or the
+    consolidated invoice of its group that bills one of its drafts (ADR-0069)."""
+    group = m.invoices.alias("group_invoice")
+    own = (
+        select(m.invoices.c.id)
+        .where(
+            m.invoices.c.subscription_id == subscription_id,
+            m.invoices.c.status == "issued",
+            m.invoices.c.due_date < today,
+        )
+        .exists()
     )
+    via_group = (
+        select(group.c.id)
+        .select_from(m.invoices.join(group, group.c.id == m.invoices.c.consolidated_into_id))
+        .where(
+            m.invoices.c.subscription_id == subscription_id,
+            group.c.status == "issued",
+            group.c.due_date < today,
+        )
+        .exists()
+    )
+    return or_(own, via_group)
+
+
+def overdue_invoices(session: Session, subscription_id: uuid.UUID, today: dt.date) -> int:
+    """1 when an issued invoice billing the subscription (its own, or its group's consolidated
+    invoice) is past its due date, else 0."""
+    return int(bool(session.execute(select(_overdue_for(subscription_id, today))).scalar_one()))
 
 
 def subscriptions_with_overdue(session: Session, today: dt.date) -> list[RowMapping]:
@@ -429,13 +454,7 @@ def subscriptions_with_overdue(session: Session, today: dt.date) -> list[RowMapp
         select(m.subscriptions)
         .where(
             m.subscriptions.c.status == "active",
-            select(m.invoices.c.id)
-            .where(
-                m.invoices.c.subscription_id == m.subscriptions.c.id,
-                m.invoices.c.status == "issued",
-                m.invoices.c.due_date < today,
-            )
-            .exists(),
+            _overdue_for(m.subscriptions.c.id, today),
         )
         .with_for_update(of=m.subscriptions)
     )
