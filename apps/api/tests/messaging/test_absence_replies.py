@@ -100,7 +100,10 @@ def _tap(waba: str, wa_id: str, payload: str, context: str | None) -> dict[str, 
     }
     if context is not None:
         message["context"] = {"from": "919000000000", "id": context}
-    return M.envelope(waba, "messages", {"messaging_product": "whatsapp", "messages": [message]})
+    envelope: dict[str, Any] = M.envelope(
+        waba, "messages", {"messaging_product": "whatsapp", "messages": [message]}
+    )
+    return envelope
 
 
 def _waba(school: Any) -> str:
@@ -111,7 +114,10 @@ def _waba(school: Any) -> str:
 
 
 def _replies(admin: Engine, message_id: uuid.UUID) -> list[dict[str, Any]]:
-    return M.rows(admin, "SELECT * FROM msg.absence_replies WHERE message_id = :m", m=message_id)
+    rows: list[dict[str, Any]] = M.rows(
+        admin, "SELECT * FROM msg.absence_replies WHERE message_id = :m", m=message_id
+    )
+    return rows
 
 
 # --- catalogue and parsing (no database) ----------------------------------------------------------
