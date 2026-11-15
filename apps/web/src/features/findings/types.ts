@@ -66,6 +66,8 @@ const ruleIds = [
   "DQ-030",
   "DQ-031",
   "DQ-032",
+  "DQ-033",
+  "DQ-034",
 ] as const satisfies readonly RuleId[];
 export const RULE_IDS: Exhaustive<RuleId, typeof ruleIds> = ruleIds;
 

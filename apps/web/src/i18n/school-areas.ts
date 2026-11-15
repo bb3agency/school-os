@@ -222,7 +222,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  marks: ["common", "errors", "insights", "marks", "school.nav", "ui", "validation"],
+  marks: ["boardMarks", "common", "errors", "insights", "marks", "school.nav", "ui", "validation"],
   messages: [
     "common",
     "errors",
