@@ -17,6 +17,7 @@ from sqlalchemy import Engine, text
 from app.academics import service as academics
 from app.academics import subject_catalogue as catalogue
 from app.academics.schemas import ExamCreate, MarkIn, MarksWrite, SheetIn
+from app.academics.sheets import normalise_header
 from app.academics.subject_schemas import (
     AllocationIn,
     SectionAllocationsWrite,
@@ -151,8 +152,8 @@ def test_FR_MRK_027_defaults_are_unverified_and_well_formed() -> None:
         for stage in board.stages:
             assert not seen_classes & set(stage.classes), "a class is in two stages"
             seen_classes |= set(stage.classes)
-            keys = [catalogue.normalise_header(s.code) for s in stage.subjects]
-            keys += [catalogue.normalise_header(s.name) for s in stage.subjects]
+            keys = [normalise_header(s.code) for s in stage.subjects]
+            keys += [normalise_header(s.name) for s in stage.subjects]
             assert len(keys) == len(set(keys)), "codes and names of a class must be distinct"
 
 
