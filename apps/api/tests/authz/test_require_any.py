@@ -263,6 +263,17 @@ SPONSOR_READERS = (
 )
 SPONSOR_PAYMENT_READERS = ("fee.collect", ("finance.read", "fee.manage"), False)
 SPONSOR_STATEMENT_READERS = ("finance.read", ("fee.manage",), False)
+# FR-FEE-226..245: the sibling rule, suggestions and report.
+SIBLING_RULE_READERS = (
+    "fee.manage",
+    ("fee.concession.request", "fee.concession.approve", "finance.read"),
+    False,
+)
+SIBLING_SUGGESTION_READERS = (
+    "fee.concession.request",
+    ("fee.concession.approve", "fee.manage"),
+    False,
+)
 
 
 def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
@@ -555,6 +566,10 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         ("GET", "/api/v1/fees/sponsors/{sponsor_id}/statement"): SPONSOR_STATEMENT_READERS,
         ("GET", "/api/v1/fees/sponsors/{sponsor_id}/statement/print"): SPONSOR_STATEMENT_READERS,
         ("GET", "/api/v1/fees/reports/sponsors"): SPONSOR_STATEMENT_READERS,
+        # FR-FEE-226..245: sibling rule, suggestions and the report.
+        ("GET", "/api/v1/fees/sibling-rule"): SIBLING_RULE_READERS,
+        ("GET", "/api/v1/fees/sibling-concessions"): SIBLING_SUGGESTION_READERS,
+        ("GET", "/api/v1/fees/reports/sibling-concessions"): SPONSOR_STATEMENT_READERS,
         # ADR-0066 (D90): formats, class formats and batches for any HPC permission; entries for
         # recorders and readers; progress for any section-reaching HPC permission; batch and
         # card reads for readers, generators and approvers. The service checks the section scope.

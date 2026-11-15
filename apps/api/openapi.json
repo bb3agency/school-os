@@ -64884,6 +64884,173 @@
         "title": "SiblingChildOut",
         "type": "object"
       },
+      "SiblingEndSuggestion": {
+        "description": "An approved rule concession whose child no longer qualifies (a sibling left) or now falls\ninto another tier. Ending is a reversal request for the instalments not yet due; nothing ends\nby itself.",
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "approved_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Approved Amount",
+            "type": "string"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "concession_id": {
+            "format": "uuid",
+            "title": "Concession Id",
+            "type": "string"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "family_size_now": {
+            "title": "Family Size Now",
+            "type": "integer"
+          },
+          "position_now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Now"
+          },
+          "position_then": {
+            "title": "Position Then",
+            "type": "integer"
+          },
+          "reason_code": {
+            "enum": [
+              "no_longer_qualifies",
+              "tier_changed"
+            ],
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "reversible_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Reversible Amount",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "suggested",
+              "end_requested",
+              "nothing_to_reverse"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "concession_id",
+          "student_id",
+          "display_name",
+          "class_section",
+          "account_id",
+          "position_then",
+          "position_now",
+          "family_size_now",
+          "reason_code",
+          "approved_amount",
+          "reversible_amount",
+          "status"
+        ],
+        "title": "SiblingEndSuggestion",
+        "type": "object"
+      },
+      "SiblingEndsIn": {
+        "additionalProperties": false,
+        "description": "Ask to end rule concessions (``fee.manage``): one ``concession_reversal`` adjustment\nrequest per instalment not yet due, approved by another person.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "concession_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Concession Ids",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "concession_ids"
+        ],
+        "title": "SiblingEndsIn",
+        "type": "object"
+      },
+      "SiblingEndsOut": {
+        "properties": {
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentOut"
+            },
+            "title": "Adjustments",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingSkipped"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "adjustments",
+          "skipped"
+        ],
+        "title": "SiblingEndsOut",
+        "type": "object"
+      },
       "SiblingOut": {
         "properties": {
           "children": {
@@ -64916,6 +65083,744 @@
           "children"
         ],
         "title": "SiblingOut",
+        "type": "object"
+      },
+      "SiblingReportOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "academic_year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Label"
+          },
+          "by_hand_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "By Hand Amount",
+            "type": "string"
+          },
+          "by_hand_approved": {
+            "title": "By Hand Approved",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingReportRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total_approved": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Total Approved",
+            "type": "string"
+          },
+          "total_net_cost": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Total Net Cost",
+            "type": "string"
+          },
+          "total_reversed": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Total Reversed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "academic_year_label",
+          "rows",
+          "total_approved",
+          "total_reversed",
+          "total_net_cost",
+          "by_hand_approved",
+          "by_hand_amount"
+        ],
+        "title": "SiblingReportOut",
+        "type": "object"
+      },
+      "SiblingReportRow": {
+        "description": "Rule concessions of one position (2 = second child; the last row is that position and\nlater). ``approved_amount`` is what the approvals posted; ``reversed_amount`` what approved\nreversals added back; ``net_cost`` is the cost to the school.",
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "approved_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Approved Amount",
+            "type": "string"
+          },
+          "net_cost": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Net Cost",
+            "type": "string"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "reversed_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Reversed Amount",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "requests",
+          "pending",
+          "approved",
+          "approved_amount",
+          "reversed_amount",
+          "net_cost"
+        ],
+        "title": "SiblingReportRow",
+        "type": "object"
+      },
+      "SiblingRequestsIn": {
+        "additionalProperties": false,
+        "description": "Turn suggestions into concession requests (``fee.concession.request``; one transaction).\nThe server recomputes each suggestion; amounts are never taken from the client.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "account_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Account Ids",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "account_ids"
+        ],
+        "title": "SiblingRequestsIn",
+        "type": "object"
+      },
+      "SiblingRequestsOut": {
+        "properties": {
+          "requested": {
+            "items": {
+              "$ref": "#/components/schemas/ConcessionOut"
+            },
+            "title": "Requested",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingSkipped"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requested",
+          "skipped"
+        ],
+        "title": "SiblingRequestsOut",
+        "type": "object"
+      },
+      "SiblingRuleExample": {
+        "description": "A versioned example (``siblings.yaml``), never applied by itself; ``head_ids`` are the\nschool's active heads of the example's kinds.",
+        "properties": {
+          "cap": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "head_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Head Ids",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "order_by": {
+            "enum": [
+              "date_of_birth",
+              "admission_date"
+            ],
+            "title": "Order By",
+            "type": "string"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingTierOut"
+            },
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "order_by",
+          "head_ids",
+          "tiers",
+          "cap"
+        ],
+        "title": "SiblingRuleExample",
+        "type": "object"
+      },
+      "SiblingRuleIn": {
+        "additionalProperties": false,
+        "description": "The school's sibling rule (``fee.manage``). ``enabled = false`` keeps it but stops new\nsuggestions. ``cap``: at most this much per child and year from the rule.",
+        "properties": {
+          "cap": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "head_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Head Ids",
+            "type": "array"
+          },
+          "order_by": {
+            "enum": [
+              "date_of_birth",
+              "admission_date"
+            ],
+            "title": "Order By",
+            "type": "string"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingTierIn"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "order_by",
+          "head_ids",
+          "tiers"
+        ],
+        "title": "SiblingRuleIn",
+        "type": "object"
+      },
+      "SiblingRuleOut": {
+        "description": "``configured = false``: the school has no rule (the default).",
+        "properties": {
+          "cap": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingRuleExample"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "head_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Head Ids",
+            "type": "array"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "date_of_birth",
+                  "admission_date"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order By"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingTierOut"
+            },
+            "title": "Tiers",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "configured",
+          "enabled",
+          "order_by",
+          "head_ids",
+          "tiers",
+          "cap",
+          "version",
+          "updated_at",
+          "updated_by_name",
+          "examples"
+        ],
+        "title": "SiblingRuleOut",
+        "type": "object"
+      },
+      "SiblingSkipped": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code"
+        ],
+        "title": "SiblingSkipped",
+        "type": "object"
+      },
+      "SiblingSuggestion": {
+        "description": "One child at the second or later position of a family with a fee account in the year.\n``status``: ``suggested`` (may be requested), ``requested`` / ``approved`` (a sibling\nconcession is already pending or approved on the account, by rule or by hand),\n``nothing_to_concede`` (the covered lines are paid, sponsored or already conceded),\n``order_unknown`` (a child of the family has no date to order by; fix the record).",
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "amount",
+                  "percent"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "concession_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concession Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "estimated_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Estimated Amount",
+            "type": "string"
+          },
+          "family_size": {
+            "title": "Family Size",
+            "type": "integer"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "skipped_lines": {
+            "title": "Skipped Lines",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "suggested",
+              "requested",
+              "approved",
+              "nothing_to_concede",
+              "order_unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingTarget"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "admission_no",
+          "class_section",
+          "account_id",
+          "position",
+          "family_size",
+          "status",
+          "basis",
+          "value",
+          "estimated_amount",
+          "targets",
+          "skipped_lines",
+          "concession_id"
+        ],
+        "title": "SiblingSuggestion",
+        "type": "object"
+      },
+      "SiblingSuggestionsOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "ends": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingEndSuggestion"
+            },
+            "title": "Ends",
+            "type": "array"
+          },
+          "families": {
+            "title": "Families",
+            "type": "integer"
+          },
+          "rule_enabled": {
+            "title": "Rule Enabled",
+            "type": "boolean"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "suggested": {
+            "title": "Suggested",
+            "type": "integer"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SiblingSuggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "as_of",
+          "rule_enabled",
+          "rule_version",
+          "families",
+          "suggested",
+          "suggestions",
+          "ends"
+        ],
+        "title": "SiblingSuggestionsOut",
+        "type": "object"
+      },
+      "SiblingTarget": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "head_id": {
+            "format": "uuid",
+            "title": "Head Id",
+            "type": "string"
+          },
+          "instalment_no": {
+            "title": "Instalment No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instalment_no",
+          "head_id",
+          "amount"
+        ],
+        "title": "SiblingTarget",
+        "type": "object"
+      },
+      "SiblingTierIn": {
+        "additionalProperties": false,
+        "description": "From the ``from_position``-th child on (2 = the second child): ``percent`` of each covered\nline's charge, or a fixed ``amount`` per child and year spread over the covered lines.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "amount",
+              "percent"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "from_position": {
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "From Position",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "from_position",
+          "basis",
+          "value"
+        ],
+        "title": "SiblingTierIn",
+        "type": "object"
+      },
+      "SiblingTierOut": {
+        "properties": {
+          "basis": {
+            "enum": [
+              "amount",
+              "percent"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "from_position": {
+            "title": "From Position",
+            "type": "integer"
+          },
+          "value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_position",
+          "basis",
+          "value"
+        ],
+        "title": "SiblingTierOut",
         "type": "object"
       },
       "SkippedStudent": {
@@ -108880,6 +109785,81 @@
         ]
       }
     },
+    "/api/v1/fees/reports/sibling-concessions": {
+      "get": {
+        "description": "Sibling concessions given by rule in the year (default: current) by the child's position,\nand their net cost to the school; hand-entered sibling concessions for comparison\n(``finance.read`` or ``fee.manage``). Audited.",
+        "operationId": "fee_sibling_concession_report_api_v1_fees_reports_sibling_concessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiblingReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Sibling Concession Report",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/reports/sponsors": {
       "get": {
         "description": "Sponsor receivables and utilisation per sponsor for a year (default: current;\n``finance.read`` or ``fee.manage``). No student names.",
@@ -109223,6 +110203,323 @@
           }
         },
         "summary": "Put Fee Settings",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sibling-concessions": {
+      "get": {
+        "description": "Children who qualify under the rule for the year (default: current) with the concession\neach would get, and approved rule concessions to consider ending because a sibling left\n(``fee.concession.request``, ``fee.concession.approve`` or ``fee.manage``). Only students\nthe caller may see are listed. Nothing is written.",
+        "operationId": "list_fee_sibling_suggestions_api_v1_fees_sibling_concessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiblingSuggestionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Sibling Suggestions",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sibling-concessions/end-requests": {
+      "post": {
+        "description": "Ask to end rule concessions whose child no longer qualifies (``fee.manage``; send\n``Idempotency-Key``): one ``concession_reversal`` adjustment request per instalment not yet\ndue, each approved by another person. Errors (422): ``concession_ids`` ``too_many``,\n``duplicate``.",
+        "operationId": "request_fee_sibling_concession_ends_api_v1_fees_sibling_concessions_end_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiblingEndsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiblingEndsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Fee Sibling Concession Ends",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sibling-concessions/requests": {
+      "post": {
+        "description": "Turn the chosen suggestions into pending ``sibling`` concession requests\n(``fee.concession.request``; send ``Idempotency-Key``). Each is recomputed on the server and\napproved one by one by another person with step-up. Rows no longer suggested come back in\n``skipped`` with their status. Errors (422): ``account_ids`` ``too_many``, ``duplicate``,\n``no_sibling_rule``.",
+        "operationId": "request_fee_sibling_concessions_api_v1_fees_sibling_concessions_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiblingRequestsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiblingRequestsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Fee Sibling Concessions",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sibling-rule": {
+      "get": {
+        "description": "The school's sibling concession rule (``configured = false``: none, the default) and the\nversioned examples (``fee.manage``, ``fee.concession.request``, ``fee.concession.approve``\nor ``finance.read``). ``ETag`` carries the rule's version.",
+        "operationId": "get_fee_sibling_rule_api_v1_fees_sibling_rule_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiblingRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Sibling Rule",
+        "tags": [
+          "fees"
+        ]
+      },
+      "put": {
+        "description": "Set or change the rule (``fee.manage``; ``If-Match`` once it exists). It only changes\nwhat is suggested next; requests already made stay as they are. Errors (422): ``head_ids``\n``invalid``; ``tiers`` ``too_many``; ``tiers.N.from_position`` ``invalid`` (repeated or\nbeyond the 10th child); ``tiers.N.value`` ``above_100_percent`` / ``too_large``; ``cap``\n``too_large``. 412 when someone else changed it.",
+        "operationId": "save_fee_sibling_rule_api_v1_fees_sibling_rule_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiblingRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiblingRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Fee Sibling Rule",
         "tags": [
           "fees"
         ]

@@ -2411,6 +2411,41 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             s=sp_ids["ship"],
             r=sp_ids["rcpt"],
         )
+        # --- sibling concessions (0128_sibling_concessions): rule, one link, one end ---------
+        sib = {k: uuid.uuid4() for k in ("rule", "link")}
+        _run(
+            c,
+            "INSERT INTO fin.sibling_rules (id, tenant_id, enabled, order_by, head_ids, tiers, "
+            "updated_by) VALUES (:i, :t, true, 'date_of_birth', ARRAY[CAST(:h AS uuid)], "
+            "CAST(:tg AS jsonb), :m)",
+            i=sib["rule"],
+            t=t,
+            h=str(f["head"]),
+            tg='[{"from_position": 2, "basis": "percent", "value": "10.00"}]',
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sibling_concession_links (id, tenant_id, concession_id, account_id, "
+            "student_id, rule_id, rule_version, position, family_size, order_by) VALUES "
+            "(:i, :t, :c, :a, :s, :r, 1, 2, 2, 'date_of_birth')",
+            i=sib["link"],
+            t=t,
+            c=f["conc"],
+            a=f["acct"],
+            s=ids["student"],
+            r=sib["rule"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sibling_concession_ends (id, tenant_id, link_id, adjustment_id, "
+            "reason_code, requested_by) VALUES (:i, :t, :l, :a, 'no_longer_qualifies', :m)",
+            i=uuid.uuid4(),
+            t=t,
+            l=sib["link"],
+            a=f["adj"],
+            m=ids["m1"],
+        )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------
         pr = uuid.uuid4()
         notice_id = uuid.uuid4()

@@ -1627,6 +1627,15 @@ Transport bands, hostel and optional activities charged per student on top of th
 - All four: RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_purger`, nothing for `sos_platform`, `sos_app` without DELETE; record class `financial_records` (C2, 8 years); full data export `fees_fee_sponsors` (without the contact ciphertext), `fees_fee_sponsorships`, `fees_sponsor_payments`, `fees_sponsor_payment_receipts`; purged first by the `fees` data owner.
 - Downgrade refuses while an approved or ended sponsorship or a sponsor payment exists.
 
+### 15.1f Sibling concessions (`fin`; FR-FEE-226..245; migration `0128_sibling_concessions`)
+
+- The ledger does not change: a rule concession is an ordinary `fin.concessions` row of type `sibling`; ending one is an ordinary `concession_reversal` adjustment. The family is FM-07's (shared guardian in `sis.student_guardians`); no family identity is stored.
+- `fin.sibling_rules` (at most one per school, `UNIQUE (tenant_id)`; never deleted): `enabled` (default false), `order_by` (`date_of_birth`, `admission_date`), `head_ids` (1-40), `tiers` (jsonb `[{from_position, basis, value}]`, 1-6), `cap`, `updated_by`, `version`.
+- `fin.sibling_concession_links` (append-only): `concession_id` (unique), `account_id`, `student_id`, `rule_id`, `rule_version`, `position` (2..50), `family_size`, `order_by`. Ids and counts only.
+- `fin.sibling_concession_ends` (append-only): `link_id`, `adjustment_id` (unique), `reason_code` (`no_longer_qualifies`, `tier_changed`), `requested_by`.
+- All three: RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_purger`, nothing for `sos_platform`, `sos_app` without DELETE (UPDATE only on the rule's columns); record class `financial_records` (C2, 8 years); full data export `fees_sibling_rules`, `fees_sibling_concession_links`, `fees_sibling_concession_ends`; purged first by the `fees` data owner.
+- Downgrade refuses while a link exists.
+
 ### 15.2 Online payments (`fin`; ADR-0042, FR-PAY-*)
 
 | Table | Class | Key columns and rules |

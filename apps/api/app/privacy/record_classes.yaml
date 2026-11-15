@@ -213,7 +213,8 @@ classes:
              fin.financing_settings, fin.financing_partners, fin.financed_payments,
              fin.financing_settlement_imports, fin.financing_settlement_lines,
              fin.financing_cost_entries, fin.fee_sponsors, fin.fee_sponsorships,
-             fin.sponsor_payments, fin.sponsor_payment_receipts]
+             fin.sponsor_payments, fin.sponsor_payment_receipts, fin.sibling_rules,
+             fin.sibling_concession_links, fin.sibling_concession_ends]
     classification: C2
     docs_row: Receipts, refunds, cancellations, ledger entries
     retention: 8 years after the end of the financial year (owner decision D21, 2026-10-14; a CA confirms when available)
