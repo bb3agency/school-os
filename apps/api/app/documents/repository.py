@@ -488,6 +488,8 @@ STUDENT_DOCUMENT_LINKS: tuple[tuple[str, str, str], ...] = (
     ("sis.change_requests", "evidence_document_id", "student_id"),
     ("sis.consents", "evidence_document_id", "student_id"),
     ("sis.extraction_items", "document_id", "student_id"),
+    # FT-04 (FR-RC-018): a report card's PDF is a document about one student.
+    ("sis.report_cards", "document_id", "student_id"),
 )
 
 
