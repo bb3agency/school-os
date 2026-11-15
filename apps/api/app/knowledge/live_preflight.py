@@ -22,6 +22,11 @@ Checks, WITHOUT any network call, what ``make eval-live`` needs and prints one l
   the hard gates of §13.7 and §13.8 in ``evals/gates.toml``;
 - the budget limits of ``models.yaml`` and a worst-case cost estimate for the run.
 
+With ``--embeddings [--candidates a,b] [--rerankers vertex,voyage]`` it checks
+``make eval-embeddings-live`` instead (ADR-0006 comparison; FA-03, FR-KB-106): local/ci and the
+acknowledgement, the Vertex project and service identity when a Vertex candidate or reranker
+runs, ``SOS_EMBEDDINGS_API_KEY`` when a Voyage one runs, the shortlists in config and the corpus.
+
 Only environment variable NAMES are printed, never their values (credentials are parsed in memory
 for their shape and discarded). Exit codes: 0 ready, 1 something is missing (listed at the end),
 2 bad arguments.
@@ -49,7 +54,9 @@ from app.core.config import (
     LlmCredentialsSource,
     gcp_credential_problem,
 )
+from app.knowledge.config.embeddings import EmbeddingsConfig, load_embeddings_config
 from app.knowledge.config.llm import LlmConfig, load_llm_config
+from app.knowledge.config.retrieval import Rerank, load_retrieval_config
 
 EXIT_READY: Final = 0
 EXIT_MISSING: Final = 1
@@ -448,12 +455,119 @@ def preflight(
     return Result(tuple(checks))
 
 
-def render(result: Result, out: TextIO) -> None:
+def _embeddings_candidate(
+    env: Mapping[str, str], key: str, config: EmbeddingsConfig
+) -> list[Check]:
+    candidate = config.candidates.get(key)
+    if candidate is None:
+        known = ", ".join(sorted(config.candidates))
+        return [Check("missing", f"candidate {key}", f"not in embeddings.yaml ({known})")]
+    name = f"candidate {key}"
+    if not candidate.eval_models:
+        return [Check("missing", name, "no eval_models shortlist in embeddings.yaml")]
+    models = ", ".join(candidate.eval_models)
+    dims = sorted({candidate.dimensions, config.selection_rule.prefer_dimensions}, reverse=True)
+    shape = f"{models} at {'/'.join(str(d) for d in dims)} dims"
+    if candidate.provider == "vertex":
+        verified = "verified" if config.vertex.location_verified else "UNVERIFIED (FA-03)"
+        return [
+            Check("ok", name, f"vertex {shape} (LLM project and service identity)"),
+            Check(
+                "info",
+                f"{name} location",
+                f"{config.vertex.location}, availability {verified}; Google says endpoints do not "
+                "guarantee in-region ML processing (ADR-0006 amendment 2026-11-15)",
+            ),
+        ]
+    if candidate.provider == "voyage":
+        if _set(env, "SOS_EMBEDDINGS_API_KEY") is None:
+            return [Check("missing", name, f"voyage {shape} needs SOS_EMBEDDINGS_API_KEY")]
+        return [Check("ok", name, f"voyage {shape} (SOS_EMBEDDINGS_API_KEY set; outside India)")]
+    return [
+        Check(
+            "info",
+            name,
+            f"{candidate.provider} {shape}: no provider implementation yet, reported as "
+            "unavailable (needs a serving component and its ADR, ADR-0006)",
+        )
+    ]
+
+
+def _embeddings_reranker(env: Mapping[str, str], name: str, config: Rerank) -> list[Check]:
+    label = f"reranker {name}"
+    if name == "vertex":
+        if not config.vertex.eval_models:
+            return [Check("missing", label, "no rerank.vertex.eval_models shortlist")]
+        verified = "verified" if config.vertex.location_verified else "UNVERIFIED (FA-03)"
+        return [
+            Check("ok", label, f"vertex {', '.join(config.vertex.eval_models)}"),
+            Check(
+                "info",
+                f"{label} location",
+                f"{config.vertex.location}: India availability {verified}; synthetic data only",
+            ),
+        ]
+    if name == "voyage":
+        if not config.voyage.eval_models:
+            return [Check("missing", label, "no rerank.voyage.eval_models shortlist")]
+        if _set(env, "SOS_EMBEDDINGS_API_KEY") is None:
+            return [Check("missing", label, "voyage reranking needs SOS_EMBEDDINGS_API_KEY")]
+        return [Check("ok", label, f"voyage {', '.join(config.voyage.eval_models)}")]
+    return [Check("missing", label, "unknown reranker (vertex or voyage)")]
+
+
+def preflight_embeddings(
+    env: Mapping[str, str],
+    *,
+    candidates: Sequence[str] | None = None,
+    rerankers: Sequence[str] = (),
+    evals_dir: Path = DEFAULT_EVALS_DIR,
+    embeddings_path: Path | None = None,
+    retrieval_path: Path | None = None,
+) -> Result:
+    """Offline checks for ``make eval-embeddings-live`` (ADR-0006 comparison; FA-03,
+    FR-KB-106): local/ci with ``SOS_EVAL_LIVE_ACK``, the Vertex project and service identity when
+    a Vertex candidate or reranker runs, the Voyage key when a Voyage one runs, the shortlists in
+    config, and the corpus. ``candidates`` None means every candidate of ``embeddings.yaml``."""
+    checks = _check_environment(env)
+    try:
+        config = load_embeddings_config(embeddings_path)
+        rerank = load_retrieval_config(retrieval_path).rerank
+    except (ValidationError, ValueError, OSError) as exc:
+        checks.append(Check("missing", "embeddings config", f"does not load: {type(exc).__name__}"))
+        return Result(tuple(checks))
+    selected = config.selected or "null"
+    checks.append(
+        Check("info", "embeddings.yaml selected", f"{selected} (the owner selects after the run)")
+    )
+    keys = list(config.candidates) if candidates is None else list(candidates)
+    vertex = "vertex" in rerankers or any(
+        config.candidates[k].provider == "vertex" for k in keys if k in config.candidates
+    )
+    if vertex:
+        checks += _check_vertex(env)[0]
+    for key in keys:
+        checks += _embeddings_candidate(env, key, config)
+    for name in rerankers:
+        checks += _embeddings_reranker(env, name, rerank)
+    corpus = evals_dir / "datasets" / "corpus.jsonl"
+    if corpus.is_file():
+        checks.append(Check("ok", "corpus", "evals/datasets/corpus.jsonl (synthetic only)"))
+    else:
+        checks.append(Check("missing", "corpus", f"absent: {corpus}"))
+    return Result(tuple(checks))
+
+
+LIVE_COMMAND: Final = "make eval-live EVAL_SUITE=full"
+EMBEDDINGS_COMMAND: Final = "make eval-embeddings-live EVAL_SUITE=full"
+
+
+def render(result: Result, out: TextIO, *, command: str = LIVE_COMMAND) -> None:
     labels = {"ok": "ok     ", "missing": "MISSING", "info": "info   "}
     for check in result.checks:
         out.write(f"{labels[check.status]} {check.name}: {check.detail}\n")
     if result.ready:
-        out.write("\nlive evaluation preflight: READY (run: make eval-live EVAL_SUITE=full)\n")
+        out.write(f"\nlive evaluation preflight: READY (run: {command})\n")
         return
     out.write(f"\nlive evaluation preflight: NOT READY, {len(result.missing)} missing:\n")
     for check in result.missing:
@@ -467,7 +581,21 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--evals-dir", type=Path, default=DEFAULT_EVALS_DIR)
     p.add_argument("--calls", type=int, default=DEFAULT_CALLS, help="model calls to estimate")
+    p.add_argument(
+        "--embeddings",
+        action="store_true",
+        help="check make eval-embeddings-live instead (ADR-0006 comparison; FA-03)",
+    )
+    p.add_argument("--candidates", default=None, help="comma-separated embeddings.yaml keys")
+    p.add_argument("--rerankers", default="", help="comma-separated: vertex, voyage")
     return p
+
+
+def split_names(raw: str | None) -> list[str] | None:
+    """``a,b`` -> ``["a", "b"]``; None stays None (every candidate)."""
+    if raw is None:
+        return None
+    return [part.strip() for part in raw.split(",") if part.strip()]
 
 
 def main(
@@ -485,6 +613,15 @@ def main(
     if args.calls < 1:
         (stdout or sys.stdout).write("--calls must be at least 1\n")
         return EXIT_USAGE
+    if args.embeddings:
+        result = preflight_embeddings(
+            env,
+            candidates=split_names(args.candidates),
+            rerankers=split_names(args.rerankers) or [],
+            evals_dir=args.evals_dir,
+        )
+        render(result, stdout or sys.stdout, command=EMBEDDINGS_COMMAND)
+        return EXIT_READY if result.ready else EXIT_MISSING
     result = preflight(env, evals_dir=args.evals_dir, calls=args.calls)
     render(result, stdout or sys.stdout)
     return EXIT_READY if result.ready else EXIT_MISSING

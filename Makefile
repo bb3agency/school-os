@@ -45,7 +45,7 @@ E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles test test-api test-web test-security eval-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles test test-api test-web test-security eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi tf-validate
 
 help: ## List targets
@@ -223,6 +223,19 @@ eval-live: ## Live model evaluation against Vertex AI (synthetic data only; docs
 # with the English-first sets, hard gates and budget limits. Exit 1 lists what is missing.
 eval-live-preflight: ## Offline check of everything make eval-live needs (docs/06 §13.7; ADR-0033)
 	$(UV) run python apps/api/tests/knowledge/eval_preflight.py $(ARGS)
+
+# ADR-0006 embeddings comparison (FA-03; docs/06 §13.14): Recall@10/MRR@10 per candidate, model and
+# dimension, per locale, vector-only (optionally + a reranker). Offline: the fake floor and the
+# harness plumbing, network candidates listed as unavailable. Live: vertex and voyage on the
+# synthetic corpus; needs SOS_EVAL_LIVE_ACK=synthetic-only and a READY
+# `make eval-live-preflight ARGS="--embeddings"`. EVAL_ARGS e.g. --candidates vertex_gemini
+# --rerankers vertex. Report-only: selects nothing (embeddings.yaml `selected` stays null).
+eval-embeddings: ## ADR-0006 embeddings comparison, offline (fake floor; harness self-check)
+	$(UV) run python apps/api/tests/knowledge/embeddings_eval.py --suite $(EVAL_SUITE) $(EVAL_ARGS)
+
+eval-embeddings-live: ## ADR-0006 embeddings comparison against Vertex AI / Voyage (synthetic data only)
+	@test "$$SOS_EVAL_LIVE_ACK" = synthetic-only || { echo "set SOS_EVAL_LIVE_ACK=synthetic-only (docs/06 §13.14)"; exit 2; }
+	$(UV) run python apps/api/tests/knowledge/embeddings_eval.py --live --suite $(EVAL_SUITE) $(EVAL_ARGS)
 
 # Read-only report of schools and rows made by seed-synthetic (docs/12 §3; invariant 11). Uses
 # SOS_DATABASE_URL (or ARGS="--database-url ..."); exit 1 in staging/prod when synthetic data is
