@@ -245,6 +245,8 @@ def _guardian_report(session: Session, guardian_id: uuid.UUID) -> list[ReportSec
             note=note,
         )
     ]
+
+
 def _financing_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSection | None:
     """ADR-0063 (FR-FEE-179): fees a financing partner settled or is to settle for the student:
     partner, amount, status and the receipt. The partner's loan and EMI schedule are the
