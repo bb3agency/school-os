@@ -883,6 +883,34 @@ Stories of the 2026-27 plan, release R3 (docs/18 §3 R3, planned Apr-Jun 2027, b
 
 *As built (R3-1D, branch `wip/r3-portal-calendar`, migration `0064_portal_calendar`, 2026-10-21):* US-3101..US-3104 are built: `GET /dq/calendar`, confirm/add/remove with `readiness.calendar.manage`, the 07:30 IST reminder job (staff tasks and counts-only notifications, never parents; suspended schools get none, D31), `next_window` on readiness responses, web `/findings/calendar` and the readiness "Next window" line. A circular task is linked from the task list ("Link to a portal window"; `POST /tasks/{task_id}/portal-event`). Every shipped date stays `verified: false` (D3).
 
+#### C32 · Student wellbeing guidelines and referral register (wave F6; ADR-0062; lead decision D89, PO to confirm)
+
+Source: the Supreme Court's interim guidelines in *Sukdeb Saha v. State of Andhra Pradesh*, 2025 INSC 893 (25 July 2025). Secondary summaries only; the judgment text is not checked (`verified: false`). Not legal advice.
+
+**US-3201** · As the principal, I want one checklist of what the guidelines ask of my school, with the evidence SchoolOS holds for each duty, so I can see the gaps before an inspection. [FR-WEL-001..004, FR-WEL-022, FR-WEL-023]
+- AC1: Each duty shows met, due soon or not met with dates and counts only. The hostel duties appear only for a residential school.
+- AC2: The home card and the DEO/MEO, APSERMC and CBSE inspection packs show the checklist; the pack's PDF includes it.
+
+**US-3202** · As office admin, I want to record the counsellor or referral services and the helplines, and print a helpline notice. [FR-WEL-007..010, FR-WEL-019]
+- AC1: Each service has its public phone number (never a private mobile) and the day it was checked. Tele-MANAS (14416) is offered as a one-click suggestion.
+- AC2: A school with 100 or more students needs its own counsellor; a smaller school can rely on referral links.
+
+**US-3203** · As the principal, I want to adopt a mental health policy from a template, review it every year and have staff acknowledge it. [FR-WEL-005, FR-WEL-006]
+- AC1: The template prints with the school's services. The adopted policy lives in the policy library (FC-10).
+
+**US-3204** · As office admin, I want to log staff training (who attended) and parent sessions (how many came), and be reminded when the next training is due. [FR-WEL-011..015]
+- AC1: Attendees are signed-in staff members only; parents are a head count, never names.
+- AC2: Training counts as met with 2 sessions in 12 months and the latest within 6 months. A reminder goes out before the next is due.
+
+**US-3205** · As the principal, I want to confirm, with a date, the duties SchoolOS cannot see, and print the checklist for an inspector. [FR-WEL-016..018, FR-WEL-020, FR-WEL-021]
+- AC1: A confirmation counts for a year and cannot be changed afterwards. The print has no staff or student names.
+
+**US-3206** · As the principal or the designated counsellor, I want a confidential register of the students we referred for support and when to follow up. [FR-WEL-031..040]
+- AC1: The register is off until the principal switches it on (after the privacy review), and only the principal and the counsellor they designate can open it.
+- AC2: It records the date, the service, who referred, the follow-up date, the status and at most a 200-character note. It has no diagnosis field.
+- AC3: Every view is audited. The register is never in Ask, prints, messages, parent pages, insights or any export except the school's full export.
+- AC4: A referral is deleted one year after the student leaves, unless the student is under a legal hold.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |
