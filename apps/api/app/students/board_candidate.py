@@ -37,6 +37,7 @@ from app.students.board_candidate_schemas import (
     BoardCandidateSaveIn,
     BoardCandidateSaveOut,
     BoardCodeOut,
+    BoardExclusiveOut,
     BoardLanguageSlotOut,
     BoardSchemeOut,
     BoardStudentCandidateOut,
@@ -49,6 +50,7 @@ from app.students.board_catalogue import (
     PHOTO_KEY,
     SUBJECTS_KEY,
     BoardScheme,
+    SchemeEntry,
     candidate_issues,
     load_board_catalogue,
     normalise_codes,
@@ -93,6 +95,11 @@ def scheme_out(scheme: BoardScheme) -> BoardSchemeOut:
         max_subjects=scheme.max_subjects,
         photo_required=scheme.photo_required,
         keys=list(scheme.keys),
+        entry=scheme.entry,
+        exclusive=[
+            BoardExclusiveOut(key=e.key, label_en=e.label_en, codes=list(e.codes))
+            for e in scheme.exclusive
+        ],
     )
 
 
@@ -101,9 +108,13 @@ def list_schemes() -> list[BoardSchemeOut]:
     return [scheme_out(s) for s in load_board_catalogue().schemes.values()]
 
 
-def schemes_for_class(session: Session, class_code: str | None) -> list[BoardScheme]:
+def schemes_for_class(
+    session: Session, class_code: str | None, *, entry: SchemeEntry | None = "groups"
+) -> list[BoardScheme]:
     """Schemes of the board the class follows: the class -> board map (FR-TEN-021), else the
-    school's declared boards (all schemes when the school declared none, FR-TEN-020)."""
+    school's declared boards (all schemes when the school declared none, FR-TEN-020).
+    ``entry``: only schemes entered that way (the FO-10 grid takes ``groups``; the senior
+    secondary screen ``ordered``, ADR-0071; None: every scheme)."""
     if class_code is None:
         return []
     boards, class_boards = tenancy.school_boards(session)
@@ -112,7 +123,9 @@ def schemes_for_class(session: Session, class_code: str | None) -> list[BoardSch
     return [
         s
         for s in load_board_catalogue().schemes.values()
-        if s.applies_to(class_code) and (not wanted or s.board in wanted)
+        if s.applies_to(class_code)
+        and (not wanted or s.board in wanted)
+        and (entry is None or s.entry == entry)
     ]
 
 
@@ -244,6 +257,37 @@ def _entry_values(
     return out
 
 
+def entry_values(
+    scheme: BoardScheme, entry: BoardCandidateEntryIn, index: int
+) -> list[tuple[str, str]]:
+    """:func:`_entry_values` for the senior secondary screen (same checks, ADR-0071)."""
+    return _entry_values(scheme, entry, index)
+
+
+def record_planned(
+    session: Session,
+    ctx: UserContext,
+    planned: Sequence[tuple[uuid.UUID, Sequence[tuple[str, str]]]],
+    source: str,
+) -> tuple[int, int]:
+    """Record checked (attribute key, value) pairs per student through
+    :func:`app.students.service.record_value` (``student.update_nonidentity`` with its scope;
+    one ``student.value.recorded`` event per new value). Returns (recorded, unchanged)."""
+    recorded = unchanged = 0
+    for student_id, values in planned:
+        for key, value in values:
+            value_source = PHOTO_SOURCE if key == PHOTO_KEY else source
+            before = repo.current_value(session, student_id, key, value_source)
+            out = svc.record_value(
+                session, ctx, student_id, key, value_source, value, permission=svc.UPDATE
+            )
+            if before is not None and out.id == before.id:
+                unchanged += 1
+            else:
+                recorded += 1
+    return recorded, unchanged
+
+
 def save_section(
     session: Session, ctx: UserContext, section_id: uuid.UUID, data: BoardCandidateSaveIn
 ) -> BoardCandidateSaveOut:
@@ -267,18 +311,7 @@ def save_section(
             errors.extend(exc.errors)
     if errors:
         raise ValidationFailed(errors)
-    recorded = unchanged = 0
-    for student_id, values in planned:
-        for key, value in values:
-            source = PHOTO_SOURCE if key == PHOTO_KEY else data.source
-            before = repo.current_value(session, student_id, key, source)
-            out = svc.record_value(
-                session, ctx, student_id, key, source, value, permission=svc.UPDATE
-            )
-            if before is not None and out.id == before.id:
-                unchanged += 1
-            else:
-                recorded += 1
+    recorded, unchanged = record_planned(session, ctx, planned, data.source)
     svc._audit(
         session,
         action=SAVED_EVENT,
@@ -320,7 +353,7 @@ def student_candidate(
     section_id = svc.current_placements(session, [student_id]).get(student_id)
     section = structure.sections.get(section_id) if section_id is not None else None
     klass = structure.classes.get(section.class_id) if section is not None else None
-    schemes = schemes_for_class(session, klass.code if klass is not None else None)
+    schemes = schemes_for_class(session, klass.code if klass is not None else None, entry=None)
     scheme = schemes[0] if schemes else None
     keys = scheme.keys if scheme is not None else CANDIDATE_KEYS
     canonical = svc.canonical_values(session, [student_id], keys).get(student_id, {})

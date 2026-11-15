@@ -263,3 +263,72 @@ class PromotionItem(Base):
     to_enrollment_version: Mapped[int | None] = mapped_column(Integer)
     previous_student_status: Mapped[str] = mapped_column(Text)
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+
+
+# --- CBSE senior secondary streams (migration 0128_senior_secondary; ADR-0071) ----------------
+
+
+class SeniorStream(Base):
+    """A stream a CBSE school defines for Classes XI and XII (C1 configuration)."""
+
+    __tablename__ = "senior_streams"
+    __table_args__ = (UniqueConstraint("tenant_id", "id"), {"schema": SCHEMA})
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(Text)
+    template_key: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    retired_at: Mapped[dt.datetime | None]
+    retired_by: Mapped[uuid.UUID | None]
+    created_by: Mapped[uuid.UUID]
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class SeniorStreamSubject(Base):
+    """A CBSE subject code a stream offers (``required``: every student of the stream)."""
+
+    __tablename__ = "senior_stream_subjects"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "stream_id", "code"),
+        ForeignKeyConstraint(
+            ["tenant_id", "stream_id"], ["sis.senior_streams.tenant_id", "sis.senior_streams.id"]
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    stream_id: Mapped[uuid.UUID]
+    code: Mapped[str] = mapped_column(Text)
+    required: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    position: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+
+
+class SeniorStudentStream(Base):
+    """The stream one student studies in for Classes XI and XII (C2, not an identity field)."""
+
+    __tablename__ = "senior_student_streams"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "student_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "stream_id"], ["sis.senior_streams.tenant_id", "sis.senior_streams.id"]
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    stream_id: Mapped[uuid.UUID]
+    recorded_by: Mapped[uuid.UUID]
+    updated_by: Mapped[uuid.UUID]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))

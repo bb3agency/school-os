@@ -15584,6 +15584,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/senior-subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Senior Subjects
+         * @description The section's students with their stream, ordered subjects and what to fix before the
+         *     CBSE registration or list of candidates (permission ``student.read_basic``; 404 outside
+         *     scope; ``applies: false`` for a class that is not CBSE XI or XII).
+         */
+        get: operations["section_senior_subjects_api_v1_sections__section_id__senior_subjects_get"];
+        /**
+         * Save Section Senior Subjects
+         * @description Record the stream and ordered subjects of many students of one section (permission
+         *     ``student.update_nonidentity`` with its scope on each student). Fields left out are not
+         *     changed; nothing is corrected automatically.
+         */
+        put: operations["save_section_senior_subjects_api_v1_sections__section_id__senior_subjects_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/subject-allocations": {
         parameters: {
             query?: never;
@@ -15658,6 +15686,98 @@ export interface paths {
          *     Audited ``year_result.confirmed``. Nothing changes a student's class: the promotion does.
          */
         post: operations["confirm_year_results_api_v1_sections__section_id__year_results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senior-secondary/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Senior Catalogue
+         * @description The CBSE Classes XI and XII scheme of studies: subjects with their codes and mark split,
+         *     the combination rules and starter streams (``verified: false``), and whether Class XI or XII
+         *     of this school follows CBSE (permission ``student.read_basic``).
+         */
+        get: operations["senior_catalogue_api_v1_senior_secondary_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senior-secondary/precheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Senior Precheck
+         * @description The Class XI registration or Class XII list-of-candidates subject pre-check for the
+         *     students the caller reaches (permission ``student.read_basic``).
+         */
+        get: operations["senior_precheck_api_v1_senior_secondary_precheck_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senior-secondary/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Senior Streams
+         * @description The school's Class XI and XII streams with the subjects each offers (permission
+         *     ``student.read_basic``).
+         */
+        get: operations["list_senior_streams_api_v1_senior_secondary_streams_get"];
+        put?: never;
+        /**
+         * Create Senior Stream
+         * @description Add a stream (permission ``tenant.structure.manage``, school-wide; ``Idempotency-Key``).
+         *     ``409 not_cbse_senior`` when neither Class XI nor XII follows CBSE; ``409 name_taken``;
+         *     ``422 unknown_code`` for a code outside the CBSE list. ``ETag`` for ``If-Match``.
+         */
+        post: operations["create_senior_stream_api_v1_senior_secondary_streams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senior-secondary/streams/{stream_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Senior Stream
+         * @description Change a stream's name, order and subjects, or retire it (permission
+         *     ``tenant.structure.manage``, school-wide; ``If-Match`` with the version read; ``412 stale``
+         *     otherwise).
+         */
+        put: operations["update_senior_stream_api_v1_senior_secondary_streams__stream_id__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -20718,7 +20838,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "missing" | "not_in_list" | "repeated" | "group_missing" | "too_many" | "photo";
+            reason: "missing" | "not_in_list" | "repeated" | "group_missing" | "too_many" | "photo" | "too_few" | "exclusive";
         };
         /** BoardCandidateRowOut */
         BoardCandidateRowOut: {
@@ -20792,6 +20912,18 @@ export interface components {
             locked: boolean;
             /** Name */
             name: string;
+        };
+        /**
+         * BoardExclusiveOut
+         * @description At most one code of the set may be chosen (combinations the board disallows).
+         */
+        BoardExclusiveOut: {
+            /** Codes */
+            codes: string[];
+            /** Key */
+            key: string;
+            /** Label En */
+            label_en: string;
         };
         /**
          * BoardFieldOut
@@ -20908,7 +21040,7 @@ export interface components {
             /** Subjects */
             subjects: components["schemas"]["MarksSubjectOut"][];
             /** Subjects From */
-            subjects_from: ("candidate" | "catalogue") | null;
+            subjects_from: ("candidate" | "catalogue" | "candidate_or_catalogue") | null;
             /**
              * Unlocked Exams
              * @description Chosen exams that are not locked
@@ -20981,6 +21113,14 @@ export interface components {
             board: string;
             /** Classes */
             classes: string[];
+            /**
+             * Entry
+             * @description groups: one code per subject group (board candidates screen); ordered: an ordered subject list (senior secondary subjects screen, ADR-0071).
+             * @enum {string}
+             */
+            entry: "groups" | "ordered";
+            /** Exclusive */
+            exclusive: components["schemas"]["BoardExclusiveOut"][];
             /** Key */
             key: string;
             /**
@@ -36936,6 +37076,79 @@ export interface components {
             profile_key: string;
             scope?: components["schemas"]["ExportScopeIn"];
         };
+        /**
+         * PrecheckOut
+         * @description The Class XI registration or Class XII list-of-candidates subject pre-check: what to fix
+         *     before the portal upload (nothing is corrected; DQ-032 raises the board issues as findings
+         *     when the profile is checked).
+         */
+        PrecheckOut: {
+            /** Applies */
+            applies: boolean;
+            /**
+             * Class Code
+             * @enum {string}
+             */
+            class_code: "XI" | "XII";
+            /** No Stream Count */
+            no_stream_count: number;
+            /** Profile Key */
+            profile_key: string;
+            /** Ready Count */
+            ready_count: number;
+            /** Rows */
+            rows: components["schemas"]["PrecheckRowOut"][];
+            /** Scheme Key */
+            scheme_key: string;
+            /** Scheme Version */
+            scheme_version: number;
+            /** Verified */
+            verified: boolean;
+        };
+        /** PrecheckRowOut */
+        PrecheckRowOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Issues */
+            issues: components["schemas"]["BoardCandidateIssueOut"][];
+            /** Ready */
+            ready: boolean;
+            /** Stream */
+            stream: string | null;
+            /** Stream Issues */
+            stream_issues: components["schemas"]["StreamIssueOut"][];
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Subjects */
+            subjects: components["schemas"]["PrecheckSubjectOut"][];
+        };
+        /** PrecheckSubjectOut */
+        PrecheckSubjectOut: {
+            /** Code */
+            code: string;
+            /** Ia */
+            ia: number | null;
+            /** Main */
+            main: boolean;
+            /**
+             * Name
+             * @description Null for a code outside the CBSE list.
+             */
+            name: string | null;
+            /** Position */
+            position: number;
+            /** Practical */
+            practical: number | null;
+            /** Theory */
+            theory: number | null;
+        };
         /** PresetColumnMatch */
         PresetColumnMatch: {
             /** Header */
@@ -42283,6 +42496,225 @@ export interface components {
             started_at: string;
         };
         /**
+         * SeniorCatalogueOut
+         * @description The CBSE scheme of studies for Classes XI and XII (``verified: false`` until a school
+         *     confirmed it) and whether it applies to this school's board configuration.
+         */
+        SeniorCatalogueOut: {
+            /**
+             * Applies
+             * @description True when Class XI or XII of this school follows CBSE (FR-TEN-020/021).
+             */
+            applies: boolean;
+            /** Exclusive */
+            exclusive: components["schemas"]["SeniorExclusiveOut"][];
+            /** Groups */
+            groups: components["schemas"]["SeniorGroupOut"][];
+            /** Internal Areas */
+            internal_areas: string[];
+            /** Medium */
+            medium: string[];
+            /** Precheck Profiles */
+            precheck_profiles: {
+                [key: string]: string;
+            };
+            /** Read On */
+            read_on: string;
+            rules: components["schemas"]["SeniorRulesOut"];
+            /** Scheme Key */
+            scheme_key: string;
+            /** Source */
+            source: string[];
+            /** Source Note */
+            source_note: string;
+            /** Subjects */
+            subjects: components["schemas"]["SeniorSubjectOut"][];
+            /** Templates */
+            templates: components["schemas"]["SeniorTemplateOut"][];
+            /** Verified */
+            verified: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * SeniorEntryIn
+         * @description One student's changes; a field left out (null) is not changed. Subjects are the whole
+         *     ordered list (the first five are the main subjects); values are never cleared.
+         */
+        SeniorEntryIn: {
+            /** Exam Medium */
+            exam_medium?: string | null;
+            /** Photo Signature Ready */
+            photo_signature_ready?: boolean | null;
+            /** Stream Id */
+            stream_id?: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Subjects */
+            subjects?: string[] | null;
+        };
+        /** SeniorExclusiveOut */
+        SeniorExclusiveOut: {
+            /** Codes */
+            codes: string[];
+            /** Key */
+            key: string;
+            /** Label En */
+            label_en: string;
+            /** Source */
+            source: string;
+            /** To Confirm */
+            to_confirm: boolean;
+        };
+        /** SeniorGridOut */
+        SeniorGridOut: {
+            /** Applies */
+            applies: boolean;
+            /** Class Code */
+            class_code: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Ready Count */
+            ready_count: number;
+            /** Rows */
+            rows: components["schemas"]["SeniorRowOut"][];
+            scheme: components["schemas"]["BoardSchemeOut"] | null;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Streams */
+            streams: components["schemas"]["StreamOut"][];
+        };
+        /** SeniorGroupOut */
+        SeniorGroupOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "L" | "A" | "S";
+            /** Label En */
+            label_en: string;
+        };
+        /** SeniorRowOut */
+        SeniorRowOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Exam Medium */
+            exam_medium: string | null;
+            /**
+             * Issues
+             * @description Board rules (the same as DQ-032).
+             */
+            issues: components["schemas"]["BoardCandidateIssueOut"][];
+            /** Photo Signature Ready */
+            photo_signature_ready: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Roll No */
+            roll_no: string | null;
+            /** Stream Id */
+            stream_id: string | null;
+            /**
+             * Stream Issues
+             * @description The school's stream rules.
+             */
+            stream_issues: components["schemas"]["StreamIssueOut"][];
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Subjects
+             * @description CBSE codes in order; the first five are main.
+             */
+            subjects: string[];
+        };
+        /** SeniorRulesOut */
+        SeniorRulesOut: {
+            /** Main Subjects */
+            main_subjects: number;
+            /** Max Subjects */
+            max_subjects: number;
+            /** Max Subjects To Confirm */
+            max_subjects_to_confirm: string | null;
+            /** Min Subjects */
+            min_subjects: number;
+            /** Same Subjects In Xii */
+            same_subjects_in_xii: boolean;
+            /** Subject One */
+            subject_one: string[];
+        };
+        /** SeniorSaveIn */
+        SeniorSaveIn: {
+            /** Rows */
+            rows: components["schemas"]["SeniorEntryIn"][];
+            /**
+             * Source
+             * @default manual_entry
+             * @enum {string}
+             */
+            source: "manual_entry" | "parent_form" | "board_registration";
+        };
+        /** SeniorSaveOut */
+        SeniorSaveOut: {
+            grid: components["schemas"]["SeniorGridOut"];
+            /**
+             * Recorded
+             * @description Subject, medium and photo values recorded (new or changed).
+             */
+            recorded: number;
+            /**
+             * Streams Recorded
+             * @description Students whose stream was recorded or changed.
+             */
+            streams_recorded: number;
+            /**
+             * Unchanged
+             * @description Values that were already recorded as sent.
+             */
+            unchanged: number;
+        };
+        /** SeniorSubjectOut */
+        SeniorSubjectOut: {
+            /** Code */
+            code: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "L" | "A" | "S";
+            /**
+             * Ia
+             * @description Internal assessment out of 100 as printed in the scheme.
+             */
+            ia: number;
+            /** Name */
+            name: string;
+            /** Practical */
+            practical: number;
+            /** Theory */
+            theory: number;
+        };
+        /** SeniorTemplateOut */
+        SeniorTemplateOut: {
+            /** Choices */
+            choices: string[];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: string[];
+        };
+        /**
          * SeriesCheck
          * @description One numbering series of a financial year: numbers used, cancelled and missing. A gap-free
          *     series has ``missing_count`` 0 and ``last_number`` equal to the counter.
@@ -44378,6 +44810,102 @@ export interface components {
             total: number;
             /** Withdrawn */
             withdrawn: number;
+        };
+        /** StreamCreateIn */
+        StreamCreateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Subjects */
+            subjects?: components["schemas"]["StreamSubjectIn"][];
+            /** Template Key */
+            template_key?: string | null;
+        };
+        /** StreamIssueOut */
+        StreamIssueOut: {
+            /** Code */
+            code?: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_offered" | "stream_required" | "no_stream";
+        };
+        /** StreamListOut */
+        StreamListOut: {
+            /** Applies */
+            applies: boolean;
+            /** Streams */
+            streams: components["schemas"]["StreamOut"][];
+        };
+        /** StreamOut */
+        StreamOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Retired */
+            retired: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Students
+             * @description Students recorded in this stream (any class).
+             */
+            students: number;
+            /** Subjects */
+            subjects: components["schemas"]["StreamSubjectOut"][];
+            /** Template Key */
+            template_key: string | null;
+            /** Version */
+            version: number;
+        };
+        /** StreamSubjectIn */
+        StreamSubjectIn: {
+            /** Code */
+            code: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+        };
+        /** StreamSubjectOut */
+        StreamSubjectOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+        };
+        /**
+         * StreamUpdateIn
+         * @description The whole stream as it should be (the subject list is replaced). Sent with ``If-Match``
+         *     (the version read); a different current version is ``412 stale``.
+         */
+        StreamUpdateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Retired
+             * @default false
+             */
+            retired: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Subjects */
+            subjects?: components["schemas"]["StreamSubjectIn"][];
         };
         /**
          * StudentConsentOut
@@ -84577,6 +85105,98 @@ export interface operations {
             };
         };
     };
+    section_senior_subjects_api_v1_sections__section_id__senior_subjects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeniorGridOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_section_senior_subjects_api_v1_sections__section_id__senior_subjects_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeniorSaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeniorSaveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     section_subject_allocations_api_v1_sections__section_id__subject_allocations_get: {
         parameters: {
             query?: never;
@@ -84779,6 +85399,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["YearResultsWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    senior_catalogue_api_v1_senior_secondary_catalogue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeniorCatalogueOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    senior_precheck_api_v1_senior_secondary_precheck_get: {
+        parameters: {
+            query: {
+                class_code: "XI" | "XII";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_senior_streams_api_v1_senior_secondary_streams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamListOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_senior_stream_api_v1_senior_secondary_streams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StreamCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_senior_stream_api_v1_senior_secondary_streams__stream_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StreamUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamOut"];
                 };
             };
             /** @description Validation Error */

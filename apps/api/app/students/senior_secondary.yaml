@@ -1,0 +1,264 @@
+# CBSE senior secondary (Classes XI and XII) scheme of studies (wave F9; ADR-0071;
+# FR-SNR-001..FR-SNR-010). Loaded and validated by app.students.senior_catalogue; the board
+# candidate scheme `cbse-senior-secondary` (DQ-032, the CBSE registration and LOC pre-check
+# profiles) and the stream setup, subject choice grid and XI/XII pre-check sheets read it.
+#
+# UNVERIFIED (owner decision D3, docs/18 §8): every code, mark split and rule below was copied
+# from the CBSE curriculum 2026-27, Secondary Curriculum Part 2 (XI-XII), section 3 "Scheme of
+# studies" and its list of subjects (`source`; read on 2026-11-16). Nothing was invented: a rule
+# we could not read clearly is marked `to_confirm: true` with the reason. Set `verified: true`
+# only after a pilot school confirmed the list against its Pariksha Sangam registration screen,
+# and bump `version` whenever a list or rule changes (DQ-032 stores the scheme version).
+#
+# Codes are CBSE subject codes (three digits, stored as text). Marks: `theory`, `practical`
+# and `ia` (internal assessment) out of 100 as printed in the list of subjects; skill electives
+# print theory and practical only.
+version: 1
+verified: false
+read_on: "2026-11-16"
+source:
+  - https://cbseacademic.nic.in/curriculum_2027.html
+  - https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf
+source_note: >-
+  Section 3 (scheme of studies) and the list of subjects of the CBSE Secondary Curriculum Part 2
+  (XI-XII) 2026-27: Classes XI and XII are one composite course (the same subjects in both
+  years); a minimum of five subjects; subject 1 is Hindi Elective, Hindi Core, English Elective
+  or English Core; an additional (sixth) elective may be offered; the first five subjects in the
+  order of filling are the main subjects; the combinations in `exclusive` cannot be taken
+  together. Health and Physical Education (with Work Experience) and General Studies are graded
+  by the school for every regular candidate.
+
+# Medium of instruction: Hindi or English (section 3.3).
+medium: [english, hindi]
+
+# The DQ pre-check profiles (app/dq/config/profiles) whose DQ-032 run raises the findings for
+# the Class XI registration and the Class XII list of candidates. Update with each cycle.
+precheck_profiles:
+  XI: cbse-registration-2027
+  XII: cbse-loc-2027
+
+rules:
+  # "Students can offer a minimum of 5 or more subjects in class XI" (section 3).
+  min_subjects: 5
+  # Subject 6 is the optional additional subject in the table of section 3 and explanation iii
+  # allows "an additional elective". The text also mentions candidates "who take 6/7 subjects".
+  max_subjects: 6
+  max_subjects_to_confirm: >-
+    The scheme's table lists one additional (sixth) subject, but explanation iv mentions
+    candidates who take 6 or 7 subjects. Confirm whether a seventh elective is accepted.
+  # Subject 1 of the table: "Hindi Elective or Hindi Core or English Elective or English Core".
+  # Explanation v: after any replacement Hindi or English stays among the main five.
+  subject_one: ["001", "301", "002", "302"]
+  main_subjects: 5
+  # Explanation ii: XI and XII are one course; "They need to continue the same subjects in
+  # class XII."
+  same_subjects_in_xii: true
+
+# At most one code of each set may be chosen (explanation i and the "Any One" rows of the list
+# of subjects; rows sharing one serial number are alternatives).
+exclusive:
+  - key: english
+    label_en: English Elective or English Core
+    codes: ["001", "301"]
+    source: "Explanation i: the same language cannot be offered at both core and elective level."
+  - key: hindi
+    label_en: Hindi Elective or Hindi Core
+    codes: ["002", "302"]
+    source: "Explanation i: the same language cannot be offered at both core and elective level."
+  - key: urdu
+    label_en: Urdu Elective or Urdu Core
+    codes: ["003", "303"]
+    source: "Explanation i: the same language cannot be offered at both core and elective level."
+  - key: sanskrit
+    label_en: Sanskrit Elective or Sanskrit Core
+    codes: ["022", "322"]
+    source: "Explanation i: the same language cannot be offered at both core and elective level."
+  - key: telugu
+    label_en: Telugu or Telugu Telangana
+    codes: ["107", "189"]
+    source: "List of subjects, Group L serial 8 lists both under one number."
+    to_confirm: true
+  - key: mathematics
+    label_en: Mathematics or Applied Mathematics
+    codes: ["041", "241"]
+    source: "Explanation i(c) and Group A serial 8 (Any One)."
+  - key: computing
+    label_en: Informatics Practices, Computer Science or Information Technology
+    codes: ["065", "083", "802"]
+    source: "Explanation i(b): only one of the three computer science and IT subjects."
+  - key: business
+    label_en: Business Studies or Business Administration
+    codes: ["054", "833"]
+    source: "Explanation i(a)."
+  - key: music
+    label_en: One music subject
+    codes: ["031", "032", "033", "034", "035", "036"]
+    source: "Group A serial 5 (Any One)."
+  - key: fine_arts
+    label_en: One fine arts subject
+    codes: ["049", "050", "051", "052"]
+    source: "Group A serial 15 (Any One)."
+  - key: dance
+    label_en: One dance subject
+    codes: ["056", "057", "058", "059", "060", "061"]
+    source: "Group A serial 18 (Any One)."
+
+# Group L: languages. Group A: academic electives. Group S: skill electives.
+groups:
+  - key: L
+    label_en: Languages (Group L)
+    subjects:
+      - {code: "001", name: English Elective, theory: 80, ia: 20}
+      - {code: "301", name: English Core, theory: 80, ia: 20}
+      - {code: "002", name: Hindi Elective, theory: 80, ia: 20}
+      - {code: "302", name: Hindi Core, theory: 80, ia: 20}
+      - {code: "003", name: Urdu Elective, theory: 80, ia: 20}
+      - {code: "303", name: Urdu Core, theory: 80, ia: 20}
+      - {code: "022", name: Sanskrit Elective, theory: 80, ia: 20}
+      - {code: "322", name: Sanskrit Core, theory: 80, ia: 20}
+      - {code: "104", name: Punjabi, theory: 80, ia: 20}
+      - {code: "105", name: Bengali, theory: 80, ia: 20}
+      - {code: "106", name: Tamil, theory: 80, ia: 20}
+      - {code: "107", name: Telugu, theory: 80, ia: 20}
+      - {code: "189", name: Telugu Telangana, theory: 80, ia: 20}
+      - {code: "108", name: Sindhi, theory: 80, ia: 20}
+      - {code: "109", name: Marathi, theory: 80, ia: 20}
+      - {code: "110", name: Gujarati, theory: 80, ia: 20}
+      - {code: "111", name: Manipuri, theory: 80, ia: 20}
+      - {code: "112", name: Malayalam, theory: 80, ia: 20}
+      - {code: "113", name: Odia, theory: 80, ia: 20}
+      - {code: "114", name: Assamese, theory: 80, ia: 20}
+      - {code: "115", name: Kannada, theory: 80, ia: 20}
+      - {code: "116", name: Arabic, theory: 80, ia: 20}
+      - {code: "117", name: Tibetan, theory: 80, ia: 20}
+      - {code: "118", name: French, theory: 80, ia: 20}
+      - {code: "120", name: German, theory: 80, ia: 20}
+      - {code: "121", name: Russian, theory: 80, ia: 20}
+      - {code: "123", name: Persian, theory: 80, ia: 20}
+      - {code: "124", name: Nepali, theory: 80, ia: 20}
+      - {code: "125", name: Limboo, theory: 80, ia: 20}
+      - {code: "126", name: Lepcha, theory: 80, ia: 20}
+      - {code: "188", name: Bhoti, theory: 80, ia: 20}
+      - {code: "191", name: Kokborok, theory: 80, ia: 20}
+      - {code: "192", name: Bodo, theory: 80, ia: 20}
+      - {code: "193", name: Tangkhul, theory: 80, ia: 20}
+      - {code: "194", name: Japanese, theory: 80, ia: 20}
+      - {code: "195", name: Bhutia, theory: 80, ia: 20}
+      - {code: "196", name: Spanish, theory: 80, ia: 20}
+      - {code: "197", name: Kashmiri, theory: 80, ia: 20}
+      - {code: "198", name: Mizo, theory: 80, ia: 20}
+  - key: A
+    label_en: Academic electives (Group A)
+    subjects:
+      - {code: "027", name: History, theory: 80, ia: 20}
+      - {code: "028", name: Political Science, theory: 80, ia: 20}
+      - {code: "029", name: Geography, theory: 70, practical: 30}
+      - {code: "030", name: Economics, theory: 80, practical: 20}
+      - {code: "031", name: Carnatic Music Vocal, theory: 30, practical: 50, ia: 20}
+      - {code: "032", name: Carnatic Music (Melodic Instruments), theory: 30, practical: 50, ia: 20}
+      - {code: "033", name: Carnatic Music (Percussion Instrument Mridangam), theory: 30, practical: 50, ia: 20}
+      - {code: "034", name: Hindustani Music Vocal, theory: 30, practical: 50, ia: 20}
+      - {code: "035", name: Hindustani Music (Melodic Instruments), theory: 30, practical: 50, ia: 20}
+      - {code: "036", name: Hindustani Music (Percussion Instruments), theory: 30, practical: 50, ia: 20}
+      - {code: "037", name: Psychology, theory: 70, practical: 30}
+      - {code: "039", name: Sociology, theory: 80, ia: 20}
+      - {code: "041", name: Mathematics, theory: 80, ia: 20}
+      - {code: "241", name: Applied Mathematics, theory: 80, ia: 20}
+      - {code: "042", name: Physics, theory: 70, practical: 30}
+      - {code: "043", name: Chemistry, theory: 70, practical: 30}
+      - {code: "044", name: Biology, theory: 70, practical: 30}
+      - {code: "045", name: Biotechnology, theory: 70, practical: 30}
+      - {code: "046", name: Engineering Graphics, theory: 70, practical: 30}
+      - {code: "048", name: Physical Education, theory: 70, practical: 30}
+      - {code: "049", name: Painting, theory: 30, practical: 70}
+      - {code: "050", name: Graphics, theory: 30, practical: 70}
+      - {code: "051", name: Sculpture, theory: 30, practical: 70}
+      - {code: "052", name: Applied/Commercial Art, theory: 30, practical: 70}
+      - {code: "054", name: Business Studies, theory: 80, practical: 20}
+      - {code: "055", name: Accountancy, theory: 80, practical: 20}
+      - {code: "056", name: Kathak Dance, theory: 30, practical: 70}
+      - {code: "057", name: Bharatanatyam Dance, theory: 30, practical: 70}
+      - {code: "058", name: Kuchipudi Dance, theory: 30, practical: 70}
+      - {code: "059", name: Odissi Dance, theory: 30, practical: 70}
+      - {code: "060", name: Manipuri Dance, theory: 30, practical: 70}
+      - {code: "061", name: Kathakali Dance, theory: 30, practical: 70}
+      - {code: "064", name: Home Science, theory: 70, practical: 30}
+      - {code: "065", name: Informatics Practices, theory: 70, practical: 30}
+      - {code: "083", name: Computer Science, theory: 70, practical: 30}
+      - {code: "066", name: Entrepreneurship, theory: 70, practical: 30}
+      - {code: "073", name: Knowledge Tradition and Practices of India, theory: 70, ia: 30}
+      - {code: "074", name: Legal Studies, theory: 80, ia: 20}
+      - {code: "076", name: National Cadet Corps (NCC), theory: 70, practical: 30}
+  - key: S
+    label_en: Skill electives (Group S)
+    subjects:
+      - {code: "801", name: Retail, theory: 60, practical: 40}
+      - {code: "802", name: Information Technology, theory: 60, practical: 40}
+      - {code: "803", name: Web Application, theory: 60, practical: 40}
+      - {code: "804", name: Automotive, theory: 60, practical: 40}
+      - {code: "805", name: Financial Markets Management, theory: 60, practical: 40}
+      - {code: "806", name: Tourism, theory: 60, practical: 40}
+      - {code: "807", name: Beauty and Wellness, theory: 60, practical: 40}
+      - {code: "808", name: Agriculture, theory: 60, practical: 40}
+      - {code: "809", name: Food Production, theory: 60, practical: 40}
+      - {code: "810", name: Front Office Operations, theory: 60, practical: 40}
+      - {code: "811", name: Banking, theory: 60, practical: 40}
+      - {code: "812", name: Marketing, theory: 60, practical: 40}
+      - {code: "813", name: Health Care, theory: 60, practical: 40}
+      - {code: "814", name: Insurance, theory: 60, practical: 40}
+      - {code: "816", name: Horticulture, theory: 60, practical: 40}
+      - {code: "817", name: Typography and Computer Application, theory: 60, practical: 40}
+      - {code: "818", name: Geospatial Technology, theory: 60, practical: 40}
+      - {code: "819", name: Electrical Technology, theory: 60, practical: 40}
+      - {code: "820", name: Electronic Technology, theory: 60, practical: 40}
+      - {code: "821", name: Multi-media, theory: 50, practical: 50}
+      - {code: "822", name: Taxation, theory: 60, practical: 40}
+      - {code: "823", name: Cost Accounting, theory: 60, practical: 40}
+      - {code: "824", name: Office Procedures and Practices, theory: 60, practical: 40}
+      - {code: "825", name: Shorthand (English), theory: 60, practical: 40}
+      - {code: "826", name: Shorthand (Hindi), theory: 60, practical: 40}
+      - {code: "827", name: Air-Conditioning and Refrigeration, theory: 60, practical: 40}
+      - {code: "828", name: Medical Diagnostics, theory: 60, practical: 40}
+      - {code: "829", name: Textile Design, theory: 60, practical: 40}
+      - {code: "830", name: Design, theory: 50, practical: 50}
+      - {code: "831", name: Salesmanship, theory: 60, practical: 40}
+      - {code: "833", name: Business Administration, theory: 60, practical: 40}
+      - {code: "834", name: Food Nutrition and Dietetics, theory: 60, practical: 40}
+      - {code: "835", name: Mass Media Studies, theory: 60, practical: 40}
+      - {code: "836", name: Library and Information Science, theory: 60, practical: 40}
+      - {code: "837", name: Fashion Studies, theory: 60, practical: 40}
+      - {code: "841", name: Yoga, theory: 50, practical: 50}
+      - {code: "842", name: Early Childhood Care and Education, theory: 50, practical: 50}
+      - {code: "843", name: Artificial Intelligence, theory: 50, practical: 50}
+      - {code: "844", name: Data Science, theory: 50, practical: 50}
+      - {code: "845", name: Physical Activity Trainer, theory: 50, practical: 50}
+      - {code: "846", name: Land Transportation Associate, theory: 50, practical: 50}
+      - {code: "847", name: Electronics and Hardware, theory: 60, practical: 40}
+      - {code: "848", name: Design Thinking and Innovation, theory: 50, practical: 50}
+
+# Graded by the school for every regular candidate (subjects 7 to 9 of the table; section 4.3).
+# The source gives no subject codes for them, so SchoolOS records no code.
+internal_areas:
+  - Health and Physical Education (with Work Experience)
+  - General Studies
+
+# Starter streams (lead default, NOT from CBSE: CBSE has no streams, only subjects). A school
+# may copy one and changes it freely; `required` codes are taken by every student of the stream
+# and the other codes are the choices the stream offers.
+templates:
+  - key: science_pcm
+    name: Science (Physics, Chemistry, Mathematics)
+    required: ["042", "043", "041"]
+    choices: ["301", "001", "302", "002", "107", "083", "065", "048", "044", "843"]
+  - key: science_pcb
+    name: Science (Physics, Chemistry, Biology)
+    required: ["042", "043", "044"]
+    choices: ["301", "001", "302", "002", "107", "041", "241", "048", "064", "045"]
+  - key: commerce
+    name: Commerce
+    required: ["055", "054", "030"]
+    choices: ["301", "001", "302", "002", "107", "041", "241", "065", "083", "048", "066"]
+  - key: humanities
+    name: Humanities
+    required: ["027", "028"]
+    choices: ["301", "001", "302", "002", "107", "029", "030", "037", "039", "048", "074", "241"]

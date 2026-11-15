@@ -154,6 +154,8 @@ const SECTIONS: Schemas["SectionOut"][] = [
 
 const BSEAP: Schemas["BoardSchemeOut"] = {
   key: "bseap-ssc",
+  entry: "groups",
+  exclusive: [],
   board: "bseap",
   label_en: "AP SSC (BSEAP), Class X",
   classes: ["10"],

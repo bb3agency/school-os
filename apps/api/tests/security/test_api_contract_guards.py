@@ -423,6 +423,15 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FO-10: board candidate scheme and subject group codes (board_catalogue.yaml).
     "app.students.board_candidate_schemas.BoardSchemeOut.key": "board scheme code",
     "app.students.board_candidate_schemas.BoardSubjectGroupOut.key": "subject group code",
+    # ADR-0071 (CBSE Classes XI and XII): catalogue and configuration codes, no secrets.
+    "app.students.board_candidate_schemas.BoardExclusiveOut.key": "combination set code",
+    "app.students.senior_schemas.SeniorExclusiveOut.key": "combination set code",
+    "app.students.senior_schemas.SeniorGroupOut.key": "CBSE subject group letter",
+    "app.students.senior_schemas.SeniorTemplateOut.key": "starter stream code",
+    "app.students.senior_schemas.StreamOut.template_key": "starter stream code",
+    "app.students.senior_schemas.SeniorCatalogueOut.scheme_key": "board scheme code",
+    "app.students.senior_schemas.PrecheckOut.profile_key": "DQ pre-check profile code",
+    "app.students.senior_schemas.PrecheckOut.scheme_key": "board scheme code",
     "app.certificates.schemas.CertificateTypeOut.key": "certificate type code",
     "app.certificates.schemas.InputOut.key": "certificate input code",
     "app.certificates.schemas.PrintedField.key": "printed field code",

@@ -166,8 +166,14 @@ def candidate_marks(
     has a paper for it in one of the chosen exams (electives are not recorded per student)."""
     subjects = facts.subjects.get(class_code or "", ())
     picked: list[tuple[str, CatalogueSubjectFact | None]] = []
-    if spec.subjects_from == "candidate":
-        codes = candidate_codes(values)
+    # ADR-0071 (FR-SNR-036): ``candidate_or_catalogue`` takes the recorded codes when the
+    # candidate has any (CBSE Class XII subject choices), else the catalogue as before.
+    recorded = candidate_codes(values)
+    by_candidate = spec.subjects_from == "candidate" or (
+        spec.subjects_from == "candidate_or_catalogue" and bool(recorded)
+    )
+    if by_candidate:
+        codes = recorded
         if not codes:
             return CandidateMarks(lines=(), no_subjects=True)
         picked = [(code, _catalogue_for(subjects, code)) for code in codes]

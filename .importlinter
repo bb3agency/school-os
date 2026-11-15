@@ -468,6 +468,7 @@ source_modules =
 forbidden_modules =
     app.students.repository
     app.students.models
+    app.students.senior_repository
 allow_indirect_imports = True
 
 [importlinter:contract:documents-internals]

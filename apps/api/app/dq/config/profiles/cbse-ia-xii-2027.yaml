@@ -9,8 +9,18 @@
 # subjects come from the class's subject catalogue (the subjects carrying one of the board codes
 # below; elective subjects only for students with a mark in a chosen exam). Confirm against the
 # school's CBSE marks upload screen, then set `verified: true` and bump `version`.
+#
+# Version 2 (wave F9, ADR-0071, FR-SNR-036..038): the subjects are the candidate's recorded
+# Class XI-XII subject choices when there are any (`candidate_or_catalogue`; the senior
+# secondary subjects screen), else the catalogue as before; the subjects added below carry the
+# non-theory marks of the CBSE list of subjects 2026-27 (app/students/senior_secondary.yaml:
+# Practical column -> practical, IA column -> internal_assessment). The CBSE list prints
+# History and Political Science with IA 20 and Economics, Business Studies and Accountancy with
+# Practical 20, where version 1 calls all five "project" (kept as it was; the owner to confirm
+# the component names the upload screen uses). tests/students/test_senior_catalogue.py checks
+# that each listed subject's total equals the CBSE list.
 key: cbse-ia-xii-2027
-version: 1
+version: 2
 label_en: CBSE Class XII practical and internal marks 2027
 label_te: CBSE XII తరగతి ప్రాక్టికల్, అంతర్గత మార్కులు 2027
 board: CBSE
@@ -21,7 +31,7 @@ source:
   - https://cbseacademic.nic.in/curriculum_2027.html
 required_fields: [full_name, admission_no]
 marks:
-  subjects_from: catalogue
+  subjects_from: candidate_or_catalogue
   components:
     - {key: practical, label_en: Practical}
     - {key: project, label_en: Project}
@@ -43,4 +53,19 @@ marks:
     - {code: "028", label_en: Political Science, components: {project: 20}}
     - {code: "054", label_en: Business Studies, components: {project: 20}}
     - {code: "055", label_en: Accountancy, components: {project: 20}}
+    # Wave F9 (ADR-0071): from the CBSE list of subjects 2026-27 (verified: false).
+    - {code: "001", label_en: English Elective, components: {internal_assessment: 20}}
+    - {code: "002", label_en: Hindi Elective, components: {internal_assessment: 20}}
+    - {code: "107", label_en: Telugu, components: {internal_assessment: 20}}
+    - {code: "322", label_en: Sanskrit Core, components: {internal_assessment: 20}}
+    - {code: "241", label_en: Applied Mathematics, components: {internal_assessment: 20}}
+    - {code: "039", label_en: Sociology, components: {internal_assessment: 20}}
+    - {code: "074", label_en: Legal Studies, components: {internal_assessment: 20}}
+    - {code: "073", label_en: Knowledge Tradition and Practices of India, components: {internal_assessment: 30}}
+    - {code: "045", label_en: Biotechnology, components: {practical: 30}}
+    - {code: "046", label_en: Engineering Graphics, components: {practical: 30}}
+    - {code: "064", label_en: Home Science, components: {practical: 30}}
+    - {code: "066", label_en: Entrepreneurship, components: {practical: 30}}
+    - {code: "802", label_en: Information Technology, components: {practical: 40}}
+    - {code: "843", label_en: Artificial Intelligence, components: {practical: 50}}
   unlisted: skip

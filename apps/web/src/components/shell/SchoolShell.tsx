@@ -33,6 +33,8 @@ export interface SchoolFeatures {
   hpc?: boolean;
   /** ADR-0067 staff register: the school's own switch `staff_register_enabled` (default off). */
   staff?: boolean;
+  /** ADR-0071 CBSE Classes XI and XII: Class XI or XII of the school follows CBSE. */
+  senior?: boolean;
 }
 
 interface SchoolNavSection {
@@ -257,6 +259,30 @@ export function SchoolShell({
           label: t("boardCandidates.nav"),
           permission: ["student.update_nonidentity", "dq.readiness.read"],
           icon: "clipboard",
+        },
+        {
+          // ADR-0071 (FR-SNR-018): Class XI and XII streams and subjects in order (CBSE).
+          href: "/students/senior-subjects",
+          feature: "senior",
+          label: t("seniorSecondary.nav.subjects"),
+          permission: ["student.update_nonidentity", "dq.readiness.read"],
+          icon: "clipboard",
+        },
+        {
+          // ADR-0071 (FR-SNR-031): the Class XI registration and Class XII LOC pre-check.
+          href: "/students/senior-precheck",
+          feature: "senior",
+          label: t("seniorSecondary.nav.precheck"),
+          permission: ["student.update_nonidentity", "dq.readiness.read"],
+          icon: "checkCircle",
+        },
+        {
+          // ADR-0071 (FR-SNR-012): the school's Class XI and XII streams.
+          href: "/students/senior-streams",
+          feature: "senior",
+          label: t("seniorSecondary.nav.streams"),
+          permission: "tenant.structure.manage",
+          icon: "settings",
         },
         {
           // FT-10 (FR-EXP-031..040): board internal-assessment pre-check and check sheets.

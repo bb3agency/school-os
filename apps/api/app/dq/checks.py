@@ -1005,6 +1005,10 @@ _CANDIDATE_CODES: Final[Mapping[str, str]] = {
     "group_missing": "DQ-032-GROUP",
     "too_many": "DQ-032-MANY",
     "photo": "DQ-032-PHOTO",
+    # ADR-0071 (CBSE Classes XI and XII): fewer subjects than the minimum; two subjects of a
+    # combination the board disallows.
+    "too_few": "DQ-032-FEW",
+    "exclusive": "DQ-032-EXCLUSIVE",
 }
 
 
@@ -1018,26 +1022,34 @@ class BoardCandidateCheck(_Check):
         rule = self.rule
         severity = _fixed(rule)
         for profile in context.profiles:
-            scheme = (
-                context.candidate_schemes.get(profile.candidate_scheme)
-                if profile.candidate_scheme
-                else None
-            )
-            if scheme is None:
-                continue
-            classes = set(scheme.classes)
-            if profile.classes:
-                classes &= set(profile.classes)
-            for facts in context.students.values():
-                current = {e.class_code for e in facts.enrolments if e.current and e.class_code}
-                if not current & classes:
+            # FO-10 scheme (IX, X) and the CBSE senior secondary scheme (XI, XII; ADR-0071).
+            for scheme_key in profile.candidate_schemes:
+                scheme = context.candidate_schemes.get(scheme_key)
+                if scheme is None:
                     continue
-                values = {k: facts.canonical_value(k) for k in scheme.keys}
-                by_field: dict[str, list[CandidateIssueLike]] = {}
-                for issue in scheme.issues(values):
-                    by_field.setdefault(issue.field, []).append(issue)
-                for key, issues in by_field.items():
-                    yield _candidate_finding(rule, severity, facts, profile, scheme, key, issues)
+                yield from self._scheme(context, rule, severity, profile, scheme)
+
+    def _scheme(
+        self,
+        context: CheckContext,
+        rule: Rule,
+        severity: Severity,
+        profile: Profile,
+        scheme: CandidateSchemeLike,
+    ) -> Iterator[Finding]:
+        classes = set(scheme.classes)
+        if profile.classes:
+            classes &= set(profile.classes)
+        for facts in context.students.values():
+            current = {e.class_code for e in facts.enrolments if e.current and e.class_code}
+            if not current & classes:
+                continue
+            values = {k: facts.canonical_value(k) for k in scheme.keys}
+            by_field: dict[str, list[CandidateIssueLike]] = {}
+            for issue in scheme.issues(values):
+                by_field.setdefault(issue.field, []).append(issue)
+            for key, issues in by_field.items():
+                yield _candidate_finding(rule, severity, facts, profile, scheme, key, issues)
 
 
 def _candidate_finding(  # noqa: PLR0917 - one call site
@@ -1056,14 +1068,14 @@ def _candidate_finding(  # noqa: PLR0917 - one call site
         params["field"] = key
     # A code outside the list was typed by someone and could be anything, so only codes of the
     # catalogue (a repeated choice) are kept; never a typed value (FR-DQ-006).
-    if first.reason == "repeated":
+    if first.reason in {"repeated", "exclusive"}:
         params["code"] = first.code or ""
-    if first.reason == "group_missing":
+    if first.reason in {"group_missing", "exclusive"}:
         params["group"] = scheme.group_label(first.group or "")
     reasons = [
         {
             "reason": i.reason,
-            "code": i.code if i.reason == "repeated" else None,
+            "code": i.code if i.reason in {"repeated", "exclusive"} else None,
             "group": i.group,
         }
         for i in issues

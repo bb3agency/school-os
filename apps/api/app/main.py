@@ -89,6 +89,7 @@ from app.staff.api import router as staff_router
 from app.students.api import router as students_router
 from app.students.board_candidate_api import router as board_candidate_router
 from app.students.second_exam_api import router as second_exam_router
+from app.students.senior_api import router as senior_router
 from app.tally.api import agent_router as tally_agent_router
 from app.tally.api import router as tally_router
 from app.tally.api_vouchers import router as tally_vouchers_router
@@ -134,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(tenancy_router)
     app.include_router(students_router)
     app.include_router(board_candidate_router)  # FO-10 board candidate choices
+    app.include_router(senior_router)  # ADR-0071 CBSE Classes XI and XII
     app.include_router(second_exam_router)  # FT-10 CBSE Class X second exam list
     app.include_router(audit_router)
     app.include_router(documents_router)

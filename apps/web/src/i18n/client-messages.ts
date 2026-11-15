@@ -103,6 +103,7 @@ export const CLIENT_NAMESPACES = {
     "school.switchSchool",
     "school.users.roles",
     "schoolSettings.nav",
+    "seniorSecondary.nav",
     "shell",
     "students.nav",
     "suspended",

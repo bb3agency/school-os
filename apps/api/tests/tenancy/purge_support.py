@@ -290,6 +290,34 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             s=ids["student"],
             e=ids["enrol"],
         )
+        # ADR-0071 (0128_senior_secondary): a Class XI-XII stream, its subject, the student's.
+        senior = {k: uuid.uuid4() for k in ("stream", "subject", "link")}
+        _run(
+            c,
+            "INSERT INTO sis.senior_streams (id, tenant_id, name, created_by, updated_by) "
+            "VALUES (:i, :t, 'Science', :u, :u)",
+            i=senior["stream"],
+            t=t,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.senior_stream_subjects (id, tenant_id, stream_id, code, required) "
+            "VALUES (:i, :t, :st, '042', true)",
+            i=senior["subject"],
+            t=t,
+            st=senior["stream"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.senior_student_streams (id, tenant_id, student_id, stream_id, "
+            "recorded_by, updated_by) VALUES (:i, :t, :s, :st, :u, :u)",
+            i=senior["link"],
+            t=t,
+            s=ids["student"],
+            st=senior["stream"],
+            u=u["user"],
+        )
         # --- documents (kb) -----------------------------------------------------------------
         _run(
             c,

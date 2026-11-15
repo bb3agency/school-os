@@ -55,15 +55,19 @@ profiles:
   # layout_version 2 (completeness check, tests/exports/test_completeness.py): the PwD/CWSN
   # column the CBSE form asks for (board_fields: disability; restricted, masked unless
   # included).
+  # layout_version 3 (ADR-0071, FR-SNR-031): Class XI subject 1, subjects 2 onwards in order and
+  # whether the photo and signature were collected (CBSE codes of
+  # app/students/senior_secondary.yaml, verified: false); empty when not recorded (Class IX).
   cbse-registration-2027:
     kind: board
-    layout_version: 2
+    layout_version: 3
     date_format: "%d/%m/%Y"
     fields: [admission_no, full_name, mother_name, father_name, dob, gender, category, disability,
-             apaar_id]
+             apaar_id, first_language, board_subjects, photo_signature_ready]
     value_maps:
       gender: {female: Female, male: Male, transgender: Transgender}
       category: {general: General, ews: General, obc: OBC, sc: SC, st: ST}
+      photo_signature_ready: {"yes": "Yes", "no": "No"}
   # layout_version 3 (FO-10, FR-STU-034): the two language codes, the other subject codes and
   # whether the photo and signature were collected (board codes of
   # app/students/board_catalogue.yaml, verified: false); empty when not recorded.

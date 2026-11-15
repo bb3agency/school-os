@@ -27,6 +27,8 @@ export const ISSUE_REASONS = [
   "group_missing",
   "too_many",
   "photo",
+  "too_few",
+  "exclusive",
 ] as const satisfies readonly S["BoardCandidateIssueOut"]["reason"][];
 export type IssueReason = S["BoardCandidateIssueOut"]["reason"];
 export type CandidateIssue = S["BoardCandidateIssueOut"];

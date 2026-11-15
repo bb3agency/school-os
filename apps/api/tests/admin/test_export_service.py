@@ -156,6 +156,10 @@ EXPECTED_TABLES = {
     "student_guardians",
     "promotion_runs",
     "promotion_items",
+    # ADR-0071 (0128_senior_secondary): Class XI-XII streams and the students' streams.
+    "senior_streams",
+    "senior_stream_subjects",
+    "senior_student_streams",
     "change_requests",
     "dq_runs",
     "dq_findings",

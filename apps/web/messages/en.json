@@ -15257,7 +15257,8 @@
     "scheme": "Board",
     "schemes": {
       "bseap-ssc": "AP SSC (BSEAP)",
-      "cbse-secondary": "CBSE secondary"
+      "cbse-secondary": "CBSE secondary",
+      "cbse-senior-secondary": "CBSE senior secondary"
     },
     "pickTitle": "Choose a section",
     "pickBody": "Board classes only: Class IX and X.",
@@ -15320,7 +15321,9 @@
       "repeated": "{field}: {code} is chosen twice",
       "group_missing": "Choose {group}",
       "too_many": "{field}: too many",
-      "photo": "Photo and signature not collected"
+      "photo": "Photo and signature not collected",
+      "too_few": "{field}: fewer subjects than the board needs",
+      "exclusive": "{field}: {group} cannot be taken together ({code})"
     },
     "profileTitle": "Board candidate",
     "profileDescription": "{scheme}. Photos and signatures are uploaded on the board portal; SchoolOS records only whether they were collected.",
@@ -17223,6 +17226,117 @@
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
       }
+    }
+  },
+  "seniorSecondary": {
+    "nav": {
+      "subjects": "Class XI-XII subjects",
+      "precheck": "XI-XII board pre-check",
+      "streams": "Class XI-XII streams"
+    },
+    "noPermissionTitle": "You can't open Class XI and XII subjects",
+    "noPermissionBody": "Ask the school's admin for access to student records.",
+    "notCbseTitle": "Class XI and XII are not CBSE classes here",
+    "notCbseBody": "Streams and subject combinations are for schools whose Class XI or XII follows CBSE. Your school's board settings say otherwise.",
+    "unverifiedTitle": "CBSE list not yet confirmed",
+    "unverifiedBody": "Subject codes and rules are copied from the CBSE curriculum 2026-27 and not yet checked against the Pariksha Sangam screen. Check the portal before you submit.",
+    "section": "Section",
+    "chooseSection": "Choose a section",
+    "choose": "Choose",
+    "cancel": "Cancel",
+    "discard": "Discard changes",
+    "colStudent": "Student",
+    "colStatus": "What to fix",
+    "unnamed": "Name not recorded",
+    "roll": "Roll {roll}",
+    "ready": "Ready",
+    "main": "Main",
+    "additional": "Additional",
+    "streamIssue": {
+      "not_offered": "{subject} is not offered in this stream",
+      "stream_required": "Every student of the stream takes {subject}",
+      "no_stream": "Choose a stream"
+    },
+    "streams": {
+      "title": "Class XI and XII streams",
+      "description": "The streams your school offers and the CBSE subjects of each. Students then choose their subjects within their stream.",
+      "add": "Add a stream",
+      "addTitle": "Add a stream",
+      "editTitle": "Change the stream",
+      "name": "Stream name",
+      "template": "Start from",
+      "templateHint": "A starting list you can change. CBSE has no streams; these are suggestions.",
+      "noTemplate": "An empty list",
+      "chosen": "{count, plural, =0 {No subjects chosen: students may take any CBSE subject.} one {# subject chosen.} other {# subjects chosen.}}",
+      "requiredHint": "Tick \"Every student\" for subjects the whole stream takes.",
+      "filter": "Find a subject by name or code",
+      "everyone": "Every student",
+      "everyoneShort": "everyone",
+      "create": "Add the stream",
+      "saveChanges": "Save the stream",
+      "edit": "Change",
+      "retire": "Retire",
+      "revive": "Use again",
+      "retired": "Retired",
+      "retiredHint": "Students keep this stream. It is no longer offered for new choices.",
+      "anySubject": "No subjects listed: any CBSE subject is allowed.",
+      "students": "{count, plural, =0 {No students yet} one {{shown} student} other {{shown} students}}",
+      "emptyTitle": "No streams yet",
+      "emptyBody": "Add the streams your school offers, for example Science, Commerce and Humanities."
+    },
+    "grid": {
+      "pageTitle": "Class XI and XII subjects",
+      "description": "Record each student's stream and subjects in the order the board's form takes them. The first five are the main subjects.",
+      "pickTitle": "Choose a section",
+      "pickBody": "Class XI and XII sections only.",
+      "notSeniorTitle": "This is not a Class XI or XII section",
+      "notSeniorBody": "Choose a Class XI or XII section. Class IX and X choices are on the board candidates screen.",
+      "title": "Subjects of {section}",
+      "readyCount": "{ready} of {total} ready for the board",
+      "formLabel": "Class XI and XII subjects",
+      "tableLabel": "Students of the section with their stream and subjects",
+      "noStreamsTitle": "No streams yet",
+      "noStreamsBody": "Add the school's streams first (Class XI-XII streams), then choose one for each student.",
+      "noStudentsTitle": "No students in this section",
+      "noStudentsBody": "Students appear here once they are enrolled in the section.",
+      "fillTitle": "Same stream for the whole section",
+      "fillButton": "Fill empty streams",
+      "fillHint": "Fills only students without a stream. Nothing is saved until you press Save.",
+      "subjectsHint": "Type the CBSE codes in order, separated by spaces: subject 1 is English or Hindi (core or elective), then the other subjects. The first five are the main subjects; a sixth is additional.",
+      "colStream": "Stream",
+      "colSubjects": "Subjects in order (CBSE codes)",
+      "colPhoto": "Photo and signature",
+      "photoCollected": "Collected",
+      "unknownCodes": "Not in the CBSE list: {codes}. Check the code.",
+      "addRequired": "Add the stream's subjects",
+      "sourceLabel": "Taken from",
+      "source": {
+        "parent_form": "Parent's form",
+        "manual_entry": "Office records"
+      },
+      "save": "{count, plural, =0 {Save} one {Save # student} other {Save # students}}",
+      "saved": "{count, plural, =0 {No subject changed} one {Saved # value} other {Saved # values}}; {streams, plural, =0 {no stream changed.} one {# stream recorded.} other {# streams recorded.}}"
+    },
+    "precheck": {
+      "pageTitle": "Class XI and XII board pre-check",
+      "description": "Before the CBSE registration (Class XI) or the list of candidates (Class XII): each student's stream and subjects, and what to fix first.",
+      "classLegend": "Class",
+      "classXi": "Class XI registration",
+      "classXii": "Class XII list of candidates",
+      "titleXi": "Class XI registration: subjects",
+      "titleXii": "Class XII list of candidates: subjects",
+      "counts": "{ready} of {total} ready · {noStream} without a stream",
+      "print": "Print",
+      "findingsHint": "To list these as data-quality findings, run the checks for {profile} on the findings screen. Nothing is corrected automatically.",
+      "tableLabel": "Students with their stream and subjects",
+      "colStream": "Stream",
+      "colSubjects": "Subjects (in order)",
+      "noStream": "No stream",
+      "noSubjects": "No subjects recorded",
+      "unknownCode": "Not in the CBSE list",
+      "split": "theory {theory}, practical {practical}, internal {ia}",
+      "emptyTitle": "No students in this class",
+      "emptyBody": "Students of the class you can see appear here once they are enrolled."
     }
   }
 }
