@@ -159,6 +159,11 @@ class SheetIssueOut(_Out):
     row: int
     column: int | None = Field(description="1-based column (A = 1); None for the whole row")
     code: str
+    hint: str | None = Field(
+        default=None,
+        description="For ``unknown_subject``: the closest subject of the class's catalogue "
+        "(FR-MRK-038); None when nothing is close",
+    )
 
 
 class AttendanceSheetOut(_Out):
@@ -214,6 +219,12 @@ class ExamCreate(_In):
 class MarkIn(_In):
     student_id: uuid.UUID
     subject: Text = Field(min_length=1, max_length=60)
+    subject_id: uuid.UUID | None = Field(
+        default=None,
+        description="The catalogue subject (FT-02, FR-MRK-032). When sent it wins over "
+        "``subject``, which is then stored as the catalogue name. Without it a subject naming "
+        "a catalogue subject (name or code, any case) is linked to it.",
+    )
     max_marks: Decimal = Field(gt=0, le=1000, max_digits=6, decimal_places=2)
     marks: Decimal | None = Field(default=None, ge=0, max_digits=6, decimal_places=2)
     absent: bool = False
@@ -240,6 +251,9 @@ class MarksWrite(_In):
 
 class MarkOut(_Out):
     subject: str
+    subject_id: uuid.UUID | None = Field(
+        default=None, description="The catalogue subject; None for a free-text paper"
+    )
     max_marks: Decimal
     marks: Decimal | None
     absent: bool
@@ -258,14 +272,37 @@ class MarksStudentOut(_Out):
     student: RosterStudentOut
     marks: list[MarkOut]
     percent: float | None = Field(
-        description="Overall percentage over the subjects with marks (absent papers left out)"
+        description="Overall percentage over the subjects with marks (absent papers left out); "
+        "None for a subject teacher, who sees only their subjects (FR-MRK-033)"
     )
+
+
+class MarksColumnOut(_Out):
+    """One subject column of the grid (FT-02, FR-MRK-033)."""
+
+    subject: str
+    subject_id: uuid.UUID | None = Field(
+        description="None: a free-text subject not in the catalogue"
+    )
+    code: str | None
+    max_marks: Decimal | None = Field(description="The catalogue's default maximum marks")
+    optional: bool = False
 
 
 class MarksGridOut(_Out):
     section: RecordSectionOut
     exam: ExamOut
     subjects: list[str]
+    columns: list[MarksColumnOut] = Field(
+        default_factory=list,
+        description="The subject columns: the class's catalogue subjects in order, then any "
+        "other subject stored for the exam; a subject teacher gets their allocated subjects only",
+    )
+    subject_scope: Literal["all", "allocated"] = Field(
+        default="all",
+        description="``allocated``: the caller is a subject teacher of this section and sees "
+        "and writes only their subjects (ADR-0060)",
+    )
     students: list[MarksStudentOut]
 
 
@@ -316,6 +353,7 @@ __all__ = [
     "MarkChangeOut",
     "MarkIn",
     "MarkOut",
+    "MarksColumnOut",
     "MarksGridOut",
     "MarksHistoryOut",
     "MarksSheetOut",

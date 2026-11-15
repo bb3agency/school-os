@@ -1207,6 +1207,36 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             c=ids["class"],
             u=u["user"],
         )
+        # FT-02 (0106_subject_catalogue): a catalogue subject, its teacher in the section, and
+        # the paper above linked to it.
+        subject = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.subjects (id, tenant_id, academic_year_id, class_id, code, name, "
+            "created_by, updated_by) VALUES (:i, :t, :y, :c, 'MAT', 'Mathematics', :u, :u)",
+            i=subject,
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.subject_allocations (id, tenant_id, membership_id, section_id, "
+            "subject_id, created_by) VALUES (:i, :t, :m, :sec, :subj, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+            sec=ids["section"],
+            subj=subject,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "UPDATE sis.exam_marks SET subject_id = :subj WHERE id = :m",
+            subj=subject,
+            m=mark,
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,

@@ -14,7 +14,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.academics import service, year_end
+from app.academics import service, subject_catalogue, year_end
 from app.academics.completeness_schemas import (
     AttendanceCompletenessOut,
     CompletenessReminderIn,
@@ -43,6 +43,23 @@ from app.academics.schemas import (
     SheetIn,
     WriteResultOut,
 )
+from app.academics.subject_schemas import (
+    MyAllocationsOut,
+    SectionAllocationsOut,
+    SectionAllocationsWrite,
+    SubjectCatalogueOut,
+    SubjectCreate,
+    SubjectDefaultsIn,
+    SubjectDefaultsOut,
+    SubjectMappingConfirm,
+    SubjectMappingIn,
+    SubjectMappingOut,
+    SubjectMappingPreviewOut,
+    SubjectMappingResultOut,
+    SubjectOut,
+    SubjectUpdate,
+    TeachersOut,
+)
 from app.academics.year_end_schemas import (
     HeldBackOut,
     ProgressionOut,
@@ -60,16 +77,40 @@ AttendanceReader = Annotated[UserContext, Depends(require(service.ATTENDANCE_REA
 AttendanceRecorder = Annotated[UserContext, Depends(require(service.ATTENDANCE_RECORD))]
 ExamReader = Annotated[
     UserContext,
-    Depends(require_any(service.MARKS_READ, service.MARKS_RECORD, service.EXAM_MANAGE)),
+    Depends(
+        require_any(
+            service.MARKS_READ,
+            service.MARKS_RECORD,
+            service.EXAM_MANAGE,
+            service.MARKS_SUBJECT_READ,
+            service.MARKS_SUBJECT_RECORD,
+        )
+    ),
 ]
 ExamManager = Annotated[UserContext, Depends(require(service.EXAM_MANAGE, scope="school"))]
 ExamUnlocker = Annotated[
     UserContext, Depends(require(service.EXAM_UNLOCK, scope="school", step_up=True))
 ]
-MarksReader = Annotated[UserContext, Depends(require(service.MARKS_READ))]
+# FT-02 (ADR-0060): subject teachers reach the marks of their allocated (section, subject) pairs
+# only; the service decides the reach per section (404 outside it) and per subject.
+MarksReader = Annotated[
+    UserContext, Depends(require_any(service.MARKS_READ, service.MARKS_SUBJECT_READ))
+]
 CalendarReader = Annotated[UserContext, Depends(require(service.CALENDAR_READ))]
 CalendarManager = Annotated[UserContext, Depends(require(service.CALENDAR_MANAGE, scope="school"))]
-MarksRecorder = Annotated[UserContext, Depends(require(service.MARKS_RECORD))]
+MarksRecorder = Annotated[
+    UserContext, Depends(require_any(service.MARKS_RECORD, service.MARKS_SUBJECT_RECORD))
+]
+SubjectReader = Annotated[UserContext, Depends(require(service.SUBJECT_READ))]
+SubjectManager = Annotated[UserContext, Depends(require(service.SUBJECT_MANAGE, scope="school"))]
+SubjectAllocator = Annotated[
+    UserContext, Depends(require(service.SUBJECT_ALLOCATE, scope="school"))
+]
+SubjectMapper = Annotated[UserContext, Depends(require(service.SUBJECT_MAP, scope="school"))]
+OwnAllocationsReader = Annotated[
+    UserContext,
+    Depends(require_any(service.MARKS_SUBJECT_READ, service.MARKS_SUBJECT_RECORD)),
+]
 CompletenessReader = Annotated[
     UserContext, Depends(require(service.COMPLETENESS_READ, scope="school"))
 ]
@@ -235,7 +276,10 @@ def section_marks(
     ctx: MarksReader, db: TenantDB, section_id: uuid.UUID, exam_id: uuid.UUID
 ) -> MarksGridOut:
     """The section's marks for one exam with each student's overall percentage
-    (``marks.read``)."""
+    (``marks.read``). A subject teacher (``marks.subject.read``) gets only the columns of the
+    subjects allocated to them in the section (``subject_scope`` ``allocated``, no overall
+    percentage; FR-MRK-033); any other section is 404. ``columns`` lists the class's catalogue
+    subjects in order, then other subjects stored for the exam."""
     return service.section_marks(db, ctx, section_id, exam_id)
 
 
@@ -245,7 +289,7 @@ def marks_history(
 ) -> MarksHistoryOut:
     """Every change of the section's marks for one exam, newest first (``marks.read``;
     FR-MRK-013): previous and new value, who, when, the reason and whether it was after the
-    exam was first locked."""
+    exam was first locked. A subject teacher sees the changes of their subjects only."""
     return service.marks_history(db, ctx, section_id, exam_id)
 
 
@@ -258,7 +302,11 @@ def record_marks(
     body: MarksWrite,
 ) -> WriteResultOut:
     """Save marks per student and subject with the maximum marks, or absent, all or nothing
-    (``marks.record``). 422 ``not_in_section``, ``marks_over_max``, ``absent_has_no_marks``,
+    (``marks.record``; a subject teacher with ``marks.subject.record``: their allocated
+    subjects only, 422 ``subject_not_allocated`` per entry, 404 for any other section;
+    FR-MRK-032). In a class with a subject catalogue a new paper must name a catalogue subject
+    (name or code, or ``subject_id``; 422 ``unknown_subject``) and is stored under its catalogue
+    name. 422 ``not_in_section``, ``marks_over_max``, ``absent_has_no_marks``,
     ``exam_other_year``...; an entry may carry ``expected_version`` (the mark's ``version``):
     412 ``marks_changed`` when someone else changed that mark since, and nothing is saved. 409
     ``exam_locked`` when the exam is locked (FR-MRK-009). Changes of stored marks are kept in
@@ -273,8 +321,162 @@ def preview_marks_sheet(
     """Read an uploaded marks sheet (``marks.record``): row 1 admission or roll number and
     subjects, row 2 maximum marks, then one row per student (``AB`` = absent). Returns entries
     and problems; stores no marks; the file is deleted once read. 409 ``exam_locked`` for a
-    locked exam."""
+    locked exam. In a class with a subject catalogue each subject header must name a catalogue
+    subject (name or code) the caller may write: other columns are left out with the issue
+    ``unknown_subject`` (``hint``: the closest catalogue subject) or ``subject_not_allocated``
+    (FR-MRK-038)."""
     return service.preview_marks_sheet(ctx, section_id, exam_id, body)
+
+
+# --- subject catalogue, allocations, mapping (FT-02; ADR-0060; FR-MRK-026..040) -----------------
+
+
+@router.get("/academic-years/{year_id}/subjects", response_model=SubjectCatalogueOut)
+def subject_catalogue_of_year(
+    ctx: SubjectReader,
+    db: TenantDB,
+    year_id: uuid.UUID,
+    class_id: Annotated[uuid.UUID | None, Query(description="Only this class")] = None,
+) -> SubjectCatalogueOut:
+    """The year's subject catalogue per class: code, name, default maximum marks, optional
+    flag, language group, retired or not, in use or not (``student.read_basic``; FR-MRK-026).
+    404 for another school's year."""
+    return subject_catalogue.catalogue(db, ctx, year_id, class_id)
+
+
+@router.post("/academic-years/{year_id}/subjects", response_model=SubjectOut, status_code=201)
+def add_subject(
+    ctx: SubjectManager,
+    db: TenantDB,
+    year_id: uuid.UUID,
+    body: SubjectCreate,
+    idem: IdempotencyDep,
+) -> Response:
+    """Add a subject to a class's catalogue for the year (``tenant.structure.manage``;
+    FR-MRK-028). 422 ``unknown_class``, ``subject_code_taken``, ``subject_name_taken`` (names
+    and codes of a class are distinct whatever their case and spacing), ``too_many_subjects``.
+    Accepts ``Idempotency-Key``. Audited ``subject.created``."""
+    return idem.run(
+        db,
+        body,
+        lambda: subject_catalogue.add_subject(db, ctx, year_id, body),
+        headers=lambda out: {"ETag": etag(out.version)},
+    )
+
+
+@router.post("/academic-years/{year_id}/subjects/defaults", response_model=SubjectDefaultsOut)
+def add_default_subjects(
+    ctx: SubjectManager, db: TenantDB, year_id: uuid.UUID, body: SubjectDefaultsIn
+) -> SubjectDefaultsOut:
+    """Add the board's default subjects (unverified starting points, ``verified`` false) to the
+    year's classes (``tenant.structure.manage``; FR-MRK-027). Never overwrites: a default whose
+    code or name the class already has is left out, so a repeat adds nothing. Classes whose
+    board is unknown are counted in ``skipped_no_board`` (send ``board``). Audited
+    ``subject.defaults_added``."""
+    return subject_catalogue.add_defaults(db, ctx, year_id, body)
+
+
+@router.patch("/subjects/{subject_id}", response_model=SubjectOut)
+def update_subject(
+    *,
+    ctx: SubjectManager,
+    db: TenantDB,
+    subject_id: uuid.UUID,
+    body: SubjectUpdate,
+    version: OptionalIfMatch,
+    response: Response,
+) -> SubjectOut:
+    """Change a subject (``tenant.structure.manage``; FR-MRK-029): maximum marks, optional flag,
+    language group, order, retired; code and name only while no marks use it (409
+    ``subject_in_use``). ``If-Match`` is honoured when sent (412 ``subject_changed``). Audited
+    ``subject.updated``."""
+    out = subject_catalogue.update_subject(db, ctx, subject_id, body, expected_version=version)
+    response.headers["ETag"] = etag(out.version)
+    return out
+
+
+@router.get("/subject-allocations/teachers", response_model=TeachersOut)
+def subject_teachers(ctx: SubjectAllocator, db: TenantDB) -> TeachersOut:
+    """Members who can be allocated a subject: active members whose roles grant
+    ``marks.subject.record`` (the teacher role by default), by name (``subject.allocate``;
+    FR-MRK-030)."""
+    return subject_catalogue.teachers(db, ctx)
+
+
+@router.get("/subject-allocations/mine", response_model=MyAllocationsOut)
+def my_subject_allocations(ctx: OwnAllocationsReader, db: TenantDB) -> MyAllocationsOut:
+    """The caller's own (section, subject) pairs in the current year (``marks.subject.read``
+    or ``marks.subject.record``; FR-MRK-034)."""
+    return subject_catalogue.my_allocations(db, ctx)
+
+
+@router.get("/sections/{section_id}/subject-allocations", response_model=SectionAllocationsOut)
+def section_subject_allocations(
+    ctx: SubjectAllocator, db: TenantDB, section_id: uuid.UUID
+) -> SectionAllocationsOut:
+    """The section's catalogue subjects and who teaches each (``subject.allocate``;
+    FR-MRK-030). Not a timetable. 404 for another school's section."""
+    return subject_catalogue.section_allocations(db, ctx, section_id)
+
+
+@router.put("/sections/{section_id}/subject-allocations", response_model=SectionAllocationsOut)
+def set_section_subject_allocations(
+    ctx: SubjectAllocator, db: TenantDB, section_id: uuid.UUID, body: SectionAllocationsWrite
+) -> SectionAllocationsOut:
+    """Replace the section's (subject, teacher) list, all or nothing (``subject.allocate``;
+    FR-MRK-031). 422 ``unknown_subject``, ``not_a_subject_teacher``, ``duplicate_entry`` per
+    entry. Audited ``subject.allocations_set``."""
+    return subject_catalogue.set_section_allocations(db, ctx, section_id, body)
+
+
+@router.get("/academic-years/{year_id}/subject-mapping", response_model=SubjectMappingOut)
+def subject_mapping_candidates(
+    ctx: SubjectMapper, db: TenantDB, year_id: uuid.UUID
+) -> SubjectMappingOut:
+    """Free-text subjects of the year's marks per class with their papers and exams and the
+    closest catalogue subject as a suggestion (``exam.manage``; FR-MRK-036). Nothing changes."""
+    return subject_catalogue.mapping_candidates(db, ctx, year_id)
+
+
+@router.post(
+    "/academic-years/{year_id}/subject-mapping/preview", response_model=SubjectMappingPreviewOut
+)
+def preview_subject_mapping(
+    ctx: SubjectMapper,
+    db: TenantDB,
+    year_id: uuid.UUID,
+    body: SubjectMappingIn,
+    idem: IdempotencyDep,
+) -> Response:
+    """What mapping one free-text subject of a class to a catalogue subject would change:
+    papers, exams, locked exams and conflicts (``exam.manage``; FR-MRK-036). Stores nothing.
+    422 ``unknown_class``, ``unknown_subject``. Accepts ``Idempotency-Key``."""
+    return idem.run(
+        db,
+        body,
+        lambda: subject_catalogue.preview_mapping(db, ctx, year_id, body),
+        status_code=200,
+    )
+
+
+@router.post("/academic-years/{year_id}/subject-mapping", response_model=SubjectMappingResultOut)
+def apply_subject_mapping(
+    ctx: SubjectMapper,
+    db: TenantDB,
+    year_id: uuid.UUID,
+    body: SubjectMappingConfirm,
+    idem: IdempotencyDep,
+) -> Response:
+    """Map the free-text papers to the catalogue subject after the preview (``exam.manage``;
+    FR-MRK-037): linked and renamed, marks values untouched (also in locked exams). 409
+    ``nothing_to_map``, ``mapping_conflict``; 412 ``mapping_changed`` when the papers differ
+    from ``expected_papers``. Accepts ``Idempotency-Key``. Audited ``marks.subjects_mapped``."""
+    return idem.run(
+        db,
+        body,
+        lambda: subject_catalogue.apply_mapping(db, ctx, year_id, body),
+        status_code=200,
+    )
 
 
 # --- school calendar (FT-06; FR-CAL-*) ---------------------------------------------------------

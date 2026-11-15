@@ -62,6 +62,17 @@ classes:
     erasure: no_personal_data
     source: Set up by the school
 
+  subject_catalogue:
+    label: Subject catalogue and subject teachers
+    owner: academics
+    tables: [sis.subjects, sis.subject_allocations]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: Which subjects each class studies and which teacher teaches which subject in a section; nothing about a student.
+    erasure: no_personal_data
+    source: SchoolOS board defaults (unverified) and the school's own entries
+
   school_structure:
     label: Academic years, classes, sections and school keys
     owner: tenancy

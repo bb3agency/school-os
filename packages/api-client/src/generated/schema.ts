@@ -306,6 +306,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{year_id}/subject-mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subject Mapping Candidates
+         * @description Free-text subjects of the year's marks per class with their papers and exams and the
+         *     closest catalogue subject as a suggestion (``exam.manage``; FR-MRK-036). Nothing changes.
+         */
+        get: operations["subject_mapping_candidates_api_v1_academic_years__year_id__subject_mapping_get"];
+        put?: never;
+        /**
+         * Apply Subject Mapping
+         * @description Map the free-text papers to the catalogue subject after the preview (``exam.manage``;
+         *     FR-MRK-037): linked and renamed, marks values untouched (also in locked exams). 409
+         *     ``nothing_to_map``, ``mapping_conflict``; 412 ``mapping_changed`` when the papers differ
+         *     from ``expected_papers``. Accepts ``Idempotency-Key``. Audited ``marks.subjects_mapped``.
+         */
+        post: operations["apply_subject_mapping_api_v1_academic_years__year_id__subject_mapping_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-years/{year_id}/subject-mapping/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Subject Mapping
+         * @description What mapping one free-text subject of a class to a catalogue subject would change:
+         *     papers, exams, locked exams and conflicts (``exam.manage``; FR-MRK-036). Stores nothing.
+         *     422 ``unknown_class``, ``unknown_subject``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["preview_subject_mapping_api_v1_academic_years__year_id__subject_mapping_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-years/{year_id}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subject Catalogue Of Year
+         * @description The year's subject catalogue per class: code, name, default maximum marks, optional
+         *     flag, language group, retired or not, in use or not (``student.read_basic``; FR-MRK-026).
+         *     404 for another school's year.
+         */
+        get: operations["subject_catalogue_of_year_api_v1_academic_years__year_id__subjects_get"];
+        put?: never;
+        /**
+         * Add Subject
+         * @description Add a subject to a class's catalogue for the year (``tenant.structure.manage``;
+         *     FR-MRK-028). 422 ``unknown_class``, ``subject_code_taken``, ``subject_name_taken`` (names
+         *     and codes of a class are distinct whatever their case and spacing), ``too_many_subjects``.
+         *     Accepts ``Idempotency-Key``. Audited ``subject.created``.
+         */
+        post: operations["add_subject_api_v1_academic_years__year_id__subjects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-years/{year_id}/subjects/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Default Subjects
+         * @description Add the board's default subjects (unverified starting points, ``verified`` false) to the
+         *     year's classes (``tenant.structure.manage``; FR-MRK-027). Never overwrites: a default whose
+         *     code or name the class already has is left out, so a repeat adds nothing. Classes whose
+         *     board is unknown are counted in ``skipped_no_board`` (send ``board``). Audited
+         *     ``subject.defaults_added``.
+         */
+        post: operations["add_default_subjects_api_v1_academic_years__year_id__subjects_defaults_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{year_id}/udise-progression": {
         parameters: {
             query?: never;
@@ -11629,14 +11732,21 @@ export interface paths {
         /**
          * Section Marks
          * @description The section's marks for one exam with each student's overall percentage
-         *     (``marks.read``).
+         *     (``marks.read``). A subject teacher (``marks.subject.read``) gets only the columns of the
+         *     subjects allocated to them in the section (``subject_scope`` ``allocated``, no overall
+         *     percentage; FR-MRK-033); any other section is 404. ``columns`` lists the class's catalogue
+         *     subjects in order, then other subjects stored for the exam.
          */
         get: operations["section_marks_api_v1_sections__section_id__exams__exam_id__marks_get"];
         put?: never;
         /**
          * Record Marks
          * @description Save marks per student and subject with the maximum marks, or absent, all or nothing
-         *     (``marks.record``). 422 ``not_in_section``, ``marks_over_max``, ``absent_has_no_marks``,
+         *     (``marks.record``; a subject teacher with ``marks.subject.record``: their allocated
+         *     subjects only, 422 ``subject_not_allocated`` per entry, 404 for any other section;
+         *     FR-MRK-032). In a class with a subject catalogue a new paper must name a catalogue subject
+         *     (name or code, or ``subject_id``; 422 ``unknown_subject``) and is stored under its catalogue
+         *     name. 422 ``not_in_section``, ``marks_over_max``, ``absent_has_no_marks``,
          *     ``exam_other_year``...; an entry may carry ``expected_version`` (the mark's ``version``):
          *     412 ``marks_changed`` when someone else changed that mark since, and nothing is saved. 409
          *     ``exam_locked`` when the exam is locked (FR-MRK-009). Changes of stored marks are kept in
@@ -11660,7 +11770,7 @@ export interface paths {
          * Marks History
          * @description Every change of the section's marks for one exam, newest first (``marks.read``;
          *     FR-MRK-013): previous and new value, who, when, the reason and whether it was after the
-         *     exam was first locked.
+         *     exam was first locked. A subject teacher sees the changes of their subjects only.
          */
         get: operations["marks_history_api_v1_sections__section_id__exams__exam_id__marks_history_get"];
         put?: never;
@@ -11685,7 +11795,10 @@ export interface paths {
          * @description Read an uploaded marks sheet (``marks.record``): row 1 admission or roll number and
          *     subjects, row 2 maximum marks, then one row per student (``AB`` = absent). Returns entries
          *     and problems; stores no marks; the file is deleted once read. 409 ``exam_locked`` for a
-         *     locked exam.
+         *     locked exam. In a class with a subject catalogue each subject header must name a catalogue
+         *     subject (name or code) the caller may write: other columns are left out with the issue
+         *     ``unknown_subject`` (``hint``: the closest catalogue subject) or ``subject_not_allocated``
+         *     (FR-MRK-038).
          */
         post: operations["preview_marks_sheet_api_v1_sections__section_id__exams__exam_id__marks_sheet_post"];
         delete?: never;
@@ -11753,6 +11866,33 @@ export interface paths {
          */
         get: operations["section_summary_api_v1_sections__section_id__optins_summary_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/subject-allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Subject Allocations
+         * @description The section's catalogue subjects and who teaches each (``subject.allocate``;
+         *     FR-MRK-030). Not a timetable. 404 for another school's section.
+         */
+        get: operations["section_subject_allocations_api_v1_sections__section_id__subject_allocations_get"];
+        /**
+         * Set Section Subject Allocations
+         * @description Replace the section's (subject, teacher) list, all or nothing (``subject.allocate``;
+         *     FR-MRK-031). 422 ``unknown_subject``, ``not_a_subject_teacher``, ``duplicate_entry`` per
+         *     entry. Audited ``subject.allocations_set``.
+         */
+        put: operations["set_section_subject_allocations_api_v1_sections__section_id__subject_allocations_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -12407,6 +12547,72 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subject-allocations/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Subject Allocations
+         * @description The caller's own (section, subject) pairs in the current year (``marks.subject.read``
+         *     or ``marks.subject.record``; FR-MRK-034).
+         */
+        get: operations["my_subject_allocations_api_v1_subject_allocations_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subject-allocations/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subject Teachers
+         * @description Members who can be allocated a subject: active members whose roles grant
+         *     ``marks.subject.record`` (the teacher role by default), by name (``subject.allocate``;
+         *     FR-MRK-030).
+         */
+        get: operations["subject_teachers_api_v1_subject_allocations_teachers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subjects/{subject_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Subject
+         * @description Change a subject (``tenant.structure.manage``; FR-MRK-029): maximum marks, optional flag,
+         *     language group, order, retired; code and name only while no marks use it (409
+         *     ``subject_in_use``). ``If-Match`` is honoured when sent (412 ``subject_changed``). Audited
+         *     ``subject.updated``.
+         */
+        patch: operations["update_subject_api_v1_subjects__subject_id__patch"];
         trace?: never;
     };
     "/api/v1/support/tickets": {
@@ -14351,14 +14557,23 @@ export interface components {
              */
             threshold: 80 | 100;
         };
-        /** AllocationIn */
-        AllocationIn: {
-            /** Amount */
-            amount: number | string;
-            /** Head Id */
-            head_id?: string | null;
-            /** Instalment No */
-            instalment_no: number;
+        /** AllocationOut */
+        AllocationOut: {
+            /**
+             * Display Name
+             * @description None: no longer an active member
+             */
+            display_name: string | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
         };
         /** AnnouncementBrief */
         AnnouncementBrief: {
@@ -14548,6 +14763,19 @@ export interface components {
              */
             status: "given" | "refused" | "pending" | "withdrawn";
         };
+        /** AllocationIn */
+        app__academics__subject_schemas__AllocationIn: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+        };
         /**
          * MemberOut
          * @description A staff member shown next to a record: membership id and display name only (``null``
@@ -14626,6 +14854,15 @@ export interface components {
             url: string;
             /** Version No */
             version_no: number;
+        };
+        /** AllocationIn */
+        app__fees__schemas__AllocationIn: {
+            /** Amount */
+            amount: number | string;
+            /** Head Id */
+            head_id?: string | null;
+            /** Instalment No */
+            instalment_no: number;
         };
         /** MeOut */
         app__identity__schemas__MeOut: {
@@ -17896,6 +18133,23 @@ export interface components {
              */
             section_id: string;
         };
+        /** ClassSubjectsOut */
+        ClassSubjectsOut: {
+            /**
+             * Board
+             * @description The board whose defaults apply to the class, if known
+             */
+            board: ("BSEAP" | "CBSE" | "CISCE") | null;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Label */
+            label: string;
+            /** Subjects */
+            subjects: components["schemas"]["SubjectOut"][];
+        };
         /**
          * ClassUpdate
          * @description The code is immutable (exports and registers refer to it).
@@ -20824,7 +21078,7 @@ export interface components {
              */
             account_id: string;
             /** Allocations */
-            allocations?: components["schemas"]["AllocationIn"][] | null;
+            allocations?: components["schemas"]["app__fees__schemas__AllocationIn"][] | null;
             /** Amount */
             amount: number | string;
         };
@@ -21885,6 +22139,27 @@ export interface components {
             title: string;
             /** Url */
             url: string | null;
+        };
+        /** FreeTextSubjectOut */
+        FreeTextSubjectOut: {
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Label */
+            class_label: string;
+            /** Exams */
+            exams: number;
+            /** Papers */
+            papers: number;
+            /**
+             * Subject Text
+             * @description The free-text subject as first typed
+             */
+            subject_text: string;
+            /** @description The closest catalogue subject of the class (never applied without a confirmation) */
+            suggestion: components["schemas"]["SubjectBriefOut"] | null;
         };
         /**
          * GrantOut
@@ -24659,6 +24934,11 @@ export interface components {
             student_id: string;
             /** Subject */
             subject: string;
+            /**
+             * Subject Id
+             * @description The catalogue subject (FT-02, FR-MRK-032). When sent it wins over ``subject``, which is then stored as the catalogue name. Without it a subject naming a catalogue subject (name or code, any case) is linked to it.
+             */
+            subject_id?: string | null;
         };
         /** MarkIn */
         "MarkIn-Output": {
@@ -24683,6 +24963,11 @@ export interface components {
             student_id: string;
             /** Subject */
             subject: string;
+            /**
+             * Subject Id
+             * @description The catalogue subject (FT-02, FR-MRK-032). When sent it wins over ``subject``, which is then stored as the catalogue name. Without it a subject naming a catalogue subject (name or code, any case) is linked to it.
+             */
+            subject_id?: string | null;
         };
         /** MarkOut */
         MarkOut: {
@@ -24701,11 +24986,41 @@ export interface components {
             /** Subject */
             subject: string;
             /**
+             * Subject Id
+             * @description The catalogue subject; None for a free-text paper
+             */
+            subject_id?: string | null;
+            /**
              * Version
              * @description The mark's version. Send it back as ``expected_version`` so a save does not overwrite someone else's change.
              * @default 1
              */
             version: number;
+        };
+        /**
+         * MarksColumnOut
+         * @description One subject column of the grid (FT-02, FR-MRK-033).
+         */
+        MarksColumnOut: {
+            /** Code */
+            code: string | null;
+            /**
+             * Max Marks
+             * @description The catalogue's default maximum marks
+             */
+            max_marks: string | null;
+            /**
+             * Optional
+             * @default false
+             */
+            optional: boolean;
+            /** Subject */
+            subject: string;
+            /**
+             * Subject Id
+             * @description None: a free-text subject not in the catalogue
+             */
+            subject_id: string | null;
         };
         /** MarksCompletenessCell */
         MarksCompletenessCell: {
@@ -24791,10 +25106,22 @@ export interface components {
         };
         /** MarksGridOut */
         MarksGridOut: {
+            /**
+             * Columns
+             * @description The subject columns: the class's catalogue subjects in order, then any other subject stored for the exam; a subject teacher gets their allocated subjects only
+             */
+            columns?: components["schemas"]["MarksColumnOut"][];
             exam: components["schemas"]["ExamOut"];
             section: components["schemas"]["RecordSectionOut"];
             /** Students */
             students: components["schemas"]["MarksStudentOut"][];
+            /**
+             * Subject Scope
+             * @description ``allocated``: the caller is a subject teacher of this section and sees and writes only their subjects (ADR-0060)
+             * @default all
+             * @enum {string}
+             */
+            subject_scope: "all" | "allocated";
             /** Subjects */
             subjects: string[];
         };
@@ -24827,7 +25154,7 @@ export interface components {
             marks: components["schemas"]["MarkOut"][];
             /**
              * Percent
-             * @description Overall percentage over the subjects with marks (absent papers left out)
+             * @description Overall percentage over the subjects with marks (absent papers left out); None for a subject teacher, who sees only their subjects (FR-MRK-033)
              */
             percent: number | null;
             student: components["schemas"]["RosterStudentOut"];
@@ -25494,6 +25821,18 @@ export interface components {
             open: number;
             /** Overdue */
             overdue: number;
+        };
+        /** MyAllocationOut */
+        MyAllocationOut: {
+            section: components["schemas"]["RecordSectionOut"];
+            subject: components["schemas"]["SubjectOut"];
+        };
+        /** MyAllocationsOut */
+        MyAllocationsOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Allocations */
+            allocations: components["schemas"]["MyAllocationOut"][];
         };
         /** MyPoliciesOut */
         MyPoliciesOut: {
@@ -29953,7 +30292,7 @@ export interface components {
              */
             account_id: string;
             /** Allocations */
-            allocations?: components["schemas"]["AllocationIn"][] | null;
+            allocations?: components["schemas"]["app__fees__schemas__AllocationIn"][] | null;
             /** Amount */
             amount: number | string;
             /**
@@ -31247,6 +31586,22 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /** SectionAllocationsOut */
+        SectionAllocationsOut: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            section: components["schemas"]["RecordSectionOut"];
+            /** Subjects */
+            subjects: components["schemas"]["SubjectOut"][];
+        };
+        /** SectionAllocationsWrite */
+        SectionAllocationsWrite: {
+            /**
+             * Allocations
+             * @description Every (subject, teacher) pair of the section; replaces the section's list
+             */
+            allocations: components["schemas"]["app__academics__subject_schemas__AllocationIn"][];
+        };
         /** SectionCountsOut */
         SectionCountsOut: {
             /** Counts */
@@ -31631,6 +31986,11 @@ export interface components {
              * @description 1-based column (A = 1); None for the whole row
              */
             column: number | null;
+            /**
+             * Hint
+             * @description For ``unknown_subject``: the closest subject of the class's catalogue (FR-MRK-038); None when nothing is close
+             */
+            hint?: string | null;
             /** Row */
             row: number;
         };
@@ -32401,6 +32761,238 @@ export interface components {
             /** Years */
             years: components["schemas"]["YearDue"][];
         };
+        /** SubjectBriefOut */
+        SubjectBriefOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** SubjectCatalogueOut */
+        SubjectCatalogueOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Classes */
+            classes: components["schemas"]["ClassSubjectsOut"][];
+            /**
+             * Defaults Verified
+             * @description False: the board defaults are unverified starting points (D3)
+             */
+            defaults_verified: boolean;
+        };
+        /** SubjectCreate */
+        SubjectCreate: {
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Code */
+            code: string;
+            /** Language Group */
+            language_group?: ("first_language" | "second_language" | "third_language") | null;
+            /**
+             * Max Marks
+             * @default 100
+             */
+            max_marks: number | string;
+            /** Name */
+            name: string;
+            /**
+             * Optional
+             * @default false
+             */
+            optional: boolean;
+            /** Position */
+            position?: number | null;
+        };
+        /** SubjectDefaultsIn */
+        SubjectDefaultsIn: {
+            /**
+             * Board
+             * @description Use this board's defaults for every chosen class; default the class's board (school settings) or the school's only board
+             */
+            board?: ("BSEAP" | "CBSE" | "CISCE") | null;
+            /**
+             * Class Ids
+             * @description Only these classes; default every class
+             */
+            class_ids?: string[] | null;
+        };
+        /** SubjectDefaultsOut */
+        SubjectDefaultsOut: {
+            /** Added */
+            added: number;
+            /**
+             * Classes
+             * @description Classes that got at least one subject
+             */
+            classes: number;
+            /**
+             * Skipped No Board
+             * @description Classes left out because their board is not known (choose a board)
+             */
+            skipped_no_board: number;
+            /**
+             * Verified
+             * @description False: the defaults are unverified starting points (D3)
+             */
+            verified: boolean;
+        };
+        /** SubjectMappingConfirm */
+        SubjectMappingConfirm: {
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /**
+             * Expected Papers
+             * @description ``papers`` from the preview (412 when it changed)
+             */
+            expected_papers: number;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Subject Text */
+            subject_text: string;
+        };
+        /** SubjectMappingIn */
+        SubjectMappingIn: {
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Subject Text */
+            subject_text: string;
+        };
+        /** SubjectMappingOut */
+        SubjectMappingOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Items */
+            items: components["schemas"]["FreeTextSubjectOut"][];
+            /**
+             * Truncated
+             * @description More free-text subjects exist than listed
+             */
+            truncated: boolean;
+        };
+        /** SubjectMappingPreviewOut */
+        SubjectMappingPreviewOut: {
+            /**
+             * Conflicts
+             * @description Students who already have a paper of the catalogue subject in the same exam: the mapping is refused until these are corrected
+             */
+            conflicts: number;
+            /** Exams */
+            exams: number;
+            /**
+             * Locked Exams
+             * @description Of those exams, the locked ones (no value changes)
+             */
+            locked_exams: number;
+            /**
+             * Papers
+             * @description Papers that would be linked and renamed
+             */
+            papers: number;
+            subject: components["schemas"]["SubjectBriefOut"];
+        };
+        /** SubjectMappingResultOut */
+        SubjectMappingResultOut: {
+            /** Exams */
+            exams: number;
+            /** Mapped */
+            mapped: number;
+        };
+        /** SubjectOut */
+        SubjectOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * In Use
+             * @description Marks point at it (its code and name can no longer change)
+             */
+            in_use: boolean;
+            /** Language Group */
+            language_group: ("first_language" | "second_language" | "third_language") | null;
+            /** Max Marks */
+            max_marks: string;
+            /** Name */
+            name: string;
+            /** Optional */
+            optional: boolean;
+            /** Position */
+            position: number;
+            /**
+             * Retired
+             * @description Hidden from new marks; existing marks keep pointing at it
+             */
+            retired: boolean;
+            /**
+             * Source
+             * @description ``default``: added from the board defaults (unverified); ``school``: added by the school
+             * @enum {string}
+             */
+            source: "default" | "school";
+            /** Version */
+            version: number;
+        };
+        /** SubjectUpdate */
+        SubjectUpdate: {
+            /** Code */
+            code?: string | null;
+            /**
+             * Language Group
+             * @description ``""`` clears it
+             */
+            language_group?: ("first_language" | "second_language" | "third_language") | "" | null;
+            /** Max Marks */
+            max_marks?: number | string | null;
+            /** Name */
+            name?: string | null;
+            /** Optional */
+            optional?: boolean | null;
+            /** Position */
+            position?: number | null;
+            /** Retired */
+            retired?: boolean | null;
+        };
         /** SubscriptionOut */
         SubscriptionOut: {
             /** Ai Bundle From */
@@ -33156,6 +33748,21 @@ export interface components {
              * @enum {string}
              */
             status: "in_preparation" | "issued" | "cancelled";
+        };
+        /** TeacherOut */
+        TeacherOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
+        /** TeachersOut */
+        TeachersOut: {
+            /** Teachers */
+            teachers: components["schemas"]["TeacherOut"][];
         };
         /**
          * TemplateCreate
@@ -35984,6 +36591,289 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromotionRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    subject_mapping_candidates_api_v1_academic_years__year_id__subject_mapping_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectMappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apply_subject_mapping_api_v1_academic_years__year_id__subject_mapping_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectMappingConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectMappingResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_subject_mapping_api_v1_academic_years__year_id__subject_mapping_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectMappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectMappingPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    subject_catalogue_of_year_api_v1_academic_years__year_id__subjects_get: {
+        parameters: {
+            query?: {
+                /** @description Only this class */
+                class_id?: string | null;
+            };
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectCatalogueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_subject_api_v1_academic_years__year_id__subjects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_default_subjects_api_v1_academic_years__year_id__subjects_defaults_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectDefaultsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectDefaultsOut"];
                 };
             };
             /** @description Validation Error */
@@ -62913,6 +63803,98 @@ export interface operations {
             };
         };
     };
+    section_subject_allocations_api_v1_sections__section_id__subject_allocations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionAllocationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_section_subject_allocations_api_v1_sections__section_id__subject_allocations_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionAllocationsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionAllocationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unarchive_section_api_v1_sections__section_id__unarchive_post: {
         parameters: {
             query?: never;
@@ -64568,6 +65550,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_StudentSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_subject_allocations_api_v1_subject_allocations_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAllocationsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    subject_teachers_api_v1_subject_allocations_teachers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachersOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_subject_api_v1_subjects__subject_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectOut"];
                 };
             };
             /** @description Validation Error */
