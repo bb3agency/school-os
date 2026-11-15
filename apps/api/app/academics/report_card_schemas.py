@@ -29,12 +29,12 @@ ReportFormat = Literal["cce", "board_internal", "internal_written"]
 # --- scheme catalogue (FR-MRK-041) ---------------------------------------------------------------
 
 
-class SchemeTermOut(_Out):
+class AssessmentTermOut(_Out):
     key: str
     name: str
 
 
-class SchemeComponentOut(_Out):
+class AssessmentComponentOut(_Out):
     key: str
     name: str
     weight: int = Field(description="The scheme's default weight (per cent)")
@@ -45,7 +45,7 @@ class SchemeComponentOut(_Out):
     annual: Literal["all", "last_term"]
 
 
-class SchemeExamTypeOut(_Out):
+class AssessmentExamTypeOut(_Out):
     key: str
     name: str
     component: str
@@ -59,7 +59,7 @@ class GradeBandOut(_Out):
     points: int | None = None
 
 
-class SchemeOut(_Out):
+class AssessmentSchemeOut(_Out):
     key: str
     version: int
     name: str
@@ -69,14 +69,14 @@ class SchemeOut(_Out):
     source: str
     report_format: ReportFormat
     absent: Literal["left_out", "zero"]
-    terms: list[SchemeTermOut]
-    components: list[SchemeComponentOut]
-    exam_types: list[SchemeExamTypeOut]
+    terms: list[AssessmentTermOut]
+    components: list[AssessmentComponentOut]
+    exam_types: list[AssessmentExamTypeOut]
     grades: list[GradeBandOut]
 
 
-class SchemesOut(_Out):
-    schemes: list[SchemeOut]
+class AssessmentSchemesOut(_Out):
+    schemes: list[AssessmentSchemeOut]
 
 
 # --- class schemes (FR-MRK-042, FR-MRK-043) ------------------------------------------------------
@@ -249,7 +249,7 @@ class RemarksWriteOut(_Out):
 # --- batches and cards (FR-RC-011..FR-RC-024) ----------------------------------------------------
 
 
-class ReadinessExamOut(_Out):
+class ReportCardReadinessExamOut(_Out):
     exam_id: uuid.UUID
     name: str
     exam_type: str
@@ -257,13 +257,13 @@ class ReadinessExamOut(_Out):
     papers: int
 
 
-class ReadinessOut(_Out):
+class ReportCardReadinessOut(_Out):
     section: RecordSectionOut
     period: str
     scheme_key: str | None
     students: int
     remarks_written: int
-    exams: list[ReadinessExamOut] = Field(
+    exams: list[ReportCardReadinessExamOut] = Field(
         description="Exams with papers in this section for the period; each must be locked"
     )
     missing_exam_types: list[str] = Field(description="Exam types of the period with no exam yet")
@@ -377,6 +377,11 @@ class ReportCardContent(_Out):
 
 
 __all__ = [
+    "AssessmentComponentOut",
+    "AssessmentExamTypeOut",
+    "AssessmentSchemeOut",
+    "AssessmentSchemesOut",
+    "AssessmentTermOut",
     "BatchStatus",
     "CardAttendance",
     "CardColumn",
@@ -391,8 +396,6 @@ __all__ = [
     "PdfStatus",
     "Period",
     "PeriodOut",
-    "ReadinessExamOut",
-    "ReadinessOut",
     "RemarkIn",
     "RemarkRowOut",
     "RemarksOut",
@@ -404,15 +407,12 @@ __all__ = [
     "ReportCardContent",
     "ReportCardDownloadOut",
     "ReportCardOut",
+    "ReportCardReadinessExamOut",
+    "ReportCardReadinessOut",
     "ReportCardSettingsIn",
     "ReportCardSettingsOut",
     "ResultExamOut",
     "ResultSubjectOut",
-    "SchemeComponentOut",
-    "SchemeExamTypeOut",
-    "SchemeOut",
-    "SchemeTermOut",
-    "SchemesOut",
     "SectionResultsOut",
     "StudentResultsOut",
     "SubjectResultOut",

@@ -56,8 +56,6 @@ from app.academics.report_card_schemas import (
     CardAttendance,
     CardColumn,
     CardSubject,
-    ReadinessExamOut,
-    ReadinessOut,
     RemarkRowOut,
     RemarksOut,
     RemarksWrite,
@@ -68,6 +66,8 @@ from app.academics.report_card_schemas import (
     ReportCardContent,
     ReportCardDownloadOut,
     ReportCardOut,
+    ReportCardReadinessExamOut,
+    ReportCardReadinessOut,
     ReportCardSettingsIn,
     ReportCardSettingsOut,
 )
@@ -692,7 +692,7 @@ def _period_exam_papers(
 
 def readiness(
     session: Session, ctx: UserContext, section_id: uuid.UUID, period: str
-) -> ReadinessOut:
+) -> ReportCardReadinessOut:
     """What generating a section's cards needs (``report_card.generate`` or ``.read`` in scope;
     FR-RC-011): the period's exams with papers here and whether each is locked (the "Lock"
     prompt), exam types with no exam yet, and how many remarks are written."""
@@ -702,7 +702,7 @@ def readiness(
     ids = [s.student_id for s in roster]
     batch = rrepo.batch_for(session, sec.year.id, sec.section.id, period)
     if found is None:
-        return ReadinessOut(
+        return ReportCardReadinessOut(
             section=sec.out,
             period=period,
             scheme_key=None,
@@ -717,7 +717,7 @@ def readiness(
     frame = _frame(session, sec, period, print_rank=False, generation=1)
     counts = _period_exam_papers(session, frame, ids)
     exams = [
-        ReadinessExamOut(
+        ReportCardReadinessExamOut(
             exam_id=e.id,
             name=e.name,
             exam_type=e.exam_type or "",
@@ -729,7 +729,7 @@ def readiness(
     ]
     held = {e.exam_type for e in frame.exams}
     unlocked = [e.exam_id for e in exams if not e.locked]
-    return ReadinessOut(
+    return ReportCardReadinessOut(
         section=sec.out,
         period=period,
         scheme_key=frame.scheme.key,

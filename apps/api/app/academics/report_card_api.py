@@ -17,12 +17,12 @@ from fastapi.responses import HTMLResponse
 
 from app.academics import report_cards, scheme_service, service
 from app.academics.report_card_schemas import (
+    AssessmentSchemesOut,
     ClassSchemeOut,
     ClassSchemesOut,
     ClassSchemeWrite,
     ExamAssessmentIn,
     GenerateIn,
-    ReadinessOut,
     RemarksOut,
     RemarksWrite,
     RemarksWriteOut,
@@ -30,9 +30,9 @@ from app.academics.report_card_schemas import (
     ReportCardBatchesOut,
     ReportCardDownloadOut,
     ReportCardOut,
+    ReportCardReadinessOut,
     ReportCardSettingsIn,
     ReportCardSettingsOut,
-    SchemesOut,
     SectionResultsOut,
 )
 from app.academics.report_card_templates import STYLE_CSP
@@ -98,8 +98,8 @@ def _html(page: str, filename: str) -> HTMLResponse:
 # --- schemes (FT-03) ------------------------------------------------------------------------------
 
 
-@router.get("/assessment-schemes", response_model=SchemesOut)
-def assessment_schemes(ctx: SchemeReader) -> SchemesOut:
+@router.get("/assessment-schemes", response_model=AssessmentSchemesOut)
+def assessment_schemes(ctx: SchemeReader) -> AssessmentSchemesOut:
     """Every assessment scheme SchoolOS ships (``exam.manage``, ``marks.read`` or a report-card
     permission; FR-MRK-041): terms, components with default weights and bounds, exam types,
     grade scale, ``source`` and ``verified`` (false: not checked against the board, D3)."""
@@ -235,10 +235,10 @@ def save_report_card_remarks(
 # --- batches --------------------------------------------------------------------------------------
 
 
-@router.get("/sections/{section_id}/report-cards/readiness", response_model=ReadinessOut)
+@router.get("/sections/{section_id}/report-cards/readiness", response_model=ReportCardReadinessOut)
 def report_card_readiness(
     ctx: BatchReader, db: TenantDB, section_id: uuid.UUID, period: PeriodQuery
-) -> ReadinessOut:
+) -> ReportCardReadinessOut:
     """What generating the section's cards needs: the period's exams with papers here and
     whether each is locked, missing exam types and remarks written (FR-RC-011)."""
     return report_cards.readiness(db, ctx, section_id, period)

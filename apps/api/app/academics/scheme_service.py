@@ -44,6 +44,11 @@ from app.academics.assessment_schemes import (
 )
 from app.academics.models import ClassScheme, Exam, Subject, SubjectResult
 from app.academics.report_card_schemas import (
+    AssessmentComponentOut,
+    AssessmentExamTypeOut,
+    AssessmentSchemeOut,
+    AssessmentSchemesOut,
+    AssessmentTermOut,
     ClassSchemeOut,
     ClassSchemesOut,
     ClassSchemeWrite,
@@ -53,11 +58,6 @@ from app.academics.report_card_schemas import (
     PeriodOut,
     ResultExamOut,
     ResultSubjectOut,
-    SchemeComponentOut,
-    SchemeExamTypeOut,
-    SchemeOut,
-    SchemesOut,
-    SchemeTermOut,
     SectionResultsOut,
     StudentResultsOut,
     SubjectResultOut,
@@ -132,8 +132,8 @@ def grade_bands(scheme: Scheme) -> list[GradeBandOut]:
     return out
 
 
-def scheme_out(scheme: Scheme) -> SchemeOut:
-    return SchemeOut(
+def scheme_out(scheme: Scheme) -> AssessmentSchemeOut:
+    return AssessmentSchemeOut(
         key=scheme.key,
         version=scheme.version,
         name=scheme.name,
@@ -143,9 +143,9 @@ def scheme_out(scheme: Scheme) -> SchemeOut:
         source=scheme.source,
         report_format=scheme.report_format,
         absent=scheme.absent,
-        terms=[SchemeTermOut(key=t.key, name=t.name) for t in scheme.terms],
+        terms=[AssessmentTermOut(key=t.key, name=t.name) for t in scheme.terms],
         components=[
-            SchemeComponentOut(
+            AssessmentComponentOut(
                 key=c.key,
                 name=c.name,
                 weight=c.weight,
@@ -158,16 +158,16 @@ def scheme_out(scheme: Scheme) -> SchemeOut:
             for c in scheme.components
         ],
         exam_types=[
-            SchemeExamTypeOut(key=e.key, name=e.name, component=e.component, term=e.term)
+            AssessmentExamTypeOut(key=e.key, name=e.name, component=e.component, term=e.term)
             for e in scheme.exam_types
         ],
         grades=grade_bands(scheme),
     )
 
 
-def schemes_catalog() -> SchemesOut:
+def schemes_catalog() -> AssessmentSchemesOut:
     """Every scheme file (``exam.manage``, ``marks.read`` or ``report_card.read``; FR-MRK-041)."""
-    return SchemesOut(schemes=[scheme_out(s) for s in load_schemes().values()])
+    return AssessmentSchemesOut(schemes=[scheme_out(s) for s in load_schemes().values()])
 
 
 def weights_of(row: ClassScheme, scheme: Scheme) -> dict[str, int]:

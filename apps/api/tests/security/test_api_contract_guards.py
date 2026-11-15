@@ -403,6 +403,21 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.exports.pack_schemas.EnrolmentStatsTableOut.key": "count table code",
     "app.exports.pack_schemas.EnrolmentStatsGapOut.attribute_key": "attribute catalog key",
     "app.exports.pack_schemas.SchemeOut.key": "scheme code (schemes.yaml)",
+    # FT-03 / FT-04 (D89): assessment scheme, term, component, exam type and period codes.
+    "app.academics.report_card_schemas.AssessmentSchemeOut.key": "assessment scheme code",
+    "app.academics.report_card_schemas.AssessmentTermOut.key": "term code (T1..T4)",
+    "app.academics.report_card_schemas.AssessmentComponentOut.key": "scheme component code",
+    "app.academics.report_card_schemas.AssessmentExamTypeOut.key": "scheme exam type code",
+    "app.academics.report_card_schemas.ComponentScoreOut.key": "scheme component code",
+    "app.academics.report_card_schemas.PeriodOut.key": "period code (T1..T4, annual)",
+    "app.academics.report_card_schemas.ClassSchemeOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.SectionResultsOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.ReportCardReadinessOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.ReportCardBatchOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.ReportCardBatchDetailOut.scheme_key": (
+        "assessment scheme code"
+    ),
+    "app.academics.schemas.ExamOut.scheme_key": "assessment scheme code",
     "app.exports.pack_schemas.SchemeCertificatesOut.scheme_key": "scheme code (schemes.yaml)",
     # R3-1C (ADR-0051): disclosure format, section and item codes.
     "app.disclosure.schemas.DisclosureFormatOut.key": "disclosure format code",
