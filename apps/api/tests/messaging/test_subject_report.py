@@ -121,7 +121,8 @@ def test_FR_DPDP_009_messaging_guardian_report_has_optins_messages_and_reply_kin
 
     sections = _report(world.a, Subject("guardian", guardian))
 
-    assert {s.class_key for s in sections} == _classes()
+    # FP-06: the number change section appears only for a guardian with a slip or request.
+    assert {s.class_key for s in sections} == _classes() - {"contact_changes"}
     by_key = {s.class_key: s for s in sections}
     optins = by_key["message_optins"]
     assert optins.columns == ("Category", "Decision", "Decided on", "How")

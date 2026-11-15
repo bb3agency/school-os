@@ -141,6 +141,8 @@ def pending_contact_change(school: Any) -> tuple[uuid.UUID, int]:
     code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
     new = synthetic_mobile()
     with tenant_session(school.tenant_id) as db:
+        old = students.guardian_phone_index(db, guardian_id)
+        assert old is not None
         row = contacts.insert(
             db,
             id=uuid.uuid4(),
@@ -149,6 +151,9 @@ def pending_contact_change(school: Any) -> tuple[uuid.UUID, int]:
             categories=["notices"],
             status="issued",
             expires_at=mrepo.now(db) + dt.timedelta(days=14),
+            old_phone_bidx=old.digest,
+            old_phone_key_version=old.key_version,
+            old_last4=old.last4,
         )
         proposal = inbound.propose(db, code, new, students.phone_index(db, new).digest)
         assert proposal is not None
