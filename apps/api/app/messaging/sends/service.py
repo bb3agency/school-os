@@ -113,6 +113,8 @@ SENDING_PURPOSES: Final = frozenset(
         "fee_receipt",
         "school_closure",
         "school_reopening",
+        # FP-09 (FR-MSG-074): the late arrival message, behind its own switch.
+        "late_arrival",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.
@@ -138,6 +140,15 @@ _SWITCH: Final = {
     "school_closure": "notices_enabled",
     # FP-02 follow-up: and so is "the school reopens" (FR-MSG-062).
     "school_reopening": "notices_enabled",
+    # FP-09 (FR-MSG-074): the late arrival message has its own switch (off by default).
+    "late_arrival": "late_alerts_enabled",
+}
+
+# Automatic run job -> the purpose of its messages.
+_RUN_PURPOSE: Final = {
+    "absence_alerts": "absence_alert",
+    "fee_reminders": "fee_reminder",
+    "late_alerts": "late_arrival",
 }
 
 ops.register_outbox_route(SEND_EVENT, SEND_TASK)
@@ -658,7 +669,7 @@ def automatic(session: Session, ctx: UserContext) -> AutomaticOut:
     row = _settings(session)
     runs = []
     for run in repo.recent_runs(session, 14):
-        purpose = "absence_alert" if run.job == "absence_alerts" else "fee_reminder"
+        purpose = _RUN_PURPOSE.get(run.job, "fee_reminder")
         runs.append(
             SendRunOut(
                 job=run.job,
@@ -679,6 +690,8 @@ def automatic(session: Session, ctx: UserContext) -> AutomaticOut:
         no_message_dates=sorted(row.no_message_dates or []) if row else [],
         queued_now=repo.queued_count(session),
         runs=runs,
+        late_alerts_enabled=bool(row and row.late_alerts_enabled),
+        absence_replies_enabled=bool(row and row.absence_replies_enabled),
     )
 
 
@@ -775,6 +788,46 @@ def run_absence_alerts(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]
             )
             queued += int(out is not None)
         _finish_run(session, run_id, "absence_alerts", considered=len(absent), queued=queued)
+    return {"ran": 1, "queued": queued}
+
+
+def run_late_alerts(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]:
+    """Late arrival messages for today's ``late`` marks (FP-09, FR-MSG-074): like the absence
+    alerts (the school's absence alert time, guardians opted in for attendance, the child's first
+    name and the date only, once per IST day) but behind the school's own switch
+    ``late_alerts_enabled`` (off by default)."""
+    with tenant_session(tenant_id) as session:
+        row = _settings(session)
+        at = row.absence_alert_time if row is not None else dt.time(11, 0)
+        run_id = _start_run(session, "late_alerts", now, at, "late_arrival")
+        if run_id is None:
+            return {"ran": 0}
+        today = rules.ist_today(now)
+        late = academics.late_students(session, today)
+        briefs = students.guardians_of_students(session, late)
+        opted = _optins(session, sorted({b.guardian_id for b in briefs}), "attendance")
+        names = students.first_names(session, late)
+        school = tenancy.school_display_name(session)
+        queued = 0
+        for brief in briefs:
+            if brief.guardian_id not in opted or brief.student_id not in names:
+                continue
+            out = messaging.queue_message(
+                session,
+                purpose="late_arrival",
+                guardian_id=brief.guardian_id,
+                student_id=brief.student_id,
+                source_type="student",
+                source_id=brief.student_id,
+                dedupe_key=today.isoformat(),
+                variables={
+                    "school_name": school,
+                    "child_first_name": names[brief.student_id],
+                    "date": rules.parent_date(today),
+                },
+            )
+            queued += int(out is not None)
+        _finish_run(session, run_id, "late_alerts", considered=len(late), queued=queued)
     return {"ran": 1, "queued": queued}
 
 
@@ -1471,6 +1524,7 @@ __all__ = [
     "revoke_link",
     "run_absence_alerts",
     "run_fee_reminders",
+    "run_late_alerts",
     "send_due",
     "send_receipt_whatsapp",
 ]

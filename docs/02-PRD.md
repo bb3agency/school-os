@@ -672,6 +672,8 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 - AC1: Given absence alerts are on, at the school's time (default 11:00 IST) each guardian opted in for attendance whose child is marked absent today gets one message with the child's first name and the date; late and leave are not alerts.
 - AC2: A later correction sends nothing more; the message says "marked absent at the time of this message".
 
+*FP-09 (wave F5, 2026-11-15; FR-MSG-066..075; lead default D88, PO to confirm; ADR-0043 amendment Proposed pending privacy review):* with the school switch "Absence alert answers" on, the absence alert carries two buttons, "On leave, school knows" and "Please call me". Only the tap is kept. The class teacher sees it next to the day's absence and on the 3-day absence flag, and "Please call me" gives the class teacher a task. "On leave" is not leave permission: the school checks and records leave itself. A separate switch "Late arrival alerts" tells parents of a `late` mark at the absence alert time. Both switches are off by default.
+
 **US-2208** · As an office admin, I want to see what was sent to a guardian and whether it arrived. [FR-MSG-016, FR-MSG-017, FR-MSG-022]
 - AC1: On a student or guardian I see each message: purpose, template, language, time, status (queued, sent, delivered, read, failed with a plain reason, skipped with why), and the linked notice or receipt; never the parent's phone in a URL.
 - AC2: Permanent failures are not retried; temporary ones are retried up to three times within an hour.

@@ -182,6 +182,18 @@ def students_with_status(session: Session, on_date: dt.date, status: str) -> lis
     return list(session.scalars(stmt))
 
 
+def mark_sections(
+    session: Session, on_date: dt.date, student_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Student -> section of their mark on ``on_date`` (one row per student and day)."""
+    if not student_ids:
+        return {}
+    stmt = select(AttendanceMark.student_id, AttendanceMark.section_id).where(
+        AttendanceMark.on_date == on_date, AttendanceMark.student_id.in_(student_ids)
+    )
+    return {row.student_id: row.section_id for row in session.execute(stmt)}
+
+
 def insert_exam(session: Session, values: Mapping[str, Any]) -> Exam | None:
     """The new exam, or ``None`` when a concurrent request created one with the same name
     (whatever its case) in the same year first (``exams_name_per_year`` /
@@ -590,6 +602,7 @@ __all__ = [
     "lock_attendance_days",
     "lock_exam_marks",
     "mark_history",
+    "mark_sections",
     "marks_between",
     "marks_changed_after_lock",
     "marks_of_student",

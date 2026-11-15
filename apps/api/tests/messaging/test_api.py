@@ -91,8 +91,9 @@ def test_FR_MSG_003_manual_token_connect_disconnect_and_audit(
     assert out["mode"] == "manual_token"
     assert out["currency_state"] == "confirmed_inr"
     assert out["default_daily_cap"] == 225  # TIER_250 minus 10% (D25)
-    # seven templates (FP-02 closure and its reopening message), English and Telugu
-    assert len(out["templates"]) == 14
+    # eight templates (FP-02 closure and its reopening message, FP-09 late arrival) plus
+    # the legacy absence alert v2 next to v3 (FR-MSG-067), English and Telugu
+    assert len(out["templates"]) == 18
     assert token not in res.text
     again = api.call(owner, "POST", "/api/v1/messaging/account/manual", json=body)
     assert again.status_code == 409
@@ -214,12 +215,12 @@ def test_FR_MSG_007_template_moved_to_marketing_is_paused_and_owners_told(
     }
     M.deliver_webhook(api, world.a, M.envelope(waba, "template_category_update", value))
     items = {
-        (i["template_key"], i["language"]): i
+        (i["template_key"], i["template_version"], i["language"]): i
         for i in api.call(world.person("owner"), "GET", "/api/v1/messaging/templates").json()[
             "items"
         ]
     }
-    paused = items[("absence_alert", "te")]
+    paused = items[("absence_alert", 2, "te")]
     assert paused["paused_by_sos"] is True
     assert paused["usable"] is False
     assert W.audit_events(admin_engine, world.a.tenant_id, "messaging.template.paused")

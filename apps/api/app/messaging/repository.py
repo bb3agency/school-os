@@ -21,6 +21,7 @@ from app.core.errors import DomainError, PreconditionFailed, ValidationFailed
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
 from app.messaging.models import (
+    AbsenceReply,
     Account,
     InboundEvent,
     JoinCode,
@@ -745,6 +746,13 @@ def export_tables(session: Session) -> list[RecordTable]:
             Message.__table__,
             name="messaging_messages",
             exclude=("phone_bidx", "phone_key_version", "vars_ciphertext", "public_handle_id"),
+        ),
+        # FP-09 (FR-MSG-073): parents' quick replies to absence messages (codes only).
+        dump_table(
+            session,
+            AbsenceReply.__table__,
+            name="messaging_absence_replies",
+            order_by=("absent_on", "id"),
         ),
     ]
 

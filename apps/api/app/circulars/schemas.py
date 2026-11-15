@@ -16,7 +16,7 @@ ReadingStatus = Literal["not_read", "queued", "running", "ready", "needs_review"
 SuggestionStatus = Literal["suggested", "confirmed", "dismissed"]
 TaskStatus = Literal["open", "in_progress", "done", "cancelled"]
 # portal_calendar: made by the portal reminder job (R3-1D, FR-RDY-006; ADR-0053).
-TaskSource = Literal["manual", "circular", "portal_calendar"]
+TaskSource = Literal["manual", "circular", "portal_calendar", "parent_reply"]
 TaskView = Literal["mine", "all"]
 DueWindow = Literal["overdue", "week", "later"]
 NoticeStatus = Literal["drafting", "draft", "draft_failed", "approved", "withdrawn"]

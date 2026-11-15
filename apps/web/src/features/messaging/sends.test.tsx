@@ -68,6 +68,9 @@ function settings(): Settings {
     fee_reminders_enabled: false,
     fee_receipts_enabled: true,
     contact_changes_enabled: false,
+    absence_replies_enabled: false,
+    absence_replies_template_ready: false,
+    late_alerts_enabled: false,
     absence_alert_time: "11:00:00",
     quiet_start: "21:00:00",
     quiet_end: "07:00:00",
@@ -250,6 +253,8 @@ describe("broadcasts and automatic messages on /messages (FR-MSG-017)", () => {
         fee_receipts_enabled: true,
         no_message_dates: [],
         queued_now: 3,
+        late_alerts_enabled: false,
+        absence_replies_enabled: false,
         runs: [
           {
             job: "absence_alerts",

@@ -113,6 +113,9 @@ class MessagingSettings(Base):
     )
     # 0107_contact_changes: change-of-number slips and requests (FP-06; default off).
     contact_changes_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # 0109_absence_replies (FP-09, FR-MSG-066, FR-MSG-074): both off by default.
+    absence_replies_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    late_alerts_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     updated_by: Mapped[uuid.UUID | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
@@ -284,8 +287,37 @@ class ProviderEvent(Base):
     processed_at: Mapped[dt.datetime | None]
 
 
+class AbsenceReply(Base):
+    """A parent's quick reply to one absence message (FP-09, migration 0109_absence_replies;
+    FR-MSG-068): a code only, never free text. One row per message; a later tap changes the
+    code and ``replied_at``."""
+
+    __tablename__ = "absence_replies"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "message_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    message_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    guardian_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID | None]
+    absent_on: Mapped[dt.date] = mapped_column(Date)
+    reply_code: Mapped[str] = mapped_column(Text)
+    first_replied_at: Mapped[dt.datetime]
+    replied_at: Mapped[dt.datetime]
+    task_id: Mapped[uuid.UUID | None]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
 __all__ = [
     "SCHEMA",
+    "AbsenceReply",
     "Account",
     "ContactChange",
     "InboundEvent",

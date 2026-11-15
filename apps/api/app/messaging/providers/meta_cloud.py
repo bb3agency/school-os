@@ -212,6 +212,16 @@ class MetaCloudProvider:
                     "parameters": [{"type": "payload", "payload": message.stop_payload}],
                 }
             )
+        for index, payload in enumerate(message.quick_reply_payloads):
+            # FP-09 (FR-MSG-068): a tap comes back as a button message with this payload.
+            components.append(
+                {
+                    "type": "button",
+                    "sub_type": "quick_reply",
+                    "index": str(index),
+                    "parameters": [{"type": "payload", "payload": payload}],
+                }
+            )
         body = self._call(
             "POST",
             f"{phone_number_id}/messages",

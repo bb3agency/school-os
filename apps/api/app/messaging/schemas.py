@@ -42,6 +42,7 @@ MessagePurpose = Literal[
     "optin_stopped",
     "school_closure",
     "school_reopening",
+    "late_arrival",
 ]
 
 
@@ -174,6 +175,17 @@ class MessagingSettingsIn(_In):
         description="FP-06 (FR-MSG-076): change-of-number slips and requests from WhatsApp; "
         "omitted or null keeps the current value (off by default).",
     )
+    absence_replies_enabled: bool | None = Field(
+        default=None,
+        description='FP-09 (FR-MSG-066): absence alerts carry the quick replies "On leave, '
+        'school knows" and "Please call me" (once Meta approved the new template version). '
+        "Omitted or null keeps the current value; off by default.",
+    )
+    late_alerts_enabled: bool | None = Field(
+        default=None,
+        description="FP-09 (FR-MSG-074): a late arrival message for today's late marks, at the "
+        "absence alert time. Omitted or null keeps the current value; off by default.",
+    )
 
 
 class MessagingSettingsOut(_Out):
@@ -192,6 +204,13 @@ class MessagingSettingsOut(_Out):
     utility_rate_inr: str
     gst_percent: str
     version: int
+    absence_replies_enabled: bool = False
+    absence_replies_template_ready: bool = Field(
+        default=False,
+        description="Whether Meta approved the absence alert version with quick replies for this "
+        "school; until then absence alerts go out without buttons even with the switch on.",
+    )
+    late_alerts_enabled: bool = False
 
 
 # --- opt-ins ----------------------------------------------------------------------------------
@@ -451,3 +470,26 @@ __all__ = [
     "SpendRateOut",
     "SpendWindowOut",
 ]
+
+
+# --- absence replies (FP-09; FR-MSG-066..075) ---------------------------------------------------
+
+AbsenceReplyCode = Literal["on_leave", "call_me"]
+
+
+class AbsenceReplyOut(_Out):
+    """A parent's quick reply to one absence message: a code, never free text. ``on_leave``
+    means the parent says the school knows about the leave (the school checks; it is not
+    permission), ``call_me`` that the parent asks the class teacher to call."""
+
+    student_id: uuid.UUID
+    absent_on: dt.date
+    reply_code: AbsenceReplyCode
+    replied_at: dt.datetime
+    task_id: uuid.UUID | None = Field(
+        description='The class teacher\'s task a "Please call me" created, when there is one.'
+    )
+
+
+class AbsenceRepliesOut(_Out):
+    items: list[AbsenceReplyOut]

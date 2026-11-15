@@ -158,6 +158,9 @@ export const settingsSchema = z
     fee_receipts_enabled: onOff,
     // FP-06 (FR-MSG-076): omitted keeps the saved value.
     contact_changes_enabled: onOff.optional(),
+    // FP-09 (FR-MSG-066, FR-MSG-074): both off by default; absent from older forms = off.
+    absence_replies_enabled: onOff.optional(),
+    late_alerts_enabled: onOff.optional(),
     absence_alert_time: z.string().regex(/^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$/),
     quiet_start: z.string().regex(/^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$/),
     quiet_end: z.string().regex(/^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$/),
@@ -245,6 +248,9 @@ export function settingsBody(input: z.output<typeof settingsSchema>) {
     no_message_dates: parseDayList(input.no_message_dates) ?? [],
     // FP-06: null keeps the saved switch (a form without the toggle).
     contact_changes_enabled: input.contact_changes_enabled ?? null,
+    // FP-09: null keeps the saved value (a form without the switch).
+    absence_replies_enabled: input.absence_replies_enabled ?? null,
+    late_alerts_enabled: input.late_alerts_enabled ?? null,
   };
 }
 

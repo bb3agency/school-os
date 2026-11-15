@@ -2749,6 +2749,18 @@ SPECS.update(
             None,
             {},
         ),
+        # FP-09 (FR-MSG-071, FR-MSG-072): parents' quick replies; attendance.read, scope.
+        ("GET", "/api/v1/sections/{section_id}/absence-replies"): lambda w, r, a: (
+            _m5_section(w, f"/absence-replies?on_date={_m5_day()}"),
+            None,
+            {},
+        ),
+        ("GET", "/api/v1/students/{student_id}/absence-replies"): lambda w, r, a: (
+            f"/api/v1/students/{_m5_s9a(w)}/absence-replies"
+            f"?date_from={_m5_day()}&date_to={_m5_day()}",
+            None,
+            {},
+        ),
         ("POST", "/api/v1/messages/search"): lambda w, r, a: (
             "/api/v1/messages/search",
             {"guardian_id": str(_msg_guardian(w))},

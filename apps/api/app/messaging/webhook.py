@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from app.core.logging import get_logger
-from app.messaging.config import classify, load_config
+from app.messaging.config import classify, load_config, reply_code
 from app.messaging.runtime import settings as messaging_settings
 from app.public.config import WebhookProvider
 from app.public.service import ResolvedHandle
@@ -191,6 +191,8 @@ def _inbound_event(message: dict[str, Any]) -> ParsedEvent | None:
             label = reply.get("title")
             text = label if isinstance(label, str) else None
     keyword, code = classify(text, payload)
+    if keyword == "other" and (reply := _absence_reply(message_id, sender, payload, message)):
+        return reply
     if keyword == "other" and kind_of == "button" and text is not None:
         # A version 1 template's quick reply arrives as its label ("Stop messages" / Telugu);
         # templates no longer carry it (D32), but old messages may still be tapped.
@@ -201,6 +203,25 @@ def _inbound_event(message: dict[str, Any]) -> ParsedEvent | None:
         event_type="inbound_message",
         event_at=_ts(message.get("timestamp")),
         payload={"wa_id": sender, "kind": keyword, "code": code},
+    )
+
+
+def _absence_reply(
+    message_id: str, sender: str, payload: str | None, message: dict[str, Any]
+) -> ParsedEvent | None:
+    """FP-09 (FR-MSG-068): a tap on an absence alert quick reply. Only SchoolOS's static payload
+    counts (a typed text never becomes a reply); the reply code and Meta's context id (the
+    absence message it answers) are kept, the button label is dropped."""
+    found = reply_code(payload)
+    if found is None:
+        return None
+    raw_context = message.get("context")
+    context = _short(raw_context.get("id"), 200) if isinstance(raw_context, dict) else None
+    return ParsedEvent(
+        event_key=f"in:{message_id}",
+        event_type="inbound_message",
+        event_at=_ts(message.get("timestamp")),
+        payload={"wa_id": sender, "kind": "reply", "code": found, "context": context},
     )
 
 

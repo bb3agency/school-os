@@ -22,7 +22,7 @@ from pydantic import (
 )
 
 BroadcastStatus = Literal["previewed", "sending", "done"]
-RunJob = Literal["absence_alerts", "fee_reminders"]
+RunJob = Literal["absence_alerts", "fee_reminders", "late_alerts"]
 FeeMessageKind = Literal["reminder", "payment_link"]
 
 
@@ -149,6 +149,12 @@ class AutomaticOut(_Out):
     no_message_dates: list[dt.date]
     queued_now: int
     runs: list[SendRunOut]
+    late_alerts_enabled: bool = Field(
+        default=False, description="FP-09 (FR-MSG-074): late arrival messages at the absence time"
+    )
+    absence_replies_enabled: bool = Field(
+        default=False, description="FP-09 (FR-MSG-066): absence alerts with quick replies"
+    )
 
 
 class RevokeLinkOut(_Out):

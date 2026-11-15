@@ -22,6 +22,8 @@ OPTIN_CATEGORIES: Final[tuple[OptinCategory, ...]] = get_args(OptinCategory)
 Language = Literal["en", "te"]
 LANGUAGES: Final[tuple[Language, ...]] = get_args(Language)
 Keyword = Literal["stop", "join", "other"]
+ReplyCode = Literal["on_leave", "call_me"]
+REPLY_CODES: Final[tuple[ReplyCode, ...]] = get_args(ReplyCode)
 
 
 class _Model(BaseModel):
@@ -298,6 +300,7 @@ class RetentionConfig(_Model):
     messages_days: int = Field(ge=30, le=3650)
     message_vars_days: int = Field(ge=1, le=3650)
     join_codes_after_expiry_days: int = Field(ge=0, le=365)
+    absence_replies_days: int = Field(ge=30, le=3650)
     purge_batch_size: int = Field(ge=1, le=100_000)
 
 
@@ -306,6 +309,28 @@ class InboxConfig(_Model):
     batch_size: int = Field(ge=1, le=5000)
     # Meta retries for 7 days (168 h); older events are replays (YM-03).
     max_event_age_hours: int = Field(ge=168, le=24 * 60)
+
+
+class AbsenceRepliesConfig(_Model):
+    """FP-09 (FR-MSG-066..075; ADR-0043 amendment of 2026-11-15): the quick replies of the
+    ``absence_alert`` template version that carries them."""
+
+    template_version: int = Field(ge=2, le=99)
+    fallback_version: int = Field(ge=1, le=99)
+    payload_prefix: str = Field(pattern=r"^[A-Z_]{3,20}$")
+    call_me_task_due_days: int = Field(ge=0, le=7)
+    reply_window_days: int = Field(ge=1, le=14)
+    max_range_days: int = Field(ge=1, le=62)
+
+    @model_validator(mode="after")
+    def _versions(self) -> AbsenceRepliesConfig:
+        if self.fallback_version >= self.template_version:
+            raise ValueError("absence_replies.fallback_version must be below template_version")
+        return self
+
+    def payload(self, code: ReplyCode) -> str:
+        """The quick-reply payload sent with the template for ``code`` (static, no ids)."""
+        return self.payload_prefix + code.upper()
 
 
 class MessagingConfig(_Model):
@@ -324,6 +349,7 @@ class MessagingConfig(_Model):
     reach: ReachConfig
     closures: ClosureConfig
     contact_changes: ContactChangeConfig
+    absence_replies: AbsenceRepliesConfig
 
     @model_validator(mode="after")
     def _age_inside_dedupe(self) -> MessagingConfig:
@@ -381,12 +407,22 @@ def classify(text: str | None, button_payload: str | None = None) -> tuple[Keywo
     return "other", None
 
 
+def reply_code(button_payload: str | None) -> ReplyCode | None:
+    """The absence reply a quick-reply payload stands for (FP-09, FR-MSG-068), else ``None``.
+    Only the exact payloads SchoolOS sent count: a typed text never becomes a reply."""
+    if not button_payload:
+        return None
+    cfg = load_config().absence_replies
+    return next((c for c in REPLY_CODES if cfg.payload(c) == button_payload), None)
+
+
 __all__ = [
     "CLOSURE_REASONS",
     "LANGUAGES",
     "OPTIN_CATEGORIES",
     "RATE_KEYS",
     "REJECT_REASONS",
+    "REPLY_CODES",
     "ClosureConfig",
     "ClosureReason",
     "ContactChangeConfig",
@@ -397,6 +433,8 @@ __all__ = [
     "Rate",
     "RateKey",
     "RejectReason",
+    "ReplyCode",
     "classify",
     "load_config",
+    "reply_code",
 ]

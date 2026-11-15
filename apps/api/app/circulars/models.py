@@ -88,8 +88,9 @@ class Task(Base):
     source: Mapped[str] = mapped_column(Text)
     document_id: Mapped[uuid.UUID | None]
     citation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    created_by: Mapped[uuid.UUID]
-    created_by_membership: Mapped[uuid.UUID]
+    # 0109_absence_replies: NULL exactly for ``parent_reply`` tasks (nobody signed in made them).
+    created_by: Mapped[uuid.UUID | None]
+    created_by_membership: Mapped[uuid.UUID | None]
     completed_by: Mapped[uuid.UUID | None]
     completed_at: Mapped[dt.datetime | None]
     cancelled_at: Mapped[dt.datetime | None]

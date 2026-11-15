@@ -67,7 +67,7 @@ sending:
   # Absence alerts and receipts may go out only until this IST time (the school's quiet hours
   # start later for the other purposes; FR-MSG-011).
   early_close: "20:00"
-  early_close_purposes: [absence_alert, fee_receipt]
+  early_close_purposes: [absence_alert, fee_receipt, late_arrival]
   # A queued message older than this is skipped (``too_late``) instead of being sent late; an
   # absence alert never goes out after its own IST day.
   max_queue_hours: 48
@@ -221,6 +221,9 @@ retention:
   messages_days: 395
   message_vars_days: 180
   join_codes_after_expiry_days: 30
+  # FP-09 (FR-MSG-073; record class message_replies): a parent's answer to an absence message
+  # is kept as long as the message it answers (13 months).
+  absence_replies_days: 395
   purge_batch_size: 1000
 
 # Inbox processing: events not processed after this many attempts are marked failed.
@@ -232,3 +235,21 @@ inbox:
   # replay of a captured body. Must stay below retention.provider_events_days (the inbox dedupe
   # covers everything younger).
   max_event_age_hours: 192
+
+# FP-09 absence alert replies (FR-MSG-066..075; ADR-0043 amendment of 2026-11-15, Proposed
+# pending privacy review; lead decision D88, PO to confirm). Behind the school's switch
+# msg.settings.absence_replies_enabled (default off). With the switch on, absence alerts use
+# template_version (quick replies "On leave, school knows" / "Please call me") once Meta approved
+# it for the school; otherwise, and for schools that did not switch, fallback_version (no
+# buttons). A tap comes back with payload_prefix + the code in upper case (static: no ids); the
+# reply is linked to the absence message through Meta's context id. No free text is stored.
+absence_replies:
+  template_version: 3
+  fallback_version: 2
+  payload_prefix: SOS_REPLY_
+  # "Please call me" creates a task for the class teacher due this many days after the reply.
+  call_me_task_due_days: 0
+  # A tap on an absence message older than this many days (from the absence date) is not stored.
+  reply_window_days: 7
+  # Longest date range one request may list.
+  max_range_days: 62

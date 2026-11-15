@@ -459,6 +459,16 @@ classes:
     basis: Evidence of a parent's request to use a new number and the office's decision (FP-06).
     erasure: allowed
     source: Printed by the school office; the new number sent by the parent on WhatsApp
+  message_replies:
+    label: Answers to absence messages
+    owner: messaging
+    tables: [msg.absence_replies]
+    classification: C2
+    docs_row: Absence message answers
+    retention: 13 months (with the message it answers)
+    basis: A parent's tapped answer to an absence message (on leave with the school's knowledge, or please call me), used only to follow up the child's attendance; typed text is never stored.
+    erasure: allowed
+    source: Tapped by parents on the school's WhatsApp absence message
 
   messaging_setup:
     label: WhatsApp set-up

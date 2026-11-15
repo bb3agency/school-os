@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "AbsenceRepliesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AbsenceReplyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AbsenceRepliesOut",
+        "type": "object"
+      },
+      "AbsenceReplyOut": {
+        "description": "A parent's quick reply to one absence message: a code, never free text. ``on_leave``\nmeans the parent says the school knows about the leave (the school checks; it is not\npermission), ``call_me`` that the parent asks the class teacher to call.",
+        "properties": {
+          "absent_on": {
+            "format": "date",
+            "title": "Absent On",
+            "type": "string"
+          },
+          "replied_at": {
+            "format": "date-time",
+            "title": "Replied At",
+            "type": "string"
+          },
+          "reply_code": {
+            "enum": [
+              "on_leave",
+              "call_me"
+            ],
+            "title": "Reply Code",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The class teacher's task a \"Please call me\" created, when there is one.",
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "student_id",
+          "absent_on",
+          "reply_code",
+          "replied_at",
+          "task_id"
+        ],
+        "title": "AbsenceReplyOut",
+        "type": "object"
+      },
       "AcademicYearCreate": {
         "additionalProperties": false,
         "properties": {
@@ -4291,6 +4357,12 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "absence_replies_enabled": {
+            "default": false,
+            "description": "FP-09 (FR-MSG-066): absence alerts with quick replies",
+            "title": "Absence Replies Enabled",
+            "type": "boolean"
+          },
           "fee_receipts_enabled": {
             "title": "Fee Receipts Enabled",
             "type": "boolean"
@@ -4302,6 +4374,12 @@
           },
           "fee_reminders_enabled": {
             "title": "Fee Reminders Enabled",
+            "type": "boolean"
+          },
+          "late_alerts_enabled": {
+            "default": false,
+            "description": "FP-09 (FR-MSG-074): late arrival messages at the absence time",
+            "title": "Late Alerts Enabled",
             "type": "boolean"
           },
           "no_message_dates": {
@@ -30908,7 +30986,8 @@
               "fee_receipt",
               "optin_stopped",
               "school_closure",
-              "school_reopening"
+              "school_reopening",
+              "late_arrival"
             ],
             "title": "Purpose",
             "type": "string"
@@ -31110,7 +31189,8 @@
                   "fee_receipt",
                   "optin_stopped",
                   "school_closure",
-                  "school_reopening"
+                  "school_reopening",
+                  "late_arrival"
                 ],
                 "type": "string"
               },
@@ -31192,6 +31272,18 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "absence_replies_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FP-09 (FR-MSG-066): absence alerts carry the quick replies \"On leave, school knows\" and \"Please call me\" (once Meta approved the new template version). Omitted or null keeps the current value; off by default.",
+            "title": "Absence Replies Enabled"
+          },
           "contact_changes_enabled": {
             "anyOf": [
               {
@@ -31224,6 +31316,18 @@
           "fee_reminders_enabled": {
             "title": "Fee Reminders Enabled",
             "type": "boolean"
+          },
+          "late_alerts_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FP-09 (FR-MSG-074): a late arrival message for today's late marks, at the absence alert time. Omitted or null keeps the current value; off by default.",
+            "title": "Late Alerts Enabled"
           },
           "no_message_dates": {
             "anyOf": [
@@ -31294,6 +31398,17 @@
             "title": "Absence Alerts Enabled",
             "type": "boolean"
           },
+          "absence_replies_enabled": {
+            "default": false,
+            "title": "Absence Replies Enabled",
+            "type": "boolean"
+          },
+          "absence_replies_template_ready": {
+            "default": false,
+            "description": "Whether Meta approved the absence alert version with quick replies for this school; until then absence alerts go out without buttons even with the switch on.",
+            "title": "Absence Replies Template Ready",
+            "type": "boolean"
+          },
           "contact_changes_enabled": {
             "title": "Contact Changes Enabled",
             "type": "boolean"
@@ -31331,6 +31446,11 @@
           "gst_percent": {
             "title": "Gst Percent",
             "type": "string"
+          },
+          "late_alerts_enabled": {
+            "default": false,
+            "title": "Late Alerts Enabled",
+            "type": "boolean"
           },
           "no_message_dates": {
             "items": {
@@ -48304,7 +48424,8 @@
           "job": {
             "enum": [
               "absence_alerts",
-              "fee_reminders"
+              "fee_reminders",
+              "late_alerts"
             ],
             "title": "Job",
             "type": "string"
@@ -52176,7 +52297,8 @@
             "enum": [
               "manual",
               "circular",
-              "portal_calendar"
+              "portal_calendar",
+              "parent_reply"
             ],
             "title": "Source",
             "type": "string"
@@ -105563,6 +105685,89 @@
         ]
       }
     },
+    "/api/v1/sections/{section_id}/absence-replies": {
+      "get": {
+        "description": "Parents' answers to that day's WhatsApp absence messages for the section's students\n(FP-09, FR-MSG-071; ``attendance.read``, scope; 404 outside it): the tapped code only\n(``on_leave``: the parent says the school knows about the leave, the school checks;\n``call_me``: the parent asks the class teacher to call), never typed text.",
+        "operationId": "section_absence_replies_api_v1_sections__section_id__absence_replies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The absence date (IST).",
+            "in": "query",
+            "name": "on_date",
+            "required": true,
+            "schema": {
+              "description": "The absence date (IST).",
+              "format": "date",
+              "title": "On Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceRepliesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Absence Replies",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/sections/{section_id}/apaar-consent-forms": {
       "get": {
         "description": "APAAR consent forms for a section of the current year, one A4 page per student\n(permission ``apaar.consent.read`` or ``apaar.consent.record``; class teachers: their\nsections). Errors: ``no_forms`` / ``too_many_forms`` (409). The print is audited.",
@@ -107810,6 +108015,101 @@
         "summary": "Update Student",
         "tags": [
           "students"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/absence-replies": {
+      "get": {
+        "description": "One student's answers to absence messages between two dates, oldest first (FP-09,\nFR-MSG-072: shown on the 3-day absence flag; ``attendance.read``, scope; 404 outside it;\n422 ``before_date_from`` / ``range_too_long`` past 62 days).",
+        "operationId": "student_absence_replies_api_v1_students__student_id__absence_replies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First absence date (IST).",
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "description": "First absence date (IST).",
+              "format": "date",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last absence date (IST).",
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "description": "Last absence date (IST).",
+              "format": "date",
+              "title": "Date To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceRepliesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Student Absence Replies",
+        "tags": [
+          "messaging"
         ]
       }
     },

@@ -130,10 +130,26 @@ Lead decisions recorded in docs/18 §8 (the owner asked not to be asked):
 5. **Numbers to check.** The delivery log (FP-01 data) feeds a list of guardians whose current number looks wrong (the last message failed with "not on WhatsApp" / "not registered", or the last three finished messages all failed), with the number's last four digits; the office checks with the family or prints a change-of-number slip.
 
 **Consequences.** A family's new number reaches the record only through a person who saw the request; nothing about the family goes into logs or audit summaries beyond ids, codes and counts. The new number is kept encrypted only while the request is pending. The rows follow record class `contact_changes` (13 months; erasure withdraws open requests). Privacy review items: the reply text to an unknown number, the 30-day decision window, and whether a second approver is wanted. Requirements FR-MSG-076..085 (docs/03 §3.22).
+## Amendment (2026-11-15): structured absence alert replies, no inbox (FP-09; lead decision D88, PO to confirm)
+
+**Status of this amendment: Proposed, pending privacy review.** The code ships behind a per-school switch that is **off by default**; no school turns it on until the privacy review accepts it.
+
+**Context.** Decision 9 stores no inbound text: a parent who answers an absence alert ("he has fever", "I applied leave") gets the automatic reply and the answer is lost. The 3-day absence follow-up (`insights/rules.yaml` `attendance_streak`) then makes staff phone parents who already explained. A two-way inbox stays out of scope (BRD §7.3): it turns the clerk into a help desk and stores free text about children.
+
+**Decision.**
+
+1. **Quick replies, codes only.** `absence_alert` moves to version 3 with two quick-reply buttons: "On leave, school knows" (code `on_leave`) and "Please call me" (`call_me`). The body says the school will check and that a tap is not permission for leave (the risk the research named). Meta limits a button label to 25 characters, so the longer explanation lives in the body. A tap comes back with a static payload (`SOS_REPLY_ON_LEAVE` / `SOS_REPLY_CALL_ME`, no ids) and Meta's context id of the message it answers.
+2. **What is stored.** One row per answered absence message (`msg.absence_replies`, migration `0109_absence_replies`): the code, student, guardian, absence date, section of that day's mark, when the parent answered, and the task a "Please call me" created. **No free text and no health reason is ever stored**; a typed message keeps the automatic reply of decision 9 and is dropped. A tap is stored only when it comes from the guardian the message went to (number match), within 7 days of the absence, for a version 3 message, while the switch is on; anything else is answered like any other message. One thank-you reply ("the school will check it") is sent inside the window the tap opened.
+3. **Per-school switch, default off; v2 stays.** `msg.settings.absence_replies_enabled` (default `false`, `messaging.configure` with step-up). Without it, and while Meta has not approved version 3 for the school, absence alerts go out as version 2 without buttons (kept in the catalogue's `legacy` list and created in every school's WABA).
+4. **Who sees it, what it does.** The class teacher sees the code next to that day's absence on the attendance screen and on the student's early-warning flag (`attendance.read` with the student scope). "Please call me" creates one task (`ops.tasks`, `source = parent_reply`, no creator) for the section's class teacher; its title names no student (Ask's due tasks show titles, D74). Nothing changes the attendance mark: the school still records leave itself (invariant 6).
+5. **Purpose and retention.** The code is used only to follow up the child's attendance (invariant 14; no analytics, no marketing). Record class `message_replies` (C2), 13 months like the message it answers; in the access report and erasable (privacy request); in the full export (`messaging_absence_replies`) and the offboarding purge; legal holds apply. Logs and audit summaries carry ids and codes only (`messaging.absence_reply.recorded`).
+6. **Late arrival message (optional).** A separate switch `late_alerts_enabled` (off) sends a `late_arrival` utility template (version 1, no buttons, attendance opt-in) for today's `late` marks at the absence alert time. It needs Meta's approval per school.
+
+**Consequences.** Staff stop phoning parents who already answered; a parent who wants a call gets one without a free-text inbox. New inbound data (a code) needs the privacy review before any school turns it on; the Telugu text of version 3, the thank-you reply and `late_arrival` is `reviewed: false`. Version 3 and `late_arrival` need Meta's approval per school (release step: "Sync now" on each connected school's WhatsApp page creates the new templates). Requirements FR-MSG-066..075 (docs/03 §3.22).
 
 ## Related requirements
 
-FR-MSG-001..034 (docs/03 §3.21-3.22), FR-PUB-001..012, SEC-034, SEC-035, SEC-039, PRV-025..028; US-2201..US-2210 (docs/02 C22). Docs: 01 §7.3, 02 §9, 05 §15.3, 07 §3 TB11, §4 T28-T35, 08 §15, 09 §4 "Messaging", "Webhooks", 10 §11.2, 14 R2, 17 §5.8.
+FR-MSG-001..075 (docs/03 §3.21-3.22), FR-PUB-001..012, SEC-034, SEC-035, SEC-039, PRV-025..028; US-2201..US-2210 (docs/02 C22). Docs: 01 §7.3, 02 §9, 05 §15.3, 07 §3 TB11, §4 T28-T35, 08 §15, 09 §4 "Messaging", "Webhooks", 10 §11.2, 14 R2, 17 §5.8.
 
 ## Sources (checked 2026-10-14)
 
