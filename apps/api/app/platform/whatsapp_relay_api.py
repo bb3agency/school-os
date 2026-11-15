@@ -16,14 +16,20 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from fastapi.responses import PlainTextResponse
 
 from app.core.errors import NotFound
 from app.platform import whatsapp_relay as relay
 from app.platform.auth import OperatorContext, require_platform
 from app.platform.common import Actor
-from app.platform.whatsapp_relay_schemas import RelayActivateIn, RelayPullOut, RelayRouteOut
+from app.platform.schemas import Page
+from app.platform.whatsapp_relay_schemas import (
+    RelayActivateIn,
+    RelayPullOut,
+    RelayRouteListItem,
+    RelayRouteOut,
+)
 from app.public.guards import (
     WebhookCaller,
     forget_event,
@@ -47,6 +53,20 @@ def _actor(ctx: OperatorContext) -> Actor:
 
 
 # --- operators -------------------------------------------------------------------------------
+
+
+@operator_router.get("/whatsapp-relay", response_model=Page[RelayRouteListItem])
+def list_whatsapp_relays(
+    *,
+    ctx: Annotated[OperatorContext, FleetRead],
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: Annotated[str | None, Query(max_length=64)] = None,
+) -> Page[RelayRouteListItem]:
+    """Every live dedicated deployment with its WhatsApp relay (FR-DED-023, FR-DED-024): on or
+    off, WABA id, host key fingerprint, last pull, waiting deliveries and whether the host
+    stopped pulling (``stale``). Newest deployment first, keyset-paged."""
+    items, nxt = relay.list_routes(limit=limit, cursor=cursor)
+    return Page[RelayRouteListItem](data=items, next_cursor=nxt)
 
 
 @operator_router.get("/deployments/{deployment_id}/whatsapp-relay", response_model=RelayRouteOut)

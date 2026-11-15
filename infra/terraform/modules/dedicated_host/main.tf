@@ -609,6 +609,7 @@ resource "aws_instance" "host" {
     backup_region          = var.backup_region
     public_host            = var.public_host
     custom_domain          = var.custom_domain
+    parent_host            = var.parent_host
     acme_email             = var.acme_email
     release_version        = var.release_version
     ecr_registry           = var.ecr_registry
@@ -669,6 +670,18 @@ resource "aws_route53_record" "public_host" {
 
   zone_id = var.route53_zone_id
   name    = var.public_host
+  type    = "A"
+  ttl     = 300
+  records = [aws_eip.host.public_ip]
+}
+
+# ADR-0072: the parent host, when it is a name under the platform zone (otherwise the school creates
+# the A record at its own DNS provider, like the custom domain).
+resource "aws_route53_record" "parent_host" {
+  count = var.route53_zone_id != null && var.parent_host != "" && var.parent_host_in_zone ? 1 : 0
+
+  zone_id = var.route53_zone_id
+  name    = var.parent_host
   type    = "A"
   ttl     = 300
   records = [aws_eip.host.public_ip]

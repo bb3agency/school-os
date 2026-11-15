@@ -80,6 +80,10 @@ def test_SEC_007_audit_chain_alarms_match_the_worker_log_lines(lines: io.StringI
             API / "app" / "platform" / "incident_alerts.py",
         ),
         ("platform.incident.clock_overdue", API / "app" / "platform" / "incident_alerts.py"),
+        # ADR-0070, ADR-0072 (FR-DED-028..030): the WhatsApp relay on the control plane.
+        ("fleet.whatsapp_relay.rejected", API / "app" / "platform" / "whatsapp_relay.py"),
+        ("fleet.whatsapp_relay.expired", API / "app" / "platform" / "whatsapp_relay.py"),
+        ("fleet.whatsapp_relay.stale", API / "app" / "platform" / "whatsapp_relay.py"),
     ],
 )
 def test_docs07_s15_every_filtered_event_is_written_by_its_service(
@@ -107,6 +111,10 @@ def test_docs07_s15_every_filter_event_is_pinned_here() -> None:
         # D49 part 2: incident clocks due soon or overdue (app/platform/incident_alerts.py).
         "platform.incident.clock_due_soon",
         "platform.incident.clock_overdue",
+        # ADR-0072: relay pulls refused, deliveries expired unread, hosts that stopped pulling.
+        "fleet.whatsapp_relay.rejected",
+        "fleet.whatsapp_relay.expired",
+        "fleet.whatsapp_relay.stale",
     }
     assert _filter_events() == pinned
 

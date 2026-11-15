@@ -41433,6 +41433,11 @@
             ],
             "title": "Last Synced At"
           },
+          "origin_changed": {
+            "default": false,
+            "title": "Origin Changed",
+            "type": "boolean"
+          },
           "paused_by_sos": {
             "title": "Paused By Sos",
             "type": "boolean"
@@ -45456,6 +45461,33 @@
           "next_cursor"
         ],
         "title": "Page[ReceiptListItem]",
+        "type": "object"
+      },
+      "Page_RelayRouteListItem_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RelayRouteListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Page[RelayRouteListItem]",
         "type": "object"
       },
       "Page_RoleOut_": {
@@ -58870,6 +58902,131 @@
         "title": "RelayPullOut",
         "type": "object"
       },
+      "RelayRouteListItem": {
+        "description": "One dedicated deployment in the operator's relay list (FR-DED-023).",
+        "properties": {
+          "callback_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Url"
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "deployment_status": {
+            "title": "Deployment Status",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "host_key_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Key Fingerprint"
+          },
+          "host_key_registered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Key Registered At"
+          },
+          "last_pull_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Pull At"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          },
+          "pending": {
+            "default": 0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "school_name": {
+            "title": "School Name",
+            "type": "string"
+          },
+          "server_enabled": {
+            "default": false,
+            "title": "Server Enabled",
+            "type": "boolean"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "tenant_code": {
+            "title": "Tenant Code",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "waba_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waba Id"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "tenant_id",
+          "enabled",
+          "school_name",
+          "tenant_code",
+          "deployment_status"
+        ],
+        "title": "RelayRouteListItem",
+        "type": "object"
+      },
       "RelayRouteOut": {
         "description": "One dedicated deployment's relay, for the operator (ids, counts, a fingerprint).",
         "properties": {
@@ -58948,6 +59105,11 @@
           "server_enabled": {
             "default": false,
             "title": "Server Enabled",
+            "type": "boolean"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
             "type": "boolean"
           },
           "tenant_id": {
@@ -129881,6 +130043,93 @@
           }
         },
         "summary": "Plan Limit Alerts",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/whatsapp-relay": {
+      "get": {
+        "description": "Every live dedicated deployment with its WhatsApp relay (FR-DED-023, FR-DED-024): on or\noff, WABA id, host key fingerprint, last pull, waiting deliveries and whether the host\nstopped pulling (``stale``). Newest deployment first, keyset-paged.",
+        "operationId": "list_whatsapp_relays_api_v1_platform_whatsapp_relay_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RelayRouteListItem_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Whatsapp Relays",
         "tags": [
           "platform"
         ]

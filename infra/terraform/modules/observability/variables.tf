@@ -159,6 +159,12 @@ variable "heartbeat_rejections_per_15min" {
   default     = 5
 }
 
+variable "whatsapp_relay_rejections_per_15min" {
+  description = "Refused WhatsApp relay pulls from dedicated hosts (signature, key, clock, schema, replay) in 15 minutes that alarm (SEC-053)."
+  type        = number
+  default     = 10
+}
+
 variable "monthly_budget_usd" {
   description = "AWS Budgets monthly limit for this account (null disables). Alerts at 50/80/100 %."
   type        = number

@@ -34,6 +34,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from importlib import resources
 from typing import Any, Final, Literal
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -342,6 +343,22 @@ def build_components(
     return components
 
 
+def has_url_button(key: str, version: int | None = None) -> bool:
+    """Whether the template's buttons include the parent link URL (ADR-0046)."""
+    return "url" in template(key, version).buttons
+
+
+def url_origin(public_base_url: str | None) -> str | None:
+    """``scheme://host[:port]`` of ``SOS_PUBLIC_BASE_URL`` in lower case (ADR-0072): what a
+    URL-button template created now points at (``msg.templates.url_origin``); None when unset."""
+    if not public_base_url:
+        return None
+    parts = urlsplit(public_base_url.strip())
+    if not parts.scheme or not parts.netloc:
+        return None
+    return f"{parts.scheme}://{parts.netloc}".lower()
+
+
 def check_variables(key: str, values: Mapping[str, str], version: int | None = None) -> list[str]:
     """The template's variables in order, each checked against its maximum length."""
     item = template(key, version)
@@ -392,10 +409,12 @@ __all__ = [
     "build_components",
     "catalogue",
     "check_variables",
+    "has_url_button",
     "meta_language",
     "provider_name",
     "render_text",
     "template",
     "template_versions",
     "unreviewed",
+    "url_origin",
 ]

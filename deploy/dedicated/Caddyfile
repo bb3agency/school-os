@@ -1,7 +1,14 @@
-# SchoolOS dedicated host edge (TB1). Automatic HTTPS (ACME) for the platform host name and the
-# school's optional custom domain; HTTP only redirects. The web/BFF is proxied; of the API only the
-# device-signed Tally edge-agent routes /api/v1/edge/tally/* are (D61). The rest of the API is reachable
-# solely on the internal container network, and fleet/metrics paths are never exposed here.
+# SchoolOS dedicated host edge (TB1). Automatic HTTPS (ACME) for the platform host name, the
+# school's optional custom domain and its optional parent host (ADR-0072); HTTP only redirects. The
+# web/BFF is proxied; of the API only the device-signed Tally edge-agent routes /api/v1/edge/tally/*
+# are (D61). The rest of the API is reachable solely on the internal container network, and
+# fleet/metrics paths are never exposed here.
+#
+# Parent host (SOS_PARENT_HOST, ADR-0072; FR-DED-001..FR-DED-012): the school's parent link pages
+# (/p/*), certificate checks (/v, /v/*) and disclosure page (/d/*) on an origin of their own, so no
+# staff cookie is ever sent there. Only those paths and the web's static files are proxied on it;
+# everything else, the API and the Tally routes included, is a 404 at this edge. Empty = no parent
+# host (the address list drops it, and the matchers below use a name that never resolves).
 {
 	email {$SOS_ACME_EMAIL}
 	# Admin API stays inside the container (healthcheck only; the port is not published).
@@ -27,10 +34,27 @@
 	# domain may be its apex: preloading it would force HTTPS on every subdomain of the school's
 	# domain for two years, which is the school's decision, not ours.
 	@platform_host host {$SOS_PUBLIC_HOST}
-	@custom_domain not host {$SOS_PUBLIC_HOST}
+	@custom_domain {
+		not host {$SOS_PUBLIC_HOST}
+		not host {$SOS_PARENT_HOST:parent-host.invalid}
+	}
+	@parent_headers host {$SOS_PARENT_HOST:parent-host.invalid}
+	@staff_headers not host {$SOS_PARENT_HOST:parent-host.invalid}
 	header @platform_host Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
 	header @custom_domain Strict-Transport-Security "max-age=63072000"
-	header {
+	# The parent host may be a school's own name too: no includeSubDomains, no preload.
+	header @parent_headers Strict-Transport-Security "max-age=63072000"
+	# Parent pages: the web sets their strict CSP, no-referrer, no-store and noindex (SEC-036); these
+	# repeat what must hold even for a 404 from this edge.
+	header @parent_headers {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+	header @staff_headers {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
@@ -42,9 +66,33 @@
 	}
 }
 
-{$SOS_PUBLIC_HOST} {$SOS_CUSTOM_DOMAIN} {
+{$SOS_PUBLIC_HOST} {$SOS_CUSTOM_DOMAIN} {$SOS_PARENT_HOST} {
 	import security_headers
 	encode zstd gzip
+
+	# Parent host (ADR-0072): the public route group and the static files it loads, nothing else.
+	# Bodies are small form posts (pay, opt-in, Autopay); 64 KB is far above them.
+	@parent_site host {$SOS_PARENT_HOST:parent-host.invalid}
+	handle @parent_site {
+		@parent_pages path /p /p/* /v /v/* /d/* /_next/static/*
+		handle @parent_pages {
+			request_body {
+				max_size 64KB
+			}
+			reverse_proxy web:3000 {
+				health_uri /healthz
+				health_interval 15s
+				header_up -X-Service-Token
+				transport http {
+					dial_timeout 5s
+					response_header_timeout 60s
+				}
+			}
+		}
+		handle {
+			respond "Not found" 404
+		}
+	}
 
 	# Tally edge agent (ADR-0032, D61; docs/10 §13): the only API path proxied straight to the API.
 	# Device-signed requests; the API's signature checks (app/tally/agent_auth.py) are the authority.
@@ -54,6 +102,7 @@
 	# apply. Caddy sets X-Forwarded-For itself (no trusted_proxies), so the API sees the client address.
 	# The path matcher compares the cleaned path: dot segments cannot climb out of this prefix.
 	@tally_edge {
+		not host {$SOS_PARENT_HOST:parent-host.invalid}
 		path /api/v1/edge/tally/*
 		method GET POST PUT
 	}
@@ -71,7 +120,8 @@
 	}
 
 	# Everything else goes to the web/BFF; the rest of the API stays on the internal network.
-	handle {
+	@staff_site not host {$SOS_PARENT_HOST:parent-host.invalid}
+	handle @staff_site {
 		# Never exposed on a school host: control-plane fleet API and metrics.
 		@internal path /api/v1/fleet /api/v1/fleet/* /metrics /metrics/*
 		respond @internal "Not found" 404
@@ -101,17 +151,22 @@
 				# use POST .../search with a JSON body. Defense in depth for clients still using the
 				# deprecated GET /api/v1/students?query=&admission_no= and for common PII names
 				# (SEC-008, invariant 5).
-				request>uri query {
-					replace code REDACTED
-					replace state REDACTED
-					replace query REDACTED
-					replace q REDACTED
-					replace admission_no REDACTED
-					replace name REDACTED
-					replace phone REDACTED
-					replace email REDACTED
-					replace dob REDACTED
-					replace address REDACTED
+				# Parent link tokens are bearer credentials (ADR-0046 decision 6): /p/<token> is kept
+				# as /p/REDACTED in this host's logs (ADR-0072).
+				request>uri multiple {
+					regexp "^/p/[A-Za-z0-9_-]{43}" "/p/REDACTED"
+					query {
+						replace code REDACTED
+						replace state REDACTED
+						replace query REDACTED
+						replace q REDACTED
+						replace admission_no REDACTED
+						replace name REDACTED
+						replace phone REDACTED
+						replace email REDACTED
+						replace dob REDACTED
+						replace address REDACTED
+					}
 				}
 				request>headers>Authorization delete
 				request>headers>Cookie delete

@@ -858,7 +858,8 @@
         "access": "Access and audit"
       },
       "incidents": "Incidents",
-      "groups": "School groups"
+      "groups": "School groups",
+      "whatsappRelay": "WhatsApp relay"
     },
     "noStudentData": "Student records are never shown in the platform admin panel.",
     "dashboard": {
@@ -2211,6 +2212,57 @@
           "body": "Characters 3 to 12 of the GSTIN must be the PAN."
         }
       }
+    },
+    "whatsappRelay": {
+      "title": "WhatsApp relay",
+      "description": "Dedicated schools get their parents' WhatsApp replies and delivery updates through this relay. The relay keeps them sealed for the school's own server and cannot read them.",
+      "noPermissionTitle": "You cannot see the relay",
+      "noPermissionBody": "Ask a platform owner for the fleet viewer role.",
+      "colSchool": "School",
+      "colState": "Relay",
+      "colWaba": "WhatsApp Business Account",
+      "colKey": "Host key",
+      "colLastPull": "Last pull",
+      "colPending": "Waiting",
+      "colActions": "Actions",
+      "none": "Not set",
+      "never": "Never",
+      "keyNotRegistered": "Not registered yet",
+      "states": {
+        "off": "Off",
+        "waiting": "On, host not connected yet",
+        "stale": "Host stopped pulling",
+        "on": "On"
+      },
+      "activate": "Switch on",
+      "changeWaba": "Change account",
+      "activateTitle": "Switch the relay on for {school}",
+      "activateBody": "Enter the school's WhatsApp Business Account id from Meta Business Manager. Each account can route to one school only.",
+      "activateConsequence": "Meta's events for this account will wait here, sealed, until the school's server collects them.",
+      "wabaId": "WhatsApp Business Account id",
+      "wabaIdHint": "Digits only, for example 102938475610293.",
+      "callbackIntro": "The relay is on. Put this address in the school server's settings as SOS_WHATSAPP_RELAY_CALLBACK_URL:",
+      "callbackNext": "Then switch on WhatsApp on the school's server and connect the school's number there. The host key appears here after its first pull.",
+      "deactivate": "Switch off",
+      "deactivateTitle": "Switch the relay off for {school}",
+      "deactivateBody": "Meta's events for this school are refused and its server's pulls stop.",
+      "deactivateConsequence": "{count, plural, =0 {Nothing is waiting.} one {# waiting event is deleted unread.} other {# waiting events are deleted unread.}}",
+      "serverOffTitle": "The relay server is off",
+      "serverOffBody": "This deployment does not accept relay traffic yet (SOS_WHATSAPP_RELAY_SERVER_ENABLED). You can switch schools on, but nothing reaches them until an engineer turns the server on after the privacy and security reviews.",
+      "staleTitle": "{count, plural, one {# school server stopped collecting} other {# school servers stopped collecting}}",
+      "staleBody": "Their events wait for at most 72 hours and are then deleted. Check the server on the Fleet page and restart its workers.",
+      "emptyTitle": "No dedicated schools",
+      "emptyBody": "The relay is only for schools on their own server. Shared schools get WhatsApp directly.",
+      "errors": {
+        "not_dedicated": {
+          "title": "Not a dedicated school",
+          "body": "Only schools on their own server use the relay."
+        },
+        "waba_in_use": {
+          "title": "Account already routed",
+          "body": "This WhatsApp Business Account is routed to another school. Switch it off there first."
+        }
+      }
     }
   },
   "errors": {
@@ -2840,7 +2892,8 @@
     "writeOffReducesDue": "A write-off is a negative amount, like -1500.",
     "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less.",
     "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32).",
-    "allocationsDoNotAddUp": "The amounts for each student must add up to the payment."
+    "allocationsDoNotAddUp": "The amounts for each student must add up to the payment.",
+    "invalidWabaId": "Enter the account id: 5 to 32 digits."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -9520,7 +9573,8 @@
         "rejected": "Rejected",
         "paused": "Paused by Meta",
         "disabled": "Disabled by Meta"
-      }
+      },
+      "originChanged": "Link points to an old address"
     },
     "settings": {
       "title": "When messages are sent",
@@ -9688,7 +9742,8 @@
         "media_error": "WhatsApp could not deliver the attachment",
         "unsupported_message": "The parent's WhatsApp cannot show this message",
         "notice_withdrawn": "The notice was withdrawn",
-        "report_card_withdrawn": "The report card was withdrawn"
+        "report_card_withdrawn": "The report card was withdrawn",
+        "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again."
       }
     },
     "slips": {

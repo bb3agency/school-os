@@ -47,6 +47,16 @@ class RelayRouteOut(_Out):
     pending: int = 0
     oldest_pending_at: dt.datetime | None = None
     server_enabled: bool = False
+    # FR-DED-024: enabled, and the host has not pulled for whatsapp_relay.stale_after_seconds.
+    stale: bool = False
+
+
+class RelayRouteListItem(RelayRouteOut):
+    """One dedicated deployment in the operator's relay list (FR-DED-023)."""
+
+    school_name: str
+    tenant_code: str
+    deployment_status: str
 
 
 class RelayPullIn(_In):
@@ -87,5 +97,6 @@ __all__ = [
     "RelayEnvelopeOut",
     "RelayPullIn",
     "RelayPullOut",
+    "RelayRouteListItem",
     "RelayRouteOut",
 ]

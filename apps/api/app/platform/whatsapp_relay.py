@@ -65,7 +65,7 @@ from app.core.logging import get_logger
 from app.identity.service_token import InMemoryReplayStore, RedisReplayStore
 from app.platform import models as m
 from app.platform import repository as repo
-from app.platform.common import Actor, audit_platform, config, now
+from app.platform.common import Actor, audit_platform, clamp_limit, config, now, parse_cursor
 from app.platform.fleet import (
     HEADER_DEPLOYMENT,
     HEADER_KEY_ID,
@@ -81,6 +81,7 @@ from app.platform.whatsapp_relay_schemas import (
     RelayEnvelopeOut,
     RelayPullIn,
     RelayPullOut,
+    RelayRouteListItem,
     RelayRouteOut,
 )
 from app.public.config import WebhookProvider
@@ -156,6 +157,18 @@ def _route_of(session: Any, deployment_id: uuid.UUID, *, lock: bool = False) -> 
     return repo.get_by(session, t, t.c.deployment_id == deployment_id, for_update=lock)
 
 
+def _stale(route: Mapping[Any, Any], current: dt.datetime) -> bool:
+    """An enabled route whose host has not pulled for ``stale_after_seconds`` (counted from the
+    last pull, or from the switch-on while it never pulled; FR-DED-024, FR-DED-028)."""
+    if not route["enabled"]:
+        return False
+    since = route["last_pull_at"] or route["updated_at"]
+    if since is None:
+        return False
+    limit = dt.timedelta(seconds=int(relay_cfg()["stale_after_seconds"]))
+    return bool(current - since > limit)
+
+
 def _route_out(session: Any, dep: Mapping[Any, Any], route: Any) -> RelayRouteOut:
     if route is None:
         return RelayRouteOut(
@@ -180,7 +193,37 @@ def _route_out(session: Any, dep: Mapping[Any, Any], route: Any) -> RelayRouteOu
         pending=int(pending),
         oldest_pending_at=oldest,
         server_enabled=server_enabled(),
+        stale=_stale(route, now()),
     )
+
+
+def list_routes(
+    *, limit: int = 50, cursor: str | None = None
+) -> tuple[list[RelayRouteListItem], str | None]:
+    """Every dedicated deployment that is not decommissioned, newest first, with its relay
+    (FR-DED-023): on or off, WABA id, host key fingerprint, last pull, waiting count, stale.
+    Business routing data and counts only; the control plane cannot read a delivery."""
+    limit = clamp_limit(limit)
+    d = m.deployments
+    with platform_session() as s:
+        rows = repo.list_rows(
+            s,
+            d,
+            d.c.mode == "dedicated",
+            d.c.status != "decommissioned",
+            limit=limit,
+            cursor=parse_cursor(cursor),
+        )
+        items = [
+            RelayRouteListItem(
+                **_route_out(s, dep, _route_of(s, dep["id"])).model_dump(),
+                school_name=dep["school_name"],
+                tenant_code=dep["tenant_code"],
+                deployment_status=dep["status"],
+            )
+            for dep in rows[:limit]
+        ]
+    return items, (str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
 
 def get_route(deployment_id: uuid.UUID) -> RelayRouteOut:
@@ -650,6 +693,27 @@ def purge_expired(*, at: dt.datetime | None = None) -> int:
     return len(rows)
 
 
+def report_stale(*, at: dt.datetime | None = None) -> int:
+    """One ``fleet.whatsapp_relay.stale`` line per enabled route whose host has not pulled for
+    ``stale_after_seconds`` (FR-DED-028): the CloudWatch alarm on stale pulls counts them
+    (modules/observability). Ids and minutes only."""
+    t = m.whatsapp_relay_routes
+    current = at or now()
+    with platform_session() as s:
+        routes = list(s.execute(select(t).where(t.c.enabled.is_(True))).mappings())
+    stale = [r for r in routes if _stale(r, current)]
+    for route in stale:
+        since = route["last_pull_at"] or route["updated_at"]
+        log.warning(
+            "fleet.whatsapp_relay.stale",
+            deployment_id=str(route["deployment_id"]),
+            minutes=int((current - since).total_seconds() // 60),
+            never_pulled=route["last_pull_at"] is None,
+            outcome="stale",
+        )
+    return len(stale)
+
+
 __all__ = [
     "PROVIDER",
     "ROUTE_PATTERN",
@@ -664,12 +728,14 @@ __all__ = [
     "get_relay_stores",
     "get_route",
     "install",
+    "list_routes",
     "live_route",
     "meta_signature",
     "pull",
     "purge_expired",
     "receive",
     "relay_cfg",
+    "report_stale",
     "require_relay_signature",
     "server_enabled",
     "signed_answer",

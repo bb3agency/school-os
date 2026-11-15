@@ -98,6 +98,13 @@ export function PlatformShell({
           icon: "server",
         },
         {
+          // ADR-0070, ADR-0072: WhatsApp for dedicated schools through the sealed relay.
+          href: "/platform/whatsapp-relay",
+          label: t("platform.nav.whatsappRelay"),
+          anyOf: ["platform.fleet.read"],
+          icon: "message",
+        },
+        {
           href: "/platform/announcements",
           label: t("platform.nav.announcements"),
           icon: "megaphone",

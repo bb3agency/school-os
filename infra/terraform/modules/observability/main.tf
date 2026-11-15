@@ -100,6 +100,25 @@ locals {
       pattern   = "{ $.event = \"platform.incident.clock_overdue\" }"
       metric    = "IncidentClockOverdue"
     }
+    # WhatsApp relay for dedicated schools (ADR-0070, ADR-0072; FR-DED-028..030; SEC-053): a
+    # host's signed pull refused (signature, key, clock, schema or replay), sealed deliveries a
+    # host never collected before their TTL (one line per deployment, by the 10-minute purge), and
+    # an enabled route whose host stopped pulling (one line per route, by the same job). Ids only.
+    whatsapp_relay_rejected = {
+      log_group = var.api_log_group_name
+      pattern   = "{ $.event = \"fleet.whatsapp_relay.rejected\" }"
+      metric    = "WhatsAppRelayRejected"
+    }
+    whatsapp_relay_expired = {
+      log_group = var.worker_log_group_name
+      pattern   = "{ $.event = \"fleet.whatsapp_relay.expired\" }"
+      metric    = "WhatsAppRelayExpired"
+    }
+    whatsapp_relay_stale = {
+      log_group = var.worker_log_group_name
+      pattern   = "{ $.event = \"fleet.whatsapp_relay.stale\" }"
+      metric    = "WhatsAppRelayStale"
+    }
   }
 
   # key => alarm name suffix, description, period, threshold.
@@ -168,6 +187,24 @@ locals {
       name        = "incident-clock-due-soon"
       description = "SECURITY (deadline): a SchoolOS incident's CERT-In clock (T0 + 6 h) or a school-notice clock (confirmation + 24 h) has 2 hours or less left (D49, FR-DPDP-031, SEC-052). Open the incident in the operator console; the log line names the incident id and clock."
       period      = 300
+      threshold   = 1
+    }
+    whatsapp_relay_rejected = {
+      name        = "whatsapp-relay-rejected"
+      description = "SECURITY: dedicated hosts' WhatsApp relay pulls refused (bad signature, key, clock, schema or replayed nonce; SEC-053, ADR-0070). A forged pull or a host with a wrong key or clock; the log line names the reason."
+      period      = 900
+      threshold   = var.whatsapp_relay_rejections_per_15min
+    }
+    whatsapp_relay_expired = {
+      name        = "whatsapp-relay-expired"
+      description = "A dedicated school's WhatsApp events expired unread in the relay (72 h TTL; FR-MSG-100, ADR-0072): parents' STOP and JOIN replies and delivery statuses were lost. The log line names the deployment; restore its host and tell the school."
+      period      = 3600
+      threshold   = 1
+    }
+    whatsapp_relay_stale = {
+      name        = "whatsapp-relay-stale"
+      description = "A dedicated school's host stopped pulling its WhatsApp events from the relay (FR-DED-028, ADR-0072). Events wait at most 72 hours; check the host (Fleet) and its beat and worker. The operator console's WhatsApp relay page shows which school."
+      period      = 900
       threshold   = 1
     }
     incident_clock_overdue = {

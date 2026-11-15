@@ -86,6 +86,8 @@ class MessageTemplate(Base):
     rejected_reason: Mapped[str | None] = mapped_column(Text)
     error_code: Mapped[str | None] = mapped_column(Text)
     last_synced_at: Mapped[dt.datetime | None]
+    # 0128_dedicated_public (ADR-0072): the parent origin a URL-button template points at.
+    url_origin: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 

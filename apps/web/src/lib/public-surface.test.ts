@@ -72,6 +72,38 @@ describe("public origin (FR-PUB-001)", () => {
     });
   });
 
+  it("serves a dedicated school's parent host, never its staff hosts (ADR-0072, FR-DED-011)", () => {
+    const parent = "parents.demo-school.example";
+    const custom = "office.demo-school.example";
+    const dedicated = {
+      APP_BASE_URL: `https://${STAFF}`,
+      SOS_CUSTOM_DOMAIN: custom,
+      PUBLIC_BASE_URL: `https://${parent}`,
+      VERIFY_BASE_URL: `https://${parent}`,
+    };
+    expect(routeSurface(parent, `/p/${TOKEN}`, dedicated)).toEqual({
+      kind: "public",
+      served: true,
+    });
+    expect(routeSurface(parent, "/v/ABCD-1234", dedicated)).toEqual({
+      kind: "verify",
+      served: true,
+    });
+    expect(routeSurface(parent, "/d/abcdefgh", dedicated)).toEqual({
+      kind: "public",
+      served: true,
+    });
+    expect(routeSurface(parent, "/students", dedicated)).toEqual({ kind: "not_found" });
+    expect(routeSurface(custom, `/p/${TOKEN}`, dedicated)).toEqual({ kind: "not_found" });
+    expect(routeSurface(custom, "/students", dedicated)).toEqual({ kind: "staff" });
+    expect(routeSurface(STAFF, "/v/ABCD-1234", dedicated)).toEqual({ kind: "not_found" });
+    // The custom domain carries staff cookies: never the parent or verification origin.
+    expect(publicOrigins({ ...dedicated, PUBLIC_BASE_URL: `https://${custom}` })).toBeNull();
+    expect(
+      routeSurface(custom, "/v/ABCD-1234", { ...dedicated, VERIFY_BASE_URL: `https://${custom}` }),
+    ).toEqual({ kind: "not_found" });
+  });
+
   it("names the cookie __Host- on https only", () => {
     expect(parentCookieName(true)).toBe("__Host-sos_parent");
     expect(parentCookieName(false)).toBe("sos_parent");

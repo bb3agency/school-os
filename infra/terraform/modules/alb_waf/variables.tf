@@ -53,6 +53,12 @@ variable "expose_tally_edge" {
   default     = false
 }
 
+variable "expose_webhooks" {
+  description = "Route the provider webhooks /api/v1/webhooks/* (GET for Meta's challenge, POST for deliveries) to the API (ADR-0047, ADR-0070, ADR-0072). Each route has its own signature or verify-token guard; the WAF rate rule rate-limit-webhook runs in front."
+  type        = bool
+  default     = false
+}
+
 variable "api_port" {
   description = "API container port."
   type        = number
