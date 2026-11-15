@@ -835,6 +835,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/board-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Marks Overview
+         * @description The school's board marks pre-check profiles (CBSE Class X and XII, CISCE, AP SSC) and the
+         *     CBSE Class X second-exam profile, with the exam chosen per component this academic year,
+         *     whether the check sheet is final (every chosen exam locked) and the portal calendar windows
+         *     (permission ``dq.findings.read``). Profiles are ``verified: false`` (D3).
+         */
+        get: operations["board_marks_overview_api_v1_board_marks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board-marks/{profile_key}/sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Marks Section
+         * @description One section's candidates with each board subject and component mark and its state (the
+         *     lines DQ-033 checks and the check sheet prints) (permission ``marks.read`` reaching the
+         *     section, 404 otherwise). 422 ``unknown_profile``, ``not_for_this_class``.
+         */
+        get: operations["board_marks_section_api_v1_board_marks__profile_key__sections__section_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Marks Best Of Two
+         * @description For students registered for the CBSE Class X second exam: the two results per chosen
+         *     subject and which would count (permission ``marks.read`` reaching the section). Information
+         *     only: the best-of-two rule is not confirmed and nothing is stored.
+         */
+        get: operations["board_marks_best_of_two_api_v1_board_marks__profile_key__sections__section_id__best_of_two_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board-marks/{profile_key}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Board Mark Sources
+         * @description Choose the exam of the current academic year that feeds each component (or each
+         *     second-exam attempt) (permission ``exam.manage``, school-wide). ``exam_id: null`` clears a
+         *     component. 422 ``unknown_profile``, ``unknown_component``, ``unknown_exam``, ``repeated``,
+         *     ``no_current_year``.
+         */
+        put: operations["set_board_mark_sources_api_v1_board_marks__profile_key__sources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/breakglass/grants/{grant_id}/revoke": {
         parameters: {
             query?: never;
@@ -3995,6 +4085,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exports/board-marks/{profile_key}/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Marks Sheet
+         * @description The board marks check sheet of one section in the portal's column order, one worksheet
+         *     per subject (permission ``export.board`` with a recent MFA sign-in, 428
+         *     ``step_up_required``; ``marks.read`` reaching the section, 404 otherwise). Final only when
+         *     every component has an exam and every chosen exam is locked; else marked DRAFT. Marks out
+         *     of range are left empty with the reason. Audited. 422 ``unknown_profile``,
+         *     ``not_for_this_class``.
+         */
+        get: operations["board_marks_sheet_api_v1_exports_board_marks__profile_key__sheet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/consent-forms": {
         parameters: {
             query?: never;
@@ -4069,6 +4184,29 @@ export interface paths {
          *     ``no_students``, ``too_many_students``. Accepts ``Idempotency-Key``.
          */
         post: operations["create_scheme_attendance_pdf_api_v1_exports_scheme_attendance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/second-exam/{profile_key}/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Second Exam Sheet
+         * @description The CBSE Class X second exam list of one section: registered students and their
+         *     subjects (permission ``export.board`` with a recent MFA sign-in; ``student.read_basic``
+         *     reaching the section, 404 otherwise). DRAFT while a registered student has an issue.
+         *     Audited. 422 ``unknown_profile``, ``not_for_this_class``.
+         */
+        get: operations["second_exam_sheet_api_v1_exports_second_exam__profile_key__sheet_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12179,6 +12317,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/second-exam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section Second Exam
+         * @description The section's students with their CBSE Class X second-exam registration, the subjects
+         *     they may choose and what is wrong (permission ``student.read_basic``; 404 outside scope).
+         *     The rules are ``verified: false`` until a school confirms them.
+         */
+        get: operations["section_second_exam_api_v1_sections__section_id__second_exam_get"];
+        /**
+         * Save Section Second Exam
+         * @description Record the registration and subjects of many students of one section (permission
+         *     ``student.update_nonidentity`` with its scope on each student). Fields left out are not
+         *     changed; ``registered: false`` withdraws. Codes not offered in the second exam are refused
+         *     (422 ``not_in_scheme``); 422 ``not_for_this_class`` when the class has no second exam.
+         */
+        put: operations["save_section_second_exam_api_v1_sections__section_id__second_exam_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/subject-allocations": {
         parameters: {
             query?: never;
@@ -15221,6 +15388,79 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /** PortalWindowOut */
+        app__dq__board_marks_schemas__PortalWindowOut: {
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /**
+             * Confirmed
+             * @description The school confirmed the dates (else expected, D3)
+             */
+            confirmed: boolean;
+            /** Event Key */
+            event_key: string;
+            /** Label En */
+            label_en: string;
+            /**
+             * Opens On
+             * Format: date
+             */
+            opens_on: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /**
+         * PortalWindowOut
+         * @description The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed
+         *     by the school, else the calendar file's unverified expectation) and its state.
+         */
+        app__dq__schemas__PortalWindowOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Closes Approximate */
+            closes_approximate: boolean;
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /** Confirmed */
+            confirmed: boolean;
+            /**
+             * Days Left
+             * @description Days until the window closes (0 on the closing day).
+             */
+            days_left: number;
+            /** Event Key */
+            event_key: string;
+            /** Label En */
+            label_en: string;
+            /** Label Te */
+            label_te: string;
+            /** Opens Approximate */
+            opens_approximate: boolean;
+            /**
+             * Opens On
+             * Format: date
+             */
+            opens_on: string;
+            /**
+             * Portal
+             * @enum {string}
+             */
+            portal: "udise_plus" | "bseap" | "cbse" | "cisce" | "apaar" | "school_admin" | "rte" | "school";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "expected" | "confirmed" | "open" | "closed";
+        };
         /** AllocationIn */
         app__fees__schemas__AllocationIn: {
             /** Amount */
@@ -15419,6 +15659,15 @@ export interface components {
              * Format: uuid
              */
             owner_membership_id: string;
+        };
+        /** AttemptMarkOut */
+        AttemptMarkOut: {
+            /** Absent */
+            absent: boolean;
+            /** Marks */
+            marks: string | null;
+            /** Max Marks */
+            max_marks: string | null;
         };
         /** AttendanceCompletenessOut */
         AttendanceCompletenessOut: {
@@ -15961,6 +16210,65 @@ export interface components {
             /** Window Days */
             window_days: number;
         };
+        /** BestOfTwoOut */
+        BestOfTwoOut: {
+            /**
+             * Applies
+             * @description False: the section's class is not one of the profile's
+             */
+            applies: boolean;
+            /** Attempts */
+            attempts: components["schemas"]["BoardMarkSourceOut"][];
+            /** Class Section */
+            class_section: string | null;
+            /** Missing Attempts */
+            missing_attempts: string[];
+            /** Profile Key */
+            profile_key: string;
+            /** Rows */
+            rows: components["schemas"]["BestOfTwoRowOut"][];
+            /**
+             * Rule Confirmed
+             * @description Always false: the best-of-two rule is not confirmed (D3)
+             * @default false
+             */
+            rule_confirmed: boolean;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+        };
+        /** BestOfTwoRowOut */
+        BestOfTwoRowOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Roll No */
+            roll_no: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Subjects */
+            subjects: components["schemas"]["BestOfTwoSubjectOut"][];
+        };
+        /** BestOfTwoSubjectOut */
+        BestOfTwoSubjectOut: {
+            /**
+             * Better
+             * @description Information only (unconfirmed rule): which result would count
+             */
+            better: ("first" | "second" | "same") | null;
+            /** Code */
+            code: string;
+            first: components["schemas"]["AttemptMarkOut"] | null;
+            /** Label */
+            label: string;
+            second: components["schemas"]["AttemptMarkOut"] | null;
+        };
         /** Bilingual */
         Bilingual: {
             /** Code */
@@ -16213,6 +16521,138 @@ export interface components {
             required: boolean;
             /** Slot */
             slot: string;
+        };
+        /** BoardMarkSourceIn */
+        BoardMarkSourceIn: {
+            /** Component Key */
+            component_key: string;
+            /**
+             * Exam Id
+             * @description null: no exam for this component
+             */
+            exam_id: string | null;
+        };
+        /** BoardMarkSourceOut */
+        BoardMarkSourceOut: {
+            /** Component Key */
+            component_key: string;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Exam Name */
+            exam_name: string;
+            /**
+             * Locked
+             * @description The exam is locked (FT-01); the sheet is final only then
+             */
+            locked: boolean;
+        };
+        /** BoardMarkSourcesIn */
+        BoardMarkSourcesIn: {
+            /** Sources */
+            sources: components["schemas"]["BoardMarkSourceIn"][];
+        };
+        /** BoardMarksOverviewOut */
+        BoardMarksOverviewOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /**
+             * Exams
+             * @description The year's exams to choose from
+             */
+            exams: components["schemas"]["ExamChoiceOut"][];
+            /** Profiles */
+            profiles: components["schemas"]["BoardMarksProfileOut"][];
+        };
+        /**
+         * BoardMarksProfileOut
+         * @description A board marks pre-check profile (``kind: marks``) or the second-exam profile (``kind:
+         *     second_exam``: the components are the two attempts of the best-of-two view).
+         */
+        BoardMarksProfileOut: {
+            /** Applies To Classes */
+            applies_to_classes: string[];
+            /** Board */
+            board: string | null;
+            /** Classes */
+            classes: string[];
+            /** Components */
+            components: components["schemas"]["MarksComponentOut"][];
+            /**
+             * Final
+             * @description Every component has a chosen exam and every chosen exam is locked: the check sheet is final (else it is printed as a draft)
+             */
+            final: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "marks" | "second_exam";
+            /** Label En */
+            label_en: string;
+            /**
+             * Missing Components
+             * @description Components without a chosen exam
+             */
+            missing_components: string[];
+            /**
+             * Profile Version
+             * @description Version of the profile file (not a row version)
+             */
+            profile_version: number;
+            /** Source */
+            source: string[];
+            /**
+             * Sources
+             * @description The exam chosen per component
+             */
+            sources: components["schemas"]["BoardMarkSourceOut"][];
+            /** Subjects */
+            subjects: components["schemas"]["MarksSubjectOut"][];
+            /** Subjects From */
+            subjects_from: ("candidate" | "catalogue") | null;
+            /**
+             * Unlocked Exams
+             * @description Chosen exams that are not locked
+             */
+            unlocked_exams: string[];
+            /**
+             * Verified
+             * @description False until a school confirmed the format (D3)
+             */
+            verified: boolean;
+            /**
+             * Windows
+             * @description Portal calendar windows (FO-05)
+             */
+            windows: components["schemas"]["app__dq__board_marks_schemas__PortalWindowOut"][];
+        };
+        /** BoardMarksSectionOut */
+        BoardMarksSectionOut: {
+            /**
+             * Applies
+             * @description False: the section's class is not one of the profile's
+             */
+            applies: boolean;
+            /** Candidates */
+            candidates: components["schemas"]["CandidateMarksOut"][];
+            /** Class Section */
+            class_section: string | null;
+            /** Final */
+            final: boolean;
+            /** Profile Key */
+            profile_key: string;
+            /** Ready Count */
+            ready_count: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
         };
         /**
          * BoardSchemeOut
@@ -17290,6 +17730,26 @@ export interface components {
              * @enum {string}
              */
             reason_code: "wrong_student" | "wrong_amount" | "cheque_dishonoured" | "duplicate_entry" | "other";
+        };
+        /** CandidateMarksOut */
+        CandidateMarksOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Lines */
+            lines: components["schemas"]["SubjectLineOut"][];
+            /** No Subjects */
+            no_subjects: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Roll No */
+            roll_no: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
         };
         /** CanonicalOut */
         CanonicalOut: {
@@ -19189,6 +19649,25 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+        };
+        /** ComponentMarkOut */
+        ComponentMarkOut: {
+            /** Key */
+            key: string;
+            /**
+             * Marks
+             * @description The stored mark (shown with marks.read only)
+             */
+            marks: string | null;
+            /** Max Marks */
+            max_marks: string;
+            /** Paper Max */
+            paper_max: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "missing" | "absent" | "above_max" | "max_differs" | "no_exam" | "unmapped";
         };
         /**
          * ConcessionCreate
@@ -21188,6 +21667,23 @@ export interface components {
              * @enum {string}
              */
             reason: "parent_request" | "entered_in_error";
+        };
+        /** ExamChoiceOut */
+        ExamChoiceOut: {
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locked */
+            locked: boolean;
+            /** Name */
+            name: string;
         };
         /** ExamCreate */
         ExamCreate: {
@@ -25704,6 +26200,13 @@ export interface components {
              */
             subjects: components["schemas"]["MarksCompletenessCell"][];
         };
+        /** MarksComponentOut */
+        MarksComponentOut: {
+            /** Key */
+            key: string;
+            /** Label En */
+            label_en: string;
+        };
         /** MarksGridOut */
         MarksGridOut: {
             /**
@@ -25758,6 +26261,20 @@ export interface components {
              */
             percent: number | null;
             student: components["schemas"]["RosterStudentOut"];
+        };
+        /** MarksSubjectOut */
+        MarksSubjectOut: {
+            /** Code */
+            code: string;
+            /**
+             * Components
+             * @description Component key -> maximum marks
+             */
+            components: {
+                [key: string]: string;
+            };
+            /** Label En */
+            label_en: string;
         };
         /** MarksWrite */
         MarksWrite: {
@@ -28891,55 +29408,6 @@ export interface components {
             event_key: string;
         };
         /**
-         * PortalWindowOut
-         * @description The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed
-         *     by the school, else the calendar file's unverified expectation) and its state.
-         */
-        PortalWindowOut: {
-            /**
-             * Academic Year Id
-             * Format: uuid
-             */
-            academic_year_id: string;
-            /** Closes Approximate */
-            closes_approximate: boolean;
-            /**
-             * Closes On
-             * Format: date
-             */
-            closes_on: string;
-            /** Confirmed */
-            confirmed: boolean;
-            /**
-             * Days Left
-             * @description Days until the window closes (0 on the closing day).
-             */
-            days_left: number;
-            /** Event Key */
-            event_key: string;
-            /** Label En */
-            label_en: string;
-            /** Label Te */
-            label_te: string;
-            /** Opens Approximate */
-            opens_approximate: boolean;
-            /**
-             * Opens On
-             * Format: date
-             */
-            opens_on: string;
-            /**
-             * Portal
-             * @enum {string}
-             */
-            portal: "udise_plus" | "bseap" | "cbse" | "cisce" | "apaar" | "school_admin" | "rte" | "school";
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "expected" | "confirmed" | "open" | "closed";
-        };
-        /**
          * PrecheckCreate
          * @description US-501 AC4: a board or portal pre-check report.
          */
@@ -30866,7 +31334,7 @@ export interface components {
         ReadinessSummaryOut: {
             last_run: components["schemas"]["RunOut"] | null;
             /** @description The next window of this profile on the school's portal calendar that has not closed (FR-RDY-009); null when none is known. */
-            next_window?: components["schemas"]["PortalWindowOut"] | null;
+            next_window?: components["schemas"]["app__dq__schemas__PortalWindowOut"] | null;
             profile: components["schemas"]["ReadinessProfileOut"];
             /** Sections */
             sections: components["schemas"]["ReadinessSectionOut"][];
@@ -32306,6 +32774,154 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /**
+         * SecondExamEntryIn
+         * @description One student's registration; a field left out (null) is not changed. ``registered: false``
+         *     withdraws (the old choice stays as history and is not printed).
+         */
+        SecondExamEntryIn: {
+            /** Registered */
+            registered?: boolean | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Subjects */
+            subjects?: string[] | null;
+        };
+        /** SecondExamGridOut */
+        SecondExamGridOut: {
+            /** Class Code */
+            class_code: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Ready Count */
+            ready_count: number;
+            /** Registered Count */
+            registered_count: number;
+            /** Rows */
+            rows: components["schemas"]["SecondExamRowOut"][];
+            /** @description null: the section's class has no second exam at this school */
+            scheme: components["schemas"]["SecondExamSchemeOut"] | null;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+        };
+        /** SecondExamIssueOut */
+        SecondExamIssueOut: {
+            /** Code */
+            code?: string | null;
+            /** Field */
+            field: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "missing" | "not_registered" | "not_eligible" | "not_taken" | "too_many" | "absent_limit";
+        };
+        /** SecondExamRowOut */
+        SecondExamRowOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Issues */
+            issues: components["schemas"]["SecondExamIssueOut"][];
+            /**
+             * Offered
+             * @description Codes this student may choose: offered in the second exam and among the languages and subjects recorded on the board candidates screen
+             */
+            offered: string[];
+            /**
+             * Ready
+             * @description Registered with a valid choice
+             */
+            ready: boolean;
+            /**
+             * Registered
+             * @description null: no answer recorded yet
+             */
+            registered: boolean | null;
+            /** Roll No */
+            roll_no: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Subjects
+             * @description Board codes chosen for the second exam
+             */
+            subjects: string[];
+        };
+        /** SecondExamSaveIn */
+        SecondExamSaveIn: {
+            /** Rows */
+            rows: components["schemas"]["SecondExamEntryIn"][];
+            /**
+             * Source
+             * @default manual_entry
+             * @enum {string}
+             */
+            source: "manual_entry" | "parent_form";
+        };
+        /** SecondExamSaveOut */
+        SecondExamSaveOut: {
+            grid: components["schemas"]["SecondExamGridOut"];
+            /**
+             * Recorded
+             * @description Values recorded (a new or changed value).
+             */
+            recorded: number;
+            /**
+             * Unchanged
+             * @description Values that were already recorded as sent.
+             */
+            unchanged: number;
+        };
+        /**
+         * SecondExamSchemeOut
+         * @description The second-exam rules of ``second_exam.yaml`` (``verified: false`` until confirmed).
+         */
+        SecondExamSchemeOut: {
+            /**
+             * Absent Limit
+             * @description Absent from this many subjects in the first exam or more: may not register (checked by DQ-034 when the first exam's results are chosen; unconfirmed rule)
+             */
+            absent_limit: number | null;
+            /**
+             * Best Of Two
+             * @description Information only: the better of the two results counts (unconfirmed rule)
+             */
+            best_of_two: boolean;
+            /** Board */
+            board: string;
+            /** Classes */
+            classes: string[];
+            /**
+             * Eligible
+             * @description Subjects offered in the second exam (external assessment above 50%)
+             */
+            eligible: components["schemas"]["BoardCodeOut"][];
+            /** Key */
+            key: string;
+            /** Label En */
+            label_en: string;
+            /** Max Subjects */
+            max_subjects: number;
+            /** Source */
+            source: string[];
+            /** Source Note */
+            source_note: string;
+            /** Verified */
+            verified: boolean;
+            /** Version */
+            version: number;
+        };
         /** SectionAllocationsOut */
         SectionAllocationsOut: {
             /** Allocations */
@@ -33563,6 +34179,11 @@ export interface components {
         /** SubjectCreate */
         SubjectCreate: {
             /**
+             * Board Codes
+             * @description Board subject codes this subject stands for (FT-10 board marks pre-check; e.g. CBSE 041 and 241 for Mathematics); unique among the class's subjects
+             */
+            board_codes?: string[];
+            /**
              * Class Id
              * Format: uuid
              */
@@ -33618,6 +34239,20 @@ export interface components {
              * @description False: the defaults are unverified starting points (D3)
              */
             verified: boolean;
+        };
+        /** SubjectLineOut */
+        SubjectLineOut: {
+            /** Code */
+            code: string;
+            /** Components */
+            components: components["schemas"]["ComponentMarkOut"][];
+            /** Label */
+            label: string;
+            /**
+             * Listed
+             * @description False: the code is not in the profile (a finding)
+             */
+            listed: boolean;
         };
         /** SubjectMappingConfirm */
         SubjectMappingConfirm: {
@@ -33705,6 +34340,11 @@ export interface components {
              */
             academic_year_id: string;
             /**
+             * Board Codes
+             * @description Board subject codes this subject stands for (FT-10; FR-EXP-033)
+             */
+            board_codes?: string[];
+            /**
              * Class Id
              * Format: uuid
              */
@@ -33747,6 +34387,11 @@ export interface components {
         };
         /** SubjectUpdate */
         SubjectUpdate: {
+            /**
+             * Board Codes
+             * @description Replaces the subject's board codes (``[]`` clears them)
+             */
+            board_codes?: string[] | null;
             /** Code */
             code?: string | null;
             /**
@@ -38599,6 +39244,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardSchemeOut"][];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    board_marks_overview_api_v1_board_marks_get: {
+        parameters: {
+            query?: {
+                /** @description Also other boards' profiles */
+                include_all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardMarksOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    board_marks_section_api_v1_board_marks__profile_key__sections__section_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_key: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardMarksSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    board_marks_best_of_two_api_v1_board_marks__profile_key__sections__section_id__best_of_two_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_key: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BestOfTwoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_board_mark_sources_api_v1_board_marks__profile_key__sources_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardMarkSourcesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardMarksProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -43482,7 +44310,7 @@ export interface operations {
                 /** @description Page size (max 200). */
                 limit?: number;
                 profile_key?: string | null;
-                rule_id?: ("DQ-001" | "DQ-002" | "DQ-003" | "DQ-004" | "DQ-005" | "DQ-006" | "DQ-007" | "DQ-008" | "DQ-009" | "DQ-010" | "DQ-011" | "DQ-012" | "DQ-021" | "DQ-022" | "DQ-030" | "DQ-031" | "DQ-032")[] | null;
+                rule_id?: ("DQ-001" | "DQ-002" | "DQ-003" | "DQ-004" | "DQ-005" | "DQ-006" | "DQ-007" | "DQ-008" | "DQ-009" | "DQ-010" | "DQ-011" | "DQ-012" | "DQ-021" | "DQ-022" | "DQ-030" | "DQ-031" | "DQ-032" | "DQ-033" | "DQ-034")[] | null;
                 section_id?: string | null;
                 severity?: ("blocker" | "high" | "medium" | "low" | "info")[] | null;
                 status?: ("open" | "resolved" | "waived" | "reopened" | "needs_confirmation")[] | null;
@@ -45651,6 +46479,55 @@ export interface operations {
             };
         };
     };
+    board_marks_sheet_api_v1_exports_board_marks__profile_key__sheet_get: {
+        parameters: {
+            query: {
+                format?: "xlsx" | "csv";
+                /** @description Section of the current academic year */
+                section_id: string;
+            };
+            header?: never;
+            path: {
+                profile_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV or XLSX check sheet (DRAFT until final) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_purpose_consent_forms_export_api_v1_exports_consent_forms_post: {
         parameters: {
             query?: never;
@@ -45763,6 +46640,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    second_exam_sheet_api_v1_exports_second_exam__profile_key__sheet_get: {
+        parameters: {
+            query: {
+                format?: "xlsx" | "csv";
+                /** @description Section of the current academic year */
+                section_id: string;
+            };
+            header?: never;
+            path: {
+                profile_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV or XLSX check sheet (DRAFT until final) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
                 };
             };
             /** @description Validation Error */
@@ -65171,6 +66097,98 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    section_second_exam_api_v1_sections__section_id__second_exam_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondExamGridOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_section_second_exam_api_v1_sections__section_id__second_exam_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondExamSaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondExamSaveOut"];
+                };
             };
             /** @description Validation Error */
             422: {

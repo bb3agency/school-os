@@ -3425,6 +3425,45 @@
         "title": "AssigneeOut",
         "type": "object"
       },
+      "AttemptMarkOut": {
+        "properties": {
+          "absent": {
+            "title": "Absent",
+            "type": "boolean"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "max_marks": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Marks"
+          }
+        },
+        "required": [
+          "marks",
+          "max_marks",
+          "absent"
+        ],
+        "title": "AttemptMarkOut",
+        "type": "object"
+      },
       "AttendanceCompletenessOut": {
         "properties": {
           "academic_year_id": {
@@ -4740,6 +4779,189 @@
         "title": "BehaviourIndicatorOut",
         "type": "object"
       },
+      "BestOfTwoOut": {
+        "properties": {
+          "applies": {
+            "description": "False: the section's class is not one of the profile's",
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/BoardMarkSourceOut"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "missing_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Attempts",
+            "type": "array"
+          },
+          "profile_key": {
+            "title": "Profile Key",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BestOfTwoRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "rule_confirmed": {
+            "default": false,
+            "description": "Always false: the best-of-two rule is not confirmed (D3)",
+            "title": "Rule Confirmed",
+            "type": "boolean"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile_key",
+          "section_id",
+          "class_section",
+          "applies",
+          "attempts",
+          "missing_attempts",
+          "rows"
+        ],
+        "title": "BestOfTwoOut",
+        "type": "object"
+      },
+      "BestOfTwoRowOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/BestOfTwoSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_id",
+          "admission_no",
+          "display_name",
+          "roll_no",
+          "subjects"
+        ],
+        "title": "BestOfTwoRowOut",
+        "type": "object"
+      },
+      "BestOfTwoSubjectOut": {
+        "properties": {
+          "better": {
+            "anyOf": [
+              {
+                "enum": [
+                  "first",
+                  "second",
+                  "same"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Information only (unconfirmed rule): which result would count",
+            "title": "Better"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttemptMarkOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "second": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttemptMarkOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "first",
+          "second",
+          "better"
+        ],
+        "title": "BestOfTwoSubjectOut",
+        "type": "object"
+      },
       "Bilingual": {
         "properties": {
           "code": {
@@ -5575,6 +5797,328 @@
           "options"
         ],
         "title": "BoardLanguageSlotOut",
+        "type": "object"
+      },
+      "BoardMarkSourceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "component_key": {
+            "pattern": "^[a-z][a-z0-9_]{1,31}$",
+            "title": "Component Key",
+            "type": "string"
+          },
+          "exam_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no exam for this component",
+            "title": "Exam Id"
+          }
+        },
+        "required": [
+          "component_key",
+          "exam_id"
+        ],
+        "title": "BoardMarkSourceIn",
+        "type": "object"
+      },
+      "BoardMarkSourceOut": {
+        "properties": {
+          "component_key": {
+            "title": "Component Key",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "locked": {
+            "description": "The exam is locked (FT-01); the sheet is final only then",
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "component_key",
+          "exam_id",
+          "exam_name",
+          "locked"
+        ],
+        "title": "BoardMarkSourceOut",
+        "type": "object"
+      },
+      "BoardMarkSourcesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/BoardMarkSourceIn"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "BoardMarkSourcesIn",
+        "type": "object"
+      },
+      "BoardMarksOverviewOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "exams": {
+            "description": "The year's exams to choose from",
+            "items": {
+              "$ref": "#/components/schemas/ExamChoiceOut"
+            },
+            "title": "Exams",
+            "type": "array"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/BoardMarksProfileOut"
+            },
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "exams",
+          "profiles"
+        ],
+        "title": "BoardMarksOverviewOut",
+        "type": "object"
+      },
+      "BoardMarksProfileOut": {
+        "description": "A board marks pre-check profile (``kind: marks``) or the second-exam profile (``kind:\nsecond_exam``: the components are the two attempts of the best-of-two view).",
+        "properties": {
+          "applies_to_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applies To Classes",
+            "type": "array"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/MarksComponentOut"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "final": {
+            "description": "Every component has a chosen exam and every chosen exam is locked: the check sheet is final (else it is printed as a draft)",
+            "title": "Final",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "marks",
+              "second_exam"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "missing_components": {
+            "description": "Components without a chosen exam",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Components",
+            "type": "array"
+          },
+          "profile_version": {
+            "description": "Version of the profile file (not a row version)",
+            "title": "Profile Version",
+            "type": "integer"
+          },
+          "source": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source",
+            "type": "array"
+          },
+          "sources": {
+            "description": "The exam chosen per component",
+            "items": {
+              "$ref": "#/components/schemas/BoardMarkSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/MarksSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "subjects_from": {
+            "anyOf": [
+              {
+                "enum": [
+                  "candidate",
+                  "catalogue"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjects From"
+          },
+          "unlocked_exams": {
+            "description": "Chosen exams that are not locked",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Unlocked Exams",
+            "type": "array"
+          },
+          "verified": {
+            "description": "False until a school confirmed the format (D3)",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "windows": {
+            "description": "Portal calendar windows (FO-05)",
+            "items": {
+              "$ref": "#/components/schemas/app__dq__board_marks_schemas__PortalWindowOut"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "profile_version",
+          "kind",
+          "label_en",
+          "board",
+          "classes",
+          "applies_to_classes",
+          "verified",
+          "source",
+          "subjects_from",
+          "components",
+          "subjects",
+          "sources",
+          "missing_components",
+          "unlocked_exams",
+          "final",
+          "windows"
+        ],
+        "title": "BoardMarksProfileOut",
+        "type": "object"
+      },
+      "BoardMarksSectionOut": {
+        "properties": {
+          "applies": {
+            "description": "False: the section's class is not one of the profile's",
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateMarksOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "profile_key": {
+            "title": "Profile Key",
+            "type": "string"
+          },
+          "ready_count": {
+            "title": "Ready Count",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile_key",
+          "section_id",
+          "class_section",
+          "applies",
+          "final",
+          "candidates",
+          "ready_count"
+        ],
+        "title": "BoardMarksSectionOut",
         "type": "object"
       },
       "BoardSchemeOut": {
@@ -8182,6 +8726,74 @@
           "reason"
         ],
         "title": "CancellationRequest",
+        "type": "object"
+      },
+      "CandidateMarksOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "no_subjects": {
+            "title": "No Subjects",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "admission_no",
+          "display_name",
+          "roll_no",
+          "no_subjects",
+          "ready",
+          "lines"
+        ],
+        "title": "CandidateMarksOut",
         "type": "object"
       },
       "CanonicalOut": {
@@ -12967,6 +13579,66 @@
           "version"
         ],
         "title": "CompliancePolicyOut",
+        "type": "object"
+      },
+      "ComponentMarkOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stored mark (shown with marks.read only)",
+            "title": "Marks"
+          },
+          "max_marks": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Max Marks",
+            "type": "string"
+          },
+          "paper_max": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Max"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "missing",
+              "absent",
+              "above_max",
+              "max_differs",
+              "no_exam",
+              "unmapped"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "max_marks",
+          "state",
+          "marks",
+          "paper_max"
+        ],
+        "title": "ComponentMarkOut",
         "type": "object"
       },
       "ConcessionCreate": {
@@ -18294,6 +18966,36 @@
           "id"
         ],
         "title": "ErasedOut",
+        "type": "object"
+      },
+      "ExamChoiceOut": {
+        "properties": {
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "held_on",
+          "locked"
+        ],
+        "title": "ExamChoiceOut",
         "type": "object"
       },
       "ExamCreate": {
@@ -30129,6 +30831,24 @@
         "title": "MarksCompletenessRow",
         "type": "object"
       },
+      "MarksComponentOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label_en"
+        ],
+        "title": "MarksComponentOut",
+        "type": "object"
+      },
       "MarksGridOut": {
         "properties": {
           "columns": {
@@ -30277,6 +30997,34 @@
           "percent"
         ],
         "title": "MarksStudentOut",
+        "type": "object"
+      },
+      "MarksSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "components": {
+            "additionalProperties": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            "description": "Component key -> maximum marks",
+            "title": "Components",
+            "type": "object"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label_en",
+          "components"
+        ],
+        "title": "MarksSubjectOut",
         "type": "object"
       },
       "MarksWrite": {
@@ -38993,95 +39741,6 @@
         "title": "PortalTaskLinkIn",
         "type": "object"
       },
-      "PortalWindowOut": {
-        "description": "The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed\nby the school, else the calendar file's unverified expectation) and its state.",
-        "properties": {
-          "academic_year_id": {
-            "format": "uuid",
-            "title": "Academic Year Id",
-            "type": "string"
-          },
-          "closes_approximate": {
-            "title": "Closes Approximate",
-            "type": "boolean"
-          },
-          "closes_on": {
-            "format": "date",
-            "title": "Closes On",
-            "type": "string"
-          },
-          "confirmed": {
-            "title": "Confirmed",
-            "type": "boolean"
-          },
-          "days_left": {
-            "description": "Days until the window closes (0 on the closing day).",
-            "title": "Days Left",
-            "type": "integer"
-          },
-          "event_key": {
-            "title": "Event Key",
-            "type": "string"
-          },
-          "label_en": {
-            "title": "Label En",
-            "type": "string"
-          },
-          "label_te": {
-            "title": "Label Te",
-            "type": "string"
-          },
-          "opens_approximate": {
-            "title": "Opens Approximate",
-            "type": "boolean"
-          },
-          "opens_on": {
-            "format": "date",
-            "title": "Opens On",
-            "type": "string"
-          },
-          "portal": {
-            "enum": [
-              "udise_plus",
-              "bseap",
-              "cbse",
-              "cisce",
-              "apaar",
-              "school_admin",
-              "rte",
-              "school"
-            ],
-            "title": "Portal",
-            "type": "string"
-          },
-          "state": {
-            "enum": [
-              "expected",
-              "confirmed",
-              "open",
-              "closed"
-            ],
-            "title": "State",
-            "type": "string"
-          }
-        },
-        "required": [
-          "event_key",
-          "academic_year_id",
-          "portal",
-          "label_en",
-          "label_te",
-          "opens_on",
-          "closes_on",
-          "opens_approximate",
-          "closes_approximate",
-          "confirmed",
-          "state",
-          "days_left"
-        ],
-        "title": "PortalWindowOut",
-        "type": "object"
-      },
       "PrecheckCreate": {
         "additionalProperties": false,
         "description": "US-501 AC4: a board or portal pre-check report.",
@@ -44233,7 +44892,7 @@
           "next_window": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PortalWindowOut"
+                "$ref": "#/components/schemas/app__dq__schemas__PortalWindowOut"
               },
               {
                 "type": "null"
@@ -48114,6 +48773,391 @@
         "title": "SearchResultOut",
         "type": "object"
       },
+      "SecondExamEntryIn": {
+        "additionalProperties": false,
+        "description": "One student's registration; a field left out (null) is not changed. ``registered: false``\nwithdraws (the old choice stays as history and is not printed).",
+        "properties": {
+          "registered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "subjects": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 16,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_]{1,15}$",
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjects"
+          }
+        },
+        "required": [
+          "student_id"
+        ],
+        "title": "SecondExamEntryIn",
+        "type": "object"
+      },
+      "SecondExamGridOut": {
+        "properties": {
+          "class_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Code"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "ready_count": {
+            "title": "Ready Count",
+            "type": "integer"
+          },
+          "registered_count": {
+            "title": "Registered Count",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SecondExamRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "scheme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecondExamSchemeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the section's class has no second exam at this school"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "class_section",
+          "class_code",
+          "scheme",
+          "rows",
+          "registered_count",
+          "ready_count"
+        ],
+        "title": "SecondExamGridOut",
+        "type": "object"
+      },
+      "SecondExamIssueOut": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "missing",
+              "not_registered",
+              "not_eligible",
+              "not_taken",
+              "too_many",
+              "absent_limit"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "reason"
+        ],
+        "title": "SecondExamIssueOut",
+        "type": "object"
+      },
+      "SecondExamRowOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SecondExamIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "offered": {
+            "description": "Codes this student may choose: offered in the second exam and among the languages and subjects recorded on the board candidates screen",
+            "items": {
+              "type": "string"
+            },
+            "title": "Offered",
+            "type": "array"
+          },
+          "ready": {
+            "description": "Registered with a valid choice",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "registered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no answer recorded yet",
+            "title": "Registered"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "subjects": {
+            "description": "Board codes chosen for the second exam",
+            "items": {
+              "type": "string"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_id",
+          "admission_no",
+          "display_name",
+          "roll_no",
+          "registered",
+          "subjects",
+          "offered",
+          "issues",
+          "ready"
+        ],
+        "title": "SecondExamRowOut",
+        "type": "object"
+      },
+      "SecondExamSaveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SecondExamEntryIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "default": "manual_entry",
+            "enum": [
+              "manual_entry",
+              "parent_form"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "SecondExamSaveIn",
+        "type": "object"
+      },
+      "SecondExamSaveOut": {
+        "properties": {
+          "grid": {
+            "$ref": "#/components/schemas/SecondExamGridOut"
+          },
+          "recorded": {
+            "description": "Values recorded (a new or changed value).",
+            "title": "Recorded",
+            "type": "integer"
+          },
+          "unchanged": {
+            "description": "Values that were already recorded as sent.",
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recorded",
+          "unchanged",
+          "grid"
+        ],
+        "title": "SecondExamSaveOut",
+        "type": "object"
+      },
+      "SecondExamSchemeOut": {
+        "description": "The second-exam rules of ``second_exam.yaml`` (``verified: false`` until confirmed).",
+        "properties": {
+          "absent_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent from this many subjects in the first exam or more: may not register (checked by DQ-034 when the first exam's results are chosen; unconfirmed rule)",
+            "title": "Absent Limit"
+          },
+          "best_of_two": {
+            "description": "Information only: the better of the two results counts (unconfirmed rule)",
+            "title": "Best Of Two",
+            "type": "boolean"
+          },
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "eligible": {
+            "description": "Subjects offered in the second exam (external assessment above 50%)",
+            "items": {
+              "$ref": "#/components/schemas/BoardCodeOut"
+            },
+            "title": "Eligible",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "max_subjects": {
+            "title": "Max Subjects",
+            "type": "integer"
+          },
+          "source": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source",
+            "type": "array"
+          },
+          "source_note": {
+            "title": "Source Note",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "label_en",
+          "board",
+          "classes",
+          "verified",
+          "source",
+          "source_note",
+          "max_subjects",
+          "eligible",
+          "absent_limit",
+          "best_of_two"
+        ],
+        "title": "SecondExamSchemeOut",
+        "type": "object"
+      },
       "SectionAllocationsOut": {
         "properties": {
           "allocations": {
@@ -51149,6 +52193,16 @@
       "SubjectCreate": {
         "additionalProperties": false,
         "properties": {
+          "board_codes": {
+            "description": "Board subject codes this subject stands for (FT-10 board marks pre-check; e.g. CBSE 041 and 241 for Mathematics); unique among the class's subjects",
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_]{1,15}$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Board Codes",
+            "type": "array"
+          },
           "class_id": {
             "format": "uuid",
             "title": "Class Id",
@@ -51293,6 +52347,38 @@
           "verified"
         ],
         "title": "SubjectDefaultsOut",
+        "type": "object"
+      },
+      "SubjectLineOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentMarkOut"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "listed": {
+            "description": "False: the code is not in the profile (a finding)",
+            "title": "Listed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "listed",
+          "components"
+        ],
+        "title": "SubjectLineOut",
         "type": "object"
       },
       "SubjectMappingConfirm": {
@@ -51447,6 +52533,14 @@
             "title": "Academic Year Id",
             "type": "string"
           },
+          "board_codes": {
+            "description": "Board subject codes this subject stands for (FT-10; FR-EXP-033)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Board Codes",
+            "type": "array"
+          },
           "class_id": {
             "format": "uuid",
             "title": "Class Id",
@@ -51539,6 +52633,24 @@
       "SubjectUpdate": {
         "additionalProperties": false,
         "properties": {
+          "board_codes": {
+            "anyOf": [
+              {
+                "description": "Board subject codes this subject stands for (FT-10 board marks pre-check; e.g. CBSE 041 and 241 for Mathematics); unique among the class's subjects",
+                "items": {
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_]{1,15}$",
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Replaces the subject's board codes (``[]`` clears them)",
+            "title": "Board Codes"
+          },
           "code": {
             "anyOf": [
               {
@@ -59464,6 +60576,136 @@
         "title": "DownloadUrlOut",
         "type": "object"
       },
+      "app__dq__board_marks_schemas__PortalWindowOut": {
+        "properties": {
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "confirmed": {
+            "description": "The school confirmed the dates (else expected, D3)",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "opens_on": {
+            "format": "date",
+            "title": "Opens On",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event_key",
+          "label_en",
+          "opens_on",
+          "closes_on",
+          "confirmed",
+          "verified"
+        ],
+        "title": "PortalWindowOut",
+        "type": "object"
+      },
+      "app__dq__schemas__PortalWindowOut": {
+        "description": "The next portal window of a readiness profile (FR-RDY-009): the dates in force (confirmed\nby the school, else the calendar file's unverified expectation) and its state.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "closes_approximate": {
+            "title": "Closes Approximate",
+            "type": "boolean"
+          },
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "days_left": {
+            "description": "Days until the window closes (0 on the closing day).",
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "label_te": {
+            "title": "Label Te",
+            "type": "string"
+          },
+          "opens_approximate": {
+            "title": "Opens Approximate",
+            "type": "boolean"
+          },
+          "opens_on": {
+            "format": "date",
+            "title": "Opens On",
+            "type": "string"
+          },
+          "portal": {
+            "enum": [
+              "udise_plus",
+              "bseap",
+              "cbse",
+              "cisce",
+              "apaar",
+              "school_admin",
+              "rte",
+              "school"
+            ],
+            "title": "Portal",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "expected",
+              "confirmed",
+              "open",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_key",
+          "academic_year_id",
+          "portal",
+          "label_en",
+          "label_te",
+          "opens_on",
+          "closes_on",
+          "opens_approximate",
+          "closes_approximate",
+          "confirmed",
+          "state",
+          "days_left"
+        ],
+        "title": "PortalWindowOut",
+        "type": "object"
+      },
       "app__fees__schemas__AllocationIn": {
         "additionalProperties": false,
         "properties": {
@@ -63064,6 +64306,313 @@
         "summary": "List Board Schemes",
         "tags": [
           "students"
+        ]
+      }
+    },
+    "/api/v1/board-marks": {
+      "get": {
+        "description": "The school's board marks pre-check profiles (CBSE Class X and XII, CISCE, AP SSC) and the\nCBSE Class X second-exam profile, with the exam chosen per component this academic year,\nwhether the check sheet is final (every chosen exam locked) and the portal calendar windows\n(permission ``dq.findings.read``). Profiles are ``verified: false`` (D3).",
+        "operationId": "board_marks_overview_api_v1_board_marks_get",
+        "parameters": [
+          {
+            "description": "Also other boards' profiles",
+            "in": "query",
+            "name": "include_all",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also other boards' profiles",
+              "title": "Include All",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardMarksOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Board Marks Overview",
+        "tags": [
+          "dq"
+        ]
+      }
+    },
+    "/api/v1/board-marks/{profile_key}/sections/{section_id}": {
+      "get": {
+        "description": "One section's candidates with each board subject and component mark and its state (the\nlines DQ-033 checks and the check sheet prints) (permission ``marks.read`` reaching the\nsection, 404 otherwise). 422 ``unknown_profile``, ``not_for_this_class``.",
+        "operationId": "board_marks_section_api_v1_board_marks__profile_key__sections__section_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardMarksSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Board Marks Section",
+        "tags": [
+          "dq"
+        ]
+      }
+    },
+    "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two": {
+      "get": {
+        "description": "For students registered for the CBSE Class X second exam: the two results per chosen\nsubject and which would count (permission ``marks.read`` reaching the section). Information\nonly: the best-of-two rule is not confirmed and nothing is stored.",
+        "operationId": "board_marks_best_of_two_api_v1_board_marks__profile_key__sections__section_id__best_of_two_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BestOfTwoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Board Marks Best Of Two",
+        "tags": [
+          "dq"
+        ]
+      }
+    },
+    "/api/v1/board-marks/{profile_key}/sources": {
+      "put": {
+        "description": "Choose the exam of the current academic year that feeds each component (or each\nsecond-exam attempt) (permission ``exam.manage``, school-wide). ``exam_id: null`` clears a\ncomponent. 422 ``unknown_profile``, ``unknown_component``, ``unknown_exam``, ``repeated``,\n``no_current_year``.",
+        "operationId": "set_board_mark_sources_api_v1_board_marks__profile_key__sources_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardMarkSourcesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardMarksProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Board Mark Sources",
+        "tags": [
+          "dq"
         ]
       }
     },
@@ -71106,7 +72655,9 @@
                       "DQ-022",
                       "DQ-030",
                       "DQ-031",
-                      "DQ-032"
+                      "DQ-032",
+                      "DQ-033",
+                      "DQ-034"
                     ],
                     "type": "string"
                   },
@@ -74856,6 +76407,107 @@
         ]
       }
     },
+    "/api/v1/exports/board-marks/{profile_key}/sheet": {
+      "get": {
+        "description": "The board marks check sheet of one section in the portal's column order, one worksheet\nper subject (permission ``export.board`` with a recent MFA sign-in, 428\n``step_up_required``; ``marks.read`` reaching the section, 404 otherwise). Final only when\nevery component has an exam and every chosen exam is locked; else marked DRAFT. Marks out\nof range are left empty with the reason. Audited. 422 ``unknown_profile``,\n``not_for_this_class``.",
+        "operationId": "board_marks_sheet_api_v1_exports_board_marks__profile_key__sheet_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Section of the current academic year",
+            "in": "query",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "description": "Section of the current academic year",
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CSV or XLSX check sheet (DRAFT until final)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Board Marks Sheet",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
     "/api/v1/exports/consent-forms": {
       "post": {
         "description": "Print the consent forms for the school's optional purposes of one student or one section\nto a PDF (FR-DPDP-023; the same forms as ``GET /consents/forms``). Permission\n``consent.read`` or ``consent.record`` in scope (404 outside it) and ``student.read_basic``,\nwith a recent sign-in with MFA (428). ``only_unanswered`` (sections only) prints only\nstudents with a purpose not answered yet. The PDF is made in the background (202). Errors:\n409 ``no_forms``, ``too_many_forms``, ``no_purposes``; 422 ``section_only``. Accepts\n``Idempotency-Key``.",
@@ -75049,6 +76701,107 @@
           }
         },
         "summary": "Create Scheme Attendance Pdf",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports/second-exam/{profile_key}/sheet": {
+      "get": {
+        "description": "The CBSE Class X second exam list of one section: registered students and their\nsubjects (permission ``export.board`` with a recent MFA sign-in; ``student.read_basic``\nreaching the section, 404 otherwise). DRAFT while a registered student has an issue.\nAudited. 422 ``unknown_profile``, ``not_for_this_class``.",
+        "operationId": "second_exam_sheet_api_v1_exports_second_exam__profile_key__sheet_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Section of the current academic year",
+            "in": "query",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "description": "Section of the current academic year",
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CSV or XLSX check sheet (DRAFT until final)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Second Exam Sheet",
         "tags": [
           "exports"
         ]
@@ -107119,6 +108872,150 @@
         "summary": "Section Summary",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/second-exam": {
+      "get": {
+        "description": "The section's students with their CBSE Class X second-exam registration, the subjects\nthey may choose and what is wrong (permission ``student.read_basic``; 404 outside scope).\nThe rules are ``verified: false`` until a school confirms them.",
+        "operationId": "section_second_exam_api_v1_sections__section_id__second_exam_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondExamGridOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Section Second Exam",
+        "tags": [
+          "students"
+        ]
+      },
+      "put": {
+        "description": "Record the registration and subjects of many students of one section (permission\n``student.update_nonidentity`` with its scope on each student). Fields left out are not\nchanged; ``registered: false`` withdraws. Codes not offered in the second exam are refused\n(422 ``not_in_scheme``); 422 ``not_for_this_class`` when the class has no second exam.",
+        "operationId": "save_section_second_exam_api_v1_sections__section_id__second_exam_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondExamSaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondExamSaveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Section Second Exam",
+        "tags": [
+          "students"
         ]
       }
     },
