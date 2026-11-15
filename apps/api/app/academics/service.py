@@ -60,9 +60,9 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
+from app.academics import board_marks, sheets
 from app.academics import calendar_service as cal_service
 from app.academics import repository as repo
-from app.academics import sheets
 from app.academics import subject_catalogue as catalogue_svc
 from app.academics import subject_repository as srepo
 from app.academics.calendar_service import (
@@ -1594,6 +1594,37 @@ def attendance_rates_for_ask(
     return AttendanceRates(year_label=year.label, start=start, end=end, sections=tuple(out))
 
 
+# --- board marks pre-check (FT-10; FR-EXP-031..035) -----------------------------------------------
+
+
+def board_subjects(
+    session: Session, academic_year_id: uuid.UUID, class_ids: Collection[uuid.UUID]
+) -> list[board_marks.BoardSubject]:
+    """System read (``app.dq``): active catalogue subjects of the classes with their board
+    codes (FR-EXP-033). Subject names and codes only (no student data)."""
+    return board_marks.board_subjects(session, academic_year_id, class_ids)
+
+
+def board_marks_of(
+    session: Session, exam_ids: Collection[uuid.UUID], student_ids: Collection[uuid.UUID]
+) -> list[board_marks.BoardMark]:
+    """System read (``app.dq``): the papers of ``student_ids`` in ``exam_ids``. The caller
+    limited the students to its reach and checked marks access where marks are shown."""
+    return board_marks.board_marks(session, exam_ids, student_ids)
+
+
+def exam_states(
+    session: Session, exam_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, board_marks.ExamState]:
+    """Name, academic year and lock state (FT-01) of exams (C1, no marks)."""
+    return board_marks.exam_states(session, exam_ids)
+
+
+BoardSubject = board_marks.BoardSubject
+BoardMark = board_marks.BoardMark
+ExamState = board_marks.ExamState
+
+
 # --- full export and offboarding ------------------------------------------------------------------
 
 
@@ -1652,8 +1683,11 @@ __all__ = [
     "YEAR_RESULT_READ",
     "AttendanceRates",
     "AttendanceSummary",
+    "BoardMark",
+    "BoardSubject",
     "DayMark",
     "ExamResult",
+    "ExamState",
     "PeriodAttendance",
     "SectionAttendance",
     "SectionPeriodAttendance",
@@ -1666,10 +1700,13 @@ __all__ = [
     "attendance_period",
     "attendance_rates_for_ask",
     "attendance_summary",
+    "board_marks_of",
+    "board_subjects",
     "calendar_month",
     "confirm_results",
     "create_exam",
     "exam_results",
+    "exam_states",
     "export_records",
     "get_calendar",
     "held_back",

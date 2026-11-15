@@ -121,6 +121,8 @@ class DefaultSubject(_Model):
     max_marks: Decimal = Field(gt=0, le=1000)
     optional: bool = False
     language_group: LanguageGroup | None = None
+    # FT-10 (FR-EXP-033): board subject codes (unverified, D3); empty for most stages.
+    board_codes: tuple[str, ...] = Field(default=(), max_length=4)
 
 
 class Stage(_Model):
@@ -328,6 +330,7 @@ def _subject_out(row: Subject, in_use: Collection[uuid.UUID]) -> SubjectOut:
         max_marks=row.max_marks,
         optional=row.optional,
         language_group=_LANGUAGE_GROUPS.get(group or ""),
+        board_codes=list(row.board_codes or ()),
         position=row.position,
         source="default" if row.source == "default" else "school",
         retired=row.retired_at is not None,
@@ -352,6 +355,17 @@ def _keys_of(rows: Iterable[Subject], *, skip: uuid.UUID | None = None) -> dict[
         keys.setdefault(normalise_header(r.code), "code")
         keys.setdefault(normalise_header(r.name), "name")
     return keys
+
+
+def _board_codes_taken(
+    rows: Iterable[Subject], codes: Collection[str], *, skip: uuid.UUID | None = None
+) -> bool:
+    """FT-10 (FR-EXP-033): does another active subject of the class already stand for one of
+    ``codes``? A board code names at most one catalogue subject per class."""
+    wanted = set(codes)
+    return any(
+        r.id != skip and r.retired_at is None and wanted & set(r.board_codes or ()) for r in rows
+    )
 
 
 def _check_names(
@@ -415,6 +429,9 @@ def add_subject(
     existing = srepo.list_subjects(session, year.id, [data.class_id])
     errors: list[dict[str, str]] = []
     _check_names(errors, _keys_of(existing), data.code, data.name)
+    board_codes = list(dict.fromkeys(data.board_codes))
+    if _board_codes_taken(existing, board_codes):
+        errors.append(_error("board_codes", "board_code_taken"))
     if len(existing) >= MAX_SUBJECTS_PER_CLASS:
         errors.append(_error("class_id", "too_many_subjects"))
     _refuse(errors)
@@ -433,6 +450,7 @@ def add_subject(
                 "max_marks": data.max_marks,
                 "optional": data.optional,
                 "language_group": data.language_group,
+                "board_codes": board_codes,
                 "position": position,
                 "source": "school",
                 "created_by": ctx.user_id,
@@ -466,6 +484,10 @@ def _setting_changes(row: Subject, data: SubjectUpdate) -> dict[str, Any]:
         changes["position"] = data.position
     if data.retired is not None and data.retired != (row.retired_at is not None):
         changes["retired_at"] = dt.datetime.now(dt.UTC) if data.retired else None
+    if data.board_codes is not None:
+        codes = list(dict.fromkeys(data.board_codes))
+        if codes != list(row.board_codes or ()):
+            changes["board_codes"] = codes
     return changes
 
 
@@ -508,6 +530,12 @@ def update_subject(
             code="subject_in_use",
         )
     changes.update(_setting_changes(row, data))
+    if changes.get("board_codes") and _board_codes_taken(
+        srepo.list_subjects(session, row.academic_year_id, [row.class_id]),
+        changes["board_codes"],
+        skip=row.id,
+    ):
+        _refuse([_error("board_codes", "board_code_taken")])
     if not changes:
         return _subject_out(row, srepo.subjects_in_use(session, [row.id]))
     updated = srepo.update_subject(
@@ -579,6 +607,7 @@ def add_defaults(
                     "max_marks": d.max_marks,
                     "optional": d.optional,
                     "language_group": d.language_group,
+                    "board_codes": [c for c in d.board_codes if not _board_codes_taken(have, [c])],
                     "position": position,
                     "source": "default",
                     "created_by": ctx.user_id,

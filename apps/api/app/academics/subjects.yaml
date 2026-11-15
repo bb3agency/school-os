@@ -18,6 +18,9 @@
 #   max_marks       default maximum marks for one paper (the marks entry may change it)
 #   optional        an elective: not every student of the class takes it
 #   language_group  first_language | second_language | third_language (or omitted)
+#   board_codes     FT-10 (FR-EXP-033): the board subject codes the subject stands for in the
+#                   board marks pre-check (CBSE codes; SchoolOS short codes for BSEAP and CISCE,
+#                   equal to the subject code). Unverified (D3); the school edits them
 version: 1
 verified: false
 source: >-
@@ -49,13 +52,13 @@ boards:
           - {code: SOC, name: Social Studies, max_marks: 100}
       - classes: [VIII, IX, X]
         subjects:
-          - {code: TEL, name: Telugu, max_marks: 100, language_group: first_language}
-          - {code: HIN, name: Hindi, max_marks: 100, language_group: third_language}
-          - {code: ENG, name: English, max_marks: 100, language_group: second_language}
-          - {code: MAT, name: Mathematics, max_marks: 100}
-          - {code: PS, name: Physical Science, max_marks: 100}
-          - {code: BS, name: Biological Science, max_marks: 100}
-          - {code: SOC, name: Social Studies, max_marks: 100}
+          - {code: TEL, name: Telugu, max_marks: 100, language_group: first_language, board_codes: [TEL]}
+          - {code: HIN, name: Hindi, max_marks: 100, language_group: third_language, board_codes: [HIN]}
+          - {code: ENG, name: English, max_marks: 100, language_group: second_language, board_codes: [ENG]}
+          - {code: MAT, name: Mathematics, max_marks: 100, board_codes: [MAT]}
+          - {code: PS, name: Physical Science, max_marks: 100, board_codes: [PS]}
+          - {code: BS, name: Biological Science, max_marks: 100, board_codes: [BS]}
+          - {code: SOC, name: Social Studies, max_marks: 100, board_codes: [SOC]}
 
   CBSE:
     stages:
@@ -80,13 +83,13 @@ boards:
           - {code: SST, name: Social Science, max_marks: 100}
       - classes: [IX, X]
         subjects:
-          - {code: ENG, name: English Language and Literature, max_marks: 100, language_group: first_language}
-          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language}
-          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language}
-          - {code: MAT, name: Mathematics, max_marks: 100}
-          - {code: SCI, name: Science, max_marks: 100}
-          - {code: SST, name: Social Science, max_marks: 100}
-          - {code: IT, name: Information Technology, max_marks: 100, optional: true}
+          - {code: ENG, name: English Language and Literature, max_marks: 100, language_group: first_language, board_codes: ["184"]}
+          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language, board_codes: ["002", "085"]}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language, board_codes: ["089"]}
+          - {code: MAT, name: Mathematics, max_marks: 100, board_codes: ["041", "241"]}
+          - {code: SCI, name: Science, max_marks: 100, board_codes: ["086"]}
+          - {code: SST, name: Social Science, max_marks: 100, board_codes: ["087"]}
+          - {code: IT, name: Information Technology, max_marks: 100, optional: true, board_codes: ["402"]}
 
   CISCE:
     stages:
@@ -107,12 +110,12 @@ boards:
           - {code: CS, name: Computer Studies, max_marks: 100}
       - classes: [IX, X]
         subjects:
-          - {code: ENG, name: English, max_marks: 100, language_group: first_language}
-          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language}
-          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language}
-          - {code: HCG, name: "History, Civics and Geography", max_marks: 100}
-          - {code: MAT, name: Mathematics, max_marks: 100}
-          - {code: PHY, name: Physics, max_marks: 100}
-          - {code: CHE, name: Chemistry, max_marks: 100}
-          - {code: BIO, name: Biology, max_marks: 100}
-          - {code: CA, name: Computer Applications, max_marks: 100, optional: true}
+          - {code: ENG, name: English, max_marks: 100, language_group: first_language, board_codes: [ENG]}
+          - {code: HIN, name: Hindi, max_marks: 100, optional: true, language_group: second_language, board_codes: [HIN]}
+          - {code: TEL, name: Telugu, max_marks: 100, optional: true, language_group: second_language, board_codes: [TEL]}
+          - {code: HCG, name: "History, Civics and Geography", max_marks: 100, board_codes: [HCG]}
+          - {code: MAT, name: Mathematics, max_marks: 100, board_codes: [MAT]}
+          - {code: PHY, name: Physics, max_marks: 100, board_codes: [PHY]}
+          - {code: CHE, name: Chemistry, max_marks: 100, board_codes: [CHE]}
+          - {code: BIO, name: Biology, max_marks: 100, board_codes: [BIO]}
+          - {code: CA, name: Computer Applications, max_marks: 100, optional: true, board_codes: [CA]}

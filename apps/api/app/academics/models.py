@@ -181,6 +181,8 @@ class Subject(Base):
     max_marks: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     optional: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     language_group: Mapped[str | None] = mapped_column(Text)
+    # FT-10 (0110): the board subject codes this subject stands for (board marks pre-check).
+    board_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     position: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
     source: Mapped[str] = mapped_column(Text, server_default=text("'school'"))
     retired_at: Mapped[dt.datetime | None]

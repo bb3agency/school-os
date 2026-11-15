@@ -374,10 +374,70 @@ def export_record_tables(session: Session) -> list[RecordTable]:
             name="udise_correction_lines",
             order_by=("created_at", "id"),
         ),
+        # FT-10 (0110_board_marks): the exams chosen per board marks component (C1).
+        dump_table(
+            session,
+            BMS,
+            name="dq_board_mark_sources",
+            order_by=("academic_year_id", "profile_key", "component_key"),
+        ),
     ]
 
 
 # --- portal calendar (ops; FR-RDY-004..008, ADR-0053) ---------------------------------------------
+
+
+# --- FT-10 board marks sources (0110_board_marks) -------------------------------------------------
+
+BMS = m.board_mark_sources
+
+
+def board_mark_sources(
+    session: Session, academic_year_id: uuid.UUID, profile_keys: Collection[str]
+) -> list[RowMapping]:
+    """The exams chosen for the profiles' components in one academic year."""
+    keys = list(profile_keys)
+    if not keys:
+        return []
+    stmt = (
+        select(BMS)
+        .where(BMS.c.academic_year_id == academic_year_id, BMS.c.profile_key.in_(keys))
+        .order_by(BMS.c.profile_key, BMS.c.component_key)
+    )
+    return list(session.execute(stmt).mappings())
+
+
+def lock_board_mark_sources(
+    session: Session, academic_year_id: uuid.UUID, profile_key: str
+) -> list[RowMapping]:
+    stmt = (
+        select(BMS)
+        .where(BMS.c.academic_year_id == academic_year_id, BMS.c.profile_key == profile_key)
+        .with_for_update()
+    )
+    return list(session.execute(stmt).mappings())
+
+
+def insert_board_mark_source(session: Session, values: Mapping[str, Any]) -> None:
+    session.execute(
+        pg_insert(BMS)
+        .values(tenant_id=current_tenant(session), **values)
+        .on_conflict_do_nothing(constraint="dq_board_mark_sources_one")
+    )
+
+
+def update_board_mark_source(
+    session: Session, row_id: uuid.UUID, exam_id: uuid.UUID, user_id: uuid.UUID
+) -> None:
+    session.execute(
+        update(BMS)
+        .where(BMS.c.id == row_id)
+        .values(exam_id=exam_id, updated_by=user_id, version=BMS.c.version + 1)
+    )
+
+
+def delete_board_mark_source(session: Session, row_id: uuid.UUID) -> None:
+    session.execute(BMS.delete().where(BMS.c.id == row_id))
 
 
 def calendar_rows(session: Session, academic_year_ids: Collection[uuid.UUID]) -> list[RowMapping]:
