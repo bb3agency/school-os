@@ -1030,6 +1030,22 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 
 *As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
+#### C38 · School groups: trusts and societies running several schools (ADR-0069; wave F8; FA-09; PO to confirm the discount rule)
+
+A trust, society or company that runs several schools pays for them together: SchoolOS's billing admin records the group, attaches its schools, adds the group's billing account and sends one GST invoice a month with a block of lines per school and a group discount. Operator console only; school staff never see another school (FR-PLT-035..051).
+
+**US-3801** · As SchoolOS's billing admin, I want to record a trust or society with its legal name, GSTIN and PAN and attach the schools it runs (each school in one group only), so that the console knows which schools pay together. *(FR-PLT-035..039, FR-PLT-041)*
+
+**US-3802** · As SchoolOS's billing admin, I want to give the group its own billing account (legal name, GSTIN, billing address), so that its invoice is made out to the trust and not to each school. *(FR-PLT-040)*
+
+**US-3803** · As SchoolOS's billing admin, I want to preview and then make one draft invoice for the month from the schools' drafts, with a block of lines per school, the group discount and GST on the whole, so that the trust's accountant pays one invoice and can see what each school costs. *(FR-PLT-045..047)*
+
+**US-3804** · As SchoolOS's billing admin, I want to issue, collect, send a payment link for and void the group invoice like any other invoice, with the schools' own drafts kept out of the way until then and freed again on a void, so that nothing is billed twice or lost. *(FR-PLT-044, FR-PLT-046, FR-PLT-048..050)*
+
+**US-3805** · As a school's owner, I want my school's billing page to show only my school, never the group invoice that names the other schools. *(FR-PLT-043)*
+
+*As built (wave F8, 2026-11-15):* US-3801..US-3805 are built (control plane `app/platform/groups.py`, migration `0123_school_groups`, operator screens `/platform/groups` and `/platform/groups/{id}`). The group discount is a lead default (`billing.yaml` `groups.discount`, `verified: false`). The group overview for the trust's own people, group circulars and a group dedicated host are not built (FA-09 parts 2-4).
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

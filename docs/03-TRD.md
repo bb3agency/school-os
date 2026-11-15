@@ -2031,6 +2031,34 @@ A staff-entered register of families who ask about a seat, with follow-ups, a st
 
 ---
 
+### 3.48 School groups: trusts and societies running several schools, one consolidated invoice (FR-PLT-035..060) (wave F8; ADR-0069; PO to confirm the discount rule)
+
+Control plane only (`app/platform/groups.py`, schema `platform`, migration `0123_school_groups`, routes `/api/v1/platform/groups*`; docs/16 §5.8a; docs/05 §7a). No student data, no tenant read, no definer function (ADR-0020 unchanged). IDs FR-PLT-052..060 are reserved for the group overview and group circulars (FA-09 parts 2 and 3).
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-PLT-035 | Operators with `platform.groups.read` (owner, billing admin, viewer) MUST be able to list school groups (`GET /platform/groups`, cursor-paged, `limit` ≤ 200) with name, legal name, kind, status, school count and whether the group has a billing account. Others get 403. | T |
+| FR-PLT-036 | Operators with `platform.groups.manage` (ᴿ step-up; owner, billing admin) MUST be able to create a group (`POST /platform/groups`, `Idempotency-Key`): name (unique, case-insensitive; 409 `duplicate`), legal name, kind (`trust`, `society`, `company`, `other`), optional GSTIN and PAN (GSTIN characters 3-12 = PAN) and operator notes (≤ 1000 characters, never student or staff details). Audit `group.created`. | T |
+| FR-PLT-037 | `GET /platform/groups/{id}` MUST show the group and its schools in attach order with the school's code, name, tier, school status and live subscription status, read from `platform.deployments` and `platform.subscriptions` only. | T |
+| FR-PLT-038 | An operator with `platform.groups.manage` MUST be able to attach a school (`POST …/schools {tenant_id}`): 404 for an unknown school; 409 `already_in_group` (a school belongs to at most one group, enforced by the database), `group_archived`, `school_closing` (offboarding or deleted) or `group_full` (`billing.yaml` `groups.max_schools`, 50). The school's subscription and plan do not change. Audit `group.school_attached` with the school as subject. | T |
+| FR-PLT-039 | Detaching a school (`DELETE …/schools/{tenant_id}`) MUST answer 404 when it is not in the group and 409 `group_draft_open` while a consolidated draft of the group bills one of its drafts; issued group invoices stay as they are. Audit `group.school_detached`. | T |
+| FR-PLT-040 | A group MAY have one billing account (`PUT /platform/groups/{id}/billing-account`, the school account's fields and GST checks): created with 201, replaced with `If-Match` (400 `if_match_required`, 412 when stale). An account belongs to exactly one school or one group (database check). Audit `billing_account.created` / `updated`. Without a group account the schools are invoiced one by one as before. | T |
+| FR-PLT-041 | `PATCH /platform/groups/{id}` (`If-Match`) MUST edit the group and archive it only once no school is attached (409 `group_has_schools`). An archived group takes no school and no new consolidated invoice. | T |
+| FR-PLT-042 | The group tables MUST be readable and writable only by `sos_platform` (no RLS, `platform` schema rule); `sos_app` gets `permission denied`. They hold no student data. | T |
+| FR-PLT-043 | A school MUST NOT see a group invoice or another school's data: group invoices have no `tenant_id`, so `/tenant/billing/invoices`, `core.current_subscription()` and the dedicated-host billing summary exclude them. | T |
+| FR-PLT-044 | Every school draft a consolidated invoice bills MUST stay a draft marked `consolidated_into_id`; while marked it MUST NOT be edited, issued or discarded (409 `consolidated`; database check: only a draft may be marked). | T |
+| FR-PLT-045 | Operators with `platform.invoices.read` MUST be able to preview the consolidated invoice of a month (`GET …/invoice-preview?month=YYYY-MM`) without writing anything: per school its position, discount percentage, taxable value and the drafts it bills, or why it is skipped (`no_draft`, `already_billed`, `closing`); the lines; taxable value, CGST/SGST or IGST and total; `discount_verified`. 409 `no_group_billing_account` without a group account. | T |
+| FR-PLT-046 | Operators with `platform.invoices.manage` MUST be able to make one consolidated draft for a month (`POST …/invoices {month}`, `Idempotency-Key`): every free draft of the group's schools whose period starts in that month, each line copied with the school's name in front (`<school>: <line>`, at most 200 characters), `invoice_lines.tenant_id` and `source_invoice_id` set, made out to the group's billing account, GST on the whole invoice at its place of supply (CGST + SGST in the supplier's state, IGST otherwise; half-up to paise). 409 `nothing_to_consolidate`, `empty_invoice`, `group_archived`, `no_group_billing_account`. It is issued, numbered (same gapless series), paid (manual or payment link) and voided with the ordinary invoice routes. Audit `invoice.group_created`. | T |
+| FR-PLT-047 | The group discount MUST come from `billing.yaml` `groups.discount` (`verified: false` until the product owner confirms): the school at position *p* (attach order, among the schools on the invoice) gets the percentage of the highest band whose `from_school` *p* reaches (default 5 % from the 2nd school, 10 % from the 5th) off its `subscription` and `per_student` lines, one `discount` line per SAC and GST rate, rounded half-up to paise, before GST. *(Lead default, PO to confirm.)* | T |
+| FR-PLT-048 | Discarding a consolidated draft or voiding an issued, unpaid consolidated invoice MUST free the school drafts it billed (`consolidated_into_id` cleared), so they can be consolidated again or issued on their own; editing the lines of a consolidated draft MUST answer 409 `group_invoice_lines`. | T |
+| FR-PLT-049 | An issued consolidated invoice past its due date MUST make each billed school's subscription `past_due` in the daily sweep, and paying it MUST clear them (never an automatic suspension, docs/16 §9.3). | T |
+| FR-PLT-050 | The database MUST keep school and group invoices apart: a group invoice has `group_id` and neither `tenant_id` nor `subscription_id`, a school invoice the reverse (`invoices_owner`); payments and payment links carry exactly one of `tenant_id` and `group_id`; manual payment references stay unique per group. | T |
+| FR-PLT-051 | Attaching, detaching and consolidating MUST be one-operator actions while `roles.yaml` names no two-person rule for `platform.groups.manage` or `platform.invoices.manage` (pinned by a test, so a change to the rule shows up). *(Lead default, PO to confirm.)* | T |
+
+*As built (wave F8, 2026-11-15):* FR-PLT-035..051 are built and tested (`apps/api/tests/platform/test_groups.py`, the platform authz matrix, `apps/web/src/features/platform/groups/groups.test.tsx`).
+
+---
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
@@ -2177,7 +2205,7 @@ A staff-entered register of families who ask about a seat, with follow-ups, a st
 | BRD P4 missed circular deadlines (M4 exit, 14 · M4) | FR-CIR-*, FR-TASK-*, FR-NOTICE-* |
 | BO-08 support weak students (M5 exit: ≥ 90% of flags actioned within 7 days) | FR-ATT-*, FR-MRK-*, FR-EW-* |
 | BO-05 trust | FR-IAM-*, FR-TEN-002, FR-AUD-*, FR-PLT-028..029, NFR-SEC-*, NFR-PRV-* |
-| BO-06 willingness to pay | FR-PLT-010..019, FR-PLT-030 |
+| BO-06 willingness to pay | FR-PLT-010..019, FR-PLT-030, FR-PLT-035..051 |
 | BO-04 faster certificates (M3) | FR-CERT-*, FR-REG-* |
 | BO-07 repeatable onboarding | FR-TEN-003, FR-IMP-002, FR-PLT-001..005, FR-PLT-020..026 |
 | BRD P5 parents queue at the counter (R2) | FR-FEE-*, FR-PAY-*, FR-MSG-*, FR-PUB-*, FR-LANG-*, FR-CERT-019..024, NFR-PERF-008..011 |
