@@ -29,7 +29,7 @@ class MarksSubjectOut(_Out):
     components: dict[str, Decimal] = Field(description="Component key -> maximum marks")
 
 
-class ExamChoiceOut(_Out):
+class BoardExamChoiceOut(_Out):
     id: uuid.UUID
     name: str
     held_on: dt.date
@@ -80,7 +80,7 @@ class BoardMarksProfileOut(_Out):
 
 class BoardMarksOverviewOut(_Out):
     academic_year_id: uuid.UUID | None
-    exams: list[ExamChoiceOut] = Field(description="The year's exams to choose from")
+    exams: list[BoardExamChoiceOut] = Field(description="The year's exams to choose from")
     profiles: list[BoardMarksProfileOut]
 
 

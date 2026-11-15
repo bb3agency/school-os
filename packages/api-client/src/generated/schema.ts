@@ -17610,67 +17610,6 @@ export interface components {
             /** Version No */
             version_no: number;
         };
-        /** ExamChoiceOut */
-        app__dq__board_marks_schemas__ExamChoiceOut: {
-            /**
-             * Held On
-             * Format: date
-             */
-            held_on: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Locked */
-            locked: boolean;
-            /** Name */
-            name: string;
-        };
-        /**
-         * ExamChoiceOut
-         * @description An exam a dues picture can be made for.
-         */
-        app__fees__exam_dues_schemas__ExamChoiceOut: {
-            /**
-             * Classes
-             * @description Class codes the event names; empty: every class.
-             */
-            classes: string[];
-            /**
-             * Confirmed
-             * @description School exams and dates the school confirmed: true. Calendar dates nobody confirmed are expectations (verified: false, D3).
-             */
-            confirmed: boolean;
-            /**
-             * Ends On
-             * @description The window's last day (calendar only).
-             */
-            ends_on: string | null;
-            /**
-             * Key
-             * @description exam:<uuid> or calendar:<event key>; pass it as ?exam=.
-             */
-            key: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "exam" | "calendar";
-            /** Label */
-            label: string;
-            /**
-             * Past
-             * @description It started before today.
-             */
-            past: boolean;
-            /**
-             * Starts On
-             * Format: date
-             * @description The exam date (school exam) or the window's first day (calendar).
-             */
-            starts_on: string;
-        };
         /** AllocationIn */
         app__fees__schemas__AllocationIn: {
             /** Amount */
@@ -19116,6 +19055,23 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** BoardExamChoiceOut */
+        BoardExamChoiceOut: {
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locked */
+            locked: boolean;
+            /** Name */
+            name: string;
+        };
         /**
          * BoardFieldOut
          * @description A column of the board's own form; ``attribute`` null when SchoolOS does not hold it.
@@ -19179,7 +19135,7 @@ export interface components {
              * Exams
              * @description The year's exams to choose from
              */
-            exams: components["schemas"]["app__dq__board_marks_schemas__ExamChoiceOut"][];
+            exams: components["schemas"]["BoardExamChoiceOut"][];
             /** Profiles */
             profiles: components["schemas"]["BoardMarksProfileOut"][];
         };
@@ -25122,6 +25078,50 @@ export interface components {
              */
             scheme_key?: string | null;
         };
+        /**
+         * ExamChoiceOut
+         * @description An exam a dues picture can be made for.
+         */
+        ExamChoiceOut: {
+            /**
+             * Classes
+             * @description Class codes the event names; empty: every class.
+             */
+            classes: string[];
+            /**
+             * Confirmed
+             * @description School exams and dates the school confirmed: true. Calendar dates nobody confirmed are expectations (verified: false, D3).
+             */
+            confirmed: boolean;
+            /**
+             * Ends On
+             * @description The window's last day (calendar only).
+             */
+            ends_on: string | null;
+            /**
+             * Key
+             * @description exam:<uuid> or calendar:<event key>; pass it as ?exam=.
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exam" | "calendar";
+            /** Label */
+            label: string;
+            /**
+             * Past
+             * @description It started before today.
+             */
+            past: boolean;
+            /**
+             * Starts On
+             * Format: date
+             * @description The exam date (school exam) or the window's first day (calendar).
+             */
+            starts_on: string;
+        };
         /** ExamChoicesOut */
         ExamChoicesOut: {
             /**
@@ -25130,7 +25130,7 @@ export interface components {
              */
             as_of: string;
             /** Items */
-            items: components["schemas"]["app__fees__exam_dues_schemas__ExamChoiceOut"][];
+            items: components["schemas"]["ExamChoiceOut"][];
         };
         /** ExamCreate */
         ExamCreate: {
@@ -25177,7 +25177,7 @@ export interface components {
             earlier_years_students: number;
             /** Earlier Years Total */
             earlier_years_total: string;
-            exam: components["schemas"]["app__fees__exam_dues_schemas__ExamChoiceOut"];
+            exam: components["schemas"]["ExamChoiceOut"];
             /** Families With Dues */
             families_with_dues: number;
             /**

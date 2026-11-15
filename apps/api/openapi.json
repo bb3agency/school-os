@@ -7699,6 +7699,36 @@
         "title": "BoardCodeOut",
         "type": "object"
       },
+      "BoardExamChoiceOut": {
+        "properties": {
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "held_on",
+          "locked"
+        ],
+        "title": "BoardExamChoiceOut",
+        "type": "object"
+      },
       "BoardFieldOut": {
         "description": "A column of the board's own form; ``attribute`` null when SchoolOS does not hold it.",
         "properties": {
@@ -7856,7 +7886,7 @@
           "exams": {
             "description": "The year's exams to choose from",
             "items": {
-              "$ref": "#/components/schemas/app__dq__board_marks_schemas__ExamChoiceOut"
+              "$ref": "#/components/schemas/BoardExamChoiceOut"
             },
             "title": "Exams",
             "type": "array"
@@ -23272,6 +23302,77 @@
         "title": "ExamAssessmentIn",
         "type": "object"
       },
+      "ExamChoiceOut": {
+        "description": "An exam a dues picture can be made for.",
+        "properties": {
+          "classes": {
+            "description": "Class codes the event names; empty: every class.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "confirmed": {
+            "description": "School exams and dates the school confirmed: true. Calendar dates nobody confirmed are expectations (verified: false, D3).",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window's last day (calendar only).",
+            "title": "Ends On"
+          },
+          "key": {
+            "description": "exam:<uuid> or calendar:<event key>; pass it as ?exam=.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "exam",
+              "calendar"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "past": {
+            "description": "It started before today.",
+            "title": "Past",
+            "type": "boolean"
+          },
+          "starts_on": {
+            "description": "The exam date (school exam) or the window's first day (calendar).",
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "label",
+          "starts_on",
+          "ends_on",
+          "confirmed",
+          "classes",
+          "past"
+        ],
+        "title": "ExamChoiceOut",
+        "type": "object"
+      },
       "ExamChoicesOut": {
         "properties": {
           "as_of": {
@@ -23281,7 +23382,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/app__fees__exam_dues_schemas__ExamChoiceOut"
+              "$ref": "#/components/schemas/ExamChoiceOut"
             },
             "title": "Items",
             "type": "array"
@@ -23391,7 +23492,7 @@
             "type": "string"
           },
           "exam": {
-            "$ref": "#/components/schemas/app__fees__exam_dues_schemas__ExamChoiceOut"
+            "$ref": "#/components/schemas/ExamChoiceOut"
           },
           "families_with_dues": {
             "title": "Families With Dues",
@@ -70060,107 +70161,6 @@
           "filename"
         ],
         "title": "DownloadUrlOut",
-        "type": "object"
-      },
-      "app__dq__board_marks_schemas__ExamChoiceOut": {
-        "properties": {
-          "held_on": {
-            "format": "date",
-            "title": "Held On",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "locked": {
-            "title": "Locked",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "held_on",
-          "locked"
-        ],
-        "title": "ExamChoiceOut",
-        "type": "object"
-      },
-      "app__fees__exam_dues_schemas__ExamChoiceOut": {
-        "description": "An exam a dues picture can be made for.",
-        "properties": {
-          "classes": {
-            "description": "Class codes the event names; empty: every class.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Classes",
-            "type": "array"
-          },
-          "confirmed": {
-            "description": "School exams and dates the school confirmed: true. Calendar dates nobody confirmed are expectations (verified: false, D3).",
-            "title": "Confirmed",
-            "type": "boolean"
-          },
-          "ends_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The window's last day (calendar only).",
-            "title": "Ends On"
-          },
-          "key": {
-            "description": "exam:<uuid> or calendar:<event key>; pass it as ?exam=.",
-            "title": "Key",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "exam",
-              "calendar"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "past": {
-            "description": "It started before today.",
-            "title": "Past",
-            "type": "boolean"
-          },
-          "starts_on": {
-            "description": "The exam date (school exam) or the window's first day (calendar).",
-            "format": "date",
-            "title": "Starts On",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "kind",
-          "label",
-          "starts_on",
-          "ends_on",
-          "confirmed",
-          "classes",
-          "past"
-        ],
-        "title": "ExamChoiceOut",
         "type": "object"
       },
       "app__fees__schemas__AllocationIn": {
