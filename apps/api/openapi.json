@@ -30038,6 +30038,1199 @@
         "title": "HoldOverrideIn",
         "type": "object"
       },
+      "HpcBatchDetailOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "format_key": {
+            "title": "Format Key",
+            "type": "string"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HpcCardOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pdfs_ready": {
+            "title": "Pdfs Ready",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "section",
+          "term",
+          "term_name",
+          "format_key",
+          "format_version",
+          "status",
+          "generation",
+          "generated_at",
+          "approved_at",
+          "cards",
+          "pdfs_ready",
+          "version",
+          "items"
+        ],
+        "title": "HpcBatchDetailOut",
+        "type": "object"
+      },
+      "HpcBatchOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "format_key": {
+            "title": "Format Key",
+            "type": "string"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pdfs_ready": {
+            "title": "Pdfs Ready",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "section",
+          "term",
+          "term_name",
+          "format_key",
+          "format_version",
+          "status",
+          "generation",
+          "generated_at",
+          "approved_at",
+          "cards",
+          "pdfs_ready",
+          "version"
+        ],
+        "title": "HpcBatchOut",
+        "type": "object"
+      },
+      "HpcBatchesOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/HpcBatchOut"
+            },
+            "title": "Batches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "batches"
+        ],
+        "title": "HpcBatchesOut",
+        "type": "object"
+      },
+      "HpcCardOut": {
+        "properties": {
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "has_pdf": {
+            "title": "Has Pdf",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pdf_generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Generation"
+          },
+          "pdf_status": {
+            "enum": [
+              "none",
+              "queued",
+              "ready",
+              "failed"
+            ],
+            "title": "Pdf Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/HpcStudentOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "student",
+          "generation",
+          "pdf_status",
+          "pdf_generation",
+          "has_pdf",
+          "version"
+        ],
+        "title": "HpcCardOut",
+        "type": "object"
+      },
+      "HpcCellOut": {
+        "properties": {
+          "item_key": {
+            "title": "Item Key",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_key",
+          "level",
+          "text",
+          "version"
+        ],
+        "title": "HpcCellOut",
+        "type": "object"
+      },
+      "HpcClassFormatOut": {
+        "properties": {
+          "class_code": {
+            "title": "Class Code",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_name": {
+            "title": "Class Name",
+            "type": "string"
+          },
+          "format_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no format chosen yet",
+            "title": "Format Key"
+          },
+          "format_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Version"
+          },
+          "suggested_format_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The format whose class list names this class code (a hint only)",
+            "title": "Suggested Format Key"
+          },
+          "version": {
+            "description": "0 before the first choice (If-Match)",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_code",
+          "class_name",
+          "format_key",
+          "format_version",
+          "suggested_format_key",
+          "version"
+        ],
+        "title": "HpcClassFormatOut",
+        "type": "object"
+      },
+      "HpcClassFormatWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "format_key": {
+            "examples": [
+              "parakh-middle"
+            ],
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+            "title": "Format Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_key"
+        ],
+        "title": "HpcClassFormatWrite",
+        "type": "object"
+      },
+      "HpcClassFormatsOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/HpcClassFormatOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "classes"
+        ],
+        "title": "HpcClassFormatsOut",
+        "type": "object"
+      },
+      "HpcDomainOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HpcItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "items"
+        ],
+        "title": "HpcDomainOut",
+        "type": "object"
+      },
+      "HpcDomainProgressOut": {
+        "properties": {
+          "cells": {
+            "description": "Students x items",
+            "title": "Cells",
+            "type": "integer"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "filled": {
+            "title": "Filled",
+            "type": "integer"
+          },
+          "part": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "domain",
+          "title",
+          "cells",
+          "filled"
+        ],
+        "title": "HpcDomainProgressOut",
+        "type": "object"
+      },
+      "HpcDownloadOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename"
+        ],
+        "title": "HpcDownloadOut",
+        "type": "object"
+      },
+      "HpcEntriesWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "examples": [
+              "reading"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Domain",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HpcEntryIn"
+            },
+            "maxItems": 600,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
+          "part": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "term": {
+            "examples": [
+              "T1"
+            ],
+            "pattern": "^T[1-4]$",
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "part",
+          "domain",
+          "entries"
+        ],
+        "title": "HpcEntriesWrite",
+        "type": "object"
+      },
+      "HpcEntriesWriteOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/HpcSavedCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "saved",
+          "removed",
+          "unchanged",
+          "cells"
+        ],
+        "title": "HpcEntriesWriteOut",
+        "type": "object"
+      },
+      "HpcEntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ``version`` read (0: empty then); 412 ``hpc_entries_changed`` when moved",
+            "title": "Expected Version"
+          },
+          "item_key": {
+            "examples": [
+              "reading"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Item Key",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level items",
+            "title": "Level"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text items; empty or null clears it",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "student_id",
+          "item_key"
+        ],
+        "title": "HpcEntryIn",
+        "type": "object"
+      },
+      "HpcFormatOut": {
+        "properties": {
+          "classes": {
+            "description": "Class codes the format is meant for (a hint)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/HpcPartOut"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stage": {
+            "enum": [
+              "foundational",
+              "preparatory",
+              "middle"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/HpcTermOut"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verified": {
+            "description": "False until a person checked the file against the official PARAKH card",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "stage",
+          "title",
+          "classes",
+          "verified",
+          "sources",
+          "terms",
+          "parts"
+        ],
+        "title": "HpcFormatOut",
+        "type": "object"
+      },
+      "HpcFormatsOut": {
+        "properties": {
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/HpcFormatOut"
+            },
+            "title": "Formats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "formats"
+        ],
+        "title": "HpcFormatsOut",
+        "type": "object"
+      },
+      "HpcGenerateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attendance_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Count attendance up to this date (default: today, IST)",
+            "title": "Attendance Until"
+          },
+          "term": {
+            "examples": [
+              "T1"
+            ],
+            "pattern": "^T[1-4]$",
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term"
+        ],
+        "title": "HpcGenerateIn",
+        "type": "object"
+      },
+      "HpcGridOut": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "domain_title": {
+            "title": "Domain Title",
+            "type": "string"
+          },
+          "format_key": {
+            "title": "Format Key",
+            "type": "string"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "frozen": {
+            "description": "The term's cards are approved: entries are read-only",
+            "title": "Frozen",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HpcItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/HpcLevelOut"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "part": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "part_title": {
+            "title": "Part Title",
+            "type": "string"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/HpcGridRowOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "section",
+          "term",
+          "term_name",
+          "format_key",
+          "format_version",
+          "verified",
+          "part",
+          "part_title",
+          "domain",
+          "domain_title",
+          "items",
+          "levels",
+          "frozen",
+          "students"
+        ],
+        "title": "HpcGridOut",
+        "type": "object"
+      },
+      "HpcGridRowOut": {
+        "properties": {
+          "cells": {
+            "description": "Only the items that hold a value",
+            "items": {
+              "$ref": "#/components/schemas/HpcCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "student": {
+            "$ref": "#/components/schemas/HpcStudentOut"
+          }
+        },
+        "required": [
+          "student",
+          "cells"
+        ],
+        "title": "HpcGridRowOut",
+        "type": "object"
+      },
+      "HpcItemOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text items: at most this many",
+            "title": "Max Length"
+          },
+          "type": {
+            "enum": [
+              "level",
+              "text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "title": "HpcItemOut",
+        "type": "object"
+      },
+      "HpcLevelOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "HpcLevelOut",
+        "type": "object"
+      },
+      "HpcPartOut": {
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/HpcDomainOut"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "key": {
+            "enum": [
+              "teacher",
+              "self",
+              "peer",
+              "parent",
+              "about_me"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The part's descriptor scale, lowest first",
+            "items": {
+              "$ref": "#/components/schemas/HpcLevelOut"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "levels",
+          "domains"
+        ],
+        "title": "HpcPartOut",
+        "type": "object"
+      },
+      "HpcProgressOut": {
+        "properties": {
+          "batch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "batch_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending_approval",
+                  "approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Status"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/HpcDomainProgressOut"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "format_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Key"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HpcSectionOut"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section",
+          "term",
+          "format_key",
+          "students",
+          "domains",
+          "batch_id",
+          "batch_status"
+        ],
+        "title": "HpcProgressOut",
+        "type": "object"
+      },
+      "HpcSavedCellOut": {
+        "properties": {
+          "item_key": {
+            "title": "Item Key",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "version": {
+            "description": "0: the cell is empty now",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "item_key",
+          "version"
+        ],
+        "title": "HpcSavedCellOut",
+        "type": "object"
+      },
+      "HpcSectionOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "Class code and section name, e.g. V-A",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "class_id",
+          "academic_year_id",
+          "label"
+        ],
+        "title": "HpcSectionOut",
+        "type": "object"
+      },
+      "HpcStudentOut": {
+        "description": "A student of the section's roster (current-year active enrolment).",
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "full_name",
+          "admission_no",
+          "roll_no"
+        ],
+        "title": "HpcStudentOut",
+        "type": "object"
+      },
+      "HpcTermOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "HpcTermOut",
+        "type": "object"
+      },
       "IgnoreIn": {
         "additionalProperties": false,
         "properties": {
@@ -64764,6 +65957,11 @@
             "title": "Fees Enabled",
             "type": "boolean"
           },
+          "hpc_enabled": {
+            "description": "The school keeps holistic progress cards (Classes I-VIII) in SchoolOS (ADR-0066; off by default until the privacy review). Audited with its value. Recorded entries and cards are kept when it is turned off.",
+            "title": "Hpc Enabled",
+            "type": "boolean"
+          },
           "idle_timeout_minutes": {
             "default": 15,
             "maximum": 30.0,
@@ -65000,6 +66198,18 @@
             ],
             "description": "Turn the fee ledger and receipts on or off for the school (FR-FEE-001). Recorded data is kept when it is turned off.",
             "title": "Fees Enabled"
+          },
+          "hpc_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turn holistic progress cards on or off for the school (ADR-0066).",
+            "title": "Hpc Enabled"
           },
           "idle_timeout_minutes": {
             "anyOf": [
@@ -71361,6 +72571,162 @@
         "summary": "Set Class Assessment Scheme",
         "tags": [
           "report cards"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/classes/{class_id}/hpc-format": {
+      "put": {
+        "description": "Choose the class's format (``hpc.setup``; FR-HPC-003, FR-HPC-004): its current version.\n422 ``unknown_format``; 409 ``hpc_entries_exist`` when entries of another format exist;\n``If-Match`` (0 before the first choice) is honoured when sent. Audited ``hpc.format_set``.",
+        "operationId": "set_hpc_class_format_api_v1_academic_years__year_id__classes__class_id__hpc_format_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HpcClassFormatWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcClassFormatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Hpc Class Format",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/academic-years/{year_id}/hpc-formats": {
+      "get": {
+        "description": "The format each class follows in a year, with a suggestion by class code (FR-HPC-003).\n404 for another school's year.",
+        "operationId": "hpc_class_formats_api_v1_academic_years__year_id__hpc_formats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcClassFormatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Class Formats",
+        "tags": [
+          "holistic progress cards"
         ]
       }
     },
@@ -100524,6 +101890,537 @@
         ]
       }
     },
+    "/api/v1/hpc-batches": {
+      "get": {
+        "description": "Progress card batches in the sections the caller reaches (FR-HPC-028).",
+        "operationId": "hpc_batches_api_v1_hpc_batches_get",
+        "parameters": [
+          {
+            "description": "Default: the current academic year",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the current academic year",
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Batches",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-batches/{hpc_batch_id}": {
+      "get": {
+        "description": "One batch with each card's PDF status (FR-HPC-028). 404 outside the caller's reach.",
+        "operationId": "hpc_batch_api_v1_hpc_batches__hpc_batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Batch",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-batches/{hpc_batch_id}/approve": {
+      "post": {
+        "description": "Approve and release the batch (``hpc.approve``: the principal; FR-HPC-022): one PDF per\ncard is made and kept as a document; the term's entries are frozen. 409\n``already_approved``; 412 when ``If-Match`` is stale. Audited.",
+        "operationId": "approve_hpc_cards_api_v1_hpc_batches__hpc_batch_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Hpc Cards",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-batches/{hpc_batch_id}/print": {
+      "get": {
+        "description": "Every card of the batch as A4 pages, marked DRAFT until approved (FR-HPC-024). Audited.",
+        "operationId": "print_hpc_batch_api_v1_hpc_batches__hpc_batch_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Hpc Batch",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-cards/{hpc_card_id}/download-url": {
+      "get": {
+        "description": "A link to the card's PDF, valid for at most 5 minutes (``hpc.read`` in scope;\nFR-HPC-027). 409 ``pdf_not_ready`` / ``document_not_ready``. Audited.",
+        "operationId": "hpc_card_download_url_api_v1_hpc_cards__hpc_card_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Card Download Url",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-cards/{hpc_card_id}/print": {
+      "get": {
+        "description": "One card as an A4 page (FR-HPC-024). Audited.",
+        "operationId": "print_hpc_card_api_v1_hpc_cards__hpc_card_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Hpc Card",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc-cards/{hpc_card_id}/render": {
+      "post": {
+        "description": "Make the card's PDF again after it failed (``hpc.generate``; FR-HPC-026). 409\n``not_approved``.",
+        "operationId": "retry_hpc_card_pdf_api_v1_hpc_cards__hpc_card_id__render_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hpc_card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hpc Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcCardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retry Hpc Card Pdf",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/hpc/formats": {
+      "get": {
+        "description": "Every holistic progress card format SchoolOS ships (any HPC permission; FR-HPC-001):\nstage, terms, parts (teacher, self, peer, parent, about me) with their descriptor scales,\ndomains and items, ``sources`` and ``verified`` (false: not yet checked against the official\nPARAKH card).",
+        "operationId": "hpc_formats_api_v1_hpc_formats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcFormatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Formats",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
     "/api/v1/import-presets": {
       "get": {
         "description": "The import template library (FR-IMP-030): blank SchoolOS template, typical register\nExcel, UDISE+ student list, generic ERP export. Each says which import source it is\nusually recorded from and whether its format is verified (permission ``import.run``).",
@@ -123674,6 +125571,344 @@
         "summary": "Preview Marks Sheet",
         "tags": [
           "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/hpc-cards": {
+      "post": {
+        "description": "Generate (or regenerate) the section's cards for a term (``hpc.generate``;\nFR-HPC-017..FR-HPC-021): every card is frozen from the entries and attendance; the batch\nwaits for the principal. 409 ``no_hpc_format``; 422 ``unknown_term``, ``no_students``.\nAccepts ``Idempotency-Key``. Audited ``hpc.generated``.",
+        "operationId": "generate_hpc_cards_api_v1_sections__section_id__hpc_cards_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HpcGenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcBatchDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate Hpc Cards",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/hpc/entries": {
+      "get": {
+        "description": "One section x one domain of a part for a term: students as rows, the domain's items as\ncolumns, each cell with its version (``hpc.record`` or ``hpc.read`` in scope;\nFR-HPC-007). 409 ``no_hpc_format``; 422 ``unknown_term``, ``unknown_part``,\n``unknown_domain``.",
+        "operationId": "hpc_entries_api_v1_sections__section_id__hpc_entries_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "T1..T4",
+            "in": "query",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "description": "T1..T4",
+              "pattern": "^T[1-4]$",
+              "title": "Term",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The card's part",
+            "in": "query",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "description": "The card's part",
+              "pattern": "^(teacher|self|peer|parent|about_me)$",
+              "title": "Part",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain key of the part",
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "description": "A domain key of the part",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcGridOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Entries",
+        "tags": [
+          "holistic progress cards"
+        ]
+      },
+      "put": {
+        "description": "Save cells, all or nothing (``hpc.record`` in scope; FR-HPC-008..FR-HPC-014): a level on\nthe part's scale or a short text (422 ``level_out_of_scale``, ``text_too_long``,\n``aadhaar_full_number_rejected``, ``not_in_section``, ``unknown_item``); an empty cell\nclears it. 412 ``hpc_entries_changed``; 409 ``hpc_cards_approved``. Audited with counts\nonly.",
+        "operationId": "save_hpc_entries_api_v1_sections__section_id__hpc_entries_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HpcEntriesWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcEntriesWriteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Hpc Entries",
+        "tags": [
+          "holistic progress cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/hpc/progress": {
+      "get": {
+        "description": "How much of the term is keyed in per part and domain (counts only) and the term's batch\n(FR-HPC-015).",
+        "operationId": "hpc_progress_api_v1_sections__section_id__hpc_progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "T1..T4",
+            "in": "query",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "description": "T1..T4",
+              "pattern": "^T[1-4]$",
+              "title": "Term",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HpcProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hpc Progress",
+        "tags": [
+          "holistic progress cards"
         ]
       }
     },
