@@ -1118,6 +1118,22 @@ A dedicated school gets the same WhatsApp parent messages as a shared one. Meta'
 
 *As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default.
 
+#### C42 · Board attendance eligibility (CBSE 75%) and the condonation register (FT-07; wave F9; lead defaults, PO to confirm)
+
+CBSE refuses board-exam entry below 75% attendance unless the board condones the shortage for listed reasons with documents, sent by the school by a fixed date. A school that finds shortages in January is too late. SchoolOS shows who is below or close to the line early, prints the sheet and keeps the school's condonation register. Information only: it never blocks an admit card or an exam (D16). The rule and dates are unverified (D3).
+
+**US-4201** · As an exam coordinator of a CBSE school, I want each Class X and XII section's students with their attendance % against 75%, the best % still possible by the cut-off and the days still needed, so that I can warn families while it can still be recovered. [FR-ATT-036..FR-ATT-042]
+
+**US-4202** · As a principal, I want to set the counting window (the board's cut-off) and add Classes IX and XI to the same rule if we choose, so that the list matches the circular we received. [FR-ATT-037, FR-ATT-038]
+
+**US-4203** · As a class teacher of Class X, I want the below-threshold list of my section as an A4 sheet, so that I can discuss it with parents and keep it with the register. [FR-ATT-042, FR-ATT-043]
+
+**US-4204** · As an exam coordinator, I want a register of condonation requests (reason category, supporting document, the principal's recommendation, sent, accepted or rejected by the board), so that we can show what we sent and when. [FR-ATT-045..FR-ATT-055]
+
+**US-4205** · As a principal, I want reminders before the board's shortage deadline in the portal calendar, so that the cases go in on time. [FR-ATT-056]
+
+*As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are not built yet.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |
