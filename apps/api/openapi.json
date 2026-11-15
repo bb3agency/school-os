@@ -549,6 +549,13 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
             "title": "Refunded",
             "type": "string"
+          },
+          "sponsored": {
+            "default": "0.00",
+            "description": "FM-11: what sponsors still owe (in the balance, not the family's dues)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Sponsored",
+            "type": "string"
           }
         },
         "required": [
@@ -4041,7 +4048,8 @@
               "concession",
               "adjustment",
               "cancellation",
-              "refund"
+              "refund",
+              "sponsorship"
             ],
             "title": "Kind",
             "type": "string"
@@ -19721,6 +19729,17 @@
             },
             "title": "Refunds",
             "type": "array"
+          },
+          "sponsor_count": {
+            "default": 0,
+            "title": "Sponsor Count",
+            "type": "integer"
+          },
+          "sponsor_total": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Sponsor Total",
+            "type": "string"
           }
         },
         "required": [
@@ -20279,6 +20298,17 @@
           "receipt_number": {
             "title": "Receipt Number",
             "type": "string"
+          },
+          "sponsor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Name"
           },
           "status": {
             "enum": [
@@ -22226,7 +22256,7 @@
         "type": "object"
       },
       "DueLine": {
-        "description": "One (instalment, head) line of a fee account; ``head_id`` null = the late-fee line of that\ninstalment. ``due`` = charged - concessions + late fee + adjustments - paid + refunded.",
+        "description": "One (instalment, head) line of a fee account; ``head_id`` null = the late-fee line of that\ninstalment. ``due`` = charged - concessions + late fee + adjustments - paid + refunded, less\n``sponsored`` (what an approved sponsorship still owes on the line, FM-11): ``due`` is the\nfamily's part.",
         "properties": {
           "adjustment": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
@@ -22318,6 +22348,13 @@
           "paid": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
             "title": "Paid",
+            "type": "string"
+          },
+          "sponsored": {
+            "default": "0.00",
+            "description": "FM-11: expected from a sponsor on this line (not the family's)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Sponsored",
             "type": "string"
           }
         },
@@ -22509,6 +22546,12 @@
           "overdue": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
             "title": "Overdue",
+            "type": "string"
+          },
+          "sponsored": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Sponsored",
             "type": "string"
           },
           "student_id": {
@@ -46131,6 +46174,13 @@
             "title": "Pay Online",
             "type": "boolean"
           },
+          "sponsored_total": {
+            "default": "0.00",
+            "description": "FM-11 (FR-FEE-222): what a sponsor pays on this year's fees (not asked of the family; the sponsor is not named)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Sponsored Total",
+            "type": "string"
+          },
           "tax_certificate": {
             "anyOf": [
               {
@@ -65429,6 +65479,1129 @@
         "title": "SplitPart",
         "type": "object"
       },
+      "SponsorAllocationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "sponsorship_id": {
+            "format": "uuid",
+            "title": "Sponsorship Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sponsorship_id",
+          "amount"
+        ],
+        "title": "SponsorAllocationIn",
+        "type": "object"
+      },
+      "SponsorIn": {
+        "additionalProperties": false,
+        "description": "A sponsor of the school. ``contact`` (a contact person, phone or e-mail; optional) is\nstored encrypted under the school's key. PAN and GSTIN are optional and printed on the\nsponsor's receipts and statement. Never an Aadhaar number.",
+        "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
+          "gstin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gstin"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan"
+          },
+          "sponsor_type": {
+            "enum": [
+              "management_scholarship",
+              "trust",
+              "csr",
+              "alumni",
+              "other"
+            ],
+            "title": "Sponsor Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sponsor_type"
+        ],
+        "title": "SponsorIn",
+        "type": "object"
+      },
+      "SponsorOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shown to ``fee.manage`` and ``finance.read`` holders only (null otherwise)",
+            "title": "Contact"
+          },
+          "gstin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gstin"
+          },
+          "has_contact": {
+            "title": "Has Contact",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan"
+          },
+          "sponsor_type": {
+            "enum": [
+              "management_scholarship",
+              "trust",
+              "csr",
+              "alumni",
+              "other"
+            ],
+            "title": "Sponsor Type",
+            "type": "string"
+          },
+          "students_covered": {
+            "title": "Students Covered",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sponsor_type",
+          "contact",
+          "has_contact",
+          "pan",
+          "gstin",
+          "active",
+          "students_covered",
+          "version"
+        ],
+        "title": "SponsorOut",
+        "type": "object"
+      },
+      "SponsorPatch": {
+        "additionalProperties": false,
+        "description": "Change a sponsor (``If-Match``). ``contact``/``pan``/``gstin`` set to null clear them.",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
+          "gstin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gstin"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan"
+          },
+          "sponsor_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "management_scholarship",
+                  "trust",
+                  "csr",
+                  "alumni",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Type"
+          }
+        },
+        "title": "SponsorPatch",
+        "type": "object"
+      },
+      "SponsorPaymentIn": {
+        "additionalProperties": false,
+        "description": "Record one payment from a sponsor (``fee.collect``; ``Idempotency-Key``): one receipt per\nstudent account, each in the sponsor's name, from the school's one gap-free series, dated\ntoday. ``allocations`` null = oldest sponsored line first across the sponsor's approved\nsponsorships; when given they must add up to ``amount`` and stay within what the sponsor\nowes on each. A UPI payment is one receipt (one UTR, one receipt): give one allocation.",
+        "properties": {
+          "allocations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SponsorAllocationIn"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocations"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "mode": {
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer",
+              "upi_qr"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "mode_details": {
+            "$ref": "#/components/schemas/ModeDetailsIn"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          },
+          "utr": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utr"
+          }
+        },
+        "required": [
+          "sponsor_id",
+          "amount",
+          "mode"
+        ],
+        "title": "SponsorPaymentIn",
+        "type": "object"
+      },
+      "SponsorPaymentOut": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer",
+              "upi_qr"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "mode_details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Mode Details",
+            "type": "object"
+          },
+          "payment_date": {
+            "format": "date",
+            "title": "Payment Date",
+            "type": "string"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/SponsorReceiptOut"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          },
+          "sponsor_name": {
+            "title": "Sponsor Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sponsor_id",
+          "sponsor_name",
+          "payment_date",
+          "amount",
+          "mode",
+          "mode_details",
+          "receipts",
+          "recorded_by_name",
+          "created_at"
+        ],
+        "title": "SponsorPaymentOut",
+        "type": "object"
+      },
+      "SponsorReceiptOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "receipt_id": {
+            "format": "uuid",
+            "title": "Receipt Id",
+            "type": "string"
+          },
+          "receipt_number": {
+            "title": "Receipt Number",
+            "type": "string"
+          },
+          "sponsorship_id": {
+            "format": "uuid",
+            "title": "Sponsorship Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "issued",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "receipt_number",
+          "sponsorship_id",
+          "account_id",
+          "student_name",
+          "class_section",
+          "amount",
+          "status"
+        ],
+        "title": "SponsorReceiptOut",
+        "type": "object"
+      },
+      "SponsorStatementOut": {
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "academic_year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Label"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "expected": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Expected",
+            "type": "string"
+          },
+          "gstin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gstin"
+          },
+          "outstanding": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Outstanding",
+            "type": "string"
+          },
+          "pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/StatementPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "received": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          },
+          "sponsor_name": {
+            "title": "Sponsor Name",
+            "type": "string"
+          },
+          "sponsor_type": {
+            "enum": [
+              "management_scholarship",
+              "trust",
+              "csr",
+              "alumni",
+              "other"
+            ],
+            "title": "Sponsor Type",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StatementStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sponsor_id",
+          "sponsor_name",
+          "sponsor_type",
+          "pan",
+          "gstin",
+          "academic_year_id",
+          "academic_year_label",
+          "as_of",
+          "students",
+          "payments",
+          "expected",
+          "received",
+          "outstanding"
+        ],
+        "title": "SponsorStatementOut",
+        "type": "object"
+      },
+      "SponsoredLineOut": {
+        "properties": {
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "expected": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Expected",
+            "type": "string"
+          },
+          "head_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Id"
+          },
+          "head_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Name"
+          },
+          "instalment_no": {
+            "title": "Instalment No",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "outstanding": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Outstanding",
+            "type": "string"
+          },
+          "paid": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Paid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instalment_no",
+          "label",
+          "due_on",
+          "head_id",
+          "head_name",
+          "expected",
+          "paid",
+          "outstanding"
+        ],
+        "title": "SponsoredLineOut",
+        "type": "object"
+      },
+      "SponsorshipCreate": {
+        "additionalProperties": false,
+        "description": "Ask for a sponsorship of one student fee account (a year; ``fee.concession.request``).\n\n``head_ids`` null = every collectable fee head of the plan (never the late fee). The covered\ninstalments are those due between ``starts_on`` and ``ends_on`` (both optional, inclusive).\n``basis`` ``percent``: ``value`` % of each covered line's charge after concessions, rounded\nhalf up to the paisa; ``amount``: ``value`` rupees spread oldest line first. ``cap`` (optional)\nlimits the total. Only what the family still owes can be sponsored; money already paid comes\nback through a refund, never here.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "amount",
+              "percent"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "evidence_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Document Id"
+          },
+          "head_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 60,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Ids"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "title": "Reason",
+            "type": "string"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "sponsor_id",
+          "basis",
+          "value",
+          "reason"
+        ],
+        "title": "SponsorshipCreate",
+        "type": "object"
+      },
+      "SponsorshipEndIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "SponsorshipEndIn",
+        "type": "object"
+      },
+      "SponsorshipOut": {
+        "description": "A sponsorship. ``expected`` = the approved share (``total_amount``; a preview while\npending), ``received`` = net of the sponsor's receipts (cancellations and refunds taken off),\n``outstanding`` = what the sponsor still owes on lines the family no longer owes.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "basis": {
+            "enum": [
+              "amount",
+              "percent"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "evidence_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Document Id"
+          },
+          "expected": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Expected",
+            "type": "string"
+          },
+          "head_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Ids"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SponsoredLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "outstanding": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Outstanding",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "received": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by": {
+            "format": "uuid",
+            "title": "Requested By",
+            "type": "string"
+          },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          },
+          "sponsor_name": {
+            "title": "Sponsor Name",
+            "type": "string"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Value",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "sponsor_id",
+          "sponsor_name",
+          "account_id",
+          "student_id",
+          "student_name",
+          "admission_no",
+          "class_section",
+          "academic_year_id",
+          "head_ids",
+          "starts_on",
+          "ends_on",
+          "basis",
+          "value",
+          "cap",
+          "reason",
+          "evidence_document_id",
+          "status",
+          "expected",
+          "received",
+          "outstanding",
+          "lines",
+          "requested_by",
+          "requested_by_name",
+          "requested_at",
+          "decided_by",
+          "decided_by_name",
+          "decided_at",
+          "decision_note",
+          "ended_at",
+          "end_reason",
+          "version"
+        ],
+        "title": "SponsorshipOut",
+        "type": "object"
+      },
       "StaffAttendanceWrite": {
         "additionalProperties": false,
         "description": "Who attended (the full list; ticks replace the previous list; ``If-Match``).",
@@ -67796,6 +68969,51 @@
         "title": "StatementOut",
         "type": "object"
       },
+      "StatementPaymentOut": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer",
+              "upi_qr"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "payment_date": {
+            "format": "date",
+            "title": "Payment Date",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "receipt_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Receipt Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "payment_id",
+          "payment_date",
+          "amount",
+          "mode",
+          "receipt_numbers"
+        ],
+        "title": "StatementPaymentOut",
+        "type": "object"
+      },
       "StatementPresetOut": {
         "properties": {
           "name": {
@@ -67822,6 +69040,61 @@
           "verified"
         ],
         "title": "StatementPresetOut",
+        "type": "object"
+      },
+      "StatementStudentOut": {
+        "description": "One covered student on a sponsor's statement: the name and class only (the sponsor is a\nthird party; docs/08 \u00a722).",
+        "properties": {
+          "class_section": {
+            "title": "Class Section",
+            "type": "string"
+          },
+          "expected": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Expected",
+            "type": "string"
+          },
+          "outstanding": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Outstanding",
+            "type": "string"
+          },
+          "received": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "sponsorship_id": {
+            "format": "uuid",
+            "title": "Sponsorship Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sponsorship_id",
+          "student_name",
+          "class_section",
+          "status",
+          "expected",
+          "received",
+          "outstanding"
+        ],
+        "title": "StatementStudentOut",
         "type": "object"
       },
       "StatusCounts": {
@@ -74943,6 +76216,133 @@
           }
         },
         "title": "UserUpdateIn",
+        "type": "object"
+      },
+      "UtilisationOut": {
+        "description": "Sponsor receivables and utilisation for the year (``finance.read`` or ``fee.manage``).\nCounts and amounts per sponsor; no student names.",
+        "properties": {
+          "academic_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
+          },
+          "academic_year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Label"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "expected": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Expected",
+            "type": "string"
+          },
+          "outstanding": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Outstanding",
+            "type": "string"
+          },
+          "received": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/UtilisationRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "academic_year_label",
+          "as_of",
+          "rows",
+          "expected",
+          "received",
+          "outstanding"
+        ],
+        "title": "UtilisationOut",
+        "type": "object"
+      },
+      "UtilisationRowOut": {
+        "properties": {
+          "expected": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Expected",
+            "type": "string"
+          },
+          "outstanding": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Outstanding",
+            "type": "string"
+          },
+          "received": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          },
+          "sponsor_name": {
+            "title": "Sponsor Name",
+            "type": "string"
+          },
+          "sponsor_type": {
+            "enum": [
+              "management_scholarship",
+              "trust",
+              "csr",
+              "alumni",
+              "other"
+            ],
+            "title": "Sponsor Type",
+            "type": "string"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "utilisation_percent": {
+            "description": "received / expected * 100, 2 decimals",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Utilisation Percent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sponsor_id",
+          "sponsor_name",
+          "sponsor_type",
+          "students",
+          "expected",
+          "received",
+          "outstanding",
+          "utilisation_percent"
+        ],
+        "title": "UtilisationRowOut",
         "type": "object"
       },
       "UtrCheckIn": {
@@ -98744,6 +100144,153 @@
         ]
       }
     },
+    "/api/v1/fees/accounts/{account_id}/sponsorships": {
+      "get": {
+        "operationId": "list_fee_account_sponsorships_api_v1_fees_accounts__account_id__sponsorships_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SponsorshipOut"
+                  },
+                  "title": "Response List Fee Account Sponsorships Api V1 Fees Accounts  Account Id  Sponsorships Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Account Sponsorships",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Ask for a sponsorship of this fee account (``fee.concession.request``;\n``Idempotency-Key``). 409 ``sponsor_inactive``, ``nothing_to_sponsor``,\n``sponsorship_exists``, ``account_closed``; 422 heads, dates, percent above 100.",
+        "operationId": "request_fee_sponsorship_api_v1_fees_accounts__account_id__sponsorships_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SponsorshipCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Fee Sponsorship",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/accounts/{account_id}/statement": {
       "get": {
         "description": "Every ledger entry with the running balance.",
@@ -107333,6 +108880,81 @@
         ]
       }
     },
+    "/api/v1/fees/reports/sponsors": {
+      "get": {
+        "description": "Sponsor receivables and utilisation per sponsor for a year (default: current;\n``finance.read`` or ``fee.manage``). No student names.",
+        "operationId": "fee_sponsor_utilisation_api_v1_fees_reports_sponsors_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Sponsor Utilisation",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/reports/upi": {
       "get": {
         "description": "UPI receipts per day: confirmed from the bank vs not yet (``fee.reconcile`` or\n``finance.read``). Default the last 30 days; at most a year.",
@@ -107601,6 +109223,1108 @@
           }
         },
         "summary": "Put Fee Settings",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsor-payments": {
+      "post": {
+        "description": "Record a payment from a sponsor (``fee.collect``; ``Idempotency-Key``): one receipt per\nstudent account in the sponsor's name, dated today. 409 ``amount_exceeds_sponsor_due``,\n``day_closed``, ``sponsor_inactive``, ``utr_in_use``, ``account_closed``; 422 mode details,\nUTR, ``allocations_do_not_add_up``, ``upi_one_receipt``.",
+        "operationId": "record_fee_sponsor_payment_api_v1_fees_sponsor_payments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SponsorPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Fee Sponsor Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsor-payments/{sponsor_payment_id}": {
+      "get": {
+        "operationId": "get_fee_sponsor_payment_api_v1_fees_sponsor_payments__sponsor_payment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsor_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsor Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Sponsor Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsors": {
+      "get": {
+        "description": "The school's sponsors, active first (``finance.read``, ``fee.manage``, ``fee.collect``,\n``fee.concession.request`` or ``fee.concession.approve``). The contact is shown to\n``fee.manage`` and ``finance.read`` holders only.",
+        "operationId": "list_fee_sponsors_api_v1_fees_sponsors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SponsorOut"
+                  },
+                  "title": "Response List Fee Sponsors Api V1 Fees Sponsors Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Sponsors",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Add a sponsor (``fee.manage``; ``Idempotency-Key``). 409 ``sponsor_exists``; 422 PAN or\nGSTIN shape, an Aadhaar number in the name or contact, ``too_many_sponsors``.",
+        "operationId": "create_fee_sponsor_api_v1_fees_sponsors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SponsorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Fee Sponsor",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsors/{sponsor_id}": {
+      "get": {
+        "operationId": "get_fee_sponsor_api_v1_fees_sponsors__sponsor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Sponsor",
+        "tags": [
+          "fees"
+        ]
+      },
+      "patch": {
+        "description": "Change a sponsor or switch it off (``fee.manage``; ``If-Match``). Issued receipts keep\nthe name they were issued with.",
+        "operationId": "update_fee_sponsor_api_v1_fees_sponsors__sponsor_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SponsorPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Fee Sponsor",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsors/{sponsor_id}/payments": {
+      "get": {
+        "description": "A sponsor's payments, newest first, with their receipts (``fee.collect``,\n``finance.read`` or ``fee.manage``).",
+        "operationId": "list_fee_sponsor_payments_api_v1_fees_sponsors__sponsor_id__payments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SponsorPaymentOut"
+                  },
+                  "title": "Response List Fee Sponsor Payments Api V1 Fees Sponsors  Sponsor Id  Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Sponsor Payments",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsors/{sponsor_id}/statement": {
+      "get": {
+        "description": "The sponsor's statement for a year (default: current; ``finance.read`` or\n``fee.manage``): students by name and class only, expected, received, outstanding, and the\nsponsor's payments with receipt numbers.",
+        "operationId": "get_fee_sponsor_statement_api_v1_fees_sponsors__sponsor_id__statement_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorStatementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Sponsor Statement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsors/{sponsor_id}/statement/print": {
+      "get": {
+        "description": "The sponsor statement on A4 to print or save as PDF (``finance.read`` or ``fee.manage``).\nAudited ``fee.sponsor.statement_printed``.",
+        "operationId": "print_fee_sponsor_statement_api_v1_fees_sponsors__sponsor_id__statement_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Fee Sponsor Statement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsorships": {
+      "get": {
+        "description": "Sponsorships, newest first (readers as for the sponsors).",
+        "operationId": "list_fee_sponsorships_api_v1_fees_sponsorships_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "withdrawn",
+                    "ended"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sponsor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sponsor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SponsorshipOut"
+                  },
+                  "title": "Response List Fee Sponsorships Api V1 Fees Sponsorships Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Sponsorships",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsorships/{sponsorship_id}": {
+      "get": {
+        "operationId": "get_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsorship_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsorship Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Sponsorship",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsorships/{sponsorship_id}/approve": {
+      "post": {
+        "description": "Approve (``fee.concession.approve``, step-up, not the requester): the sponsor's share of\neach covered line is frozen and leaves the family's dues. 409 ``nothing_to_sponsor``.",
+        "operationId": "approve_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsorship_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsorship Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve Fee Sponsorship",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsorships/{sponsorship_id}/end": {
+      "post": {
+        "description": "End an approved sponsorship (``fee.concession.approve``, step-up): what the sponsor has\nnot paid goes back to the family's dues.",
+        "operationId": "end_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsorship_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsorship Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SponsorshipEndIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End Fee Sponsorship",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsorships/{sponsorship_id}/reject": {
+      "post": {
+        "operationId": "reject_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsorship_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsorship Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reject Fee Sponsorship",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/sponsorships/{sponsorship_id}/withdraw": {
+      "post": {
+        "description": "Withdraw your own pending request (``fee.concession.request``).",
+        "operationId": "withdraw_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sponsorship_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sponsorship Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw Fee Sponsorship",
         "tags": [
           "fees"
         ]
