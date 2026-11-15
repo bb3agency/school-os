@@ -6886,7 +6886,8 @@
   "admin": {
     "nav": {
       "dataExport": "Data export",
-      "retention": "Data retention"
+      "retention": "Data retention",
+      "aiData": "AI and your data"
     },
     "suspended": {
       "exportLink": "Download the school's data"
@@ -7932,6 +7933,22 @@
       "notice_withdrawn": {
         "title": "The notice was withdrawn",
         "body": "A withdrawn notice cannot be changed or sent. Start a new notice."
+      },
+      "ai_disabled": {
+        "title": "AI is switched off",
+        "body": "AI features are switched off for your school. Write the notice yourself, or ask the owner to switch AI on."
+      },
+      "ai_budget_exhausted": {
+        "title": "This month's AI budget is used up",
+        "body": "Write the notice yourself. AI drafts are available again next month or when the budget is raised."
+      },
+      "ai_rate_limited": {
+        "title": "Too many AI requests",
+        "body": "Wait a minute, then try again."
+      },
+      "ai_unavailable": {
+        "title": "AI is not available right now",
+        "body": "Try again in a few minutes, or write the notice yourself."
       }
     },
     "draftingTitle": "Drafting the notice",
@@ -7955,6 +7972,72 @@
       "withdrawnTitle": "Withdrawn notice",
       "withdrawnBy": "Withdrawn by {name} on {when}.",
       "reasonLine": "Reason: {reason}"
+    },
+    "aiDraft": {
+      "open": "Draft with AI",
+      "openHint": "AI writes a first draft from a circular or your short brief. You check it, edit it and approve it. Nothing is sent to parents.",
+      "title": "Draft with AI",
+      "sourceLegend": "Write the draft from",
+      "fromCircular": "A circular",
+      "fromBrief": "My brief",
+      "circular": "Circular",
+      "circularHint": "Only circulars not marked personal can be used.",
+      "chooseCircular": "Choose a circular",
+      "chooseCircularError": "Choose the circular to draft from.",
+      "linkedCircular": "The circular this notice came from",
+      "brief": "What should the notice say?",
+      "briefHint": "A few lines with the facts: what, when, where and what parents must do.",
+      "briefRequired": "Write a few lines for the AI to draft from.",
+      "briefPersonal": "Remove phone numbers, email addresses and 12-digit numbers first.",
+      "whatsapp": "Also write the short WhatsApp line",
+      "privacy": "Only the circular's text or your brief and the school's name go to the AI. Never student or parent details.",
+      "write": "Write draft",
+      "writing": "Writing the draft…",
+      "checkNote": "AI draft. Check each sentence against its source before you use it.",
+      "noTitle": "The AI's title was left out because the source does not support it. Write your own title.",
+      "sentencesLabel": "Sentences of the draft",
+      "sourceChip": "Show source passage {number}",
+      "passage": "Passage {number}",
+      "passageOnPage": "Passage {number}, page {page}",
+      "noFact": "(greeting, no fact)",
+      "dropped": "{count, plural, one {# sentence was left out because the source does not support it.} other {# sentences were left out because the source does not support them.}}",
+      "whatsappLine": "WhatsApp line",
+      "whatsappHint": "The WhatsApp message to parents shows the notice title. Use this line as the title if you want it there.",
+      "useLine": "Use as the notice title",
+      "passages": "{count, plural, one {The # passage the AI was given} other {The # passages the AI was given}}",
+      "use": "Use this draft",
+      "discard": "Discard",
+      "useHint": "Using the draft only fills the notice below. Save it, then approve it as usual.",
+      "errors": {
+        "notice_draft_unsupported": {
+          "title": "No draft the source supports",
+          "body": "The AI could not write a notice that the source supports. Write the notice yourself, or try a clearer brief."
+        },
+        "notice_personal_data": {
+          "title": "Personal details found",
+          "body": "Remove phone numbers, email addresses and 12-digit numbers, then try again."
+        },
+        "notice_source_personal": {
+          "title": "Circular can't be used",
+          "body": "This circular is marked personal or restricted. Write the notice yourself."
+        },
+        "no_text": {
+          "title": "No text to read",
+          "body": "SchoolOS could not read text from this circular (for example a scanned image). Write a brief instead."
+        },
+        "not_found": {
+          "title": "Circular not found",
+          "body": "You can't open this circular. Choose another one."
+        },
+        "required": {
+          "title": "Something is missing",
+          "body": "Choose a circular or write a brief."
+        },
+        "other": {
+          "title": "The draft could not be made",
+          "body": "Try again, or write the notice yourself."
+        }
+      }
     }
   },
   "attendance": {
@@ -14069,7 +14152,8 @@
         "title": "The policy document is not ready",
         "body": "Upload a PDF version in Documents and wait for the virus scan to finish."
       }
-    }
+    },
+    "templatesLink": "Start from a template"
   },
   "myPolicies": {
     "nav": "Policies to read",
@@ -14382,5 +14466,37 @@
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
     }
+  },
+  "policyTemplates": {
+    "title": "Policy templates",
+    "description": "Short policy texts your school can start from. Print one or save it as PDF, edit it if you want, then add the PDF as a policy.",
+    "howTo": "SchoolOS fills in the facts (your school's name, the AI provider and where it runs, and how long questions are kept) from its settings today. Nothing is saved until you add the policy to the library.",
+    "version": "Template version {version}",
+    "print": "Print or save as PDF",
+    "factsNote": "The AI facts in this text come from SchoolOS's settings now. If they change, print the template again."
+  },
+  "aiData": {
+    "title": "How SchoolOS AI handles your data",
+    "description": "What the AI in SchoolOS receives, where it runs and what SchoolOS keeps. Every fact here is read from SchoolOS's settings.",
+    "noAccessTitle": "You can't see this page",
+    "noAccessBody": "Staff who use Ask the school, and the owner, can see how SchoolOS AI handles data.",
+    "whereTitle": "Where the AI runs",
+    "provider": "AI provider",
+    "region": "Region",
+    "inIndia": "In India.",
+    "notInIndia": "Not a single India region.",
+    "zdr": "Zero data retention",
+    "zdrConfirmed": "Confirmed",
+    "zdrNotConfirmed": "Not confirmed",
+    "schoolSwitch": "Your school's AI",
+    "aiOn": "Switched on.",
+    "aiOff": "Switched off. No AI feature sends anything.",
+    "featuresTitle": "What each AI feature sends",
+    "sends": "Sent to the AI",
+    "never": "Never sent",
+    "alwaysTitle": "Always",
+    "retentionTitle": "What SchoolOS keeps",
+    "policyLink": "Staff policy: use of AI tools",
+    "policyHint": "A short policy for staff, filled with these facts, ready to print and add to your policy library."
   }
 }
