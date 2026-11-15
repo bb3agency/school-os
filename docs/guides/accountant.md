@@ -103,6 +103,24 @@ Filter by class and print it for the principal. The principal can then **Send re
 Downloads (CSV or Excel) ask you to sign in again with your second step and are recorded.
 Typed reasons stay out of a register download unless you tick **Include typed reasons**.
 
+## 5a. UPI Autopay (monthly fees)
+
+Only if your school uses online payments and has turned UPI Autopay on. The money goes from the
+parent's bank account straight to the school's; SchoolOS never holds it.
+
+1. Open **Fees > UPI Autopay**. Turn on **Offer UPI Autopay to parents**, then turn it on for each
+   fee plan with monthly instalments.
+2. The office gives the parent an Autopay link from the student's fee account (**Autopay** tab >
+   **Make Autopay link**). The parent approves once in their UPI app.
+3. Two days before each due date SchoolOS asks for the debit; the bank tells the parent at least
+   24 hours before it takes the money. Each debit is at most ₹15,000 and never includes a late fee.
+4. A paid debit gets a receipt in the usual series ("UPI Autopay (Razorpay)"). A failed debit is
+   tried again up to 3 times; after that, collect the fee at the counter.
+5. In the mandates list, **Pause**, **Resume** or **Stop Autopay** (with a reason). Only the parent
+   can resume a mandate they paused in their UPI app.
+6. If a parent paid at the counter after the bank was told, and the bank still took the money, the
+   debit shows in **Online reconciliation** as "paid, not receipted": refund it.
+
 ## 6. Reconciliation
 
 **UPI** (**Reconcile UPI**):

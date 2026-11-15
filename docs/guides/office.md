@@ -187,6 +187,13 @@ to the same guardian; add the guardian on that child's record.
 
 Office admins can also **Request concession** on a student's fee account; a second person approves.
 
+### UPI Autopay link for a parent
+
+If your school offers UPI Autopay: open the student's fee account, the **Autopay** tab, then
+**Make Autopay link** and choose the parent. Copy the link (it is shown only once and works for
+7 days) and give it to that parent only. The parent opens it, checks the monthly amounts and
+approves in their UPI app. They can stop Autopay at any time.
+
 ## 6. Parent notices and WhatsApp
 
 1. Open **Parent notices** and select **Start a notice**. Describe what the notice is about. Do not
