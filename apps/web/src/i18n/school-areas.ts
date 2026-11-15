@@ -269,6 +269,8 @@ export const SCHOOL_AREAS = {
   ],
   // FT-03 / FT-04 (D89): results, remarks, report cards and assessment schemes.
   "report-cards": ["common", "errors", "insights", "reportCards", "school.nav", "ui", "validation"],
+  // Wave F7 (FR-PTM-030): parent-teacher meetings.
+  ptm: ["common", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",

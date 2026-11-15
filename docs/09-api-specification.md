@@ -538,6 +538,25 @@ All **built** (modules `app/academics` and `app/insights`, docs/05 §5.8, purpos
 | POST | `/students/{student_id}/behaviour-notes` (`Idempotency-Key`; `category`, `noted_on`, `text` ≤ 500) | `insights.note`; 201; encrypted; 422 `aadhaar_full_number_rejected`, `future_date`, `too_old`, `not_enrolled` (FR-EW-010) |
 | POST | `/behaviour-notes/{note_id}/erase` (`reason`) | `insights.manage` (school, step-up) (FR-EW-014) |
 | GET | `/students/{student_id}/timeline` | `insights.read`; `indicators` (attendance, behaviour, course) and `items` newest first (`kind` `enrolment`, `attendance_month` only with `attendance.read` for the student, `exam` only with `marks.read`, `note`, `flag` with its log, `certificate` only with `certificate.read`); audited (FR-EW-013) |
+### Parent-teacher meetings (wave F7; US-1710, FR-PTM-001..030; lead defaults, PO to confirm)
+
+Staff assign every slot; parents never book (ADR-0046: no parent writes). A parent who replies to the invitation is answered by the office, who moves the slot here.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/ptm-events` | `ptm.read`; the current year's meetings, newest first (≤ 100), each with the caller's sections and per section `students`, `slots`, `came`, `did_not_come`, `not_marked` (FR-PTM-005) |
+| POST | `/ptm-events` (`Idempotency-Key`; `title` ≤ 120, `period`, `held_on`, `starts_at`, `ends_at`, `slot_minutes` 5..60 (default 10), `section_ids[]` 1..60, optional `attendance_from`, `attendance_to`) | `ptm.manage` (school); 201 with `ETag`; 409 `no_current_year`; 422 `date_out_of_range`, `invalid_window`, `window_too_short`, `invalid_period`, `section_not_found`, `too_many`; audited `ptm.event.created` (FR-PTM-002, FR-PTM-003) |
+| GET / PUT | `/ptm-events/{ptm_id}` (PUT: the same body plus `status` `planned`/`cancelled`; `If-Match`) | GET `ptm.read` (404 when none of its sections is yours); PUT `ptm.manage`: a new window moves the slots in order, a removed section loses its slots; 409 `attendance_recorded`; 412; audited `ptm.event.updated` (FR-PTM-004) |
+| GET | `/ptm-events/{ptm_id}/sections/{section_id}` | `ptm.read` in scope; students in roll order with `guardians[]` (name, relationship), `slot_id`, `starts_at`, `attended`, `slot_version`; `slot_times[]`, `can_manage`, `can_mark` (FR-PTM-009) |
+| POST | `/ptm-events/{ptm_id}/sections/{section_id}/slots` (`Idempotency-Key`; `replace`) | `ptm.manage` (school); 201; slots in roll order spread over the window; 409 `ptm_cancelled`, `attendance_recorded`; 422 `too_many_students`; audited (FR-PTM-008) |
+| PUT | `/ptm-events/{ptm_id}/sections/{section_id}/slots` (`entries[]` ≤ 200 of `student_id`, `starts_at`, `expected_version`) | `ptm.manage` (school); all or nothing; 412 `slots_changed`; 422 `not_in_section`, `slot_not_in_window`; audited (FR-PTM-010) |
+| PUT | `/ptm-events/{ptm_id}/sections/{section_id}/attendance` (`entries[]` ≤ 200 of `student_id`, `attended` true/false/null, `expected_version`) | `ptm.attendance` in scope; from the meeting day; 409 `ptm_cancelled`; 412 `slots_changed`; 422 `meeting_not_held`, `no_slot`; audited with counts (FR-PTM-011) |
+| POST | `/ptm-events/{ptm_id}/sections/{section_id}/pack` (`Idempotency-Key`; `include_report_cards`, default true) | `ptm.read` in scope; 202 `{export_id, status}`: one PDF (PTM sheet, attendance summary, approved report cards of the period for `report_card.read` holders); 409 `ptm_cancelled`; 422 `no_students`; audited `export.requested` (FR-PTM-013..016) |
+| GET | `/ptm-pack-files/{export_id}` and `/ptm-pack-files/{export_id}/download-url` | `ptm.read` for the pack's section; state, then a link ≤ 5 min; 409 `export_not_ready`, `export_failed`, `export_expired`; downloads audited (FR-PTM-017) |
+| POST | `/ptm-events/{ptm_id}/invitations/preview` (`section_ids[]` optional) | `message.send` (school) and `ptm.read`; counts only: `students`, `guardians`, `recipients`, `skipped_students`, `skipped_guardians`, cost, `blocked_reason` (`ptm_cancelled`, `ptm_passed`, account reasons), `preview_token`; 422 `not_in_meeting` (FR-PTM-022) |
+| POST | `/ptm-events/{ptm_id}/invitations` (`Idempotency-Key`; the preview body and `preview_token`) | `message.send` and `ptm.read`; 202; queues template `ptm_invitation` per student with a slot and guardian opted in for notices, once per slot time; 409 `preview_stale`, `ptm_cancelled`, `ptm_passed` and the account reasons; audited `messaging.ptm_invitations.sent` (FR-PTM-020..024) |
+| GET | `/ptm-events/{ptm_id}/invitations` | `ptm.read` and `message.read`; invitations per status in total and per section (FR-PTM-025) |
+
 ### Tally connector (M6; US-1801..US-1805, FR-TALLY-001..010; behind flag; ADR Proposed)
 
 **Built behind the per-school flag `tally.connector.enabled` (default off)**: while it is off every route below answers 404. Module `app/tally` (docs/05 §7.4, ADR-0032). Ledger names and balances are C2 financial data: searches take names in POST bodies only (SEC-008). Every write is audited in the same transaction with IDs and counts only.

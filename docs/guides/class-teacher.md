@@ -165,6 +165,14 @@ Open **Report cards**, choose your section and the term, then the **Remarks** ta
 
 Once the principal approves the section's report cards, remarks are frozen. Ask the exam coordinator to generate the cards again if a remark must change. You can open the print preview of each card and download its PDF once it is ready.
 
+## 10. Parent-teacher meetings
+
+Open **Parent-teacher meetings** and your meeting. You see your section only: each student's slot time and parents.
+
+1. Press **Make section pack (PDF)** and then **Download pack** to print the PTM sheet, the attendance summary and the approved report cards.
+2. On the meeting day set **Came** or **Did not come** for each family and press **Save attendance**.
+3. Slot times are set by the office. If a parent asks for another time, tell the office.
+
 ## If something goes wrong
 
 - "You can't see attendance" or "You can't see marks": your account has no class role or no section.

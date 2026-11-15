@@ -9458,7 +9458,8 @@
         "school_reopening": "School reopening",
         "late_arrival": "Late arrival alert",
         "exam_fee_reminder": "Fee reminder before an exam",
-        "admission_appointment": "Admission appointment confirmation"
+        "admission_appointment": "Admission appointment confirmation",
+        "ptm_invitation": "Parent-teacher meeting invitation"
       },
       "languages": {
         "en": "English",
@@ -15238,6 +15239,155 @@
         "label": "Details for APAAR are missing",
         "next": "Record the missing details from the documents."
       }
+    }
+  },
+  "ptm": {
+    "nav": "Parent-teacher meetings",
+    "title": "Parent-teacher meetings",
+    "description": "Plan the term's meeting, give each family a slot, invite them on WhatsApp and print each section's pack.",
+    "meeting": "Meeting",
+    "planButton": "Plan a meeting",
+    "noPermissionTitle": "You cannot see parent-teacher meetings",
+    "noPermissionBody": "Ask the principal or the office admin to give your role access to parent-teacher meetings.",
+    "colMeeting": "Meeting",
+    "colWhen": "Date and time",
+    "colPeriod": "Term",
+    "colFamilies": "Families",
+    "colStatus": "Status",
+    "familiesValue": "{slots} of {students} with a slot, {came} came",
+    "status": {
+      "planned": "Planned",
+      "cancelled": "Cancelled"
+    },
+    "emptyTitle": "No meetings this year yet",
+    "emptyBody": "When the office plans a meeting for your section it shows here.",
+    "emptyBodyManage": "Plan the term's meeting: choose the date, the time and the sections.",
+    "meetingDescription": "{date}, {from} to {to}, {minutes} minutes per family. Report cards for {period}.",
+    "sectionCounts": "{slots} of {students} with a slot · {came} came · {missed} did not come",
+    "chooseSection": "Section",
+    "periods": {
+      "T1": "Term 1",
+      "T2": "Term 2",
+      "T3": "Term 3",
+      "T4": "Term 4",
+      "annual": "The year"
+    },
+    "plan": {
+      "title": "Plan a meeting",
+      "description": "Families get a slot in roll-number order after you make slots for each section.",
+      "confirm": "Plan meeting",
+      "name": "Name",
+      "nameHint": "For example: Term 1 parent-teacher meeting",
+      "period": "Report cards for",
+      "date": "Date",
+      "slotMinutes": "Minutes per family",
+      "startsAt": "First slot at",
+      "endsAt": "Last slot ends by",
+      "sections": "Sections",
+      "sectionsHint": "Choose every section that meets parents on this day.",
+      "loadingSections": "Loading sections…",
+      "noBooking": "Parents do not book slots. If a time does not suit a family, they reply or call and the office changes it here."
+    },
+    "pack": {
+      "make": "Make section pack (PDF)",
+      "making": "Making the pack. This takes a minute.",
+      "download": "Download pack",
+      "failed": "The pack could not be made.",
+      "expired": "This pack file was deleted.",
+      "again": "Make it again"
+    },
+    "invite": {
+      "panelTitle": "WhatsApp invitation",
+      "panelBody": "Each family opted in for notices gets their child's slot. You see who gets it before anything is sent.",
+      "open": "Invite families",
+      "noneSent": "No invitations sent yet.",
+      "sentCounts": "{total} sent · {delivered} delivered or read · {failed} not delivered",
+      "title": "Invite families on WhatsApp",
+      "counting": "Counting who gets the invitation…",
+      "summary": "{recipients} messages to {guardians} parents about {students} students.",
+      "leftOut": "Left out",
+      "reasons": {
+        "no_slot": "{count} students have no slot yet: make slots first",
+        "left_section": "{count} students left the section",
+        "no_guardian": "{count} students have no parent on record",
+        "no_optin": "{count} parents have not agreed to WhatsApp notices",
+        "opted_out": "{count} parents stopped WhatsApp messages",
+        "optin_for_other_number": "{count} parents agreed with another mobile number",
+        "no_mobile_number": "{count} parents have no mobile number",
+        "already_invited": "{count} parents were already invited for this time",
+        "other": "{count} others"
+      },
+      "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
+      "replies": "Parents who cannot come reply or call. Change their slot here, then invite them again for the new time.",
+      "blockedTitle": "Nothing can be sent now",
+      "blocked": {
+        "ptm_cancelled": "This meeting was cancelled.",
+        "ptm_passed": "The meeting day has passed.",
+        "messaging_not_connected": "WhatsApp is not connected. Connect it in Messages settings.",
+        "messaging_paused": "WhatsApp messages are paused for the school.",
+        "template_not_approved": "Meta has not approved the invitation message yet. Try again later.",
+        "template_paused": "Meta paused the invitation message. Try again later.",
+        "messaging_currency_not_inr": "The WhatsApp account does not bill in rupees.",
+        "other": "WhatsApp cannot send this now."
+      },
+      "confirm": "{count, plural, one {Send # invitation} other {Send # invitations}}",
+      "consequence": "Each parent gets one message now or after quiet hours. Sent messages cannot be taken back."
+    },
+    "section": {
+      "colStudent": "Student",
+      "noName": "Name not recorded",
+      "rollAdmission": "Roll {roll} · Adm. {admission}",
+      "colGuardians": "Parent or guardian",
+      "noGuardian": "No parent on record",
+      "colSlot": "Slot",
+      "slotFor": "Slot for {name}",
+      "noSlot": "No slot",
+      "colCame": "Came",
+      "cameFor": "Did the family of {name} come",
+      "came": {
+        "unset": "Not marked",
+        "yes": "Came",
+        "no": "Did not come"
+      },
+      "makeSlots": "{count, plural, =0 {Make slots} one {Give # student a slot} other {Give # students a slot}}",
+      "tickFromDay": "You can tick who came from {day}.",
+      "caption": "Families of {section}",
+      "emptyTitle": "No students in this section",
+      "emptyBody": "Students enrolled in the section show here.",
+      "unsaved": "Unsaved changes",
+      "unsavedCount": "{count, plural, one {# change not saved} other {# changes not saved}}",
+      "saveTimes": "Save times",
+      "saveAttendance": "Save attendance",
+      "discard": "Discard"
+    },
+    "cancel": {
+      "open": "Cancel meeting",
+      "title": "Cancel this meeting?",
+      "confirm": "Cancel meeting",
+      "consequence": "No invitations, slots or attendance can be changed afterwards. Families already invited are not told: call them."
+    },
+    "errors": {
+      "invalid_window": "The last slot must end after the first one starts.",
+      "window_too_short": "The time window is shorter than one slot. Make it longer or the slots shorter.",
+      "date_out_of_range": "Choose a date inside the current academic year.",
+      "section_not_found": "One of the sections is not in the current year. Choose again.",
+      "too_many": "Choose at most 60 sections.",
+      "no_current_year": "Set the current academic year first.",
+      "attendance_recorded": "Attendance was already ticked for this section, so its slots stay as they are.",
+      "ptm_cancelled": "This meeting was cancelled.",
+      "ptm_passed": "The meeting day has passed.",
+      "slots_changed": "Someone else changed these slots. Reload the page and try again.",
+      "slot_not_in_window": "Choose one of the meeting's slot times.",
+      "not_in_section": "This student is not in the section.",
+      "meeting_not_held": "You can tick who came from the day of the meeting.",
+      "no_slot": "Give the family a slot first.",
+      "too_many_students": "This section has more students than one sheet holds.",
+      "no_students": "This section has no students.",
+      "preview_stale": "Who gets the invitation changed. Open the preview again.",
+      "export_not_ready": "The pack is not ready yet. Try again shortly.",
+      "export_failed": "The pack could not be made. Make it again.",
+      "export_expired": "This pack file was deleted. Make it again.",
+      "not_in_meeting": "A chosen section is not part of this meeting."
     }
   },
   "reportCards": {

@@ -192,6 +192,13 @@ export function SchoolShell({
           icon: "file",
         },
         {
+          // Wave F7 (FR-PTM-030): parent-teacher meetings, slots, who came and the PTM pack.
+          href: "/ptm",
+          label: t("ptm.nav"),
+          permission: "ptm.read",
+          icon: "calendar",
+        },
+        {
           // FT-08 (FR-YRE-019): year-end results and the UDISE+ progression sheet.
           href: "/year-end",
           label: t("yearEnd.nav"),

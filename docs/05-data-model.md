@@ -919,6 +919,15 @@ Seven tenant tables in `sis`, with the usual rules: `tenant_id` first, `UNIQUE (
 - **Permissions** (upserted into `core.permissions`): `attendance.record`, `attendance.read`, `exam.manage`, `marks.record`, `marks.read`, `insights.read`, `insights.note`, `insights.act`, `insights.manage` (step-up for writes). Role grants are in `roles.yaml` (07 §6.2). The owner no longer holds `insights.read` (PRV-004): after the migration run `python -m app.identity.sync_system_roles --apply` and `--prune` so existing schools get the new grants and lose the owner's stale one (ADR-0022).
 - **Downgrade** drops the seven tables (lossy) and deletes the permission keys unless a role still holds them. Round trip on a populated database: `tests/insights/test_migration.py`.
 
+### 5.8a Parent-teacher meetings as built (migration `0119_ptm_pack`; wave F7, US-1710, FR-PTM-001..030; lead defaults, PO to confirm)
+
+Module `app/ptm/`; the WhatsApp invitation is `app/messaging/sends/ptm_invites.py`. Tenant tables in `sis`, RLS ENABLE + FORCE with `tenant_isolation`, composite FKs, offboarding purge (module `ptm`, first in `purge_order`), full export, record class `ptm_records` (C2, `refused_official_record`, life of the school).
+
+- **`sis.ptm_events`**: one meeting of the school in an academic year: `title` (1..120), `period` (`T1`..`T4`, `annual`: the report cards it discusses), `held_on`, `starts_at` / `ends_at` (IST `time`, end after start), `slot_minutes` (5..60), `attendance_from` / `attendance_to` (the pack's attendance window), `status` (`planned`, `cancelled`), `created_by`, `updated_by`, `version`. `sos_app`: SELECT, INSERT and UPDATE of the editable columns; never DELETE (cancel instead).
+- **`sis.ptm_sections`**: the invited sections, `UNIQUE (tenant_id, ptm_id, section_id)`; composite FKs to the meeting and `core.sections`. `sos_app` may delete a row (a section removed from the meeting, with its slots).
+- **`sis.ptm_slots`** (C2): one row per student and meeting (`UNIQUE (tenant_id, ptm_id, student_id)`), FK `(tenant_id, ptm_id, section_id)` to `sis.ptm_sections` and `(tenant_id, student_id)` to `sis.students`: `starts_at` (a slot time of the window), `assigned_by` (always staff: parents never book, ADR-0046 allows no parent writes; a parent's reply to the invitation is handled by the office, who records the new time here by hand), `attended` (null until ticked; `attendance_by` and `attendance_at` set together, CHECK), `version`.
+- **Also in `0119_ptm_pack`:** `msg.messages.purpose` allows `ptm_invitation` (source type `ptm_slot`, source the slot, dedupe key `ptm:<YYYYMMDD>:<HHMM>`) and again `exam_fee_reminder` (0117 had rebuilt the CHECK without it); `ops.exports.kind` allows `ptm_pack` (a module document: one section's pack PDF, `student_ids` the section's students when it was asked for); permissions `ptm.read`, `ptm.manage`, `ptm.attendance`.
+
 ### 5.9 APAAR consent register and PEN as built (migration `0051_apaar_consent_pen`; R1, ADR-0039, US-1901..US-1905, FR-APC-001..006, FR-STU-017..019)
 
 Module `app.apaar` (tables in schema `sis`, standard tenant RLS with FORCE, `offboarding_purge` policy for `sos_purger`, composite FKs):
@@ -1440,6 +1449,7 @@ A school's owner or principal (`tenant.settings.manage`, step-up) changes the pe
 | Tasks and parent notices (§6.3) | Life of the school | No purge job yet: a period is a PO question (14 · M4 status) |
 | Attendance, exams and marks (§5.8) | Life of the school (school records) | Never deleted automatically; corrected in place and audited |
 | Report cards (§6.4: computed results, remarks, batches and cards; FT-03, FT-04) | Life of the school (school records) | Never deleted automatically; results recomputed from the marks, cards regenerated as new document versions |
+| Parent-teacher meetings (§5.8a: meetings, invited sections, slots and who came; wave F7) | Life of the school (school records) | Never deleted automatically; a shorter period is a PO question (FR-PTM-029) |
 | Behaviour notes (§5.8, C3) | 365 days after the note's date | Fixed (`behaviour_notes` in `app/admin/retention.yaml`); daily `insights.purge_expired`; erasable earlier by the principal with a reason |
 | Early-warning flags and their action logs (§5.8, C3) | Open: until closed. Closed: 365 days after closing | Fixed (`closed_flags`); daily `insights.purge_expired`; erasable earlier by the principal with a reason |
 | Full data export (`ops.tenant_exports` archive, FR-ADM-001) | 24 hours after it is ready | Hourly `admin.purge_tenant_exports` deletes the archive; bucket rule `tenant-export-2d` (noncurrent 1 day) is the backstop; the row stays |

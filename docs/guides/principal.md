@@ -204,6 +204,15 @@ Open **Report cards**, choose a section and the term, then the **Report cards** 
 3. Report-card settings (Report cards > Assessment schemes): the section rank is off by default; turn it on only if the school decided to rank children. You can also set the letterhead logo (an uploaded PNG or JPEG).
 
 Approving is refused if an exam was unlocked after the cards were generated: lock it and ask the exam coordinator to generate again.
+
+### Parent-teacher meetings
+
+Open **Parent-teacher meetings** and press **Plan a meeting**: name, the term whose report cards you will discuss, the date, the first and last slot times, minutes per family and the sections.
+
+1. Open the meeting, choose a section and press **Give N students a slot**: every student gets a time in roll-number order. Change a family's time in the **Slot** column and press **Save times**.
+2. Press **Invite families**: you see how many parents get the WhatsApp message and who is left out (no slot, not opted in, stopped). Only then press **Send**. Parents cannot book: if a time does not suit them they reply or call, and the office changes the slot and invites them again.
+3. Press **Make section pack (PDF)**, then **Download pack**: the PTM sheet with a signature column, the term's attendance summary and the section's approved report cards.
+4. On the day, class teachers tick who came. The meeting page shows per section how many came.
 ## 13. Student wellbeing guidelines
 
 The Supreme Court's guidelines on student mental health (Sukdeb Saha v. State of Andhra

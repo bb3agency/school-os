@@ -20,7 +20,7 @@ TABLES = ("ptm_events", "ptm_sections", "ptm_slots")
 def _state(url: str) -> tuple[set[str], str, str]:
     engine = create_engine(url)
     with engine.connect() as c:
-        tables = set(
+        tables: set[str] = set(
             c.execute(
                 text(
                     "SELECT tablename FROM pg_tables "
@@ -28,13 +28,13 @@ def _state(url: str) -> tuple[set[str], str, str]:
                 )
             ).scalars()
         )
-        purposes = c.execute(
+        purposes: str = c.execute(
             text(
                 "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
                 "WHERE conname = 'messages_purpose_check'"
             )
         ).scalar_one()
-        kinds = c.execute(
+        kinds: str = c.execute(
             text(
                 "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
                 "WHERE conname = 'exports_kind_check'"

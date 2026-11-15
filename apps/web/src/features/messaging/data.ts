@@ -70,6 +70,7 @@ export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
   "school_closure",
   "school_reopening",
   "exam_fee_reminder",
+  "ptm_invitation",
 ];
 
 export const KEYS = {
