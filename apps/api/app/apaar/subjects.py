@@ -2,7 +2,8 @@
 ADR-0048 decision 6).
 
 The student's own consent history: each decision with its date, who decided (relationship) and
-when the office recorded it. The office's free-text note and the evidence document are left out
+when the office recorded it, and how the office checked the parent (DPDP Rule 10,
+FR-DPDP-070). The office's free-text note and the evidence document are left out
 (the documents module reports documents; notes are staff free text). Not an eraser: the register
 is evidence of the parent's decision (``refused_legal_obligation``).
 """
@@ -32,6 +33,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
             fmt_date(row.decided_on),
             humanise(row.relationship),
             fmt_text(_LANGUAGES.get(row.form_language or "")),
+            humanise(row.parent_check),
             fmt_date(row.recorded_at),
         )
         for row in history
@@ -41,7 +43,14 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         ReportSection(
             class_key=CLASS_KEY,
             title="APAAR consent decisions",
-            columns=("Decision", "Decided on", "Decided by", "Form language", "Recorded on"),
+            columns=(
+                "Decision",
+                "Decided on",
+                "Decided by",
+                "Form language",
+                "Parent checked by",
+                "Recorded on",
+            ),
             rows=tuple(kept),
             note=note,
         )

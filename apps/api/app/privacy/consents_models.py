@@ -71,6 +71,8 @@ class Consent(Base):
     form_language: Mapped[str | None] = mapped_column(Text)
     evidence_document_id: Mapped[uuid.UUID | None]
     note: Mapped[str | None] = mapped_column(Text)
+    # DPDP Rule 10 (0110_parent_checks): how the signer was checked; NULL before 0110.
+    parent_check: Mapped[str | None] = mapped_column(Text)
     privacy_request_id: Mapped[uuid.UUID | None]
     recorded_by: Mapped[uuid.UUID]
     recorded_by_membership: Mapped[uuid.UUID]
