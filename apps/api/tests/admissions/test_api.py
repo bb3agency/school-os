@@ -466,7 +466,7 @@ def test_FR_ENQ_024_admit_creates_the_student_and_guardian(
     assert detail["student_id"] == admitted["student_id"]
     assert detail["timeline"][0]["kind"] == "admitted"
     with admin_engine.connect() as c:
-        source = c.execute(
+        source: str = c.execute(
             text(
                 "SELECT source FROM sis.attribute_values WHERE student_id = :s "
                 "AND attribute_key = 'admission_no'"
