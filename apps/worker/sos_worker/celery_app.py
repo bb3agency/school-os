@@ -45,6 +45,7 @@ from app.platform.tasks import beat_schedule as platform_beat_schedule
 from app.privacy.breach_tasks import beat_schedule as breach_beat_schedule
 from app.privacy.tasks import beat_schedule as privacy_beat_schedule
 from app.public.tasks import beat_schedule as public_beat_schedule
+from app.staff.tasks import beat_schedule as staff_beat_schedule
 from app.tally.tasks import beat_schedule as tally_beat_schedule
 from app.wellbeing.tasks import beat_schedule as wellbeing_beat_schedule
 
@@ -160,6 +161,8 @@ TASK_MODULES: list[str] = [
     "app.academics.tasks",
     # ADR-0062 (FR-WEL-036): the referral register's retention.
     "app.wellbeing.tasks",
+    # ADR-0067 (FR-STF-018, FR-STF-035): verification reminders and retention.
+    "app.staff.tasks",
     # ADR-0061 admissions desk: follow-up reminders, retention, WhatsApp confirmations.
     "app.admissions.tasks",
     # ADR-0066 holistic progress cards: one approved card's A4 PDF (queue pdf).
@@ -345,6 +348,7 @@ def create_celery() -> Celery:
             # FR-COMP-011 (FC-01): certificate expiry reminders to staff (daily, 07:10 IST).
             **compliance_beat_schedule(),
             **wellbeing_beat_schedule(),
+            **staff_beat_schedule(),
             # FR-ENQ-018, FR-ENQ-036 (ADR-0061): follow-up reminders (08:00 IST) and retention.
             **admissions_beat_schedule(),
             # FR-CERT-045 (FO-09): overdue TC request count to principal and office, 07:15 IST.

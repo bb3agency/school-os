@@ -447,6 +447,37 @@ classes:
     basis: The meetings the school held, the slot staff gave each family and whether the family came are part of the school's record of meeting parents.
     erasure: refused_official_record
     source: Planned by the office; slots assigned and attendance ticked by staff
+  # ADR-0067 (0123_staff_register): the staff register, verifications and trainings.
+  staff_register:
+    label: Staff register
+    owner: staff
+    tables: [ops.staff_members]
+    classification: C2
+    docs_row: Staff register
+    retention: Life of the school (school records)
+    basis: The school's record of the people who work there, with or without a login, and the fields the UDISE+ teacher module and CBSE ask for; the phone is restricted and encrypted.
+    erasure: refused_official_record
+    source: Entered by the school office from the staff file
+  staff_safety_records:
+    label: Staff verification status
+    owner: staff
+    tables: [ops.staff_verifications]
+    classification: C3
+    docs_row: Staff verification status
+    retention: While the person works at the school, then 3 years
+    basis: Shows that people working with children were police-verified and psychometrically evaluated (CBSE 19/2017; child safety); status and dates only, never the report's content.
+    erasure: allowed_after_retention
+    source: Recorded by the school office from the police, the agency or the previous employer
+  staff_training_attendance:
+    label: Staff trainings attended
+    owner: staff
+    tables: [ops.staff_trainings, ops.staff_training_attendees]
+    classification: C1
+    docs_row: Staff trainings
+    retention: Life of the school
+    basis: Shows inspectors that staff, including those without a login, were trained in child protection, POCSO, first aid, fire safety, school policies and student wellbeing.
+    erasure: refused_official_record
+    source: Recorded by the school office from the attendance sheet
   inspection_packs:
     label: Inspection packs made
     owner: compliance

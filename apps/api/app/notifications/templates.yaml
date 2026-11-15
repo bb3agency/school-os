@@ -588,6 +588,19 @@ templates:
       title: "{state, select, overdue {సిబ్బంది శ్రేయస్సు శిక్షణ గడువు దాటింది} other {సిబ్బంది శ్రేయస్సు శిక్షణ త్వరలో చేయాలి}}"
       body: "{state, select, overdue {విద్యార్థుల మానసిక ఆరోగ్యంపై తదుపరి సిబ్బంది శిక్షణ గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {విద్యార్థుల మానసిక ఆరోగ్యంపై తదుపరి సిబ్బంది శిక్షణ {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} చేయాలి.}} శిక్షణ నిర్వహించి, విద్యార్థుల శ్రేయస్సు మార్గదర్శకాల్లో నమోదు చేయండి."
 
+  # ADR-0067 staff safety register (FR-STF-018): a person's police verification, psychometric
+  # evaluation or character certificate is due for re-verification soon or has lapsed. Params
+  # are a count and codes (never the person's name); holders of staff.safety.manage only.
+  staff.verification_due:
+    params: [days, state, kind]
+    resource_type: staff_member
+    en:
+      title: "{state, select, lapsed {A staff verification has lapsed} other {A staff verification is due soon}}"
+      body: "{kind, select, police {A police verification} psychometric {A psychometric evaluation} character {A character certificate} other {A staff check}} {state, select, lapsed {lapsed {days, plural, one {# day} other {# days}} ago.} other {is due for renewal {days, plural, =0 {today} one {in # day} other {in # days}}.}} Ask for a new one and record it in the staff register."
+    te:
+      title: "{state, select, lapsed {సిబ్బంది ధృవీకరణ గడువు దాటింది} other {సిబ్బంది ధృవీకరణ త్వరలో పునరుద్ధరించాలి}}"
+      body: "{kind, select, police {పోలీసు ధృవీకరణ} psychometric {మానసిక మూల్యాంకనం} character {ప్రవర్తన ధృవపత్రం} other {సిబ్బంది తనిఖీ}} {state, select, lapsed {గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {{days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} పునరుద్ధరించాలి.}} కొత్తది తీసుకుని సిబ్బంది రిజిస్టర్‌లో నమోదు చేయండి."
+
   # R3-1D portal calendar (FR-RDY-006, FR-RDY-007; ADR-0053). Staff only, never parents (D45).
   # Params are a portal code and counts: the readiness of the event's linked profile across the
   # school (students 0 when the event links no profile with a readiness check). The link opens

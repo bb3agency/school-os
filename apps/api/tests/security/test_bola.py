@@ -1012,6 +1012,11 @@ def _module_on(path: str, w: Any) -> contextlib.AbstractContextManager[None]:
     if _hpc().is_hpc_path(path):
         hpc: contextlib.AbstractContextManager[None] = _hpc().switched_on(_ADMIN[0], w.a.tenant_id)
         return hpc
+    if _staff().is_staff_path(path):
+        staff: contextlib.AbstractContextManager[None] = _staff().switched_on(
+            _ADMIN[0], w.a.tenant_id
+        )
+        return staff
     if _admissions().is_admissions_path(path):
         desk: contextlib.AbstractContextManager[None] = _admissions().switched_on(
             _ADMIN[0], w.a.tenant_id
@@ -1536,6 +1541,29 @@ ACTOR.update(_hpc().BOLA_ACTOR)
 PARAM_TO_B["ptm_id"] = lambda w: _ptm().b_meeting(w)
 BODIES.update(_ptm().BOLA_BODIES)
 ACTOR.update(_ptm().BOLA_ACTOR)
+
+
+def _staff() -> ModuleType:
+    """tests/staff/support.py (ADR-0067 staff register)."""
+    name = "sos_test_staff_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "staff" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# ADR-0067: school B's register person, verification and training (school A's register is
+# switched on for the request, so the 404 comes from the lookup).
+PARAM_TO_B["staff_id"] = lambda w: _staff().b_ids(_ADMIN[0], w)["staff_id"]
+PARAM_TO_B["verification_id"] = lambda w: _staff().b_ids(_ADMIN[0], w)["verification_id"]
+PARAM_TO_B["training_id"] = lambda w: _staff().b_ids(_ADMIN[0], w)["training_id"]
+BODIES.update(_staff().BOLA_BODIES)
+ACTOR.update(_staff().BOLA_ACTOR)
 
 
 def _b_id(template: str, w: Any) -> uuid.UUID:

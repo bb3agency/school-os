@@ -538,6 +538,25 @@ permissions:
     description: See and keep the student wellbeing referral register (restricted; only when the school has switched it on, and only the principal and the designated counsellor)
     sensitivity: critical
     step_up: false
+  # --- ADR-0067 staff register and staff safety register (docs/07 §6.2; FR-STF-*). Migration
+  # 0123_staff_register upserts these. School-wide only; only while the school has switched the
+  # register on (staff_register_enabled). The safety keys are restricted (C3).
+  staff.read:
+    description: See the staff register (people who work at the school, with or without a login), its UDISE+ teacher fields and the staff training log
+    sensitivity: sensitive
+    step_up: false
+  staff.manage:
+    description: Add and correct people in the staff register, see their phone numbers, and record staff trainings with who attended
+    sensitivity: sensitive
+    step_up: false
+  staff.safety.read:
+    description: See staff police and character verification, psychometric evaluation and reference status, and who works with children without one (restricted)
+    sensitivity: critical
+    step_up: false
+  staff.safety.manage:
+    description: Record and correct staff verification status, dates and evidence (restricted; never the report's content)
+    sensitivity: critical
+    step_up: false
   # --- ADR-0061 admissions desk: the enquiry register (docs/07 §6.2; FR-ENQ-*). Migration
   # 0117_admissions_enquiries upserts these. School-wide only; prospective families (C2/C3),
   # admission follow-up only (invariant 14).

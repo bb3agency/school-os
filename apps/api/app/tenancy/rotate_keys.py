@@ -117,6 +117,7 @@ REENCRYPTOR_MODULES: Final = (
     "app.messaging.service",
     "app.privacy.breach_service",
     "app.privacy.service",
+    "app.staff.service",
     "app.wellbeing.service",
 )
 

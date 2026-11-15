@@ -147,6 +147,13 @@ contributors:
     subjects: [student]
     classes: [hpc_records]
     eraser: false
+  # ADR-0067 (FR-STF-036): a staff member's own register entry, verification status and
+  # trainings attended (the entry linked to their login). School records; verifications end
+  # with their retention. A person without a login is answered from the register (manual step).
+  staff:
+    subjects: [member]
+    classes: [staff_register, staff_safety_records, staff_training_attendance]
+    eraser: false
 no_personal_data:
   ops: Background job runs, the outbox and idempotency keys hold ids and counts only.
   admin: Whole-school archives asked for by the owner and the school's retention settings; nothing about one person.

@@ -25,6 +25,10 @@ purge_order:
   # ADR-0062 (0116_wellbeing): the referral register references students, memberships and the
   # school's wellbeing services (ops.wellbeing_services, owned by compliance), so it goes first.
   - wellbeing
+  # ADR-0067 (0123_staff_register): the staff register references memberships, documents and
+  # the policy library (ops.compliance_policies, owned by compliance), and nothing references
+  # it, so it goes before compliance.
+  - staff
   # FC-01: compliance certificates reference documents and memberships, so they go before
   # both (nothing references them).
   - compliance

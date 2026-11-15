@@ -209,6 +209,11 @@ EXPECTED_TABLES = {
     "ptm_events",  # Wave F7 (0122_ptm_pack): parent-teacher meetings and slots
     "ptm_sections",
     "ptm_slots",
+    # ADR-0067 (0123_staff_register): the staff register, verifications and trainings.
+    "staff_members",
+    "staff_verifications",
+    "staff_trainings",
+    "staff_training_attendees",
     "behaviour_notes",
     "insight_flags",
     "flag_actions",

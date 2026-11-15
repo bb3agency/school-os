@@ -214,6 +214,11 @@ roles:
       admissions.manage: school
       admissions.admit: school
       admissions.reports: school
+      # ADR-0067 staff register and staff safety register (FR-STF-001)
+      staff.read: school
+      staff.manage: school
+      staff.safety.read: school
+      staff.safety.manage: school
 
   office_admin:
     name_en: Office admin
@@ -289,6 +294,12 @@ roles:
       admissions.read: school
       admissions.manage: school
       admissions.admit: school
+      # ADR-0067 staff register and staff safety register (FR-STF-001): the office keeps the
+      # files
+      staff.read: school
+      staff.manage: school
+      staff.safety.read: school
+      staff.safety.manage: school
 
   office_staff:
     name_en: Office staff
