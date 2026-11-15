@@ -508,7 +508,7 @@ export function ApaarBoardLine() {
     retry: false,
   });
   const data = summary.data;
-  if (!data || data.sections.length === 0) return null;
+  if (!data?.sections?.length) return null;
   const count = (value: number) => formatCount(value, locale) ?? "0";
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink print:hidden">

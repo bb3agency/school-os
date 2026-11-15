@@ -676,6 +676,22 @@ export function r1Answer(
       ),
     ];
   }
+  // FR-APC-010 (D89): no section follows a board that asks for the APAAR ID, so the readiness
+  // page shows no "will block the form" line.
+  if (path === "/api/v1/dq/apaar-board" && get) {
+    const none = { students: 0, with_apaar_id: 0, ready: 0, blocked: 0, check: 0, refused: 0 };
+    const summary: Schemas["ApaarBoardSummaryOut"] = {
+      version: 1,
+      verified: false,
+      source: [],
+      forms: [],
+      not_applicable: [],
+      totals: none,
+      reasons: [],
+      sections: [],
+    };
+    return [200, summary];
+  }
   // FO-01 (FR-UDI-023): no follow-ups recorded yet, so the readiness page shows no
   // "Waiting on parents" line.
   const followups = /^\/api\/v1\/dq\/readiness\/([a-z0-9-]+)\/follow-ups$/.exec(path);
