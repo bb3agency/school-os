@@ -1401,6 +1401,64 @@ class AppFakeAdapter:
             body_te=draft.body_te,
         )
 
+    # --- "Draft with AI" parent notices (sos_evals.notices; D89) ----------------------------
+
+    def draft_cited_notice(self, case: Any) -> Any:
+        """A cited notice drafted by ``knowledge.service.draft_cited_notice`` (what ``POST
+        /notices/{id}/ai-draft`` calls): a circular stored and indexed through the real
+        pipeline in school A, or a brief cut into paragraphs by ``brief_passages``. The
+        stand-in copies passage sentences with their markers and adds one invented, cited
+        sentence (a date and an amount no passage writes), so the run measures the server's
+        per-sentence checks. Citations are read back to the case's lines by their quote (the
+        index may chunk several lines together)."""
+        from app.core.db import tenant_session
+        from app.knowledge import service
+        from sos_evals.circulars import normalize
+        from sos_evals.notices import NoticeCitation, NoticeDraftResult, NoticeSentence
+
+        if case.kind == "brief":
+            school = self._schools[sorted(self._schools)[0]]
+            config = service.circulars_config().cited_notice
+            passages = service.brief_passages(case.text, config)
+        else:
+            stored = self._store_circular(case)
+            if stored is None:
+                return NoticeDraftResult(failed=True)
+            school, doc_id, version_id = stored
+            with tenant_session(school.tenant_id) as s:
+                passages = service.circular_passages(s, doc_id, version_id, 1)
+        source = service.CitedNoticeSource(
+            kind=case.kind,
+            school_name="Synthetic Vidyalaya",
+            passages=passages,
+            title=case.title,
+            whatsapp=case.whatsapp,
+        )
+        try:
+            outcome = service.draft_cited_notice(school.tenant_id, source)
+        except (service.DraftUnsupported, service.AiUnavailable):
+            return NoticeDraftResult(failed=True)
+        lines = [normalize(line) for line in case.lines]
+
+        def line_of(quote: str) -> int:
+            wanted = normalize(quote).rstrip("…")
+            return next((i for i, line in enumerate(lines, start=1) if wanted in line), 0)
+
+        draft = outcome.draft
+        return NoticeDraftResult(
+            title=draft.title_en,
+            sentences=tuple(
+                NoticeSentence(
+                    text=s.text,
+                    citations=tuple(
+                        NoticeCitation(passage=line_of(c.quote), quote=c.quote) for c in s.citations
+                    ),
+                )
+                for s in draft.sentences
+            ),
+            whatsapp_title=draft.whatsapp_title,
+        )
+
     # --- M6 fee dues from Tally (sos_evals.fees; FR-TALLY-008) --------------------------------
 
     def _fee_school(self, case: Any) -> tuple[Any, dict[str, uuid.UUID]]:

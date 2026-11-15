@@ -32,6 +32,7 @@ ModelRole = Literal[
     "extraction",
     "circular",
     "notice",
+    "notice_draft",
     "contextualize",
     "followups",
     "summary",

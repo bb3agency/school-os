@@ -65,6 +65,7 @@ from app.knowledge.schemas import (
     ConversationDetailOut,
     ConversationOut,
     ConversationPatchIn,
+    DataHandlingOut,
     FeedbackIn,
     FeedbackOut,
     MemoryIn,
@@ -90,6 +91,7 @@ Verifier = Annotated[UserContext, Depends(require(service.MANAGE_VERIFIED))]
 # A source link: Ask sources need kb.ask, document pages may also come from search results; the
 # service then checks the source's own permission and scope (404 otherwise).
 Resolver = Annotated[UserContext, Depends(require_any(service.ASK, service.SEARCH))]
+DataReader = Annotated[UserContext, Depends(require_any(service.ASK, service.SETTINGS_MANAGE))]
 
 SSE_MEDIA_TYPE = "text/event-stream"
 _SSE_DOC: dict[int | str, dict[str, Any]] = {
@@ -460,6 +462,17 @@ def usage(ctx: Asker, db: TenantDB) -> UsageOut:
     ADR-0038) and ``included_answers`` (the bundle's, null without one) only for
     ``tenant.billing.read`` holders; null for everyone else. Never tokens or money."""
     return service.get_service().usage(db, ctx)
+
+
+@router.get("/knowledge/data-handling", response_model=DataHandlingOut)
+def data_handling(ctx: DataReader, db: TenantDB) -> DataHandlingOut:
+    """How SchoolOS AI handles your school's data (``kb.ask`` or ``tenant.settings.manage``;
+    FR-KB-118..FR-KB-121): the AI provider and the region it runs in, whether zero data
+    retention is confirmed for this deployment (``not_confirmed`` until it is), whether the
+    school's AI is switched on, what each AI feature sends and never sends, and how long
+    SchoolOS keeps questions. Facts read from the configuration at request time; no student
+    data, tokens or money."""
+    return service.get_service().data_handling(db, ctx)
 
 
 @router.get("/knowledge/resolve", response_model=ResolveOut)

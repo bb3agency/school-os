@@ -15013,6 +15013,149 @@
         "title": "DashboardOut",
         "type": "object"
       },
+      "DataHandlingFeatureOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "never": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Never",
+            "type": "array"
+          },
+          "sends": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sends",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "sends",
+          "never"
+        ],
+        "title": "DataHandlingFeatureOut",
+        "type": "object"
+      },
+      "DataHandlingOut": {
+        "description": "How SchoolOS AI handles the school's data (``GET /knowledge/data-handling``;\nFR-KB-118..FR-KB-121). Facts read from the configuration and settings at request time.",
+        "properties": {
+          "always": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Always",
+            "type": "array"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "integer"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/DataHandlingFeatureOut"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "model_region": {
+            "description": "Where the provider runs the model, e.g. asia-south1.",
+            "title": "Model Region",
+            "type": "string"
+          },
+          "model_region_label": {
+            "title": "Model Region Label",
+            "type": "string"
+          },
+          "offline": {
+            "description": "True when no AI provider is called (offline stand-in).",
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "offline_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offline Note"
+          },
+          "provider": {
+            "description": "The AI provider the product roles use now.",
+            "title": "Provider",
+            "type": "string"
+          },
+          "provider_key": {
+            "title": "Provider Key",
+            "type": "string"
+          },
+          "query_retention_days": {
+            "title": "Query Retention Days",
+            "type": "integer"
+          },
+          "region_in_india": {
+            "title": "Region In India",
+            "type": "boolean"
+          },
+          "retention": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Retention",
+            "type": "array"
+          },
+          "school_ai_enabled": {
+            "description": "The school's AI switch and SchoolOS's own.",
+            "title": "School Ai Enabled",
+            "type": "boolean"
+          },
+          "zero_data_retention": {
+            "description": "From SOS_LLM_ZDR_CONFIRMED: not_confirmed until the deployment confirms it.",
+            "enum": [
+              "confirmed",
+              "not_confirmed"
+            ],
+            "title": "Zero Data Retention",
+            "type": "string"
+          },
+          "zero_data_retention_text": {
+            "title": "Zero Data Retention Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "provider_key",
+          "model_region",
+          "model_region_label",
+          "region_in_india",
+          "zero_data_retention",
+          "zero_data_retention_text",
+          "offline",
+          "offline_note",
+          "school_ai_enabled",
+          "features",
+          "always",
+          "retention",
+          "query_retention_days",
+          "config_version"
+        ],
+        "title": "DataHandlingOut",
+        "type": "object"
+      },
       "DayCancellation": {
         "properties": {
           "amount": {
@@ -33271,6 +33414,243 @@
         "title": "NoteOut",
         "type": "object"
       },
+      "NoticeAiCitationOut": {
+        "description": "The passage a sentence came from: a page of the circular, or a paragraph of your brief\n(``source`` null). ``quote`` is the passage sentence that supports it.",
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "passage": {
+            "title": "Passage",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sos://doc/{document_id}/v{n}#p{page}; null: brief",
+            "title": "Source"
+          }
+        },
+        "required": [
+          "passage",
+          "source",
+          "page",
+          "quote"
+        ],
+        "title": "NoticeAiCitationOut",
+        "type": "object"
+      },
+      "NoticeAiDraftIn": {
+        "additionalProperties": false,
+        "description": "\"Draft with AI\" in the notice editor (FR-KB-108..FR-KB-117): from one circular you can\nsee (C1 only) or from a short brief you type (no phone numbers, emails or Aadhaar-like\nnumbers). ``whatsapp``: also write the short WhatsApp line. Nothing is saved: the draft\nfills the editor, and you edit, save and approve it as usual.",
+        "properties": {
+          "brief": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brief"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "source": {
+            "enum": [
+              "circular",
+              "brief"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "whatsapp": {
+            "default": false,
+            "title": "Whatsapp",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "NoticeAiDraftIn",
+        "type": "object"
+      },
+      "NoticeAiDraftOut": {
+        "description": "A cited draft for the editor (not saved). Every sentence names the passages it came from;\nsentences the passages did not support were left out (``dropped_sentences``).",
+        "properties": {
+          "body_en": {
+            "title": "Body En",
+            "type": "string"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "dropped_sentences": {
+            "title": "Dropped Sentences",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "notice_id": {
+            "format": "uuid",
+            "title": "Notice Id",
+            "type": "string"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeAiPassageOut"
+            },
+            "title": "Passages",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeAiSentenceOut"
+            },
+            "title": "Sentences",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "circular",
+              "brief"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title_en": {
+            "description": "Empty when the AI's title was not supported: write one.",
+            "title": "Title En",
+            "type": "string"
+          },
+          "whatsapp_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The short WhatsApp line (the WhatsApp message carries the notice title); null when not asked for or not supported.",
+            "title": "Whatsapp Title"
+          }
+        },
+        "required": [
+          "notice_id",
+          "source",
+          "document_id",
+          "title_en",
+          "body_en",
+          "sentences",
+          "passages",
+          "whatsapp_title",
+          "dropped_sentences",
+          "model",
+          "prompt"
+        ],
+        "title": "NoticeAiDraftOut",
+        "type": "object"
+      },
+      "NoticeAiPassageOut": {
+        "description": "One passage the AI was given (numbered as in the citations).",
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "page",
+          "text"
+        ],
+        "title": "NoticeAiPassageOut",
+        "type": "object"
+      },
+      "NoticeAiSentenceOut": {
+        "properties": {
+          "citations": {
+            "description": "Empty only for a greeting or closing that states no fact.",
+            "items": {
+              "$ref": "#/components/schemas/NoticeAiCitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "citations"
+        ],
+        "title": "NoticeAiSentenceOut",
+        "type": "object"
+      },
       "NoticeApproveIn": {
         "additionalProperties": false,
         "description": "Approve the notice as it is now (both languages filled, no personal numbers).",
@@ -39461,6 +39841,90 @@
           "name"
         ],
         "title": "PolicyRoleOut",
+        "type": "object"
+      },
+      "PolicyTemplateOut": {
+        "description": "A policy text the school can start from (FR-KB-122..FR-KB-125), filled with facts read\nfrom the configuration now. Print it, edit it if you want, and add the clean PDF as a\npolicy.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "school_name": {
+            "title": "School Name",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyTemplateSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "suggested_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested Roles",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "title",
+          "summary",
+          "suggested_roles",
+          "sections",
+          "school_name"
+        ],
+        "title": "PolicyTemplateOut",
+        "type": "object"
+      },
+      "PolicyTemplateSectionOut": {
+        "properties": {
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "text"
+        ],
+        "title": "PolicyTemplateSectionOut",
+        "type": "object"
+      },
+      "PolicyTemplatesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyTemplateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PolicyTemplatesOut",
         "type": "object"
       },
       "PolicyUpdate": {
@@ -68963,6 +69427,52 @@
         ]
       }
     },
+    "/api/v1/compliance/policy-templates": {
+      "get": {
+        "description": "Policy texts the school can start from, such as \"Use of AI tools by staff\" (FR-KB-122..\nFR-KB-125), filled with facts read from the configuration now (the AI provider, its region,\nwhether zero data retention is confirmed, how long questions are kept). Nothing is stored:\nprint one, edit it if you want and add the PDF as a policy. Permission ``compliance.read``.",
+        "operationId": "list_policy_templates_api_v1_compliance_policy_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyTemplatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Policy Templates",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/compliance/summary": {
       "get": {
         "description": "Counts of expired, expiring and missing certificates for the school dashboard\n(permission ``compliance.read``).",
@@ -88147,6 +88657,52 @@
         ]
       }
     },
+    "/api/v1/knowledge/data-handling": {
+      "get": {
+        "description": "How SchoolOS AI handles your school's data (``kb.ask`` or ``tenant.settings.manage``;\nFR-KB-118..FR-KB-121): the AI provider and the region it runs in, whether zero data\nretention is confirmed for this deployment (``not_confirmed`` until it is), whether the\nschool's AI is switched on, what each AI feature sends and never sends, and how long\nSchoolOS keeps questions. Facts read from the configuration at request time; no student\ndata, tokens or money.",
+        "operationId": "data_handling_api_v1_knowledge_data_handling_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataHandlingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Data Handling",
+        "tags": [
+          "knowledge"
+        ]
+      }
+    },
     "/api/v1/knowledge/gaps": {
       "get": {
         "description": "Questions Ask could not answer (permission ``kb.verified_answer.manage``; FR-KB-085):\nopen gaps most asked first, closed and dismissed ones newest first. Each shows one sample\nquestion with numbers, phone numbers and emails masked, and how often it came back \"not\nfound\", unchecked or \"not helpful\"; never who asked. Audited ``kb.gaps.viewed``.",
@@ -92054,6 +92610,84 @@
           }
         },
         "summary": "Update Notice",
+        "tags": [
+          "circulars"
+        ]
+      }
+    },
+    "/api/v1/notices/{notice_id}/ai-draft": {
+      "post": {
+        "description": "\"Draft with AI\" in the notice editor (``notice.draft``; FR-KB-108..FR-KB-117): a plain\nEnglish draft of this notice, with the passages each sentence came from, from one circular\nyou can see (``document_id``; C1 only, else 422 ``notice_source_personal``; 422 ``no_text``\nwithout indexed text) or from your ``brief`` (422 ``notice_personal_data`` with phone\nnumbers, emails or Aadhaar-like numbers); ``whatsapp`` also asks for the short WhatsApp\nline. Only that text and the school's name go to the AI, never student data. Nothing is\nsaved: put the draft in the editor, check it, then save, approve and send as usual. Sentences\nthe source does not support are left out (``dropped_sentences``); 422\n``notice_draft_unsupported`` when too little is left. Only for a notice in ``draft`` or\n``draft_failed`` (409 ``notice_drafting``, ``notice_approved``, ``notice_withdrawn``).\nCounts against your per-person AI limit (429 ``ai_rate_limited``) and the school's AI\nbudget: 503 ``ai_disabled`` when AI is switched off, 429 ``ai_budget_exhausted`` when this\nmonth's budget is used up. Audited ``kb.notice_drafted`` (counts only).",
+        "operationId": "ai_draft_notice_api_v1_notices__notice_id__ai_draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeAiDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeAiDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ai Draft Notice",
         "tags": [
           "circulars"
         ]

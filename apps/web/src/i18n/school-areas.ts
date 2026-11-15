@@ -115,6 +115,7 @@ export const SCHOOL_AREAS = {
     "errors",
     "findings",
     "myPolicies",
+    "policyTemplates",
     "school.nav",
     "ui",
     "validation",
@@ -299,6 +300,8 @@ export const SCHOOL_AREAS = {
   "settings/fees": ["common", "errors", "fees", "school.nav", "ui"],
   "settings/payments": ["common", "errors", "payments", "school.nav", "ui", "validation"],
   "settings/privacy": ["common", "errors", "privacy", "school.nav", "ui", "validation"],
+  // D89 (FR-KB-118): how SchoolOS AI handles the school's data.
+  "settings/ai-data": ["aiData", "common", "errors", "school.nav", "ui"],
   "settings/retention": [
     "admin",
     "common",

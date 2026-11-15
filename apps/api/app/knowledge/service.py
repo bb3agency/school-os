@@ -74,6 +74,7 @@ from app.knowledge import (
     policy,
     sources,
 )
+from app.knowledge import data_handling as ai_data
 from app.knowledge import repository as repo
 from app.knowledge import resolve as resolving
 from app.knowledge import usage as ai_usage
@@ -92,10 +93,20 @@ from app.knowledge.circular_ai import (
 )
 from app.knowledge.circular_ai import (
     AiUnavailable,
+    CitedNoticeOutcome,
     ReadingOutcome,
     circular_passages,
+    draft_cited_notice,
     draft_notice,
     read_circular,
+)
+from app.knowledge.circulars.cited_notice import (
+    BRIEF_SOURCE,
+    CitedNoticeDraft,
+    CitedNoticeSource,
+    CitedSentence,
+    DraftUnsupported,
+    brief_passages,
 )
 from app.knowledge.circulars.notice import (
     ConfirmedDeadline,
@@ -154,6 +165,7 @@ from app.knowledge.schemas import (
     ConversationDetailOut,
     ConversationOut,
     ConversationPatchIn,
+    DataHandlingOut,
     FeedbackIn,
     FeedbackOut,
     MemoryIn,
@@ -193,6 +205,7 @@ log = get_logger(__name__)
 ASK: Final = "kb.ask"
 SEARCH: Final = "document.read"
 MANAGE_VERIFIED: Final = "kb.verified_answer.manage"
+SETTINGS_MANAGE: Final = "tenant.settings.manage"
 READ_SENSITIVE: Final = "student.read_sensitive"
 QUERIES_TABLE: Final = "kb.queries"
 MAX_QUESTION_CHARS: Final = 1000
@@ -1246,6 +1259,13 @@ class SchoolKnowledgeService:
             session, ctx, runtime=self.runtime, now=now or dt.datetime.now(dt.UTC)
         )
 
+    def data_handling(self, session: Session, ctx: UserContext) -> DataHandlingOut:
+        """How SchoolOS AI handles the school's data (FR-KB-118..FR-KB-121): ``kb.ask`` or
+        ``tenant.settings.manage``. Facts from the configuration and settings only."""
+        if not (ctx.has(ASK) or ctx.has(SETTINGS_MANAGE)):
+            raise Forbidden()
+        return ai_data.facts(session, ctx.tenant_id, runtime=self.runtime)
+
     def resolve_source(self, session: Session, ctx: UserContext, source: str) -> ResolveOut:
         """Where a ``sos://`` source opens, if the caller can see it now (404 otherwise)."""
         return resolving.resolve(ctx, source, self._visibility(session, ctx))
@@ -2026,6 +2046,13 @@ def check_provider_agreements(settings: Settings) -> None:
     require_provider_agreements(settings, load_llm_config())
 
 
+def ai_data_facts(session: Session, tenant_id: uuid.UUID) -> DataHandlingOut:
+    """For other modules (the "Use of AI tools by staff" policy template, FR-KB-122): the same
+    facts as ``GET /knowledge/data-handling``. School-level configuration only (no student
+    data); the caller checks its own permission."""
+    return ai_data.facts(session, tenant_id, runtime=get_service().runtime)
+
+
 def billable_answers_this_month(session: Session, now: dt.datetime) -> tuple[int, int | None]:
     """(answers counted against the AI answer bundle this IST month, the bundle's included
     answers or None): the same count as ``GET /knowledge/usage`` shows billing readers, for the
@@ -2044,10 +2071,12 @@ def billable_answers_this_month(session: Session, now: dt.datetime) -> tuple[int
 
 __all__ = [
     "ASK",
+    "BRIEF_SOURCE",
     "CIRCULAR_NO_TEXT",
     "INDEXED_HOOKS",
     "MANAGE_VERIFIED",
     "SEARCH",
+    "SETTINGS_MANAGE",
     "TASK_READERS",
     "AclKeys",
     "AiUnavailable",
@@ -2062,10 +2091,15 @@ __all__ = [
     "CircularsConfig",
     "Citation",
     "CitationEvent",
+    "CitedNoticeDraft",
+    "CitedNoticeOutcome",
+    "CitedNoticeSource",
+    "CitedSentence",
     "ConfirmedDeadline",
     "DeadlineSuggestion",
     "DeltaEvent",
     "DoneEvent",
+    "DraftUnsupported",
     "ErrorEvent",
     "FinalEvent",
     "FollowupsEvent",
@@ -2088,10 +2122,13 @@ __all__ = [
     "TokenEvent",
     "admit_ai_request",
     "adopt_conversations",
+    "ai_data_facts",
     "billable_answers_this_month",
+    "brief_passages",
     "check_provider_agreements",
     "circular_passages",
     "circulars_config",
+    "draft_cited_notice",
     "draft_notice",
     "erase_for_subject",
     "export_records",

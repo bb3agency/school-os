@@ -23,6 +23,8 @@ from app.circulars.schemas import (
     CircularDetail,
     CircularOut,
     DueWindow,
+    NoticeAiDraftIn,
+    NoticeAiDraftOut,
     NoticeApproveIn,
     NoticeCreate,
     NoticeDownloadOut,
@@ -328,6 +330,26 @@ def retry_notice_draft(
     out = service.retry_notice_draft(db, ctx, notice_id, version, scope=request.scope)
     response.headers["ETag"] = etag(out.version)
     return out
+
+
+@router.post("/notices/{notice_id}/ai-draft", response_model=NoticeAiDraftOut)
+def ai_draft_notice(
+    ctx: NoticeDrafter, notice_id: uuid.UUID, body: NoticeAiDraftIn, request: Request
+) -> NoticeAiDraftOut:
+    """ "Draft with AI" in the notice editor (``notice.draft``; FR-KB-108..FR-KB-117): a plain
+    English draft of this notice, with the passages each sentence came from, from one circular
+    you can see (``document_id``; C1 only, else 422 ``notice_source_personal``; 422 ``no_text``
+    without indexed text) or from your ``brief`` (422 ``notice_personal_data`` with phone
+    numbers, emails or Aadhaar-like numbers); ``whatsapp`` also asks for the short WhatsApp
+    line. Only that text and the school's name go to the AI, never student data. Nothing is
+    saved: put the draft in the editor, check it, then save, approve and send as usual. Sentences
+    the source does not support are left out (``dropped_sentences``); 422
+    ``notice_draft_unsupported`` when too little is left. Only for a notice in ``draft`` or
+    ``draft_failed`` (409 ``notice_drafting``, ``notice_approved``, ``notice_withdrawn``).
+    Counts against your per-person AI limit (429 ``ai_rate_limited``) and the school's AI
+    budget: 503 ``ai_disabled`` when AI is switched off, 429 ``ai_budget_exhausted`` when this
+    month's budget is used up. Audited ``kb.notice_drafted`` (counts only)."""
+    return service.ai_draft_notice(ctx, notice_id, body, scope=request.scope)
 
 
 @router.post("/notices/{notice_id}/approve", response_model=NoticeOut)

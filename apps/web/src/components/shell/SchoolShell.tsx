@@ -535,6 +535,13 @@ export function SchoolShell({
           icon: "clock",
         },
         {
+          // D89 (FR-KB-118): how SchoolOS AI handles the school's data (facts from config).
+          href: "/settings/ai-data",
+          label: t("admin.nav.aiData"),
+          permission: ["tenant.settings.manage", "kb.ask"],
+          icon: "sparkles",
+        },
+        {
           // FR-DPDP-004/006: the privacy contact, the request target and the record classes.
           href: "/settings/privacy",
           label: t("privacy.nav.settings"),

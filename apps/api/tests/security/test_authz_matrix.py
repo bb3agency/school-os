@@ -339,6 +339,12 @@ def _notice(state: str) -> Builder:
         if state == "redraft":
             notice_id, version = CI.failed_notice(a, w.a)
             return f"/api/v1/notices/{notice_id}/draft", {}, _if_match(version)
+        if state == "ai_draft":
+            _ADMIN_ENGINE[:] = [a]
+            _kb_ai_runtime(w)
+            notice_id, _version = CI.complete_notice(w.a)
+            body = {"source": "brief", "brief": "Sports day is on 14/11/2026 at 9 a.m."}
+            return f"/api/v1/notices/{notice_id}/ai-draft", body, {}
         notice_id, _version = CI.rendered_notice(a, w.a)
         return f"/api/v1/notices/{notice_id}/download-url?format=png", None, {}
 
@@ -2068,6 +2074,12 @@ SPECS: dict[tuple[str, str], Builder] = {
     ),
     # R2.4 (FR-KB-040, FR-KB-042).
     ("GET", "/api/v1/knowledge/usage"): _kb_usage,
+    # D89 (FR-KB-118): how SchoolOS AI handles the school's data (kb.ask or settings.manage).
+    ("GET", "/api/v1/knowledge/data-handling"): lambda w, r, a: (
+        "/api/v1/knowledge/data-handling",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/knowledge/resolve"): _kb_resolve,
     # Circulars, tasks and parent notices (M4; FR-CIR-*, FR-TASK-*, FR-NOTICE-*).
     ("GET", "/api/v1/circulars"): lambda w, r, a: ("/api/v1/circulars", None, {}),
@@ -2117,6 +2129,8 @@ SPECS: dict[tuple[str, str], Builder] = {
     ("POST", "/api/v1/notices/{notice_id}/approve"): _notice("approve"),
     ("POST", "/api/v1/notices/{notice_id}/render"): _notice("render"),
     ("POST", "/api/v1/notices/{notice_id}/draft"): _notice("redraft"),
+    # D89 (FR-KB-108): Draft with AI in the notice editor (nothing saved; offline fake model).
+    ("POST", "/api/v1/notices/{notice_id}/ai-draft"): _notice("ai_draft"),
     ("GET", "/api/v1/notices/{notice_id}/download-url"): _notice("download"),
     # M5 student timeline and early warning (FR-ATT-*, FR-MRK-*, FR-EW-*): school A's section
     # 9A and student s9a (the class teacher's scope).

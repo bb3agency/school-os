@@ -295,6 +295,8 @@ __all__ = [
     "ConversationDetailOut",
     "ConversationOut",
     "ConversationPatchIn",
+    "DataHandlingFeatureOut",
+    "DataHandlingOut",
     "FeedbackIn",
     "FeedbackOut",
     "FeedbackReason",
@@ -320,6 +322,37 @@ __all__ = [
 
 
 # --- Ask finish-up (R2.4; FR-KB-040..042) -----------------------------------------------------
+
+
+class DataHandlingFeatureOut(_Out):
+    key: str
+    title: str
+    sends: list[str]
+    never: list[str]
+
+
+class DataHandlingOut(_Out):
+    """How SchoolOS AI handles the school's data (``GET /knowledge/data-handling``;
+    FR-KB-118..FR-KB-121). Facts read from the configuration and settings at request time."""
+
+    provider: str = Field(description="The AI provider the product roles use now.")
+    provider_key: str
+    model_region: str = Field(description="Where the provider runs the model, e.g. asia-south1.")
+    model_region_label: str
+    region_in_india: bool
+    zero_data_retention: Literal["confirmed", "not_confirmed"] = Field(
+        description="From SOS_LLM_ZDR_CONFIRMED: not_confirmed until the deployment confirms it."
+    )
+    zero_data_retention_text: str
+    offline: bool = Field(description="True when no AI provider is called (offline stand-in).")
+    offline_note: str | None
+    school_ai_enabled: bool = Field(description="The school's AI switch and SchoolOS's own.")
+    features: list[DataHandlingFeatureOut]
+    always: list[str]
+    retention: list[str]
+    query_retention_days: int
+    config_version: int
+
 
 UsageState = Literal["ok", "near_limit", "search_only"]
 

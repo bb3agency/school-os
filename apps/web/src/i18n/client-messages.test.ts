@@ -85,6 +85,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/fees": 0.17, // 0.136
   "settings/payments": 0.11, // 0.077
   "settings/privacy": 0.13, // 0.096
+  "settings/ai-data": 0.08, // D89
   "settings/retention": 0.11, // 0.077
   "settings/school": 0.1, // 0.067
   "settings/structure": 0.12, // 0.090

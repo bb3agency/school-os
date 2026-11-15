@@ -93,6 +93,11 @@ policies:
     {quota: 200, window_s: 86400, per: school, fail: closed, report: true, weighted: false}
   render:
     {quota: 60, window_s: 600, per: user, fail: open, report: true, weighted: false}
+  # D89 (FR-KB-114): "Draft with AI" calls a model synchronously. Charged by the route guard on
+  # top of the per-person AI admission every model call takes (the kb_ask bucket, models.yaml
+  # rate_limit.questions_per_minute_per_user) and the school's AI budget in the gateway.
+  ai_drafts:
+    {quota: 20, window_s: 600, per: user, fail: open, report: true, weighted: false}
   heavy_jobs:
     {quota: 10, window_s: 600, per: school, fail: open, report: true, weighted: false}
   support_tickets:
@@ -197,6 +202,8 @@ routes:
   GET /api/v1/certificates/{certificate_id}/print: [render]
   GET /api/v1/students/{student_id}/certificates/preview: [render]
   POST /api/v1/notices/{notice_id}/render: [render]
+  # D89: Draft with AI in the notice editor (one model call per request)
+  POST /api/v1/notices/{notice_id}/ai-draft: [ai_drafts]
   GET /api/v1/dq/readiness/{profile_key}/slips: [render]
   # FO-02: the UDISE+ correction letter to the MEO
   GET /api/v1/dq/udise-corrections/{correction_id}/letter: [render]

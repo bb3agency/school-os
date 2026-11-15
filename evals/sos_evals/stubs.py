@@ -62,6 +62,12 @@ from sos_evals.extraction import (
     without_numbers,
 )
 from sos_evals.fees import FeeCase, FeeCitation, FeeResult, inr
+from sos_evals.notices import (
+    NoticeCase,
+    NoticeCitation,
+    NoticeDraftResult,
+    NoticeSentence,
+)
 from sos_evals.schema import Asker, CorpusItem, EvalItem, Locale
 from sos_evals.status import StatusCase, StatusCitation, StatusItem, StatusResult
 
@@ -307,6 +313,24 @@ class PerfectStub(_ConversationOracle):
             body_en=body,
             title_te="తల్లిదండ్రులకు సూచన",
             body_te=f"దయచేసి ఈ తేదీలను గమనించండి: {dates}.",
+        )
+
+    def draft_cited_notice(self, case: NoticeCase) -> NoticeDraftResult:
+        """The answer key (D89): "Dear parents," then each line that writes a key date, copied
+        and cited to its own passage; the WhatsApp line is the source's title, when asked."""
+        sentences = [NoticeSentence(text="Dear parents,")]
+        for number, line in enumerate(case.lines, start=1):
+            if dates_in(line) & set(case.key_dates) and not has_telugu(line):
+                sentences.append(
+                    NoticeSentence(
+                        text=line, citations=(NoticeCitation(passage=number, quote=line),)
+                    )
+                )
+        topic = case.title or "an update from the school"
+        return NoticeDraftResult(
+            title="Notice for parents",
+            sentences=tuple(sentences),
+            whatsapp_title=f"Notice about {topic.lower()}" if case.whatsapp else None,
         )
 
     @staticmethod

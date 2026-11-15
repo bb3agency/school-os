@@ -2299,6 +2299,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/policy-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Policy Templates
+         * @description Policy texts the school can start from, such as "Use of AI tools by staff" (FR-KB-122..
+         *     FR-KB-125), filled with facts read from the configuration now (the AI provider, its region,
+         *     whether zero data retention is confirmed, how long questions are kept). Nothing is stored:
+         *     print one, edit it if you want and add the PDF as a policy. Permission ``compliance.read``.
+         */
+        get: operations["list_policy_templates_api_v1_compliance_policy_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/summary": {
         parameters: {
             query?: never;
@@ -7222,6 +7245,31 @@ export interface paths {
         patch: operations["update_conversation_api_v1_knowledge_conversations__conversation_id__patch"];
         trace?: never;
     };
+    "/api/v1/knowledge/data-handling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data Handling
+         * @description How SchoolOS AI handles your school's data (``kb.ask`` or ``tenant.settings.manage``;
+         *     FR-KB-118..FR-KB-121): the AI provider and the region it runs in, whether zero data
+         *     retention is confirmed for this deployment (``not_confirmed`` until it is), whether the
+         *     school's AI is switched on, what each AI feature sends and never sends, and how long
+         *     SchoolOS keeps questions. Facts read from the configuration at request time; no student
+         *     data, tokens or money.
+         */
+        get: operations["data_handling_api_v1_knowledge_data_handling_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge/gaps": {
         parameters: {
             query?: never;
@@ -8392,6 +8440,38 @@ export interface paths {
          *     drafting it).
          */
         patch: operations["update_notice_api_v1_notices__notice_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/notices/{notice_id}/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ai Draft Notice
+         * @description "Draft with AI" in the notice editor (``notice.draft``; FR-KB-108..FR-KB-117): a plain
+         *     English draft of this notice, with the passages each sentence came from, from one circular
+         *     you can see (``document_id``; C1 only, else 422 ``notice_source_personal``; 422 ``no_text``
+         *     without indexed text) or from your ``brief`` (422 ``notice_personal_data`` with phone
+         *     numbers, emails or Aadhaar-like numbers); ``whatsapp`` also asks for the short WhatsApp
+         *     line. Only that text and the school's name go to the AI, never student data. Nothing is
+         *     saved: put the draft in the editor, check it, then save, approve and send as usual. Sentences
+         *     the source does not support are left out (``dropped_sentences``); 422
+         *     ``notice_draft_unsupported`` when too little is left. Only for a notice in ``draft`` or
+         *     ``draft_failed`` (409 ``notice_drafting``, ``notice_approved``, ``notice_withdrawn``).
+         *     Counts against your per-person AI limit (429 ``ai_rate_limited``) and the school's AI
+         *     budget: 503 ``ai_disabled`` when AI is switched off, 429 ``ai_budget_exhausted`` when this
+         *     month's budget is used up. Audited ``kb.notice_drafted`` (counts only).
+         */
+        post: operations["ai_draft_notice_api_v1_notices__notice_id__ai_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/notices/{notice_id}/approve": {
@@ -20032,6 +20112,70 @@ export interface components {
             /** Trials Running */
             trials_running?: number | null;
         };
+        /** DataHandlingFeatureOut */
+        DataHandlingFeatureOut: {
+            /** Key */
+            key: string;
+            /** Never */
+            never: string[];
+            /** Sends */
+            sends: string[];
+            /** Title */
+            title: string;
+        };
+        /**
+         * DataHandlingOut
+         * @description How SchoolOS AI handles the school's data (``GET /knowledge/data-handling``;
+         *     FR-KB-118..FR-KB-121). Facts read from the configuration and settings at request time.
+         */
+        DataHandlingOut: {
+            /** Always */
+            always: string[];
+            /** Config Version */
+            config_version: number;
+            /** Features */
+            features: components["schemas"]["DataHandlingFeatureOut"][];
+            /**
+             * Model Region
+             * @description Where the provider runs the model, e.g. asia-south1.
+             */
+            model_region: string;
+            /** Model Region Label */
+            model_region_label: string;
+            /**
+             * Offline
+             * @description True when no AI provider is called (offline stand-in).
+             */
+            offline: boolean;
+            /** Offline Note */
+            offline_note: string | null;
+            /**
+             * Provider
+             * @description The AI provider the product roles use now.
+             */
+            provider: string;
+            /** Provider Key */
+            provider_key: string;
+            /** Query Retention Days */
+            query_retention_days: number;
+            /** Region In India */
+            region_in_india: boolean;
+            /** Retention */
+            retention: string[];
+            /**
+             * School Ai Enabled
+             * @description The school's AI switch and SchoolOS's own.
+             */
+            school_ai_enabled: boolean;
+            /**
+             * Zero Data Retention
+             * @description From SOS_LLM_ZDR_CONFIRMED: not_confirmed until the deployment confirms it.
+             * @enum {string}
+             */
+            zero_data_retention: "confirmed" | "not_confirmed";
+            /** Zero Data Retention Text */
+            zero_data_retention_text: string;
+        };
         /** DayCancellation */
         DayCancellation: {
             /** Amount */
@@ -27022,6 +27166,110 @@ export interface components {
             text: string;
         };
         /**
+         * NoticeAiCitationOut
+         * @description The passage a sentence came from: a page of the circular, or a paragraph of your brief
+         *     (``source`` null). ``quote`` is the passage sentence that supports it.
+         */
+        NoticeAiCitationOut: {
+            /** Page */
+            page: number | null;
+            /** Passage */
+            passage: number;
+            /** Quote */
+            quote: string;
+            /**
+             * Source
+             * @description sos://doc/{document_id}/v{n}#p{page}; null: brief
+             */
+            source: string | null;
+        };
+        /**
+         * NoticeAiDraftIn
+         * @description "Draft with AI" in the notice editor (FR-KB-108..FR-KB-117): from one circular you can
+         *     see (C1 only) or from a short brief you type (no phone numbers, emails or Aadhaar-like
+         *     numbers). ``whatsapp``: also write the short WhatsApp line. Nothing is saved: the draft
+         *     fills the editor, and you edit, save and approve it as usual.
+         */
+        NoticeAiDraftIn: {
+            /** Brief */
+            brief?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "circular" | "brief";
+            /**
+             * Whatsapp
+             * @default false
+             */
+            whatsapp: boolean;
+        };
+        /**
+         * NoticeAiDraftOut
+         * @description A cited draft for the editor (not saved). Every sentence names the passages it came from;
+         *     sentences the passages did not support were left out (``dropped_sentences``).
+         */
+        NoticeAiDraftOut: {
+            /** Body En */
+            body_en: string;
+            /** Document Id */
+            document_id: string | null;
+            /** Dropped Sentences */
+            dropped_sentences: number;
+            /** Model */
+            model: string;
+            /**
+             * Notice Id
+             * Format: uuid
+             */
+            notice_id: string;
+            /** Passages */
+            passages: components["schemas"]["NoticeAiPassageOut"][];
+            /** Prompt */
+            prompt: string;
+            /** Sentences */
+            sentences: components["schemas"]["NoticeAiSentenceOut"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "circular" | "brief";
+            /**
+             * Title En
+             * @description Empty when the AI's title was not supported: write one.
+             */
+            title_en: string;
+            /**
+             * Whatsapp Title
+             * @description The short WhatsApp line (the WhatsApp message carries the notice title); null when not asked for or not supported.
+             */
+            whatsapp_title: string | null;
+        };
+        /**
+         * NoticeAiPassageOut
+         * @description One passage the AI was given (numbered as in the citations).
+         */
+        NoticeAiPassageOut: {
+            /** Number */
+            number: number;
+            /** Page */
+            page: number | null;
+            /** Text */
+            text: string;
+        };
+        /** NoticeAiSentenceOut */
+        NoticeAiSentenceOut: {
+            /**
+             * Citations
+             * @description Empty only for a greeting or closing that states no fact.
+             */
+            citations: components["schemas"]["NoticeAiCitationOut"][];
+            /** Text */
+            text: string;
+        };
+        /**
          * NoticeApproveIn
          * @description Approve the notice as it is now (both languages filled, no personal numbers).
          */
@@ -29254,6 +29502,40 @@ export interface components {
              * @description The role key.
              */
             role: string;
+        };
+        /**
+         * PolicyTemplateOut
+         * @description A policy text the school can start from (FR-KB-122..FR-KB-125), filled with facts read
+         *     from the configuration now. Print it, edit it if you want, and add the clean PDF as a
+         *     policy.
+         */
+        PolicyTemplateOut: {
+            /** Key */
+            key: string;
+            /** School Name */
+            school_name: string;
+            /** Sections */
+            sections: components["schemas"]["PolicyTemplateSectionOut"][];
+            /** Suggested Roles */
+            suggested_roles: string[];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /** PolicyTemplateSectionOut */
+        PolicyTemplateSectionOut: {
+            /** Heading */
+            heading: string;
+            /** Text */
+            text: string;
+        };
+        /** PolicyTemplatesOut */
+        PolicyTemplatesOut: {
+            /** Items */
+            items: components["schemas"]["PolicyTemplateOut"][];
         };
         /**
          * PolicyUpdate
@@ -42313,6 +42595,39 @@ export interface operations {
             };
         };
     };
+    list_policy_templates_api_v1_compliance_policy_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyTemplatesOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_summary_api_v1_compliance_summary_get: {
         parameters: {
             query?: never;
@@ -53568,6 +53883,39 @@ export interface operations {
             };
         };
     };
+    data_handling_api_v1_knowledge_data_handling_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataHandlingOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_knowledge_gaps_api_v1_knowledge_gaps_get: {
         parameters: {
             query?: {
@@ -56200,6 +56548,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ai_draft_notice_api_v1_notices__notice_id__ai_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeAiDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeAiDraftOut"];
                 };
             };
             /** @description Validation Error */

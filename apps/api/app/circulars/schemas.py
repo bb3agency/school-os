@@ -305,6 +305,63 @@ class NoticeOut(_Out):
     version: int
 
 
+class NoticeAiDraftIn(_In):
+    """ "Draft with AI" in the notice editor (FR-KB-108..FR-KB-117): from one circular you can
+    see (C1 only) or from a short brief you type (no phone numbers, emails or Aadhaar-like
+    numbers). ``whatsapp``: also write the short WhatsApp line. Nothing is saved: the draft
+    fills the editor, and you edit, save and approve it as usual."""
+
+    source: Literal["circular", "brief"]
+    document_id: uuid.UUID | None = None
+    brief: Text | None = Field(default=None, max_length=4000)
+    whatsapp: bool = False
+
+
+class NoticeAiCitationOut(_Out):
+    """The passage a sentence came from: a page of the circular, or a paragraph of your brief
+    (``source`` null). ``quote`` is the passage sentence that supports it."""
+
+    passage: int
+    source: str | None = Field(description="sos://doc/{document_id}/v{n}#p{page}; null: brief")
+    page: int | None
+    quote: str
+
+
+class NoticeAiSentenceOut(_Out):
+    text: str
+    citations: list[NoticeAiCitationOut] = Field(
+        description="Empty only for a greeting or closing that states no fact."
+    )
+
+
+class NoticeAiPassageOut(_Out):
+    """One passage the AI was given (numbered as in the citations)."""
+
+    number: int
+    page: int | None
+    text: str
+
+
+class NoticeAiDraftOut(_Out):
+    """A cited draft for the editor (not saved). Every sentence names the passages it came from;
+    sentences the passages did not support were left out (``dropped_sentences``)."""
+
+    notice_id: uuid.UUID
+    source: Literal["circular", "brief"]
+    document_id: uuid.UUID | None
+    title_en: str = Field(description="Empty when the AI's title was not supported: write one.")
+    body_en: str
+    sentences: list[NoticeAiSentenceOut]
+    passages: list[NoticeAiPassageOut]
+    whatsapp_title: str | None = Field(
+        description="The short WhatsApp line (the WhatsApp message carries the notice title); "
+        "null when not asked for or not supported."
+    )
+    dropped_sentences: int
+    model: str
+    prompt: str
+
+
 class NoticeDownloadOut(_Out):
     url: str
     expires_at: dt.datetime
@@ -319,6 +376,11 @@ __all__ = [
     "CitationOut",
     "DueWindow",
     "MemberOut",
+    "NoticeAiCitationOut",
+    "NoticeAiDraftIn",
+    "NoticeAiDraftOut",
+    "NoticeAiPassageOut",
+    "NoticeAiSentenceOut",
     "NoticeApproveIn",
     "NoticeCreate",
     "NoticeDownloadOut",
