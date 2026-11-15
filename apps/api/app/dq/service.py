@@ -1336,10 +1336,12 @@ __all__ = [
     "UNLINK_TASK",
     "WAIVE",
     "BlockerRef",
+    "BoardWindow",
     "ClosingWindow",
     "ReadinessClassCounts",
     "ReadinessForAsk",
     "ReadinessTotals",
+    "board_windows",
     "execute_queued_run",
     "export_records",
     "findings_for_student",
@@ -1554,6 +1556,53 @@ def windows_closing(session: Session, today: dt.date, days: int) -> list[Closing
         if 0 <= cal.days_left(e.window, today) <= days
     ]
     return sorted(out, key=lambda w: (w.closes_on, w.event_key))
+
+
+@dataclass(frozen=True, slots=True)
+class BoardWindow:
+    """A board window of the current academic year's portal calendar, or one of the school's own
+    calendar events (FR-FEE-143: the "before exams" dues picture; school-level configuration, no
+    student data). ``classes`` are the event's class codes (empty: every class)."""
+
+    event_key: str
+    portal: str
+    label_en: str
+    opens_on: dt.date
+    closes_on: dt.date
+    confirmed: bool
+    verified: bool
+    own: bool
+    classes: tuple[str, ...]
+
+
+BOARD_PORTALS: Final = frozenset({"bseap", "cbse", "cisce"})
+
+
+def board_windows(session: Session) -> list[BoardWindow]:
+    """Board windows (BSEAP, CBSE, CISCE events that name boards) and the school's own events of
+    the current academic year, soonest first (FR-FEE-143). Dates from the calendar file are
+    expectations (``verified: false``, owner decision D3) unless the school confirmed them."""
+    from app.dq import calendar_service  # noqa: PLC0415 - imports this module
+
+    year = tenancy.get_current_academic_year(session)
+    if year is None:
+        return []
+    out = [
+        BoardWindow(
+            event_key=e.key,
+            portal=e.portal,
+            label_en=e.label_en,
+            opens_on=e.window.opens_on,
+            closes_on=e.window.closes_on,
+            confirmed=e.window.confirmed,
+            verified=e.verified,
+            own=e.own,
+            classes=tuple(e.classes),
+        )
+        for e in calendar_service.events_in_force(session, [year])
+        if e.own or (e.portal in BOARD_PORTALS and e.boards)
+    ]
+    return sorted(out, key=lambda w: (w.opens_on, w.event_key))
 
 
 tenancy.register_data_owner(

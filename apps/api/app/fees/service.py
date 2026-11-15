@@ -38,6 +38,7 @@ from app.fees import (
     arrears,
     ask,
     bank_matching,
+    exam_dues,
     family,
     ledger,
     online,
@@ -158,6 +159,14 @@ dcb_download = period_reports.dcb_download
 registers = period_reports.registers
 register_download = period_reports.register_download
 ageing = period_reports.ageing
+# FR-FEE-143..159: the "before exams" dues picture, its prints and the wave's audience (D89)
+exam_choices = exam_dues.exam_choices
+exam_dues_view = exam_dues.exam_dues
+exam_dues_list_page = exam_dues.dues_list_page
+exam_dues_summary_page = exam_dues.count_summary_page
+ExamWaveAudience = exam_dues.WaveAudience
+ExamWaveStudent = exam_dues.WaveStudent
+exam_wave_students = exam_dues.wave_students
 ageing_download = period_reports.ageing_download
 series_check = period_reports.series_check
 year_end_pack = period_reports.year_end_pack
@@ -668,6 +677,8 @@ __all__ = [
     "AskSchoolFees",
     "AskStudentFees",
     "DayClosed",
+    "ExamWaveAudience",
+    "ExamWaveStudent",
     "FeeStructureHead",
     "FeeStructureRow",
     "ModuleHidden",
@@ -696,6 +707,11 @@ __all__ = [
     "create_payment_intent",
     "dues_for_student",
     "enabled",
+    "exam_choices",
+    "exam_dues_list_page",
+    "exam_dues_summary_page",
+    "exam_dues_view",
+    "exam_wave_students",
     "export_records",
     "fee_structure",
     "fee_targets_of_student",

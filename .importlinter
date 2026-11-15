@@ -1743,6 +1743,9 @@ source_modules =
     app.fees.upi_config
     app.fees.statements_parse
     app.fees.upi_qr
+    # FR-FEE-143..159: the "before exams" configuration and print pages
+    app.fees.exam_dues_config
+    app.fees.exam_dues_templates
 forbidden_modules =
     sqlalchemy
     fastapi
