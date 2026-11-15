@@ -309,6 +309,8 @@ routes:
   GET /api/v1/fees/reports/collections/print: [render]
   # FM-08 (FR-FEE-136): the cheque deposit list print view.
   GET /api/v1/fees/cheques/deposit-slip/print: [render]
+  # FM-11 (FR-FEE-215): the sponsor statement print view.
+  GET /api/v1/fees/sponsors/{sponsor_id}/statement/print: [render]
   GET /api/v1/fees/reports/collections/download: [exports]
   GET /api/v1/fees/reports/dcb/download: [exports]
   GET /api/v1/fees/reports/registers/download: [exports]
