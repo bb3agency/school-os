@@ -251,6 +251,10 @@ ANY_REPORT_CARD = (
 REPORT_CARD_READERS = ("report_card.read", ("report_card.generate", "report_card.approve"), False)
 
 
+AUTOPAY_READERS = ("fee.collect", ("fee.manage", "finance.read"), False)
+FINANCING_READERS = ("fee.collect", ("fee.manage", "fee.reconcile", "finance.read"), False)
+
+
 def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
     guards = _any_of_guards()
     # Print jobs (FR-DQ-047, FR-APC-007): their makers list and download their own exports.
@@ -499,6 +503,24 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         ("GET", "/api/v1/sections/{section_id}/report-card-remarks"): (
             "report_card.remark",
             ("report_card.read",),
+            False,
+        ),
+        # FR-KB-121: the AI data-handling page for askers and settings managers.
+        ("GET", "/api/v1/knowledge/data-handling"): ("kb.ask", ("tenant.settings.manage",), False),
+        # ADR-0064 (FR-FEE-180..199): UPI Autopay reads for the fee desk and finance readers.
+        ("GET", "/api/v1/fees/autopay/settings"): AUTOPAY_READERS,
+        ("GET", "/api/v1/fees/autopay/mandates"): AUTOPAY_READERS,
+        ("GET", "/api/v1/fees/autopay/mandates/{mandate_id}"): AUTOPAY_READERS,
+        ("GET", "/api/v1/fees/accounts/{account_id}/autopay"): AUTOPAY_READERS,
+        # ADR-0063 (FR-FEE-160..179): fee financing reads, also for reconcilers.
+        ("GET", "/api/v1/fees/financing/settings"): FINANCING_READERS,
+        ("GET", "/api/v1/fees/financing/partners"): FINANCING_READERS,
+        ("GET", "/api/v1/fees/accounts/{account_id}/financed-payments"): FINANCING_READERS,
+        ("GET", "/api/v1/fees/financed-payments"): FINANCING_READERS,
+        ("GET", "/api/v1/fees/financed-payments/{financed_payment_id}"): FINANCING_READERS,
+        ("GET", "/api/v1/fees/reports/financing"): (
+            "finance.read",
+            ("fee.reconcile", "fee.manage"),
             False,
         ),
     }
