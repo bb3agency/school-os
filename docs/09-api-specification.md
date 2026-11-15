@@ -726,6 +726,17 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | GET | `/fees/cheques/deposit-slip/print` (`?day=`, default today) → A4 HTML (`no-store`, style-hash CSP) | `fee.collect` or `fee.reconcile` |
 | POST | `/fees/cheques/{receipt_id}/returned` (`{"returned_on", "reason"}`) → `{cheque, cancellation}`; 409 `cheque_not_deposited`, `cheque_already_returned`, `cancellation_exists`; 404 for a non-cheque or another school's receipt | `fee.reconcile` (+ `fee.collect` or `fee.manage` for the request) |
 
+**Fees before exams as built (2026-11-15; FR-FEE-143..159; lead decision D89, PO to confirm; `app/fees/api_exam_dues.py`, wave routes in `app/messaging/sends/api.py`).** Information only: dues never block an exam, a hall ticket, a report card or a TC (D16). The exam is a query key `exam=exam:<uuid>` (a school exam of the current year) or `exam=calendar:<event key>` (a board window or the school's own event of the portal calendar); anything else is 404, another school's exam too. While fees are off every route answers 404 `module_hidden`.
+
+| Method | Path | Guard |
+|---|---|---|
+| GET | `/fees/before-exams/exams` → `{as_of, items: [{key, kind: exam\|calendar, label, starts_on, ends_on, confirmed, classes, past}]}` | `finance.read` |
+| GET | `/fees/before-exams?exam=` → `{exam, as_of, bands, sections: [{section_id, class_id, class_section, students, students_with_dues, families_with_dues, band_students, bands, overdue, due_before_exam_students, due_before_exam, earlier_years_students, earlier_years}], ...totals, min_reminder_amount}` (`no-store`) | `finance.read` |
+| GET | `/fees/before-exams/print?exam=` → A4 HTML, the accountant's list with names and amounts (`no-store`, style-hash CSP); audited `fee.before_exams.printed` | `finance.read` |
+| GET | `/fees/before-exams/summary/print?exam=` → A4 HTML, counts per section only; audited | `finance.read` |
+| POST | `/fees/before-exams/reminders/preview` (`{"exam", "section_ids"?}`) → `{preview_token, exam_key, exam_label, students_with_dues, families_with_dues, families, students, guardians, recipients, skipped_students, skipped_guardians, earlier: {families, messages, last_queued_at}, estimated_cost_inr, utility_rate_inr, gst_percent, blocked_reason}`; 422 `section_ids` `not_in_exam`, `too_many` | `message.send` (+ `finance.read`) |
+| POST | `/fees/before-exams/reminders` (`Idempotency-Key`; the preview body plus `preview_token`) → 202 `{families, students, recipients, queued, skipped_students, skipped_guardians}`; 409 `preview_stale` and the WhatsApp blocking codes | `message.send` (+ `finance.read`) |
+
 #### Online payments (R2.2; FR-PAY-*)
 
 | Method | Path | Guard |
