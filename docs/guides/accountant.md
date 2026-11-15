@@ -116,6 +116,21 @@ Typed reasons stay out of a register download unless you tick **Include typed re
 **Online payments** (**Online reconciliation**): payments made through the school's Razorpay
 account become receipts by themselves. This page shows anything that needs a person.
 
+**Fee financing partners** (**Fee financing**; only when the school has turned it on in
+**Settings > Fees > Fee financing**). A partner such as Jodo, GrayQuest or LEO1 pays the school
+and the parent repays the partner in EMIs. SchoolOS only records what the partner paid.
+
+1. On the student's fee page, open **Fee financing** and select **Record financed payment**:
+   choose the partner and tick the instalments and heads the partner will pay.
+2. When the partner's settlement report arrives, open **Fee financing**, choose the partner and the
+   **Settlement report** file and select **Read report**. Exact matches become receipts at once
+   ("Paid through <partner>"). The partner's fee or subvention is shown as **Financing cost**.
+3. **Needs review** lists lines that did not match, with the reason. Select **Match** to pick the
+   financed payment, or **Not ours** with a reason. A wrong amount is never forced: check the
+   partner's report.
+4. If the partner takes a settlement back, select **Record clawback** on the financed payment.
+   Another person approves it in **Approvals** like any cancellation.
+
 ## 7. Tally
 
 If the school keeps accounts in Tally, the **Tally connector** page shows whether the office PC's

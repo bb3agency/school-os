@@ -901,6 +901,25 @@ def _b_upi(w: Any, key: str) -> uuid.UUID:
     return value
 
 
+def _financing() -> ModuleType:
+    """tests/fees/financing_security_support.py (ADR-0063 fee financing settlements)."""
+    name = "sos_test_fees_financing_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "financing_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _b_financing(w: Any, key: str) -> uuid.UUID:
+    value: uuid.UUID = _financing().b_objects(_ADMIN[0], w)[key]
+    return value
+
+
 def _udise() -> ModuleType:
     """tests/dq/udise_security_support.py (FO-02 UDISE+ correction requests)."""
     name = "sos_test_dq_udise_security_support"
@@ -1056,6 +1075,11 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     # R2-2E UPI (ADR-0042 decision 9): school B's bank statement and its credit line.
     "statement_id": lambda w: _b_upi(w, "statement_id"),
     "line_id": lambda w: _b_upi(w, "line_id"),
+    # ADR-0063 fee financing: school B's partner, financed payment, settlement upload and line.
+    "partner_id": lambda w: _b_financing(w, "partner_id"),
+    "financed_payment_id": lambda w: _b_financing(w, "financed_payment_id"),
+    "settlement_import_id": lambda w: _b_financing(w, "settlement_import_id"),
+    "settlement_line_id": lambda w: _b_financing(w, "settlement_line_id"),
     # FM-06: a tuition fee certificate of school B.
     "tax_certificate_id": lambda w: _tax().b_certificate(_ADMIN[0], w),
     # FM-02: an add-on fee of school B.
@@ -1209,6 +1233,7 @@ ID_ROUTES = _id_routes()
 
 BODIES.update(_fees().BOLA_BODIES)
 BODIES.update(_upi().BOLA_BODIES)
+BODIES.update(_financing().BOLA_BODIES)
 BODIES.update(_tax().BOLA_BODIES)
 BODIES.update(_addons().BOLA_BODIES)
 BODIES.update(_udise().BOLA_BODIES)

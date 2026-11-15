@@ -279,6 +279,14 @@ EXPECTED_TABLES = {
     "fees_upi_confirmations",
     # FM-08 (0103_bank_matching): cheque deposited / cleared / returned events.
     "fees_cheque_status_events",
+    # ADR-0063 (0110_fee_financing): fee financing partners, financed payments, settlements and
+    # the school's financing cost (no file hash).
+    "fees_financing_settings",
+    "fees_financing_partners",
+    "fees_financed_payments",
+    "fees_financing_settlement_imports",
+    "fees_financing_settlement_lines",
+    "fees_financing_cost_entries",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",

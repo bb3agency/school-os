@@ -161,7 +161,7 @@ def list_fee_financed_payments(
     ctx: Reader,
     db: TenantDB,
     status: Literal["awaiting", "settled", "withdrawn"] | None = None,
-    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
 ) -> list[FinancedPaymentOut]:
     """The school's financed payments, newest first (readers as for the settings)."""
     return service.list_financed_payments(db, ctx, status=status, limit=limit)

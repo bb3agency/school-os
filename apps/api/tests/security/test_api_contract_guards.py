@@ -379,6 +379,9 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.privacy.readiness_schemas.ReadinessChecklistItemOut.key": "readiness item code",
     # Catalog and code keys, not credentials.
     "app.admin.schemas.RetentionCategoryOut.key": "retention category code",
+    # ADR-0063: the fee financing partner catalogue code (financing.yaml).
+    "app.fees.financing_schemas.CatalogueEntryOut.key": "financing partner catalogue code",
+    "app.fees.financing_schemas.PartnerOut.partner_key": "financing partner catalogue code",
     "app.students.schemas.AttributeOut.key": "attribute catalog key",
     # FO-10: board candidate scheme and subject group codes (board_catalogue.yaml).
     "app.students.board_candidate_schemas.BoardSchemeOut.key": "board scheme code",
@@ -657,6 +660,23 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/fees/upi/utr-check"): "a read (the UTR travels in the body, out of URLs)",
     ("POST", "/api/v1/fees/bank-statements/rematch"): "idempotent by design: proposals only, a "
     "repeat proposes nothing new",
+    # ADR-0063 fee financing settlements (FR-FEE-161..172).
+    ("POST", "/api/v1/fees/financing/partners"): "idempotent by design: one partner per catalogue "
+    "key and per name (409 partner_exists on repeat)",
+    ("POST", "/api/v1/fees/accounts/{account_id}/financed-payments"): "idempotent by design: an "
+    "account line is on one awaiting financed payment (409 already_financed on repeat)",
+    ("POST", "/api/v1/fees/financed-payments/{financed_payment_id}/settlement"): "idempotent by "
+    "design: the partner's reference is stored once per partner (409 settlement_recorded) and a "
+    "financed payment settles once (409 financed_payment_decided)",
+    ("POST", "/api/v1/fees/financed-payments/{financed_payment_id}/clawback"): "a state "
+    "transition: one live cancellation per receipt in the database (409 on repeat)",
+    ("POST", "/api/v1/fees/financing/settlements"): "the first call reads and deletes the "
+    "uploaded file (a repeat answers 404) and each partner reference is stored once (a repeated "
+    "report posts nothing: duplicate_count)",
+    ("POST", "/api/v1/fees/financing/settlement-lines/{settlement_line_id}/match"): "a state "
+    "transition (409 line_decided on repeat)",
+    ("POST", "/api/v1/fees/financing/settlement-lines/{settlement_line_id}/ignore"): "a state "
+    "transition (409 line_decided on repeat)",
     # R2-2D online payments (ADR-0042).
     ("POST", "/api/v1/webhooks/razorpay/{route}"): "machine route; signed, and event ids are "
     "unique per school (FR-PAY-007)",
