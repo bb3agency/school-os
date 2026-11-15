@@ -601,6 +601,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admissions/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Enquiry
+         * @description Record an enquiry (permission ``admissions.manage``). The answer carries look-alike
+         *     enquiries and sibling suggestions for the office to check. Errors (422):
+         *     ``academic_year_id``/``class_id`` ``not_found``, ``invalid_phone``,
+         *     ``whatsapp_needs_phone``, ``not_assignable``, ``sibling_guardian_id`` ``not_found``,
+         *     ``aadhaar_full_number_rejected``. Accepts ``Idempotency-Key`` (a repeat answers the enquiry
+         *     as it is now).
+         */
+        post: operations["create_enquiry_api_v1_admissions_enquiries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Enquiry
+         * @description One enquiry with the guardian's phone, notes, timeline, look-alikes and sibling
+         *     suggestion (permission ``admissions.read``). ``ETag`` for ``If-Match``.
+         */
+        get: operations["get_enquiry_api_v1_admissions_enquiries__enquiry_id__get"];
+        /**
+         * Update Enquiry
+         * @description Correct an enquiry, assign it or set its follow-up date (all fields; permission
+         *     ``admissions.manage``, ``If-Match``). A changed phone needs the WhatsApp agreement again.
+         *     Errors: 409 ``enquiry_admitted``, 412 stale ``If-Match``, 422 as when recording.
+         */
+        put: operations["update_enquiry_api_v1_admissions_enquiries__enquiry_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}:admit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admit
+         * @description Admit the enquiry: create the student (admission register values, recorded unverified;
+         *     BR-01) and guardian (or link the confirmed sibling's), and with ``fee`` the admission fee
+         *     receipt (permission ``admissions.admit``; also ``student.create``,
+         *     ``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts
+         *     ``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;
+         *     409 ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no``; 412; 422.
+         */
+        post: operations["admit_api_v1_admissions_enquiries__enquiry_id__admit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}:log-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log Call
+         * @description Log a call outcome and the next follow-up date (permission ``admissions.manage``,
+         *     ``If-Match``). Errors: 409 ``enquiry_admitted``, 412.
+         */
+        post: operations["log_call_api_v1_admissions_enquiries__enquiry_id__log_call_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}:mark-duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Duplicate
+         * @description Close the enquiry as a duplicate of another (nothing is merged; permission
+         *     ``admissions.manage``, ``If-Match``). Errors: 409 ``enquiry_admitted``, 412, 422
+         *     ``duplicate_of`` ``not_found`` / ``same_enquiry`` / ``duplicate_loop``.
+         */
+        post: operations["mark_duplicate_api_v1_admissions_enquiries__enquiry_id__mark_duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}:send-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Confirmation
+         * @description Send the WhatsApp appointment confirmation (utility template, the number the family
+         *     agreed to; permission ``admissions.manage``, ``If-Match``). Errors (409):
+         *     ``whatsapp_not_agreed``, ``no_appointment``, ``appointment_past``,
+         *     ``messaging_not_connected``, ``confirmation_already_sent``, ``enquiry_admitted``,
+         *     ``enquiry_closed``; 412.
+         */
+        post: operations["send_confirmation_api_v1_admissions_enquiries__enquiry_id__send_confirmation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}:stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Stage
+         * @description Move the enquiry to another stage (permission ``admissions.manage``, ``If-Match``);
+         *     admitted only through ``:admit``. Errors: 409 ``enquiry_admitted``, 412, 422
+         *     ``appointment_required``, ``lost_reason_required``, ``lost_reason_not_allowed``.
+         */
+        post: operations["move_stage_api_v1_admissions_enquiries__enquiry_id__stage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/{enquiry_id}/admit-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admit Preview
+         * @description What the admit form needs: the proposed admission register number, the sections of the
+         *     class and year sought, the confirmed sibling, seats remaining and, with fees on, the class's
+         *     fee plans (permission ``admissions.admit``).
+         */
+        get: operations["admit_preview_api_v1_admissions_enquiries__enquiry_id__admit_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/duplicates/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Duplicates
+         * @description Before saving: enquiries that look like the same child (same phone, or a similar first
+         *     name for the same class and year) and current parents with this phone (a sibling
+         *     suggestion). Nothing is merged. Permission ``admissions.manage``.
+         */
+        post: operations["check_duplicates_api_v1_admissions_enquiries_duplicates_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/enquiries/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Enquiries
+         * @description The enquiry register, filtered by year, class, stage, source, assignee, follow-up due
+         *     (today, overdue), part of the child's first name or the phone (in the body). Follow-ups due
+         *     first, then newest. ``limit`` ≤ 200, ``cursor`` from ``next_cursor``. Permission
+         *     ``admissions.read``.
+         */
+        post: operations["search_enquiries_api_v1_admissions_enquiries_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description The desk's header: years, seats per class (capacity from the school setting
+         *     ``admission_seats``, placed, admitted, remaining), counts per stage, follow-ups due today
+         *     and overdue, the staff enquiries can be assigned to (``admissions.manage`` only) and whether
+         *     WhatsApp and fees are on. Permission ``admissions.read``.
+         */
+        get: operations["get_overview_api_v1_admissions_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description Counts for the owner and principal: by source (with conversion), stage, class and week,
+         *     lost reasons, follow-ups due today and overdue; the overdue enquiries by name only for
+         *     holders of ``admissions.read``. Nothing to download. Permission ``admissions.reports``.
+         */
+        get: operations["get_report_api_v1_admissions_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/announcements": {
         parameters: {
             query?: never;
@@ -14594,6 +14872,33 @@ export interface components {
              */
             without_notice: number;
         };
+        /**
+         * AdmissionFeeIn
+         * @description The admission fee taken at the counter (fees on only): opens the student's fee account
+         *     on the plan and issues the receipt (``fee.collect``).
+         */
+        AdmissionFeeIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Include Past Instalments
+             * @default false
+             */
+            include_past_instalments: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode_details?: components["schemas"]["ModeDetailsIn"];
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Utr */
+            utr?: string | null;
+        };
         /** AdmissionNoticeIn */
         AdmissionNoticeIn: {
             /**
@@ -14689,6 +14994,120 @@ export interface components {
             already_recorded: number;
             /** Recorded */
             recorded: number;
+        };
+        /**
+         * AdmitIn
+         * @description Admit the enquiry: the values the office wrote in the admission register (BR-01).
+         */
+        AdmitIn: {
+            /**
+             * Admission Date
+             * Format: date
+             */
+            admission_date: string;
+            /**
+             * Admission Kind
+             * @default new
+             * @enum {string}
+             */
+            admission_kind: "new" | "transfer_in";
+            /**
+             * Admission No
+             * @description The admission register number (the proposal can be changed; unique).
+             */
+            admission_no: string;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            fee?: components["schemas"]["AdmissionFeeIn"] | null;
+            /**
+             * Full Name
+             * @description The child's full name as in the register.
+             */
+            full_name: string;
+            /** Gender */
+            gender?: ("female" | "male" | "transgender") | null;
+            /**
+             * Link Sibling Guardian
+             * @description Link the confirmed sibling's guardian (sibling_guardian_id) instead of creating a new guardian from the enquiry.
+             * @default false
+             */
+            link_sibling_guardian: boolean;
+            /**
+             * Relationship
+             * @default guardian
+             * @enum {string}
+             */
+            relationship: "father" | "mother" | "guardian";
+            /** Roll No */
+            roll_no?: string | null;
+            /**
+             * Section Id
+             * @description A section of the class and year sought (optional).
+             */
+            section_id?: string | null;
+            /**
+             * Udise Pen
+             * @description Required for transfer_in: the PEN on the transfer certificate.
+             */
+            udise_pen?: string | null;
+        };
+        /**
+         * AdmitOut
+         * @description Ids only (the idempotent replay keeps this body; no names or numbers).
+         */
+        AdmitOut: {
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description The enquiry, now admitted.
+             */
+            id: string;
+            /** Receipt Amount */
+            receipt_amount: string | null;
+            /** Receipt Id */
+            receipt_id: string | null;
+            /** Receipt Number */
+            receipt_number: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Version */
+            version: number;
+        };
+        /** AdmitPreviewOut */
+        AdmitPreviewOut: {
+            /** Can Collect Fee */
+            can_collect_fee: boolean;
+            /** Child First Name */
+            child_first_name: string;
+            /**
+             * Enquiry Id
+             * Format: uuid
+             */
+            enquiry_id: string;
+            /** Fees On */
+            fees_on: boolean;
+            /** Guardian Name */
+            guardian_name: string | null;
+            /** Plans */
+            plans: components["schemas"]["PlanChoiceOut"][];
+            /**
+             * Proposed Admission No
+             * @description The next number in the register's latest series (staff check it against the register before admitting); null when the school has no admission numbers yet.
+             */
+            proposed_admission_no: string | null;
+            /** Seats Remaining */
+            seats_remaining: number | null;
+            /** Sections */
+            sections: components["schemas"]["SectionChoiceOut"][];
+            sibling: components["schemas"]["SiblingOut"] | null;
         };
         /**
          * AffectedCountIn
@@ -17226,6 +17645,21 @@ export interface components {
             /** Verified */
             verified: boolean;
         };
+        /**
+         * CallLogIn
+         * @description Log a call and its outcome; sets the next follow-up date (empty: none).
+         */
+        CallLogIn: {
+            /** Next Follow Up On */
+            next_follow_up_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "reached" | "no_answer" | "busy" | "wrong_number" | "call_back_later" | "not_interested";
+        };
         /** CancellationOut */
         CancellationOut: {
             /** Cancelled On */
@@ -18488,6 +18922,52 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+        };
+        /** ClassRowOut */
+        ClassRowOut: {
+            /** Admitted */
+            admitted: number;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Label */
+            class_label: string;
+            /** Enquiries */
+            enquiries: number;
+        };
+        /** ClassSeatsOut */
+        ClassSeatsOut: {
+            /**
+             * Admitted
+             * @description Students admitted through an enquiry, not yet placed.
+             */
+            admitted: number;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Label */
+            class_label: string;
+            /** Open Enquiries */
+            open_enquiries: number;
+            /**
+             * Placed
+             * @description Students placed in the class in that year.
+             */
+            placed: number;
+            /**
+             * Remaining
+             * @description Seats minus placed and admitted (null: no seats).
+             */
+            remaining: number | null;
+            /**
+             * Seats
+             * @description Seats set for the class (school setting); null: none.
+             */
+            seats: number | null;
         };
         /** ClassSection */
         ClassSection: {
@@ -19753,6 +20233,13 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** CountOut */
+        CountOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+        };
         /** CourseIndicatorOut */
         CourseIndicatorOut: {
             /** Change */
@@ -20815,6 +21302,77 @@ export interface components {
             unlinked_parties: number;
         };
         /**
+         * DuplicateCheckIn
+         * @description Before saving: enquiries that look like the same child, and current parents with this
+         *     phone (sibling suggestion).
+         */
+        DuplicateCheckIn: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Child First Name */
+            child_first_name?: string | null;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Exclude Id */
+            exclude_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** DuplicateCheckOut */
+        DuplicateCheckOut: {
+            /** Duplicates */
+            duplicates: components["schemas"]["DuplicateOut"][];
+            /** Siblings */
+            siblings: components["schemas"]["SiblingOut"][];
+        };
+        /**
+         * DuplicateIn
+         * @description Mark this enquiry as a duplicate of another (it is closed with reason duplicate; nothing
+         *     is merged).
+         */
+        DuplicateIn: {
+            /**
+             * Duplicate Of
+             * Format: uuid
+             */
+            duplicate_of: string;
+        };
+        /** DuplicateOut */
+        DuplicateOut: {
+            /** Child First Name */
+            child_first_name: string;
+            /** Class Label */
+            class_label: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "phone" | "name" | "phone_and_name";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "admitted" | "closed_lost";
+            /** Year Label */
+            year_label: string | null;
+        };
+        /**
          * DuplicateRequest
          * @description Why a duplicate is needed (10..1000 characters), e.g. the original was lost.
          */
@@ -20891,6 +21449,376 @@ export interface components {
             phone_number_id: string;
             /** Waba Id */
             waba_id: string;
+        };
+        /**
+         * EnquiryCreate
+         * @description Record a new enquiry (walk-in, phone, WhatsApp, referral, signboard, social media...).
+         */
+        EnquiryCreate: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             * @description The academic year the seat is sought for.
+             */
+            academic_year_id: string;
+            /**
+             * Assigned Membership Id
+             * @description The staff member who follows it up (an active member).
+             */
+            assigned_membership_id?: string | null;
+            /**
+             * Child First Name
+             * @description The child's first name only (1-60 characters); the full name is typed at admission from the admission register.
+             */
+            child_first_name: string;
+            /**
+             * Class Id
+             * Format: uuid
+             * @description The class the seat is sought in.
+             */
+            class_id: string;
+            /**
+             * Guardian Name
+             * @description The parent or guardian who enquired.
+             */
+            guardian_name: string;
+            /**
+             * Next Follow Up On
+             * @description When to call or meet next; a reminder goes out on that day.
+             */
+            next_follow_up_on?: string | null;
+            /**
+             * Notes
+             * @description Short notes for the office (at most 500 characters). Never an Aadhaar number, health or caste details.
+             */
+            notes?: string | null;
+            /**
+             * Phone
+             * @description A 10-digit Indian mobile number the family gave for admission follow-up (encrypted; matched by a keyed index, never shown in logs).
+             */
+            phone?: string | null;
+            /**
+             * Sibling Guardian Id
+             * @description A current parent this family is (a suggestion staff confirmed): at admission the child is linked to that guardian instead of a new one.
+             */
+            sibling_guardian_id?: string | null;
+            /**
+             * Source
+             * @description How the family heard of the school or reached it.
+             * @enum {string}
+             */
+            source: "walk_in" | "phone" | "whatsapp" | "referral_parent" | "referral_staff" | "signboard_pamphlet" | "social_media" | "other";
+            /**
+             * Whatsapp Agreed
+             * @description The family agreed, for this number, to an appointment confirmation on WhatsApp (recorded with who and when). Needs a phone.
+             * @default false
+             */
+            whatsapp_agreed: boolean;
+        };
+        /** EnquiryDetailOut */
+        EnquiryDetailOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Admitted At */
+            admitted_at: string | null;
+            /** Appointment At */
+            appointment_at: string | null;
+            /** Appointment Kind */
+            appointment_kind: ("visit" | "interaction") | null;
+            assigned: components["schemas"]["MemberRefOut"] | null;
+            /**
+             * Can Send Confirmation
+             * @description A WhatsApp appointment confirmation can be sent now: the family agreed, there is an appointment ahead and WhatsApp is connected.
+             */
+            can_send_confirmation: boolean;
+            /** Child First Name */
+            child_first_name: string;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Label */
+            class_label: string | null;
+            /** Contact Cleared */
+            contact_cleared: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duplicate Of */
+            duplicate_of: string | null;
+            /** Duplicates */
+            duplicates: components["schemas"]["DuplicateOut"][];
+            /** Fee Receipt Id */
+            fee_receipt_id: string | null;
+            /**
+             * Follow Up State
+             * @enum {string}
+             */
+            follow_up_state: "none" | "upcoming" | "due_today" | "overdue";
+            /** Guardian Name */
+            guardian_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lost Reason */
+            lost_reason: ("chose_other_school" | "fees" | "distance_transport" | "no_seat" | "not_eligible" | "no_response" | "moved_away" | "duplicate" | "other") | null;
+            /** Next Follow Up On */
+            next_follow_up_on: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Phone
+             * @description The full mobile number (admissions.read only).
+             */
+            phone: string | null;
+            /** Phone Last4 */
+            phone_last4: string | null;
+            /** Sibling Guardian Id */
+            sibling_guardian_id: string | null;
+            /** Siblings */
+            siblings: components["schemas"]["SiblingOut"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "walk_in" | "phone" | "whatsapp" | "referral_parent" | "referral_staff" | "signboard_pamphlet" | "social_media" | "other";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "admitted" | "closed_lost";
+            /** Student Id */
+            student_id: string | null;
+            /** Timeline */
+            timeline: components["schemas"]["EventOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** Whatsapp Agreed */
+            whatsapp_agreed: boolean;
+            /** Whatsapp Agreed At */
+            whatsapp_agreed_at: string | null;
+            /** Whatsapp Agreed By Name */
+            whatsapp_agreed_by_name: string | null;
+            /** Year Label */
+            year_label: string | null;
+        };
+        /** EnquiryOut */
+        EnquiryOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Admitted At */
+            admitted_at: string | null;
+            /** Appointment At */
+            appointment_at: string | null;
+            /** Appointment Kind */
+            appointment_kind: ("visit" | "interaction") | null;
+            assigned: components["schemas"]["MemberRefOut"] | null;
+            /** Child First Name */
+            child_first_name: string;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Label */
+            class_label: string | null;
+            /** Contact Cleared */
+            contact_cleared: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duplicate Of */
+            duplicate_of: string | null;
+            /** Fee Receipt Id */
+            fee_receipt_id: string | null;
+            /**
+             * Follow Up State
+             * @enum {string}
+             */
+            follow_up_state: "none" | "upcoming" | "due_today" | "overdue";
+            /** Guardian Name */
+            guardian_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lost Reason */
+            lost_reason: ("chose_other_school" | "fees" | "distance_transport" | "no_seat" | "not_eligible" | "no_response" | "moved_away" | "duplicate" | "other") | null;
+            /** Next Follow Up On */
+            next_follow_up_on: string | null;
+            /** Phone Last4 */
+            phone_last4: string | null;
+            /** Sibling Guardian Id */
+            sibling_guardian_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "walk_in" | "phone" | "whatsapp" | "referral_parent" | "referral_staff" | "signboard_pamphlet" | "social_media" | "other";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "admitted" | "closed_lost";
+            /** Student Id */
+            student_id: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** Whatsapp Agreed */
+            whatsapp_agreed: boolean;
+            /** Year Label */
+            year_label: string | null;
+        };
+        /** EnquiryPage */
+        EnquiryPage: {
+            /** Data */
+            data: components["schemas"]["EnquiryOut"][];
+            /** Limit */
+            limit: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * EnquirySearchIn
+         * @description Search the register. Names and phone numbers go in the body, never the URL (SEC-008).
+         */
+        EnquirySearchIn: {
+            /** Academic Year Id */
+            academic_year_id?: string | null;
+            /** Assigned Membership Id */
+            assigned_membership_id?: string | null;
+            /** Class Id */
+            class_id?: string | null;
+            /** Cursor */
+            cursor?: string | null;
+            /**
+             * Due
+             * @description today: follow-up due today; overdue: before today; due: today or earlier.
+             */
+            due?: ("today" | "overdue" | "due") | null;
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
+            /**
+             * Mine
+             * @description Only enquiries assigned to the caller.
+             * @default false
+             */
+            mine: boolean;
+            /**
+             * Open Only
+             * @default false
+             */
+            open_only: boolean;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Query
+             * @description Part of the child's first name.
+             */
+            query?: string | null;
+            /** Source */
+            source?: ("walk_in" | "phone" | "whatsapp" | "referral_parent" | "referral_staff" | "signboard_pamphlet" | "social_media" | "other") | null;
+            /** Stages */
+            stages?: ("new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "admitted" | "closed_lost")[];
+            /**
+             * Unassigned
+             * @default false
+             */
+            unassigned: boolean;
+        };
+        /**
+         * EnquiryUpdate
+         * @description Correct an enquiry: send every field (``If-Match``).
+         */
+        EnquiryUpdate: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             * @description The academic year the seat is sought for.
+             */
+            academic_year_id: string;
+            /**
+             * Assigned Membership Id
+             * @description The staff member who follows it up (an active member).
+             */
+            assigned_membership_id?: string | null;
+            /**
+             * Child First Name
+             * @description The child's first name only (1-60 characters); the full name is typed at admission from the admission register.
+             */
+            child_first_name: string;
+            /**
+             * Class Id
+             * Format: uuid
+             * @description The class the seat is sought in.
+             */
+            class_id: string;
+            /**
+             * Guardian Name
+             * @description The parent or guardian who enquired.
+             */
+            guardian_name: string;
+            /**
+             * Next Follow Up On
+             * @description When to call or meet next; a reminder goes out on that day.
+             */
+            next_follow_up_on?: string | null;
+            /**
+             * Notes
+             * @description Short notes for the office (at most 500 characters). Never an Aadhaar number, health or caste details.
+             */
+            notes?: string | null;
+            /**
+             * Phone
+             * @description A 10-digit Indian mobile number the family gave for admission follow-up (encrypted; matched by a keyed index, never shown in logs).
+             */
+            phone?: string | null;
+            /**
+             * Sibling Guardian Id
+             * @description A current parent this family is (a suggestion staff confirmed): at admission the child is linked to that guardian instead of a new one.
+             */
+            sibling_guardian_id?: string | null;
+            /**
+             * Source
+             * @description How the family heard of the school or reached it.
+             * @enum {string}
+             */
+            source: "walk_in" | "phone" | "whatsapp" | "referral_parent" | "referral_staff" | "signboard_pamphlet" | "social_media" | "other";
+            /**
+             * Whatsapp Agreed
+             * @description The family agreed, for this number, to an appointment confirmation on WhatsApp (recorded with who and when). Needs a phone.
+             * @default false
+             */
+            whatsapp_agreed: boolean;
         };
         /** EnrolIn */
         EnrolIn: {
@@ -21188,6 +22116,40 @@ export interface components {
              * @enum {string}
              */
             reason: "parent_request" | "entered_in_error";
+        };
+        /** EventOut */
+        EventOut: {
+            /** Actor Name */
+            actor_name: string | null;
+            /** Appointment At */
+            appointment_at: string | null;
+            /** Call Outcome */
+            call_outcome: ("reached" | "no_answer" | "busy" | "wrong_number" | "call_back_later" | "not_interested") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Fields */
+            fields: string[];
+            /** From Stage */
+            from_stage: ("new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "admitted" | "closed_lost") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "created" | "updated" | "stage_changed" | "call_logged" | "duplicate_marked" | "message_queued" | "admitted" | "contact_cleared";
+            /** Message Status */
+            message_status: string | null;
+            /** Note */
+            note: string | null;
+            /** To Stage */
+            to_stage: ("new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "admitted" | "closed_lost") | null;
         };
         /** ExamCreate */
         ExamCreate: {
@@ -25783,6 +26745,16 @@ export interface components {
              */
             receipt_id: string;
         };
+        /** MemberRefOut */
+        MemberRefOut: {
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
         /** MemoryIn */
         MemoryIn: {
             /** Text */
@@ -26064,7 +27036,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "admission_appointment";
             /**
              * Queued At
              * Format: date-time
@@ -26118,7 +27090,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "admission_appointment") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -27180,6 +28152,53 @@ export interface components {
              * @enum {string}
              */
             status: "opted_in" | "opted_out";
+        };
+        /** OverdueRowOut */
+        OverdueRowOut: {
+            /** Assigned Name */
+            assigned_name: string | null;
+            /** Child First Name */
+            child_first_name: string;
+            /** Class Label */
+            class_label: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Next Follow Up On
+             * Format: date
+             */
+            next_follow_up_on: string;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Classes */
+            classes: components["schemas"]["ClassSeatsOut"][];
+            /** Due Today */
+            due_today: number;
+            /** Fees On */
+            fees_on: boolean;
+            /** Messaging Ready */
+            messaging_ready: boolean;
+            /** Overdue */
+            overdue: number;
+            /** Staff */
+            staff: components["schemas"]["MemberRefOut"][];
+            /** Stage Counts */
+            stage_counts: {
+                [key: string]: number;
+            };
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Years */
+            years: components["schemas"]["YearOut"][];
         };
         /** OwnerIn */
         OwnerIn: {
@@ -28363,6 +29382,18 @@ export interface components {
             skipped: components["schemas"]["SkippedStudent"][];
             /** Students */
             students: number;
+        };
+        /** PlanChoiceOut */
+        PlanChoiceOut: {
+            /** Category Code */
+            category_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** PlanDifference */
         PlanDifference: {
@@ -31609,6 +32640,36 @@ export interface components {
             /** Proposed */
             proposed: number;
         };
+        /** ReportOut */
+        ReportOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Admitted */
+            admitted: number;
+            /** By Class */
+            by_class: components["schemas"]["ClassRowOut"][];
+            /** By Source */
+            by_source: components["schemas"]["SourceRowOut"][];
+            /** By Stage */
+            by_stage: components["schemas"]["CountOut"][];
+            /** By Week */
+            by_week: components["schemas"]["WeekRowOut"][];
+            /** Due Today */
+            due_today: number;
+            /** Lost Reasons */
+            lost_reasons: components["schemas"]["CountOut"][];
+            /** Names Shown */
+            names_shown: boolean;
+            /** Overdue */
+            overdue: number;
+            /**
+             * Overdue List
+             * @description Enquiries with an overdue follow-up, by name: only for holders of admissions.read (owner reports are counts only).
+             */
+            overdue_list: components["schemas"]["OverdueRowOut"][];
+            /** Total */
+            total: number;
+        };
         /**
          * ResolveIn
          * @description US-502 AC1: a note, a change request, or both.
@@ -32322,6 +33383,16 @@ export interface components {
              */
             allocations: components["schemas"]["app__academics__subject_schemas__AllocationIn"][];
         };
+        /** SectionChoiceOut */
+        SectionChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** SectionCountsOut */
         SectionCountsOut: {
             /** Counts */
@@ -32742,6 +33813,30 @@ export interface components {
             /** Edits */
             edits: components["schemas"]["SheetCellEdit"][];
         };
+        /** SiblingChildOut */
+        SiblingChildOut: {
+            /** Class Section */
+            class_section: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** SiblingOut */
+        SiblingOut: {
+            /** Children */
+            children: components["schemas"]["SiblingChildOut"][];
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /** Guardian Name */
+            guardian_name: string | null;
+        };
         /** SkippedStudent */
         SkippedStudent: {
             /**
@@ -32853,6 +33948,20 @@ export interface components {
             withdrawn_at: string | null;
             /** Withdrawn By Name */
             withdrawn_by_name: string | null;
+        };
+        /** SourceRowOut */
+        SourceRowOut: {
+            /** Admitted */
+            admitted: number;
+            /** Conversion Percent */
+            conversion_percent: number | null;
+            /** Enquiries */
+            enquiries: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "walk_in" | "phone" | "whatsapp" | "referral_parent" | "referral_staff" | "signboard_pamphlet" | "social_media" | "other";
         };
         /** SpendEarlierRateOut */
         SpendEarlierRateOut: {
@@ -33043,6 +34152,34 @@ export interface components {
              * Format: uuid
              */
             membership_id: string;
+        };
+        /**
+         * StageIn
+         * @description Move an enquiry to another stage (``admitted`` only through admit).
+         */
+        StageIn: {
+            /**
+             * Appointment At
+             * @description Required for visit_scheduled and interaction_scheduled: the date and time of the visit or interaction (timezone-aware).
+             */
+            appointment_at?: string | null;
+            /**
+             * Lost Reason
+             * @description Required exactly when the stage is closed_lost.
+             */
+            lost_reason?: ("chose_other_school" | "fees" | "distance_transport" | "no_seat" | "not_eligible" | "no_response" | "moved_away" | "duplicate" | "other") | null;
+            /**
+             * Next Follow Up On
+             * @description The next follow-up date (empty: none).
+             */
+            next_follow_up_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "visit_scheduled" | "visited" | "application" | "interaction_scheduled" | "offered" | "fee_paid" | "closed_lost";
         };
         /** StatementDetailOut */
         StatementDetailOut: {
@@ -34895,6 +36032,18 @@ export interface components {
          */
         TenantSettings: {
             /**
+             * Admission Seats
+             * @description Seats per class code (capacity); the admissions desk shows seats remaining (FR-ENQ-031). Classes not listed have no seat limit shown.
+             */
+            admission_seats?: {
+                [key: string]: number;
+            };
+            /**
+             * Admissions Enabled
+             * @description The school keeps its admission enquiry register in SchoolOS (ADR-0061; off by default). Audited with its value. Recorded enquiries are kept when it is turned off.
+             */
+            admissions_enabled?: boolean;
+            /**
              * Ai Features Enabled
              * @default true
              */
@@ -34977,6 +36126,15 @@ export interface components {
          * @description Send only the settings to change.
          */
         TenantSettingsPatch: {
+            /** Admission Seats */
+            admission_seats?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Admissions Enabled
+             * @description Turn the admission enquiry register on or off for the school (ADR-0061).
+             */
+            admissions_enabled?: boolean | null;
             /** Ai Features Enabled */
             ai_features_enabled?: boolean | null;
             /** Ai Memory Enabled */
@@ -36363,6 +37521,18 @@ export interface components {
              */
             week_start: string;
         };
+        /** WeekRowOut */
+        WeekRowOut: {
+            /** Admitted */
+            admitted: number;
+            /** Enquiries */
+            enquiries: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** WhatsAppPreviewIn */
         WhatsAppPreviewIn: {
             /**
@@ -36536,6 +37706,18 @@ export interface components {
              * Format: uuid
              */
             student_id: string;
+        };
+        /** YearOut */
+        YearOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Current */
+            is_current: boolean;
+            /** Label */
+            label: string;
         };
         /**
          * YearProposalOut
@@ -38082,6 +39264,606 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantExportDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_enquiry_api_v1_admissions_enquiries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquiryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_enquiry_api_v1_admissions_enquiries__enquiry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_enquiry_api_v1_admissions_enquiries__enquiry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquiryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admit_api_v1_admissions_enquiries__enquiry_id__admit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    log_call_api_v1_admissions_enquiries__enquiry_id__log_call_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallLogIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_duplicate_api_v1_admissions_enquiries__enquiry_id__mark_duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_confirmation_api_v1_admissions_enquiries__enquiry_id__send_confirmation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    move_stage_api_v1_admissions_enquiries__enquiry_id__stage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admit_preview_api_v1_admissions_enquiries__enquiry_id__admit_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmitPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_duplicates_api_v1_admissions_enquiries_duplicates_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_enquiries_api_v1_admissions_enquiries_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquirySearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_overview_api_v1_admissions_overview_get: {
+        parameters: {
+            query?: {
+                /** @description Default: the current year. */
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_report_api_v1_admissions_reports_get: {
+        parameters: {
+            query?: {
+                /** @description Default: the current year. */
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
                 };
             };
             /** @description Validation Error */
