@@ -280,13 +280,17 @@ def test_FR_PUB_020_regeneration_revokes_the_links_and_closes_the_page(
         revoked = share.revoke_batch_links(db, batch_id, reason="report_card_regenerated")
     assert revoked == 2
     with admin_engine.connect() as c:
-        reasons = c.execute(
-            text(
-                "SELECT revoked_reason FROM core.public_handles WHERE target_id = :c "
-                "AND kind = 'parent_report_card'"
-            ),
-            {"c": card_id},
-        ).scalars()
+        reasons: list[str] = list(
+            c.execute(
+                text(
+                    "SELECT revoked_reason FROM core.public_handles WHERE target_id = :c "
+                    "AND kind = 'parent_report_card'"
+                ),
+                {"c": card_id},
+            )
+            .scalars()
+            .all()
+        )
         assert set(reasons) == {"report_card_regenerated"}
     _same_404(public_client, P.current(public_client, key))
 
@@ -300,7 +304,11 @@ def test_FR_PUB_022_expired_revoked_wrong_kind_and_unlinked_guardian_are_the_uni
     good = _key(_copy(api, school, "principal", card_id, guardian).json()["url"])
     assert P.current(public_client, good).status_code == 200
     # A report card link on the pay and opt-in routes: refused at the guard.
-    for method, path, body in (("POST", PAY, {"instalments": [1]}), ("POST", OPTIN, None)):
+    calls: tuple[tuple[str, str, dict[str, Any] | None], ...] = (
+        ("POST", PAY, {"instalments": [1]}),
+        ("POST", OPTIN, None),
+    )
+    for method, path, body in calls:
         res = P.public_call(
             public_client, method, path, token=good, body=body or {"language": "en"}
         )
