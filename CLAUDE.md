@@ -87,6 +87,9 @@ apps/api/app/
                  (catalogue.yaml, verified: false; FC-01); safety drills and periodic checks log (checks.py,
                  checks.yaml; FC-09); policy library with review dates and staff acknowledgement (policies.py,
                  policies.yaml; FC-10)
+  admissions/    admissions desk (ADR-0061): staff-entered enquiry register of prospective families (encrypted
+                 guardian name and phone), follow-ups, stages, duplicate and sibling checks, one utility WhatsApp
+                 confirmation, admit through students.service and fees.service, counts; switch admissions_enabled
   disclosure/    CBSE Appendix IX disclosure (R3-1C; ADR-0051): format file, draft, frozen snapshots,
                  public handle kind school_disclosure, /public/disclosure/{key} routes, HTML/PDF files
   platform/      control plane: operators, school provisioning, plans, subscriptions, invoices,
