@@ -140,6 +140,7 @@ roles:
       report_card.generate: school  # FT-04 (D89)
       report_card.approve: school  # FT-04 (D89): only the principal approves and releases
       hpc.read: school  # FT-05 (ADR-0066)
+      hpc.record: school  # FT-05 (ADR-0066): keeps the principal a superset of the class teacher
       hpc.setup: school  # FT-05 (ADR-0066)
       hpc.generate: school  # FT-05 (ADR-0066)
       hpc.approve: school  # FT-05 (ADR-0066): only the principal approves and releases

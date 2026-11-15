@@ -367,10 +367,11 @@ def test_FR_HPC_010_only_roster_students_and_record_holders(school: Any, api: An
         "domain": "mathematics",
         "entries": [{"student_id": str(school.ids["a1"]), "item_key": "numbers", "level": 2}],
     }
-    for role in ("teacher", "principal", "office_admin"):
+    for role in ("teacher", "office_admin", "owner"):
         assert api.call(school.people[role], "PUT", path, json=body).status_code == 403, role
     assert api.call(school.people["ct"], "PUT", path, json=body).status_code == 200
     assert api.call(school.people["exam"], "PUT", path, json=body).status_code == 200
+    assert api.call(school.people["principal"], "PUT", path, json=body).status_code == 200
     assert api.call(school.people["ct9c"], "PUT", path, json=body).status_code == 404
 
 

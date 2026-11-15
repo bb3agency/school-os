@@ -232,7 +232,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | report_card.generate (FT-04: generate and regenerate a section's report cards from locked exams only; school-wide; D89) | — | ✓ | — | — | — | ✓ | — | — | — |
 | report_card.approve (FT-04: approve and release a section's report cards, and the report-card settings: rank on or off, letterhead logo; D89) | — | ✓ | — | — | — | — | — | — | — |
 | hpc.read (ADR-0066: holistic progress card entries, batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D90) | — | ✓ | — | — | — | ✓ | S | — | — |
-| hpc.record (ADR-0066: key in entries from the paper sheets, including the self, peer and parent sections; no peer is named; D90) | — | — | — | — | — | ✓ | S | — | — |
+| hpc.record (ADR-0066: key in entries from the paper sheets, including the self, peer and parent sections; no peer is named; D90) | — | ✓ | — | — | — | ✓ | S | — | — |
 | hpc.setup (ADR-0066: the format each class follows in a year; school-wide; D90) | — | ✓ | — | — | — | ✓ | — | — | — |
 | hpc.generate (ADR-0066: generate and regenerate a section's cards for a term; school-wide; D90) | — | ✓ | — | — | — | ✓ | — | — | — |
 | hpc.approve (ADR-0066: approve and release a section's cards for printing; D90) | — | ✓ | — | — | — | — | — | — | — |

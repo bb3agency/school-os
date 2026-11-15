@@ -1156,7 +1156,7 @@ School settings `admissions_enabled` and `admission_seats` (`PATCH /tenant`, `te
 
 ### Holistic progress cards (ADR-0066, wave F7; docs/03 §3.15a; built 2026-11-15)
 
-Module `app/hpc` (`app/hpc/api.py`). Every route answers 404 `module_hidden` while the school setting `hpc_enabled` is off. `hpc.read` (principal, exam coordinator; class teacher S), `hpc.record` (exam coordinator; class teacher S), `hpc.setup`, `hpc.generate` (principal, exam coordinator), `hpc.approve` (principal); no step-up. A section, batch or card outside the caller's reach is 404. Only ids, codes and dates in URLs.
+Module `app/hpc` (`app/hpc/api.py`). Every route answers 404 `module_hidden` while the school setting `hpc_enabled` is off. `hpc.read` (principal, exam coordinator; class teacher S), `hpc.record` (principal, exam coordinator; class teacher S), `hpc.setup`, `hpc.generate` (principal, exam coordinator), `hpc.approve` (principal); no step-up. A section, batch or card outside the caller's reach is 404. Only ids, codes and dates in URLs.
 
 | Method | Path | Permission | Notes |
 |---|---|---|---|

@@ -5,8 +5,8 @@ FR-HPC-001..FR-HPC-040).
 off every operation answers 404 ``module_hidden``.
 
 **Who (FR-HPC-033).** ``hpc.setup``: the format each class follows (principal, exam
-coordinator); ``hpc.record``: key in entries (class teachers: their sections; exam coordinator
-school-wide); ``hpc.generate``: generate a section's batch; ``hpc.approve``: the principal;
+coordinator); ``hpc.record``: key in entries (class teachers: their sections; principal and
+exam coordinator school-wide); ``hpc.generate``: generate a section's batch; ``hpc.approve``: the principal;
 ``hpc.read``: entries, batches, print views and PDFs (class teachers: their sections). A section,
 batch or card outside the caller's reach is 404.
 
