@@ -239,6 +239,10 @@ def test_FR_TEN_012_settings_read_and_update(school: Any, api: Any, admin_engine
         "certificate_format": {"transfer": "generic-v1"},
         "print_restricted_tc_fields": False,
         "fees_enabled": False,
+        # ADR-0061 admissions desk and ADR-0066 holistic progress cards: off by default.
+        "admissions_enabled": False,
+        "admission_seats": {},
+        "hpc_enabled": False,
         # R3-1A (ADR-0048, FR-DPDP-004, FR-DPDP-006): no contact yet, 7-day target.
         "privacy_contact": None,
         "privacy_request_target_days": 7,
