@@ -1612,6 +1612,16 @@ Transport bands, hostel and optional activities charged per student on top of th
 - All six: RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_purger`, nothing for `sos_platform`, `sos_app` without DELETE and with UPDATE only on the workflow columns (none on imports and cost entries); record class `financial_records` (C2, 8 years); full data export `fees_financing_settings`, `fees_financing_partners`, `fees_financed_payments`, `fees_financing_settlement_imports` (without `file_sha256`), `fees_financing_settlement_lines`, `fees_financing_cost_entries`; purged first by the `fees` data owner.
 - Downgrade refuses while a `financing` receipt or a `financing_clawback` cancellation exists.
 
+### 15.1e Sponsor and scheme payers (`fin`; FM-11, FR-FEE-200..225; migration `0123_fee_sponsors`)
+
+- The ledger does not change: a sponsorship only says who pays a line; a sponsor payment is written as ordinary receipts (existing modes; the sponsor in `mode_details`: `payer`, `sponsor_id`, `sponsor`, `sponsorship_id`, `sponsor_payment_id`; the frozen content gains `payer`). No receipt CHECK is rebuilt.
+- `fin.fee_sponsors`: `name` (unique per school, case-insensitive), `sponsor_type` (`management_scholarship`, `trust`, `csr`, `alumni`, `other`), `contact_ciphertext` + `key_version` (both or neither; DEK, AD `tenant_id|fin.fee_sponsors|contact_ciphertext|<id>`), `pan`, `gstin` (shape CHECKs), `active`, `version`.
+- `fin.fee_sponsorships`: `sponsor_id`, `account_id`, `head_ids` (null = all collectable heads), `starts_on`, `ends_on`, `basis`, `value`, `cap`, `reason`, `evidence_document_id`, `status` `pending` / `approved` / `rejected` / `withdrawn` / `ended`, `targets` (frozen per-line shares `[{instalment_no, head_id, amount}]`) and `total_amount` (iff approved or ended), decision and end columns; CHECK `fee_sponsorships_maker_checker`; trigger `fee_sponsorships_frozen` (decided only while pending, ended only while approved); unique live (pending or approved) per sponsor and account.
+- `fin.sponsor_payments` (append-only): `sponsor_id`, `payment_date`, `amount`, `mode`, `mode_details`, `receipt_count`, `recorded_by`.
+- `fin.sponsor_payment_receipts` (append-only): `payment_id`, `sponsorship_id`, `receipt_id` (unique), `amount`. A sponsorship's net paid per line is the `payment`, `payment_reversal` and `refund` ledger entries of its receipts.
+- All four: RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_purger`, nothing for `sos_platform`, `sos_app` without DELETE; record class `financial_records` (C2, 8 years); full data export `fees_fee_sponsors` (without the contact ciphertext), `fees_fee_sponsorships`, `fees_sponsor_payments`, `fees_sponsor_payment_receipts`; purged first by the `fees` data owner.
+- Downgrade refuses while an approved or ended sponsorship or a sponsor payment exists.
+
 ### 15.2 Online payments (`fin`; ADR-0042, FR-PAY-*)
 
 | Table | Class | Key columns and rules |

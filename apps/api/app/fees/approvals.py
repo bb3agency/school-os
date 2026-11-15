@@ -28,6 +28,7 @@ from app.documents import service as documents
 from app.fees import _common as c
 from app.fees import financing_hooks, ledger, receipts, refund_hooks, templates
 from app.fees import repository as repo
+from app.fees import sponsor_repository as srepo
 from app.fees.models import Adjustment, Concession, Receipt, ReceiptCancellation, Refund
 from app.fees.money import HUNDRED, ZERO, group_indian, in_words, percent_of, spread, total
 from app.fees.schemas import (
@@ -54,6 +55,8 @@ APPROVER: Final = {
     "adjustment": c.CONCESSION_APPROVE,
     "cancellation": c.RECEIPT_CANCEL,
     "refund": c.REFUND_APPROVE,
+    # FM-11 (FR-FEE-205): sponsorships are decided like concessions.
+    "sponsorship": c.CONCESSION_APPROVE,
 }
 
 
@@ -97,6 +100,9 @@ def _notify_decided(
         resource_id=request_id,
         dedupe_key=f"{DECIDED_TEMPLATE}:{request_id}",
     )
+
+
+notify_decided = _notify_decided
 
 
 # --- shared --------------------------------------------------------------------------------------
@@ -1268,16 +1274,21 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
         c.COLLECT,
     )
     pending = repo.pending_requests(session, c.settings().limits.list_max)
+    sponsorships = srepo.pending_sponsorships(session, c.settings().limits.list_max)
+    sponsors = srepo.sponsors_by_id(session, {r.sponsor_id for r in sponsorships})
     cancellation_receipts = repo.receipts_by_id(
         session, {r.receipt_id for r in pending["cancellation"]}
     )
     refund_receipts = repo.receipts_by_id(session, {r.receipt_id for r in pending["refund"]})
     account_ids = {r.account_id for k in ("concession", "adjustment", "refund") for r in pending[k]}
     account_ids |= {r.account_id for r in cancellation_receipts.values()}
+    account_ids |= {r.account_id for r in sponsorships}
     accounts = repo.accounts_by_id(session, account_ids)
     people = students.summaries(session, ctx, {a.student_id for a in accounts.values()})
     names = identity.member_display_names(
-        session, {r.requested_by for rows in pending.values() for r in rows}
+        session,
+        {r.requested_by for rows in pending.values() for r in rows}
+        | {r.requested_by for r in sponsorships},
     )
     items: list[ApprovalItem] = []
 
@@ -1355,6 +1366,16 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
             code=row.mode,
             receipt=refund_receipts.get(row.receipt_id),
         )
+    for row in sponsorships:
+        sponsor = sponsors.get(row.sponsor_id)
+        add(
+            kind="sponsorship",
+            row=row,
+            account_id=row.account_id,
+            amount=row.value if row.basis == "amount" else None,
+            code=f"{sponsor.sponsor_type if sponsor else 'other'}:{row.basis}",
+            receipt=None,
+        )
     items.sort(key=lambda i: (i.requested_at, str(i.id)))
     return items
 
@@ -1368,6 +1389,7 @@ __all__ = [
     "list_adjustments",
     "list_concessions",
     "notify_approvers",
+    "notify_decided",
     "reject_adjustment",
     "reject_cancellation",
     "reject_concession",

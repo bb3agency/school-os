@@ -423,3 +423,14 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Retention.** Record class `hpc_records` (C2): life of the school, like report cards (school records, never erased on request); the privacy review may shorten it for the self and peer entries once the card is approved (question 3). The format choices (`hpc_formats`) hold no personal data.
 - **Rights.** The access report shows a student's own entries (part, item and value) and cards; the card PDF is a document of the student. No entry names another child.
 - **Security.** RLS on every table with composite FKs, section scope for class teachers, audit of every write and print with ids and counts only (never values or texts), no values in logs.
+
+## 22. Sharing student names with a sponsor (FM-11, wave F8)
+
+**Status: built 2026-11-15. Lead default, PO to confirm. Not legal advice.**
+
+- **What a sponsor gets.** Only what the school itself prints and hands over: the sponsor statement (each covered student's **name and class**, amounts expected, received and outstanding, the sponsor's payments with receipt numbers) and the receipts of the sponsor's own payments (student name, admission number and class as on every receipt). Never: date of birth, guardians, phone numbers, addresses, marks, attendance, caste, Aadhaar or any other record. SchoolOS sends nothing to a sponsor itself: no messages, links, logins or API.
+- **Lawful basis.** The family applied for or accepted the scholarship, and the sponsor needs to know whom it pays for: the school shares the minimum needed to perform that arrangement (DPDP Act s.7(a), voluntary provision for a specified purpose, and the school's legitimate running of its fees) **(PO to confirm; the school's notice to parents should say that sponsors receive the child's name and class)**. The school decides what to print and hand over; printing a statement is audited (`fee.sponsor.statement_printed`, ids and counts).
+- **Sponsor's own data.** A sponsor is usually an organisation; the optional contact (a person's name, phone or e-mail) is held as ciphertext under the school's key, shown only to finance staff, never logged or exported in clear. PAN and GSTIN are organisational identifiers printed on its receipts. No Aadhaar number is accepted anywhere (invariant 4).
+- **Purpose limit (invariant 14).** Sponsorship is used only to run the school's fees: never in insights, early-warning flags, scoring, Ask, analytics or anything shared beyond the statement and receipts above.
+- **Tax certificates.** Fees a sponsor paid are left out of the parent's tuition fee certificate (FR-FEE-221).
+- **Retention and rights.** Record class `financial_records` (8 years after the financial year, D21); the student's access report lists their sponsorships; erasure is refused (the school's accounts), as for every fee record.

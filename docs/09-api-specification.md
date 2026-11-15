@@ -811,6 +811,25 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 
 Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_clawback`; a refund of a financing receipt answers 409 `refund_through_partner`. `ParentReceiptOut` gains `financing_partner`. The Tally voucher mapping (`/tally/vouchers/settings`) gains the `financing` and `financing_cost` ledgers (FR-FEE-178).
 
+**Sponsor and scheme payers as built (FM-11, wave F8, 2026-11-15; `app/fees/api_sponsors.py`; FR-FEE-200..225, lead defaults, PO to confirm).** A sponsorship says who pays a fee line; a sponsor payment is written as one receipt per student account in the sponsor's name. While fees are off every route answers 404 `module_hidden`. Sponsor readers: `finance.read`, `fee.manage`, `fee.collect`, `fee.concession.request` or `fee.concession.approve` (school-wide).
+
+| Method | Path | Guard |
+|---|---|---|
+| GET | `/fees/sponsors` · `/fees/sponsors/{sponsor_id}` (ETag) → `{id, name, sponsor_type, contact (finance.read / fee.manage only), has_contact, pan, gstin, active, students_covered, version}` | sponsor readers |
+| POST | `/fees/sponsors` (`{"name", "sponsor_type", "contact"?, "pan"?, "gstin"?}`, `Idempotency-Key`) → **201**; 409 `sponsor_exists`; 422 shapes, `aadhaar_full_number_rejected`, `too_many_sponsors` | `fee.manage` |
+| PATCH | `/fees/sponsors/{sponsor_id}` (any of the fields, `active`; `If-Match` optional) | `fee.manage` |
+| GET | `/fees/sponsorships` (`?status=&sponsor_id=`) · `/fees/accounts/{account_id}/sponsorships` · `/fees/sponsorships/{sponsorship_id}` → expected, received, outstanding, lines | sponsor readers |
+| POST | `/fees/accounts/{account_id}/sponsorships` (`{"sponsor_id", "head_ids"?, "starts_on"?, "ends_on"?, "basis", "value", "cap"?, "reason", "evidence_document_id"?}`, `Idempotency-Key`) → **201** pending; 409 `sponsor_inactive`, `nothing_to_sponsor`, `sponsorship_exists`, `account_closed` | `fee.concession.request` |
+| POST | `/fees/sponsorships/{sponsorship_id}/approve` (`{"note"?}`) · `/reject` (`{"reason"}`) | `fee.concession.approve` (step-up; never the requester) |
+| POST | `/fees/sponsorships/{sponsorship_id}/withdraw` | `fee.concession.request` (the requester) |
+| POST | `/fees/sponsorships/{sponsorship_id}/end` (`{"reason"}`) | `fee.concession.approve` (step-up) |
+| POST | `/fees/sponsor-payments` (`{"sponsor_id", "amount", "mode", "mode_details", "utr"?, "allocations"?: [{sponsorship_id, amount}]}`, `Idempotency-Key`) → **201** `{id, receipts: [{receipt_id, receipt_number, ...}]}`; 409 `amount_exceeds_sponsor_due`, `day_closed`, `utr_in_use`; 422 `allocations_do_not_add_up`, `upi_one_receipt` | `fee.collect` |
+| GET | `/fees/sponsors/{sponsor_id}/payments` · `/fees/sponsor-payments/{sponsor_payment_id}` | `fee.collect`, `finance.read` or `fee.manage` |
+| GET | `/fees/sponsors/{sponsor_id}/statement` (`?academic_year_id=`) · `/statement/print` (A4 HTML; audited) | `finance.read` or `fee.manage` |
+| GET | `/fees/reports/sponsors` (`?academic_year_id=`) → per sponsor students, expected, received, outstanding, utilisation | `finance.read` or `fee.manage` |
+
+`DueLine` and `AccountTotals` gain `sponsored` (the line's `due` is the family's part); `DuesRow.sponsored`; the daily report gains `sponsor_count`, `sponsor_total` and `DayReceipt.sponsor_name`; the parent dues page gains `sponsored_total`; the approvals inbox gains kind `sponsorship`.
+
 #### Online payments (R2.2; FR-PAY-*)
 
 | Method | Path | Guard |

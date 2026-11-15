@@ -1030,6 +1030,24 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 
 *As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
+#### C39 · Sponsor and scheme payers: management scholarships, trusts, CSR and alumni (FM-11; wave F8; lead defaults, PO to confirm)
+
+Some fees are paid not by the family but by a sponsor: a management scholarship paid from another account, a church or trust scholarship, a company's CSR, an alumni fund. SchoolOS records **who pays each fee line**; the money still reaches the school's own counter or bank (the school is always the merchant, ADR-0042) and every rupee is receipted from the one gap-free series.
+
+**US-3901** · As the accountant, I want a list of the school's sponsors (name, type, an optional contact and PAN/GSTIN for their receipts), so that sponsor money is never booked as an anonymous receipt or hidden as a concession. [FR-FEE-200..FR-FEE-202]
+
+**US-3902** · As the office admin, I want to ask for a sponsorship of a student's fees for the year (heads, dates, a fixed amount or a percentage with a cap), and as the principal or accountant approve it as a second person, so that sponsorships follow the same maker-checker as concessions. [FR-FEE-203..FR-FEE-205, FR-FEE-209]
+
+**US-3903** · As the accountant, I want the sponsored share to leave the family's dues (no reminders, payment links or late fees for it) and show apart on the fee account and the dues list, so that the family is asked only for its own part. [FR-FEE-206, FR-FEE-207, FR-FEE-219, FR-FEE-222]
+
+**US-3904** · As the cashier, I want to record one payment from a sponsor (bank transfer, cheque, UPI or cash) covering several students, so that each student gets a receipt in the sponsor's name from the normal receipt series. [FR-FEE-210..FR-FEE-214]
+
+**US-3905** · As the accountant, I want a sponsor statement on A4 (students by name and class only, expected, received, outstanding, payments) and a utilisation report per sponsor, so that I can send the sponsor what it needs and see what it still owes. [FR-FEE-215..FR-FEE-218, FR-FEE-220]
+
+**US-3906** · As the principal, I want to end a sponsorship when a sponsor stops, so that what the sponsor did not pay goes back to the family openly and every receipt already issued stays. [FR-FEE-208, FR-FEE-221, FR-FEE-223..FR-FEE-225]
+
+*As built (wave F8, 2026-11-15):* US-3901..US-3906 are built (`app/fees/sponsors.py`, migration `0123_fee_sponsors`, web `/fees/sponsors`, `/fees/sponsors/[sponsorId]`, `/fees/sponsorships`, `/fees/sponsor-payments/new`). Lead defaults (PO to confirm): no new permission; one receipt per student account (not one receipt across students); statement as an A4 print page.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

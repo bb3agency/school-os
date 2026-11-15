@@ -2244,6 +2244,83 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             p=fin_ids["partner"],
             m=ids["m1"],
         )
+        # --- FM-11 (0123_fee_sponsors): a sponsor, its approved sponsorship and one payment ---
+        sp_ids = {k: uuid.uuid4() for k in ("sponsor", "ship", "pay", "rcpt")}
+        _run(
+            c,
+            "INSERT INTO fin.fee_sponsors (id, tenant_id, name, sponsor_type, created_by) "
+            "VALUES (:i, :t, 'Synthetic Purge Trust', 'trust', :m)",
+            i=sp_ids["sponsor"],
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.fee_sponsorships (id, tenant_id, sponsor_id, account_id, basis, "
+            "value, reason, status, targets, total_amount, requested_by, decided_by, decided_at) "
+            "VALUES (:i, :t, :s, :a, 'amount', 30, 'Synthetic purge sponsorship', 'approved', "
+            "CAST(:tg AS jsonb), 30, :m1, :m2, now())",
+            i=sp_ids["ship"],
+            t=t,
+            s=sp_ids["sponsor"],
+            a=f["acct"],
+            tg='[{"instalment_no": 1, "head_id": "' + str(f["head"]) + '", "amount": "30.00"}]',
+            m1=ids["m1"],
+            m2=ids["m2"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sponsor_payments (id, tenant_id, sponsor_id, payment_date, amount, "
+            "mode, receipt_count, recorded_by) VALUES (:i, :t, :s, '2026-09-01', 30, 'cash', 1, "
+            ":m)",
+            i=sp_ids["pay"],
+            t=t,
+            s=sp_ids["sponsor"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipts (id, tenant_id, account_id, financial_year, receipt_no, "
+            "receipt_number, receipt_date, amount, mode, mode_details, collected_by, content, "
+            "content_sha256) VALUES (:i, :t, :a, '2026-27', 5, 'RCT/2026-27/000005', "
+            "'2026-09-01', 30, 'cash', CAST(:md AS jsonb), :m, '{}'::jsonb, :h)",
+            i=sp_ids["rcpt"],
+            t=t,
+            a=f["acct"],
+            md='{"payer": "sponsor", "sponsor_id": "' + str(sp_ids["sponsor"]) + '"}',
+            m=ids["m1"],
+            h=b"\x00" * 32,
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipt_allocations (id, tenant_id, receipt_id, instalment_no, "
+            "head_id, amount) VALUES (:i, :t, :r, 1, :h, 30)",
+            i=uuid.uuid4(),
+            t=t,
+            r=sp_ids["rcpt"],
+            h=f["head"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.ledger_entries (id, tenant_id, account_id, entry_kind, amount, "
+            "instalment_no, head_id, entry_date, receipt_id) VALUES (:i, :t, :a, 'payment', -30, "
+            "1, :h, '2026-09-01', :r)",
+            i=uuid.uuid4(),
+            t=t,
+            a=f["acct"],
+            h=f["head"],
+            r=sp_ids["rcpt"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sponsor_payment_receipts (id, tenant_id, payment_id, "
+            "sponsorship_id, receipt_id, amount) VALUES (:i, :t, :p, :s, :r, 30)",
+            i=uuid.uuid4(),
+            t=t,
+            p=sp_ids["pay"],
+            s=sp_ids["ship"],
+            r=sp_ids["rcpt"],
+        )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------
         pr = uuid.uuid4()
         notice_id = uuid.uuid4()

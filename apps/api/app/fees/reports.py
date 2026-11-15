@@ -23,7 +23,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.core.spreadsheet import safe_cell
 from app.fees import _common as c
-from app.fees import arrears, ledger, templates
+from app.fees import arrears, ledger, sponsors, templates
 from app.fees import repository as repo
 from app.fees.models import DayClose, StudentFeeAccount
 from app.fees.money import ZERO, group_indian, total
@@ -67,6 +67,8 @@ def _close_out(session: Session, row: DayClose | None) -> DayCloseOut | None:
 def _report(session: Session, day: dt.date) -> DailyReportOut:
     rows = repo.receipts_on(session, day)
     names = identity.member_display_names(session, c.unique_ids(r.collected_by for r in rows))
+    # FM-11 (FR-FEE-218): receipts paid by sponsors name the sponsor.
+    sponsor_of = sponsors.sponsor_names_of_receipts(session, [r.id for r in rows])
     by_mode: dict[str, list[Decimal]] = defaultdict(list)
     by_collector: dict[uuid.UUID | None, list[Decimal]] = defaultdict(list)
     receipts = []
@@ -84,6 +86,7 @@ def _report(session: Session, day: dt.date) -> DailyReportOut:
                 student_name=str(student.get("name", "")),
                 class_section=str(student.get("class_section", "")),
                 collected_by_name=names.get(r.collected_by) if r.collected_by else None,
+                sponsor_name=sponsor_of.get(r.id),
             )
         )
     cancellations = repo.cancellations_on(session, day)
@@ -149,6 +152,8 @@ def _report(session: Session, day: dt.date) -> DailyReportOut:
         cash_to_hand_over=hand_over("cash"),
         cheque_to_hand_over=hand_over("cheque"),
         closed=_close_out(session, repo.get_day_close(session, day)),
+        sponsor_count=len(sponsor_of),
+        sponsor_total=total(r.amount for r in rows if r.id in sponsor_of),
     )
 
 
@@ -299,6 +304,12 @@ def close_day(session: Session, ctx: UserContext, day: dt.date) -> DailyReportOu
         "cash_to_hand_over": f"{report.cash_to_hand_over:.2f}",
         "cheque_to_hand_over": f"{report.cheque_to_hand_over:.2f}",
     }
+    if report.sponsor_count:
+        # FM-11 (FR-FEE-218): what sponsors paid that day (already inside the mode totals).
+        totals["sponsors"] = {
+            "count": report.sponsor_count,
+            "total": f"{report.sponsor_total:.2f}",
+        }
     with c.db_errors():
         row = repo.insert_day_close(
             session,
@@ -368,6 +379,7 @@ def _dues(
                 oldest_due_on=d.oldest_due_on,
                 balance=d.balance,
                 last_payment_on=last.get(a.id),
+                sponsored=d.sponsored,
                 academic_year_id=a.academic_year_id,
                 academic_year_label=years.labels.get(a.academic_year_id),
                 earlier_year=years.earlier(a.academic_year_id),

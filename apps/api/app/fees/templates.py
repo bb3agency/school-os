@@ -165,6 +165,18 @@ def _mode_text(content: Mapping[str, Any]) -> str:
     return " · ".join(p for p in parts if p)
 
 
+def _payer_text(content: Mapping[str, Any]) -> str:
+    """FM-11 (FR-FEE-212): a sponsor's receipt says who paid, towards whose fees."""
+    payer: Mapping[str, Any] = content.get("payer") or {}
+    if payer.get("kind") != "sponsor":
+        return ""
+    pan = f" (PAN {_e(payer.get('pan'))})" if payer.get("pan") else ""
+    return (
+        f'<p class="mode">Received from <strong>{_e(payer.get("name"))}</strong>{pan}, sponsor, '
+        "towards the fees of the student named above.</p>"
+    )
+
+
 def render_receipt(
     content: Mapping[str, Any],
     *,
@@ -204,6 +216,7 @@ def render_receipt(
         f"<span>Class: <strong>{_e(student.get('class_section'))}</strong></span>"
         f"<span>Year: {_e(content.get('academic_year'))}</span>"
         "</div>"
+        f"{_payer_text(content)}"
         f"{mark}"
         "<table><thead><tr><th>Instalment</th><th>Fee head</th>"
         '<th class="num">Amount (₹)</th></tr></thead>'
@@ -352,5 +365,70 @@ __all__ = [
     "format_date",
     "render_daily_report",
     "render_receipt",
+    "render_sponsor_statement",
     "render_voucher",
 ]
+
+
+def render_sponsor_statement(
+    *,
+    school_name: str,
+    sponsor_name: str,
+    sponsor_type: str,
+    pan: str | None,
+    gstin: str | None,
+    year_label: str | None,
+    as_of: dt.date,
+    students: Sequence[tuple[str, str, str, str, str, bool]],
+    payments: Sequence[tuple[str, str, str, str]],
+    totals: tuple[str, str, str],
+) -> str:
+    """A sponsor's statement on A4 (FM-11, FR-FEE-215): covered students by name and class only,
+    expected / received / outstanding, and the sponsor's payments with receipt numbers. Rows
+    arrive as display strings."""
+    ids = " · ".join(
+        x for x in (f"PAN {_e(pan)}" if pan else "", f"GSTIN {_e(gstin)}" if gstin else "") if x
+    )
+    student_rows = "".join(
+        f"<tr><td>{_e(n)}</td><td>{_e(k)}</td>"
+        f'<td class="num">{_e(e)}</td><td class="num">{_e(r)}</td>'
+        f'<td class="num">{_e(o)}</td><td>{"Ended" if ended else ""}</td></tr>'
+        for n, k, e, r, o, ended in students
+    )
+    students_table = (
+        "<table><thead><tr><th>Student</th><th>Class</th>"
+        '<th class="num">Expected (₹)</th><th class="num">Received (₹)</th>'
+        '<th class="num">Outstanding (₹)</th><th>Note</th></tr></thead>'
+        f"<tbody>{student_rows}</tbody>"
+        f'<tfoot><tr class="totals"><td colspan="2">Total</td><td class="num">{_e(totals[0])}</td>'
+        f'<td class="num">{_e(totals[1])}</td><td class="num">{_e(totals[2])}</td><td></td></tr>'
+        "</tfoot></table>"
+        if students
+        else "<p>No students are covered this year.</p>"
+    )
+    payment_rows = "".join(
+        f'<tr><td>{_e(d)}</td><td>{_e(m)}</td><td>{_e(n)}</td><td class="num">{_e(a)}</td></tr>'
+        for d, m, n, a in payments
+    )
+    payments_table = (
+        "<table><thead><tr><th>Date</th><th>Mode</th><th>Receipts</th>"
+        f'<th class="num">Amount (₹)</th></tr></thead><tbody>{payment_rows}</tbody></table>'
+        if payments
+        else "<p>No payments received yet.</p>"
+    )
+    body = (
+        f'<main><p class="school">{_e(school_name)}</p>'
+        f"<h1>Sponsor statement · {_e(sponsor_name)}</h1>"
+        f"<p>{_e(sponsor_type)}"
+        + (f" · {ids}" if ids else "")
+        + (f" · Academic year {_e(year_label)}" if year_label else "")
+        + f" · As on {_e(format_date(as_of))}</p>"
+        + "<h2>Students covered</h2>"
+        + students_table
+        + "<h2>Payments received</h2>"
+        + payments_table
+        + '<div class="signatures"><div>Accountant</div><div>Principal / Correspondent</div></div>'
+        + "<footer>Computer-generated statement · SchoolOS. It lists only the name and class of "
+        "each student the sponsor supports.</footer></main>"
+    )
+    return _page(f"Sponsor statement {sponsor_name}", REPORT_STYLE, body, for_pdf=False)

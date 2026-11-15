@@ -939,6 +939,25 @@ def _b_financing(w: Any, key: str) -> uuid.UUID:
     return value
 
 
+def _sponsors() -> ModuleType:
+    """tests/fees/sponsors_security_support.py (FM-11 sponsor and scheme payers)."""
+    name = "sos_test_fees_sponsors_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "sponsors_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _b_sponsor(w: Any, key: str) -> uuid.UUID:
+    value: uuid.UUID = _sponsors().b_objects(_ADMIN[0], w)[key]
+    return value
+
+
 def _udise() -> ModuleType:
     """tests/dq/udise_security_support.py (FO-02 UDISE+ correction requests)."""
     name = "sos_test_dq_udise_security_support"
@@ -1108,6 +1127,10 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     "financed_payment_id": lambda w: _b_financing(w, "financed_payment_id"),
     "settlement_import_id": lambda w: _b_financing(w, "settlement_import_id"),
     "settlement_line_id": lambda w: _b_financing(w, "settlement_line_id"),
+    # FM-11: school B's sponsor, sponsorship and sponsor payment.
+    "sponsor_id": lambda w: _b_sponsor(w, "sponsor_id"),
+    "sponsorship_id": lambda w: _b_sponsor(w, "sponsorship_id"),
+    "sponsor_payment_id": lambda w: _b_sponsor(w, "sponsor_payment_id"),
     # FM-06: a tuition fee certificate of school B.
     "tax_certificate_id": lambda w: _tax().b_certificate(_ADMIN[0], w),
     # FM-02: an add-on fee of school B.
@@ -1273,6 +1296,7 @@ BODIES.update(_fees().BOLA_BODIES)
 BODIES.update(_upi().BOLA_BODIES)
 BODIES.update(_autopay().BOLA_BODIES)
 BODIES.update(_financing().BOLA_BODIES)
+BODIES.update(_sponsors().BOLA_BODIES)
 BODIES.update(_tax().BOLA_BODIES)
 BODIES.update(_addons().BOLA_BODIES)
 BODIES.update(_udise().BOLA_BODIES)

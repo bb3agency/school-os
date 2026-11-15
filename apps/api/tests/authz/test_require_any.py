@@ -255,6 +255,14 @@ HPC_BATCH_READERS = ("hpc.read", ("hpc.generate", "hpc.approve"), False)
 
 AUTOPAY_READERS = ("fee.collect", ("fee.manage", "finance.read"), False)
 FINANCING_READERS = ("fee.collect", ("fee.manage", "fee.reconcile", "finance.read"), False)
+# FM-11 (FR-FEE-200..225): sponsor reads for the fee desk, requesters, approvers and readers.
+SPONSOR_READERS = (
+    "finance.read",
+    ("fee.manage", "fee.collect", "fee.concession.request", "fee.concession.approve"),
+    False,
+)
+SPONSOR_PAYMENT_READERS = ("fee.collect", ("finance.read", "fee.manage"), False)
+SPONSOR_STATEMENT_READERS = ("finance.read", ("fee.manage",), False)
 
 
 def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
@@ -536,6 +544,17 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
             ("fee.reconcile", "fee.manage"),
             False,
         ),
+        # FM-11 (FR-FEE-200..225): sponsors, sponsorships, payments, statements and the report.
+        ("GET", "/api/v1/fees/sponsors"): SPONSOR_READERS,
+        ("GET", "/api/v1/fees/sponsors/{sponsor_id}"): SPONSOR_READERS,
+        ("GET", "/api/v1/fees/sponsorships"): SPONSOR_READERS,
+        ("GET", "/api/v1/fees/accounts/{account_id}/sponsorships"): SPONSOR_READERS,
+        ("GET", "/api/v1/fees/sponsorships/{sponsorship_id}"): SPONSOR_READERS,
+        ("GET", "/api/v1/fees/sponsors/{sponsor_id}/payments"): SPONSOR_PAYMENT_READERS,
+        ("GET", "/api/v1/fees/sponsor-payments/{sponsor_payment_id}"): SPONSOR_PAYMENT_READERS,
+        ("GET", "/api/v1/fees/sponsors/{sponsor_id}/statement"): SPONSOR_STATEMENT_READERS,
+        ("GET", "/api/v1/fees/sponsors/{sponsor_id}/statement/print"): SPONSOR_STATEMENT_READERS,
+        ("GET", "/api/v1/fees/reports/sponsors"): SPONSOR_STATEMENT_READERS,
         # ADR-0066 (D90): formats, class formats and batches for any HPC permission; entries for
         # recorders and readers; progress for any section-reaching HPC permission; batch and
         # card reads for readers, generators and approvers. The service checks the section scope.

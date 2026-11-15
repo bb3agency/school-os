@@ -184,6 +184,7 @@ def dues(session: Session, handle: HandleView) -> ParentDuesOut:
         ],
         total_due=found.total_due,
         late_fee_total=found.late_fee_total,
+        sponsored_total=found.sponsored_total,
         pay_online=bool(found.instalments) and fees.payments_connected(session),
         upi=ParentUpiOut(payee_name=upi[0], upi_id=upi[1], qr_svg=upi[2]) if upi else None,
         office_phone=messaging.office_phone(session),
