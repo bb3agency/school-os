@@ -85,6 +85,11 @@ the parent wrote first, and replies above 1,000 a month. Choose a month under **
 to see it by purpose (notices, absence alerts, fee messages). If the card says **Meta may have
 changed its rates**, the estimate uses older rates until SchoolOS updates them.
 
+**Who WhatsApp reaches** (under **Messages**) shows, once some parents read messages in a language
+other than English, a **Languages parents read in** card: guardians per language, how many chose
+the language themselves, and how many messages were sent and opened. Small numbers (below 5) show
+as **Fewer than 5** so no family can be picked out.
+
 If the screen says **Move WhatsApp billing to Indian rupees by 31/12/2026**, the school's Meta account
 is billed in another currency. Follow the steps shown (WhatsApp Manager → payment settings → change
 the currency to INR, then pay anything still due). From 1 January 2027 Meta stops delivering messages
