@@ -552,6 +552,19 @@ export function SchoolShell({
           icon: "users",
         },
         {
+          // FR-FEE-226..245: sibling concessions suggested by the school's rule.
+          href: "/fees/siblings",
+          label: t("fees.nav.siblings"),
+          permission: [
+            "fee.manage",
+            "fee.concession.request",
+            "fee.concession.approve",
+            "finance.read",
+          ],
+          feature: "fees",
+          icon: "users",
+        },
+        {
           // FM-08 (FR-FEE-131..141): cheques received, deposited, cleared or returned.
           href: "/fees/cheques",
           label: t("fees.nav.cheques"),
