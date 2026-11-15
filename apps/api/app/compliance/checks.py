@@ -5,9 +5,11 @@ many took part and how long it took (drills), the result and a short note, and a
 Documents. Never student names (the form says so; a full Aadhaar number is refused) and never
 CCTV footage (only that the cameras were checked).
 
-- **Kinds (FR-COMP-046, FR-COMP-047).** ``checks.yaml`` (``verified: false``) lists the kinds,
-  how often each is usually done and the boards it applies to; ``other`` is a check the school
-  names itself (no reminders).
+- **Kinds (FR-COMP-046, FR-COMP-047, FR-COMP-075..FR-COMP-078).** ``checks.yaml``
+  (``verified: false``) lists the kinds, how often each is usually done, the boards it applies to
+  and each kind's source; ``other`` is a check the school names itself (no reminders). The
+  recurring CBSE returns (menstrual hygiene, sugar and oil boards, SHVR, Nasha Mukt Vidyalaya)
+  are kinds like the drills: school-level records, never anything about a student.
 - **Log (FR-COMP-048, FR-COMP-049).** ``compliance.manage`` logs an entry; an entry logged by
   mistake is ``removed`` (kept, left out of the log and of the due dates).
 - **Due dates (FR-COMP-050).** The next check of a kind is due ``every_months`` after the latest

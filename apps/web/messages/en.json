@@ -14468,7 +14468,7 @@
     "noPermissionBody": "Ask the principal or the office admin if you need to see them.",
     "unverifiedTitle": "Suggested frequencies",
     "unverifiedBody": "How often each check is done is common practice, not a rule we have checked. Do them as often as your board, fire officer or management asks.",
-    "privacyNote": "Record counts and short notes only. Never type a student's name and never upload photos that show children's faces.",
+    "privacyNote": "Record counts and short notes only. Never type a student's name or anything about a student's health, and never upload photos that show children's faces.",
     "counts": {
       "overdue": "Overdue",
       "never": "Never logged",

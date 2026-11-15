@@ -1,5 +1,5 @@
-"""Safety drills and periodic checks over HTTP (FC-09; FR-COMP-046..FR-COMP-055). Real database
-(RLS), synthetic data only."""
+"""Safety drills, periodic checks and recurring returns over HTTP (FC-09; FR-COMP-046..FR-COMP-055,
+FR-COMP-077, FR-COMP-078). Real database (RLS), synthetic data only."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 import uuid
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from sqlalchemy import Engine, text
@@ -231,3 +231,102 @@ def test_FR_COMP_055_log_is_in_the_full_export(school: Any, admin_engine: Engine
     with tenant_session(school.tenant_id) as db:
         tables = {t.name: t for t in service.export_records(db)}
     assert str(cid) in str(tables["compliance_checks"].rows)
+
+
+RETURNS_ALL: Final = {"menstrual_hygiene_facilities", "menstrual_health_session"}
+RETURNS_CBSE: Final = {
+    "sugar_oil_boards",
+    "shvr_self_assessment",
+    "nasha_mukt_review",
+    "police_safety_audit",
+    "anti_bullying_review",
+}
+
+
+def test_FR_COMP_078_recurring_returns_list_by_board(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    office = school.people["office_admin"]
+    state_board = api.call(office, "GET", CHECKS).json()
+    kinds = {s["kind"] for s in state_board["statuses"]}
+    assert kinds >= RETURNS_ALL | {"safety_committee_walk"}
+    assert not kinds & RETURNS_CBSE  # AP State Board school
+    catalogue = {k["kind"]: k for k in state_board["kinds"]}
+    assert catalogue["sugar_oil_boards"]["applies"] is False
+    assert catalogue["menstrual_hygiene_facilities"]["applies"] is True
+    S.set_boards(admin_engine, school.tenant_id, ["CBSE"])
+    cbse = api.call(office, "GET", CHECKS).json()
+    states = {s["kind"]: s for s in cbse["statuses"]}
+    assert set(states) >= RETURNS_ALL | RETURNS_CBSE
+    assert states["menstrual_hygiene_facilities"]["state"] == "never"
+    assert states["menstrual_hygiene_facilities"]["every_months"] == 1
+    assert states["menstrual_health_session"]["drill"] is True
+
+
+def test_FR_COMP_078_log_the_monthly_menstrual_hygiene_return(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    office = school.people["office_admin"]
+    done = S.today() - dt.timedelta(days=3)
+    res = api.call(
+        office,
+        "POST",
+        f"{CHECKS}/entries",
+        json={
+            "kind": "menstrual_hygiene_facilities",
+            "done_on": done.isoformat(),
+            "result": "ok",
+            "observations": "Pads stocked in both MHM corners; incinerator emptied.",
+        },
+    )
+    assert res.status_code == 201, res.text
+    entry = res.json()
+    assert entry["kind_label"] == "Menstrual hygiene facilities and monthly compliance report"
+    status = _status(api.call(office, "GET", CHECKS).json(), "menstrual_hygiene_facilities")
+    assert status["state"] == "ok"
+    assert status["next_due"] == X.cfg_next(done, 1).isoformat()
+    # Not a drill or session: no head counts on a facilities return.
+    res = api.call(
+        office,
+        "POST",
+        f"{CHECKS}/entries",
+        json={
+            "kind": "menstrual_hygiene_facilities",
+            "done_on": done.isoformat(),
+            "participants_count": 40,
+        },
+    )
+    assert res.status_code == 422
+    assert "drill_fields_not_allowed" in _codes(res)
+    # The awareness session takes a count of students and minutes, never names.
+    res = api.call(
+        office,
+        "POST",
+        f"{CHECKS}/entries",
+        json={
+            "kind": "menstrual_health_session",
+            "done_on": done.isoformat(),
+            "participants_count": 64,
+            "duration_minutes": 45,
+        },
+    )
+    assert res.status_code == 201, res.text
+    (event,) = [
+        e
+        for e in W.audit_events(admin_engine, school.tenant_id, "compliance.check.recorded")
+        if str(e["resource_id"]) == entry["id"]
+    ]
+    assert event["summary"]["kind"] == "menstrual_hygiene_facilities"
+    assert "incinerator" not in str(event)  # typed notes are never audited
+
+
+def test_FR_COMP_077_monthly_return_is_reminded(school: Any, admin_engine: Engine) -> None:
+    # Logged a month ago less 5 days: due in about 5 days (lead day 7).
+    done = X.cfg_next(S.today() + dt.timedelta(days=5), -1)
+    cid = X.check(admin_engine, school, kind="menstrual_hygiene_facilities", done_on=done)
+    assert checks.send_reminders(school.tenant_id) == 1
+    sent = _notices(admin_engine, school.tenant_id, cid)
+    assert sent
+    assert sent[0].params["check"] == "Menstrual hygiene facilities and monthly compliance report"
+    assert sent[0].params["state"] == "due"
+    assert checks.send_reminders(school.tenant_id) == 0
