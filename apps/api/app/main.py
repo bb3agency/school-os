@@ -33,10 +33,12 @@ from app.documents.api import router as documents_router
 from app.dq.apaar_board_api import router as dq_apaar_board_router
 from app.dq.api import router as dq_router
 from app.dq.api import tasks_router as dq_tasks_router
+from app.dq.board_marks_api import router as board_marks_router
 from app.dq.fix_letter_api import router as dq_fix_letter_router
 from app.dq.followup_api import router as dq_followup_router
 from app.dq.udise_api import router as udise_router
 from app.exports.api import router as exports_router
+from app.exports.board_marks_api import router as board_marks_sheets_router
 from app.exports.pack_api import router as export_packs_router
 from app.extraction.api import router as extraction_router
 from app.fees import webhook as payments_webhook
@@ -77,6 +79,7 @@ from app.public.api import router as public_router
 from app.public.config import rules as public_rules
 from app.students.api import router as students_router
 from app.students.board_candidate_api import router as board_candidate_router
+from app.students.second_exam_api import router as second_exam_router
 from app.tally.api import agent_router as tally_agent_router
 from app.tally.api import router as tally_router
 from app.tally.api_vouchers import router as tally_vouchers_router
@@ -113,11 +116,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(tenancy_router)
     app.include_router(students_router)
     app.include_router(board_candidate_router)  # FO-10 board candidate choices
+    app.include_router(second_exam_router)  # FT-10 CBSE Class X second exam list
     app.include_router(audit_router)
     app.include_router(documents_router)
     app.include_router(imports_router)
     app.include_router(udise_router)  # FO-02 UDISE+ correction requests (before dq paths)
     app.include_router(dq_router)
+    app.include_router(board_marks_router)  # FT-10 board marks pre-check
     app.include_router(dq_followup_router)
     app.include_router(dq_fix_letter_router)  # FA-08 fix-owner letters
     app.include_router(dq_apaar_board_router)  # FR-APC-008..020 APAAR on board forms
@@ -129,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(breakglass_router)
     app.include_router(changes_router)
     app.include_router(extraction_router)
+    app.include_router(board_marks_sheets_router)  # FT-10 check sheets (before /exports/{id})
     app.include_router(exports_router)
     app.include_router(export_packs_router)  # FO-06 enrolment statistics, FO-11 scheme packs
     app.include_router(admin_router)

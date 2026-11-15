@@ -47,6 +47,8 @@ export const CLIENT_NAMESPACES = {
     "attendance.nav",
     "auth",
     "boardCandidates.nav",
+    "boardMarks.nav",
+    "boardMarks.second.nav",
     "breaches.nav",
     "breakGlass.nav",
     "brief.nav",

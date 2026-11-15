@@ -1438,6 +1438,18 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             h=b"\x00" * 32,
             d=ids["doc"],
         )
+        # FT-10 (0118_board_marks): the exam chosen for a board marks component.
+        _run(
+            c,
+            "INSERT INTO sis.dq_board_mark_sources (id, tenant_id, academic_year_id, "
+            "profile_key, component_key, exam_id, created_by, updated_by) VALUES (:i, :t, :y, "
+            "'cbse-ia-x-2027', 'internal_assessment', :e, :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            e=exam,
+            u=u["user"],
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,

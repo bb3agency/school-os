@@ -1,0 +1,22 @@
+# Second-exam profile: CBSE Class X second (May, optional) board examination 2027 (FT-10;
+# FR-EXP-041..046; DQ-034). The registration rules are app/students/second_exam.yaml; the check
+# sheet layout is in app/exports/config.yaml `second_exam_sheets`.
+#
+# UNVERIFIED (owner decision D3, docs/18 §8): see the sources of the rules file. The attempts
+# below are the two results the best-of-two view compares (information only; the rule that the
+# better score counts is not confirmed).
+key: cbse-second-exam-2027
+version: 1
+label_en: CBSE Class X second board exam 2027 (May)
+label_te: CBSE X తరగతి రెండో బోర్డు పరీక్ష 2027 (మే)
+board: CBSE
+classes: [X]
+verified: false
+source:
+  - https://www.cbse.gov.in/cbsenew/cbse.html
+  - https://www.freepressjournal.in/amp/education/cbse-releases-loc-schedule-for-class-10-second-board-exam-2026-submission-from-april-16-to-22
+required_fields: [full_name, admission_no]
+second_exam_scheme: cbse-second-exam-x
+attempts:
+  - {key: first_attempt, label_en: First board exam (February) result}
+  - {key: second_attempt, label_en: Second board exam (May) result}

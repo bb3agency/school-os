@@ -209,3 +209,35 @@ rules:
     severity: {mode: fixed, level: high}
     explanation_key: DQ-032
     routes: [ROUTE-CANDIDATE]
+
+  # FT-10 (FR-EXP-031..035; D89): board internal-assessment, practical and project marks for
+  # profiles with a `marks` section (cbse-ia-x-2027, cbse-ia-xii-2027, cisce-internal-2027,
+  # bseap-ssc-internal-2027; verified: false). Every candidate x board subject has each component
+  # mark, from the exam the school chose for that component, within the profile's maximum. One
+  # finding per subject and component (attribute key marks_<code>_<component>), or per component
+  # without a chosen exam. Marks are never changed or rescaled (invariant 6).
+  - id: DQ-033
+    version: 1
+    check: board_marks
+    scope: student
+    attribute_keys: [first_language, second_language, third_language, board_subjects]
+    sources: [canonical]
+    requires_profile: true
+    severity: {mode: fixed, level: high}
+    explanation_key: DQ-033
+    routes: [ROUTE-MARKS]
+
+  # FT-10 (FR-EXP-041..044; D89): the CBSE Class X second (May, optional) board exam list for
+  # profiles with a `second_exam_scheme` (cbse-second-exam-2027), checked against
+  # app/students/second_exam.yaml (verified: false). One finding per field; the reason sets the
+  # explanation. Nothing is corrected automatically (invariant 6).
+  - id: DQ-034
+    version: 1
+    check: second_exam
+    scope: student
+    attribute_keys: [second_exam_opt_in, second_exam_subjects]
+    sources: [canonical]
+    requires_profile: true
+    severity: {mode: fixed, level: high}
+    explanation_key: DQ-034
+    routes: [ROUTE-SECOND-EXAM]

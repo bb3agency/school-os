@@ -53,6 +53,7 @@ from app.apaar import service as apaar
 from app.authz.context import Scopes, UserContext
 from app.core.ids import new_id
 from app.dq import repository as repo
+from app.dq.board_marks_facts import load_board_marks, uses_marks
 from app.dq.checks import (
     CANONICAL,
     RESERVED_DETAILS,
@@ -66,6 +67,7 @@ from app.dq.checks import (
     evaluate,
     fingerprint_of,
 )
+from app.dq.marks_checks import MARKS_CODE_KEYS
 from app.dq.matching import load_match_policy, load_variant_dictionary
 from app.dq.models import ACTIVE_STATUSES, NEEDS_CONFIRMATION
 from app.dq.profiles import Profile, load_engine_config, load_profiles
@@ -218,6 +220,11 @@ def load_context(
         scheme = schemes.get(profile.candidate_scheme) if profile.candidate_scheme else None
         if scheme is not None:
             canonical_keys.update(scheme.keys)
+        # FT-10 (DQ-033, DQ-034): the recorded board codes and the second-exam registration.
+        if uses_marks(profile):
+            canonical_keys.update(MARKS_CODE_KEYS)
+        if profile.second_exam_scheme:
+            canonical_keys.update(students.SECOND_EXAM_KEYS)
     source_keys.update(canonical_keys & {"full_name", "father_name", "mother_name", "dob"})
     facts = load_facts(session, student_ids, source_keys, canonical_keys)
     return CheckContext(
@@ -230,6 +237,8 @@ def load_context(
         identity_keys=identity_keys,
         class_boards=tenancy.school_boards(session)[1],
         candidate_schemes=schemes,
+        board_marks=load_board_marks(session, list(student_ids), profiles),
+        second_exam_schemes={s.key: s for s in students.second_exam_schemes()},
     )
 
 

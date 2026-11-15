@@ -135,6 +135,50 @@ profiles:
         Restricted contact data (C3) kept out of the pre-check sheet (data minimisation); the
         clerk enters it on the portal from the student record.
 
+# FT-10 (FR-EXP-038, FR-EXP-047; D89): check sheets of the board marks pre-check profiles and
+# the CBSE Class X second exam list, keyed by the DQ profile. `columns` is the board upload
+# screen's order as far as public sources show it. UNVERIFIED (owner decision D3): CBSE uploads
+# subject by subject (roll number, name, marks); the board roll number is not held by SchoolOS
+# and is typed on the portal. A sheet is final only when every component has an exam and every
+# chosen exam is locked (FT-01); otherwise every file says DRAFT. Marks are printed only when
+# they are within the maximum; any other state leaves the cell empty and says why in `status`.
+board_marks_sheets:
+  cbse-ia-x-2027:
+    layout_version: 1
+    verified: false
+    columns: [roll_no, admission_no, full_name, subject_code, subject_name, component, max_marks,
+              marks, status]
+  cbse-ia-xii-2027:
+    layout_version: 1
+    verified: false
+    columns: [roll_no, admission_no, full_name, subject_code, subject_name, component, max_marks,
+              marks, status]
+  cisce-internal-2027:
+    layout_version: 1
+    verified: false
+    columns: [admission_no, full_name, class_section, subject_code, subject_name, component,
+              max_marks, marks, status]
+  bseap-ssc-internal-2027:
+    layout_version: 1
+    verified: false
+    columns: [admission_no, full_name, class_section, subject_code, subject_name, component,
+              max_marks, marks, status]
+second_exam_sheets:
+  cbse-second-exam-2027:
+    layout_version: 1
+    verified: false
+    columns: [roll_no, admission_no, full_name, class_section, subject_codes, subject_names]
+mark_states:
+  ok: ""
+  missing: Mark missing
+  absent: Marked absent (check the board's rule)
+  above_max: Above the maximum
+  max_differs: Paper not out of the board maximum (enter it out of the maximum)
+  no_exam: No exam chosen for this component
+  unmapped: No catalogue subject has this board code
+  unlisted: Board code not in this profile
+  no_subjects: Languages and subjects not recorded
+
 # Generic student list (student.export, step-up): any attribute of the catalog except
 # `never_exported`, plus these structure columns. Restricted (C3) attributes need
 # student.read_sensitive and are listed in the audit event.

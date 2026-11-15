@@ -86,6 +86,35 @@ marks.
 - "Type a number from 0 to …, or AB": a mark is above the maximum or not a number.
 - "No students in this section": students are not placed in the section yet; ask the office.
 
+**Board internal marks (CBSE Class X and XII, CISCE, AP SSC)**
+
+Uploaded internal-assessment, practical and project marks are final on the board portal, so check
+them first. The subjects and maximums come from public sources and are not yet checked against
+the board's screen; compare them once.
+
+1. On **School structure** > **Subjects**, make sure each subject of Class X or XII has its
+   **board codes** (for example Mathematics: 041 and 241). The CBSE defaults already have them.
+2. Open **Board marks pre-check** and choose the **Board upload**. For each component (for example
+   **Internal assessment**), choose the **exam** whose marks are the board marks, then **Save
+   exams**. Enter those marks out of the board maximum (for example out of 20): SchoolOS never
+   converts marks.
+3. Choose a **Section** and select **Run checks**. Fix what is listed (missing, absent, above the
+   maximum, not out of the maximum) through marks entry.
+4. When the marks are final, lock the exam on **Marks**. The sheet says **Final** only when every
+   component has an exam and every chosen exam is locked; before that it says **DRAFT**.
+5. Select **Download XLSX** (one sheet per subject) or **Download CSV** and type or upload from it
+   on the board portal. SchoolOS does not upload anything.
+
+**CBSE Class X second board exam (May)**
+
+1. The office records each student's languages and subjects on **Board candidates** first.
+2. On **Second board exam**, choose the Class X section, tick **Registered** and the subjects the
+   student takes again (up to three, only the subjects offered), then save.
+3. Problems show next to each student and as findings after **Run checks**. Download the list for
+   the board's list of candidates.
+4. After the results, choose the exams where you typed the first and second results to see which
+   would count. This is information only: the rule is not confirmed.
+
 ## 2. Getting ready for a portal window
 
 Work through these in order, starting at least a month before the window.

@@ -626,6 +626,8 @@ source_modules =
     app.dq.calendar
     # FO-01/FO-03 follow-up and UDISE+ to-do rules (FR-UDI-021..040)
     app.dq.followup_config
+    # FT-10 board marks lines (FR-EXP-031..035, DQ-033)
+    app.dq.marks_checks
 forbidden_modules =
     sqlalchemy
     fastapi

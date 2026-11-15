@@ -146,3 +146,21 @@ udise_correction_lines = Table(
     Column("attribute_key", Text, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
+
+# FT-10 (0118_board_marks): which exam feeds each component of a board marks profile, or each
+# attempt of the second exam (C1, no student data).
+board_mark_sources = Table(
+    "dq_board_mark_sources",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("tenant_id", Uuid, nullable=False),
+    Column("academic_year_id", Uuid, nullable=False),
+    Column("profile_key", Text, nullable=False),
+    Column("component_key", Text, nullable=False),
+    Column("exam_id", Uuid, nullable=False),
+    Column("created_by", Uuid, nullable=False),
+    Column("updated_by", Uuid, nullable=False),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
+    Column("version", Integer, nullable=False),
+)

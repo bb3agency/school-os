@@ -225,6 +225,20 @@ export function SchoolShell({
           icon: "clipboard",
         },
         {
+          // FT-10 (FR-EXP-031..040): board internal-assessment pre-check and check sheets.
+          href: "/marks/board-marks",
+          label: t("boardMarks.nav"),
+          permission: "dq.findings.read",
+          icon: "checkCircle",
+        },
+        {
+          // FT-10 (FR-EXP-041..047): CBSE Class X second (May) board exam list.
+          href: "/marks/second-exam",
+          label: t("boardMarks.second.nav"),
+          permission: ["student.update_nonidentity", "export.board"],
+          icon: "clipboard",
+        },
+        {
           // FO-03 (FR-UDI-031..040): what to repeat in UDISE+ after a TC, a leaver, an
           // admission or a promotion.
           href: "/findings/udise-todo",

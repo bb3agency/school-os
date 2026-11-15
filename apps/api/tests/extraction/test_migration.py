@@ -314,11 +314,8 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0114_report_cards",  # FT-03/FT-04 schemes and report cards
         "0115_fee_financing",  # ADR-0063 fee financing
         "0116_wellbeing",  # FR-WEL student wellbeing guidelines and referrals (ADR-0062)
-        "0106_subject_catalogue",  # FT-02 subject catalogue
-        "0107_contact_changes",  # FP-06 change of number requests
-        "0108_f5_leftovers",  # F5 follow-ups
-        "0109_absence_replies",  # FP-09 absence replies and late arrival alert
-        "0117_admissions_enquiries",  # ADR-0061 admission enquiry register (D89)
+        "0117_admissions_enquiries",  # ADR-0061 admissions desk
+        "0118_board_marks",  # FT-10 board marks pre-check, second exam list (D89)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

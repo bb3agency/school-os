@@ -68,7 +68,9 @@ def test_US_501_run_then_list_findings_with_explanations(world: Any, api: Any) -
 def test_US_501_summary_rules_and_profiles(world: Any, api: Any) -> None:
     who = world.person("principal")
     rules = api.call(who, "GET", "/api/v1/dq/rules").json()
-    assert [r["id"] for r in rules] == [f"DQ-{i:03d}" for i in (*range(1, 13), 21, 22, 30, 31, 32)]
+    assert [r["id"] for r in rules] == [
+        f"DQ-{i:03d}" for i in (*range(1, 13), 21, 22, 30, 31, 32, 33, 34)
+    ]
     assert all(r["explanation"]["en"] and r["explanation"]["te"] for r in rules)
     assert rules[0]["routes"][0] == {
         "code": "ROUTE-UIDAI",
@@ -85,6 +87,12 @@ def test_US_501_summary_rules_and_profiles(world: Any, api: Any) -> None:
         "bseap-ssc-2027",
         "apaar",
         "udise-plus",
+        # FT-10 (FR-EXP-031, FR-EXP-041): board marks and second-exam profiles.
+        "cbse-ia-x-2027",
+        "cbse-ia-xii-2027",
+        "cisce-internal-2027",
+        "bseap-ssc-internal-2027",
+        "cbse-second-exam-2027",
     }
     summary = api.call(
         who,

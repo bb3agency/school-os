@@ -1,0 +1,45 @@
+# Board marks pre-check profile: CBSE Class X internal assessment and skill-subject practical
+# marks, board examinations 2027 (FT-10; FR-EXP-031..035; DQ-033). Loaded and validated by
+# app.dq.profiles.load_profiles(); the file name is the profile key. The check sheet layout
+# (column order) is in app/exports/config.yaml `board_marks_sheets`.
+#
+# UNVERIFIED (owner decision D3, docs/18 §8): from public, mostly secondary reports of the CBSE
+# scheme of assessment (80 board + 20 internal assessment for the main subjects; 50 theory + 50
+# practical for skill subjects) and of the 2026 marks upload circular (upload by 14 February,
+# uploaded marks are final). Confirm against the school's CBSE marks upload screen, then set
+# `verified: true` and bump `version`.
+key: cbse-ia-x-2027
+version: 1
+label_en: CBSE Class X internal assessment marks 2027
+label_te: CBSE X తరగతి అంతర్గత మూల్యాంకన మార్కులు 2027
+board: CBSE
+classes: [X]
+verified: false
+source:
+  - https://www.cbse.gov.in/cbsenew/cbse.html
+  - https://cbseacademic.nic.in/curriculum_2027.html
+# The sheet carries the name and admission number; the board roll number is typed on the portal.
+required_fields: [full_name, admission_no]
+marks:
+  # The languages and subjects recorded on the board candidates screen (FO-10).
+  subjects_from: candidate
+  components:
+    - {key: internal_assessment, label_en: "Internal assessment (periodic tests, notebook, subject enrichment)"}
+    - {key: practical, label_en: Practical (skill subjects)}
+  subjects:
+    - {code: "184", label_en: English Language and Literature, components: {internal_assessment: 20}}
+    - {code: "002", label_en: Hindi Course A, components: {internal_assessment: 20}}
+    - {code: "085", label_en: Hindi Course B, components: {internal_assessment: 20}}
+    - {code: "089", label_en: Telugu, components: {internal_assessment: 20}}
+    - {code: "122", label_en: Sanskrit, components: {internal_assessment: 20}}
+    - {code: "003", label_en: Urdu Course A, components: {internal_assessment: 20}}
+    - {code: "303", label_en: Urdu Course B, components: {internal_assessment: 20}}
+    - {code: "041", label_en: Mathematics Standard, components: {internal_assessment: 20}}
+    - {code: "241", label_en: Mathematics Basic, components: {internal_assessment: 20}}
+    - {code: "086", label_en: Science, components: {internal_assessment: 20}}
+    - {code: "087", label_en: Social Science, components: {internal_assessment: 20}}
+    - {code: "402", label_en: Information Technology, components: {practical: 50}}
+    - {code: "417", label_en: Artificial Intelligence, components: {practical: 50}}
+    - {code: "401", label_en: Retail, components: {practical: 50}}
+    - {code: "413", label_en: Introduction to Tourism, components: {practical: 50}}
+  unlisted: finding

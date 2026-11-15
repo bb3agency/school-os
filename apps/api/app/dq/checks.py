@@ -43,6 +43,12 @@ Check kinds and their rules:
                               subjects and photo tick of the scheme's candidates (the engine
                               passes the schemes of ``app.students.service.board_schemes``);
                               one finding per field to fix (FO-10)
+``board_marks`` (DQ-033)      per profile with ``marks``: every candidate x board subject has
+                              each component mark within its maximum (:mod:`app.dq.marks_checks`;
+                              the engine passes the exams, catalogue and papers; FT-10)
+``second_exam`` (DQ-034)      per profile with a ``second_exam_scheme``: the CBSE Class X second
+                              exam registration (``app.students.service.second_exam_schemes``);
+                              one finding per field (FT-10)
 ============================  =====================================================================
 
 The APAAR ID itself never appears in a finding: values are masked (``••••``) and a duplicate
@@ -62,6 +68,14 @@ from typing import Any, Final, Protocol
 
 from app.dq import readiness as rd
 from app.dq.explanations import load_explanations
+from app.dq.marks_checks import (
+    MARKS_CODE_KEYS,
+    BoardMarksFacts,
+    ComponentMark,
+    SubjectLine,
+    candidate_marks,
+    mark_text,
+)
 from app.dq.masking import mask_value
 from app.dq.matching import MatchClass, MatchPolicy, VariantDictionary, classify, match_key
 from app.dq.profiles import FORMAT_ISSUES, EngineConfig, NameFormat, Profile, profile_board
@@ -186,6 +200,31 @@ class CandidateIssueLike(Protocol):
     def group(self) -> str | None: ...
 
 
+class SecondExamIssueLike(Protocol):
+    @property
+    def field(self) -> str: ...
+    @property
+    def reason(self) -> str: ...
+    @property
+    def code(self) -> str | None: ...
+
+
+class SecondExamSchemeLike(Protocol):
+    """Second-exam rules (``app.students.service.SecondExamScheme``), seen by DQ-034."""
+
+    @property
+    def key(self) -> str: ...
+    @property
+    def version(self) -> int: ...
+    @property
+    def classes(self) -> tuple[str, ...]: ...
+    @property
+    def max_subjects(self) -> int: ...
+    def issues(
+        self, values: Mapping[str, str | None], /, *, absent: int | None = None
+    ) -> Iterable[SecondExamIssueLike]: ...
+
+
 class CandidateSchemeLike(Protocol):
     """A board candidate scheme (``app.students.service.BoardScheme``), seen by DQ-032."""
 
@@ -217,6 +256,10 @@ class CheckContext:
     class_boards: Mapping[str, str] = field(default_factory=dict)
     # FO-10 (DQ-032): board candidate schemes by key (profiles name one as candidate_scheme).
     candidate_schemes: Mapping[str, CandidateSchemeLike] = field(default_factory=dict)
+    # FT-10 (DQ-033, DQ-034): per profile key, the exams chosen per component or attempt, the
+    # catalogue subjects per class code and the papers; and the second-exam rules by key.
+    board_marks: Mapping[str, BoardMarksFacts] = field(default_factory=dict)
+    second_exam_schemes: Mapping[str, SecondExamSchemeLike] = field(default_factory=dict)
 
     def classify(self, a: str, b: str) -> Any:
         return classify(a, b, variants=self.variants, thresholds=self.policy.thresholds)
@@ -1037,6 +1080,206 @@ def _candidate_finding(  # noqa: PLR0917 - one call site
     )
 
 
+def _current_class(facts: StudentFacts, classes: Iterable[str]) -> str | None:
+    wanted = set(classes)
+    return next(
+        (e.class_code for e in facts.enrolments if e.current and e.class_code in wanted), None
+    )
+
+
+_MARK_CODES: Final[dict[str, str]] = {
+    "missing": "DQ-033",
+    "absent": "DQ-033-ABSENT",
+    "above_max": "DQ-033-RANGE",
+    "max_differs": "DQ-033-MAX",
+    "unmapped": "DQ-033-UNMAPPED",
+}
+
+
+class BoardMarksCheck(_Check):
+    """DQ-033 (FT-10): for profiles with ``marks``, every candidate (current class in the
+    profile's classes) x board subject has each component mark, from the exam chosen for the
+    component, within the profile's maximum. One finding per subject and component, one per
+    component without a chosen exam, one per unlisted code, one when no subject is recorded.
+    Codes, labels and maxima only: never a mark or a name."""
+
+    def evaluate(self, context: CheckContext, /) -> Iterator[Finding]:
+        rule = self.rule
+        severity = _fixed(rule)
+        for profile in context.profiles:
+            spec = profile.marks
+            facts = context.board_marks.get(profile.key)
+            if spec is None or facts is None:
+                continue
+            labels = {c.key: c.label_en for c in spec.components}
+            for student in context.students.values():
+                class_code = _current_class(student, profile.classes)
+                if class_code is None:
+                    continue
+                values = {k: student.canonical_value(k) for k in MARKS_CODE_KEYS}
+                result = candidate_marks(
+                    spec,
+                    student_id=student.student_id,
+                    class_code=class_code,
+                    values=values,
+                    facts=facts,
+                )
+                if result.no_subjects:
+                    yield make_finding(
+                        rule,
+                        student.student_id,
+                        severity,
+                        attribute_key="marks_subjects",
+                        params={"profile": profile.key},
+                        profile_key=profile.key,
+                        explanation_code="DQ-033-NOSUBJECTS",
+                    )
+                    continue
+                no_exam: set[str] = set()
+                for line in result.lines:
+                    if not line.listed:
+                        yield make_finding(
+                            rule,
+                            student.student_id,
+                            severity,
+                            attribute_key=f"marks_{line.code.lower()}",
+                            details={"code": line.code},
+                            params={"profile": profile.key, "subject": line.code},
+                            profile_key=profile.key,
+                            explanation_code="DQ-033-UNLISTED",
+                        )
+                        continue
+                    for mark in line.components:
+                        if mark.state == "no_exam":
+                            no_exam.add(mark.key)
+                        elif mark.state != "ok":
+                            yield _mark_finding(
+                                rule, severity, student, profile, line, mark, labels
+                            )
+                for key in sorted(no_exam):
+                    yield make_finding(
+                        rule,
+                        student.student_id,
+                        severity,
+                        attribute_key=f"marks_component_{key}",
+                        details={"component": key},
+                        params={"profile": profile.key, "component": labels.get(key, key)},
+                        profile_key=profile.key,
+                        explanation_code="DQ-033-NOEXAM",
+                    )
+
+
+def _mark_finding(  # noqa: PLR0917 - one call site
+    rule: Rule,
+    severity: Severity,
+    student: StudentFacts,
+    profile: Profile,
+    line: SubjectLine,
+    mark: ComponentMark,
+    labels: Mapping[str, str],
+) -> Finding:
+    code = _MARK_CODES.get(mark.state, rule.explanation_key)
+    return make_finding(
+        rule,
+        student.student_id,
+        severity,
+        attribute_key=f"marks_{line.code.lower()}_{mark.key}",
+        details={
+            "code": line.code,
+            "component": mark.key,
+            "state": mark.state,
+            "max_marks": mark_text(mark.max_marks),
+            "exam_id": str(mark.exam_id) if mark.exam_id else None,
+        },
+        params=_template_params(
+            code,
+            {
+                "profile": profile.key,
+                "subject": f"{line.code} {line.label}",
+                "component": labels.get(mark.key, mark.key),
+                "max": mark_text(mark.max_marks),
+            },
+        ),
+        profile_key=profile.key,
+        explanation_code=code,
+    )
+
+
+def _template_params(code: str, params: Mapping[str, str | int]) -> dict[str, str | int]:
+    """Only the placeholders the explanation of ``code`` uses (render refuses extra ones)."""
+    wanted = load_explanations().get(code).placeholders
+    return {k: v for k, v in params.items() if k in wanted}
+
+
+_SECOND_CODES: Final[dict[str, str]] = {
+    "missing": "DQ-034",
+    "not_registered": "DQ-034-NOTREGISTERED",
+    "not_eligible": "DQ-034-ELIGIBLE",
+    "not_taken": "DQ-034-TAKEN",
+    "too_many": "DQ-034-MANY",
+    "absent_limit": "DQ-034-ABSENT",
+}
+SECOND_EXAM_VALUE_KEYS: Final = ("second_exam_opt_in", "second_exam_subjects", *MARKS_CODE_KEYS)
+FIRST_ATTEMPT: Final = "first_attempt"
+
+
+class SecondExamCheck(_Check):
+    """DQ-034 (FT-10): for profiles with a ``second_exam_scheme``, the registration of
+    students whose current class is in the scheme's and the profile's classes. One finding per
+    field (the first issue sets the explanation; ``reasons`` lists them all). The absent count
+    of the first exam is used only when the school chose its exam (attempt ``first_attempt``)."""
+
+    def evaluate(self, context: CheckContext, /) -> Iterator[Finding]:
+        rule = self.rule
+        severity = _fixed(rule)
+        for profile in context.profiles:
+            scheme = (
+                context.second_exam_schemes.get(profile.second_exam_scheme)
+                if profile.second_exam_scheme
+                else None
+            )
+            if scheme is None:
+                continue
+            facts = context.board_marks.get(profile.key)
+            first = facts.sources.get(FIRST_ATTEMPT) if facts is not None else None
+            classes = set(scheme.classes) & set(profile.classes or scheme.classes)
+            for student in context.students.values():
+                if _current_class(student, classes) is None:
+                    continue
+                values = {k: student.canonical_value(k) for k in SECOND_EXAM_VALUE_KEYS}
+                absent = (
+                    sum(1 for p in facts.papers_of(student.student_id, first) if p.absent)
+                    if facts is not None and first is not None
+                    else None
+                )
+                by_field: dict[str, list[SecondExamIssueLike]] = {}
+                for issue in scheme.issues(values, absent=absent):
+                    by_field.setdefault(issue.field, []).append(issue)
+                for key, issues in by_field.items():
+                    first_issue = issues[0]
+                    params: dict[str, str | int] = {"profile": profile.key}
+                    if first_issue.reason in ("not_eligible", "not_taken"):
+                        params["code"] = first_issue.code or ""
+                    if first_issue.reason == "too_many":
+                        params["max"] = scheme.max_subjects
+                    yield make_finding(
+                        rule,
+                        student.student_id,
+                        severity,
+                        attribute_key=key,
+                        details={
+                            "scheme": scheme.key,
+                            "scheme_version": scheme.version,
+                            "reasons": [{"reason": i.reason, "code": i.code} for i in issues],
+                        },
+                        params=params,
+                        profile_key=profile.key,
+                        explanation_code=_SECOND_CODES.get(
+                            first_issue.reason, rule.explanation_key
+                        ),
+                    )
+
+
 CHECKS: Final[dict[CheckKind, Callable[[Rule], RuleCheck[CheckContext]]]] = {
     CheckKind.NAME_MATCH: NameMatchCheck,
     CheckKind.VALUE_EQUAL: ValueEqualCheck,
@@ -1051,6 +1294,8 @@ CHECKS: Final[dict[CheckKind, Callable[[Rule], RuleCheck[CheckContext]]]] = {
     CheckKind.APAAR_DEMOGRAPHICS: ApaarDemographicsCheck,
     CheckKind.READINESS_DIFF: ReadinessCheck,
     CheckKind.BOARD_CANDIDATE: BoardCandidateCheck,
+    CheckKind.BOARD_MARKS: BoardMarksCheck,
+    CheckKind.SECOND_EXAM: SecondExamCheck,
 }
 
 

@@ -283,6 +283,12 @@ def test_API4_every_list_route_caps_limit(app: FastAPI) -> None:
 
 # Path parameters that are not UUIDs, with the reason.
 NON_UUID_PATH_PARAMS = {
+    # FT-10: a board marks or second-exam profile key (bounded, pattern-checked configuration).
+    ("PUT", "/api/v1/board-marks/{profile_key}/sources", "profile_key"),
+    ("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}", "profile_key"),
+    ("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two", "profile_key"),
+    ("GET", "/api/v1/exports/board-marks/{profile_key}/sheet", "profile_key"),
+    ("GET", "/api/v1/exports/second-exam/{profile_key}/sheet", "profile_key"),
     # Feature-flag keys are a bounded, pattern-checked catalog key (FlagKey).
     ("PUT", "/api/v1/platform/flags/{key}", "key"),
     ("PUT", "/api/v1/platform/flags/{key}/tenants/{tenant_id}", "key"),
@@ -385,6 +391,15 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.fees.financing_schemas.CatalogueEntryOut.key": "financing partner catalogue code",
     "app.fees.financing_schemas.PartnerOut.partner_key": "financing partner catalogue code",
     "app.students.schemas.AttributeOut.key": "attribute catalog key",
+    # FT-10: board marks profile, component and portal calendar event codes.
+    "app.dq.board_marks_schemas.BoardMarksProfileOut.key": "board marks profile code",
+    "app.dq.board_marks_schemas.MarksComponentOut.key": "marks component code",
+    "app.dq.board_marks_schemas.ComponentMarkOut.key": "marks component code",
+    "app.dq.board_marks_schemas.BoardMarkSourceOut.component_key": "marks component code",
+    "app.dq.board_marks_schemas.BoardMarksWindowOut.event_key": "portal calendar event code",
+    "app.dq.board_marks_schemas.BoardMarksSectionOut.profile_key": "board marks profile code",
+    "app.dq.board_marks_schemas.BestOfTwoOut.profile_key": "second-exam profile code",
+    "app.students.second_exam_schemas.SecondExamSchemeOut.key": "second-exam rules code",
     # FO-10: board candidate scheme and subject group codes (board_catalogue.yaml).
     "app.students.board_candidate_schemas.BoardSchemeOut.key": "board scheme code",
     "app.students.board_candidate_schemas.BoardSubjectGroupOut.key": "subject group code",

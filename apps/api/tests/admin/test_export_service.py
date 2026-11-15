@@ -200,6 +200,7 @@ EXPECTED_TABLES = {
     "report_card_remarks",
     "report_card_batches",
     "report_cards",
+    "dq_board_mark_sources",  # FT-10 (0118_board_marks)
     "behaviour_notes",
     "insight_flags",
     "flag_actions",

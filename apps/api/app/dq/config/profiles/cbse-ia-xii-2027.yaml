@@ -1,0 +1,46 @@
+# Board marks pre-check profile: CBSE Class XII practical, project and internal assessment marks,
+# board examinations 2027 (FT-10; FR-EXP-031..035; DQ-033). The check sheet layout is in
+# app/exports/config.yaml `board_marks_sheets`.
+#
+# UNVERIFIED (owner decision D3, docs/18 §8): from public, mostly secondary reports of the CBSE
+# senior secondary scheme of studies (practical 30 for science subjects, project 20 for
+# commerce and humanities subjects, internal assessment 20 for languages and mathematics) and of
+# the 2026 practical and internal marks upload. Class XII streams differ per school, so the
+# subjects come from the class's subject catalogue (the subjects carrying one of the board codes
+# below; elective subjects only for students with a mark in a chosen exam). Confirm against the
+# school's CBSE marks upload screen, then set `verified: true` and bump `version`.
+key: cbse-ia-xii-2027
+version: 1
+label_en: CBSE Class XII practical and internal marks 2027
+label_te: CBSE XII తరగతి ప్రాక్టికల్, అంతర్గత మార్కులు 2027
+board: CBSE
+classes: [XII]
+verified: false
+source:
+  - https://www.cbse.gov.in/cbsenew/cbse.html
+  - https://cbseacademic.nic.in/curriculum_2027.html
+required_fields: [full_name, admission_no]
+marks:
+  subjects_from: catalogue
+  components:
+    - {key: practical, label_en: Practical}
+    - {key: project, label_en: Project}
+    - {key: internal_assessment, label_en: Internal assessment}
+  subjects:
+    - {code: "301", label_en: English Core, components: {internal_assessment: 20}}
+    - {code: "302", label_en: Hindi Core, components: {internal_assessment: 20}}
+    - {code: "041", label_en: Mathematics, components: {internal_assessment: 20}}
+    - {code: "042", label_en: Physics, components: {practical: 30}}
+    - {code: "043", label_en: Chemistry, components: {practical: 30}}
+    - {code: "044", label_en: Biology, components: {practical: 30}}
+    - {code: "083", label_en: Computer Science, components: {practical: 30}}
+    - {code: "065", label_en: Informatics Practices, components: {practical: 30}}
+    - {code: "029", label_en: Geography, components: {practical: 30}}
+    - {code: "048", label_en: Physical Education, components: {practical: 30}}
+    - {code: "037", label_en: Psychology, components: {practical: 30}}
+    - {code: "030", label_en: Economics, components: {project: 20}}
+    - {code: "027", label_en: History, components: {project: 20}}
+    - {code: "028", label_en: Political Science, components: {project: 20}}
+    - {code: "054", label_en: Business Studies, components: {project: 20}}
+    - {code: "055", label_en: Accountancy, components: {project: 20}}
+  unlisted: skip

@@ -145,6 +145,16 @@ from app.students.schemas import (
     ValueRecorded,
 )
 from app.students.search import parse_query, search_config, translit_key
+from app.students.second_exam_rules import (  # FT-10 second exam rules (re-exports)
+    SECOND_EXAM_KEYS as SECOND_EXAM_KEYS,  # noqa: PLC0414
+)
+from app.students.second_exam_rules import (
+    SecondExamScheme as SecondExamScheme,  # noqa: PLC0414
+)
+from app.students.second_exam_rules import load_second_exam_rules as _load_second_exam_rules
+from app.students.second_exam_schemas import (
+    SecondExamGridOut as SecondExamGridOut,  # noqa: PLC0414
+)
 from app.students.subjects import subject_report as subject_report  # noqa: PLC0414 - re-export
 from app.tenancy import service as tenancy
 
@@ -3816,3 +3826,19 @@ def board_schemes() -> tuple[BoardScheme, ...]:
     board pre-check sheets). Reference data only; :func:`candidate_issues` checks one
     candidate's choices against a scheme."""
     return tuple(_load_board_catalogue().schemes.values())
+
+
+def second_exam_schemes() -> tuple[SecondExamScheme, ...]:
+    """The second board exam rules of ``second_exam.yaml`` (FT-10; dq rule DQ-034, the second
+    exam list and its check sheet). Reference data only."""
+    return tuple(_load_second_exam_rules().schemes.values())
+
+
+def second_exam_section(
+    session: Session, ctx: UserContext, section_id: uuid.UUID
+) -> SecondExamGridOut:
+    """The second exam list of one section (FT-10; ``student.read_basic`` with its scope, 404
+    outside it), for the check sheet (``app.exports``) and the best-of-two view (``app.dq``)."""
+    from app.students import second_exam  # noqa: PLC0415 - second_exam imports this module
+
+    return second_exam.section_grid(session, ctx, section_id)
