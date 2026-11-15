@@ -1161,6 +1161,29 @@ Module `app/admissions` (`app/admissions/api.py`). Every route answers 404 `modu
 
 School settings `admissions_enabled` and `admission_seats` (`PATCH /tenant`, `tenant.settings.manage`). Notification template `admissions.follow_up.due` (resource type `admissions_desk`, counts only). Message purpose `admission_appointment`. **New error codes:** `enquiry_admitted`, `enquiry_closed`, `whatsapp_not_agreed`, `whatsapp_needs_phone`, `no_appointment`, `appointment_past`, `appointment_required`, `confirmation_already_sent`, `messaging_not_connected`, `lost_reason_required`, `lost_reason_not_allowed`, `not_assignable`, `same_enquiry`, `duplicate_loop`, `student_create_required`, `fee_collect_required`, `fees_off`, `section_required`, `no_sibling`.
 
+### Holistic progress cards (ADR-0066, wave F7; docs/03 §3.15b; built 2026-11-15)
+
+Module `app/hpc` (`app/hpc/api.py`). Every route answers 404 `module_hidden` while the school setting `hpc_enabled` is off. `hpc.read` (principal, exam coordinator; class teacher S), `hpc.record` (principal, exam coordinator; class teacher S), `hpc.setup`, `hpc.generate` (principal, exam coordinator), `hpc.approve` (principal); no step-up. A section, batch or card outside the caller's reach is 404. Only ids, codes and dates in URLs.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/hpc/formats` | any `hpc.*` | Every format (current version): `key`, `stage`, `title`, `classes`, `verified` (false), `sources`, `terms`, `parts` (`teacher`, `self`, `peer`, `parent`, `about_me`) with `levels` and `domains` → `items` (`type` `level`/`text`, `max_length`) (FR-HPC-001) |
+| GET | `/academic-years/{year_id}/hpc-formats` | any `hpc.*` | Per class: `format_key`, `format_version`, `suggested_format_key`, `version` (0 before the first choice) (FR-HPC-003) |
+| PUT | `/academic-years/{year_id}/classes/{class_id}/hpc-format` | `hpc.setup` | `{format_key}`; optional `If-Match`; 422 `unknown_format`; 409 `hpc_entries_exist`; audited `hpc.format_set` (FR-HPC-003, FR-HPC-004) |
+| GET | `/sections/{section_id}/hpc/entries?term=&part=&domain=` | `hpc.record` or `hpc.read` (S) | The grid: `items`, `levels`, `frozen`, `students` → `cells` (`item_key`, `level`, `text`, `version`); 409 `no_hpc_format`; 422 `unknown_term`, `unknown_part`, `unknown_domain` (FR-HPC-007) |
+| PUT | `/sections/{section_id}/hpc/entries` | `hpc.record` (S) | `{term, part, domain, entries: [{student_id, item_key, level? , text?, expected_version?}] ≤ 600}` → `{saved, removed, unchanged, cells: [{student_id, item_key, version}]}`; all or nothing; empty clears; 412 `hpc_entries_changed`; 409 `hpc_cards_approved`; 422 `not_in_section`, `unknown_item`, `level_out_of_scale`, `level_item`, `text_item`, `text_too_long`, `aadhaar_full_number_rejected`, `duplicate_entry`; audited `hpc.entries_saved` (counts only) (FR-HPC-008..FR-HPC-014) |
+| GET | `/sections/{section_id}/hpc/progress?term=` | any `hpc.*` (S) | Counts per part and domain (`cells`, `filled`), `students`, `format_key`, `batch_id`, `batch_status` (FR-HPC-015) |
+| POST | `/sections/{section_id}/hpc-cards` | `hpc.generate` | `{term, attendance_until?}` → batch detail + `ETag`; `Idempotency-Key`; 409 `no_hpc_format`; 422 `unknown_term`, `no_students`, `too_many_students`, `attendance_until_out_of_year`; audited `hpc.generated` (FR-HPC-017..FR-HPC-021) |
+| GET | `/hpc-batches?academic_year_id=` | any `hpc.*` | Batches in the sections the caller reaches (FR-HPC-028) |
+| GET | `/hpc-batches/{hpc_batch_id}` | `hpc.read`, `.generate` or `.approve` (S) | Batch with each card's PDF status; `ETag` |
+| POST | `/hpc-batches/{hpc_batch_id}/approve` | `hpc.approve` | Optional `If-Match`; 409 `already_approved`; queues one PDF per card (outbox `hpc.card.render_requested`, task `hpc.render_card`, queue `pdf`); freezes the term's entries; audited `hpc.approved` (FR-HPC-022) |
+| GET | `/hpc-batches/{hpc_batch_id}/print` | `hpc.read`, `.generate` or `.approve` (S) | A4 HTML of every card (`text/html`, CSP with one hashed style block, `no-store`; DRAFT until approved; the "not yet checked" notice while the format is unverified); audited (FR-HPC-024) |
+| GET | `/hpc-cards/{hpc_card_id}/print` | `hpc.read`, `.generate` or `.approve` (S) | One card; as above |
+| GET | `/hpc-cards/{hpc_card_id}/download-url` | `hpc.read` (S) | Presigned link ≤ 5 minutes; 409 `pdf_not_ready`, `document_not_ready`; audited (FR-HPC-027) |
+| POST | `/hpc-cards/{hpc_card_id}/render` | `hpc.generate` | Make a failed PDF again; 409 `not_approved` (FR-HPC-026) |
+
+School setting `hpc_enabled` (`PATCH /tenant`, `tenant.settings.manage`, audited with its value). Card PDFs are documents of purpose `report_card` (FT-04). Print and PDF routes have `render` budgets; the print views are in the BFF's `OWN_CSP_PATHS`. **New error codes:** `no_hpc_format`, `hpc_entries_exist`, `hpc_entries_changed`, `hpc_cards_approved`, `unknown_format`, `unknown_term`, `unknown_part`, `unknown_domain`, `unknown_item`, `level_out_of_scale`, `level_item`, `text_item`, `text_too_long`, `duplicate_entry`, `too_many_entries`, `no_students`, `attendance_until_out_of_year`.
+
 ## 5. Examples
 
 ### 5.1 Search students

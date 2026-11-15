@@ -143,6 +143,11 @@ roles:
       marks.subject.record: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
       marks.subject.read: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
       report_card.share: school  # FR-PUB-017 (ADR-0046 amendment 2026-11-15)
+      hpc.read: school  # FT-05 (ADR-0066)
+      hpc.record: school  # FT-05 (ADR-0066): keeps the principal a superset of the class teacher
+      hpc.setup: school  # FT-05 (ADR-0066)
+      hpc.generate: school  # FT-05 (ADR-0066)
+      hpc.approve: school  # FT-05 (ADR-0066): only the principal approves and releases
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
@@ -376,6 +381,10 @@ roles:
       completeness.read: school  # FT-14 (D86)
       report_card.read: school  # FT-04 (D89)
       report_card.generate: school  # FT-04 (D89)
+      hpc.read: school  # FT-05 (ADR-0066)
+      hpc.record: school  # FT-05 (ADR-0066)
+      hpc.setup: school  # FT-05 (ADR-0066)
+      hpc.generate: school  # FT-05 (ADR-0066)
       apaar.consent.read: school
       # R3-1B consents (ADR-0049; docs/07 §6.2)
       consent.read: school
@@ -403,6 +412,8 @@ roles:
       report_card.read: scoped  # FT-04 (D89): their sections
       report_card.remark: scoped  # FT-04 (D89): remarks for their sections
       report_card.share: scoped  # FR-PUB-017: report card links for their sections
+      hpc.read: scoped  # FT-05 (ADR-0066): their sections
+      hpc.record: scoped  # FT-05 (ADR-0066): keys in their sections' sheets
       support.ticket.create: school
       apaar.consent.read: scoped
       # R2-1C messaging (ADR-0043)

@@ -108,6 +108,7 @@ from app.documents import service as documents
 from app.documents.service import ObjectStore, ObjectWriter
 from app.dq import service as dq
 from app.fees import service as fees
+from app.hpc import service as hpc
 from app.identity import service as identity
 from app.identity.principal import STEP_UP_MAX_AGE
 from app.imports import service as imports
@@ -590,6 +591,8 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         # ADR-0061 (FR-ENQ-039): the admission enquiry register and its timeline; phone
         # numbers only with include_sensitive.
         *admissions.export_records(session, include_sensitive=snap.include_sensitive),
+        # ADR-0066 (FR-HPC-037): holistic progress card formats, entries, batches and cards.
+        *hpc.export_records(session),
         # ADR-0034: each person's Ask memory items and switch (their own work context; the
         # query log and conversations are not in the archive, docs/05 §12). Item texts only
         # with include_sensitive (D56).

@@ -56,6 +56,7 @@ from app.fees.api_online import webhook_router as payments_webhook_router
 from app.fees.api_reports import router as fees_reports_router
 from app.fees.api_tax import router as fees_tax_router
 from app.fees.api_upi import router as fees_upi_router
+from app.hpc.api import router as hpc_router
 from app.identity.api import router as identity_router
 from app.imports.api import router as imports_router
 from app.insights.api import router as insights_router
@@ -173,6 +174,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(wellbeing_router)
     # ADR-0061 admissions desk: 404 module_hidden while the school's switch is off.
     app.include_router(admissions_router)
+    # ADR-0066 holistic progress cards: 404 module_hidden while the school's switch is off.
+    app.include_router(hpc_router)
     # R2-1B fees (ADR-0042): every route answers 404 module_hidden while fees are off.
     app.include_router(fees_router)
     # R2-2E UPI and bank statements (ADR-0042 decision 9).

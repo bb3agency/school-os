@@ -370,6 +370,21 @@ _SECRET_NAME = re.compile(
 
 # Response fields whose names look like secrets, with the reason they may be returned.
 RESPONSE_FIELD_ALLOWLIST = {
+    # ADR-0066 (FR-HPC-001..FR-HPC-030): holistic progress card format, part, domain, item and
+    # term codes.
+    "app.hpc.schemas.HpcBatchDetailOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcBatchOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcCellOut.item_key": "HPC item code",
+    "app.hpc.schemas.HpcClassFormatOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcClassFormatOut.suggested_format_key": "HPC format code",
+    "app.hpc.schemas.HpcDomainOut.key": "HPC domain code",
+    "app.hpc.schemas.HpcFormatOut.key": "HPC format code",
+    "app.hpc.schemas.HpcGridOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcItemOut.key": "HPC item code",
+    "app.hpc.schemas.HpcPartOut.key": "HPC part code (teacher, self, peer, parent, about_me)",
+    "app.hpc.schemas.HpcProgressOut.format_key": "HPC format code",
+    "app.hpc.schemas.HpcSavedCellOut.item_key": "HPC item code",
+    "app.hpc.schemas.HpcTermOut.key": "term code (T1..T4)",
     # ADR-0061 (FR-ENQ-032): a stage or lost-reason code in the admission counts.
     "app.admissions.schemas.CountOut.key": "stage or lost-reason code",
     # FC-07 (FR-COMP-024..045): inspection pack catalogue and item codes.

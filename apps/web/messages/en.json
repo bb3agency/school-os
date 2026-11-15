@@ -16127,5 +16127,150 @@
       "year": "Academic year",
       "currentYear": "Current year"
     }
+  },
+  "hpc": {
+    "nav": "Progress cards (HPC)",
+    "navSetup": "Progress card setup",
+    "title": "Holistic progress cards",
+    "description": "Key in the teacher's assessment and the self, peer and parent sheets from paper, then print each child's card for the term.",
+    "setupLink": "Setup",
+    "noAccessTitle": "You cannot open progress cards",
+    "noAccessBody": "Ask the principal for access to holistic progress cards.",
+    "unverifiedTitle": "Formats not yet checked",
+    "unverifiedBody": "These formats are SchoolOS's reading of the PARAKH cards for each stage. They have not been checked against the official cards yet, and every printed card says so.",
+    "section": "Section",
+    "term": "Term",
+    "pickTitle": "Choose a section",
+    "pickBody": "Pick one of your sections to key in its progress cards.",
+    "noFormatTitle": "This class has no progress card format yet",
+    "noFormatBody": "Ask the principal or exam coordinator to choose the class's stage format under Setup.",
+    "tabsLabel": "Progress card work",
+    "tabs": {
+      "entry": "Enter from paper",
+      "cards": "Cards"
+    },
+    "entry": {
+      "title": "Entries for {section}",
+      "description": "One part of the card at a time. Every student is a row; choose the level from the sheet.",
+      "domain": "Part and area",
+      "domainOption": "{part} · {domain} ({filled} of {cells} filled)",
+      "paper": {
+        "self": "Copy what the child marked on their own sheet. Do not change the child's answers.",
+        "peer": "Copy the class's view of each child from the peer sheet. Never write down which classmate said what.",
+        "parent": "Copy what the parent wrote on the feedback sheet sent home or filled in at the meeting.",
+        "about_me": "Copy the child's own words, shortly. Leave out phone numbers, addresses and Aadhaar numbers."
+      }
+    },
+    "grid": {
+      "tableLabel": "Entries for {domain}",
+      "roll": "Roll",
+      "student": "Student",
+      "unnamed": "Name not recorded",
+      "empty": "Not entered",
+      "cellLabel": "{name}, {item}",
+      "keys": "Use the arrow keys to move. Press 1 to {max} to choose a level (the next row opens), Delete to clear. Text boxes save as you type.",
+      "frozenTitle": "These cards are approved",
+      "frozenBody": "Entries for this term are read-only. Generate the cards again to change them.",
+      "emptyTitle": "No students in this section",
+      "emptyBody": "Enrol students in the section first.",
+      "saving": "Saving…",
+      "saved": "All changes saved",
+      "upToDate": "No changes",
+      "unsaved": "{count, plural, one {# change not saved yet} other {# changes not saved yet}}",
+      "notSaved": "{count, plural, one {# change not saved yet. Check the connection and try again.} other {# changes not saved yet. Check the connection and try again.}}",
+      "retry": "Try again",
+      "saveNow": "Save now"
+    },
+    "cards": {
+      "readyTitle": "Generate the cards",
+      "readyBody": "Each child's card is made from the entries and the attendance register. Missing entries print as a dash.",
+      "filled": "{filled} of {cells} entries filled for {students, plural, one {# student} other {# students}}.",
+      "generate": "Generate cards",
+      "regenerate": "Generate again",
+      "generateHint": "The principal approves them before they are printed.",
+      "regenerateHint": "This makes the cards again from the current entries; the principal approves them again.",
+      "batchTitle": "{section} · {term}",
+      "approvedOn": "Approved on {date}",
+      "waiting": "Waiting for the principal's approval (version {generation})",
+      "printAll": "Print all cards",
+      "newTab": "opens in a new tab",
+      "draftTitle": "Draft",
+      "draftBody": "Printed pages say DRAFT until the principal approves the cards.",
+      "pdfs": "{ready} of {cards} PDFs ready",
+      "approve": "{count, plural, one {Approve # card} other {Approve # cards}}",
+      "approveHint": "Approving freezes this term's entries and makes one PDF per card.",
+      "tableLabel": "Progress cards of {section}",
+      "roll": "Roll",
+      "student": "Student",
+      "pdf": "PDF",
+      "actions": "Actions",
+      "unnamed": "Name not recorded",
+      "preview": "Preview",
+      "download": "Download PDF",
+      "retry": "Make PDF again",
+      "pdfStatus": {
+        "none": "Not made",
+        "queued": "Being made",
+        "ready": "Ready",
+        "failed": "Failed"
+      }
+    },
+    "settings": {
+      "title": "Progress card setup",
+      "description": "Turn holistic progress cards on and choose the stage format each class follows this year.",
+      "back": "Back to progress cards",
+      "noAccessTitle": "You cannot change progress card setup",
+      "noAccessBody": "Ask the principal to turn progress cards on or choose the formats.",
+      "switch": "Keep holistic progress cards (Classes I-VIII) in SchoolOS",
+      "switchHint": "Off by default. Turning it off hides the cards; entries and cards already made are kept.",
+      "privacyTitle": "Privacy review first",
+      "privacyBody": "Self and peer assessments are new data about children. Turn this on only after the school's privacy review, and tell parents in the school's notice.",
+      "formatsTitle": "Format per class",
+      "formatsBody": "Foundational (Classes I-II), preparatory (III-V) or middle (VI-VIII). The format cannot change once entries are keyed in for the year.",
+      "unverifiedTitle": "Formats not yet checked",
+      "unverifiedBody": "SchoolOS prepared these formats from its reading of the PARAKH cards. A person still has to check them against the official cards.",
+      "tableLabel": "Progress card format of each class",
+      "class": "Class",
+      "format": "Format",
+      "actions": "Actions",
+      "formatFor": "Format for {name}",
+      "none": "Not chosen",
+      "suggested": "Suggested for this class",
+      "save": "Save"
+    },
+    "errors": {
+      "module_hidden": {
+        "title": "Progress cards are switched off",
+        "body": "Ask the principal to turn them on under Progress cards > Setup."
+      },
+      "no_hpc_format": {
+        "title": "Choose the class's format first",
+        "body": "Ask the principal or exam coordinator to choose it under Setup."
+      },
+      "hpc_cards_approved": {
+        "title": "These cards are approved",
+        "body": "Generate the cards again before changing this term's entries."
+      },
+      "hpc_entries_changed": {
+        "title": "Someone else changed these entries",
+        "body": "Reload the page to see their changes, then type yours again."
+      },
+      "hpc_entries_exist": {
+        "title": "Entries already use this format",
+        "body": "Keep the class's format for this year; choose a different one next year."
+      },
+      "already_approved": {
+        "title": "Already approved",
+        "body": "These cards were approved meanwhile. Reload the page."
+      },
+      "not_approved": {
+        "title": "Approve the cards first",
+        "body": "A PDF is made only after the principal approves the cards."
+      },
+      "pdf_not_ready": {
+        "title": "The PDF is not ready yet",
+        "body": "Try again in a moment."
+      }
+    }
   }
 }

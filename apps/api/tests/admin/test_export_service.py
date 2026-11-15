@@ -200,6 +200,11 @@ EXPECTED_TABLES = {
     "report_card_remarks",
     "report_card_batches",
     "report_cards",
+    # ADR-0066 (0121_hpc_cards): holistic progress card formats, entries, batches and cards.
+    "hpc_class_formats",
+    "hpc_entries",
+    "hpc_batches",
+    "hpc_cards",
     "dq_board_mark_sources",  # FT-10 (0118_board_marks)
     "behaviour_notes",
     "insight_flags",

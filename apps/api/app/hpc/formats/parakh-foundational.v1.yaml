@@ -1,0 +1,128 @@
+# Holistic progress card, foundational stage (Classes I and II) (ADR-0066 decision 2; FT-05;
+# FR-HPC-001..FR-HPC-006).
+#
+# STRUCTURE AND SHORT LABELS ONLY, written by SchoolOS from its reading of the PARAKH
+# foundational-stage card and the NCF-FS curricular goals. No artwork and no paragraph of the
+# official card is copied. The scale names are OUR READING, not NCERT's wording. `verified` stays
+# false until a person checks this file against the official PARAKH PDF for the stage and a new
+# version is published with `verified: true` (owner question, ADR-0066 privacy review).
+#
+# Parts: teacher (per curricular domain), self, peer, parent, about_me. Items are a descriptor
+# level on the part's scale (default) or a short text (`type: text`, `max_length` <= 300).
+# Self, peer and parent sheets are filled in on paper and keyed in by staff (no student or
+# parent login; the peer who gave a view is never recorded).
+key: parakh-foundational
+version: 1
+stage: foundational
+title: Holistic progress card, foundational stage (Classes I-II)
+classes: [I, II, "1", "2"]
+verified: false
+sources:
+  - title: "PARAKH, NCERT: about PARAKH and the holistic progress card (official PDFs per stage not yet checked)"
+    url: https://parakh.ncert.gov.in/about-parakh
+  - title: "National Curriculum Framework for Foundational Stage 2022 (curricular goals; not yet checked)"
+terms:
+  - {key: T1, name: Term 1}
+  - {key: T2, name: Term 2}
+scales:
+  teacher:
+    - {value: 1, label: Beginner}
+    - {value: 2, label: Progressing}
+    - {value: 3, label: Proficient}
+  child:
+    - {value: 1, label: Not yet}
+    - {value: 2, label: Sometimes}
+    - {value: 3, label: "Yes"}
+  parent:
+    - {value: 1, label: Not yet}
+    - {value: 2, label: Sometimes}
+    - {value: 3, label: Often}
+parts:
+  - key: teacher
+    title: Teacher's assessment
+    scale: teacher
+    domains:
+      - key: physical
+        title: Physical development
+        items:
+          - {key: gross_motor, label: Moves with balance and control}
+          - {key: fine_motor, label: Uses hands and fingers with care}
+          - {key: health_habits, label: Follows healthy habits}
+      - key: socio_emotional
+        title: Socio-emotional and ethical development
+        items:
+          - {key: self_regulation, label: Manages feelings and waits for a turn}
+          - {key: relationships, label: Plays and works with others}
+          - {key: care, label: Shows care for people and things}
+      - key: cognitive
+        title: Cognitive development
+        items:
+          - {key: observation, label: Observes and asks questions}
+          - {key: numbers, label: Counts and compares numbers}
+          - {key: shapes, label: Sorts shapes and finds patterns}
+      - key: language
+        title: Language and literacy
+        items:
+          - {key: speaking, label: Listens and speaks with understanding}
+          - {key: reading, label: Reads simple words and sentences}
+          - {key: writing, label: Writes letters and simple words}
+      - key: aesthetic
+        title: Aesthetic and cultural development
+        items:
+          - {key: art, label: "Draws, colours and makes things"}
+          - {key: music, label: "Takes part in songs, rhymes and movement"}
+      - key: learning_habits
+        title: Positive learning habits
+        items:
+          - {key: attention, label: Stays with a task}
+          - {key: curiosity, label: Is curious and tries new things}
+      - key: overall
+        title: Teacher's note
+        items:
+          - {key: note, label: Teacher's note for the term, type: text, max_length: 300}
+  - key: self
+    title: Self-assessment (keyed in from the child's sheet)
+    scale: child
+    domains:
+      - key: my_learning
+        title: My learning
+        items:
+          - {key: enjoy, label: I enjoy coming to school}
+          - {key: ask, label: I ask when I do not understand}
+          - {key: finish, label: I finish my work}
+      - key: with_others
+        title: Me and others
+        items:
+          - {key: share, label: I share and take turns}
+          - {key: help, label: I help my friends}
+  - key: peer
+    title: Peer assessment (keyed in from the class's sheet)
+    scale: child
+    domains:
+      - key: with_others
+        title: My friend
+        items:
+          - {key: plays_well, label: Plays well with others}
+          - {key: shares, label: Shares things}
+          - {key: helps, label: Helps others}
+  - key: parent
+    title: Parent's feedback (keyed in from the parent's sheet)
+    scale: parent
+    domains:
+      - key: at_home
+        title: At home
+        items:
+          - {key: talks_school, label: Talks about school at home}
+          - {key: reads, label: Looks at books or is read to}
+          - {key: routine, label: Follows a daily routine}
+          - {key: comment, label: "Parent's comment", type: text, max_length: 300}
+  - key: about_me
+    title: All about me
+    scale: child
+    domains:
+      - key: about_me
+        title: All about me
+        items:
+          - {key: likes, label: I like, type: text, max_length: 120}
+          - {key: favourite_play, label: My favourite game or play, type: text, max_length: 120}
+          - {key: friends, label: I like to play with, type: text, max_length: 120}

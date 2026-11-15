@@ -1008,7 +1008,10 @@ def _b_snapshot(w: Any) -> uuid.UUID:
 def _module_on(path: str, w: Any) -> contextlib.AbstractContextManager[None]:
     """Tally routes need school A's connector flag; fee routes school A's fees switched on;
     disclosure routes school A as a CBSE school (R3-1C); admissions routes school A's desk
-    switched on (ADR-0061)."""
+    switched on (ADR-0061); holistic progress card routes school A's switch on (ADR-0066)."""
+    if _hpc().is_hpc_path(path):
+        hpc: contextlib.AbstractContextManager[None] = _hpc().switched_on(_ADMIN[0], w.a.tenant_id)
+        return hpc
     if _admissions().is_admissions_path(path):
         desk: contextlib.AbstractContextManager[None] = _admissions().switched_on(
             _ADMIN[0], w.a.tenant_id
@@ -1493,9 +1496,28 @@ def _report_card_links() -> ModuleType:
     return sys.modules[name]
 
 
+def _hpc() -> ModuleType:
+    """tests/hpc/support.py (ADR-0066 holistic progress cards)."""
+    name = "sos_test_hpc_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "hpc" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 # FR-PUB-017..030: report card parent links of school B's batch and card (same ids as FT-04).
 BODIES.update(_report_card_links().BOLA_BODIES)
 ACTOR.update(_report_card_links().BOLA_ACTOR)
+# ADR-0066 (D90): school B's holistic progress card batch and card.
+PARAM_TO_B["hpc_batch_id"] = lambda w: _hpc().b_batch(w, SW.ensure_students(w)["b_sb"])
+PARAM_TO_B["hpc_card_id"] = lambda w: _hpc().b_card(w, SW.ensure_students(w)["b_sb"])
+BODIES.update(_hpc().BOLA_BODIES)
+ACTOR.update(_hpc().BOLA_ACTOR)
 
 
 def _b_id(template: str, w: Any) -> uuid.UUID:
@@ -1535,6 +1557,7 @@ QUERY: dict[tuple[str, str], dict[str, str]] = {
     ("GET", "/api/v1/academic-years/{year_id}/calendar/month"): {"month": "2026-11"},
     **_disclosure().BOLA_QUERY,
     **_report_cards().BOLA_QUERY,
+    **_hpc().BOLA_QUERY,
 }
 
 

@@ -93,6 +93,24 @@ _TRANSITIONS: Mapping[str, frozenset[str]] = {
 # --- helpers ---------------------------------------------------------------------------------
 
 
+# One audit summary list holds at most this many items (app.audit.schemas.MAX_LIST_LEN).
+_AUDIT_LIST_LIMIT = 100
+
+
+def permissions_summary(keys: Iterable[str]) -> dict[str, list[str]]:
+    """A role's permission keys for an audit summary, sorted, in lists of at most the audit
+    list limit: ``permissions``, then ``permissions_2``, ``permissions_3`` ... (the principal
+    holds more than 100 grants since ADR-0066), so the role is still audited in full."""
+    ordered = sorted(keys)
+    chunks = [
+        ordered[i : i + _AUDIT_LIST_LIMIT] for i in range(0, len(ordered), _AUDIT_LIST_LIMIT)
+    ] or [[]]
+    return {
+        ("permissions" if n == 0 else f"permissions_{n + 1}"): chunk
+        for n, chunk in enumerate(chunks)
+    }
+
+
 def _request_id(ctx: UserContext | None = None) -> str | None:
     if ctx is not None and ctx.request_id:
         return ctx.request_id
@@ -1195,7 +1213,7 @@ def _ensure_breakglass_role(session: Session) -> Role:
             summary={
                 "role_key": BREAKGLASS_ROLE,
                 "is_system": True,
-                "permissions": sorted(template.permission_keys),
+                **permissions_summary(template.permission_keys),
             },
         )
     have = repo.role_permission_keys(session, [role.id])[role.id]
@@ -1374,7 +1392,7 @@ def clone_system_roles(session: Session, tenant_id: uuid.UUID) -> None:
                 action="role.created",
                 resource_type="role",
                 resource_id=role.id,
-                summary={"role_key": key, "is_system": True, "permissions": wanted},
+                summary={"role_key": key, "is_system": True, **permissions_summary(wanted)},
             )
             continue
         have = repo.role_permission_keys(session, [role.id])[role.id]
@@ -1589,7 +1607,12 @@ def _apply_system_role_plan(
             action="role.created",
             resource_type="role",
             resource_id=role.id,
-            summary={"role_key": key, "is_system": True, "permissions": list(perms), "via": via},
+            summary={
+                "role_key": key,
+                "is_system": True,
+                **permissions_summary(perms),
+                "via": via,
+            },
         )
     for key, perm in plan.add_grants:
         role_id = by_key[key].id

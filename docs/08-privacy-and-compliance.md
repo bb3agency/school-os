@@ -412,3 +412,14 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Transparency (§8).** The AI data-handling page lists "Draft remarks (report cards)" with what is sent and never sent.
 - **Release gate.** A privacy review of the AI rewrite (this section, the DPIA outline §10 and the records of processing §11: purpose "report-card remark drafting", categories "result bands and grades", recipient "AI provider, transient") before any school uses `ai` in production. *(PO to confirm.)*
 
+## 19. Holistic progress cards: self, peer and parent sections (ADR-0066, wave F7)
+
+**Status: built 2026-11-15, off by default.** **Release gate:** the privacy review in ADR-0066 signs off before any school switches holistic progress cards on in production (lead decision D90, PO to confirm). **Not legal advice.**
+
+- **Data class.** A child's self-assessment, the class's view of a child (peer assessment) and the parent's feedback about the child at home, next to the teacher's descriptor assessment and a few short "all about me" texts. Held: a descriptor level (1..5) per item, or a short text (at most the item's length, never more than 300 characters; refused when it holds a full Aadhaar number), per student, term, part, domain and item, with who keyed it in. Not held: which classmate gave a peer view (the teacher keys in the class's consolidated view), marks, ranks, health, caste, phone numbers or addresses.
+- **How it is collected.** On paper only. The child fills in the self and peer sheets in class, the parent the feedback sheet at home or at the meeting, and staff key them in. There is no student or parent login and no parent web form (ADR-0046 unchanged).
+- **Purpose and limits (invariant 14).** Only to print the child's progress card for the school and the family. Never used by insights, early-warning flags, the weekly brief, Ask, analytics, rankings or comparisons (import-linter contract `hpc-purpose-limit`); the card prints no rank. The only export is the school's own full data export.
+- **Lawful basis and notice.** Part of the school's education of the child (DPDP Act s.7, the educational purpose the family enrolled for) **(to confirm)**; the school's notice to parents should name self and peer assessments before the switch is turned on (privacy review question 2).
+- **Retention.** Record class `hpc_records` (C2): life of the school, like report cards (school records, never erased on request); the privacy review may shorten it for the self and peer entries once the card is approved (question 3). The format choices (`hpc_formats`) hold no personal data.
+- **Rights.** The access report shows a student's own entries (part, item and value) and cards; the card PDF is a document of the student. No entry names another child.
+- **Security.** RLS on every table with composite FKs, section scope for class teachers, audit of every write and print with ids and counts only (never values or texts), no values in logs.

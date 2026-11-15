@@ -283,6 +283,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       // FT-04 (FR-RC-014): report-card print views.
       `/bff/api/v1/report-card-batches/${id}/print`,
       `/bff/api/v1/report-cards/${id}/print`,
+      // ADR-0066 (FR-HPC-024): holistic progress card print views.
+      `/bff/api/v1/hpc-batches/${id}/print`,
+      `/bff/api/v1/hpc-cards/${id}/print`,
       // FR-WEL-018..020: wellbeing checklist, helpline notice, policy template.
       "/bff/api/v1/compliance/wellbeing/print",
       "/bff/api/v1/compliance/wellbeing/helplines/print",

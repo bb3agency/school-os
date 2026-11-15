@@ -962,7 +962,11 @@ def operating_modes() -> dict[str, frozenset[str]]:
 
 # Modules a school switch turns on (FR-FEE-001): hidden in every mode while the switch is off,
 # shown in every mode (also ``alongside``, ADR-0042 decision 12) while it is on.
-_SWITCHED_MODULES: Final = {"fees": "fees_enabled", "admissions": "admissions_enabled"}
+_SWITCHED_MODULES: Final = {
+    "fees": "fees_enabled",
+    "admissions": "admissions_enabled",
+    "hpc": "hpc_enabled",  # ADR-0066
+}
 
 
 def _hidden_modules(settings: TenantSettings) -> frozenset[str]:
@@ -1120,12 +1124,14 @@ def update_tenant_settings(
     # Settings audited with their new value: the operating mode (FR-TEN-022), the language
     # parents receive (ADR-0044, FR-LANG-001) and the school's fee switch (R2-1B, FR-FEE-001).
     # ADR-0061: the admissions switch too (FR-ENQ-001); ADR-0065: remark drafts (FR-RC-031).
+    # ADR-0066: the holistic progress card switch too (FR-HPC-031).
     for key in (
         "operating_mode",
         "parent_language",
         "fees_enabled",
         "admissions_enabled",
         "remark_drafts",
+        "hpc_enabled",
     ):
         if key in fields:
             summary[key] = getattr(merged, key)

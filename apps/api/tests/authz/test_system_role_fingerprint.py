@@ -40,7 +40,10 @@ from app.authz.catalog import system_roles
 #   marks.subject.*)
 # + FR-PUB-017 (report_card.share: principal, office admin, class teacher (scoped); ADR-0046
 #   amendment of 2026-11-15)
-PINNED = "c45ecc6ef8fb70699861c8563eedf5475e94b7a5a18e5bb6f899243054b4b68d"
+# + ADR-0066 holistic progress cards (hpc.read: principal, exam coordinator, class teacher
+#   (scoped); hpc.record: principal, exam coordinator, class teacher (scoped); hpc.setup,
+#   hpc.generate: principal, exam coordinator; hpc.approve: principal; D90)
+PINNED = "c1755be40f1f42335d90a28986a6ebca179cec069a76f6f80381a5636fea56e8"
 
 
 def fingerprint() -> str:

@@ -278,6 +278,8 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  // ADR-0066 holistic progress cards: the section picker comes from insights.
+  hpc: ["common", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",

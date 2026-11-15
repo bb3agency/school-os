@@ -463,6 +463,13 @@ class TenantSettings(BaseModel):
         "off by default). Audited with its value. Recorded enquiries are kept when it is "
         "turned off.",
     )
+    # ADR-0066 holistic progress cards (FR-HPC-031).
+    hpc_enabled: bool = Field(
+        default_factory=bool,  # False; optional in the schema
+        description="The school keeps holistic progress cards (Classes I-VIII) in SchoolOS "
+        "(ADR-0066; off by default until the privacy review). Audited with its value. Recorded "
+        "entries and cards are kept when it is turned off.",
+    )
     admission_seats: dict[ClassCode, AdmissionSeats] = Field(
         default_factory=dict,
         max_length=40,
@@ -539,6 +546,11 @@ class TenantSettingsPatch(_In):
     remark_drafts: RemarkDrafting | None = Field(
         default=None,
         description="``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).",
+    )
+    # ADR-0066 holistic progress cards: the switch audited with its value.
+    hpc_enabled: bool | None = Field(
+        default=None,
+        description="Turn holistic progress cards on or off for the school (ADR-0066).",
     )
     # R3-1A (ADR-0048). Both audited with field names only.
     privacy_contact: PrivacyContact | None = None

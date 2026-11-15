@@ -29,6 +29,8 @@ export interface SchoolFeatures {
   disclosure?: boolean;
   /** ADR-0061 admissions desk: the school's own switch `admissions_enabled` (default off). */
   admissions?: boolean;
+  /** ADR-0066 holistic progress cards: the school's own switch `hpc_enabled` (default off). */
+  hpc?: boolean;
 }
 
 interface SchoolNavSection {
@@ -190,6 +192,21 @@ export function SchoolShell({
           label: t("reportCards.nav"),
           permission: ["report_card.read", "report_card.remark", "report_card.generate"],
           icon: "file",
+        },
+        {
+          // ADR-0066 (FR-HPC-039): holistic progress cards, while the school's switch is on.
+          href: "/hpc",
+          label: t("hpc.nav"),
+          permission: ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"],
+          feature: "hpc",
+          icon: "file",
+        },
+        {
+          // ADR-0066 (FR-HPC-031): where the school's settings holder turns progress cards on.
+          href: "/hpc/setup",
+          label: t("hpc.navSetup"),
+          permission: "tenant.settings.manage",
+          icon: "settings",
         },
         {
           // FT-08 (FR-YRE-019): year-end results and the UDISE+ progression sheet.
