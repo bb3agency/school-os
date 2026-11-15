@@ -47,7 +47,8 @@ and withdrawal register for printing. You may be asked to confirm it's you.
 - **Check before submitting**: blockers must be cleared before a portal submission. Only you, the
   owner or an office admin can **Accept as it is** (waive) a problem; write why it is right as it is.
 - **Board readiness**: how many students are ready for each board and portal; print parent slips by
-  section.
+  section. **APAAR on board forms** lists the Class IX-XII students a CBSE form would reject today,
+  with who acts; refusals are shown as refusals (see the [office guide](office.md#2-checks-readiness-and-the-portal-calendar)).
 - **Portal calendar**: when a department circular gives the dates, select **Confirm the dates** and
   choose **Who owns the work**. The owner of the work gets a task and reminders 30, 14, 7 and 1 days
   before the window closes.
@@ -135,6 +136,13 @@ answers with **Save as verified answer**. Details: [office guide, section 9](off
 5. If the person withdraws, select **Mark as withdrawn**.
 
 Decisions ask you to confirm it's you. Someone else must close a request you logged yourself.
+
+**DPDP readiness** (under **Privacy**) now has **Parents checked for every consent (DPDP Rule 10)**.
+Every consent the office records says how it checked that the person who signed is the child's
+parent or guardian and is 18 or over: on the admission record, or an identity document seen (no ID
+number is written down). The item counts consents recorded before this check existed and students
+who are now 18: ask those students for their own decision. Points still open for counsel are in
+docs/privacy/dpdp-rule10-gap-check.md.
 
 **Notices** (under **Privacy**) holds the privacy notice templates. After the school gives one out,
 select **Record that we issued it**; tick **Also make the PDF of this notice** for an A4 copy to keep.

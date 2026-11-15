@@ -113,6 +113,24 @@ comes back.
 APAAR IDs print on certificates only when verified and consent is given. Ask the office to record
 consents; you can see them.
 
+**APAAR on board forms** (Findings > Board and portal readiness, the line "APAAR on board forms"
+under the counts) lists, for each Class IX-XII section whose board form asks for the APAAR ID
+(CBSE registration and list of candidates), the students the form would reject today and why:
+
+- **No consent decision recorded**: print the consent form (it offers refusal) and record the answer.
+- **Consent given, no APAAR ID**: create it in the UDISE+ portal, then record and verify it on the
+  student record.
+- **UDISE+ and Aadhaar details differ**: generation fails until they match; the line says who fixes
+  it (the parent: print the letter; UDISE+: the correction to the MEO; the register: a correction
+  request).
+- **APAAR ID not verified**, **not 12 digits** or **on two records**: check it against the portal.
+- **Refused (recorded)**: the parent's choice. Use the board's code for a refusal (REFUSED). Do not
+  ask the parent again.
+
+Select **Print the list** (all sections) or **Print this section** for an A4 copy with a "done"
+column. The board rules are marked "not yet confirmed" until a school checks them on the portal.
+AP State Board and CISCE classes show as "not applicable". No APAAR ID or Aadhaar number is shown.
+
 ## 5. Ask the school
 
 Examples: "Which students in Class X have no board registration number?" or "When does the board
