@@ -2820,6 +2820,17 @@ def closure_page(session: Session, closure_id: uuid.UUID, language: Language) ->
     )
 
 
+def message_statuses(session: Session, message_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The delivery status of each given message (queued, skipped, sent, delivered, read,
+    failed) for a module's own timeline (ADR-0061: admission confirmations). Status codes only."""
+    out: dict[uuid.UUID, str] = {}
+    for message_id in message_ids:
+        row = repo.get_message(session, message_id)
+        if row is not None:
+            out[row.id] = row.status
+    return out
+
+
 def office_phone(session: Session) -> str | None:
     """The school office phone set in the WhatsApp settings (the parent dues page shows it,
     ADR-0046 decision 2 "Dues"); ``None`` when unset or messaging is not offered."""
@@ -2851,6 +2862,7 @@ __all__ = [
     "join_slips",
     "list_templates",
     "live_tenant_ids",
+    "message_statuses",
     "office_phone",
     "optin_states",
     "parent_optin_state",

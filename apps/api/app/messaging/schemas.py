@@ -43,6 +43,7 @@ MessagePurpose = Literal[
     "school_closure",
     "school_reopening",
     "late_arrival",
+    "admission_appointment",
 ]
 
 

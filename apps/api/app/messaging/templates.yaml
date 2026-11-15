@@ -3,8 +3,11 @@
 # app/messaging/catalogue.py.
 #
 # templates   Business-initiated messages. Category UTILITY only: marketing templates are never
-#             created (a test refuses any other category; admissions, events for sale, camps and
-#             anything promotional do not belong here). Each template is created in every
+#             created (a test refuses any other category; admission campaigns, events for sale,
+#             camps and anything promotional do not belong here). The one admissions template,
+#             admission_appointment (ADR-0061), confirms a visit or interaction the family booked
+#             with the office: a transactional appointment confirmation, sent only to a number
+#             the family gave and agreed to for it (recorded on the enquiry), never a promotion. Each template is created in every
 #             school's WABA per language under the name sos_<key>_v<version>_<lang>. Bodies use
 #             Meta's positional variables {{1}}, {{2}}, ... in the order of `variables` (a
 #             body may not start or end with a variable). Variables carry only what the purpose
@@ -191,6 +194,28 @@ templates:
     te:
       reviewed: false
       body: "హాజరు సమాచారం ({{1}}): {{2}} ను {{3}} తేదీన ఆలస్యంగా వచ్చినట్లు నమోదు చేశారు. ఇది సరికాకపోతే దయచేసి పాఠశాల కార్యాలయాన్ని సంప్రదించండి."
+
+  # ADR-0061 (FR-ENQ-020..FR-ENQ-023): the appointment confirmation of an admission enquiry. No
+  # opt-in category: the family's agreement for this number is recorded on the enquiry itself.
+  # `appointment` is a fixed phrase from app/admissions (school visit / admission interaction).
+  admission_appointment:
+    version: 1
+    purpose: admission_appointment
+    category: utility
+    optin_category: null
+    variables:
+      - {name: school_name, max_length: 60}
+      - {name: appointment, max_length: 40}
+      - {name: child_first_name, max_length: 40}
+      - {name: date, max_length: 20}
+      - {name: time, max_length: 10}
+    buttons: []
+    en:
+      reviewed: true
+      body: "Appointment confirmed with {{1}}: {{2}} for {{3}} on {{4}} at {{5}}. Please call the school office if you need to change the time."
+    te:
+      reviewed: false
+      body: "అపాయింట్‌మెంట్ నిర్ధారణ ({{1}}): {{3}} కోసం {{2}}, {{4}} తేదీన {{5}} గంటలకు. సమయం మార్చాలంటే దయచేసి పాఠశాల కార్యాలయానికి ఫోన్ చేయండి."
 
 legacy:
   # FR-MSG-067: the version without buttons, still sent to schools that did not turn absence

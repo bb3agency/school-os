@@ -41,6 +41,7 @@ import datetime as dt
 import hashlib
 import itertools
 import json
+import re
 import uuid
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -2121,6 +2122,38 @@ def admission_numbers_outside_reach(session: Session, ctx: UserContext) -> list[
     return [adm for sid, adm in repo.admission_numbers(session).items() if sid not in reach]
 
 
+_ADMISSION_SERIES: Final = re.compile(r"^(.*?)([0-9]+)$")
+_ADMISSION_NO: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$")
+
+
+def suggest_admission_number(session: Session) -> str | None:
+    """A proposal for the next admission register number (ADR-0061; FR-ENQ-027): the number
+    after the highest one in the series of the most recently created student's number (the
+    same text before the trailing digits, compared ignoring case), keeping its zero padding
+    (``ADM/2026/0142`` -> ``ADM/2026/0143``), skipping numbers already taken. ``None`` when the
+    school has no admission numbers yet or the latest has no trailing digits. Only a proposal:
+    the office checks it against the physical register (BR-01) and may type another one. System
+    read (numbers only, no student data)."""
+    latest = repo.newest_admission_number(session)
+    found = _ADMISSION_SERIES.match(latest) if latest else None
+    if found is None:
+        return None
+    prefix, digits = found.group(1), found.group(2)
+    taken = {n.upper() for n in repo.admission_numbers(session).values()}
+    highest = 0
+    for number in taken:
+        match = _ADMISSION_SERIES.match(number)
+        if match is not None and match.group(1) == prefix.upper():
+            highest = max(highest, int(match.group(2)))
+    for step in range(1, 1000):
+        candidate = f"{prefix}{highest + step:0{len(digits)}d}"
+        if _ADMISSION_NO.match(candidate) is None:
+            return None
+        if candidate.upper() not in taken:
+            return candidate
+    return None
+
+
 def student_ids_for_import_batch(session: Session, batch_id: uuid.UUID) -> list[uuid.UUID]:
     """Students with a value recorded by import batch ``batch_id`` (dq runs for a batch).
     Callers intersect the result with :func:`list_students_in_scope`."""
@@ -2940,11 +2973,17 @@ def guardian_phone_index(
     return GuardianPhoneIndex(digest=digest, key_version=version, last4=phone[-4:])
 
 
-def phone_index(session: Session, phone: str) -> GuardianPhoneIndex:
-    """The blind index of a 10-digit mobile number under the school's active key (inbound
-    WhatsApp senders, matched without storing the number; FR-MSG-019)."""
+def phone_index(
+    session: Session, phone: str, *, key_version: int | None = None
+) -> GuardianPhoneIndex:
+    """The blind index of a 10-digit mobile number under the school's active key, or under
+    ``key_version`` (inbound WhatsApp senders, matched without storing the number, FR-MSG-019;
+    admission enquiries, comparable with guardians' phones for the sibling suggestion,
+    ADR-0061)."""
     clean = normalize_phone(phone)
-    digest, version = crypto.blind_index(session, clean, purpose=PHONE_INDEX_PURPOSE)
+    digest, version = crypto.blind_index(
+        session, clean, purpose=PHONE_INDEX_PURPOSE, key_version=key_version
+    )
     return GuardianPhoneIndex(digest=digest, key_version=version, last4=clean[-4:])
 
 

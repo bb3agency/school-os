@@ -29,6 +29,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.authz.context import UserContext
 from app.core import purge as purging
 from app.core.records import RecordTable
 from app.fees import _common as c
@@ -79,7 +80,14 @@ from app.fees._common import (
 from app.fees.money import ZERO
 from app.fees.online_schemas import PaymentLinkInfo
 from app.fees.receipts import MESSAGE_EVENT, RENDER_EVENT, RENDER_TASK
-from app.fees.schemas import DueLine, FeeAccountSummary, InstalmentDue, StudentDues
+from app.fees.schemas import (
+    DueLine,
+    FeeAccountSummary,
+    InstalmentDue,
+    ModeDetailsIn,
+    ReceiptCreate,
+    StudentDues,
+)
 from app.fees.subjects import fee_targets_of_student, subject_report
 from app.tenancy import service as tenancy
 
@@ -645,6 +653,77 @@ def collected_between(session: Session, first: dt.date, last: dt.date) -> tuple[
     return count, net
 
 
+# --- ADR-0061 admissions desk: the admission fee at the counter (FR-ENQ-029, FR-ENQ-030) ---------
+
+
+@dataclass(frozen=True, slots=True)
+class AdmissionPlan:
+    plan_id: uuid.UUID
+    name: str
+    category_code: str | None
+
+
+def admission_plans(
+    session: Session, academic_year_id: uuid.UUID, class_id: uuid.UUID
+) -> list[AdmissionPlan]:
+    """The active fee plans of one class and year (the admit form's plan choice). Names and
+    codes only; callers check :func:`enabled` first."""
+    return [
+        AdmissionPlan(plan_id=p.id, name=p.name, category_code=p.category_code)
+        for p in repo.list_plans(session, academic_year_id=academic_year_id, status="active")
+        if p.class_id == class_id
+    ]
+
+
+def can_collect(ctx: UserContext) -> bool:
+    """Whether the caller may take money at the counter (``fee.collect`` school-wide)."""
+    return ctx.has(COLLECT) and ctx.scope_for(COLLECT).school_wide
+
+
+@dataclass(frozen=True, slots=True)
+class AdmissionReceipt:
+    receipt_id: uuid.UUID
+    receipt_number: str
+    amount: Decimal
+
+
+def collect_admission_fee(
+    session: Session,
+    ctx: UserContext,
+    *,
+    student_id: uuid.UUID,
+    plan_id: uuid.UUID,
+    amount: Decimal,
+    mode: str,
+    mode_details: ModeDetailsIn,
+    utr: str | None,
+    include_past_instalments: bool,
+) -> AdmissionReceipt:
+    """Open the admitted student's fee account on ``plan_id`` and issue the admission fee
+    receipt, in the caller's transaction (``fee.collect``; 404 ``module_hidden`` when fees are
+    off). Every rule of a counter receipt applies (FR-FEE-010: at most what is due now, the day
+    must be open, UTR checks). The admissions module calls this from its admit flow."""
+    c.require_on(session, ctx)
+    c.require_school_wide(ctx, COLLECT)
+    account = setup.open_account_for_admission(
+        session, ctx, plan_id, student_id, include_past_instalments=include_past_instalments
+    )
+    receipt = receipts.issue_receipt(
+        session,
+        ctx,
+        ReceiptCreate(
+            account_id=account.id,
+            amount=amount,
+            mode=mode,
+            mode_details=mode_details,
+            utr=utr,
+        ),
+    )
+    return AdmissionReceipt(
+        receipt_id=receipt.id, receipt_number=receipt.receipt_number, amount=receipt.amount
+    )
+
+
 __all__ = [
     "ADDON_READ",
     "COLLECT",
@@ -663,6 +742,8 @@ __all__ = [
     "TALLY_MODES",
     "TAX_CERTIFICATE_PREPARING",
     "TAX_CERTIFICATE_RENDER_TASK",
+    "AdmissionPlan",
+    "AdmissionReceipt",
     "AskClassFees",
     "AskInstalment",
     "AskSchoolFees",
@@ -687,10 +768,13 @@ __all__ = [
     "TallyFeedHead",
     "account_summary",
     "addon_students",
+    "admission_plans",
     "ask_school_fees",
     "ask_student_fees",
     "assign_addon",
     "balances_as_of",
+    "can_collect",
+    "collect_admission_fee",
     "collected_between",
     "create_addon",
     "create_payment_intent",
