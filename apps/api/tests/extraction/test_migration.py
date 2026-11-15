@@ -324,6 +324,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0124_staff_register",  # F8 staff register and staff safety register (ADR-0067)
         "0125_fee_sponsors",  # FM-11 sponsor and scheme payers
         "0126_school_groups",  # FA-09 school groups and consolidated invoices
+        "0127_whatsapp_relay",  # FP-12 WhatsApp relay for dedicated schools (ADR-0070)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

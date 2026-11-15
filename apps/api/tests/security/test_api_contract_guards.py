@@ -318,6 +318,9 @@ NON_UUID_PATH_PARAMS = {
     ("GET", "/api/v1/public/certificates/{code}", "code"),
     # R2-2D: the Razorpay webhook route value (ADR-0047 decision 3), bounded; the guard resolves.
     ("POST", "/api/v1/webhooks/razorpay/{route}", "route"),
+    # FP-12: the relay route key (ADR-0070), bounded and pattern-checked; the guard resolves it.
+    ("GET", "/api/v1/webhooks/meta-relay/{route}", "route"),
+    ("POST", "/api/v1/webhooks/meta-relay/{route}", "route"),
     # R3-1B: a breach draft's template key (family_notice or board_outline), bounded.
     ("GET", "/api/v1/privacy/breaches/{breach_id}/drafts/{draft}", "draft"),
     # R3-1C: the disclosure link key (ADR-0051), bounded; the guard shape-checks and resolves it;
@@ -766,6 +769,11 @@ IDEMPOTENCY_EXEMPT = {
     # R2-2D online payments (ADR-0042).
     ("POST", "/api/v1/webhooks/razorpay/{route}"): "machine route; signed, and event ids are "
     "unique per school (FR-PAY-007)",
+    # FP-12 (ADR-0070): the WhatsApp relay for dedicated schools.
+    ("POST", "/api/v1/webhooks/meta-relay/{route}"): "machine route; signed by Meta, replayed "
+    "bodies dropped by the guard and envelopes unique per route and body (FR-MSG-092)",
+    ("POST", "/api/v1/fleet/whatsapp-relay/pull"): "machine route; nonce and timestamp make it "
+    "replay-safe, and acknowledging an envelope twice deletes nothing more (FR-MSG-097)",
     # FA-13: the Razorpay webhook of SchoolOS's own account (SchoolOS invoices).
     ("POST", "/api/v1/webhooks/schoolos-billing"): "machine route; signed, event ids replay-"
     "checked and each payment recorded once by (provider, provider_payment_id) (FR-PAY-021)",

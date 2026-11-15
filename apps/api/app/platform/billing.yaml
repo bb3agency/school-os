@@ -277,3 +277,31 @@ payment_links:
   # Events acted on; every other event is acknowledged and ignored.
   events: [payment_link.paid]
   event_id_pattern: "^[A-Za-z0-9_:.-]{1,100}$"
+# FP-12 WhatsApp relay for dedicated hosts (ADR-0070; FR-MSG-089..110; lead defaults, owner may
+# revisit). Meta posts a dedicated school's events to the shared relay (WABA callback override);
+# the relay seals each delivery to the host's public key and the host pulls it, signed with its
+# heartbeat key (direction labels below, never valid as a heartbeat or its answer).
+whatsapp_relay:
+  # A sealed delivery waits at most this long for its host, then it is deleted unread. Meta
+  # was answered 200, so it does not resend: a host offline longer loses those events (the
+  # fleet marks it unreachable after 20 minutes; the runbook restores it well inside this).
+  ttl_hours: 72
+  # Pending deliveries per host; above it the relay answers 503 and Meta retries (up to 7 days).
+  max_pending: 5000
+  # One pull answer: at most this many envelopes and about this many bytes (one envelope is
+  # always sent, even when larger).
+  max_items: 20
+  max_answer_bytes: 6291456
+  max_pull_bytes: 8192
+  # Fleet protocol limits, as for the heartbeat: clock skew and nonce memory (the per-IP
+  # machine rate limit of rate_limits.yaml applies too).
+  skew_seconds: 300
+  nonce_ttl_seconds: 600
+  # The host's beat pulls every pull_interval_seconds and keeps pulling (acknowledging what it
+  # stored) for at most max_rounds requests per run.
+  pull_interval_seconds: 30
+  max_rounds: 10
+  purge_interval_seconds: 600
+  # HMAC direction labels (ADR-0058 amendment, CP-03): request and answer of a relay pull.
+  request_label: rlq
+  answer_label: rla

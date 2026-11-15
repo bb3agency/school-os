@@ -86,3 +86,11 @@ routes:
     guard: public_handle
     kinds: [parent_autopay]
   # --- end ADR-0064 ---------------------------------------------------------------------------
+  # --- F8 FP-12 WhatsApp relay for dedicated schools (ADR-0070): the WABA callback override ---
+  # (shared deployment only; 404 until SOS_WHATSAPP_RELAY_SERVER_ENABLED and an enabled route).
+  GET /api/v1/webhooks/meta-relay/{route}:
+    guard: meta_verify_token
+  POST /api/v1/webhooks/meta-relay/{route}:
+    guard: webhook_signature
+    provider: meta_relay
+  # --- end FP-12 ------------------------------------------------------------------------------

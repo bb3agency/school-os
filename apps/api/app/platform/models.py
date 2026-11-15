@@ -679,3 +679,38 @@ school_group_members = Table(
     Column("attached_by", Uuid, nullable=False),
     Column("attached_at", DateTime(timezone=True)),
 )
+
+# FP-12 WhatsApp relay for dedicated hosts (0123; ADR-0070). No readable personal data: the
+# envelopes are sealed to the host's public key (app.core.sealed); the control plane has no
+# private key.
+whatsapp_relay_routes = Table(
+    "whatsapp_relay_routes",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("deployment_id", Uuid, nullable=False),
+    Column("tenant_id", Uuid, nullable=False),
+    Column("route_key", Text, nullable=False),
+    Column("waba_id", Text, nullable=False),
+    Column("enabled", Boolean, nullable=False),
+    Column("host_public_key", LargeBinary),
+    Column("host_key_fp", Text),
+    Column("host_key_registered_at", DateTime(timezone=True)),
+    Column("last_pull_at", DateTime(timezone=True)),
+    Column("created_by", Uuid, nullable=False),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
+    Column("version", Integer, nullable=False),
+)
+
+whatsapp_relay_envelopes = Table(
+    "whatsapp_relay_envelopes",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("route_id", Uuid, nullable=False),
+    Column("deployment_id", Uuid, nullable=False),
+    Column("key_fp", Text, nullable=False),
+    Column("body_sha256", Text, nullable=False),
+    Column("sealed", LargeBinary, nullable=False),
+    Column("received_at", DateTime(timezone=True)),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
