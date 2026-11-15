@@ -1,0 +1,31 @@
+# Report-card remark drafts with AI (ADR-0065; FR-RC-031..FR-RC-050; docs/06 §10.7, §13.16; D90,
+# lead default, PO to confirm). Invariant 13: the prompt and every limit live here; the model and
+# output cap come from the role `remark_draft` in models.yaml. Changing the prompt version or a
+# limit needs a passing `make eval` (sos_evals.remarks; remark gates in gates.toml).
+#
+# The model rewrites the school's phrase-bank draft of each child (app/academics/remark_phrases.yaml)
+# from that child's own minimum facts only: overall band and grade, trend against the previous
+# term, grades of the subjects that stand out, and the attendance BAND (never the exact figure).
+# It never gets a name (it writes the placeholder), an id, behaviour notes, early-warning flags or
+# indicators, wellbeing, guardians, other children, Aadhaar, caste or religion (invariant 14).
+version: 1
+prompt: {id: report_card_remark, version: 1}
+placeholder: "[CHILD]"
+# Children per model call (each child is a separate block keyed S1, S2...; the server checks every
+# remark against its own child's facts only, so one child's grade cannot pass in another's remark).
+students_per_call: 15
+max_input_chars: 16000
+# A remark that writes any of these (case-insensitive, whole words or phrases) is not used: the
+# facts hold nothing about behaviour, wellbeing, family, identity, money or risk, so such a
+# sentence would be invented about a child (the phrase-bank draft is shown instead).
+forbidden_terms: [
+  "behaviour", "behavior", "behaves", "behaved", "conduct", "discipline", "disciplined",
+  "indiscipline", "attitude", "naughty", "rude", "disobedient", "lazy", "careless", "talkative",
+  "aggressive", "bully", "bullying", "fight", "fights", "punishment", "punished", "suspended",
+  "mental health", "wellbeing", "well-being", "anxiety", "anxious", "depressed", "depression",
+  "counsellor", "counselor", "counselling", "counseling", "stress", "stressed", "trauma",
+  "family", "home problems", "father", "mother", "guardian", "divorce", "poverty",
+  "caste", "religion", "religious", "hindu", "muslim", "christian", "community",
+  "aadhaar", "aadhar", "risk", "at risk", "dropout", "drop out", "flag", "flagged",
+  "early warning", "intervention", "disability", "disabled", "medical", "illness", "sick",
+  "fees", "fee", "dues", "rank", "ranked", "topper"]

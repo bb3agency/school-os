@@ -14020,6 +14020,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/report-card-remarks/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Report Card Remarks
+         * @description Draft remarks for the section's children (``report_card.remark`` in scope; ADR-0065;
+         *     FR-RC-031..FR-RC-050). Each draft is made from that child's own results of the period's
+         *     LOCKED exams and attendance band only, from the school's phrase bank; with the school's
+         *     setting ``ai`` (and ``use_ai``), the AI rewrites it from the same facts, never names,
+         *     notes, flags, wellbeing or guardians, and a rewrite that writes a number, grade or subject
+         *     that is not the child's own, or names another child, is replaced by the phrase-bank draft
+         *     (``reason``). Nothing is saved: put a draft in the grid, check and edit it, then save the
+         *     remarks as usual (with ``from_draft``). 409 ``remark_drafts_off``, ``no_scheme``,
+         *     ``report_cards_approved``, ``no_locked_exams``, ``exams_not_locked``; 422
+         *     ``not_in_section``, ``too_many_students``, ``unknown_period``; 429 ``ai_rate_limited``.
+         *     When the school's AI is off or its budget is used up, every draft comes from the phrase
+         *     bank (``fallback_reason``). Audited ``report_card.remarks_drafted`` (counts only).
+         */
+        post: operations["draft_report_card_remarks_api_v1_sections__section_id__report_card_remarks_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/report-cards": {
         parameters: {
             query?: never;
@@ -36690,6 +36721,85 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** RemarkDraftOut */
+        RemarkDraftOut: {
+            /**
+             * Reason
+             * @description Why there is no draft (``no_results``) or why the AI's rewrite was not used (``unsupported_number``, ``other_subject``, ``forbidden_term``, ``other_child_named``, ``too_long``, ``missing``, ``ai_disabled``, ``ai_budget_exhausted``...).
+             */
+            reason?: string | null;
+            /**
+             * Source
+             * @description ``ai``: the AI's rewrite passed every check; ``phrase_bank``: the phrase-bank draft (also when the AI's was not used).
+             */
+            source: ("phrase_bank" | "ai") | null;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Text
+             * @description The suggested remark; null when none can be made.
+             */
+            text: string | null;
+        };
+        /** RemarkDraftsIn */
+        RemarkDraftsIn: {
+            /**
+             * Period
+             * @example T1
+             * @example annual
+             */
+            period: string;
+            /**
+             * Student Ids
+             * @description The children to draft for (default: every child of the section).
+             */
+            student_ids?: string[] | null;
+            /**
+             * Use Ai
+             * @description With the school's setting at ``ai``: let the AI rewrite each phrase-bank draft. ``false`` (or the setting ``phrase_bank``) drafts from the phrase bank only.
+             * @default true
+             */
+            use_ai: boolean;
+        };
+        /** RemarkDraftsOut */
+        RemarkDraftsOut: {
+            /**
+             * Ai Used
+             * @description At least one draft is the AI's rewrite.
+             */
+            ai_used: boolean;
+            /**
+             * Drafting
+             * @enum {string}
+             */
+            drafting: "phrase_bank" | "ai";
+            /** Drafts */
+            drafts: components["schemas"]["RemarkDraftOut"][];
+            /**
+             * Fallback Reason
+             * @description Why the AI was not asked or stopped (gateway code such as ``ai_disabled``, ``ai_budget_exhausted``, ``ai_unavailable``): every draft is from the phrase bank.
+             */
+            fallback_reason?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Period */
+            period: string;
+            /** Phrase Bank Version */
+            phrase_bank_version: number;
+            /**
+             * Prompt
+             * @description ``<id>.v<version>`` when the AI was used.
+             */
+            prompt?: string | null;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+        };
         /** RemarkIn */
         RemarkIn: {
             /**
@@ -36697,6 +36807,11 @@ export interface components {
              * @description The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved
              */
             expected_version?: number | null;
+            /**
+             * From Draft
+             * @description The remark started from a draft of this kind (accepted or edited by the teacher; ADR-0065, FR-RC-040). Recorded in the save's audit event, never printed.
+             */
+            from_draft?: ("phrase_bank" | "ai") | null;
             /**
              * Remark
              * @description Empty or None removes the remark
@@ -36721,6 +36836,13 @@ export interface components {
         };
         /** RemarksOut */
         RemarksOut: {
+            /**
+             * Drafting
+             * @description The school's remark drafting setting (ADR-0065; FR-RC-031): ``off`` hides Draft remarks; ``phrase_bank`` drafts from the phrase bank only; ``ai`` also lets the AI rewrite each draft.
+             * @default off
+             * @enum {string}
+             */
+            drafting: "off" | "phrase_bank" | "ai";
             /** Max Chars */
             max_chars: number;
             /** Period */
@@ -40980,6 +41102,13 @@ export interface components {
              * @default 7
              */
             privacy_request_target_days: number;
+            /**
+             * Remark Drafts
+             * @description Draft remarks on the report-card remarks grid (ADR-0065; off by default): ``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the AI rewrite each draft from the child's own results and attendance band. Audited with its value.
+             * @default off
+             * @enum {string}
+             */
+            remark_drafts: "off" | "phrase_bank" | "ai";
         };
         /**
          * TenantSettingsPatch
@@ -41037,6 +41166,11 @@ export interface components {
             privacy_contact?: components["schemas"]["PrivacyContact-Input"] | null;
             /** Privacy Request Target Days */
             privacy_request_target_days?: number | null;
+            /**
+             * Remark Drafts
+             * @description ``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).
+             */
+            remark_drafts?: ("off" | "phrase_bank" | "ai") | null;
         };
         /**
          * TenantSummaryOut
@@ -75359,6 +75493,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RemarksWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    draft_report_card_remarks_api_v1_sections__section_id__report_card_remarks_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemarkDraftsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemarkDraftsOut"];
                 };
             };
             /** @description Validation Error */

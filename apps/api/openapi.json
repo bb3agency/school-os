@@ -54000,6 +54000,187 @@
         "title": "RejectIn",
         "type": "object"
       },
+      "RemarkDraftOut": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is no draft (``no_results``) or why the AI's rewrite was not used (``unsupported_number``, ``other_subject``, ``forbidden_term``, ``other_child_named``, ``too_long``, ``missing``, ``ai_disabled``, ``ai_budget_exhausted``...).",
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "phrase_bank",
+                  "ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``ai``: the AI's rewrite passed every check; ``phrase_bank``: the phrase-bank draft (also when the AI's was not used).",
+            "title": "Source"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The suggested remark; null when none can be made.",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "student_id",
+          "text",
+          "source"
+        ],
+        "title": "RemarkDraftOut",
+        "type": "object"
+      },
+      "RemarkDraftsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "examples": [
+              "T1",
+              "annual"
+            ],
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          },
+          "student_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The children to draft for (default: every child of the section).",
+            "title": "Student Ids"
+          },
+          "use_ai": {
+            "default": true,
+            "description": "With the school's setting at ``ai``: let the AI rewrite each phrase-bank draft. ``false`` (or the setting ``phrase_bank``) drafts from the phrase bank only.",
+            "title": "Use Ai",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "RemarkDraftsIn",
+        "type": "object"
+      },
+      "RemarkDraftsOut": {
+        "properties": {
+          "ai_used": {
+            "description": "At least one draft is the AI's rewrite.",
+            "title": "Ai Used",
+            "type": "boolean"
+          },
+          "drafting": {
+            "enum": [
+              "phrase_bank",
+              "ai"
+            ],
+            "title": "Drafting",
+            "type": "string"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/RemarkDraftOut"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the AI was not asked or stopped (gateway code such as ``ai_disabled``, ``ai_budget_exhausted``, ``ai_unavailable``): every draft is from the phrase bank.",
+            "title": "Fallback Reason"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "phrase_bank_version": {
+            "title": "Phrase Bank Version",
+            "type": "integer"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``<id>.v<version>`` when the AI was used.",
+            "title": "Prompt"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "period",
+          "drafting",
+          "ai_used",
+          "drafts",
+          "phrase_bank_version"
+        ],
+        "title": "RemarkDraftsOut",
+        "type": "object"
+      },
       "RemarkIn": {
         "additionalProperties": false,
         "properties": {
@@ -54016,6 +54197,22 @@
             ],
             "description": "The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved",
             "title": "Expected Version"
+          },
+          "from_draft": {
+            "anyOf": [
+              {
+                "enum": [
+                  "phrase_bank",
+                  "ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The remark started from a draft of this kind (accepted or edited by the teacher; ADR-0065, FR-RC-040). Recorded in the save's audit event, never printed.",
+            "title": "From Draft"
           },
           "remark": {
             "anyOf": [
@@ -54074,6 +54271,17 @@
       },
       "RemarksOut": {
         "properties": {
+          "drafting": {
+            "default": "off",
+            "description": "The school's remark drafting setting (ADR-0065; FR-RC-031): ``off`` hides Draft remarks; ``phrase_bank`` drafts from the phrase bank only; ``ai`` also lets the AI rewrite each draft.",
+            "enum": [
+              "off",
+              "phrase_bank",
+              "ai"
+            ],
+            "title": "Drafting",
+            "type": "string"
+          },
           "max_chars": {
             "title": "Max Chars",
             "type": "integer"
@@ -64827,6 +65035,17 @@
             "minimum": 1.0,
             "title": "Privacy Request Target Days",
             "type": "integer"
+          },
+          "remark_drafts": {
+            "default": "off",
+            "description": "Draft remarks on the report-card remarks grid (ADR-0065; off by default): ``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the AI rewrite each draft from the child's own results and attendance band. Audited with its value.",
+            "enum": [
+              "off",
+              "phrase_bank",
+              "ai"
+            ],
+            "title": "Remark Drafts",
+            "type": "string"
           }
         },
         "title": "TenantSettings",
@@ -65098,6 +65317,23 @@
               }
             ],
             "title": "Privacy Request Target Days"
+          },
+          "remark_drafts": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "phrase_bank",
+                  "ai"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``off``, ``phrase_bank`` or ``ai``: Draft remarks on report cards (ADR-0065).",
+            "title": "Remark Drafts"
           }
         },
         "title": "TenantSettingsPatch",
@@ -124089,6 +124325,84 @@
           }
         },
         "summary": "Save Report Card Remarks",
+        "tags": [
+          "report cards"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/report-card-remarks/drafts": {
+      "post": {
+        "description": "Draft remarks for the section's children (``report_card.remark`` in scope; ADR-0065;\nFR-RC-031..FR-RC-050). Each draft is made from that child's own results of the period's\nLOCKED exams and attendance band only, from the school's phrase bank; with the school's\nsetting ``ai`` (and ``use_ai``), the AI rewrites it from the same facts, never names,\nnotes, flags, wellbeing or guardians, and a rewrite that writes a number, grade or subject\nthat is not the child's own, or names another child, is replaced by the phrase-bank draft\n(``reason``). Nothing is saved: put a draft in the grid, check and edit it, then save the\nremarks as usual (with ``from_draft``). 409 ``remark_drafts_off``, ``no_scheme``,\n``report_cards_approved``, ``no_locked_exams``, ``exams_not_locked``; 422\n``not_in_section``, ``too_many_students``, ``unknown_period``; 429 ``ai_rate_limited``.\nWhen the school's AI is off or its budget is used up, every draft comes from the phrase\nbank (``fallback_reason``). Audited ``report_card.remarks_drafted`` (counts only).",
+        "operationId": "draft_report_card_remarks_api_v1_sections__section_id__report_card_remarks_drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemarkDraftsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemarkDraftsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Draft Report Card Remarks",
         "tags": [
           "report cards"
         ]

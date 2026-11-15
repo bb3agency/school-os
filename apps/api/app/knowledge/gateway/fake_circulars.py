@@ -29,6 +29,8 @@ from app.knowledge.circulars import cited_notice, notice, reading
 from app.knowledge.circulars.dates import DateMention, find_dates
 from app.knowledge.config.llm import load_llm_config
 from app.knowledge.gateway.fake_language import has_telugu
+from app.knowledge.gateway.fake_remarks import remark_drafts
+from app.knowledge.remarks import drafts as remark_rules
 from app.knowledge.sentences import split_sentences
 
 _PASSAGE: Final = re.compile(r"^\[(?P<n>\d+)\](?: \(page \d+\))? (?P<text>.*)$")
@@ -252,6 +254,8 @@ def structured_reply(schema: Mapping[str, Any], request_text: str) -> dict[str, 
         return parent_notice(request_text, english_only="title_te" not in properties)
     if tag == cited_notice.SCHEMA_TAG:
         return cited_parent_notice(request_text)
+    if tag == remark_rules.SCHEMA_TAG:  # ADR-0065 report-card remark drafts
+        return remark_drafts(request_text)
     return None
 
 

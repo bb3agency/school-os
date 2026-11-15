@@ -56,6 +56,7 @@ from app.academics.report_card_schemas import (
     CardAttendance,
     CardColumn,
     CardSubject,
+    RemarkDrafting,
     RemarkRowOut,
     RemarksOut,
     RemarksWrite,
@@ -330,6 +331,7 @@ def remarks(session: Session, ctx: UserContext, section_id: uuid.UUID, period: s
         section=sec.out,
         period=period,
         max_chars=load_config().report_cards.max_remark_chars,
+        drafting=remark_drafting(session),
         students=[
             RemarkRowOut(
                 student=s,
@@ -417,14 +419,39 @@ def save_remarks(  # noqa: PLR0912 - one branch per entry outcome reads best
                 {"remark": text, "section_id": sec.section.id, "written_by": ctx.user_id},
             )
             saved += 1
-    _audit(
-        session,
-        "report_card.remarks_saved",
-        "section",
-        sec.section.id,
-        {"period": data.period, "saved": saved, "removed": removed, "unchanged": unchanged},
-    )
+    summary = _saved_summary(data, saved=saved, removed=removed, unchanged=unchanged)
+    _audit(session, "report_card.remarks_saved", "section", sec.section.id, summary)
     return RemarksWriteOut(saved=saved, removed=removed, unchanged=unchanged)
+
+
+def _saved_summary(
+    data: RemarksWrite, *, saved: int, removed: int, unchanged: int
+) -> dict[str, Any]:
+    """The ``report_card.remarks_saved`` summary: counts, and (ADR-0065, FR-RC-040) which saved
+    remarks started from a draft, by kind (student ids and counts only, never the text)."""
+    summary: dict[str, Any] = {
+        "period": data.period,
+        "saved": saved,
+        "removed": removed,
+        "unchanged": unchanged,
+    }
+    drafted = sorted(
+        (e for e in data.entries if e.from_draft is not None and e.remark),
+        key=lambda e: str(e.student_id),
+    )
+    if drafted:
+        summary["from_draft"] = {
+            source: sum(1 for e in drafted if e.from_draft == source)
+            for source in ("phrase_bank", "ai")
+        }
+        summary["drafted_student_ids"] = [str(e.student_id) for e in drafted]
+    return summary
+
+
+def remark_drafting(session: Session) -> RemarkDrafting:
+    """The school's remark drafting setting (ADR-0065; ``off`` by default)."""
+    value: RemarkDrafting = tenancy.get_tenant(session).settings.remark_drafts
+    return value
 
 
 # --- content (FR-RC-006..FR-RC-010, FR-RC-025) ---------------------------------------------------

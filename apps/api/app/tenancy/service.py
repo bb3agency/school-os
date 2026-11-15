@@ -1119,8 +1119,14 @@ def update_tenant_settings(
         summary["boards"] = list(new_boards)
     # Settings audited with their new value: the operating mode (FR-TEN-022), the language
     # parents receive (ADR-0044, FR-LANG-001) and the school's fee switch (R2-1B, FR-FEE-001).
-    # ADR-0061: the admissions switch too (FR-ENQ-001).
-    for key in ("operating_mode", "parent_language", "fees_enabled", "admissions_enabled"):
+    # ADR-0061: the admissions switch too (FR-ENQ-001); ADR-0065: remark drafts (FR-RC-031).
+    for key in (
+        "operating_mode",
+        "parent_language",
+        "fees_enabled",
+        "admissions_enabled",
+        "remark_drafts",
+    ):
         if key in fields:
             summary[key] = getattr(merged, key)
     # R2-1A (ADR-0045; FR-CERT-015, FR-CERT-018): the TC format and the restricted-fields switch

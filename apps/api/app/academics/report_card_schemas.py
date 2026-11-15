@@ -24,6 +24,10 @@ Combine = Literal["average", "best_of", "latest"]
 BatchStatus = Literal["pending_approval", "approved"]
 PdfStatus = Literal["none", "queued", "ready", "failed"]
 ReportFormat = Literal["cce", "board_internal", "internal_written"]
+# ADR-0065 (FR-RC-031..FR-RC-050): where a saved remark started. ``phrase_bank``: the school's
+# versioned phrase bank; ``ai``: the AI rewrite of it. Drafting per school: off by default.
+DraftSource = Literal["phrase_bank", "ai"]
+RemarkDrafting = Literal["off", "phrase_bank", "ai"]
 
 
 # --- scheme catalogue (FR-MRK-041) ---------------------------------------------------------------
@@ -220,6 +224,12 @@ class RemarksOut(_Out):
     period: str
     max_chars: int
     students: list[RemarkRowOut]
+    drafting: RemarkDrafting = Field(
+        default="off",
+        description="The school's remark drafting setting (ADR-0065; FR-RC-031): ``off`` hides "
+        "Draft remarks; ``phrase_bank`` drafts from the phrase bank only; ``ai`` also lets the AI "
+        "rewrite each draft.",
+    )
 
 
 class RemarkIn(_In):
@@ -232,6 +242,11 @@ class RemarkIn(_In):
         ge=0,
         le=2_147_483_647,
         description="The ``version`` read (0: none then); 412 ``remarks_changed`` when it moved",
+    )
+    from_draft: DraftSource | None = Field(
+        default=None,
+        description="The remark started from a draft of this kind (accepted or edited by the "
+        "teacher; ADR-0065, FR-RC-040). Recorded in the save's audit event, never printed.",
     )
 
 
