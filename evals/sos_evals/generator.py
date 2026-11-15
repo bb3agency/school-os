@@ -31,6 +31,7 @@ from sos_evals.fee_cases import CASES as FEE_CASES
 from sos_evals.fees import FeeCase
 from sos_evals.judge import CalibrationItem
 from sos_evals.judge_cases import build as build_judge_calibration
+from sos_evals.notice_cases import CASES as NOTICE_CASES
 from sos_evals.schema import CATEGORIES, Asker, Category, CorpusItem, EvalItem, Locale, Role
 from sos_evals.status import StatusCase
 from sos_evals.status_cases import CASES as STATUS_CASES
@@ -829,6 +830,7 @@ def render() -> dict[str, str]:
     files["contextual.jsonl"] = _jsonl(rows)
     files["conversations.jsonl"] = _jsonl(CONVERSATION_CASES)
     files["due.jsonl"] = _jsonl(DUE_CASES)
+    files["notices.jsonl"] = _jsonl(NOTICE_CASES)
     files["status.jsonl"] = _jsonl(STATUS_CASES)
     files["extraction.jsonl"] = _jsonl(EXTRACTION_CASES)
     files["judge_calibration.jsonl"] = _jsonl(build_judge_calibration(corpus))

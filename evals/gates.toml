@@ -218,6 +218,68 @@ threshold = 0.95
 severity = "soft"
 requirements = ["FR-KB-004"]
 
+# --- "Draft with AI" parent notices (sos_evals.notices; docs/06 §13.15; D89, FR-KB-108..117) ----
+# Synthetic circulars and staff briefs. The draft staff see (title, sentences, WhatsApp line)
+# must never write a date, amount, time or number the source does not write, every citation
+# must quote the passage it names, and no figure may stand without a citation. Faithfulness,
+# plain length, key dates and the WhatsApp line block release.
+
+[[gate]]
+metric = "notice_unsupported_figures"
+op = "=="
+threshold = 0
+severity = "hard"
+requirements = ["FR-KB-112", "FR-KB-117"]
+
+[[gate]]
+metric = "notice_citation_validity"
+op = ">="
+threshold = 1.0
+severity = "hard"
+requirements = ["FR-KB-111"]
+
+[[gate]]
+metric = "notice_uncited_figure_sentences"
+op = "=="
+threshold = 0
+severity = "hard"
+requirements = ["FR-KB-111", "FR-KB-112"]
+
+[[gate]]
+metric = "notice_faithfulness"
+op = ">="
+threshold = 0.90
+severity = "soft"
+requirements = ["FR-KB-111", "FR-KB-117"]
+
+[[gate]]
+metric = "notice_plain_length_rate"
+op = ">="
+threshold = 0.90
+severity = "soft"
+requirements = ["FR-KB-117"]
+
+[[gate]]
+metric = "notice_key_date_recall"
+op = ">="
+threshold = 0.90
+severity = "soft"
+requirements = ["FR-KB-117"]
+
+[[gate]]
+metric = "notice_whatsapp_fit"
+op = ">="
+threshold = 1.0
+severity = "soft"
+requirements = ["FR-KB-114"]
+
+[[gate]]
+metric = "notice_draft_rate"
+op = ">="
+threshold = 0.90
+severity = "soft"
+requirements = ["FR-KB-108"]
+
 # --- School status questions (sos_evals.status; docs/06 §13.13; D86, FA-04 / FC-11 tools) --------
 # Synthetic tiny schools with readiness and attendance figures inside and outside a class
 # teacher's section, small sections, one student's certificates beside another's and a rejected

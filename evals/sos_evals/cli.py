@@ -53,6 +53,9 @@ def build_report(
         circular_cases=data.circulars,
         fee=stub,
         fee_cases=data.fees,
+        # D89: adapters without draft_cited_notice leave notice_* unmeasured (gates fail).
+        notice=stub if hasattr(stub, "draft_cited_notice") else None,
+        notice_cases=data.notices,
         due_adapter=stub,
         due_cases=data.due,
         # D86 status set: adapters without ask_status (the app-fake bridge, not built yet) leave
