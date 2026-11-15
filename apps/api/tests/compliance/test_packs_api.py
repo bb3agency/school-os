@@ -133,7 +133,8 @@ def test_FR_COMP_026_readiness_states_per_source(
     assert apsermc["dpdp_readiness"]["applicable"] >= 1
     counts = _pack(out, "deo_inspection")["counts"]
     assert counts["missing"] >= 2  # expired fire NOC + missing papers
-    assert counts["attention"] == 2  # no copy + expiring
+    assert counts["attention"] == 3  # no copy + expiring + the wellbeing checklist (FR-WEL-023)
+    assert deo["student_wellbeing"]["state"] == "incomplete"
     assert counts["not_tracked"] == 2
 
 
@@ -333,11 +334,13 @@ def test_FR_COMP_071_072_pack_as_one_pdf_with_its_registers(
     export_id = uuid.UUID(file["export_id"])
     renderer = PagesRenderer()
     assert exports.run_export(school.tenant_id, export_id, renderer=renderer) == "ready"
-    # The index first, then the two registers chosen, each printed on its own.
-    assert len(renderer.pages) == 3
+    # The index first, then the two registers chosen, each printed on its own, then the student
+    # wellbeing guidelines checklist (FR-WEL-023; school-level, no student data).
+    assert len(renderer.pages) == 4
     assert "Inspection pack:" in renderer.pages[0]
     assert "register" in renderer.pages[1].lower()
     assert "register" in renderer.pages[2].lower()
+    assert "Student wellbeing guidelines" in renderer.pages[3]
     viewed = W.audit_events(admin_engine, school.tenant_id, "register.viewed")
     assert len(viewed) == 2  # audited like the separate print views
     state = api.call(office, "GET", f"{BASE}/inspection-pack-files/{export_id}")
@@ -359,7 +362,7 @@ def test_FR_COMP_071_072_pack_as_one_pdf_with_its_registers(
         if f"/exports/{export_id}/" in k and k.endswith(".pdf")
     ]
     assert len(stored) == 1
-    assert len(pdfium.PdfDocument(stored[0])) == 3
+    assert len(pdfium.PdfDocument(stored[0])) == 4  # index, two registers, the wellbeing checklist
     with admin_engine.connect() as c:
         actions: list[str] = list(
             c.execute(

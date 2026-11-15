@@ -1132,6 +1132,76 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             m=ids["m1"],
             u=u["user"],
         )
+        # --- FR-WEL (0110_wellbeing): the wellbeing guidelines records and one referral -------
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_profile (id, tenant_id, policy_id, grievance_membership_id, "
+            "updated_by) VALUES (:i, :t, :p, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            p=policy_id,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        wb_service = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_services (id, tenant_id, kind, name, phone, verified_on, "
+            "display, created_by) VALUES (:i, :t, 'mental_health_service', 'District mental "
+            "health programme', '0866 2400 000', current_date - 5, true, :u)",
+            i=wb_service,
+            t=t,
+            u=u["user"],
+        )
+        wb_session = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_sessions (id, tenant_id, audience, held_on, topic, trainer, "
+            "document_id, recorded_by) VALUES (:i, :t, 'staff', current_date - 20, "
+            "'psychological_first_aid', 'District mental health team', :d, :u)",
+            i=wb_session,
+            t=t,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_session_attendees (id, tenant_id, session_id, "
+            "membership_id) VALUES (:i, :t, :s, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            s=wb_session,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_confirmations (id, tenant_id, duty, confirmed_on, "
+            "confirmed_by) VALUES (:i, :t, 'no_segregation', current_date - 1, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.wellbeing_referral_settings (id, tenant_id, enabled, "
+            "counsellor_membership_id, changed_by) VALUES (:i, :t, true, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.wellbeing_referrals (id, tenant_id, student_id, service_id, "
+            "referred_on, referred_by_membership_id, created_by) VALUES (:i, :t, :s, :v, "
+            "current_date - 2, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            s=ids["student"],
+            v=wb_service,
+            m=ids["m1"],
+            u=u["user"],
+        )
         # --- FA-06 (0099_knowledge_gaps): a gap closed by the verified answer, and its mark --
         gap = uuid.uuid4()
         _run(
