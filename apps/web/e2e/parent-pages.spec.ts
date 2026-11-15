@@ -8,6 +8,7 @@ import {
 import {
   PARENT_CLOSURE,
   PARENT_NOTICE,
+  PARENT_REPORT_CARD,
   PARENT_SCHOOL,
   PARENT_TOKENS,
   PAY_REDIRECT,
@@ -71,6 +72,7 @@ const ENV_TOKEN: Record<Kind, string> = {
   dues: "E2E_PARENT_DUES_TOKEN",
   optin: "E2E_PARENT_OPTIN_TOKEN",
   closure: "E2E_PARENT_CLOSURE_TOKEN",
+  reportCard: "E2E_PARENT_REPORT_CARD_TOKEN",
 };
 
 const standIn = process.env.E2E_STAND_IN === "1";
@@ -352,6 +354,33 @@ test.describe.serial("parent link pages on a 375px phone (FR-PUB-010, ADR-0046) 
     await expect(page.locator("form")).toHaveCount(0);
     await expect(page.getByRole("button")).toHaveCount(0);
     expectNoReferrer(documents, "closure");
+  });
+
+  test("report card page: the approved card read-only, the PDF link, no rank (FR-PUB-018)", async ({
+    page,
+    context,
+  }) => {
+    const token = tokenFor("reportCard");
+    test.skip(!token, `set ${ENV_TOKEN.reportCard} or E2E_STAND_IN=1`);
+    const documents = await openLink(page, context, token ?? "");
+    await checkParentPage(page, "Report card", "/p/view report card");
+    if (canned("reportCard")) {
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Progress report card" }),
+      ).toBeVisible();
+      await expect(page.getByText(PARENT_REPORT_CARD.child)).toBeVisible();
+      await expect(page.getByText(PARENT_REPORT_CARD.remark)).toBeVisible();
+      await expect(page.getByText("Attendance: present 48 of 50 working days.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Open the PDF" })).toHaveAttribute(
+        "href",
+        "/p/document",
+      );
+    }
+    // Read-only (FR-PUB-018): no form, no button, never a rank.
+    await expect(page.locator("form")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(0);
+    await expect(page.getByText(/rank/i)).toHaveCount(0);
+    expectNoReferrer(documents, "report card");
   });
 });
 

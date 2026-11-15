@@ -9459,7 +9459,8 @@
         "school_reopening": "School reopening",
         "late_arrival": "Late arrival alert",
         "exam_fee_reminder": "Fee reminder before an exam",
-        "admission_appointment": "Admission appointment confirmation"
+        "admission_appointment": "Admission appointment confirmation",
+        "report_card": "Report card ready"
       },
       "languages": {
         "en": "English",
@@ -9500,7 +9501,8 @@
         "template_disabled": "Meta switched this message off",
         "media_error": "WhatsApp could not deliver the attachment",
         "unsupported_message": "The parent's WhatsApp cannot show this message",
-        "notice_withdrawn": "The notice was withdrawn"
+        "notice_withdrawn": "The notice was withdrawn",
+        "report_card_withdrawn": "The report card was withdrawn"
       }
     },
     "slips": {

@@ -24,6 +24,8 @@ def test_FR_PUB_006_lifetimes_are_the_owner_decided_ones() -> None:
         "parent_closure": 7,
         # ADR-0064 (FR-FEE-182, D89): the UPI Autopay page of a fee account.
         "parent_autopay": 7,
+        # ADR-0046 amendment of 2026-11-15 (FR-PUB-017): an approved report card.
+        "parent_report_card": 30,
     }
     assert cfg.purge_after_days == 30
     assert set(cfg.webhook_providers) == {"razorpay", "meta", "razorpay_schoolos"}

@@ -9459,7 +9459,8 @@
         "school_reopening": "పాఠశాల పునఃప్రారంభం",
         "late_arrival": "ఆలస్యం సమాచారం",
         "exam_fee_reminder": "పరీక్షకు ముందు ఫీజు గుర్తు",
-        "admission_appointment": "ప్రవేశ అపాయింట్‌మెంట్ నిర్ధారణ"
+        "admission_appointment": "ప్రవేశ అపాయింట్‌మెంట్ నిర్ధారణ",
+        "report_card": "రిపోర్ట్ కార్డ్ సిద్ధం"
       },
       "languages": {
         "en": "ఇంగ్లీష్",
@@ -9500,7 +9501,8 @@
         "template_disabled": "Meta ఈ సందేశాన్ని ఆపివేసింది",
         "media_error": "WhatsApp జతను అందించలేకపోయింది",
         "unsupported_message": "తల్లిదండ్రుల WhatsApp ఈ సందేశాన్ని చూపలేదు",
-        "notice_withdrawn": "సూచన ఉపసంహరించబడింది"
+        "notice_withdrawn": "సూచన ఉపసంహరించబడింది",
+        "report_card_withdrawn": "రిపోర్ట్ కార్డ్ ఉపసంహరించబడింది"
       }
     },
     "slips": {
