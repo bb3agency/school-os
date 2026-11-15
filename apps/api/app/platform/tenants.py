@@ -440,6 +440,8 @@ def request_offboarding(actor: Actor, tenant_id: uuid.UUID, reason: str) -> Tena
             dep["offboard_requested_at"]
         ):
             raise Conflict("Offboarding was already requested.", code="already_requested")
+        # FR-PLT-031: the warning about legal holds in force, kept with the request (a count).
+        holds = offboarding.active_legal_holds(tenant_id, dep["mode"])
         repo.update_row(
             s,
             m.deployments,
@@ -451,7 +453,13 @@ def request_offboarding(actor: Actor, tenant_id: uuid.UUID, reason: str) -> Tena
             },
         )
         audit_platform(
-            s, actor, "tenant.offboard_requested", "tenant", tenant_id, {}, tenant_id=tenant_id
+            s,
+            actor,
+            "tenant.offboard_requested",
+            "tenant",
+            tenant_id,
+            {} if holds is None else {"active_legal_holds": holds},
+            tenant_id=tenant_id,
         )
     return get_tenant(tenant_id, with_counts=False)
 
@@ -523,6 +531,19 @@ def approve_offboarding(actor: Actor, tenant_id: uuid.UUID) -> TenantDetailOut:
     def after(s: Session, row: RowMapping) -> None:
         offboarding.create_run(s, row, approved_at)
         billing.end_subscription_for_closure(s, actor, tenant_id, reason="offboarding")
+        # FR-PLT-031: approved while legal holds are in force. The deletion job waits for them
+        # (or for a two-person override, FR-PLT-033); the count is kept with the approval.
+        holds = offboarding.active_legal_holds(tenant_id, row["mode"])
+        if holds:
+            audit_platform(
+                s,
+                actor,
+                "tenant.offboard_approved_with_holds",
+                "tenant",
+                tenant_id,
+                {"active_legal_holds": holds},
+                tenant_id=tenant_id,
+            )
 
     return _set_status(
         actor,

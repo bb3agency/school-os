@@ -400,3 +400,182 @@ def test_FR_PLT_005_audit_chain_is_kept_until_its_retention(
     assert offboarding.purge_expired_audit(at=run.audit_delete_after) == 0
     assert PS.row_counts(admin_engine, school)["audit.events"] == before
     assert offboarding.get_offboarding(school).audit_deleted_at is None
+
+
+# --- legal holds (FR-PLT-031..034; ADR-0059 follow-up; D88) ---------------------------------------
+
+
+def _place_active_hold(admin: Engine, tenant_id: uuid.UUID) -> uuid.UUID:
+    """A synthetic hold on the whole ``messages`` class, approved by a second member."""
+    with admin.begin() as c:
+        users = list(
+            c.execute(
+                text(
+                    "SELECT user_id FROM core.memberships WHERE tenant_id = :t "
+                    "ORDER BY user_id LIMIT 2"
+                ),
+                {"t": tenant_id},
+            ).scalars()
+        )
+        assert len(users) == 2
+        hold_id = uuid.uuid4()
+        c.execute(
+            text(
+                "INSERT INTO ops.legal_holds (id, tenant_id, scope, record_class, reason_code, "
+                "review_on, status, placed_by, approved_by, approved_at) VALUES (:i, :t, "
+                "'record_class', 'messages', 'court_case', '2027-06-01', 'active', :p, :a, now())"
+            ),
+            {"i": hold_id, "t": tenant_id, "p": users[0], "a": users[1]},
+        )
+    return hold_id
+
+
+def _lift(admin: Engine, hold_id: uuid.UUID) -> None:
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "UPDATE ops.legal_holds SET status = 'lifted', lift_requested_by = placed_by, "
+                "lift_requested_at = now(), lifted_by = approved_by, lifted_at = now() "
+                "WHERE id = :i"
+            ),
+            {"i": hold_id},
+        )
+
+
+def _audit_summaries(tenant_id: uuid.UUID, action: str) -> list[dict[str, Any]]:
+    with platform_session() as s:
+        return [
+            dict(r)
+            for r in s.execute(
+                text(
+                    "SELECT summary FROM platform.audit_events WHERE subject_tenant_id = :t "
+                    "AND action = :a ORDER BY seq"
+                ),
+                {"t": tenant_id, "a": action},
+            ).scalars()
+        ]
+
+
+def test_FR_PLT_031_operators_see_a_count_of_holds_and_the_request_keeps_it(
+    api: Api, owners: tuple[Operator, Operator], school: uuid.UUID, admin_engine: Engine
+) -> None:
+    first, second = owners
+    url = f"/tenants/{school}/offboarding/legal-holds"
+    none = api.call("GET", url, first)
+    assert none.status_code == 200, none.text
+    assert none.json()["active"] == 0  # the populated school's hold is still pending
+    assert none.json()["blocks_deletion"] is False
+    _place_active_hold(admin_engine, school)
+    body = api.call("GET", url, first).json()
+    assert (body["available"], body["active"], body["blocks_deletion"]) == (True, 1, True)
+    # Counts only: no hold, student, reason code or reference reaches the control plane.
+    assert set(body) == {"tenant_id", "available", "active", "blocks_deletion", "checked_at"}
+    _offboard(api, first, second, str(school))
+    assert _audit_summaries(school, "tenant.offboard_requested")[-1] == {"active_legal_holds": 1}
+    assert _audit_summaries(school, "tenant.offboard_approved_with_holds") == [
+        {"active_legal_holds": 1}
+    ]
+
+
+def test_FR_PLT_032_deletion_waits_while_holds_are_in_force(
+    api: Api, owners: tuple[Operator, Operator], school: uuid.UUID, admin_engine: Engine
+) -> None:
+    first, second = owners
+    hold_id = _place_active_hold(admin_engine, school)
+    _offboard(api, first, second, str(school))
+    assert _confirm(api, first, school).status_code == 200
+    assert offboarding.advance(school) == "held"
+    assert offboarding.advance(school) == "held"
+    run = offboarding.get_offboarding(school)
+    assert (run.state, run.last_error, run.in_progress) == ("scheduled", "legal_hold_active", False)
+    assert PS.row_counts(admin_engine, school)["sis.students"] == 2  # nothing deleted
+    # Audited once, not on every beat run.
+    assert _audit_summaries(school, "tenant.deletion_held") == [{"active_legal_holds": 1}]
+    _lift(admin_engine, hold_id)
+    assert offboarding.advance(school) == "keys_destroyed"
+    done = offboarding.get_offboarding(school)
+    assert (done.state, done.last_error, done.failed_step) == ("keys_destroyed", None, None)
+
+
+def test_FR_PLT_033_two_person_override_lets_the_deletion_start(
+    api: Api,
+    owners: tuple[Operator, Operator],
+    school: uuid.UUID,
+    admin_engine: Engine,
+    make_operator: MakeOperator,
+) -> None:
+    first, second = owners
+    base = f"/tenants/{school}/offboarding"
+    reason = {"reason": "Court order lifted by counsel letter 2026/11/14"}
+    early = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert (early.status_code, early.json()["code"]) == (409, "not_offboarding")
+    _offboard(api, first, second, str(school))
+    nothing = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert (nothing.status_code, nothing.json()["code"]) == (409, "no_legal_holds")
+    _place_active_hold(admin_engine, school)
+    short = api.call("POST", f"{base}:hold-override", first, json={"reason": "short"})
+    assert short.status_code == 422
+    asked = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert asked.status_code == 200, asked.text
+    run = asked.json()
+    assert run["hold_override_holds"] == 1
+    assert run["hold_override_requested_by"] == str(first.id)
+    assert run["hold_override_request_expires_at"] is not None
+    again = api.call("POST", f"{base}:hold-override", second, json=reason)
+    assert (again.status_code, again.json()["code"]) == (409, "already_requested")
+    same = api.call("POST", f"{base}:hold-override:approve", first)
+    assert (same.status_code, same.json()["code"]) == (409, "same_operator")
+    # Read-only roles cannot take either step.
+    viewer = make_operator("support_agent")
+    denied = api.call("POST", f"{base}:hold-override:approve", viewer)
+    assert denied.status_code == 403
+    assert _confirm(api, first, school).status_code == 200
+    assert offboarding.advance(school) == "held"
+    ok = api.call("POST", f"{base}:hold-override:approve", second)
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["hold_override_approved_by"] == str(second.id)
+    assert ok.json()["hold_override_request_expires_at"] is None
+    twice = api.call("POST", f"{base}:hold-override:approve", second)
+    assert (twice.status_code, twice.json()["code"]) == (409, "override_already_approved")
+    holds = api.call("GET", f"{base}/legal-holds", first).json()
+    assert (holds["active"], holds["blocks_deletion"]) == (1, False)
+    approved = _audit_summaries(school, "tenant.legal_hold_override_approved")
+    assert approved == [{"active_legal_holds": 1, "requested_by": str(first.id)}]
+    assert _audit_summaries(school, "tenant.legal_hold_override_requested") == [
+        {"active_legal_holds": 1}
+    ]
+    # The reason stays on the run, never in an audit summary.
+    assert "Court order" not in repr(_platform_events(school))
+    with admin_engine.connect() as c:
+        chain: Any = c.execute(
+            text(
+                "SELECT count(*) FROM audit.events WHERE tenant_id = :t "
+                "AND action = 'tenant.legal_hold_override_approved'"
+            ),
+            {"t": school},
+        ).scalar_one()
+    assert chain == 1
+    assert offboarding.advance(school) == "keys_destroyed"
+    late = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert (late.status_code, late.json()["code"]) == (409, "invalid_state")
+
+
+def test_FR_PLT_034_a_process_without_the_hold_counter_fails_closed(
+    api: Api,
+    owners: tuple[Operator, Operator],
+    school: uuid.UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core import holds
+
+    first, second = owners
+    _offboard(api, first, second, str(school))
+    assert _confirm(api, first, school).status_code == 200
+    real = holds.provider()
+    assert real is not None
+    monkeypatch.setattr(holds, "_counter", [])
+    with pytest.raises(Conflict) as err:
+        offboarding.advance(school)
+    assert err.value.code == "hold_check_unavailable"
+    run = offboarding.get_offboarding(school)
+    assert (run.state, run.last_error) == ("scheduled", "hold_check_unavailable")

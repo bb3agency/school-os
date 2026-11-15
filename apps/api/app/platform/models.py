@@ -566,6 +566,12 @@ offboarding_runs = Table(
     Column("lease_expires_at", DateTime(timezone=True)),
     Column("due_soon_alerted_at", DateTime(timezone=True)),
     Column("overdue_alerted_at", DateTime(timezone=True)),
+    Column("hold_override_requested_by", Uuid),
+    Column("hold_override_requested_at", DateTime(timezone=True)),
+    Column("hold_override_reason", Text),
+    Column("hold_override_holds", Integer),
+    Column("hold_override_approved_by", Uuid),
+    Column("hold_override_approved_at", DateTime(timezone=True)),
     Column("created_at", DateTime(timezone=True)),
     Column("updated_at", DateTime(timezone=True)),
 )

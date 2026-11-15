@@ -18,6 +18,7 @@ import { startDownload } from "@/features/exports/data";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format";
 import { PK } from "./data";
+import { HoldOverrideActions, LegalHoldsWarning, useLegalHolds } from "./LegalHolds";
 
 /** Same pattern as the API's `OffboardingReference` (docs/16 §5.5.1): a letter or ticket
  * number, never free text or personal data. */
@@ -94,14 +95,21 @@ const INVALIDATE = [PK.tenants, PK.dashboard, PK.deployments] as const;
 export function OffboardingProgress({
   school,
   canOffboard,
+  meId,
 }: {
   school: TenantDetail;
   canOffboard: boolean;
+  /** The signed-in operator: the one who asked for a hold override cannot approve it. */
+  meId?: string | undefined;
 }) {
   const t = useTranslations("platform.schoolDetail.offboarding");
   const locale = useLocale();
   const count = (value: number | null | undefined) => formatCount(value ?? 0, locale) ?? "0";
   const run = school.offboarding;
+  // FR-PLT-031..034: legal holds matter until the deletion starts.
+  const beforeDeletion =
+    run != null && (run.state === "awaiting_export" || run.state === "scheduled");
+  const holds = useLegalHolds(school.tenant_id, canOffboard && beforeDeletion);
   if (!run) return null;
   const order = steps(run);
   const done = order.filter((step) => stepTime(run, step) !== null).length;
@@ -127,6 +135,9 @@ export function OffboardingProgress({
       {canOffboard && run.tier === "dedicated" && run.state === "scheduled" ? (
         <ConfirmTeardownAction schoolId={school.tenant_id} />
       ) : null}
+      {canOffboard && run.tier === "shared" ? (
+        <HoldOverrideActions schoolId={school.tenant_id} run={run} holds={holds} meId={meId} />
+      ) : null}
       {run.certificate ? <CertificateDownload schoolId={school.tenant_id} /> : null}
     </div>
   );
@@ -149,7 +160,8 @@ export function OffboardingProgress({
           {run.tier === "dedicated" && run.state === "scheduled" ? (
             <p>{t("teardownHint")}</p>
           ) : null}
-          {run.failed_step || run.last_error ? (
+          {beforeDeletion ? <LegalHoldsWarning holds={holds} /> : null}
+          {run.last_error !== "legal_hold_active" && (run.failed_step || run.last_error) ? (
             <Alert tone="warning">
               <div className="space-y-1">
                 {run.failed_step ? (

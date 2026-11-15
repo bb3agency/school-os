@@ -32,3 +32,12 @@ The retention jobs live in modules that `app.privacy` itself depends on (documen
 - Bad / costs: a whole-class hold stops that class's retention for every student of the school (on purpose: the school chose the class); class-scope jobs cannot keep only one student's rows where the rows are not about one student (raw import files, exports, notifications). A forgotten hold keeps data longer than needed; review reminders are the mitigation, not automatic expiry.
 - Bad / costs: every retention run makes one extra small query per school and class.
 - Follow-up work: show active holds in the offboarding checklist (offboarding is the school's own exit and is not stopped by a hold today); staff-member scope once a staff register exists; a "keep with a new review date" action (today: lift and place again); counsel to confirm the reason codes (`verified: false`).
+
+## Amendment (2026-11-15, D88: offboarding)
+
+The first follow-up is built (FR-PLT-031..034; lead default, PO to confirm). Offboarding is no
+longer blind to holds: operators see how many holds a shared-tier school has in force (a count,
+through `tenancy.service.tenant_active_legal_holds`, ADR-0020 amendment B8), the request and the
+approval keep the count, and the deletion job does not start while holds are in force unless two
+operators approve an override with a reason (offboarding two-person rules). Pending holds do not
+count. A dedicated host's holds are not counted by the control plane.

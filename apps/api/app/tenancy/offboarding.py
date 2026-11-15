@@ -34,6 +34,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
+from app.core import holds
 from app.core import purge as purging
 from app.core.config import get_settings
 from app.core.db import tenant_session
@@ -158,6 +159,21 @@ def inventory(tenant_id: uuid.UUID, *, engine: Engine | None = None) -> TenantDa
     return TenantDataCounts(rows=rows, objects=sum(o.count(tenant_id) for o in objects))
 
 
+def active_legal_holds(tenant_id: uuid.UUID, *, engine: Engine | None = None) -> int:
+    """How many legal holds are in force in the school (FR-PLT-031; ADR-0059 follow-up): a count
+    only, read in the school's own ``tenant_session`` (RLS) through ``app.core.holds``. Fails
+    closed (``409 hold_check_unavailable``) when this process has no hold counter."""
+    with _session(tenant_id, engine) as s:
+        if repo.get_own_tenant(s) is None:
+            raise NotFound("Tenant not found")
+        count = holds.active_count(s)
+    if count is None:
+        raise Conflict(
+            "Legal holds cannot be checked in this process.", code="hold_check_unavailable"
+        )
+    return count
+
+
 def purge(tenant_id: uuid.UUID, *, engine: Engine | None = None) -> TenantPurgeResult:
     """Delete every row of the school (one transaction), then every file. Idempotent."""
     owners, objects = _owners()
@@ -260,6 +276,7 @@ __all__ = [
     "OBJECT_OWNERS",
     "TenantDataOwner",
     "TenantObjectOwner",
+    "active_legal_holds",
     "config",
     "destroy_keys",
     "inventory",

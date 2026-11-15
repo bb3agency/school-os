@@ -58,6 +58,9 @@ TENANCY_ALLOWED = frozenset(
         # platform.deployments.boards current for billing's protected exam windows. Opens the
         # school's own tenant_session inside tenancy; returns board codes only.
         "tenant_board_codes",
+        # offboard: legal holds in force, a count only (FR-PLT-031..034; ADR-0059 follow-up,
+        # ADR-0020 amendment of D88). Opens the school's own tenant_session inside tenancy.
+        "tenant_active_legal_holds",
     }
 )
 

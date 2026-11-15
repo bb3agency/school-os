@@ -9800,6 +9800,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Offboarding Hold Override
+         * @description Two-person rule, step 1 (FR-PLT-033): ask to delete the school's data although legal
+         *     holds are in force, with a reason (10-500 characters). Only before the deletion starts.
+         *     409 ``not_offboarding``, ``not_shared``, ``invalid_state``, ``no_legal_holds``,
+         *     ``already_requested``, ``override_already_approved``.
+         */
+        post: operations["request_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Offboarding Hold Override
+         * @description Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
+         *     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
+         *     ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
+         *     school's own audit chain.
+         */
+        post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{tenant_id}/offboarding:withdraw": {
         parameters: {
             query?: never;
@@ -9816,6 +9862,29 @@ export interface paths {
          *     ``two_person_request_ttl_hours`` (``offboard_request_expires_at``).
          */
         post: operations["withdraw_offboarding_api_v1_platform_tenants__tenant_id__offboarding_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding/legal-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Offboarding Legal Holds
+         * @description How many legal holds the school has in force (FR-PLT-031; ADR-0059): a count only, read
+         *     in the school's own session; never a hold, student or reason. ``blocks_deletion``: the
+         *     deletion job waits until the school lifts them or two operators approve an override.
+         *     ``available`` is false for a dedicated host (its holds live on the host).
+         */
+        get: operations["get_offboarding_legal_holds_api_v1_platform_tenants__tenant_id__offboarding_legal_holds_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -22470,6 +22539,14 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * HoldOverrideIn
+         * @description Why the school's data may be deleted although legal holds are in force (FR-PLT-033).
+         */
+        HoldOverrideIn: {
+            /** Reason */
+            reason: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -24437,6 +24514,38 @@ export interface components {
             /** Written Off */
             written_off: string;
         };
+        /**
+         * LegalHoldsOut
+         * @description Legal holds in force in a school, as a count only (FR-PLT-031; ADR-0059, ADR-0020
+         *     amendment of D88). No hold, student or reason is ever shown to the control plane.
+         */
+        LegalHoldsOut: {
+            /**
+             * Active
+             * @description Holds in force (active or awaiting their lift).
+             */
+            active: number | null;
+            /**
+             * Available
+             * @description False for a dedicated host: its holds live on the host and are not counted here (check with the school before the teardown).
+             */
+            available: boolean;
+            /**
+             * Blocks Deletion
+             * @description The deletion job will not start: holds are in force and no override was approved by two operators.
+             */
+            blocks_deletion: boolean;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
         /** LinkedStudentOut */
         LinkedStudentOut: {
             /** Admission No */
@@ -25976,6 +26085,26 @@ export interface components {
             export_reference: string | null;
             /** Failed Step */
             failed_step: ("inventory" | "purge" | "verify" | "keys" | "certificate" | "audit") | null;
+            /** Hold Override Approved At */
+            hold_override_approved_at?: string | null;
+            /** Hold Override Approved By */
+            hold_override_approved_by?: string | null;
+            /**
+             * Hold Override Holds
+             * @description Legal holds in force when the override was asked for.
+             */
+            hold_override_holds?: number | null;
+            /** Hold Override Reason */
+            hold_override_reason?: string | null;
+            /**
+             * Hold Override Request Expires At
+             * @description A hold override not approved by then has expired (two_person_request_ttl).
+             */
+            hold_override_request_expires_at?: string | null;
+            /** Hold Override Requested At */
+            hold_override_requested_at?: string | null;
+            /** Hold Override Requested By */
+            hold_override_requested_by?: string | null;
             /** Host Teardown Reference */
             host_teardown_reference: string | null;
             /** In Progress */
@@ -58568,6 +58697,98 @@ export interface operations {
             };
         };
     };
+    request_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldOverrideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     withdraw_offboarding_api_v1_platform_tenants__tenant_id__offboarding_withdraw_post: {
         parameters: {
             query?: never;
@@ -58586,6 +58807,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_offboarding_legal_holds_api_v1_platform_tenants__tenant_id__offboarding_legal_holds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalHoldsOut"];
                 };
             };
             /** @description Validation Error */

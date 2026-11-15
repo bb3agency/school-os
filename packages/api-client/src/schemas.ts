@@ -70,6 +70,7 @@ export type TenantDetail = Schemas["TenantDetailOut"];
 export type Offboarding = Schemas["OffboardingOut"];
 export type OffboardingState = Offboarding["state"];
 export type DeletionCertificate = Schemas["DeletionCertificateOut"];
+export type LegalHolds = Schemas["LegalHoldsOut"];
 export type CertificateDownload = Schemas["CertificateDownloadOut"];
 export type ConfirmExport = Schemas["ConfirmExportIn"];
 export type ConfirmTeardown = Schemas["ConfirmTeardownIn"];
