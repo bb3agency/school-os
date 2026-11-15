@@ -119,6 +119,7 @@ const REMARKS: Remarks = {
     { student: ASHA, remark: "Works steadily.", version: 1 },
     { student: BALA, remark: null, version: 0 },
   ],
+  drafting: "off",
 };
 const READY: Readiness = {
   section: SEC,
@@ -254,6 +255,78 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
       period: "T1",
       entries: [
         { student_id: BALA.student_id, remark: "Needs practice in algebra.", expected_version: 0 },
+      ],
+    });
+  });
+
+  it("hides Draft remarks while the school's setting is off (ADR-0065)", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Remarks" }));
+    await screen.findByRole("textbox", { name: "Remark for Bala Synthetic" });
+    expect(screen.queryByRole("button", { name: "Draft remarks" })).not.toBeInTheDocument();
+  });
+
+  it("drafts are suggestions: the teacher uses one and the save records it (FR-RC-038..040)", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION.id}/report-card-remarks`] = () =>
+      Response.json({ ...REMARKS, drafting: "ai" });
+    stub.routes[`POST /bff/api/v1/sections/${SECTION.id}/report-card-remarks/drafts`] = () =>
+      Response.json({
+        section_id: SECTION.id,
+        period: "T1",
+        drafting: "ai",
+        ai_used: true,
+        fallback_reason: null,
+        phrase_bank_version: 1,
+        prompt: "report_card_remark.v1",
+        model: "synthetic-model",
+        drafts: [
+          {
+            student_id: ASHA.student_id,
+            text: null,
+            source: null,
+            reason: "no_results",
+          },
+          {
+            student_id: BALA.student_id,
+            text: "Bala has shown good work this term. Keep it up!",
+            source: "ai",
+            reason: null,
+          },
+        ],
+      });
+    stub.routes[`PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks`] = () =>
+      Response.json({ saved: 1, removed: 0, unchanged: 0 });
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Remarks" }));
+    await user.click(await screen.findByRole("button", { name: "Draft remarks" }));
+    expect(await screen.findByText("1 draft ready")).toBeInTheDocument();
+    expect(screen.getByText("Suggested draft (AI, check before use)")).toBeInTheDocument();
+    const [drafted] = stub.callsTo(
+      `POST /bff/api/v1/sections/${SECTION.id}/report-card-remarks/drafts`,
+    );
+    expect(JSON.parse(String(drafted?.body))).toEqual({ period: "T1", use_ai: true });
+    // Nothing is filled in by itself (invariant 9).
+    const box = screen.getByRole("textbox", { name: "Remark for Bala Synthetic" });
+    expect(box).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Use this draft for Bala Synthetic" }));
+    expect(box).toHaveValue("Bala has shown good work this term. Keep it up!");
+    await user.type(box, " Well done.");
+    await user.click(screen.getByRole("button", { name: "Save 1 remark" }));
+    expect(await screen.findByText("Remarks saved")).toBeInTheDocument();
+    const [call] = stub.callsTo(`PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks`);
+    expect(JSON.parse(String(call?.body))).toEqual({
+      period: "T1",
+      entries: [
+        {
+          student_id: BALA.student_id,
+          remark: "Bala has shown good work this term. Keep it up! Well done.",
+          expected_version: 0,
+          from_draft: "ai",
+        },
       ],
     });
   });

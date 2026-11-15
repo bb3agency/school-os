@@ -56,6 +56,9 @@ def build_report(
         # D89: adapters without draft_cited_notice leave notice_* unmeasured (gates fail).
         notice=stub if hasattr(stub, "draft_cited_notice") else None,
         notice_cases=data.notices,
+        # ADR-0065: adapters without draft_remark leave remark_* unmeasured (gates fail).
+        remark=stub if hasattr(stub, "draft_remark") else None,
+        remark_cases=data.remarks,
         due_adapter=stub,
         due_cases=data.due,
         # D86 status set: adapters without ask_status (the app-fake bridge, not built yet) leave

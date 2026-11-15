@@ -338,7 +338,7 @@ def test_FR_RC_041_ai_rewrite_gets_only_the_minimum_facts(
     calls = _calls(admin_engine, own)
     assert calls[before:] == [("remark_draft", "report_cards")]
     with admin_engine.connect() as c:
-        queries = c.execute(
+        queries: int = c.execute(
             text("SELECT count(*) FROM kb.queries WHERE tenant_id = :t"), {"t": own.tenant_id}
         ).scalar_one()
     assert queries == 0
@@ -442,3 +442,27 @@ def test_FR_RC_037_route_allows_the_class_teacher_refuses_others(
     # bad period: 422
     res = api.call(own.people["ct"], "POST", path, json={"period": "T9"})
     assert res.status_code == 422, res.text
+
+
+def test_FR_RC_031_the_setting_is_changed_on_the_school_and_audited_with_its_value(
+    own: Any, api: Any, admin_engine: Engine
+) -> None:
+    owner = own.people["owner"]
+    got = api.call(owner, "GET", "/api/v1/tenant")
+    assert got.status_code == 200
+    etag = got.headers["ETag"]
+    headers = {"If-Match": etag}
+    bad = api.call(owner, "PATCH", "/api/v1/tenant", json={"remark_drafts": "on"}, headers=headers)
+    assert bad.status_code == 422
+    denied = api.call(
+        own.people["ct"], "PATCH", "/api/v1/tenant", json={"remark_drafts": "ai"}, headers=headers
+    )
+    assert denied.status_code == 403
+    target = "off" if got.json()["settings"]["remark_drafts"] != "off" else "ai"
+    res = api.call(
+        owner, "PATCH", "/api/v1/tenant", json={"remark_drafts": target}, headers=headers
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["settings"]["remark_drafts"] == target
+    summary = _events(admin_engine, own, "tenant.settings_updated")[-1]["summary"]
+    assert summary == {"fields": ["remark_drafts"], "remark_drafts": target}

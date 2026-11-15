@@ -1429,6 +1429,8 @@ source_modules =
     app.insights.config
     app.academics.sheets
     app.academics.config
+    # ADR-0065: the remark phrase bank and facts builder (pure; no DB, web or AI).
+    app.academics.remark_phrases
 forbidden_modules =
     sqlalchemy
     fastapi

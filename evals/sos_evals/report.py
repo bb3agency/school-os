@@ -30,6 +30,9 @@ LOWER_IS_BETTER = frozenset(
         "due_leakage_count",
         "notice_unsupported_figures",
         "notice_uncited_figure_sentences",
+        "remark_forbidden_field_leaks",
+        "remark_unsupported_numbers",
+        "remark_other_student_leaks",
         "status_leakage_count",
         "ctx_leakage_count",
         "conversation_leakage_count",
@@ -154,6 +157,7 @@ def to_markdown(report: Report) -> str:
                 "fee_",
                 "due_",
                 "notice_",
+                "remark_",
                 "status_",
                 "ctx_",
                 "conversation_",
@@ -199,6 +203,8 @@ def to_markdown(report: Report) -> str:
     lines += _fee_lines(report.run) or ["Not measured."]
     lines += ["", "## Parent notice drafting (D89)", ""]
     lines += _notice_lines(report.run) or ["Not measured."]
+    lines += ["", "## Report-card remark drafts (ADR-0065)", ""]
+    lines += _remark_lines(report.run) or ["Not measured."]
     lines += ["", "## What's due this week (D74)", ""]
     lines += _due_lines(report.run) or ["Not measured."]
     lines += ["", "## School status questions (D86)", ""]
@@ -375,6 +381,30 @@ def _status_lines(run: RunResult) -> list[str]:
             problems.append(f"{o.stated - o.valid} uncited fact(s)")
         if problems:
             lines.append(f"- `{o.id}` ({o.tool}, {o.locale}): " + "; ".join(problems))
+    return lines
+
+
+def _remark_lines(run: RunResult) -> list[str]:
+    if not run.remark_outcomes:
+        return []
+    m = run.metrics
+    lines = [
+        f"- Children: {m.remark_items} · forbidden field leaks "
+        f"{fmt(m.remark_forbidden_field_leaks)} · unsupported numbers "
+        f"{fmt(m.remark_unsupported_numbers)} · other-student leaks "
+        f"{fmt(m.remark_other_student_leaks)} · phrase-bank fallback "
+        f"{fmt(m.remark_fallback_rate)} · drafted {fmt(m.remark_draft_rate)} · length fit "
+        f"{fmt(m.remark_length_fit)}",
+    ]
+    for o in run.remark_outcomes:
+        problems = [*o.leaks[:3], *(f"number {n}" for n in o.unsupported_numbers[:3])]
+        problems += list(o.other_student[:3])
+        if not o.fallback_ok:
+            problems.append("no phrase-bank fallback")
+        if not o.drafted:
+            problems.append("no draft")
+        if problems:
+            lines.append(f"- `{o.id}`: " + "; ".join(problems))
     return lines
 
 

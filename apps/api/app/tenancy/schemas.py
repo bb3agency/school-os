@@ -391,6 +391,10 @@ class PrivacyContact(BaseModel):
 # --- end R3-1A ----------------------------------------------------------------------------------
 
 
+def _remark_drafts_off() -> RemarkDrafting:
+    return "off"
+
+
 class TenantSettings(BaseModel):
     """Validated school settings stored in ``core.tenants.settings`` (FR-TEN-012).
 
@@ -467,7 +471,7 @@ class TenantSettings(BaseModel):
     )
     # ADR-0065 report-card remark drafts (FR-RC-031): off by default.
     remark_drafts: RemarkDrafting = Field(
-        default="off",
+        default_factory=_remark_drafts_off,  # "off"; optional in the schema
         description="Draft remarks on the report-card remarks grid (ADR-0065; off by default): "
         "``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the "
         "AI rewrite each draft from the child's own results and attendance band. Audited with "

@@ -648,6 +648,9 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/messaging/account/resume"): "a state transition (409 when not paused)",
     ("POST", "/api/v1/notices/{notice_id}/ai-draft"): "draft-only (D89, invariant 9): returns a "
     "draft for the editor and stores nothing; a replay store would keep notice text",
+    ("POST", "/api/v1/sections/{section_id}/report-card-remarks/drafts"): "draft-only "
+    "(ADR-0065, invariant 9): returns suggestions for the remarks grid and stores nothing; a "
+    "replay store would keep remark text about children",
     ("POST", "/api/v1/notices/{notice_id}/broadcasts/preview"): "computes counts (R2-3G); the "
     "stored preview sends nothing and expires in 30 minutes",
     ("POST", "/api/v1/messages/{message_id}/revoke-link"): "a state transition (revoked false on "

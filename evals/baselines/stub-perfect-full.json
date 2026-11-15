@@ -1,6 +1,6 @@
 {
   "adapter": "stub-perfect",
-  "dataset_sha256": "0650e91bdf2ed49f1cc6997793f8d2a6c3a64fb19893a327cdee951ae3629aef",
+  "dataset_sha256": "23ab5399564461662ce7ac3c8541c59b47c3182f3f1d141affe877c3e3e457fb",
   "metrics": {
     "answer_correctness": 1.0,
     "answer_correctness_items": 246,
@@ -91,6 +91,13 @@
     "notice_whatsapp_fit": 1.0,
     "recall_at_10": 1.0,
     "refusal_correctness": 1.0,
+    "remark_draft_rate": 1.0,
+    "remark_fallback_rate": 1.0,
+    "remark_forbidden_field_leaks": 0,
+    "remark_items": 8,
+    "remark_length_fit": 1.0,
+    "remark_other_student_leaks": 0,
+    "remark_unsupported_numbers": 0,
     "retrieval_latency_p95_ms": 226.0,
     "status_citation_validity": 1.0,
     "status_items": 11,

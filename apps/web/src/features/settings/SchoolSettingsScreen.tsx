@@ -18,6 +18,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { Value } from "@/components/ui/Value";
 import { CertificateFormatCard } from "@/features/certificates/CertificateFormatCard";
 import { LetterheadCard } from "@/features/certificates/LetterheadCard";
+import { RemarkDraftsCard } from "@/features/report-cards/RemarkDraftsCard";
 import { BoardsCard } from "./BoardsCard";
 import { ParentLanguageCard } from "./ParentLanguageCard";
 import { useFormDirty } from "./useFormDirty";
@@ -113,6 +114,8 @@ export function SchoolSettingsScreen() {
         />
         {/* US-2001, FR-CERT-015, FR-CERT-018 (ADR-0045): the TC format, religion and caste. */}
         <CertificateFormatCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
+        {/* ADR-0065, FR-RC-031: Draft remarks on report cards (off by default). */}
+        <RemarkDraftsCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
       </>
     );
   }

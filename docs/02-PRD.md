@@ -461,6 +461,15 @@ Purpose limit (08 §4): these features exist only for the school's educational a
 - AC3: With a fresh MFA sign-in the principal can erase a note or a flag on a parent's request or when it was entered in error (reason recorded, never the text).
 - AC4: No figures are ever combined across schools, and no AI reads insights in M5.
 
+**US-1710** · As a class teacher, I want a first draft of each report-card remark from that child's own marks and attendance so that I edit and sign forty remarks in minutes instead of writing each from nothing. [FR-RC-031..050; ADR-0065; FA-14] *(Lead default D90, PO to confirm; the privacy review of ADR-0065 is the release gate for the AI rewrite.)*
+- AC1: Given the school's setting "Draft remarks on report cards" is off (the default), the remarks grid shows no Draft remarks button and the route answers 409 `remark_drafts_off`.
+- AC2: Given the principal chose "Phrase bank only" and every exam of the term with marks in 9A is locked, when I (class teacher of 9A) press Draft remarks, each child with results gets a teacher-style English remark from the school's versioned phrase bank (overall band, subjects that stand out, trend against the last term, attendance band) under their remark box; a child without results gets none. No AI provider is called.
+- AC3: Given "Phrase bank with AI rewrite", the AI rewrites each phrase-bank draft from that child's own bands and grades only; it never receives a name, roll or admission number, id, behaviour note, early-warning flag, wellbeing record, guardian, caste, religion or Aadhaar. A rewrite that writes a number, grade or subject that is not the child's own, names another child of the section, or uses words about behaviour, health, family or identity is replaced by the phrase-bank draft, with the reason shown.
+- AC4: When the school's AI is off, its AI budget is used up or the provider fails, I still get the phrase-bank drafts and the screen says so.
+- AC5: Nothing is saved when drafts are made: I press "Use this draft", edit as I like and save the remarks as usual; the save's audit event records which remarks started from a draft and of which kind. Drafts are audited with counts only.
+- AC6: I can draft only for my own sections (another section or school: 404; a role without `report_card.remark`: 403); drafts are refused while the term's cards are approved (409 `report_cards_approved`) or an exam is unlocked (409 `exams_not_locked`).
+- AC7: Model calls count against the school's AI budget and are metered like notice drafts; they are not answers of the AI answer bundle.
+
 ---
 
 ### C18 · Tally read connector (M6)

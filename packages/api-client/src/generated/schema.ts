@@ -41105,10 +41105,9 @@ export interface components {
             /**
              * Remark Drafts
              * @description Draft remarks on the report-card remarks grid (ADR-0065; off by default): ``phrase_bank`` drafts from the school's phrase bank only (no AI); ``ai`` also lets the AI rewrite each draft from the child's own results and attendance band. Audited with its value.
-             * @default off
              * @enum {string}
              */
-            remark_drafts: "off" | "phrase_bank" | "ai";
+            remark_drafts?: "off" | "phrase_bank" | "ai";
         };
         /**
          * TenantSettingsPatch
