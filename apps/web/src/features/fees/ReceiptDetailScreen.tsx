@@ -421,7 +421,13 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
       // receipt with one is not cancelled (409 refund_exceeds_paid, receipt_has_refunds).
       const held = refundsHeld(r);
       const refundable = (toPaise(r.amount) ?? 0) - held;
-      if (r.status === "issued" && refundable > 0 && can(REFUND_REQUEST)) {
+      // FR-FEE-173: a financing receipt goes back to the partner as a clawback, never a refund.
+      if (
+        r.status === "issued" &&
+        refundable > 0 &&
+        can(REFUND_REQUEST) &&
+        r.mode !== "financing"
+      ) {
         items.push({
           id: "refund",
           label: t("requestRefund"),

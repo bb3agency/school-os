@@ -109,6 +109,7 @@ MODE_LABELS: Final = {
     "bank_transfer": "Bank transfer",
     "upi_qr": "UPI (school QR)",
     "razorpay": "Online (Razorpay)",
+    "financing": "Financing partner",
 }
 
 
@@ -155,6 +156,12 @@ def _mode_text(content: Mapping[str, Any]) -> str:
         parts.append(f'UPI reference (UTR) <span class="ref">{_raw(content.get("utr"))}</span>')
     elif mode == "razorpay":
         parts.append(f"Payment id {_e(details.get('payment_id'))}")
+    elif mode == "financing":
+        # FR-FEE-177: the partner owns the EMI schedule; the receipt names the partner only.
+        parts = [
+            f"Paid through <strong>{_e(details.get('partner'))}</strong> (EMI with partner)",
+            f'Settlement reference <span class="ref">{_raw(details.get("reference"))}</span>',
+        ]
     return " · ".join(p for p in parts if p)
 
 

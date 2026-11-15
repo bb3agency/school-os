@@ -36,6 +36,7 @@ import { PaymentLinks } from "@/features/payments/PaymentLinks";
 import { FeeRemindersDialog, useCanSendFeeReminders } from "@/features/messaging/FeeReminders";
 import { MessageHistory } from "@/features/messaging/MessagesScreen";
 import { AccountAutopayPanel } from "./AutopayScreen";
+import { FinancingPanel } from "./FinancingPanel";
 import { TaxCertificatePanel } from "./TaxCertificates";
 import { READ as MESSAGE_READ, type FeeReminderSelection } from "@/features/messaging/data";
 import {
@@ -562,6 +563,7 @@ export function AccountScreen({ accountId }: { accountId: string }) {
   const tp = useTranslations("payments.links");
   const tt = useTranslations("fees.taxCertificate");
   const ta = useTranslations("fees.autopay");
+  const tfin = useTranslations("fees.financing");
   const locale = useLocale() as Locale;
   const can = useStaffCan();
   const me = useStaffMe();
@@ -686,6 +688,8 @@ export function AccountScreen({ accountId }: { accountId: string }) {
               },
               // FM-06 (FR-FEE-049): the tuition fee certificate for income tax.
               { id: "tax", label: tt("tab"), panel: <TaxCertificatePanel account={a} /> },
+              // ADR-0063 (FR-FEE-163..166): fees a financing partner settles for this account.
+              { id: "financing", label: tfin("tab"), panel: <FinancingPanel account={a} /> },
               // FR-MSG-028: the messages about this student (metadata only, message.read).
               ...(can(MESSAGE_READ)
                 ? [

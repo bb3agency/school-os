@@ -22,7 +22,11 @@ from app.core.textnorm import nfc
 from app.tally.config import rules
 
 PartyMode = Literal["student", "receivable"]
-ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay"]
+ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"]
+# FR-FEE-178: the mode ledgers plus the expense ledger of the school's fee financing cost.
+LedgerKey = Literal[
+    "cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing", "financing_cost"
+]
 VoucherKind = Literal["receipt", "cancellation", "refund", "demand"]
 CheckState = Literal["matches", "differs", "missing_in_tally", "not_in_schoolos"]
 
@@ -64,8 +68,11 @@ class VoucherSettingsIn(_In):
         "receivable: one receivable ledger for every student"
     )
     receivable_ledger: LedgerName
-    mode_ledgers: dict[ReceiptMode, LedgerName] = Field(
-        default_factory=dict, max_length=10, description="Cash or bank ledger per receipt mode"
+    mode_ledgers: dict[LedgerKey, LedgerName] = Field(
+        default_factory=dict,
+        max_length=10,
+        description="Cash or bank ledger per receipt mode; financing_cost: the expense ledger "
+        "of the school's fee financing cost",
     )
     head_ledgers: dict[uuid.UUID, LedgerName] = Field(
         default_factory=dict,
@@ -90,7 +97,7 @@ class HeadMappingOut(_Out):
 
 
 class ModeMappingOut(_Out):
-    mode: ReceiptMode
+    mode: LedgerKey
     ledger: str | None
 
 

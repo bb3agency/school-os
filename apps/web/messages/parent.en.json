@@ -33,8 +33,10 @@
       "upi_qr": "UPI",
       "razorpay": "Online payment",
       "other": "Other",
-      "upi_autopay": "UPI Autopay"
-    }
+      "upi_autopay": "UPI Autopay",
+      "financing": "Financing partner"
+    },
+    "financedBy": "Paid through {partner} (EMI with partner)"
   },
   "dues": {
     "title": "Fees due for {name}",

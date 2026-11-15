@@ -756,6 +756,28 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | GET | `/fees/before-exams/summary/print?exam=` → A4 HTML, counts per section only; audited | `finance.read` |
 | POST | `/fees/before-exams/reminders/preview` (`{"exam", "section_ids"?}`) → `{preview_token, exam_key, exam_label, students_with_dues, families_with_dues, families, students, guardians, recipients, skipped_students, skipped_guardians, earlier: {families, messages, last_queued_at}, estimated_cost_inr, utility_rate_inr, gst_percent, blocked_reason}`; 422 `section_ids` `not_in_exam`, `too_many` | `message.send` (+ `finance.read`) |
 | POST | `/fees/before-exams/reminders` (`Idempotency-Key`; the preview body plus `preview_token`) → 202 `{families, students, recipients, queued, skipped_students, skipped_guardians}`; 409 `preview_stale` and the WhatsApp blocking codes | `message.send` (+ `finance.read`) |
+**Fee financing partners as built (ADR-0063, 2026-11-15; `app/fees/api_financing.py`; FR-FEE-160..179, lead defaults D89).** SchoolOS records a financing partner's settlement to the school; it never lends and sends the partner nothing. While fees are off every route answers 404 `module_hidden`; while the school's fee financing switch is off every write answers 404 `financing_off`. Readers: `fee.collect`, `fee.manage`, `fee.reconcile` or `finance.read` (school-wide).
+
+| Method | Path | Guard |
+|---|---|---|
+| GET | `/fees/financing/settings` → `{enabled, configured, catalogue: [{key, name, verified}], settlement_file_verified, version, updated_at}` (ETag) | readers |
+| PUT | `/fees/financing/settings` (`{"enabled"}`; `If-Match` once saved) | `fee.manage` |
+| GET | `/fees/financing/partners` → `[{id, partner_key, display_name, settlement_account_ref, active, verified, version}]` | readers |
+| POST | `/fees/financing/partners` (`{"partner_key", "display_name"?, "settlement_account_ref"?}`) → **201**; 409 `partner_exists`; 422 `unknown_partner`, `name_required`, `too_many_partners` | `fee.manage` |
+| PATCH | `/fees/financing/partners/{partner_id}` (`display_name` for `other` only, `settlement_account_ref`, `clear_settlement_account_ref`, `active`; optional `If-Match`); 422 `name_fixed` | `fee.manage` |
+| GET | `/fees/accounts/{account_id}/financed-payments` · `/fees/financed-payments` (`?status=awaiting\|settled\|withdrawn&limit=≤200`) · `/fees/financed-payments/{financed_payment_id}` → financed payments (`status` also `clawed_back`; receipt, settlement date, `received`, `deduction`) | readers |
+| POST | `/fees/accounts/{account_id}/financed-payments` (`{"partner_id", "partner_ref"?, "allocations": [{instalment_no, head_id, amount}]}`) → **201**; 409 `account_closed`, `partner_inactive`, `already_financed`, `head_not_collectable`, `partner_ref_in_use`; 422 allocations | `fee.collect` |
+| POST | `/fees/financed-payments/{financed_payment_id}/withdraw` (`{"reason_code": loan_not_approved\|parent_paid_otherwise\|entered_by_mistake}`); 409 `financed_payment_decided` | `fee.collect` |
+| POST | `/fees/financed-payments/{financed_payment_id}/settlement` (`{"settlement_date", "reference", "amount", "deduction"}`) → **201** the settled payment; the receipt (mode `financing`) is issued in the same transaction; 409 `amount_differs`, `exceeds_due`, `not_collectable`, `account_closed`, `settlement_recorded`, `financed_payment_decided`, `day_closed` | `fee.reconcile` |
+| POST | `/fees/financed-payments/{financed_payment_id}/clawback` (`{"reason"}`) → **201** the `financing_clawback` cancellation request (decided through `/fees/cancellations/{id}/approve`); 409 `not_settled`, `receipt_cancelled` | `fee.reconcile` (+ `fee.collect` or `fee.manage`) |
+| POST | `/fees/financing/settlements` (`{"partner_id", "document_id"}`; CSV or XLSX ≤ 2 MB, ≤ 5,000 lines) → **201** `{settlement, lines}` (synchronous; the file is read and deleted; repeated references counted as `duplicate_count`); 422 with row errors; rate limit `imports` | `fee.reconcile` |
+| GET | `/fees/financing/settlements` (`?limit=≤100`) · `/fees/financing/settlements/{settlement_import_id}` | `fee.reconcile` |
+| GET | `/fees/financing/review` → `{lines (with candidates), total}` | `fee.reconcile` |
+| POST | `/fees/financing/settlement-lines/{settlement_line_id}/match` (`{"financed_payment_id"}`) · `/ignore` (`{"reason": not_a_fee\|paid_otherwise\|partner_error\|other}`); 409 `line_decided`, `partner_differs`, `amount_differs`, `exceeds_due`, `financed_payment_decided` | `fee.reconcile` |
+| GET | `/fees/reports/financing` (`?from=&to=`, default 12 months, ≤ 24) → months, partners, totals, unmatched and awaiting counts | `finance.read`, `fee.reconcile` or `fee.manage` |
+| GET | `/fees/reports/financing.csv` (same query) → CSV; audited `fee.report.downloaded`; rate limit `exports` | `fee.report` (step-up) |
+
+Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_clawback`; a refund of a financing receipt answers 409 `refund_through_partner`. `ParentReceiptOut` gains `financing_partner`. The Tally voucher mapping (`/tally/vouchers/settings`) gains the `financing` and `financing_cost` ledgers (FR-FEE-178).
 
 #### Online payments (R2.2; FR-PAY-*)
 

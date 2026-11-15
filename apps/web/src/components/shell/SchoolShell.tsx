@@ -465,6 +465,14 @@ export function SchoolShell({
           activePattern: "^/fees/reconcile/?$",
         },
         {
+          // ADR-0063 (FR-FEE-160..179): settlements of fee financing partners.
+          href: "/fees/financing",
+          label: t("fees.nav.financing"),
+          permission: ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
+          feature: "fees",
+          icon: "layers",
+        },
+        {
           // FM-08 (FR-FEE-131..141): cheques received, deposited, cleared or returned.
           href: "/fees/cheques",
           label: t("fees.nav.cheques"),
@@ -591,6 +599,15 @@ export function SchoolShell({
           href: "/settings/fees",
           label: t("fees.nav.feeSettings"),
           permission: ["fee.manage", "finance.read"],
+          feature: "fees",
+          icon: "settings",
+          activePattern: "^/settings/fees/?$",
+        },
+        {
+          // ADR-0063 (FR-FEE-160..162): the school's switch for fee financing and its partners.
+          href: "/settings/fees/financing",
+          label: t("fees.nav.financingSettings"),
+          permission: ["fee.manage", "fee.collect", "fee.reconcile", "finance.read"],
           feature: "fees",
           icon: "settings",
         },

@@ -1948,6 +1948,106 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             d=mandate,
             a=f["acct"],
         )
+        # --- ADR-0063 (0115_fee_financing): a partner settlement posted as a receipt ----------
+        fin_ids = {k: uuid.uuid4() for k in ("partner", "financed", "imp", "line", "rcpt")}
+        _run(
+            c,
+            "INSERT INTO fin.financing_settings (id, tenant_id, enabled, updated_by) "
+            "VALUES (:i, :t, true, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_partners (id, tenant_id, partner_key, display_name, "
+            "created_by) VALUES (:i, :t, 'jodo', 'Jodo', :m)",
+            i=fin_ids["partner"],
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipts (id, tenant_id, account_id, financial_year, receipt_no, "
+            "receipt_number, receipt_date, amount, mode, mode_details, collected_by, content, "
+            "content_sha256) VALUES (:i, :t, :a, '2026-27', 4, 'RCT/2026-27/000004', "
+            "'2026-09-01', 40, 'financing', CAST(:md AS jsonb), :m, '{}'::jsonb, :h)",
+            i=fin_ids["rcpt"],
+            t=t,
+            a=f["acct"],
+            md='{"method": "financing:jodo", "partner_id": "' + str(fin_ids["partner"]) + '", '
+            '"partner": "Jodo", "reference": "STL0001", "settlement_date": "2026-09-01"}',
+            m=ids["m1"],
+            h=b"\x00" * 32,
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipt_allocations (id, tenant_id, receipt_id, instalment_no, "
+            "head_id, amount) VALUES (:i, :t, :r, 1, :h, 40)",
+            i=uuid.uuid4(),
+            t=t,
+            r=fin_ids["rcpt"],
+            h=f["head"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.ledger_entries (id, tenant_id, account_id, entry_kind, amount, "
+            "instalment_no, head_id, entry_date, receipt_id) VALUES (:i, :t, :a, 'payment', -40, "
+            "1, :h, '2026-09-01', :r)",
+            i=uuid.uuid4(),
+            t=t,
+            a=f["acct"],
+            h=f["head"],
+            r=fin_ids["rcpt"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financed_payments (id, tenant_id, account_id, partner_id, amount, "
+            "allocations, status, receipt_id, requested_by, decided_by, decided_at) VALUES "
+            "(:i, :t, :a, :p, 40, CAST(:al AS jsonb), 'settled', :r, :m, :m, now())",
+            i=fin_ids["financed"],
+            t=t,
+            a=f["acct"],
+            p=fin_ids["partner"],
+            al='[{"instalment_no": 1, "head_id": "' + str(f["head"]) + '", "amount": "40.00"}]',
+            r=fin_ids["rcpt"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_settlement_imports (id, tenant_id, partner_id, source, "
+            "line_count, posted_count, review_count, duplicate_count, imported_by) VALUES "
+            "(:i, :t, :p, 'manual', 1, 1, 0, 0, :m)",
+            i=fin_ids["imp"],
+            t=t,
+            p=fin_ids["partner"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_settlement_lines (id, tenant_id, import_id, partner_id, "
+            "line_no, settlement_date, reference, amount, deduction, status, financed_payment_id, "
+            "receipt_id) VALUES (:i, :t, :p, :pa, 1, '2026-09-01', 'STL0001', 38, 2, 'posted', "
+            ":f, :r)",
+            i=fin_ids["line"],
+            t=t,
+            p=fin_ids["imp"],
+            pa=fin_ids["partner"],
+            f=fin_ids["financed"],
+            r=fin_ids["rcpt"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_cost_entries (id, tenant_id, line_id, receipt_id, "
+            "partner_id, entry_kind, amount, entry_date, posted_by) VALUES (:i, :t, :l, :r, :p, "
+            "'subvention', 2, '2026-09-01', :m)",
+            i=uuid.uuid4(),
+            t=t,
+            l=fin_ids["line"],
+            r=fin_ids["rcpt"],
+            p=fin_ids["partner"],
+            m=ids["m1"],
+        )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------
         pr = uuid.uuid4()
         notice_id = uuid.uuid4()

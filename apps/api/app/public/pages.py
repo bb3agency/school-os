@@ -139,6 +139,7 @@ def receipt(session: Session, handle: HandleView) -> ParentReceiptOut:
         cancelled_on=found.cancelled_on,
         has_pdf=found.pdf_ready,
         tax_certificate=_tax_certificate(session, found.student_id),
+        financing_partner=found.financing_partner,
     )
 
 

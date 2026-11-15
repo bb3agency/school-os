@@ -9688,7 +9688,8 @@
               "wrong_amount",
               "cheque_dishonoured",
               "duplicate_entry",
-              "other"
+              "other",
+              "financing_clawback"
             ],
             "title": "Reason Code",
             "type": "string"
@@ -9773,7 +9774,8 @@
               "wrong_amount",
               "cheque_dishonoured",
               "duplicate_entry",
-              "other"
+              "other",
+              "financing_clawback"
             ],
             "title": "Reason Code",
             "type": "string"
@@ -9784,6 +9786,74 @@
           "reason"
         ],
         "title": "CancellationRequest",
+        "type": "object"
+      },
+      "CandidateOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "financed_payment_id": {
+            "format": "uuid",
+            "title": "Financed Payment Id",
+            "type": "string"
+          },
+          "partner_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Ref"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          }
+        },
+        "required": [
+          "financed_payment_id",
+          "student_name",
+          "admission_no",
+          "class_section",
+          "partner_ref",
+          "amount"
+        ],
+        "title": "CandidateOut",
         "type": "object"
       },
       "CanonicalOut": {
@@ -9925,6 +9995,30 @@
           "selected"
         ],
         "title": "CatalogOut",
+        "type": "object"
+      },
+      "CatalogueEntryOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "verified": {
+            "description": "False: not confirmed with the partner or a pilot school",
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "verified"
+        ],
+        "title": "CatalogueEntryOut",
         "type": "object"
       },
       "CategoryCounts": {
@@ -13203,6 +13297,22 @@
           }
         },
         "title": "ClassUpdate",
+        "type": "object"
+      },
+      "ClawbackIn": {
+        "additionalProperties": false,
+        "description": "The partner took the settlement back: the receipt goes to the cancellation maker-checker.",
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ClawbackIn",
         "type": "object"
       },
       "CloseIn": {
@@ -16996,7 +17106,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -17007,7 +17118,8 @@
               "wrong_amount",
               "cheque_dishonoured",
               "duplicate_entry",
-              "other"
+              "other",
+              "financing_clawback"
             ],
             "title": "Reason Code",
             "type": "string"
@@ -17137,7 +17249,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -23080,6 +23193,549 @@
           "mime_type"
         ],
         "title": "FileLinkOut",
+        "type": "object"
+      },
+      "FinancedLineOut": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "head_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Id"
+          },
+          "head_name": {
+            "title": "Head Name",
+            "type": "string"
+          },
+          "instalment_no": {
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Instalment No",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instalment_no",
+          "head_id",
+          "label",
+          "head_name",
+          "amount"
+        ],
+        "title": "FinancedLineOut",
+        "type": "object"
+      },
+      "FinancedPaymentIn": {
+        "additionalProperties": false,
+        "description": "What a partner will settle for this account: the instalments and heads it covers (each\nwithin what is due now; collectable heads only).",
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/app__fees__schemas__AllocationIn"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Allocations",
+            "type": "array"
+          },
+          "partner_id": {
+            "format": "uuid",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "partner_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The partner's application or loan id (for matching)",
+            "title": "Partner Ref"
+          }
+        },
+        "required": [
+          "partner_id",
+          "allocations"
+        ],
+        "title": "FinancedPaymentIn",
+        "type": "object"
+      },
+      "FinancedPaymentOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/FinancedLineOut"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "deduction": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The partner's fee or subvention kept back",
+            "title": "Deduction"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "partner_id": {
+            "format": "uuid",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "partner_name": {
+            "title": "Partner Name",
+            "type": "string"
+          },
+          "partner_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Ref"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "received": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the partner paid the school",
+            "title": "Received"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The partner's settlement date",
+            "title": "Settled On"
+          },
+          "status": {
+            "enum": [
+              "awaiting",
+              "settled",
+              "withdrawn",
+              "clawed_back"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "student_id",
+          "student_name",
+          "admission_no",
+          "class_section",
+          "partner_id",
+          "partner_name",
+          "partner_ref",
+          "amount",
+          "allocations",
+          "status",
+          "receipt_id",
+          "receipt_number",
+          "settled_on",
+          "received",
+          "deduction",
+          "requested_by_name",
+          "requested_at",
+          "version"
+        ],
+        "title": "FinancedPaymentOut",
+        "type": "object"
+      },
+      "FinancedWithdrawIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason_code": {
+            "enum": [
+              "loan_not_approved",
+              "parent_paid_otherwise",
+              "entered_by_mistake"
+            ],
+            "title": "Reason Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason_code"
+        ],
+        "title": "FinancedWithdrawIn",
+        "type": "object"
+      },
+      "FinancingMonthOut": {
+        "properties": {
+          "clawed_back": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Clawed Back",
+            "type": "string"
+          },
+          "clawed_back_count": {
+            "title": "Clawed Back Count",
+            "type": "integer"
+          },
+          "financed": {
+            "description": "Fees settled through partners (receipts)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Financed",
+            "type": "string"
+          },
+          "month": {
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "title": "Month",
+            "type": "string"
+          },
+          "received": {
+            "description": "What partners paid the school",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "settled_count": {
+            "title": "Settled Count",
+            "type": "integer"
+          },
+          "subvention": {
+            "description": "The school's financing cost",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Subvention",
+            "type": "string"
+          },
+          "subvention_reversed": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Subvention Reversed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "settled_count",
+          "financed",
+          "received",
+          "subvention",
+          "clawed_back_count",
+          "clawed_back",
+          "subvention_reversed"
+        ],
+        "title": "FinancingMonthOut",
+        "type": "object"
+      },
+      "FinancingPartnerTotalOut": {
+        "properties": {
+          "financed": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Financed",
+            "type": "string"
+          },
+          "partner_id": {
+            "format": "uuid",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "partner_name": {
+            "title": "Partner Name",
+            "type": "string"
+          },
+          "settled_count": {
+            "title": "Settled Count",
+            "type": "integer"
+          },
+          "subvention": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Subvention",
+            "type": "string"
+          }
+        },
+        "required": [
+          "partner_id",
+          "partner_name",
+          "settled_count",
+          "financed",
+          "subvention"
+        ],
+        "title": "FinancingPartnerTotalOut",
+        "type": "object"
+      },
+      "FinancingReportOut": {
+        "properties": {
+          "awaiting_count": {
+            "description": "Financed payments not settled yet",
+            "title": "Awaiting Count",
+            "type": "integer"
+          },
+          "awaiting_total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Awaiting Total",
+            "type": "string"
+          },
+          "clawed_back": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Clawed Back",
+            "type": "string"
+          },
+          "date_from": {
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
+          "financed": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Financed",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/FinancingMonthOut"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "partners": {
+            "items": {
+              "$ref": "#/components/schemas/FinancingPartnerTotalOut"
+            },
+            "title": "Partners",
+            "type": "array"
+          },
+          "received": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Received",
+            "type": "string"
+          },
+          "subvention": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Subvention",
+            "type": "string"
+          },
+          "unmatched_count": {
+            "description": "Settlement lines waiting for review",
+            "title": "Unmatched Count",
+            "type": "integer"
+          },
+          "unmatched_total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Unmatched Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date_from",
+          "date_to",
+          "months",
+          "partners",
+          "financed",
+          "received",
+          "subvention",
+          "clawed_back",
+          "unmatched_count",
+          "unmatched_total",
+          "awaiting_count",
+          "awaiting_total"
+        ],
+        "title": "FinancingReportOut",
+        "type": "object"
+      },
+      "FinancingSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "description": "The school records settlements of fee financing partners",
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "FinancingSettingsIn",
+        "type": "object"
+      },
+      "FinancingSettingsOut": {
+        "properties": {
+          "catalogue": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueEntryOut"
+            },
+            "title": "Catalogue",
+            "type": "array"
+          },
+          "configured": {
+            "description": "False until the switch was saved once (off)",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "settlement_file_verified": {
+            "title": "Settlement File Verified",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "configured",
+          "catalogue",
+          "settlement_file_verified",
+          "version",
+          "updated_at"
+        ],
+        "title": "FinancingSettingsOut",
         "type": "object"
       },
       "FindingOut": {
@@ -31864,6 +32520,41 @@
         "title": "LegalHoldsOut",
         "type": "object"
       },
+      "LineIgnoreIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "not_a_fee",
+              "paid_otherwise",
+              "partner_error",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "LineIgnoreIn",
+        "type": "object"
+      },
+      "LineMatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "financed_payment_id": {
+            "format": "uuid",
+            "title": "Financed Payment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "financed_payment_id"
+        ],
+        "title": "LineMatchIn",
+        "type": "object"
+      },
       "LinkEnvelopeOut": {
         "additionalProperties": false,
         "description": "The parent page for the cookie's link (``/p/view``): which page it is, until when it\nworks, its language (the guardian's choice, else the school's parent language, else English:\nADR-0044), the school's name, and exactly one content block for its kind (R2-3H).",
@@ -32229,6 +32920,58 @@
           "key_secret"
         ],
         "title": "ManualKeysIn",
+        "type": "object"
+      },
+      "ManualSettlementIn": {
+        "additionalProperties": false,
+        "description": "The partner's settlement of this financed payment, typed from its report or advice.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "description": "What the partner paid the school",
+            "title": "Amount"
+          },
+          "deduction": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "default": "0.00",
+            "description": "The partner's fee or subvention kept back",
+            "title": "Deduction"
+          },
+          "reference": {
+            "description": "The partner's settlement reference or UTR",
+            "title": "Reference",
+            "type": "string"
+          },
+          "settlement_date": {
+            "format": "date",
+            "title": "Settlement Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement_date",
+          "reference",
+          "amount"
+        ],
+        "title": "ManualSettlementIn",
         "type": "object"
       },
       "MappingIn": {
@@ -34588,7 +35331,9 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing",
+              "financing_cost"
             ],
             "title": "Mode",
             "type": "string"
@@ -34613,7 +35358,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -39311,6 +40057,18 @@
             "title": "Class Section",
             "type": "string"
           },
+          "financing_partner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FR-FEE-177: the fee financing partner the fee was paid through (the parent repays the partner in EMIs; the schedule is the partner's)",
+            "title": "Financing Partner"
+          },
           "has_pdf": {
             "title": "Has Pdf",
             "type": "boolean"
@@ -39409,6 +40167,150 @@
           "qr_svg"
         ],
         "title": "ParentUpiOut",
+        "type": "object"
+      },
+      "PartnerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for ``other``; the catalogue name otherwise",
+            "title": "Display Name"
+          },
+          "partner_key": {
+            "description": "A key of the catalogue (``other``: type a name)",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Partner Key",
+            "type": "string"
+          },
+          "settlement_account_ref": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the partner settles, as the school wants to see it (e.g. 'Current account ending 4321'); never a full account number",
+            "title": "Settlement Account Ref"
+          }
+        },
+        "required": [
+          "partner_key"
+        ],
+        "title": "PartnerIn",
+        "type": "object"
+      },
+      "PartnerOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "partner_key": {
+            "title": "Partner Key",
+            "type": "string"
+          },
+          "settlement_account_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Account Ref"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "partner_key",
+          "display_name",
+          "settlement_account_ref",
+          "active",
+          "verified",
+          "version"
+        ],
+        "title": "PartnerOut",
+        "type": "object"
+      },
+      "PartnerPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "clear_settlement_account_ref": {
+            "default": false,
+            "title": "Clear Settlement Account Ref",
+            "type": "boolean"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "settlement_account_ref": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Account Ref"
+          }
+        },
+        "title": "PartnerPatch",
         "type": "object"
       },
       "PartyDetail": {
@@ -40340,7 +41242,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -40351,7 +41254,8 @@
               "wrong_amount",
               "cheque_dishonoured",
               "duplicate_entry",
-              "other"
+              "other",
+              "financing_clawback"
             ],
             "title": "Reason Code",
             "type": "string"
@@ -40536,7 +41440,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -48012,7 +48917,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -48259,7 +49165,8 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
-              "razorpay"
+              "razorpay",
+              "financing"
             ],
             "title": "Mode",
             "type": "string"
@@ -52784,6 +53691,332 @@
           "updated_at"
         ],
         "title": "SettingsOut",
+        "type": "object"
+      },
+      "SettlementImportDetailOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SettlementLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "settlement": {
+            "$ref": "#/components/schemas/SettlementImportOut"
+          }
+        },
+        "required": [
+          "settlement",
+          "lines"
+        ],
+        "title": "SettlementImportDetailOut",
+        "type": "object"
+      },
+      "SettlementImportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "An import_file the caller uploaded (CSV or XLSX)",
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "partner_id": {
+            "format": "uuid",
+            "title": "Partner Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "partner_id",
+          "document_id"
+        ],
+        "title": "SettlementImportIn",
+        "type": "object"
+      },
+      "SettlementImportOut": {
+        "properties": {
+          "duplicate_count": {
+            "title": "Duplicate Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "imported_at": {
+            "format": "date-time",
+            "title": "Imported At",
+            "type": "string"
+          },
+          "imported_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported By Name"
+          },
+          "line_count": {
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "partner_id": {
+            "format": "uuid",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "partner_name": {
+            "title": "Partner Name",
+            "type": "string"
+          },
+          "posted_count": {
+            "title": "Posted Count",
+            "type": "integer"
+          },
+          "review_count": {
+            "title": "Review Count",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "csv",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "partner_id",
+          "partner_name",
+          "source",
+          "line_count",
+          "posted_count",
+          "review_count",
+          "duplicate_count",
+          "imported_by_name",
+          "imported_at"
+        ],
+        "title": "SettlementImportOut",
+        "type": "object"
+      },
+      "SettlementLineOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Amount",
+            "type": "string"
+          },
+          "candidates": {
+            "description": "Awaiting financed payments this line may settle",
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "deduction": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Deduction",
+            "type": "string"
+          },
+          "financed_payment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financed Payment Id"
+          },
+          "gross_amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Gross Amount",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ignore_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_a_fee",
+                  "paid_otherwise",
+                  "partner_error",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ignore Reason"
+          },
+          "import_id": {
+            "format": "uuid",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "line_no": {
+            "title": "Line No",
+            "type": "integer"
+          },
+          "partner_id": {
+            "format": "uuid",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "partner_name": {
+            "title": "Partner Name",
+            "type": "string"
+          },
+          "partner_student_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Student Ref"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_student",
+                  "several_students",
+                  "no_account",
+                  "account_closed",
+                  "no_financed_payment",
+                  "several_financed_payments",
+                  "amount_differs",
+                  "exceeds_due",
+                  "not_collectable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          },
+          "settlement_date": {
+            "format": "date",
+            "title": "Settlement Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "posted",
+              "needs_review",
+              "ignored"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "import_id",
+          "partner_id",
+          "partner_name",
+          "line_no",
+          "settlement_date",
+          "reference",
+          "admission_no",
+          "partner_student_ref",
+          "amount",
+          "deduction",
+          "gross_amount",
+          "status",
+          "review_reason",
+          "financed_payment_id",
+          "receipt_id",
+          "receipt_number",
+          "ignore_reason",
+          "version"
+        ],
+        "title": "SettlementLineOut",
+        "type": "object"
+      },
+      "SettlementReviewOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SettlementLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lines",
+          "total"
+        ],
+        "title": "SettlementReviewOut",
         "type": "object"
       },
       "SeverityPolicyOut": {
@@ -62276,7 +63509,7 @@
               "minLength": 1,
               "type": "string"
             },
-            "description": "Cash or bank ledger per receipt mode",
+            "description": "Cash or bank ledger per receipt mode; financing_cost: the expense ledger of the school's fee financing cost",
             "maxProperties": 10,
             "propertyNames": {
               "enum": [
@@ -62284,7 +63517,9 @@
                 "cheque",
                 "bank_transfer",
                 "upi_qr",
-                "razorpay"
+                "razorpay",
+                "financing",
+                "financing_cost"
               ]
             },
             "title": "Mode Ledgers",
@@ -80985,6 +82220,154 @@
         ]
       }
     },
+    "/api/v1/fees/accounts/{account_id}/financed-payments": {
+      "get": {
+        "description": "The account's financed payments, newest first (readers as for the settings).",
+        "operationId": "list_fee_account_financed_payments_api_v1_fees_accounts__account_id__financed_payments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FinancedPaymentOut"
+                  },
+                  "title": "Response List Fee Account Financed Payments Api V1 Fees Accounts  Account Id  Financed Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Account Financed Payments",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Record that a financing partner will settle these instalments and heads of the account\n(``fee.collect``); nothing is posted until the partner settles. Each line must be due now\nand collectable. 409 ``account_closed``, ``partner_inactive``, ``already_financed``,\n``head_not_collectable``, ``partner_ref_in_use``; 422 for the allocations.",
+        "operationId": "create_fee_financed_payment_api_v1_fees_accounts__account_id__financed_payments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancedPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancedPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Fee Financed Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/accounts/{account_id}/payment-intents": {
       "get": {
         "description": "The account's payment links with their status (``fee.collect`` or ``finance.read``).",
@@ -84627,6 +86010,1113 @@
         ]
       }
     },
+    "/api/v1/fees/financed-payments": {
+      "get": {
+        "description": "The school's financed payments, newest first (readers as for the settings).",
+        "operationId": "list_fee_financed_payments_api_v1_fees_financed_payments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "awaiting",
+                    "settled",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FinancedPaymentOut"
+                  },
+                  "title": "Response List Fee Financed Payments Api V1 Fees Financed Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Financed Payments",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financed-payments/{financed_payment_id}": {
+      "get": {
+        "description": "One financed payment with its receipt and settlement (readers as for the settings).",
+        "operationId": "get_fee_financed_payment_api_v1_fees_financed_payments__financed_payment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "financed_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Financed Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancedPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Financed Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financed-payments/{financed_payment_id}/clawback": {
+      "post": {
+        "description": "The partner took the settlement back (``fee.reconcile``): a ``financing_clawback``\ncancellation request is raised on the receipt; another holder of ``fee.receipt.cancel``\ndecides. 409 ``not_settled``, ``receipt_cancelled``.",
+        "operationId": "clawback_fee_financed_payment_api_v1_fees_financed_payments__financed_payment_id__clawback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "financed_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Financed Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClawbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Clawback Fee Financed Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financed-payments/{financed_payment_id}/settlement": {
+      "post": {
+        "description": "Record the partner's settlement typed from its report (``fee.reconcile``): the receipt\n(mode ``financing``) is issued in the same transaction and the partner's fee or subvention\nis recorded as the school's financing cost. 409 ``amount_differs``, ``exceeds_due``,\n``not_collectable``, ``account_closed`` (never forced), ``settlement_recorded``,\n``financed_payment_decided``, ``day_closed``.",
+        "operationId": "settle_fee_financed_payment_api_v1_fees_financed_payments__financed_payment_id__settlement_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "financed_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Financed Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualSettlementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancedPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Settle Fee Financed Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financed-payments/{financed_payment_id}/withdraw": {
+      "post": {
+        "description": "The partner will not settle: withdraw an awaiting financed payment (``fee.collect``).\n409 ``financed_payment_decided``.",
+        "operationId": "withdraw_fee_financed_payment_api_v1_fees_financed_payments__financed_payment_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "financed_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Financed Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancedWithdrawIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancedPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw Fee Financed Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/partners": {
+      "get": {
+        "description": "The school's financing partners, active first (readers as for the settings).",
+        "operationId": "list_fee_financing_partners_api_v1_fees_financing_partners_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerOut"
+                  },
+                  "title": "Response List Fee Financing Partners Api V1 Fees Financing Partners Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Financing Partners",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Add a partner from the catalogue, or ``other`` with its name, and the settlement account\nreference the school wants to see (``fee.manage``). 409 ``partner_exists``; 422\n``unknown_partner``, ``name_required``, ``too_many_partners``.",
+        "operationId": "create_fee_financing_partner_api_v1_fees_financing_partners_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Fee Financing Partner",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/partners/{partner_id}": {
+      "patch": {
+        "description": "Rename (``other`` only), change the settlement account reference or switch a partner off\nor on (``fee.manage``; optional ``If-Match``). 422 ``name_fixed``.",
+        "operationId": "update_fee_financing_partner_api_v1_fees_financing_partners__partner_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "partner_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Partner Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Fee Financing Partner",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/review": {
+      "get": {
+        "description": "Settlement lines waiting for a person, with the financed payments each may settle\n(``fee.reconcile``).",
+        "operationId": "fee_financing_review_api_v1_fees_financing_review_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Financing Review",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/settings": {
+      "get": {
+        "description": "Whether the school records fee financing settlements, and the partner catalogue (names\nmarked ``verified: false``) (``fee.collect``, ``fee.manage``, ``fee.reconcile`` or\n``finance.read``).",
+        "operationId": "get_fee_financing_settings_api_v1_fees_financing_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Financing Settings",
+        "tags": [
+          "fees"
+        ]
+      },
+      "put": {
+        "description": "Turn fee financing on or off (``fee.manage``; ``If-Match`` once saved). Off keeps every\nrecord. Audited ``fee.financing.settings_updated``.",
+        "operationId": "put_fee_financing_settings_api_v1_fees_financing_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancingSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Fee Financing Settings",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/settlement-lines/{settlement_line_id}/ignore": {
+      "post": {
+        "description": "Mark a settlement line as not for a fee financed here, with a reason code\n(``fee.reconcile``). 409 ``line_decided``.",
+        "operationId": "ignore_fee_financing_line_api_v1_fees_financing_settlement_lines__settlement_line_id__ignore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "settlement_line_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Settlement Line Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineIgnoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementLineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ignore Fee Financing Line",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/settlement-lines/{settlement_line_id}/match": {
+      "post": {
+        "description": "Settle the chosen financed payment with this line (``fee.reconcile``); the receipt is\nposted in the same transaction. 409 ``partner_differs``, ``amount_differs``,\n``exceeds_due``, ``not_collectable``, ``account_closed`` (never forced), ``line_decided``,\n``financed_payment_decided``, ``day_closed``.",
+        "operationId": "match_fee_financing_line_api_v1_fees_financing_settlement_lines__settlement_line_id__match_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "settlement_line_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Settlement Line Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineMatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementLineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Match Fee Financing Line",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/settlements": {
+      "get": {
+        "description": "Settlement uploads and manual entries, newest first (``fee.reconcile``).",
+        "operationId": "list_fee_financing_settlements_api_v1_fees_financing_settlements_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettlementImportOut"
+                  },
+                  "title": "Response List Fee Financing Settlements Api V1 Fees Financing Settlements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Financing Settlements",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Read a partner's settlement report (CSV or XLSX, at most 2 MB and 5,000 lines;\n``fee.reconcile``). The file is deleted once read; a reference already recorded is skipped\n(idempotent); an exact match posts its receipt; anything else waits for review. 422 with row\nnumbers when the report cannot be read; 409 ``partner_inactive``, ``day_closed``,\n``document_not_ready``.",
+        "operationId": "import_fee_financing_settlements_api_v1_fees_financing_settlements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettlementImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementImportDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Import Fee Financing Settlements",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/financing/settlements/{settlement_import_id}": {
+      "get": {
+        "description": "One settlement upload with its lines (``fee.reconcile``).",
+        "operationId": "get_fee_financing_settlement_api_v1_fees_financing_settlements__settlement_import_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "settlement_import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Settlement Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementImportDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Financing Settlement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/heads": {
       "get": {
         "description": "Fee heads (``finance.read``, ``fee.collect`` or ``fee.manage``).",
@@ -85729,7 +88219,8 @@
                     "cheque",
                     "bank_transfer",
                     "upi_qr",
-                    "razorpay"
+                    "razorpay",
+                    "financing"
                   ],
                   "type": "string"
                 },
@@ -88027,6 +90518,190 @@
           }
         },
         "summary": "Fee Dcb Download",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/reports/financing": {
+      "get": {
+        "description": "Fees settled through partners per month, the school's financing cost, clawbacks,\nunmatched settlements and financed payments still awaited (``finance.read``,\n``fee.reconcile`` or ``fee.manage``). Default the last 12 months; at most 24.",
+        "operationId": "fee_financing_report_api_v1_fees_reports_financing_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancingReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Financing Report",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/reports/financing.csv": {
+      "get": {
+        "description": "The financing report as CSV (``fee.report``, step-up). Audited like an export.",
+        "operationId": "fee_financing_report_csv_api_v1_fees_reports_financing_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CSV file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Financing Report Csv",
         "tags": [
           "fees"
         ]
