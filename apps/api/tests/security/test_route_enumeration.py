@@ -50,6 +50,12 @@ TENANTLESS = {
 }
 # Machine-authenticated route (HMAC, require_fleet_signature(); CLAUDE.md §6.2, docs/16 §12).
 FLEET_HEARTBEAT = ("POST", "/api/v1/fleet/heartbeat")
+# FP-12 (ADR-0070): the dedicated host's signed WhatsApp relay pull, the same key with its own
+# direction labels (require_relay_signature()). Machine route -> its pseudo-permission.
+FLEET_SIGNED = {
+    FLEET_HEARTBEAT: "fleet.heartbeat",
+    ("POST", "/api/v1/fleet/whatsapp-relay/pull"): "fleet.whatsapp_relay",
+}
 # Machine-authenticated Tally edge-agent routes (ADR-0032 §3, Proposed; behind the per-school
 # flag tally.connector.enabled): the enrolment guard on /enrol, the device-signature guard on the
 # other four. Neither guard may appear anywhere else, and no other guard may appear here.
@@ -111,9 +117,15 @@ def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None:
         if len(found) != 1:
             problems.append(f"{method} {path}: {len(found)} guards")
             continue
-        if getattr(found[0], "sos_fleet_signature", False) != ((method, path) == FLEET_HEARTBEAT):
-            problems.append(f"{method} {path}: fleet signature guard only on the heartbeat")
-        if (method, path) == FLEET_HEARTBEAT:
+        if getattr(found[0], "sos_fleet_signature", False) != ((method, path) in FLEET_SIGNED):
+            problems.append(
+                f"{method} {path}: fleet signature guard only on the signed fleet routes"
+            )
+        if (method, path) in FLEET_SIGNED:
+            expected = FLEET_SIGNED[(method, path)]
+            problems += (
+                [] if found[0].sos_permission == expected else [f"{method} {path}: {expected}"]
+            )
             continue
         if allowlist.is_public_guard(found[0]):
             continue  # pinned to public_routes.yaml by test_FR_PUB_003_* below

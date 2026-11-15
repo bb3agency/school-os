@@ -26,6 +26,7 @@ from app.core.health import PUBLIC_PATHS
 from app.main import create_app
 from app.platform.auth import RequirePlatform
 from app.platform.fleet import RequireFleetSignature
+from app.platform.whatsapp_relay import RequireRelaySignature
 from app.public.guards import RequireMetaVerifyToken, RequirePublicHandle, RequireWebhookSignature
 from app.tally.agent_auth import RequireEdgeAgentEnrolment, RequireEdgeAgentSignature
 
@@ -43,6 +44,8 @@ MACHINE_GUARDS: tuple[type[Any], ...] = (
     # webhook_route per route handle in the guard).
     RequireWebhookSignature,
     RequireMetaVerifyToken,
+    # FP-12 (ADR-0070): the dedicated host's signed WhatsApp relay pull.
+    RequireRelaySignature,
 )
 # R2 (ADR-0046, ADR-0047): /api/v1/public/* get public_ip in the middleware; the guard adds
 # public_lookup_fail before any lookup and public_token per handle.
