@@ -15197,8 +15197,8 @@ export interface components {
             board: string;
             /** Classes */
             classes: string[];
-            /** Key */
-            key: string;
+            /** Code */
+            code: string;
             /** Label */
             label: string;
             /** Profile */
@@ -15278,8 +15278,8 @@ export interface components {
              * Format: uuid
              */
             class_id: string;
-            /** Form Key */
-            form_key: string;
+            /** Form Code */
+            form_code: string;
             /**
              * Ready
              * @description The form would accept them today
@@ -15313,8 +15313,8 @@ export interface components {
             /** Class Code */
             class_code: string;
             counts: components["schemas"]["ApaarBoardCounts"];
-            /** Form Key */
-            form_key: string | null;
+            /** Form Code */
+            form_code: string | null;
             /**
              * Note
              * @description Why the class is not applicable, when it is not

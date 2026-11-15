@@ -348,10 +348,10 @@ def test_FR_APC_010_to_016_board_list_counts_reasons_print_and_scope(  # noqa: P
         assert summary.status_code == 200, summary.text
         body = summary.json()
         assert body["verified"] is False
-        assert {f["key"] for f in body["forms"]} == {"cbse-registration", "cbse-loc"}
+        assert {f["code"] for f in body["forms"]} == {"cbse-registration", "cbse-loc"}
         assert body["not_applicable"] == []
         row = next(s for s in body["sections"] if s["section_id"] == str(section))
-        assert (row["class_code"], row["board"], row["form_key"]) == (
+        assert (row["class_code"], row["board"], row["form_code"]) == (
             "IX",
             "CBSE",
             "cbse-registration",

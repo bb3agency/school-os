@@ -112,7 +112,7 @@ def _structure(session: Session) -> _Structure:
     used = {s.board for s in sections.values()} | set(declared)
     forms = [
         ApaarBoardFormOut(
-            board=b, key=f.key, label=f.label, classes=list(f.classes), profile=f.profile
+            board=b, code=f.key, label=f.label, classes=list(f.classes), profile=f.profile
         )
         for b, rule in cfg.boards.items()
         if b in used and rule.required
@@ -228,7 +228,7 @@ def summary(session: Session, ctx: UserContext) -> ApaarBoardSummaryOut:
             class_id=s.section.class_id,
             class_code=s.class_code,
             board=s.board,
-            form_key=s.form.key if s.form else "",
+            form_code=s.form.key if s.form else "",
             **_counts(by_section[s.section.id]).model_dump(),
         )
         for s in _ordered(secs)
@@ -303,7 +303,7 @@ def section_students(
             class_code=code,
             required=False,
             board=found.board if found else None,
-            form_key=None,
+            form_code=None,
             refusal_code=None,
             note=(found.rule.note if found else None)
             or "This class is not in a board form that asks for the APAAR ID.",
@@ -319,7 +319,7 @@ def section_students(
         class_code=code,
         required=True,
         board=found.board,
-        form_key=found.form.key if found.form else None,
+        form_code=found.form.key if found.form else None,
         refusal_code=found.rule.refusal_code,
         note=None,
         counts=_counts(list(results.values())),

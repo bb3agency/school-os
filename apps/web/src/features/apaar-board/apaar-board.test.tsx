@@ -58,7 +58,7 @@ function summary(over: Partial<ApaarBoardSummary> = {}): ApaarBoardSummary {
     forms: [
       {
         board: "CBSE",
-        key: "cbse-registration",
+        code: "cbse-registration",
         label: "CBSE registration",
         classes: ["IX", "XI"],
         profile: "cbse-registration-2027",
@@ -76,7 +76,7 @@ function summary(over: Partial<ApaarBoardSummary> = {}): ApaarBoardSummary {
         class_id: "0192f3a4-0000-7000-8000-0000000000c9",
         class_code: "IX",
         board: "CBSE",
-        form_key: "cbse-registration",
+        form_code: "cbse-registration",
         ...counts,
       },
     ],
@@ -107,7 +107,7 @@ function section(): ApaarBoardSectionStudents {
     class_code: "IX",
     required: true,
     board: "CBSE",
-    form_key: "cbse-registration",
+    form_code: "cbse-registration",
     refusal_code: "REFUSED",
     note: null,
     counts,

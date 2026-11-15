@@ -27,7 +27,7 @@ class ApaarBoardCounts(_Out):
 
 class ApaarBoardFormOut(_Out):
     board: str
-    key: str
+    code: str
     label: str
     classes: list[str]
     profile: str
@@ -49,7 +49,7 @@ class ApaarBoardSectionOut(ApaarBoardCounts):
     class_id: uuid.UUID
     class_code: str
     board: str
-    form_key: str
+    form_code: str
 
 
 class ApaarBoardSummaryOut(_Out):
@@ -87,7 +87,7 @@ class ApaarBoardSectionStudentsOut(_Out):
     class_code: str
     required: bool = Field(description="false: this class's board form does not ask for APAAR")
     board: str | None
-    form_key: str | None
+    form_code: str | None
     refusal_code: str | None
     note: str | None = Field(description="Why the class is not applicable, when it is not")
     counts: ApaarBoardCounts

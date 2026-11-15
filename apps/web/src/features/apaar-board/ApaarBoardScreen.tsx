@@ -202,7 +202,7 @@ export function ApaarBoardScreen({ sectionId }: { sectionId: string | null }) {
       cell: (row) => (
         <span className="block">
           <span className="block font-semibold">{sectionLabel(row.section_id)}</span>
-          <span className="block text-xs text-ink-muted">{formLabel(t, row.form_key)}</span>
+          <span className="block text-xs text-ink-muted">{formLabel(t, row.form_code)}</span>
         </span>
       ),
     },
