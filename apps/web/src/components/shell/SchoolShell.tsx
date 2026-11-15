@@ -424,6 +424,14 @@ export function SchoolShell({
           icon: "layers",
         },
         {
+          // FR-FEE-143..159 (D89): fees due before an exam and the polite reminder wave.
+          href: "/fees/before-exams",
+          label: t("fees.nav.beforeExams"),
+          permission: "finance.read",
+          feature: "fees",
+          icon: "calendar",
+        },
+        {
           // FM-01 (FR-FEE-038): students who left with fees still open.
           href: "/fees/left-with-dues",
           label: t("fees.nav.leftWithDues"),
