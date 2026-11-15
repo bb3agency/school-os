@@ -49,6 +49,7 @@
     "lateFee": "includes late fee {amount}",
     "total": "Total due",
     "lateTotal": "Late fees included: {amount}",
+    "sponsoredTotal": "Paid by a sponsor, not asked of you: {amount}",
     "choose": "Choose what to pay",
     "payOnline": "Pay {amount} online",
     "payOnlineChosen": "Pay the ticked fees online",

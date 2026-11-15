@@ -111,6 +111,7 @@ REENCRYPTOR_MODULES: Final = (
     "app.admissions.service",
     "app.compliance.committees",
     "app.fees.online",
+    "app.fees.sponsors",
     "app.fees.statements",
     "app.imports.service",
     "app.insights.service",

@@ -457,6 +457,12 @@ function Total({ dues, t }: { dues: Dues; t: T }) {
           {t("dues.lateTotal", { amount: parentRupees(dues.late_fee_total) })}
         </span>
       ) : null}
+      {/* FM-11 (FR-FEE-222): a sponsor's share is not asked of the family; no sponsor name. */}
+      {Number(dues.sponsored_total ?? "0") > 0 ? (
+        <span className="public-muted public-total-note">
+          {t("dues.sponsoredTotal", { amount: parentRupees(dues.sponsored_total ?? "0") })}
+        </span>
+      ) : null}
     </p>
   );
 }

@@ -5486,6 +5486,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/accounts/{account_id}/sponsorships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Fee Account Sponsorships */
+        get: operations["list_fee_account_sponsorships_api_v1_fees_accounts__account_id__sponsorships_get"];
+        put?: never;
+        /**
+         * Request Fee Sponsorship
+         * @description Ask for a sponsorship of this fee account (``fee.concession.request``;
+         *     ``Idempotency-Key``). 409 ``sponsor_inactive``, ``nothing_to_sponsor``,
+         *     ``sponsorship_exists``, ``account_closed``; 422 heads, dates, percent above 100.
+         */
+        post: operations["request_fee_sponsorship_api_v1_fees_accounts__account_id__sponsorships_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/accounts/{account_id}/statement": {
         parameters: {
             query?: never;
@@ -7708,6 +7731,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/reports/sponsors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Sponsor Utilisation
+         * @description Sponsor receivables and utilisation per sponsor for a year (default: current;
+         *     ``finance.read`` or ``fee.manage``). No student names.
+         */
+        get: operations["fee_sponsor_utilisation_api_v1_fees_reports_sponsors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/reports/upi": {
         parameters: {
             query?: never;
@@ -7769,6 +7813,275 @@ export interface paths {
          */
         put: operations["put_fee_settings_api_v1_fees_settings_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsor-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Fee Sponsor Payment
+         * @description Record a payment from a sponsor (``fee.collect``; ``Idempotency-Key``): one receipt per
+         *     student account in the sponsor's name, dated today. 409 ``amount_exceeds_sponsor_due``,
+         *     ``day_closed``, ``sponsor_inactive``, ``utr_in_use``, ``account_closed``; 422 mode details,
+         *     UTR, ``allocations_do_not_add_up``, ``upi_one_receipt``.
+         */
+        post: operations["record_fee_sponsor_payment_api_v1_fees_sponsor_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsor-payments/{sponsor_payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fee Sponsor Payment */
+        get: operations["get_fee_sponsor_payment_api_v1_fees_sponsor_payments__sponsor_payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fee Sponsors
+         * @description The school's sponsors, active first (``finance.read``, ``fee.manage``, ``fee.collect``,
+         *     ``fee.concession.request`` or ``fee.concession.approve``). The contact is shown to
+         *     ``fee.manage`` and ``finance.read`` holders only.
+         */
+        get: operations["list_fee_sponsors_api_v1_fees_sponsors_get"];
+        put?: never;
+        /**
+         * Create Fee Sponsor
+         * @description Add a sponsor (``fee.manage``; ``Idempotency-Key``). 409 ``sponsor_exists``; 422 PAN or
+         *     GSTIN shape, an Aadhaar number in the name or contact, ``too_many_sponsors``.
+         */
+        post: operations["create_fee_sponsor_api_v1_fees_sponsors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsors/{sponsor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fee Sponsor */
+        get: operations["get_fee_sponsor_api_v1_fees_sponsors__sponsor_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Fee Sponsor
+         * @description Change a sponsor or switch it off (``fee.manage``; ``If-Match``). Issued receipts keep
+         *     the name they were issued with.
+         */
+        patch: operations["update_fee_sponsor_api_v1_fees_sponsors__sponsor_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/fees/sponsors/{sponsor_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fee Sponsor Payments
+         * @description A sponsor's payments, newest first, with their receipts (``fee.collect``,
+         *     ``finance.read`` or ``fee.manage``).
+         */
+        get: operations["list_fee_sponsor_payments_api_v1_fees_sponsors__sponsor_id__payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsors/{sponsor_id}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fee Sponsor Statement
+         * @description The sponsor's statement for a year (default: current; ``finance.read`` or
+         *     ``fee.manage``): students by name and class only, expected, received, outstanding, and the
+         *     sponsor's payments with receipt numbers.
+         */
+        get: operations["get_fee_sponsor_statement_api_v1_fees_sponsors__sponsor_id__statement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsors/{sponsor_id}/statement/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Fee Sponsor Statement
+         * @description The sponsor statement on A4 to print or save as PDF (``finance.read`` or ``fee.manage``).
+         *     Audited ``fee.sponsor.statement_printed``.
+         */
+        get: operations["print_fee_sponsor_statement_api_v1_fees_sponsors__sponsor_id__statement_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsorships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fee Sponsorships
+         * @description Sponsorships, newest first (readers as for the sponsors).
+         */
+        get: operations["list_fee_sponsorships_api_v1_fees_sponsorships_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsorships/{sponsorship_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fee Sponsorship */
+        get: operations["get_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsorships/{sponsorship_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Fee Sponsorship
+         * @description Approve (``fee.concession.approve``, step-up, not the requester): the sponsor's share of
+         *     each covered line is frozen and leaves the family's dues. 409 ``nothing_to_sponsor``.
+         */
+        post: operations["approve_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsorships/{sponsorship_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Fee Sponsorship
+         * @description End an approved sponsorship (``fee.concession.approve``, step-up): what the sponsor has
+         *     not paid goes back to the family's dues.
+         */
+        post: operations["end_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsorships/{sponsorship_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Fee Sponsorship */
+        post: operations["reject_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/sponsorships/{sponsorship_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Fee Sponsorship
+         * @description Withdraw your own pending request (``fee.concession.request``).
+         */
+        post: operations["withdraw_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17277,6 +17590,12 @@ export interface components {
             paid: string;
             /** Refunded */
             refunded: string;
+            /**
+             * Sponsored
+             * @description FM-11: what sponsors still owe (in the balance, not the family's dues)
+             * @default 0.00
+             */
+            sponsored: string;
         };
         /** AclEntry */
         AclEntry: {
@@ -18837,7 +19156,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "concession" | "adjustment" | "cancellation" | "refund";
+            kind: "concession" | "adjustment" | "cancellation" | "refund" | "sponsorship";
             /** Mine */
             mine: boolean;
             /** Reason */
@@ -24907,6 +25226,16 @@ export interface components {
             refunded_total: string;
             /** Refunds */
             refunds: components["schemas"]["DayRefund"][];
+            /**
+             * Sponsor Count
+             * @default 0
+             */
+            sponsor_count: number;
+            /**
+             * Sponsor Total
+             * @default 0.00
+             */
+            sponsor_total: string;
         };
         /** DashboardOut */
         DashboardOut: {
@@ -25116,6 +25445,8 @@ export interface components {
             mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
             /** Receipt Number */
             receipt_number: string;
+            /** Sponsor Name */
+            sponsor_name?: string | null;
             /**
              * Status
              * @enum {string}
@@ -25834,7 +26165,9 @@ export interface components {
         /**
          * DueLine
          * @description One (instalment, head) line of a fee account; ``head_id`` null = the late-fee line of that
-         *     instalment. ``due`` = charged - concessions + late fee + adjustments - paid + refunded.
+         *     instalment. ``due`` = charged - concessions + late fee + adjustments - paid + refunded, less
+         *     ``sponsored`` (what an approved sponsorship still owes on the line, FM-11): ``due`` is the
+         *     family's part.
          */
         DueLine: {
             /** Adjustment */
@@ -25865,6 +26198,12 @@ export interface components {
             overdue: boolean;
             /** Paid */
             paid: string;
+            /**
+             * Sponsored
+             * @description FM-11: expected from a sponsor on this line (not the family's)
+             * @default 0.00
+             */
+            sponsored: string;
         };
         /**
          * DuesOut
@@ -25927,6 +26266,11 @@ export interface components {
             oldest_due_on: string | null;
             /** Overdue */
             overdue: string;
+            /**
+             * Sponsored
+             * @default 0.00
+             */
+            sponsored: string;
             /**
              * Student Id
              * Format: uuid
@@ -34721,6 +35065,12 @@ export interface components {
             office_phone: string | null;
             /** Pay Online */
             pay_online: boolean;
+            /**
+             * Sponsored Total
+             * @description FM-11 (FR-FEE-222): what a sponsor pays on this year's fees (not asked of the family; the sponsor is not named)
+             * @default 0.00
+             */
+            sponsored_total: string;
             tax_certificate?: components["schemas"]["ParentTaxCertificateOut"] | null;
             /** Total Due */
             total_due: string;
@@ -42098,6 +42448,383 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** SponsorAllocationIn */
+        SponsorAllocationIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Sponsorship Id
+             * Format: uuid
+             */
+            sponsorship_id: string;
+        };
+        /** SponsoredLineOut */
+        SponsoredLineOut: {
+            /** Due On */
+            due_on: string | null;
+            /** Expected */
+            expected: string;
+            /** Head Id */
+            head_id: string | null;
+            /** Head Name */
+            head_name: string | null;
+            /** Instalment No */
+            instalment_no: number;
+            /** Label */
+            label: string;
+            /** Outstanding */
+            outstanding: string;
+            /** Paid */
+            paid: string;
+        };
+        /**
+         * SponsorIn
+         * @description A sponsor of the school. ``contact`` (a contact person, phone or e-mail; optional) is
+         *     stored encrypted under the school's key. PAN and GSTIN are optional and printed on the
+         *     sponsor's receipts and statement. Never an Aadhaar number.
+         */
+        SponsorIn: {
+            /** Contact */
+            contact?: string | null;
+            /** Gstin */
+            gstin?: string | null;
+            /** Name */
+            name: string;
+            /** Pan */
+            pan?: string | null;
+            /**
+             * Sponsor Type
+             * @enum {string}
+             */
+            sponsor_type: "management_scholarship" | "trust" | "csr" | "alumni" | "other";
+        };
+        /** SponsorOut */
+        SponsorOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Contact
+             * @description Shown to ``fee.manage`` and ``finance.read`` holders only (null otherwise)
+             */
+            contact: string | null;
+            /** Gstin */
+            gstin: string | null;
+            /** Has Contact */
+            has_contact: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Pan */
+            pan: string | null;
+            /**
+             * Sponsor Type
+             * @enum {string}
+             */
+            sponsor_type: "management_scholarship" | "trust" | "csr" | "alumni" | "other";
+            /** Students Covered */
+            students_covered: number;
+            /** Version */
+            version: number;
+        };
+        /**
+         * SponsorPatch
+         * @description Change a sponsor (``If-Match``). ``contact``/``pan``/``gstin`` set to null clear them.
+         */
+        SponsorPatch: {
+            /** Active */
+            active?: boolean | null;
+            /** Contact */
+            contact?: string | null;
+            /** Gstin */
+            gstin?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Pan */
+            pan?: string | null;
+            /** Sponsor Type */
+            sponsor_type?: ("management_scholarship" | "trust" | "csr" | "alumni" | "other") | null;
+        };
+        /**
+         * SponsorPaymentIn
+         * @description Record one payment from a sponsor (``fee.collect``; ``Idempotency-Key``): one receipt per
+         *     student account, each in the sponsor's name, from the school's one gap-free series, dated
+         *     today. ``allocations`` null = oldest sponsored line first across the sponsor's approved
+         *     sponsorships; when given they must add up to ``amount`` and stay within what the sponsor
+         *     owes on each. A UPI payment is one receipt (one UTR, one receipt): give one allocation.
+         */
+        SponsorPaymentIn: {
+            /** Allocations */
+            allocations?: components["schemas"]["SponsorAllocationIn"][] | null;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode_details?: components["schemas"]["ModeDetailsIn"];
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+            /** Utr */
+            utr?: string | null;
+        };
+        /** SponsorPaymentOut */
+        SponsorPaymentOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            /** Mode Details */
+            mode_details: {
+                [key: string]: string;
+            };
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /** Receipts */
+            receipts: components["schemas"]["SponsorReceiptOut"][];
+            /** Recorded By Name */
+            recorded_by_name: string | null;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+            /** Sponsor Name */
+            sponsor_name: string;
+        };
+        /** SponsorReceiptOut */
+        SponsorReceiptOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Amount */
+            amount: string;
+            /** Class Section */
+            class_section: string | null;
+            /**
+             * Receipt Id
+             * Format: uuid
+             */
+            receipt_id: string;
+            /** Receipt Number */
+            receipt_number: string;
+            /**
+             * Sponsorship Id
+             * Format: uuid
+             */
+            sponsorship_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "issued" | "cancelled";
+            /** Student Name */
+            student_name: string | null;
+        };
+        /**
+         * SponsorshipCreate
+         * @description Ask for a sponsorship of one student fee account (a year; ``fee.concession.request``).
+         *
+         *     ``head_ids`` null = every collectable fee head of the plan (never the late fee). The covered
+         *     instalments are those due between ``starts_on`` and ``ends_on`` (both optional, inclusive).
+         *     ``basis`` ``percent``: ``value`` % of each covered line's charge after concessions, rounded
+         *     half up to the paisa; ``amount``: ``value`` rupees spread oldest line first. ``cap`` (optional)
+         *     limits the total. Only what the family still owes can be sponsored; money already paid comes
+         *     back through a refund, never here.
+         */
+        SponsorshipCreate: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "amount" | "percent";
+            /** Cap */
+            cap?: number | string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Evidence Document Id */
+            evidence_document_id?: string | null;
+            /** Head Ids */
+            head_ids?: string[] | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Value */
+            value: number | string;
+        };
+        /** SponsorshipEndIn */
+        SponsorshipEndIn: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * SponsorshipOut
+         * @description A sponsorship. ``expected`` = the approved share (``total_amount``; a preview while
+         *     pending), ``received`` = net of the sponsor's receipts (cancellations and refunds taken off),
+         *     ``outstanding`` = what the sponsor still owes on lines the family no longer owes.
+         */
+        SponsorshipOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Admission No */
+            admission_no: string | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "amount" | "percent";
+            /** Cap */
+            cap: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** End Reason */
+            end_reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** Evidence Document Id */
+            evidence_document_id: string | null;
+            /** Expected */
+            expected: string;
+            /** Head Ids */
+            head_ids: string[] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["SponsoredLineOut"][];
+            /** Outstanding */
+            outstanding: string;
+            /** Reason */
+            reason: string;
+            /** Received */
+            received: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Requested By
+             * Format: uuid
+             */
+            requested_by: string;
+            /** Requested By Name */
+            requested_by_name: string | null;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+            /** Sponsor Name */
+            sponsor_name: string;
+            /** Starts On */
+            starts_on: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "withdrawn" | "ended";
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Student Name */
+            student_name: string | null;
+            /** Value */
+            value: string;
+            /** Version */
+            version: number;
+        };
+        /** SponsorStatementOut */
+        SponsorStatementOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Academic Year Label */
+            academic_year_label: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Expected */
+            expected: string;
+            /** Gstin */
+            gstin: string | null;
+            /** Outstanding */
+            outstanding: string;
+            /** Pan */
+            pan: string | null;
+            /** Payments */
+            payments: components["schemas"]["StatementPaymentOut"][];
+            /** Received */
+            received: string;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+            /** Sponsor Name */
+            sponsor_name: string;
+            /**
+             * Sponsor Type
+             * @enum {string}
+             */
+            sponsor_type: "management_scholarship" | "trust" | "csr" | "alumni" | "other";
+            /** Students */
+            students: components["schemas"]["StatementStudentOut"][];
+        };
         /**
          * StaffAttendanceWrite
          * @description Who attended (the full list; ticks replace the previous list; ``If-Match``).
@@ -42958,6 +43685,28 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["StatementEntry"][];
         };
+        /** StatementPaymentOut */
+        StatementPaymentOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Receipt Numbers */
+            receipt_numbers: string[];
+        };
         /** StatementPresetOut */
         StatementPresetOut: {
             /** Name */
@@ -42968,6 +43717,33 @@ export interface components {
             verified: boolean;
             /** Version */
             version: number;
+        };
+        /**
+         * StatementStudentOut
+         * @description One covered student on a sponsor's statement: the name and class only (the sponsor is a
+         *     third party; docs/08 §22).
+         */
+        StatementStudentOut: {
+            /** Class Section */
+            class_section: string;
+            /** Expected */
+            expected: string;
+            /** Outstanding */
+            outstanding: string;
+            /** Received */
+            received: string;
+            /**
+             * Sponsorship Id
+             * Format: uuid
+             */
+            sponsorship_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "withdrawn" | "ended";
+            /** Student Name */
+            student_name: string;
         };
         /** StatusCounts */
         StatusCounts: {
@@ -45677,6 +46453,58 @@ export interface components {
             preferred_language?: ("en" | "te") | null;
             /** Status */
             status?: ("active" | "suspended" | "removed") | null;
+        };
+        /**
+         * UtilisationOut
+         * @description Sponsor receivables and utilisation for the year (``finance.read`` or ``fee.manage``).
+         *     Counts and amounts per sponsor; no student names.
+         */
+        UtilisationOut: {
+            /** Academic Year Id */
+            academic_year_id: string | null;
+            /** Academic Year Label */
+            academic_year_label: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Expected */
+            expected: string;
+            /** Outstanding */
+            outstanding: string;
+            /** Received */
+            received: string;
+            /** Rows */
+            rows: components["schemas"]["UtilisationRowOut"][];
+        };
+        /** UtilisationRowOut */
+        UtilisationRowOut: {
+            /** Expected */
+            expected: string;
+            /** Outstanding */
+            outstanding: string;
+            /** Received */
+            received: string;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+            /** Sponsor Name */
+            sponsor_name: string;
+            /**
+             * Sponsor Type
+             * @enum {string}
+             */
+            sponsor_type: "management_scholarship" | "trust" | "csr" | "alumni" | "other";
+            /** Students */
+            students: number;
+            /**
+             * Utilisation Percent
+             * @description received / expected * 100, 2 decimals
+             */
+            utilisation_percent: string;
         };
         /** UtrCheckIn */
         UtrCheckIn: {
@@ -59038,6 +59866,98 @@ export interface operations {
             };
         };
     };
+    list_fee_account_sponsorships_api_v1_fees_accounts__account_id__sponsorships_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_fee_sponsorship_api_v1_fees_accounts__account_id__sponsorships_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SponsorshipCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_fee_statement_api_v1_fees_accounts__account_id__statement_get: {
         parameters: {
             query?: never;
@@ -64199,6 +65119,50 @@ export interface operations {
             };
         };
     };
+    fee_sponsor_utilisation_api_v1_fees_reports_sponsors_get: {
+        parameters: {
+            query?: {
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     upi_report_api_v1_fees_reports_upi_get: {
         parameters: {
             query?: {
@@ -64341,6 +65305,680 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeeSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_fee_sponsor_payment_api_v1_fees_sponsor_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SponsorPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_fee_sponsor_payment_api_v1_fees_sponsor_payments__sponsor_payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsor_payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_fee_sponsors_api_v1_fees_sponsors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorOut"][];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_fee_sponsor_api_v1_fees_sponsors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SponsorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_fee_sponsor_api_v1_fees_sponsors__sponsor_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_fee_sponsor_api_v1_fees_sponsors__sponsor_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SponsorPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_fee_sponsor_payments_api_v1_fees_sponsors__sponsor_id__payments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorPaymentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_fee_sponsor_statement_api_v1_fees_sponsors__sponsor_id__statement_get: {
+        parameters: {
+            query?: {
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path: {
+                sponsor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorStatementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_fee_sponsor_statement_api_v1_fees_sponsors__sponsor_id__statement_print_get: {
+        parameters: {
+            query?: {
+                academic_year_id?: string | null;
+            };
+            header?: never;
+            path: {
+                sponsor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_fee_sponsorships_api_v1_fees_sponsorships_get: {
+        parameters: {
+            query?: {
+                sponsor_id?: string | null;
+                status?: ("pending" | "approved" | "rejected" | "withdrawn" | "ended") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsorship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsorship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsorship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SponsorshipEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reject_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsorship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    withdraw_fee_sponsorship_api_v1_fees_sponsorships__sponsorship_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sponsorship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorshipOut"];
                 };
             };
             /** @description Validation Error */

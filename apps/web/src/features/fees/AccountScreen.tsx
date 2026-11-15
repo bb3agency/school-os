@@ -37,6 +37,7 @@ import { FeeRemindersDialog, useCanSendFeeReminders } from "@/features/messaging
 import { MessageHistory } from "@/features/messaging/MessagesScreen";
 import { AccountAutopayPanel } from "./AutopayScreen";
 import { FinancingPanel } from "./FinancingPanel";
+import { SponsorshipPanel } from "./SponsorshipPanel";
 import { TaxCertificatePanel } from "./TaxCertificates";
 import { READ as MESSAGE_READ, type FeeReminderSelection } from "@/features/messaging/data";
 import {
@@ -690,6 +691,8 @@ export function AccountScreen({ accountId }: { accountId: string }) {
               { id: "tax", label: tt("tab"), panel: <TaxCertificatePanel account={a} /> },
               // ADR-0063 (FR-FEE-163..166): fees a financing partner settles for this account.
               { id: "financing", label: tfin("tab"), panel: <FinancingPanel account={a} /> },
+              // FM-11 (FR-FEE-203..209): sponsors who pay part of this student's fees.
+              { id: "sponsors", label: t("tabSponsors"), panel: <SponsorshipPanel account={a} /> },
               // FR-MSG-028: the messages about this student (metadata only, message.read).
               ...(can(MESSAGE_READ)
                 ? [

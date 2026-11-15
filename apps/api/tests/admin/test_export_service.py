@@ -323,6 +323,11 @@ EXPECTED_TABLES = {
     "fees_financing_settlement_imports",
     "fees_financing_settlement_lines",
     "fees_financing_cost_entries",
+    # FM-11 (0125_fee_sponsors): sponsors (no contact ciphertext), sponsorships and payments.
+    "fees_fee_sponsors",
+    "fees_fee_sponsorships",
+    "fees_sponsor_payments",
+    "fees_sponsor_payment_receipts",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",

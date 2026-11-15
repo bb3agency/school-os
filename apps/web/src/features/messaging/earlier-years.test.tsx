@@ -37,6 +37,7 @@ let stub: BffStub;
 
 function row(account: string, name: string, earlier: boolean): Dues["rows"][number] {
   return {
+    sponsored: "0.00",
     account_id: account,
     student_id: `0192f3a4-0000-7000-8000-00000000e4${account.slice(-2)}`,
     display_name: name,

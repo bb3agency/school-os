@@ -144,6 +144,11 @@ class ParentDuesOut(_Out):
     upi: ParentUpiOut | None
     office_phone: str | None
     tax_certificate: ParentTaxCertificateOut | None = None
+    sponsored_total: Rupees = Field(
+        default=Decimal("0.00"),
+        description="FM-11 (FR-FEE-222): what a sponsor pays on this year's fees (not asked of "
+        "the family; the sponsor is not named)",
+    )
 
 
 class ParentOptinCategoryOut(_Out):

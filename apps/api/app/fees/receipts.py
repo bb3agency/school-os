@@ -190,6 +190,11 @@ def _allocate(
     return out
 
 
+# FM-11: the sponsor payment flow runs the counter's own checks (FR-FEE-211).
+mode_details_of = _mode_details
+utr_of = _utr
+
+
 def _amount_text(value: Decimal) -> str:
     return group_indian(value)
 
@@ -261,6 +266,7 @@ def write_receipt(
     provider_payment_id: str | None = None,
     payment_intent_id: uuid.UUID | None = None,
     system: bool = False,
+    payer: dict[str, str] | None = None,
 ) -> Receipt:
     """Write one receipt in the caller's transaction (counter or online, FR-FEE-010/011): the
     frozen content and its SHA-256, the number from the locked counter row LAST (gap-free), the
@@ -314,6 +320,9 @@ def write_receipt(
         "paper_size": fee_settings.paper_size,
         "template_version": c.settings().receipt.template_version,
     }
+    if payer is not None:
+        # FM-11 (FR-FEE-212): a sponsor's receipt names the sponsor as the payer.
+        content["payer"] = dict(payer)
     receipt_id = new_id()
     tenant_id = account.tenant_id
     with c.db_errors():

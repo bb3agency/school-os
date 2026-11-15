@@ -51,7 +51,8 @@ def _posts_for(
         if bucket.head_id is None:
             late[bucket.instalment_no] = late.get(bucket.instalment_no, ZERO) + bucket.late_fee
         elif line.collectable:
-            principal[bucket.instalment_no] = principal.get(bucket.instalment_no, ZERO) + bucket.due
+            # FM-11 (FR-FEE-207): the family's part only; a sponsor's share never earns a late fee.
+            principal[bucket.instalment_no] = principal.get(bucket.instalment_no, ZERO) + line.due
     out: list[tuple[int, str, Decimal, dt.date]] = []
     for inst_no, owed in sorted(principal.items()):
         start = due_on.get(inst_no)
