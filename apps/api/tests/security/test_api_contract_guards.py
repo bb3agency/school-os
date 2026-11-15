@@ -541,6 +541,10 @@ RESPONSE_FIELD_ALLOWLIST = {
     # Wave F7 (FR-PTM-022): the PTM invitation preview's digest of who would get a message.
     "app.messaging.sends.ptm_invites_schemas.PtmInvitePreviewOut.preview_token": "PTM "
     "invitation preview digest",
+    # Wave F9 (FR-PTM-036): the PTM cancellation preview's digest of who would be told.
+    "app.messaging.sends.ptm_cancellations_schemas.PtmCancellationPreviewOut.preview_token": (
+        "PTM cancellation preview digest"
+    ),
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",

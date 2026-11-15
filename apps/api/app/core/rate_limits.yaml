@@ -270,6 +270,8 @@ routes:
   POST /api/v1/fees/before-exams/reminders/preview: [search]
   # Wave F7 (FR-PTM-022): the PTM invitation preview reads every guardian of the meeting
   POST /api/v1/ptm-events/{ptm_id}/invitations/preview: [search]
+  # Wave F9 (FR-PTM-036): the PTM cancellation preview reads the meeting's invited guardians
+  POST /api/v1/ptm-events/{ptm_id}/cancellation-message/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
