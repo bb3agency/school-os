@@ -60,10 +60,9 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from app.academics import board_marks, sheets
+from app.academics import board_marks, report_cards, sheets
 from app.academics import calendar_service as cal_service
 from app.academics import report_card_repository as rrepo
-from app.academics import report_cards, sheets
 from app.academics import repository as repo
 from app.academics import scheme_service as scheme_svc
 from app.academics import subject_catalogue as catalogue_svc
