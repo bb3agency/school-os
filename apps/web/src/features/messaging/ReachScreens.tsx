@@ -22,8 +22,10 @@ import {
   useCoverage,
   useFollowUp,
   useNotReached,
+  type Coverage,
   type FollowUpStudent,
   type GuardianReach,
+  type LanguageReach,
   type NotReachedStudent,
   type SectionCoverage,
 } from "./reach-data";
@@ -116,6 +118,72 @@ function NotReachedCard({ section, category }: { section: SectionCoverage; categ
           <p className="text-sm text-ink-muted">{t("truncated")}</p>
         ) : null}
       </div>
+    </Card>
+  );
+}
+
+/**
+ * FP-10 (FR-LANG-013, FR-LANG-014): guardians per message language, how many chose it
+ * themselves, and the category's messages with how many were opened. Counts only; counts below
+ * the threshold arrive as null and read "fewer than 5". Shown only once a language other than
+ * English is in use, so a school writing only in English sees no change.
+ */
+function LanguageCard({ coverage }: { coverage: Coverage }) {
+  const t = useTranslations("messaging.reach.languages");
+  const tl = useTranslations("messaging.log.languages");
+  const count = useCount();
+  const rows = coverage.languages ?? [];
+  if (!rows.some((row) => row.language !== "en")) return null;
+  const min = coverage.min_count;
+  const shown = (n: number | null): string => (n === null ? t("fewer", { min }) : count(n));
+  const columns: ColumnV2<LanguageReach>[] = [
+    { key: "language", header: t("columns.language"), cell: (row) => tl(row.language) },
+    {
+      key: "optedIn",
+      header: t("columns.optedIn"),
+      numeric: true,
+      cell: (row) => <Value>{shown(row.guardians_opted_in)}</Value>,
+    },
+    {
+      key: "chose",
+      header: t("columns.chose"),
+      numeric: true,
+      cell: (row) => <Value>{shown(row.guardians_chose)}</Value>,
+    },
+    {
+      key: "sent",
+      header: t("columns.sent"),
+      numeric: true,
+      cell: (row) => <Value>{shown(row.messages_sent)}</Value>,
+    },
+    {
+      key: "opened",
+      header: t("columns.opened"),
+      numeric: true,
+      cell: (row) => (
+        <Value>
+          {row.messages_opened !== null && row.open_rate_percent !== null
+            ? t("openedCell", {
+                opened: count(row.messages_opened),
+                percent: row.open_rate_percent,
+              })
+            : shown(row.messages_opened)}
+        </Value>
+      ),
+    },
+  ];
+  return (
+    <Card title={t("title")} description={t("description", { days: coverage.window_days, min })}>
+      <DataTableV2
+        id="reach-languages"
+        caption={t("caption")}
+        columns={columns}
+        state={{ status: "ready", data: rows }}
+        rowKey={(row) => row.language}
+        stacked
+        emptyTitle={t("caption")}
+        emptyBody={t("description", { days: coverage.window_days, min })}
+      />
     </Card>
   );
 }
@@ -243,6 +311,7 @@ export function ReachScreen() {
           {chosen ? (
             <NotReachedCard key={chosen.section_id} section={chosen} category={category} />
           ) : null}
+          {coverage.status === "ready" ? <LanguageCard coverage={coverage.data} /> : null}
         </>
       )}
     </div>

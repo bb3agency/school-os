@@ -9,6 +9,13 @@
   ``no_mobile_number``, ``optin_for_other_number``). Names only within the reader's scope
   (``students.summaries``: null without ``student.read_basic``); never a phone number. The web
   prints join slips for them with the existing ``POST /messaging/join-slips`` (``student_ids``).
+- **Languages (FP-10; FR-LANG-013, FR-LANG-014).** With the coverage, per language the guardians
+  opted in for the category receive messages in (the guardian's own choice, else the school's
+  parent language), how many chose it themselves, and the category's messages of the last
+  ``reach.language_window_days`` with how many were opened. Counts only; any count below
+  ``reach.min_count`` is suppressed (``null``). The lead's proposed trigger for more Telugu
+  (25 % of pilot guardians choosing Telugu) is read from these counts by people, never acted on
+  automatically.
 - **Broadcast follow-up (FR-MSG-044, FR-MSG-045).** For a confirmed notice broadcast: the
   students of its sections whom the notice (any broadcast of it) did not reach: ``not_sent``,
   ``failed`` or ``not_opened`` (sent at least ``reach.not_opened_hours`` ago, not read on
@@ -32,6 +39,8 @@ from sqlalchemy.orm import Session
 
 from app.authz.context import UserContext
 from app.core.errors import NotFound
+from app.core.languages import ENGLISH, PARENT_LANGUAGES, Language, parent_language
+from app.messaging import catalogue as cat
 from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
@@ -43,6 +52,7 @@ from app.messaging.sends.schemas import (
     CoverageOut,
     FollowUpStudentOut,
     GuardianReachOut,
+    LanguageReachOut,
     NotReachedOut,
     NotReachedStudentOut,
     OptinCategoryName,
@@ -141,6 +151,8 @@ def coverage(session: Session, ctx: UserContext, category: OptinCategoryName) ->
         seen_guardians |= guardians
         opted_guardians |= opted
     sections.sort(key=lambda s: s.label)
+    by_guardian = {b.guardian_id: b for ids in per_student.values() for b in ids}
+    cfg = load_config().reach
     return CoverageOut(
         category=category,
         students=totals["students"],
@@ -148,7 +160,64 @@ def coverage(session: Session, ctx: UserContext, category: OptinCategoryName) ->
         guardians=len(seen_guardians),
         guardians_opted_in=len(opted_guardians),
         sections=sections,
+        languages=_languages(session, category, opted_guardians, by_guardian),
+        window_days=cfg.language_window_days,
+        min_count=cfg.min_count,
     )
+
+
+def _languages(
+    session: Session,
+    category: OptinCategoryName,
+    opted: set[uuid.UUID],
+    briefs: Mapping[uuid.UUID, students.GuardianBrief],
+) -> list[LanguageReachOut]:
+    """Per-language counts for the opted-in guardians (FR-LANG-013, FR-LANG-014). The English
+    row is always there; another language only when a guardian receives it or a message went
+    out in it (the web shows the rows only when a language other than English appears)."""
+    cfg = load_config().reach
+    school_language = tenancy.parent_language(session)
+    language_of: dict[uuid.UUID, Language] = {}
+    chosen: Counter[str] = Counter()
+    for gid in opted:
+        own = briefs[gid].preferred_language if gid in briefs else None
+        language_of[gid] = parent_language(school_language, own)
+        if own is not None:
+            chosen[language_of[gid]] += 1
+    guardians = Counter(language_of.values())
+    purposes = [k for k, t in cat.catalogue().templates.items() if t.optin_category == category]
+    since = mrepo.now(session) - dt.timedelta(days=cfg.language_window_days)
+    rows = repo.language_message_rows(session, list(opted), purposes, since)
+    viewed = public.viewed_handles(session, {h for *_, h in rows if h is not None})
+    sent: Counter[str] = Counter()
+    opened: Counter[str] = Counter()
+    for _gid, language, status, handle in rows:
+        if status not in ("sent", "delivered", "read"):
+            continue
+        sent[language] += 1
+        opened[language] += int(status == "read" or (handle is not None and handle in viewed))
+
+    def shown(n: int) -> int | None:
+        return n if n >= cfg.min_count else None
+
+    out: list[LanguageReachOut] = []
+    for language in PARENT_LANGUAGES:
+        if language != ENGLISH and not guardians[language] and not sent[language]:
+            continue
+        rate_ok = shown(sent[language]) is not None and shown(opened[language]) is not None
+        out.append(
+            LanguageReachOut(
+                language=language,
+                guardians_opted_in=shown(guardians[language]),
+                guardians_chose=shown(chosen[language]),
+                messages_sent=shown(sent[language]),
+                messages_opened=shown(opened[language]),
+                open_rate_percent=round(100 * opened[language] / sent[language])
+                if rate_ok
+                else None,
+            )
+        )
+    return out
 
 
 def _guardians_out(

@@ -92,6 +92,11 @@ broadcasts:
 reach:
   not_opened_hours: 48
   max_list_rows: 2000
+  # FP-10 (FR-LANG-013, FR-LANG-014; lead default, PO to confirm): per-language counts and open
+  # rates in the coverage view count the last language_window_days of messages; any count below
+  # min_count shows as suppressed. No names, counts only.
+  language_window_days: 90
+  min_count: 5
 
 # Urgent closure message (FP-02; FR-MSG-047..055; ADR-0043 amendment of 2026-11-09). Lead
 # decision D85, PO to confirm: the principal (message.closure.send, step-up) may send the

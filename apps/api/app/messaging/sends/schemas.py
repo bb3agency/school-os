@@ -281,6 +281,24 @@ class SectionCoverageOut(_Out):
     guardians_without_mobile: int
 
 
+class LanguageReachOut(_Out):
+    """FP-10 measure (FR-LANG-013, FR-LANG-014): guardians opted in for the category per
+    language they receive messages in, and the category's WhatsApp messages to them in the last
+    ``window_days`` with how many were opened (read on WhatsApp or the parent link opened).
+    Counts only, no names; a count below ``min_count`` is ``null`` (suppressed), and so is the
+    open rate while either of its counts is."""
+
+    language: Literal["en", "te"]
+    guardians_opted_in: int | None
+    guardians_chose: int | None = Field(
+        description="Of those, guardians who chose the language themselves (guardian record or "
+        "the parent opt-in page) instead of following the school's parent language."
+    )
+    messages_sent: int | None
+    messages_opened: int | None
+    open_rate_percent: int | None
+
+
 class CoverageOut(_Out):
     """Opt-in coverage per section of the current year (FR-MSG-039, FR-MSG-040; counts only; a
     class teacher sees their sections)."""
@@ -291,6 +309,12 @@ class CoverageOut(_Out):
     guardians: int
     guardians_opted_in: int
     sections: list[SectionCoverageOut]
+    languages: list[LanguageReachOut] = Field(
+        default_factory=list,
+        description="FP-10 per-language counts (FR-LANG-013, FR-LANG-014), English first.",
+    )
+    window_days: int = Field(default=90, description="Days of messages the language rows count.")
+    min_count: int = Field(default=5, description="Counts below this are suppressed (null).")
 
 
 class GuardianReachOut(_Out):
