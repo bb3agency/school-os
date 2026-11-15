@@ -46,6 +46,7 @@ MessagePurpose = Literal[
     "exam_fee_reminder",
     "admission_appointment",
     "report_card",
+    "ptm_invitation",
 ]
 
 

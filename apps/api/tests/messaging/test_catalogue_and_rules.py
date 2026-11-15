@@ -40,6 +40,8 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "admission_appointment",
         # FR-PUB-024: "the report card is ready" with the card's read-only link, utility
         "report_card",
+        # F7 (FR-PTM-021): the parent-teacher meeting invitation with the family's slot, utility
+        "ptm_invitation",
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -298,4 +300,13 @@ def test_FR_PUB_024_report_card_message_carries_no_marks() -> None:
     item = cat.template("report_card")
     assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ("url",))
     assert [v.name for v in item.variables] == ["school_name", "child_first_name", "period"]
+    assert item.te.reviewed is False
+
+
+def test_FR_PTM_021_ptm_invitation_is_a_utility_slot_message_without_booking() -> None:
+    item = cat.template("ptm_invitation")
+    assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ())
+    assert [v.name for v in item.variables] == ["school_name", "child_first_name", "date", "time"]
+    assert "reply to this message or call the school office" in item.en.body
+    assert item.te is not None
     assert item.te.reviewed is False

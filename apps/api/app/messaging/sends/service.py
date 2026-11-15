@@ -119,6 +119,8 @@ SENDING_PURPOSES: Final = frozenset(
         "exam_fee_reminder",
         # FR-PUB-024: "the report card is ready", always sent by a person.
         "report_card",
+        # F7 (FR-PTM-020): the parent-teacher meeting invitation, always sent by a person.
+        "ptm_invitation",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.

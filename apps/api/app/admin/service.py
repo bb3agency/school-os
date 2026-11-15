@@ -120,6 +120,7 @@ from app.ops import service as ops
 from app.privacy import breach_service as breaches
 from app.privacy import consents_service as consents
 from app.privacy import service as privacy
+from app.ptm import service as ptm
 from app.students import service as students
 from app.tally import service as tally
 from app.tenancy import service as tenancy
@@ -593,6 +594,8 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         *admissions.export_records(session, include_sensitive=snap.include_sensitive),
         # ADR-0066 (FR-HPC-037): holistic progress card formats, entries, batches and cards.
         *hpc.export_records(session),
+        # Wave F7 (FR-PTM-029): parent-teacher meetings, their sections and slots.
+        *ptm.export_records(session),
         # ADR-0034: each person's Ask memory items and switch (their own work context; the
         # query log and conversations are not in the archive, docs/05 §12). Item texts only
         # with include_sensitive (D56).

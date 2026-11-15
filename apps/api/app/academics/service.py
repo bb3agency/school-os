@@ -1758,6 +1758,8 @@ parent_report_card_pdf = report_card_share.parent_report_card_pdf
 report_card_ids_of_student = report_card_share.report_card_ids_of_student
 report_card_share_audience = report_card_share.share_audience
 report_card_shareable = report_card_share.card_shareable
+# FR-PTM-016: a section's approved cards for the PTM pack (None without reach or approval).
+approved_report_cards_page = report_cards.approved_cards_page
 
 __all__ = [
     "ATTENDANCE_READ",
@@ -1795,6 +1797,7 @@ __all__ = [
     "SectionPeriodAttendance",
     "absent_students",
     "add_entry",
+    "approved_report_cards_page",
     "attendance_completeness",
     "attendance_day",
     "attendance_history",

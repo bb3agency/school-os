@@ -237,6 +237,9 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | hpc.setup (ADR-0066: the format each class follows in a year; school-wide; D90) | — | ✓ | — | — | — | ✓ | — | — | — |
 | hpc.generate (ADR-0066: generate and regenerate a section's cards for a term; school-wide; D90) | — | ✓ | — | — | — | ✓ | — | — | — |
 | hpc.approve (ADR-0066: approve and release a section's cards for printing; D90) | — | ✓ | — | — | — | — | — | — | — |
+| ptm.read (F7: parent-teacher meetings, slots, who came and the section's PTM pack PDF; S = the class teacher's sections; FR-PTM-001) | — | ✓ | ✓ | — | — | — | S | — | — |
+| ptm.manage (F7: plan a parent-teacher meeting, its sections and the families' slots; staff assign slots, parents never book; school-wide; FR-PTM-001) | — | ✓ | ✓ | — | — | — | — | — | — |
+| ptm.attendance (F7: tick which families came to a parent-teacher meeting, from the meeting day; FR-PTM-001) | — | ✓ | ✓ | — | — | — | S | — | — |
 | completeness.read (FT-14: attendance and marks entry completeness per section, counts and the class teacher it waits on; never a teacher score or ranking; D86) | — | ✓ | — | — | — | ✓ | — | — | — |
 | completeness.remind (FT-14: in-app reminder to a section's class teacher; refused while reminders are off, the default; D86) | — | ✓ | — | — | — | — | — | — | — |
 | tally.device.manage (M6: enrol the Tally edge agent with a one-time code, revoke it; ADR-0032 Proposed, behind a flag) | ✓ᴿ | — | — | — | — | — | — | — | — |

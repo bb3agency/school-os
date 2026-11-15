@@ -437,6 +437,16 @@ classes:
     basis: Lets the principal and the counsellor follow up a child's referral for mental health support (child safety, ADR-0062); restricted and never used for anything else.
     erasure: allowed_after_retention
     source: Recorded by the principal or the designated counsellor
+  ptm_records:
+    label: Parent-teacher meetings
+    owner: ptm
+    tables: [sis.ptm_events, sis.ptm_sections, sis.ptm_slots]
+    classification: C2
+    docs_row: Parent-teacher meetings
+    retention: Life of the school (school records)
+    basis: The meetings the school held, the slot staff gave each family and whether the family came are part of the school's record of meeting parents.
+    erasure: refused_official_record
+    source: Planned by the office; slots assigned and attendance ticked by staff
   inspection_packs:
     label: Inspection packs made
     owner: compliance

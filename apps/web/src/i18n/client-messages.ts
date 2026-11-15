@@ -93,6 +93,7 @@ export const CLIENT_NAMESPACES = {
     "privacy.footer",
     "privacy.nav",
     "readiness.nav",
+    "ptm.nav",
     "reportCards.nav",
     "schemePacks.nav",
     "school.announcements",

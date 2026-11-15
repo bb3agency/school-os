@@ -1500,6 +1500,40 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             e=exam,
             u=u["user"],
         )
+        # Wave F7 (0122_ptm_pack): a parent-teacher meeting, its section and one family's slot.
+        meeting = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.ptm_events (id, tenant_id, academic_year_id, title, period, "
+            "held_on, starts_at, ends_at, slot_minutes, attendance_from, attendance_to, "
+            "created_by, updated_by) VALUES (:i, :t, :y, 'Synthetic PTM', 'T1', '2026-11-21', "
+            "'10:00', '12:00', 10, '2026-06-12', '2026-11-20', :u, :u)",
+            i=meeting,
+            t=t,
+            y=ids["year1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.ptm_sections (id, tenant_id, ptm_id, section_id) "
+            "VALUES (:i, :t, :p, :sec)",
+            i=uuid.uuid4(),
+            t=t,
+            p=meeting,
+            sec=ids["section"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.ptm_slots (id, tenant_id, ptm_id, section_id, student_id, "
+            "starts_at, assigned_by, attended, attendance_by, attendance_at) VALUES (:i, :t, :p, "
+            ":sec, :s, '10:00', :u, true, :u, now())",
+            i=uuid.uuid4(),
+            t=t,
+            p=meeting,
+            sec=ids["section"],
+            s=ids["student"],
+            u=u["user"],
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,

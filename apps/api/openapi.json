@@ -38748,7 +38748,8 @@
               "late_arrival",
               "exam_fee_reminder",
               "admission_appointment",
-              "report_card"
+              "report_card",
+              "ptm_invitation"
             ],
             "title": "Purpose",
             "type": "string"
@@ -38954,7 +38955,8 @@
                   "late_arrival",
                   "exam_fee_reminder",
                   "admission_appointment",
-                  "report_card"
+                  "report_card",
+                  "ptm_invitation"
                 ],
                 "type": "string"
               },
@@ -51177,6 +51179,1078 @@
           "updated_at"
         ],
         "title": "ProvisioningOut",
+        "type": "object"
+      },
+      "PtmAttendanceEntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "true: came; false: did not come; null: clear.",
+            "title": "Attended"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "attended"
+        ],
+        "title": "PtmAttendanceEntryIn",
+        "type": "object"
+      },
+      "PtmAttendanceWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PtmAttendanceEntryIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "PtmAttendanceWrite",
+        "type": "object"
+      },
+      "PtmEventOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "attendance_from": {
+            "format": "date",
+            "title": "Attendance From",
+            "type": "string"
+          },
+          "attendance_to": {
+            "format": "date",
+            "title": "Attendance To",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The invited sections the caller reaches, with counts.",
+            "items": {
+              "$ref": "#/components/schemas/PtmSectionSummaryOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "slot_minutes": {
+            "title": "Slot Minutes",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "slot_minutes",
+          "attendance_from",
+          "attendance_to",
+          "status",
+          "sections",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "PtmEventOut",
+        "type": "object"
+      },
+      "PtmEventUpdate": {
+        "additionalProperties": false,
+        "description": "Change a meeting (``If-Match``). Removing a section deletes its slots; a section whose\nattendance was ticked cannot be removed (409 ``attendance_recorded``).",
+        "properties": {
+          "attendance_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the attendance summary in the pack (default: the year start).",
+            "title": "Attendance From"
+          },
+          "attendance_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last day of the attendance summary (default: the day before the meeting).",
+            "title": "Attendance To"
+          },
+          "ends_at": {
+            "description": "When the last slot must end (IST, HH:MM).",
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "description": "The meeting day (IST).",
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "period": {
+            "description": "The report-card period the meeting discusses (T1..T4 or annual).",
+            "maxLength": 6,
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          },
+          "section_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Section Ids",
+            "type": "array"
+          },
+          "slot_minutes": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes per family (default 10).",
+            "title": "Slot Minutes"
+          },
+          "starts_at": {
+            "description": "When the first slot starts (IST, HH:MM).",
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "default": "planned",
+            "enum": [
+              "planned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "section_ids"
+        ],
+        "title": "PtmEventUpdate",
+        "type": "object"
+      },
+      "PtmEventWrite": {
+        "additionalProperties": false,
+        "description": "A meeting's details. The time window is in IST; slots start at ``starts_at`` and every\n``slot_minutes`` after it, and end by ``ends_at``.",
+        "properties": {
+          "attendance_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the attendance summary in the pack (default: the year start).",
+            "title": "Attendance From"
+          },
+          "attendance_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last day of the attendance summary (default: the day before the meeting).",
+            "title": "Attendance To"
+          },
+          "ends_at": {
+            "description": "When the last slot must end (IST, HH:MM).",
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "description": "The meeting day (IST).",
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "period": {
+            "description": "The report-card period the meeting discusses (T1..T4 or annual).",
+            "maxLength": 6,
+            "pattern": "^(T[1-4]|annual)$",
+            "title": "Period",
+            "type": "string"
+          },
+          "section_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Section Ids",
+            "type": "array"
+          },
+          "slot_minutes": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes per family (default 10).",
+            "title": "Slot Minutes"
+          },
+          "starts_at": {
+            "description": "When the first slot starts (IST, HH:MM).",
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "section_ids"
+        ],
+        "title": "PtmEventWrite",
+        "type": "object"
+      },
+      "PtmEventsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PtmEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PtmEventsOut",
+        "type": "object"
+      },
+      "PtmGuardianOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "relationship"
+        ],
+        "title": "PtmGuardianOut",
+        "type": "object"
+      },
+      "PtmInviteConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the same choice and the preview token, which\npins who gets a message (409 ``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "section_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 60,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Ids"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "PtmInviteConfirmIn",
+        "type": "object"
+      },
+      "PtmInviteIn": {
+        "additionalProperties": false,
+        "description": "Which sections of the meeting (none: every section of it you reach).",
+        "properties": {
+          "section_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 60,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Ids"
+          }
+        },
+        "title": "PtmInviteIn",
+        "type": "object"
+      },
+      "PtmInviteLogOut": {
+        "description": "The delivery log of the meeting's invitations (counts only).",
+        "properties": {
+          "last_queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Queued At"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PtmInviteSectionLogOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Statuses",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "statuses",
+          "sections",
+          "last_queued_at"
+        ],
+        "title": "PtmInviteLogOut",
+        "type": "object"
+      },
+      "PtmInviteOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "PtmInviteOut",
+        "type": "object"
+      },
+      "PtmInvitePreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (ptm_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "guardians": {
+            "description": "Different guardians who will get a message.",
+            "title": "Guardians",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per student and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_invited: this slot time was sent already).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Students left out by reason (no_slot: give them a slot first, left_section, no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Students with a slot a message will be about.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "students",
+          "guardians",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "PtmInvitePreviewOut",
+        "type": "object"
+      },
+      "PtmInviteSectionLogOut": {
+        "properties": {
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Invitations per status (queued, sent, delivered, read, failed, skipped).",
+            "title": "Statuses",
+            "type": "object"
+          }
+        },
+        "required": [
+          "section_id",
+          "statuses"
+        ],
+        "title": "PtmInviteSectionLogOut",
+        "type": "object"
+      },
+      "PtmPackDownloadOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename",
+          "content_type"
+        ],
+        "title": "PtmPackDownloadOut",
+        "type": "object"
+      },
+      "PtmPackFileOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "export_id": {
+            "format": "uuid",
+            "title": "Export Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "export_id",
+          "status",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "expires_at"
+        ],
+        "title": "PtmPackFileOut",
+        "type": "object"
+      },
+      "PtmPackIn": {
+        "additionalProperties": false,
+        "description": "Make the section's pack (one PDF).",
+        "properties": {
+          "include_report_cards": {
+            "default": true,
+            "description": "Include the section's approved report cards for the meeting's period (only for holders of report_card.read for the section).",
+            "title": "Include Report Cards",
+            "type": "boolean"
+          }
+        },
+        "title": "PtmPackIn",
+        "type": "object"
+      },
+      "PtmSectionOut": {
+        "properties": {
+          "can_manage": {
+            "description": "Whether the caller may change slots.",
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "can_mark": {
+            "description": "Whether the caller may tick attendance.",
+            "title": "Can Mark",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "ptm_id": {
+            "format": "uuid",
+            "title": "Ptm Id",
+            "type": "string"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "slot_minutes": {
+            "title": "Slot Minutes",
+            "type": "integer"
+          },
+          "slot_times": {
+            "description": "Every slot start time in the window.",
+            "items": {
+              "format": "time",
+              "type": "string"
+            },
+            "title": "Slot Times",
+            "type": "array"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/PtmStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ptm_id",
+          "section_id",
+          "label",
+          "title",
+          "period",
+          "held_on",
+          "starts_at",
+          "ends_at",
+          "slot_minutes",
+          "status",
+          "slot_times",
+          "students",
+          "can_manage",
+          "can_mark"
+        ],
+        "title": "PtmSectionOut",
+        "type": "object"
+      },
+      "PtmSectionSummaryOut": {
+        "properties": {
+          "came": {
+            "title": "Came",
+            "type": "integer"
+          },
+          "did_not_come": {
+            "title": "Did Not Come",
+            "type": "integer"
+          },
+          "label": {
+            "description": "Class and section, e.g. Class IX A.",
+            "title": "Label",
+            "type": "string"
+          },
+          "not_marked": {
+            "description": "Students with a slot whose attendance is not ticked.",
+            "title": "Not Marked",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "slots": {
+            "description": "Students with a slot.",
+            "title": "Slots",
+            "type": "integer"
+          },
+          "students": {
+            "description": "Students actively enrolled now.",
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section_id",
+          "label",
+          "students",
+          "slots",
+          "came",
+          "did_not_come",
+          "not_marked"
+        ],
+        "title": "PtmSectionSummaryOut",
+        "type": "object"
+      },
+      "PtmSlotEntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The slot's version as read (412 slots_changed).",
+            "title": "Expected Version"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "starts_at"
+        ],
+        "title": "PtmSlotEntryIn",
+        "type": "object"
+      },
+      "PtmSlotsGenerateIn": {
+        "additionalProperties": false,
+        "description": "Give every student of the section without a slot one, in roll-number order, spread\nevenly over the window. ``replace``: give every student a new slot (refused once attendance\nis ticked).",
+        "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          }
+        },
+        "title": "PtmSlotsGenerateIn",
+        "type": "object"
+      },
+      "PtmSlotsWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PtmSlotEntryIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "PtmSlotsWrite",
+        "type": "object"
+      },
+      "PtmStudentOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "attended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until staff tick it on the day.",
+            "title": "Attended"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "guardians": {
+            "items": {
+              "$ref": "#/components/schemas/PtmGuardianOut"
+            },
+            "title": "Guardians",
+            "type": "array"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until slots are made for the section.",
+            "title": "Slot Id"
+          },
+          "slot_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Version"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "full_name",
+          "admission_no",
+          "roll_no",
+          "guardians",
+          "slot_id",
+          "starts_at",
+          "attended",
+          "slot_version"
+        ],
+        "title": "PtmStudentOut",
         "type": "object"
       },
       "PublicCertificateOut": {
@@ -122712,6 +123786,1055 @@
         "summary": "Preview Template",
         "tags": [
           "privacy"
+        ]
+      }
+    },
+    "/api/v1/ptm-events": {
+      "get": {
+        "description": "Parent-teacher meetings of the current academic year, newest first, with the sections\nyou reach and how many families have a slot and came (``ptm.read``).",
+        "operationId": "list_events_api_v1_ptm_events_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "ptm"
+        ]
+      },
+      "post": {
+        "description": "Plan a meeting: title, report-card period, date, time window, slot length and sections\n(``ptm.manage``, school-wide; ``Idempotency-Key``). Errors: 409 ``no_current_year``; 422\n``date_out_of_range``, ``invalid_window``, ``window_too_short``, ``invalid_period``,\n``section_not_found``, ``too_many``. Audited.",
+        "operationId": "create_event_api_v1_ptm_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmEventWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Event",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}": {
+      "get": {
+        "description": "One meeting with your sections and their counts (``ptm.read``). ``ETag`` for\n``If-Match``. 404 when none of its sections is yours.",
+        "operationId": "get_event_api_v1_ptm_events__ptm_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Event",
+        "tags": [
+          "ptm"
+        ]
+      },
+      "put": {
+        "description": "Change or cancel a meeting (``ptm.manage``; ``If-Match``). A new window moves the slots\nonto the new times in the same order; removing a section deletes its slots. Errors: 409\n``attendance_recorded``; 412 stale; 422 as when planning. Audited.",
+        "operationId": "update_event_api_v1_ptm_events__ptm_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmEventUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Event",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/invitations": {
+      "get": {
+        "description": "The meeting's invitations per status and section, counts only (``ptm.read`` and\n``message.read``; class teachers: their sections). Errors: 403 without ``message.read``;\n404 meeting outside your reach.",
+        "operationId": "ptm_invitation_log_api_v1_ptm_events__ptm_id__invitations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmInviteLogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ptm Invitation Log",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "description": "Send the previewed invitations (``message.send`` and ``ptm.read``; ``Idempotency-Key``):\nthe ``ptm_invitation`` utility template with the family's slot to each guardian opted in for\nnotices, once per slot time, outside quiet hours within the daily cap. Parents reply or call;\nthe office moves slots by hand. Errors: 409 ``preview_stale``, ``ptm_cancelled``,\n``ptm_passed``, ``messaging_not_connected``, ``messaging_paused``, ``template_not_approved``,\n``template_paused``, ``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmInviteConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmInviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Ptm Invitations",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/invitations/preview": {
+      "post": {
+        "description": "Before sending the meeting's invitation: students with a slot, guardians and messages to\nqueue, who is left out by reason (no slot, no opt-in, already invited for this time) and the\nestimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``). Counts only;\nnothing is sent. Errors: 404 meeting outside your reach; 422 ``section_ids``\n(``not_in_meeting``).",
+        "operationId": "preview_ptm_invitations_api_v1_ptm_events__ptm_id__invitations_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmInviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmInvitePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Ptm Invitations",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}": {
+      "get": {
+        "description": "A section of the meeting: students in roll order with their guardians' names, slot time\nand whether the family came (``ptm.read`` in the section's scope; 404 outside it).",
+        "operationId": "get_section_api_v1_ptm_events__ptm_id__sections__section_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Section",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/attendance": {
+      "put": {
+        "description": "Tick which families came, from the meeting day (``ptm.attendance`` in the section's\nscope). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422 ``meeting_not_held``,\n``no_slot``. Audited (counts).",
+        "operationId": "record_attendance_api_v1_ptm_events__ptm_id__sections__section_id__attendance_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmAttendanceWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Attendance",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack": {
+      "post": {
+        "description": "Make the section's PTM pack as one PDF: the PTM sheet, the attendance summary and the\napproved report cards of the meeting's period (``ptm.read`` in the section's scope; the\ncards need ``report_card.read``; ``Idempotency-Key``). Errors: 409 ``ptm_cancelled``; 422\n``no_students``. Audited ``export.requested``.",
+        "operationId": "request_pack_api_v1_ptm_events__ptm_id__sections__section_id__pack_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmPackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Pack",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/sections/{section_id}/slots": {
+      "post": {
+        "description": "Make slots: every student without one gets a time in roll order, spread over the window\n(``replace``: all students; ``ptm.manage``; ``Idempotency-Key``). Staff assign slots; parents\nnever book. Errors: 409 ``ptm_cancelled``, ``attendance_recorded``; 422\n``too_many_students``. Audited.",
+        "operationId": "generate_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmSlotsGenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate Slots",
+        "tags": [
+          "ptm"
+        ]
+      },
+      "put": {
+        "description": "Move families to other times of the window, all or nothing (``ptm.manage``; each entry's\n``expected_version``). Errors: 409 ``ptm_cancelled``; 412 ``slots_changed``; 422\n``not_in_section``, ``slot_not_in_window``. Audited.",
+        "operationId": "assign_slots_api_v1_ptm_events__ptm_id__sections__section_id__slots_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmSlotsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmSectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign Slots",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-pack-files/{export_id}": {
+      "get": {
+        "description": "The pack PDF's state (``ptm.read`` for its section).",
+        "operationId": "pack_state_api_v1_ptm_pack_files__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmPackFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pack State",
+        "tags": [
+          "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-pack-files/{export_id}/download-url": {
+      "get": {
+        "description": "A link (5 minutes) to the ready pack PDF (``ptm.read`` for its section). Errors: 409\n``export_not_ready``, ``export_failed``, ``export_expired``. Audited.",
+        "operationId": "pack_download_api_v1_ptm_pack_files__export_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmPackDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pack Download",
+        "tags": [
+          "ptm"
         ]
       }
     },

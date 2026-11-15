@@ -1496,6 +1496,20 @@ def _report_card_links() -> ModuleType:
     return sys.modules[name]
 
 
+def _ptm() -> ModuleType:
+    """tests/ptm/ptm_security_support.py (wave F7 parent-teacher meetings)."""
+    name = "sos_test_ptm_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "ptm" / "ptm_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def _hpc() -> ModuleType:
     """tests/hpc/support.py (ADR-0066 holistic progress cards)."""
     name = "sos_test_hpc_support"
@@ -1518,6 +1532,10 @@ PARAM_TO_B["hpc_batch_id"] = lambda w: _hpc().b_batch(w, SW.ensure_students(w)["
 PARAM_TO_B["hpc_card_id"] = lambda w: _hpc().b_card(w, SW.ensure_students(w)["b_sb"])
 BODIES.update(_hpc().BOLA_BODIES)
 ACTOR.update(_hpc().BOLA_ACTOR)
+# Wave F7 (FR-PTM-001): school B's parent-teacher meeting.
+PARAM_TO_B["ptm_id"] = lambda w: _ptm().b_meeting(w)
+BODIES.update(_ptm().BOLA_BODIES)
+ACTOR.update(_ptm().BOLA_ACTOR)
 
 
 def _b_id(template: str, w: Any) -> uuid.UUID:

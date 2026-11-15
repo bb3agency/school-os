@@ -533,6 +533,9 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.messaging.sends.report_card_schemas.ReportCardMessagesPreviewOut.preview_token": (
         "report card message preview digest"
     ),
+    # Wave F7 (FR-PTM-022): the PTM invitation preview's digest of who would get a message.
+    "app.messaging.sends.ptm_invites_schemas.PtmInvitePreviewOut.preview_token": "PTM "
+    "invitation preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -685,6 +688,8 @@ IDEMPOTENCY_EXEMPT = {
     "D89); stores and sends nothing",
     ("POST", "/api/v1/report-card-batches/{batch_id}/parent-messages/preview"): "computes "
     "counts (FR-PUB-024); stores and sends nothing",
+    ("POST", "/api/v1/ptm-events/{ptm_id}/invitations/preview"): "computes counts (FR-PTM-022); "
+    "stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

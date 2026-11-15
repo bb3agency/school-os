@@ -154,6 +154,23 @@ def exam_wave_messages(
     return [(s, g, q) for s, g, q in session.execute(stmt)]
 
 
+def ptm_invitations(
+    session: Session, slot_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID | None, str, str, dt.datetime]]:
+    """(slot, guardian, dedupe key, status, queued at) of every parent-teacher meeting
+    invitation about the given slots (FR-PTM-023, FR-PTM-025)."""
+    if not slot_ids:
+        return []
+    stmt = select(
+        Message.source_id,
+        Message.guardian_id,
+        Message.dedupe_key,
+        Message.status,
+        Message.queued_at,
+    ).where(Message.purpose == "ptm_invitation", Message.source_id.in_(list(slot_ids)))
+    return [(s, g, k, st, q) for s, g, k, st, q in session.execute(stmt)]
+
+
 def source_messages(session: Session, purpose: str, source_id: uuid.UUID) -> list[Message]:
     """The messages of one purpose about one source (a receipt), oldest first."""
     stmt = (

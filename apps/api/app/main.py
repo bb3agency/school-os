@@ -78,6 +78,7 @@ from app.privacy.breach_api import router as breach_router
 from app.privacy.consents_api import router as consents_router
 from app.privacy.holds_api import router as holds_router
 from app.privacy.readiness_api import router as readiness_router
+from app.ptm.api import router as ptm_router
 from app.public.api import router as public_router
 from app.public.config import rules as public_rules
 from app.students.api import router as students_router
@@ -153,6 +154,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(academics_router)
     app.include_router(report_cards_router)
     app.include_router(report_card_share_router)  # FR-PUB-017..030 report card parent links
+    # Wave F7 parent-teacher meetings and the section PTM pack (FR-PTM-001..030).
+    app.include_router(ptm_router)
     app.include_router(insights_router)
     # R3-1A privacy requests, notices and record classes (ADR-0048).
     app.include_router(privacy_router)

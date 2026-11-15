@@ -43,7 +43,9 @@ from app.authz.catalog import system_roles
 # + ADR-0066 holistic progress cards (hpc.read: principal, exam coordinator, class teacher
 #   (scoped); hpc.record: principal, exam coordinator, class teacher (scoped); hpc.setup,
 #   hpc.generate: principal, exam coordinator; hpc.approve: principal; D90)
-PINNED = "c1755be40f1f42335d90a28986a6ebca179cec069a76f6f80381a5636fea56e8"
+# + F7 PTM pack (ptm.read, ptm.attendance: principal, office admin, class teacher (scoped);
+#   ptm.manage: principal, office admin; FR-PTM-001)
+PINNED = "724dbd37d868eee4ebb306d629069a6abf994da98eac4f0402ab870a924be884"
 
 
 def fingerprint() -> str:

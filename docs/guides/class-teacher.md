@@ -176,6 +176,14 @@ Open **Progress cards (HPC)**, choose your section and the term, then **Enter fr
 
 The formats are SchoolOS's reading of the PARAKH cards and are not yet checked; every printed card says so. Once the principal approves the cards, the term's entries are frozen.
 
+## 11. Parent-teacher meetings
+
+Open **Parent-teacher meetings** and your meeting. You see your section only: each student's slot time and parents.
+
+1. Press **Make section pack (PDF)** and then **Download pack** to print the PTM sheet, the attendance summary and the approved report cards.
+2. On the meeting day set **Came** or **Did not come** for each family and press **Save attendance**.
+3. Slot times are set by the office. If a parent asks for another time, tell the office.
+
 ## If something goes wrong
 
 - "You can't see attendance" or "You can't see marks": your account has no class role or no section.

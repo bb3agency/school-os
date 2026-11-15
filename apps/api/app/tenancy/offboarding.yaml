@@ -12,6 +12,9 @@ purge_order:
   # ADR-0066 (0121_hpc_cards): progress cards reference students, sections, documents and
   # members, and nothing references them, so they go first.
   - hpc
+  # Wave F7 (0122_ptm_pack): parent-teacher meetings reference students, sections, the
+  # academic year and users, and nothing references them, so they go first too.
+  - ptm
   # R2-1A (ADR-0045): certificates before public, because sis.certificate_verifications
   # references core.public_handles (certificates reference only students, documents and the
   # academic structure, all purged later).

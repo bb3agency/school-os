@@ -1,0 +1,14 @@
+# Parent-teacher meeting rules (wave F7; FR-PTM-002, FR-PTM-004, FR-PTM-020; lead defaults, PO to
+# confirm). Versioned configuration read by app/ptm/config.py; a bad file stops the API.
+version: 1
+# Slot length when the office does not choose one, and its bounds (minutes; the DB CHECK
+# allows 5..60).
+default_slot_minutes: 10
+min_slot_minutes: 5
+max_slot_minutes: 60
+# At most this many sections in one meeting, and students in one section's sheet (the pack PDF
+# and the invitation preview stay small enough for one worker run).
+max_sections: 60
+max_students_per_section: 120
+# The list of meetings shows at most this many, newest first.
+list_limit: 100
