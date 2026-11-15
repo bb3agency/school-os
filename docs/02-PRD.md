@@ -980,6 +980,17 @@ Selling point rank 5 (docs/research/2026-11-selling). Lead decisions D89 (PO to 
 
 *As built (wave F6, 2026-11-15):* US-3301..US-3305 are built (module `app/admissions`, migration `0117_admissions_enquiries`, web `/admissions`). The desk is off by default; the privacy review of ADR-0061 is the release gate.
 
+#### C34 · Recurring CBSE returns in the safety checks log (wave F7; FC-09 follow-up)
+
+Ride-along of docs/research/2026-11-selling (end of the plan section). Circulars read from cbseacademic.nic.in on 2026-11-15, still `verified: false` (our reading, PO to confirm). Personas: Lakshmi (office admin), the principal.
+
+**US-3401** · As office admin, I want the recurring returns CBSE asks for (menstrual hygiene facilities and the month-wise compliance report, the menstrual health awareness session, sugar and oil boards, the SHVR self-assessment, the Nasha Mukt Vidyalaya review) and the safety audits and reviews (police safety audit, safety committee walk, anti-bullying review) in the same checks log as the fire drills, with a reminder before each is due, so that no return is missed. [FR-COMP-075..FR-COMP-078]
+- AC1: Each kind shows the circular it comes from (as we read it) and how often it is usually done; where the circular sets no frequency the note says it is a SchoolOS proposal. A CBSE-only kind does not appear for a state-board school; the menstrual hygiene kinds and the safety walk appear for every school.
+- AC2: Logging an entry records the date, who led it, the result, a short note and an optional document (the filled form, the report or a photo of a notice board), with the same in-app reminders as the drills.
+- AC3: These are school-level records only. No student names, no list of girls and no health or menstrual information about any student is ever asked for or stored; a session records a head count and minutes only.
+
+*As built (wave F7, 2026-11-15):* US-3401 is built as configuration only (`app/compliance/checks.yaml`); no migration, no new permission, no new screen (the `/compliance/checks` screen lists the new kinds from the catalogue).
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

@@ -1,5 +1,9 @@
 """Safety check kinds and policy review rules (``checks.yaml``, ``policies.yaml``; FC-09, FC-10;
-FR-COMP-046, FR-COMP-047, FR-COMP-050, FR-COMP-056, FR-COMP-061).
+FR-COMP-046, FR-COMP-047, FR-COMP-050, FR-COMP-056, FR-COMP-061, FR-COMP-075).
+
+Every check kind carries its own ``source`` and ``verified`` flag (FR-COMP-075): the recurring
+CBSE returns (menstrual hygiene, sugar and oil boards, SHVR, Nasha Mukt Vidyalaya) sit next to
+the drills. All are school-level records, never per-student data (FR-COMP-076).
 
 Pure module (no database or web). ``verified: false``: the frequencies and the review interval
 are SchoolOS proposals from secondary sources; the school decides and SchoolOS only reminds.
@@ -58,6 +62,21 @@ class CheckKind(_Model):
     boards: tuple[str, ...] = ()
     drill: bool = False
     note: str = Field(min_length=3, max_length=300)
+    source: str = Field(min_length=10, max_length=600)
+    """Where the kind comes from: the circular or guideline and its date as we read it, or
+    "source to confirm" (FR-COMP-075)."""
+    verified: bool
+    """``false`` until the source has been checked against the official text (FR-COMP-075)."""
+    disclosure_items: tuple[str, ...] = ()
+    """CBSE Appendix IX item keys the check backs (``app/disclosure/formats``; informational)."""
+
+    @field_validator("disclosure_items")
+    @classmethod
+    def _items(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        bad = [i for i in value if not KEY.fullmatch(i)]
+        if bad:
+            raise ValueError(f"bad disclosure items {bad}")
+        return value
 
     @field_validator("boards")
     @classmethod
@@ -85,6 +104,8 @@ class ChecksCatalogue(_Model):
             raise ValueError("the reserved kind 'other' is required")
         if self.kinds[OTHER].every_months is not None:
             raise ValueError("'other' has no frequency")
+        if self.kinds[OTHER].disclosure_items:
+            raise ValueError("'other' backs no disclosure item")
         for key in self.kinds:
             if not KEY.fullmatch(key):
                 raise ValueError(f"bad kind key {key!r}")

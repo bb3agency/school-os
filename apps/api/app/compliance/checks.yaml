@@ -1,28 +1,41 @@
-# Safety drills and periodic checks (FC-09; FR-COMP-046..FR-COMP-055; docs/05 §16.10). Versioned
-# configuration read by app/compliance/checks_config.py (invariant 13).
+# Safety drills, periodic checks and recurring returns (FC-09; FR-COMP-046..FR-COMP-055,
+# FR-COMP-075..FR-COMP-078; docs/05 §16.10). Versioned configuration read by
+# app/compliance/safety_config.py (invariant 13).
 #
-# verified: false. A SchoolOS proposal from public SECONDARY sources read on 2026-11-09
-# (docs/research/2026-11-features/compliance-safety.md §2 and FC-09): MoE Guidelines on School
-# Safety and Security 2021 (mock drills, safety audits), CBSE bye-law clause 4.7.10 (CCTV kept
-# working, footage at least 15 days), CBSE circular 19/2017 (safety audit), NBC fire equipment
-# upkeep. The frequencies below are typical practice, not a rule the school must follow: the
-# school decides how often it checks, and SchoolOS only reminds.
+# verified: false. A SchoolOS proposal. The first kinds (drills and equipment checks) come from
+# public SECONDARY sources read on 2026-11-09 (docs/research/2026-11-features/compliance-safety.md
+# §2 and FC-09). The recurring CBSE returns (menstrual hygiene, sugar and oil boards, SHVR, Nasha
+# Mukt Vidyalaya) were read from the official cbseacademic.nic.in circular PDFs on 2026-11-15;
+# the circular number and date in each `source` are our reading of that PDF, still
+# `verified: false` until the owner or a pilot school confirms them. Where a circular sets no
+# frequency the `every_months` is a SchoolOS proposal and the note says so. Where we could not
+# find the circular, the source says "source to confirm". The school decides how often it
+# checks; SchoolOS only reminds.
 #
-# kinds          key -> label, how often (every_months; null: no reminders), the boards it applies
-#                to (empty list: every school), drill (true: the log asks for the number of people
-#                who took part and the minutes it took), a source note.
-#                `other` is reserved: a check the school names itself (no reminders).
-# reminders      lead days before the next check is due: one in-app notice per lead day to the
-#                holders of compliance.manage; 0 is the notice on the day it falls due. Then
-#                again every `overdue_every_days` days while it stays overdue (lead decision D86).
-#                Only for kinds the school has logged at least once (a new school is not flooded).
-# due_soon_days  a check is "due soon" this many days before it falls due (screen and counts).
+# kinds             key -> label, how often (every_months; null: no reminders), the boards it
+#                   applies to (empty list: every school), drill (true: the log asks for the
+#                   number of people who took part and the minutes it took; used for drills and
+#                   awareness sessions), a note shown on the form, the source and `verified`
+#                   for this kind, and the CBSE Appendix IX items it backs (disclosure_items,
+#                   keys of app/disclosure/formats/cbse-appendix-ix.v2.yaml; informational).
+#                   `other` is reserved: a check the school names itself (no reminders).
+#                   Due rule: the next entry of a kind is due `every_months` after its latest
+#                   entry (FR-COMP-050). The evidence document is optional for every kind: the
+#                   school attaches the report, the filled form or a photo of the notice board.
+# reminders         lead days before the next check is due: one in-app notice per lead day to the
+#                   holders of compliance.manage; 0 is the notice on the day it falls due. Then
+#                   again every `overdue_every_days` days while it stays overdue (lead decision D86).
+#                   Only for kinds the school has logged at least once (a new school is not flooded).
+# due_soon_days     a check is "due soon" this many days before it falls due (screen and counts).
 #
-# Never: student names, photos that identify children, CCTV footage. Drill entries carry
-# counts and short notes only (lead decision D86).
+# SCHOOL-LEVEL RECORDS ONLY (FR-COMP-076). An entry says that the school did the check or filed
+# the return, when, who led it, a count and a short note. Never per-student data: no student
+# names, no lists of girls, no health or menstrual information about any student, no photos that
+# identify children, no CCTV footage. Drill and session entries carry counts and short notes
+# only (lead decision D86).
 version: 1
 verified: false
-source: "docs/research/2026-11-features/compliance-safety.md FC-09 (secondary sources, 2026-11-09); MoE School Safety and Security Guidelines 2021 and CBSE clause 4.7.10 not re-read in full"
+source: "docs/research/2026-11-features/compliance-safety.md FC-09 (secondary sources, 2026-11-09); CBSE circulars Acad-12/2026, Acad-26/2025, Acad-45/2025, Acad-54/2026, Acad-55/2026 (official PDFs read 2026-11-15); MoE School Safety and Security Guidelines 2021 and CBSE clause 4.7.10 not re-read in full"
 
 reminders:
   lead_days: [7, 0]
@@ -36,57 +49,150 @@ kinds:
     boards: []
     drill: true
     note: "Once a term is common practice (MoE safety guidelines 2021 ask for regular mock drills; frequency unverified)."
+    source: "MoE Guidelines on School Safety and Security 2021 (secondary summaries, 2026-11-09); frequency source to confirm"
+    verified: false
   disaster_drill:
     label: Earthquake or disaster mock drill
     every_months: 6
     boards: []
     drill: true
     note: "Twice a year is common practice (NDMA school safety guidance; unverified)."
+    source: "NDMA school safety guidance (secondary, 2026-11-09); frequency source to confirm"
+    verified: false
   fire_extinguisher_refill:
     label: Fire extinguisher refill and service
     every_months: 12
     boards: []
     drill: false
     note: "Yearly refill or service as printed on the extinguisher tag (unverified)."
+    source: "Common practice and the extinguisher's service tag; source to confirm"
+    verified: false
+    disclosure_items: [fire_safety]
   fire_equipment_check:
     label: Fire alarm, hydrant and exit check
     every_months: 3
     boards: []
     drill: false
     note: "Exits clear, alarms and hydrants working (NBC upkeep; frequency unverified)."
+    source: "National Building Code fire upkeep (secondary, 2026-11-09); frequency source to confirm"
+    verified: false
+    disclosure_items: [fire_safety]
   electrical_check:
     label: Electrical safety check
     every_months: 12
     boards: []
     drill: false
     note: "Wiring, earthing and switchboards checked by an electrician (frequency unverified)."
+    source: "Common practice; source to confirm"
+    verified: false
   structural_check:
     label: Building and structural walk-through
     every_months: 12
     boards: []
     drill: false
     note: "Before the school year: walls, roofs, stairs, railings and water tanks (unverified)."
+    source: "Common practice; source to confirm"
+    verified: false
+    disclosure_items: [building_safety]
   water_test:
     label: Drinking water test
     every_months: 6
     boards: []
     drill: false
     note: "Water tested by a laboratory; keep the report as the evidence (frequency unverified)."
+    source: "Common practice (secondary, 2026-11-09); source to confirm"
+    verified: false
+    disclosure_items: [sanitation_certificates]
   first_aid_check:
     label: First aid kit check
     every_months: 3
     boards: []
     drill: false
     note: "Kits complete and medicines in date (frequency unverified)."
+    source: "Common practice; source to confirm"
+    verified: false
   cctv_check:
     label: CCTV working check
     every_months: 1
     boards: [CBSE]
     drill: false
     note: "CBSE bye-law clause 4.7.10: cameras working and footage kept at least 15 days (secondary source). Record that you checked; never upload footage."
+    source: "CBSE Affiliation Bye-Laws 2018 clause 4.7.10 (secondary source, 2026-11-09)"
+    verified: false
+
+  # Recurring CBSE returns and guideline checks (FR-COMP-075; read 2026-11-15).
+  menstrual_hygiene_facilities:
+    label: Menstrual hygiene facilities and monthly compliance report
+    every_months: 1
+    boards: []
+    drill: false
+    note: "Separate girls' toilets and washing, biodegradable sanitary pads and an MHM corner stocked, sanitary waste disposed of; CBSE asks for a month-wise compliance report. Facility counts only, never anything about a student."
+    source: "CBSE circular Acad-12/2026 dated 18.03.2026 (Supreme Court judgment of 20.01.2026, continuing mandamus for all schools in every state); month-wise reports named for March and April 2026, later months to confirm"
+    verified: false
+    disclosure_items: [girls_toilets]
+  menstrual_health_session:
+    label: Menstrual health and puberty awareness session
+    every_months: 12
+    boards: []
+    drill: true
+    note: "Training on menstrual health and puberty for students (CBSE Acad-12/2026 item 4). Record the count of students and the minutes only. Yearly is a SchoolOS proposal: the circular sets no frequency."
+    source: "CBSE circular Acad-12/2026 dated 18.03.2026, item 4 (awareness); frequency not stated"
+    verified: false
+  sugar_oil_boards:
+    label: Sugar and oil boards on display and awareness session
+    every_months: 12
+    boards: [CBSE]
+    drill: false
+    note: "Sugar boards (Acad-26/2025) and oil boards (Acad-45/2025) up and current, with an awareness seminar or workshop. Attach a photo of the boards (no children in it). Yearly review is a SchoolOS proposal."
+    source: "CBSE circulars Acad-26/2025 dated 14.05.2025 (sugar boards; one-time report by 15.07.2025) and Acad-45/2025 dated 15.07.2025 (oil boards); no recurring frequency stated"
+    verified: false
+  shvr_self_assessment:
+    label: Swachh Evam Harit Vidyalaya Rating (SHVR) self-assessment
+    every_months: 12
+    boards: [CBSE]
+    drill: false
+    note: "Register on the SHVR portal and complete the yearly self-assessment (water, toilets, handwashing, upkeep, behaviour change, Mission LiFE); keep the records and evidence. Timelines on shvr.education.gov.in."
+    source: "CBSE circular Acad-54/2026 dated 10.08.2026 (SHVR 2026-27, same process as SHVR 2025-26)"
+    verified: false
+    disclosure_items: [sanitation_certificates]
+  nasha_mukt_review:
+    label: Nasha Mukt Vidyalaya portal self-evaluation and review
+    every_months: 6
+    boards: [CBSE]
+    drill: false
+    note: "Register on the NMV portal (tofei.education.gov.in), complete the self-evaluation and review progress periodically, keeping records for verification. Twice a year is a SchoolOS proposal."
+    source: "CBSE circular Acad-55/2026 dated 17.08.2026 (NMV three-year action plan 2026-2029); review frequency not stated"
+    verified: false
+  police_safety_audit:
+    label: School safety and security audit
+    every_months: 12
+    boards: [CBSE]
+    drill: false
+    note: "Security and safety audit of the premises and staff, with the local police station. Keep the audit report. Yearly is a SchoolOS proposal."
+    source: "CBSE circular on Safety of Children in Schools, 2017 (our research names 19/2017; official PDF not reachable, number and date to confirm)"
+    verified: false
+  safety_committee_walk:
+    label: School Safety Committee safety walk
+    every_months: 3
+    boards: []
+    drill: false
+    note: "The School Safety Committee walks the campus and records hazards (MoE guidelines 2021). Committee members are kept by the school; once a term is a SchoolOS proposal."
+    source: "MoE Guidelines on School Safety and Security 2021, periodic safety inspection and safety walk (secondary summaries); frequency source to confirm"
+    verified: false
+  anti_bullying_review:
+    label: Anti-bullying committee review and awareness
+    every_months: 12
+    boards: [CBSE]
+    drill: false
+    note: "Review the anti-bullying plan, the notice on display and the committee; hold awareness assemblies. Never record which students were involved here. Yearly is a SchoolOS proposal."
+    source: "CBSE circular Acad-17/2015 dated 09.03.2015, Guidelines for prevention of bullying and ragging (search excerpts only, PDF not read in full)"
+    verified: false
+
   other:
     label: Other check (named by the school)
     every_months: null
     boards: []
     drill: false
     note: "For a check not in this list (no reminders)."
+    source: "Named by the school; no outside source"
+    verified: false
