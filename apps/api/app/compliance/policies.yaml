@@ -26,3 +26,67 @@ reminders:
   overdue_every_days: 30
 due_soon_days: 30
 max_roles: 20
+
+# Policy templates (FR-KB-122..FR-KB-125; D89, lead default, PO to confirm). A school starts its
+# own policy from one: SchoolOS fills the placeholders with facts read from its configuration
+# at that moment ({school_name}, {ai_provider}, {ai_region}, {ai_retention_line},
+# {query_retention_days}; nothing else), the school prints it, edits it if it wants, and adds
+# the clean PDF to the library like any other policy. A changed text is a new `version`; the
+# printed copy names the version it came from. No claim here may go beyond what the
+# configuration makes true (the provider's zero data retention line comes from
+# SOS_LLM_ZDR_CONFIRMED and says "not confirmed" until it is).
+templates:
+  - key: ai_use_by_staff
+    version: 1
+    title: Use of AI tools by staff
+    summary: How staff may use AI for school work without putting student, parent or staff data into personal or public AI tools.
+    suggested_roles: [principal, office_admin, office_staff, accountant, exam_coordinator, class_teacher, teacher]
+    sections:
+      - [Purpose, "This policy says how staff of {school_name} may use AI tools for school work. It protects the personal data of our students, parents and staff."]
+      - [Use the school's AI for school records, "Use the AI features inside SchoolOS (Ask the school, circular reading, Draft with AI for parent notices) for work with school records. They run on {ai_provider} in {ai_region}. {ai_retention_line}"]
+      - [Never paste personal data into other AI tools, "Never type, paste or upload the personal data of a student, parent or staff member into a personal or public AI tool, chatbot or app, on a school or personal phone or computer. Personal data includes names together with marks, attendance, health, caste or fees; phone numbers; addresses; photos; and Aadhaar, APAAR or other ID numbers."]
+      - [Check before you use, "AI can be wrong. Check every AI answer and draft before you use it: SchoolOS shows the passage each sentence came from, so compare it with the source. A person edits, approves and sends every notice; AI never sends anything."]
+      - [People decide, "Do not ask an AI tool to decide anything about a child, such as admission, marks, promotion or discipline. AI may help with wording; staff make the decision."]
+      - [If something goes wrong, "If personal data was put into an AI tool by mistake, tell the principal the same day, so the school can act under its data protection duties."]
+      - [What SchoolOS keeps, "Questions asked in Ask the school and their answers are stored encrypted by SchoolOS and deleted after {query_retention_days} days. Notice drafts are kept only when you save the notice."]
+      - [Review, "The school reviews this policy every year and when its AI tools change."]
+
+# Policy outlines (FR-WEL-005; lead decision D89, PO to confirm). An outline is what the
+# office prints (A4, GET /compliance/wellbeing/policy-template), adapts with the school's own
+# details, signs, uploads to Documents (purpose policy) and adds to the library with the
+# suggested title, roles and review interval. verified: false: the outline follows secondary
+# summaries of the judgment it cites, not its text, and is not legal advice.
+#
+# title         the suggested library title
+# ack_roles     the roles suggested for acknowledgement (every staff role: the judgment asks
+#               for all teaching and non-teaching staff to be trained)
+# review_months the judgment asks for a yearly review
+# sections      heading and what the school writes under it (print order)
+outlines:
+  mental_health:
+    title: Student mental health and wellbeing policy
+    verified: false
+    source: "Sukdeb Saha v. State of Andhra Pradesh, 2025 INSC 893 (SC, 25 Jul 2025), guidelines 1-14 (secondary summaries, read 2026-11-15); UMMEED draft guidelines (MoE), MANODARPAN, National Suicide Prevention Strategy (2022)"
+    ack_roles: [principal, office_admin, office_staff, accountant, exam_coordinator, class_teacher, teacher]
+    review_months: 12
+    sections:
+      - heading: Purpose and scope
+        guidance: "Why the school has this policy, who it covers (every student and every member of teaching and non-teaching staff) and the documents it follows (UMMEED draft guidelines, MANODARPAN, National Suicide Prevention Strategy)."
+      - heading: Counsellor and referral links
+        guidance: "Name the school's counsellor, psychologist or social worker (required with 100 or more students) or the external professionals the school refers to, with when and how to reach them."
+      - heading: Referral protocol
+        guidance: "The written steps for an immediate referral: who decides, whom to call (mental health service, nearest hospital, Tele-MANAS 14416), how parents are told, and how the referral is followed up. Keep details of a child's referral confidential and out of general records."
+      - heading: Helplines on display
+        guidance: "Where the helpline notice is displayed (classrooms, common areas, hostels, website) and who checks the numbers each year."
+      - heading: Staff training
+        guidance: "Training for all staff at least twice a year by certified mental health professionals: psychological first aid, warning signs, responding to self-harm, referral, and supporting vulnerable students without discrimination."
+      - heading: Academic pressure, mentors and exams
+        guidance: "No segregation of students by marks and no public shaming; mentors for small groups during exams and transitions; sports, arts and a periodic review of exam load; career counselling for students and parents."
+      - heading: Grievances and protection from retaliation
+        guidance: "The confidential way to report harassment, ragging or bullying (caste, gender, identity), the internal committee or designated person, psycho-social support, and that complainants and witnesses are protected from retaliation."
+      - heading: Parents
+        guidance: "Sensitisation sessions for parents and guardians on academic pressure and signs of distress, and how parents can raise a concern."
+      - heading: Hostels (residential schools only)
+        guidance: "A campus free of harassment, bullying and drugs; tamper-proof ceiling fans or equivalent; restricted access to rooftops, balconies and other high-risk areas."
+      - heading: Records, annual report and review
+        guidance: "Anonymised records of wellbeing work; the yearly report to the State Education Department or the board; who reviews this policy every year and where it is published (website and notice boards)."

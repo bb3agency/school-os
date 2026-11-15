@@ -93,6 +93,11 @@ policies:
     {quota: 200, window_s: 86400, per: school, fail: closed, report: true, weighted: false}
   render:
     {quota: 60, window_s: 600, per: user, fail: open, report: true, weighted: false}
+  # D89 (FR-KB-114): "Draft with AI" calls a model synchronously. Charged by the route guard on
+  # top of the per-person AI admission every model call takes (the kb_ask bucket, models.yaml
+  # rate_limit.questions_per_minute_per_user) and the school's AI budget in the gateway.
+  ai_drafts:
+    {quota: 20, window_s: 600, per: user, fail: open, report: true, weighted: false}
   heavy_jobs:
     {quota: 10, window_s: 600, per: school, fail: open, report: true, weighted: false}
   support_tickets:
@@ -186,6 +191,9 @@ routes:
   POST /api/v1/students/national-id-check: [search]
   POST /api/v1/knowledge/search: [search]
   POST /api/v1/tally/parties/search: [search]
+  # ADR-0061 admissions desk: the enquiry register and the look-alike check.
+  POST /api/v1/admissions/enquiries/search: [search]
+  POST /api/v1/admissions/enquiries/duplicates/search: [search]
   # invitations (create and resend)
   POST /api/v1/users: [invitations, school_invitations]
   POST /api/v1/users/{user_id}/invitation-email: [invitations, school_invitations]
@@ -196,7 +204,15 @@ routes:
   POST /api/v1/certificates/{certificate_id}/duplicates: [render]
   GET /api/v1/certificates/{certificate_id}/print: [render]
   GET /api/v1/students/{student_id}/certificates/preview: [render]
+  # FT-04 report cards (D89): print views, the PDF retry, and approval (queues one PDF per card)
+  GET /api/v1/report-card-batches/{batch_id}/print: [render]
+  GET /api/v1/report-cards/{card_id}/print: [render]
+  POST /api/v1/report-cards/{card_id}/render: [render]
+  POST /api/v1/report-card-batches/{batch_id}/approve: [render]
+  POST /api/v1/sections/{section_id}/report-cards: [render]
   POST /api/v1/notices/{notice_id}/render: [render]
+  # D89: Draft with AI in the notice editor (one model call per request)
+  POST /api/v1/notices/{notice_id}/ai-draft: [ai_drafts]
   GET /api/v1/dq/readiness/{profile_key}/slips: [render]
   # FO-02: the UDISE+ correction letter to the MEO
   GET /api/v1/dq/udise-corrections/{correction_id}/letter: [render]
@@ -219,6 +235,10 @@ routes:
   GET /api/v1/dq/udise-corrections/{correction_id}: [readiness_reads, readiness_school]
   # FA-08: the fix-letter overview assesses the readiness of the school's students
   GET /api/v1/dq/readiness/{profile_key}/fix-letters: [readiness_reads, readiness_school]
+  # FR-APC-008..020: APAAR on board forms assesses every board-class student per call
+  GET /api/v1/dq/apaar-board: [readiness_reads, readiness_school]
+  GET /api/v1/sections/{section_id}/apaar-board: [readiness_reads, readiness_school]
+  GET /api/v1/dq/apaar-board/print: [render, readiness_school]
   # R3-1D (FR-RDY-003): the portal calendar shows each event's readiness counts
   GET /api/v1/dq/calendar: [readiness_reads, readiness_school]
   POST /api/v1/academic-years/{year_id}/promotions:preview: [heavy_jobs]
@@ -230,6 +250,8 @@ routes:
   POST /api/v1/privacy/notices/whatsapp/preview: [search]
   # R2-3J: a fee reminder preview reads the dues and guardians of every chosen account
   POST /api/v1/fees/reminders/preview: [search]
+  # FR-FEE-155 (D89): a reminder wave preview reads the dues and guardians of an exam's classes
+  POST /api/v1/fees/before-exams/reminders/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
@@ -248,10 +270,17 @@ routes:
   GET /api/v1/fees/refunds/{refund_id}/print: [render]
   GET /api/v1/fees/reports/daily.csv: [exports]
   GET /api/v1/fees/dues.csv: [exports]
+  # FT-10 (FR-EXP-038, FR-EXP-047): board marks and second exam check sheets (XLSX/CSV)
+  GET /api/v1/exports/board-marks/{profile_key}/sheet: [exports]
+  GET /api/v1/exports/second-exam/{profile_key}/sheet: [exports]
   POST /api/v1/fees/plans/{plan_id}/apply: [heavy_jobs]
   # R2-2E UPI and bank statements: statement import like other sheet uploads; matching again
   # and the counter's UTR check are searches; the QR is a small render
   POST /api/v1/fees/bank-statements: [imports]
+  # ADR-0063 fee financing: a partner's settlement report is a sheet upload; the report CSV is
+  # a download
+  POST /api/v1/fees/financing/settlements: [imports]
+  GET /api/v1/fees/reports/financing.csv: [exports]
   POST /api/v1/fees/bank-statements/rematch: [heavy_jobs]
   POST /api/v1/fees/upi/utr-check: [search]
   # FM-06 tuition fee certificates: the print view and PDF retry render; bulk issue is heavy
@@ -267,6 +296,9 @@ routes:
   GET /api/v1/fees/reports/registers/download: [exports]
   GET /api/v1/fees/reports/ageing/download: [exports]
   GET /api/v1/fees/reports/year-end-pack: [exports]
+  # FR-FEE-150/151 (D89): the "before exams" list and count summary print views
+  GET /api/v1/fees/before-exams/print: [render]
+  GET /api/v1/fees/before-exams/summary/print: [render]
   # FM-10 fee structure notice: the print view (one page per class)
   GET /api/v1/fees/structure-notice/print: [render]
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views
@@ -276,6 +308,10 @@ routes:
   POST /api/v1/exports/scheme-attendance: [exports, render]
   POST /api/v1/compliance/inspection-packs/{pack_id}/pdf: [exports, render]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
+  # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
+  GET /api/v1/compliance/wellbeing/print: [render]
+  GET /api/v1/compliance/wellbeing/helplines/print: [render]
+  GET /api/v1/compliance/wellbeing/policy-template: [render]
   # support tickets
   POST /api/v1/support/tickets: [support_tickets]
   POST /api/v1/platform/support/tickets: [support_tickets]

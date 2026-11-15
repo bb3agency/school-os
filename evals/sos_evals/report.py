@@ -28,6 +28,8 @@ LOWER_IS_BETTER = frozenset(
         "fee_leakage_count",
         "fee_guessed_link_count",
         "due_leakage_count",
+        "notice_unsupported_figures",
+        "notice_uncited_figure_sentences",
         "status_leakage_count",
         "ctx_leakage_count",
         "conversation_leakage_count",
@@ -151,6 +153,7 @@ def to_markdown(report: Report) -> str:
                 "circular_",
                 "fee_",
                 "due_",
+                "notice_",
                 "status_",
                 "ctx_",
                 "conversation_",
@@ -194,6 +197,8 @@ def to_markdown(report: Report) -> str:
     lines += _circular_lines(report.run) or ["Not measured."]
     lines += ["", "## Fee dues from Tally (M6)", ""]
     lines += _fee_lines(report.run) or ["Not measured."]
+    lines += ["", "## Parent notice drafting (D89)", ""]
+    lines += _notice_lines(report.run) or ["Not measured."]
     lines += ["", "## What's due this week (D74)", ""]
     lines += _due_lines(report.run) or ["Not measured."]
     lines += ["", "## School status questions (D86)", ""]
@@ -370,6 +375,35 @@ def _status_lines(run: RunResult) -> list[str]:
             problems.append(f"{o.stated - o.valid} uncited fact(s)")
         if problems:
             lines.append(f"- `{o.id}` ({o.tool}, {o.locale}): " + "; ".join(problems))
+    return lines
+
+
+def _notice_lines(run: RunResult) -> list[str]:
+    if not run.notice_outcomes:
+        return []
+    m = run.metrics
+    lines = [
+        f"- Sources: {m.notice_items} · unsupported figures "
+        f"{fmt(m.notice_unsupported_figures)} · citation validity "
+        f"{fmt(m.notice_citation_validity)} · faithfulness {fmt(m.notice_faithfulness)} · "
+        f"plain length {fmt(m.notice_plain_length_rate)} · key dates "
+        f"{fmt(m.notice_key_date_recall)} · WhatsApp fit {fmt(m.notice_whatsapp_fit)} · "
+        f"drafted {fmt(m.notice_draft_rate)}",
+    ]
+    for o in run.notice_outcomes:
+        problems = []
+        if o.failed:
+            problems.append("no draft")
+        if o.unsupported:
+            problems.append("unsupported: " + ", ".join(o.unsupported[:3]))
+        if o.valid_citations < o.cited:
+            problems.append(f"{o.cited - o.valid_citations} invalid citation(s)")
+        if o.uncited_figures:
+            problems.append(f"{o.uncited_figures} uncited figure sentence(s)")
+        if o.key_dates_found < o.key_dates:
+            problems.append(f"{o.key_dates - o.key_dates_found} key date(s) missing")
+        if problems:
+            lines.append(f"- `{o.id}`: " + "; ".join(problems))
     return lines
 
 

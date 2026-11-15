@@ -33,7 +33,7 @@ interface Filters {
 
 const NO_FILTERS: Filters = { date: "", mode: "", status: "" };
 const PAGE_SIZE = 50;
-const MODES = ["cash", "cheque", "bank_transfer", "upi_qr", "razorpay"] as const;
+const MODES = ["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"] as const;
 const STATUSES = ["issued", "cancelled"] as const;
 
 /**

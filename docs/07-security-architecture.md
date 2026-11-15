@@ -222,11 +222,15 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | exam.unlock (FT-01: unlock a locked exam with a reason so its marks can be corrected) | — | ✓ᴿ | — | — | — | — | — | — | — |
 | marks.record (M5: enter and import marks) | — | ✓ | — | — | — | ✓ | S | — | — |
 | marks.read (M5: see marks) | — | ✓ | — | — | — | ✓ | S | — | — |
-| marks.subject.record (FT-02: enter and import marks for the allocated section and subject pairs only; S here is the subject allocation list, never the membership's scopes; ADR-0060) | — | — | — | — | — | — | — | S | — |
-| marks.subject.read (FT-02: see marks for the allocated section and subject pairs only; ADR-0060) | — | — | — | — | — | — | — | S | — |
+| marks.subject.record (FT-02: enter and import marks for the allocated section and subject pairs only; S here is the subject allocation list, never the membership's scopes; ADR-0060) | — | ✓ | — | — | — | — | — | S | — |
+| marks.subject.read (FT-02: see marks for the allocated section and subject pairs only; ADR-0060) | — | ✓ | — | — | — | — | — | S | — |
 | subject.allocate (FT-02: choose which teacher teaches which subject in which section; not a timetable; ADR-0060) | — | ✓ | — | — | — | ✓ | — | — | — |
 | year_result.read (FT-08: annual results, held-back suggestions, UDISE+ progression sheet; school-wide only) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | year_result.confirm (FT-08: confirm each student's annual result; detained needs a reason) | — | ✓ | — | — | — | — | — | — | — |
+| report_card.read (FT-04: report-card batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D89) | — | ✓ | — | — | — | ✓ | S | — | — |
+| report_card.remark (FT-04: the class teacher's typed remark per student and term; length-limited, Aadhaar-checked, never derived from flags or behaviour notes; D89) | — | ✓ | — | — | — | — | S | — | — |
+| report_card.generate (FT-04: generate and regenerate a section's report cards from locked exams only; school-wide; D89) | — | ✓ | — | — | — | ✓ | — | — | — |
+| report_card.approve (FT-04: approve and release a section's report cards, and the report-card settings: rank on or off, letterhead logo; D89) | — | ✓ | — | — | — | — | — | — | — |
 | completeness.read (FT-14: attendance and marks entry completeness per section, counts and the class teacher it waits on; never a teacher score or ranking; D86) | — | ✓ | — | — | — | ✓ | — | — | — |
 | completeness.remind (FT-14: in-app reminder to a section's class teacher; refused while reminders are off, the default; D86) | — | ✓ | — | — | — | — | — | — | — |
 | tally.device.manage (M6: enrol the Tally edge agent with a one-time code, revoke it; ADR-0032 Proposed, behind a flag) | ✓ᴿ | — | — | — | — | — | — | — | — |
@@ -271,6 +275,11 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | disclosure.publish (R3-1C: publish the disclosure, withdraw it, change its public link; ADR-0051) | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
 | compliance.read (FC-01: the school's compliance certificate register, states, renewal history and dashboard counts; school-level facts, no personal data; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
 | compliance.manage (FC-01: record, renew, correct and remove the school's certificates, choose who renews them; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| wellbeing.referral.manage (ADR-0062: the student wellbeing referral register, only while the school has switched it on; the service also requires the principal role or being the designated counsellor, who gets the key through a custom role; C3, every view audited; D89) | — | ✓ | — | — | — | — | — | — | — |
+| admissions.read (ADR-0061: the admission enquiry register, prospective families' names and phones, stages, follow-ups and timeline; admission follow-up only; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
+| admissions.manage (ADR-0061: record and edit enquiries, assign them, log calls, move stages, mark duplicates, send the WhatsApp appointment confirmation; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
+| admissions.admit (ADR-0061: admit an enquiry, creating the student, guardian, admission number and admission fee receipt; also needs student.create and, for the fee, fee.collect; D89) | — | ✓ | ✓ | — | — | — | — | — | — |
+| admissions.reports (ADR-0061: admission counts by source, stage, class and week, conversion and overdue follow-ups; counts only; D89) | ✓ | ✓ | — | — | — | — | — | — | — |
 | privacy.read (R3-1A: requests and grievances list and detail within the reader's student reach, notice records, record classes) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
 | privacy.request.manage (R3-1A: log requests and grievances, record verification, link change requests, build access reports, record notice issues, write responses) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | privacy.request.decide (R3-1A: release an access report, approve an erasure, close an access, erasure or grievance request; maker-checker against the person who logged it) | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |

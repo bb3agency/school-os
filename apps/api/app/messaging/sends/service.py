@@ -115,6 +115,8 @@ SENDING_PURPOSES: Final = frozenset(
         "school_reopening",
         # FP-09 (FR-MSG-074): the late arrival message, behind its own switch.
         "late_arrival",
+        # FR-FEE-153 (D89): the reminder wave before an exam, always sent by a person.
+        "exam_fee_reminder",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.
@@ -127,6 +129,7 @@ LINKS: Final[
 ] = {
     "school_notice": "parent_notice",
     "fee_reminder": "parent_dues",
+    "exam_fee_reminder": "parent_dues",
     "fee_receipt": "parent_receipt",
     # FP-02 follow-up (FR-MSG-057, FR-PUB-014): the closure's read-only page.
     "school_closure": "parent_closure",

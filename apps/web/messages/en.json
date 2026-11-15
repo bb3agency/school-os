@@ -322,7 +322,8 @@
         "complianceTitle": "School certificates",
         "complianceAction": "Open certificates",
         "complianceNone": "Every certificate the school needs is recorded and valid.",
-        "complianceBody": "{expired, plural, one {1 certificate has expired} other {# certificates have expired}}, {expiring} expire soon and {missing} are not recorded yet."
+        "complianceBody": "{expired, plural, one {1 certificate has expired} other {# certificates have expired}}, {expiring} expire soon and {missing} are not recorded yet.",
+        "wellbeingOpen": "{count, plural, one {1 student wellbeing duty needs attention} other {# student wellbeing duties need attention}}."
       },
       "steps": {
         "label": "Steps to get started",
@@ -2242,7 +2243,40 @@
       "unknown_subject": "Choose a subject from this class's subject list.",
       "subject_not_allocated": "You don't teach this subject in this section.",
       "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
-      "unknown_class": "Choose a class of this school."
+      "unknown_class": "Choose a class of this school.",
+      "parent_check_required": "Say how you checked the parent before you record a consent.",
+      "guardian_required": "Choose the parent or guardian on the student's record.",
+      "policy_not_found": "Choose an active policy from the policy library.",
+      "grievance_contact_not_active": "This person is no longer an active member. Choose someone else.",
+      "counsellor_member_not_allowed": "Only an in-house counsellor is linked to a staff member. Leave this empty.",
+      "counsellor_not_active": "This person is no longer an active member. Choose someone else.",
+      "phone_required": "Type the service's phone number, for example 14416.",
+      "unknown_topic": "Choose a topic from the list.",
+      "topic_label_required": "Type the topic of the session.",
+      "topic_label_not_allowed": "Only an 'Other topic' session takes a name.",
+      "held_in_future": "The session can't be in the future.",
+      "attendees_not_allowed": "A parent session records a head count, not names. Leave the staff list empty.",
+      "parents_count_not_allowed": "A staff session lists who attended, not a head count. Leave this empty.",
+      "attendee_not_active": "Someone on the list is no longer an active member. Reload the page and choose again.",
+      "unknown_duty": "This duty is not on the checklist. Reload the page.",
+      "confirmation_not_needed": "SchoolOS checks this duty from its own records. Nothing to confirm.",
+      "confirmed_in_future": "The date can't be in the future.",
+      "service_not_found": "Choose a service from the school's wellbeing list.",
+      "referred_in_future": "The referral date can't be in the future.",
+      "follow_up_before_referral": "The follow-up date can't be before the referral.",
+      "note_too_long": "Keep the note to 200 characters or fewer.",
+      "not_assignable": "Choose someone who works on admissions.",
+      "whatsapp_needs_phone": "Add the phone number the family agreed to.",
+      "appointment_required": "Enter the date and time.",
+      "appointment_not_allowed": "Only a visit or interaction has a date and time.",
+      "lost_reason_required": "Choose why the family is not joining.",
+      "lost_reason_not_allowed": "A reason is only for a closed enquiry.",
+      "section_required": "Choose a section to take the admission fee.",
+      "fees_off": "Fees are off for the school. Admit without the fee.",
+      "no_sibling": "Link a sibling's parent on the enquiry first.",
+      "same_enquiry": "Choose another enquiry.",
+      "duplicate_loop": "That enquiry is already marked as a duplicate of this one.",
+      "invalid_phone": "Enter a 10-digit mobile number."
     },
     "api": {
       "year_result_changed": {
@@ -2620,7 +2654,8 @@
     "refundAboveLeft": "The refund is more than this receipt took less the refunds already asked for. Lower it.",
     "dailyCapRange": "Enter a whole number from 1 to 10,00,000, or leave it empty for the default.",
     "writeOffReducesDue": "A write-off is a negative amount, like -1500.",
-    "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less."
+    "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less.",
+    "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32)."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -5201,7 +5236,8 @@
       "register_scan": "Register photos",
       "import_file": "Spreadsheet imports",
       "certificate": "Issued certificates",
-      "fee_receipt": "Fee receipts"
+      "fee_receipt": "Fee receipts",
+      "report_card": "Report cards"
     },
     "docStatus": {
       "active": "In use",
@@ -6886,7 +6922,8 @@
   "admin": {
     "nav": {
       "dataExport": "Data export",
-      "retention": "Data retention"
+      "retention": "Data retention",
+      "aiData": "AI and your data"
     },
     "suspended": {
       "exportLink": "Download the school's data"
@@ -7932,6 +7969,22 @@
       "notice_withdrawn": {
         "title": "The notice was withdrawn",
         "body": "A withdrawn notice cannot be changed or sent. Start a new notice."
+      },
+      "ai_disabled": {
+        "title": "AI is switched off",
+        "body": "AI features are switched off for your school. Write the notice yourself, or ask the owner to switch AI on."
+      },
+      "ai_budget_exhausted": {
+        "title": "This month's AI budget is used up",
+        "body": "Write the notice yourself. AI drafts are available again next month or when the budget is raised."
+      },
+      "ai_rate_limited": {
+        "title": "Too many AI requests",
+        "body": "Wait a minute, then try again."
+      },
+      "ai_unavailable": {
+        "title": "AI is not available right now",
+        "body": "Try again in a few minutes, or write the notice yourself."
       }
     },
     "draftingTitle": "Drafting the notice",
@@ -7955,6 +8008,72 @@
       "withdrawnTitle": "Withdrawn notice",
       "withdrawnBy": "Withdrawn by {name} on {when}.",
       "reasonLine": "Reason: {reason}"
+    },
+    "aiDraft": {
+      "open": "Draft with AI",
+      "openHint": "AI writes a first draft from a circular or your short brief. You check it, edit it and approve it. Nothing is sent to parents.",
+      "title": "Draft with AI",
+      "sourceLegend": "Write the draft from",
+      "fromCircular": "A circular",
+      "fromBrief": "My brief",
+      "circular": "Circular",
+      "circularHint": "Only circulars not marked personal can be used.",
+      "chooseCircular": "Choose a circular",
+      "chooseCircularError": "Choose the circular to draft from.",
+      "linkedCircular": "The circular this notice came from",
+      "brief": "What should the notice say?",
+      "briefHint": "A few lines with the facts: what, when, where and what parents must do.",
+      "briefRequired": "Write a few lines for the AI to draft from.",
+      "briefPersonal": "Remove phone numbers, email addresses and 12-digit numbers first.",
+      "whatsapp": "Also write the short WhatsApp line",
+      "privacy": "Only the circular's text or your brief and the school's name go to the AI. Never student or parent details.",
+      "write": "Write draft",
+      "writing": "Writing the draft…",
+      "checkNote": "AI draft. Check each sentence against its source before you use it.",
+      "noTitle": "The AI's title was left out because the source does not support it. Write your own title.",
+      "sentencesLabel": "Sentences of the draft",
+      "sourceChip": "Show source passage {number}",
+      "passage": "Passage {number}",
+      "passageOnPage": "Passage {number}, page {page}",
+      "noFact": "(greeting, no fact)",
+      "dropped": "{count, plural, one {# sentence was left out because the source does not support it.} other {# sentences were left out because the source does not support them.}}",
+      "whatsappLine": "WhatsApp line",
+      "whatsappHint": "The WhatsApp message to parents shows the notice title. Use this line as the title if you want it there.",
+      "useLine": "Use as the notice title",
+      "passages": "{count, plural, one {The # passage the AI was given} other {The # passages the AI was given}}",
+      "use": "Use this draft",
+      "discard": "Discard",
+      "useHint": "Using the draft only fills the notice below. Save it, then approve it as usual.",
+      "errors": {
+        "notice_draft_unsupported": {
+          "title": "No draft the source supports",
+          "body": "The AI could not write a notice that the source supports. Write the notice yourself, or try a clearer brief."
+        },
+        "notice_personal_data": {
+          "title": "Personal details found",
+          "body": "Remove phone numbers, email addresses and 12-digit numbers, then try again."
+        },
+        "notice_source_personal": {
+          "title": "Circular can't be used",
+          "body": "This circular is marked personal or restricted. Write the notice yourself."
+        },
+        "no_text": {
+          "title": "No text to read",
+          "body": "SchoolOS could not read text from this circular (for example a scanned image). Write a brief instead."
+        },
+        "not_found": {
+          "title": "Circular not found",
+          "body": "You can't open this circular. Choose another one."
+        },
+        "required": {
+          "title": "Something is missing",
+          "body": "Choose a circular or write a brief."
+        },
+        "other": {
+          "title": "The draft could not be made",
+          "body": "Try again, or write the notice yourself."
+        }
+      }
     }
   },
   "attendance": {
@@ -8745,7 +8864,9 @@
         "cheque": "Cheque",
         "bank_transfer": "Bank transfer",
         "upi_qr": "UPI (school QR)",
-        "razorpay": "Online payment"
+        "razorpay": "Online payment",
+        "financing": "Financing partner (settlement)",
+        "financing_cost": "Fee financing cost"
       },
       "kinds": {
         "receipt": "Receipts",
@@ -8963,7 +9084,9 @@
       "fileType": "Upload a PDF, JPG or PNG file.",
       "fileTooLarge": "The file is larger than 25 MB. Scan it at a lower resolution.",
       "fileEmpty": "The file is empty. Choose the scanned form again.",
-      "uploadFailed": "The upload didn't finish. Check the connection and try again."
+      "uploadFailed": "The upload didn't finish. Check the connection and try again.",
+      "chooseParentCheck": "Choose how you checked the parent.",
+      "chooseGuardianForCheck": "Choose the parent or guardian on the record, or another way of checking."
     },
     "errors": {
       "consent_not_given": {
@@ -8984,7 +9107,15 @@
       }
     },
     "pdfPending": "PDF of pending forms",
-    "pdfAll": "PDF of all forms"
+    "pdfAll": "PDF of all forms",
+    "parentCheck": {
+      "label": "How the parent was checked",
+      "hint": "DPDP Rule 10: check that the person who signed is the child's parent or guardian and is 18 or over. Do not write down any ID number.",
+      "options": {
+        "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
+        "identity_document_seen": "Saw an identity document showing they are an adult"
+      }
+    }
   },
   "public": {
     "meta": {
@@ -8995,7 +9126,8 @@
       "parent_receipt": "Fee receipt",
       "parent_dues": "Fees due",
       "parent_optin": "School messages on WhatsApp",
-      "parent_closure": "School closed"
+      "parent_closure": "School closed",
+      "parent_autopay": "UPI Autopay"
     },
     "view": {
       "validUntil": "This link works until {date}."
@@ -9324,7 +9456,9 @@
         "optin_stopped": "Stop confirmation",
         "school_closure": "School closure",
         "school_reopening": "School reopening",
-        "late_arrival": "Late arrival alert"
+        "late_arrival": "Late arrival alert",
+        "exam_fee_reminder": "Fee reminder before an exam",
+        "admission_appointment": "Admission appointment confirmation"
       },
       "languages": {
         "en": "English",
@@ -9864,6 +9998,33 @@
       "printSlip": "Print change-of-number slip",
       "slipHint": "The parent sends the code on the slip from the new number. You approve the change here.",
       "truncated": "Only the first rows are shown."
+    },
+    "examWave": {
+      "title": "Send fee reminders before the exam",
+      "description": "For {exam}. Each guardian who agreed to fee messages gets one polite message per child with this year's amount overdue and a link to see the details.",
+      "checking": "Checking who will get it…",
+      "previewLabel": "Who will get a reminder",
+      "families": "Families",
+      "recipients": "Messages to send",
+      "cost": "Estimated Meta cost",
+      "ofDues": "{families, plural, one {# family} other {# families}} with fees overdue ({students, plural, one {# student} other {# students}}).",
+      "earlierTitle": "Already reminded for this exam",
+      "earlierBody": "{families, plural, one {# family was} other {# families were}} reminded for this exam, last on {when}. They are not reminded again.",
+      "skippedStudents": "Students left out",
+      "studentReasons": {
+        "family_already_reminded": "Family already reminded for this exam",
+        "below_minimum": "Less than the school's smallest reminder amount",
+        "left_school": "Left the school",
+        "no_guardian": "No guardian on record"
+      },
+      "skippedGuardians": "Guardians left out",
+      "wordingTitle": "What parents read",
+      "wording": "Fee update from the school: ₹ amount is due for your child as on today. We are sharing this before the exams for your information only. It is not a condition for the exam, and your child will sit the exam as usual.",
+      "nobody": "Nobody can get a reminder for this exam now.",
+      "consequence": "Messages go out from the school's WhatsApp number outside quiet hours and cannot be called back. A family gets one reminder wave for each exam.",
+      "confirm": "{count, plural, one {Send # reminder} other {Send # reminders}}",
+      "queued": "{count, plural, =0 {Nothing new was queued: everyone was reminded already.} one {# reminder is queued. It goes out outside quiet hours.} other {# reminders are queued. They go out outside quiet hours.}}",
+      "done": "Done"
     }
   },
   "fees": {
@@ -9979,7 +10140,11 @@
       "leftWithDues": "Left with dues",
       "reports": "Fee reports",
       "addons": "Add-on fees",
-      "cheques": "Cheques"
+      "cheques": "Cheques",
+      "beforeExams": "Before exams",
+      "autopay": "UPI Autopay",
+      "financing": "Fee financing",
+      "financingSettings": "Fee financing"
     },
     "modes": {
       "cash": "Cash",
@@ -9987,7 +10152,8 @@
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI (school QR)",
       "razorpay": "Online (Razorpay)",
-      "original_method": "Back to the payer (Razorpay)"
+      "original_method": "Back to the payer (Razorpay)",
+      "financing": "Financing partner"
     },
     "modeDetails": {
       "cheque_number": "Cheque number",
@@ -10014,7 +10180,8 @@
       "wrong_amount": "Wrong amount",
       "cheque_dishonoured": "Cheque bounced",
       "duplicate_entry": "Entered twice",
-      "other": "Other reason"
+      "other": "Other reason",
+      "financing_clawback": "Taken back by the financing partner"
     },
     "concessionTypes": {
       "sibling": "Sibling",
@@ -10669,6 +10836,90 @@
       "adjustment_exceeds_due": {
         "title": "More than what is due",
         "body": "This would take the line below zero. Lower it to what is still due; money already paid is returned with a refund."
+      },
+      "autopay_off": {
+        "title": "UPI Autopay is off",
+        "body": "UPI Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay."
+      },
+      "autopay_mandate_exists": {
+        "title": "Autopay is already set up",
+        "body": "This student already has an Autopay mandate. Stop it first to start a new one."
+      },
+      "autopay_plan_not_monthly": {
+        "title": "This plan is not monthly",
+        "body": "Autopay needs a fee plan with monthly instalments. Change the plan's due dates first."
+      },
+      "autopay_plan_not_active": {
+        "title": "This plan is not active",
+        "body": "Only an active fee plan can use Autopay. Activate the plan first."
+      },
+      "autopay_not_active": {
+        "title": "Mandate not active",
+        "body": "Only an active mandate can be paused. Reload to see its status."
+      },
+      "autopay_not_paused": {
+        "title": "Mandate not paused",
+        "body": "This mandate is not paused. Reload to see its status."
+      },
+      "autopay_paused_by_payer": {
+        "title": "Paused by the parent",
+        "body": "The parent paused this mandate in their UPI app. Only the parent can resume it."
+      },
+      "autopay_mandate_not_live": {
+        "title": "Mandate already stopped",
+        "body": "This mandate is already stopped. Reload to see its status."
+      },
+      "autopay_cancel_failed": {
+        "title": "Not cancelled",
+        "body": "Razorpay did not cancel the mandate. Try again in a few minutes."
+      },
+      "public_link_unavailable": {
+        "title": "Parent links not set up",
+        "body": "Parent links are not set up for this school yet. Contact support."
+      },
+      "financing_off": {
+        "title": "Fee financing is off",
+        "body": "Turn it on in Settings > Fees > Fee financing."
+      },
+      "amount_differs": {
+        "title": "Amounts do not match",
+        "body": "What the partner paid plus its fee is not the financed amount. Check the partner's report."
+      },
+      "exceeds_due": {
+        "title": "No longer due",
+        "body": "Some instalments were paid another way. Withdraw the financed payment and record it again."
+      },
+      "already_financed": {
+        "title": "Already financed",
+        "body": "Part of this is on a financed payment waiting for the partner. Withdraw that one first."
+      },
+      "settlement_recorded": {
+        "title": "Already recorded",
+        "body": "This settlement reference of the partner is already recorded."
+      },
+      "financed_payment_decided": {
+        "title": "Already settled or withdrawn",
+        "body": "Reload the page to see it."
+      },
+      "partner_exists": {
+        "title": "Partner already added",
+        "body": "Edit the partner in the list instead."
+      },
+      "partner_inactive": {
+        "title": "Partner switched off",
+        "body": "Switch the partner on in the fee financing settings first."
+      },
+      "partner_differs": {
+        "title": "Another partner",
+        "body": "This settlement is from another partner than the financed payment."
+      },
+      "refund_through_partner": {
+        "title": "Paid through a partner",
+        "body": "This fee is not refunded to the parent. If the partner takes it back, record a clawback."
+      },
+      "not_settled": {
+        "title": "Not settled",
+        "body": "Only a settled financed payment can be taken back."
       }
     },
     "upi": {
@@ -11212,6 +11463,310 @@
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
       "empty": "No cheque receipts in this period."
+    },
+    "beforeExams": {
+      "title": "Fees before exams",
+      "description": "Fees due per class before a school exam or a board window, with prints and a polite reminder to parents.",
+      "infoTitle": "Information only",
+      "infoBody": "Fees due never stop a child from sitting an exam or from getting a hall ticket, a report card or a TC. Earlier-year dues are shown apart and never go into a reminder.",
+      "exam": "Exam",
+      "choice": "{label} · {date}",
+      "choiceExpected": "{label} · {date} (expected date)",
+      "expectedHint": "This date comes from the portal calendar and nobody at the school has confirmed it yet. Confirm it on the portal calendar.",
+      "noExamsTitle": "No exam to choose yet",
+      "noExamsBody": "Add the exam under Exams and marks, or add the board exam to the portal calendar, then come back here.",
+      "totalsLabel": "Totals before this exam",
+      "studentsWithDues": "Students with fees overdue",
+      "familiesWithDues": "Families with fees overdue",
+      "familyHint": "Brothers and sisters who share a guardian count as one family.",
+      "overdueTotal": "Overdue this year",
+      "beforeExamTotal": "Falls due before the exam",
+      "earlierHint": "Earlier years, apart: {amount}",
+      "ofStudents": "{count} of {total}",
+      "students": "{count, plural, one {# student} other {# students}}",
+      "band": "{from}–{to} days",
+      "bandOver": "Over {days} days",
+      "listTitle": "Fees due by class",
+      "emptyTitle": "No class for this exam",
+      "emptyBody": "The exam's classes have no sections this year. Check the classes on the portal calendar or in school settings.",
+      "printList": "Print list for the accountant",
+      "printSummary": "Print counts for the principal",
+      "sendWave": "Send reminders",
+      "columns": {
+        "class": "Class",
+        "withDues": "Students with dues",
+        "families": "Families",
+        "bandInr": "{band} (₹)",
+        "beforeExam": "Due before the exam",
+        "beforeExamInr": "Due before the exam (₹)",
+        "earlier": "Earlier years",
+        "earlierInr": "Earlier years (₹)",
+        "overdue": "Overdue this year",
+        "overdueInr": "Overdue this year (₹)"
+      }
+    },
+    "autopay": {
+      "tab": "Autopay",
+      "title": "UPI Autopay",
+      "description": "Parents approve a UPI Autopay mandate once; each month's fee is then debited on its due date from their bank account into the school's.",
+      "moneyTitle": "The money goes straight to the school",
+      "moneyBody": "Debits are made by the school's own payment account (Razorpay) into the school's bank account. SchoolOS never holds the money and does not store the parent's UPI ID. Each debit gets a receipt in the same series as the counter.",
+      "switchesTitle": "Who can use Autopay",
+      "switchesBody": "One debit takes at most {limit} (the RBI limit without an extra PIN). Late fees are never debited; they are paid at the office.",
+      "notConnectedTitle": "Online payments are not connected",
+      "notConnectedBody": "Autopay uses the school's online payment account. Connect it first.",
+      "notConnectedLink": "Go to Online payments",
+      "schoolSwitch": "Offer UPI Autopay to parents",
+      "schoolSwitchHint": "The bank tells the parent at least {hours} hours before each debit. SchoolOS asks for the debit {days} days before the due date and tries at most {attempts} times.",
+      "plansTitle": "Fee plans with Autopay",
+      "noPlans": "There is no active fee plan yet.",
+      "planHint": "{count} monthly instalments · largest {largest}",
+      "planNotMonthly": "Not monthly: Autopay needs instalments about a month apart.",
+      "mandatesTitle": "Mandates",
+      "mandatesBody": "Every Autopay mandate with its status, the next debit and failed debits.",
+      "filter": "Show",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "paused": "Paused",
+        "created": "Waiting for parent",
+        "cancelled": "Stopped"
+      },
+      "empty": "No mandates yet",
+      "emptyBody": "Make an Autopay link from a student's fee account and give it to the parent.",
+      "tableLabel": "Autopay mandates",
+      "tableCaption": "Autopay mandates with status, next debit and failed debits",
+      "student": "Student",
+      "status": "Status",
+      "nextDebit": "Next debit",
+      "failures": "Failed debits",
+      "actions": "Actions",
+      "unknownStudent": "Student",
+      "rowLabel": "Autopay of {name}",
+      "statuses": {
+        "created": "Waiting for parent",
+        "active": "Active",
+        "paused": "Paused",
+        "cancelled": "Stopped",
+        "rejected": "Not approved",
+        "expired": "Link not used"
+      },
+      "pausedBy": {
+        "school": "Paused by the school",
+        "payer": "Paused by the parent"
+      },
+      "cancelledBy": {
+        "payer": "Stopped by the parent on {date}",
+        "school": "Stopped by the school on {date}",
+        "provider": "Stopped on {date}: payments disconnected"
+      },
+      "activeSince": "Since {date}",
+      "noNextDebit": "None planned",
+      "next": {
+        "planned": "Asked for on {date}",
+        "notified": "Due on {date}",
+        "retry": "Tried again on {date}"
+      },
+      "lastFailed": "Last debit failed",
+      "pause": "Pause",
+      "pauseTitle": "Pause Autopay of {name}?",
+      "pauseBody": "SchoolOS asks for no new debit until you resume it. A debit the bank has already told the parent about still runs.",
+      "pauseConsequence": "The parent's mandate stays valid at the bank.",
+      "resume": "Resume",
+      "resumeTitle": "Resume Autopay of {name}?",
+      "resumeBody": "The next instalment is debited as usual.",
+      "cancel": "Stop Autopay",
+      "cancelTitle": "Stop Autopay of {name}?",
+      "cancelBody": "The mandate is cancelled at the bank. To use Autopay again the parent must approve a new one.",
+      "cancelConsequence": "This cannot be undone.",
+      "cancelConfirm": "Stop Autopay",
+      "cancelReason": "Reason",
+      "reasons": {
+        "parent_request": "The parent asked",
+        "left_school": "The student left",
+        "fee_change": "The fees changed",
+        "other": "Other"
+      },
+      "noMandate": "No Autopay for this student",
+      "noMandateBody": "Make an Autopay link and give it to the parent. They approve the mandate in their UPI app.",
+      "unavailable": "Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay.",
+      "invite": "Make Autopay link",
+      "inviteTitle": "Autopay link for a parent",
+      "inviteBody": "The parent opens the link, sees the monthly amounts and approves the mandate in their UPI app. The link works for 7 days.",
+      "inviteConfirm": "Make link",
+      "inviteLink": "Autopay link (works until {date})",
+      "inviteDone": "Done",
+      "guardian": "Parent",
+      "guardianHint": "The link works only for this parent.",
+      "noGuardian": "Add a parent to the student first."
+    },
+    "financing": {
+      "title": "Fee financing",
+      "description": "Fees a financing partner pays the school while the parent repays the partner in EMIs.",
+      "tab": "Fee financing",
+      "tabsLabel": "Fee financing sections",
+      "tabReview": "Needs review",
+      "tabUpload": "Settlement report",
+      "tabFinanced": "Financed payments",
+      "tabReport": "Report",
+      "off": "Fee financing is off for this school. Records made earlier are still shown.",
+      "offLink": "Turn it on in settings",
+      "offAccount": "Fee financing is off for this school, so no new financed payment can be recorded.",
+      "partnerNote": "The partner lends to the parent and owns the EMI schedule. SchoolOS only records what the partner paid the school and shares nothing with the partner.",
+      "partner": "Partner",
+      "choosePartner": "Choose a partner",
+      "partnerRequired": "Choose the partner whose report this is.",
+      "partnerRef": "Partner's reference (optional)",
+      "partnerRefHint": "The partner's application or loan ID for this student, used to match its report.",
+      "noPartners": "Add a partner in Settings > Fees > Fee financing first.",
+      "record": "Record financed payment",
+      "recordTitle": "Record a financed payment",
+      "recordBody": "Tick the instalments and heads the partner will pay. Each is taken in full as due now.",
+      "recordConsequence": "Nothing is paid yet: the receipt is issued when the partner's settlement arrives.",
+      "covers": "Covers",
+      "chooseLines": "Tick at least one instalment.",
+      "lateFee": "Late fee",
+      "accountEmpty": "No financed payments on this account.",
+      "student": "Student",
+      "amount": "Amount",
+      "lineStatus": "Status",
+      "actions": "Actions",
+      "settle": "Record settlement",
+      "settleTitle": "Record the partner's settlement of {amount}",
+      "settleBody": "Type it from {partner}'s settlement advice. What the partner paid plus its fee must equal the financed amount.",
+      "settleConsequence": "A receipt is issued today for the full fee; the partner's fee is recorded as the school's cost.",
+      "settleConfirm": "Issue receipt",
+      "settlementDate": "Settlement date",
+      "reference": "Settlement reference",
+      "referenceHint": "The partner's settlement ID or the bank UTR.",
+      "received": "Paid to the school",
+      "receivedHint": "What reached the school's account.",
+      "deduction": "Partner's fee or subvention",
+      "deductionHint": "What the partner kept back. With the amount paid it must make {amount}.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this financed payment?",
+      "withdrawBody": "The partner will not pay these instalments. The parent pays them in the usual way.",
+      "withdrawReason": "Reason",
+      "withdrawReasons": {
+        "loan_not_approved": "The partner did not approve the loan",
+        "parent_paid_otherwise": "The parent paid another way",
+        "entered_by_mistake": "Entered by mistake"
+      },
+      "clawback": "Record clawback",
+      "clawbackTitle": "Partner took back the settlement of {number}?",
+      "clawbackBody": "Another person approves the cancellation of the receipt in Fee approvals.",
+      "clawbackConsequence": "Once approved, the fee is owed again and the financing cost is reversed.",
+      "clawbackConfirm": "Ask for cancellation",
+      "clawbackReason": "Reason",
+      "clawbackReasonDefault": "The financing partner took back this settlement.",
+      "match": "Match",
+      "matchTitle": "Match settlement {reference}",
+      "matchBody": "Choose the financed payment of {amount} this settlement pays.",
+      "matchConsequence": "A receipt is issued today. A different amount is refused, never forced.",
+      "matchConfirm": "Match and issue receipt",
+      "matchWith": "Financed payment",
+      "candidate": "{name} ({admission}), {amount}",
+      "ignore": "Not ours",
+      "ignoreTitle": "Set aside settlement {reference}?",
+      "ignoreBody": "No receipt is issued for this line.",
+      "ignoreReason": "Reason",
+      "ignoreReasons": {
+        "not_a_fee": "Not a fee of this school",
+        "paid_otherwise": "Already paid another way",
+        "partner_error": "The partner's mistake",
+        "other": "Other reason"
+      },
+      "linesLabel": "Settlement lines",
+      "lineStatuses": {
+        "posted": "Receipt issued",
+        "needs_review": "Needs review",
+        "ignored": "Set aside"
+      },
+      "reviewReasons": {
+        "no_student": "No student with this admission number",
+        "several_students": "Several students have this admission number",
+        "no_account": "The student has no fee account",
+        "account_closed": "The fee account is closed",
+        "no_financed_payment": "No financed payment waiting for this partner",
+        "several_financed_payments": "Several financed payments could match",
+        "amount_differs": "The amount differs from the financed amount",
+        "exceeds_due": "The instalments are no longer due",
+        "not_collectable": "A taxable head cannot be receipted"
+      },
+      "reviewTitle": "{count, plural, =0 {Nothing to review} one {# settlement to review} other {# settlements to review}}",
+      "reviewBody": "Lines of the partner's reports that did not match exactly. Match each one or set it aside.",
+      "reviewEmpty": "Every settlement is matched.",
+      "uploadTitle": "Read a settlement report",
+      "uploadBody": "Upload the partner's report as CSV or Excel. Exact matches become receipts; the rest wait for review.",
+      "deletedNote": "The file is deleted as soon as it is read. Uploading the same report again records nothing twice.",
+      "file": "Settlement report file",
+      "read": "Read report",
+      "reading": "Reading the report…",
+      "readDone": "Receipts issued: {posted}. To review: {review}. Already recorded: {duplicates}.",
+      "importsTitle": "Reports read",
+      "importsEmpty": "No settlement reports yet.",
+      "importedAt": "Read on",
+      "posted": "Receipts",
+      "toReview": "To review",
+      "duplicates": "Already recorded",
+      "sources": {
+        "csv": "Report",
+        "manual": "Typed"
+      },
+      "financedTitle": "Financed payments",
+      "financedBody": "What partners are to pay, and what they paid.",
+      "financedLabel": "Financed payments",
+      "financedEmpty": "No financed payments here.",
+      "filter": "Show",
+      "allStatuses": "All",
+      "status": {
+        "awaiting": "Waiting for the partner",
+        "settled": "Settled",
+        "withdrawn": "Withdrawn",
+        "clawed_back": "Taken back by the partner"
+      },
+      "settledText": "Paid {received}, partner's fee {deduction}, on {date}",
+      "reportTitle": "From {from} to {to}",
+      "reportFinanced": "Settled through partners",
+      "reportCost": "Financing cost",
+      "reportUnmatched": "{count, plural, one {# unmatched settlement} other {# unmatched settlements}}",
+      "reportAwaiting": "{count, plural, one {# financed payment awaited} other {# financed payments awaited}}",
+      "month": "Month",
+      "settledCount": "Settlements",
+      "clawedBack": "Taken back",
+      "download": "Download CSV",
+      "settings": {
+        "title": "Fee financing",
+        "description": "Partners that pay the school upfront while parents repay them in EMIs.",
+        "onTitle": "Fee financing is on",
+        "offTitle": "Fee financing is off",
+        "switchBody": "When on, the office records financed payments and the accountant records the partners' settlements.",
+        "privacy": "SchoolOS never lends, never rates a family and shares no student or parent details with any partner. Parents apply with the partner directly.",
+        "turnOn": "Turn on",
+        "turnOff": "Turn off",
+        "turnOnTitle": "Turn on fee financing?",
+        "turnOnBody": "Staff can then record financed payments and partners' settlements.",
+        "turnOffTitle": "Turn off fee financing?",
+        "turnOffBody": "Nothing recorded is lost. No new financed payments or settlements can be recorded until it is on again.",
+        "partnersTitle": "Partners",
+        "partnersBody": "Names come from a list not yet confirmed with the partners.",
+        "partnersEmpty": "No partners yet.",
+        "add": "Add partner",
+        "addTitle": "Add a financing partner",
+        "addBody": "Choose the partner, or Other and type its name.",
+        "partner": "Partner",
+        "otherPartner": "Other (type the name)",
+        "name": "Partner name",
+        "accountRef": "Where the partner pays",
+        "accountRefHint": "For example, current account ending 4321. Never type a full account number.",
+        "edit": "Edit",
+        "editTitle": "Edit {name}",
+        "save": "Save",
+        "activeLabel": "In use",
+        "active": "In use",
+        "inactive": "Switched off",
+        "unverified": "Not yet confirmed with the partner"
+      }
     }
   },
   "payments": {
@@ -11675,7 +12230,9 @@
       "fileType": "Upload a PDF, JPG or PNG file.",
       "fileTooLarge": "The file is larger than 25 MB. Scan it at a lower resolution.",
       "fileEmpty": "The file is empty. Choose the scanned form again.",
-      "uploadFailed": "The upload didn't finish. Check the connection and try again."
+      "uploadFailed": "The upload didn't finish. Check the connection and try again.",
+      "chooseParentCheck": "Choose how you checked the parent.",
+      "chooseGuardianForCheck": "Choose the parent or guardian on the record, or another way of checking."
     },
     "errors": {
       "consent_not_given": {
@@ -13191,6 +13748,11 @@
           "title": "Consent forms in use",
           "help": "Needed only if the school asks for consent for optional purposes such as photos.",
           "link": "Open consents"
+        },
+        "parent_checks": {
+          "title": "Parents checked for every consent (DPDP Rule 10)",
+          "help": "Each consent records how the office checked that the person who signed is the child's parent or guardian and an adult. Students who are now 18 decide for themselves.",
+          "link": "Open consents"
         }
       },
       "markTitle": "Record: {item}",
@@ -13223,7 +13785,8 @@
         "sos_whatsapp": "WhatsApp from SchoolOS",
         "email": "E-mail",
         "other": "Some other way"
-      }
+      },
+      "parentChecks": "{without, plural, =0 {Every consent names how the parent was checked} one {# consent does not say how the parent was checked} other {# consents do not say how the parent was checked}} · {adults, plural, =0 {no student is 18 or over} one {# student is now 18 or over: ask the student} other {# students are now 18 or over: ask the students}}"
     },
     "whatsapp": {
       "open": "Send on WhatsApp",
@@ -13658,7 +14221,8 @@
         "disclosure": "CBSE disclosure",
         "privacy_notice": "Privacy notices",
         "dpdp_readiness": "DPDP readiness",
-        "not_tracked": "School's own files"
+        "not_tracked": "School's own files",
+        "wellbeing": "Student wellbeing guidelines"
       },
       "state": {
         "ready": "Ready",
@@ -14069,7 +14633,8 @@
         "title": "The policy document is not ready",
         "body": "Upload a PDF version in Documents and wait for the virus scan to finish."
       }
-    }
+    },
+    "templatesLink": "Start from a template"
   },
   "myPolicies": {
     "nav": "Policies to read",
@@ -14179,6 +14744,155 @@
     "notRecorded": "Not recorded",
     "yes": "Yes",
     "no": "No"
+  },
+  "boardMarks": {
+    "nav": "Board marks pre-check",
+    "title": "Board marks pre-check",
+    "description": "Check internal-assessment, practical and project marks against the board's maximums before the upload window, and download the sheet to type or upload from.",
+    "loading": "Loading…",
+    "noPermissionTitle": "You can't open the board marks pre-check",
+    "noPermissionBody": "Ask the school's admin for access to data-quality checks.",
+    "noProfilesTitle": "No board marks profile for this school",
+    "noProfilesBody": "Set the school's board in the school settings to see its internal-marks uploads.",
+    "profile": "Board upload",
+    "secondExamLink": "CBSE Class X second exam list",
+    "unverifiedTitle": "Not yet checked against the board's own screen",
+    "unverifiedBody": "The subjects, maximums and column order come from public sources. Compare them with the board portal once before you rely on the sheet.",
+    "windowExpected": "expected {from} to {to} (not confirmed)",
+    "windowConfirmed": "{from} to {to} (confirmed by the school)",
+    "calendarLink": "Portal calendar",
+    "sourcesTitle": "Exams that feed each component",
+    "sourcesBody": "Choose the exam whose marks are the board's component marks. Marks are never rescaled: enter them out of the board maximum.",
+    "attemptsTitle": "Exams that hold the two results",
+    "attemptsBody": "Choose the exams where you typed the first and second board exam results (used only for the best-of-two view).",
+    "final": "Final",
+    "draft": "Draft",
+    "noExam": "No exam chosen",
+    "examLocked": "{name}, {date} (locked)",
+    "examOpen": "{name}, {date} (not locked)",
+    "noExamsTitle": "No exams this year yet",
+    "noExamsBody": "Add the exam on the marks screen first.",
+    "saveSources": "Save exams",
+    "sourcesSaved": "Exams saved.",
+    "draftMissing": "{count, plural, one {# component has} other {# components have}} no exam yet, so the sheet is a draft.",
+    "draftUnlocked": "{count, plural, one {# chosen exam is} other {# chosen exams are}} not locked, so the sheet is a draft. Lock the exam on the marks screen when the marks are final.",
+    "sectionTitle": "Check a section",
+    "sectionBody": "Run the checks, fix what is listed through marks entry, then download the sheet.",
+    "section": "Section",
+    "chooseSection": "Choose a section",
+    "pickTitle": "Choose a section",
+    "pickBody": "Pick a Class X or XII section to see its candidates' marks.",
+    "runChecks": "Run checks",
+    "running": "Checking…",
+    "ranDone": "Checks finished. The list below is up to date.",
+    "ranQueued": "Checks started. Refresh in a minute to see the results.",
+    "sheetFinal": "Check sheet (final)",
+    "sheetDraft": "Check sheet (draft: some exams are not chosen or not locked)",
+    "downloadXlsx": "Download XLSX",
+    "downloadCsv": "Download CSV",
+    "downloading": "Downloading…",
+    "downloaded": "Downloaded {name}",
+    "marksHidden": "You can run the checks but not see the marks of this section.",
+    "notApplicableTitle": "Not a class of this upload",
+    "notApplicableBody": "Choose a section of the class this board upload is for.",
+    "noCandidatesTitle": "No students in this section",
+    "noCandidatesBody": "Enrol the students first.",
+    "readyCount": "{ready} of {total} candidates have every mark ready",
+    "linesLabel": "Marks per candidate, subject and component",
+    "colStudent": "Student",
+    "colSubject": "Subject",
+    "colComponent": "Component",
+    "colMark": "Mark",
+    "colStatus": "Status",
+    "colProblem": "What is wrong",
+    "colFix": "How to fix it",
+    "roll": "Roll {roll}",
+    "unnamed": "Name not recorded",
+    "noSubjects": "Languages and subjects are not recorded on the board candidates screen.",
+    "state": {
+      "ok": "Ready",
+      "missing": "Missing",
+      "absent": "Absent",
+      "above_max": "Above {max}",
+      "max_differs": "Not out of {max}",
+      "no_exam": "No exam chosen",
+      "unmapped": "No subject has this code",
+      "unlisted": "Code not in this upload"
+    },
+    "findingsTitle": "Problems found",
+    "findingsLabel": "Problems found in this section",
+    "noFindingsTitle": "No problems found",
+    "noFindingsBody": "Run the checks after marks change to refresh this list.",
+    "second": {
+      "nav": "Second board exam",
+      "title": "CBSE Class X second board exam",
+      "description": "Register students for the optional May exam and the subjects they take again, then download the list for the board.",
+      "boardMarks": "Board marks pre-check",
+      "loading": "Loading…",
+      "noPermissionTitle": "You can't open the second exam list",
+      "noPermissionBody": "Ask the school's admin for access to student records.",
+      "section": "Section",
+      "chooseSection": "Choose a section",
+      "pickTitle": "Choose a section",
+      "pickBody": "Pick a Class X section.",
+      "findingsLink": "Open all findings",
+      "noSchemeTitle": "No second exam for this class",
+      "noSchemeBody": "The second board exam is for CBSE Class X only.",
+      "formLabel": "Second exam registrations",
+      "gridTitle": "Second exam, {section}",
+      "counts": "{registered} registered, {ready} ready",
+      "rulesTitle": "Up to {max} subjects (rules not yet confirmed)",
+      "noStudentsTitle": "No students in this section",
+      "noStudentsBody": "Enrol the students first.",
+      "tableLabel": "Students and their second exam subjects",
+      "colStudent": "Student",
+      "colRegistered": "Registered",
+      "colSubjects": "Subjects",
+      "colStatus": "Status",
+      "roll": "Roll {roll}",
+      "unnamed": "Name not recorded",
+      "registered": "Registered",
+      "subjectsFor": "Subjects for {name}",
+      "noOffered": "Record the student's languages and subjects on the board candidates screen first.",
+      "ready": "Ready",
+      "notRegistered": "Not registered",
+      "issue": {
+        "missing": "Choose at least one subject",
+        "not_registered": "Subjects chosen but not marked registered",
+        "not_eligible": "{code} is not offered",
+        "not_taken": "{code} is not one of the student's subjects",
+        "too_many": "More than {max} subjects",
+        "absent_limit": "Absent from too many first-exam subjects"
+      },
+      "saved": "{count, plural, one {# value saved} other {# values saved}}.",
+      "sourceLabel": "Recorded from",
+      "source": {
+        "parent_form": "Parent's form",
+        "manual_entry": "Office record"
+      },
+      "discard": "Discard changes",
+      "save": "{count, plural, one {Save # student} other {Save # students}}",
+      "sheetTitle": "List for the board",
+      "sheetBody": "Registered students and their subjects in the board's column order. A draft while any registration has a problem.",
+      "bestTitle": "Which result would count",
+      "bestBody": "The two results side by side, for information only.",
+      "bestEmptyTitle": "Nothing to compare yet",
+      "bestEmptyBody": "Register students and choose the exams that hold both results.",
+      "bestUnconfirmedTitle": "Unconfirmed rule",
+      "bestUnconfirmedBody": "Public reports say the better of the two results counts. The board decides; nothing here is a result.",
+      "bestMissing": "Choose the exams that hold both results below to fill in the comparison.",
+      "colSubject": "Subject",
+      "colFirst": "First exam",
+      "colSecond": "Second exam",
+      "colBetter": "Would count",
+      "absent": "Absent",
+      "better": {
+        "first": "First exam",
+        "second": "Second exam",
+        "same": "Same",
+        "none": "Not known yet"
+      }
+    }
   },
   "invoicePayments": {
     "title": "Online payment",
@@ -14381,6 +15095,939 @@
         "title": "The marks changed",
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
+    }
+  },
+  "policyTemplates": {
+    "title": "Policy templates",
+    "description": "Short policy texts your school can start from. Print one or save it as PDF, edit it if you want, then add the PDF as a policy.",
+    "howTo": "SchoolOS fills in the facts (your school's name, the AI provider and where it runs, and how long questions are kept) from its settings today. Nothing is saved until you add the policy to the library.",
+    "version": "Template version {version}",
+    "print": "Print or save as PDF",
+    "factsNote": "The AI facts in this text come from SchoolOS's settings now. If they change, print the template again."
+  },
+  "aiData": {
+    "title": "How SchoolOS AI handles your data",
+    "description": "What the AI in SchoolOS receives, where it runs and what SchoolOS keeps. Every fact here is read from SchoolOS's settings.",
+    "noAccessTitle": "You can't see this page",
+    "noAccessBody": "Staff who use Ask the school, and the owner, can see how SchoolOS AI handles data.",
+    "whereTitle": "Where the AI runs",
+    "provider": "AI provider",
+    "region": "Region",
+    "inIndia": "In India.",
+    "notInIndia": "Not a single India region.",
+    "zdr": "Zero data retention",
+    "zdrConfirmed": "Confirmed",
+    "zdrNotConfirmed": "Not confirmed",
+    "schoolSwitch": "Your school's AI",
+    "aiOn": "Switched on.",
+    "aiOff": "Switched off. No AI feature sends anything.",
+    "featuresTitle": "What each AI feature sends",
+    "sends": "Sent to the AI",
+    "never": "Never sent",
+    "alwaysTitle": "Always",
+    "retentionTitle": "What SchoolOS keeps",
+    "policyLink": "Staff policy: use of AI tools",
+    "policyHint": "A short policy for staff, filled with these facts, ready to print and add to your policy library."
+  },
+  "apaarBoard": {
+    "title": "APAAR on board forms",
+    "description": "Students of Classes IX-XII whose board registration or list of candidates would be rejected today for the APAAR ID, and what to do for each. A refusal is the parent's choice and is shown as a refusal.",
+    "summaryTitle": "APAAR ID coverage",
+    "shareLabel": "Students with a verified APAAR ID",
+    "withIdOf": "{with} of {students} students",
+    "line": "APAAR on board forms: {blocked} would block the form, {refused} refused.",
+    "openList": "Open the APAAR list",
+    "printAll": "Print the list",
+    "printSection": "Print this section",
+    "unverifiedTitle": "Board rules not yet confirmed",
+    "unverifiedBody": "Which boards and classes ask for the APAAR ID follows public reports, not the board's circular. Check with your board portal before you rely on it.",
+    "refusalTitle": "Refusal is the parent's choice",
+    "refusalBody": "Parents may refuse APAAR consent. A refusal stays recorded and is listed as a refusal with the board's code for it. Do not ask the parent again.",
+    "reasonsTitle": "Students per reason",
+    "notApplicable": "{board} (Classes {classes}): not applicable.",
+    "sectionsTitle": "Sections",
+    "sectionsHint": "Classes whose board form asks for the APAAR ID, in your reach.",
+    "noSectionsTitle": "No class here needs the APAAR ID on a board form",
+    "noSectionsBody": "No section of Classes IX-XII in your reach follows a board whose form asks for it.",
+    "openSection": "Open",
+    "colStudents": "Students",
+    "colWithId": "With APAAR ID",
+    "colStatus": "Board form",
+    "colReasons": "Reason, next step and who",
+    "studentsTitle": "Students of {section}",
+    "studentsHint": "Worst first. Each link opens the step that already exists; nothing changes here.",
+    "noStudents": "No students in this section",
+    "notRequiredTitle": "Not applicable for this class",
+    "nothingToDo": "Nothing to do",
+    "who": "Who: {owner}.",
+    "fields": "Details: {fields}",
+    "status": {
+      "blocked": "Would block the form",
+      "check": "Check first",
+      "refused": "Refused (recorded)",
+      "ready": "Ready"
+    },
+    "form": {
+      "cbse-registration": "CBSE registration (Class IX and XI)",
+      "cbse-loc": "CBSE list of candidates (Class X and XII)"
+    },
+    "owner": {
+      "school_office": "school office",
+      "parent_aadhaar": "parent (Aadhaar centre)",
+      "school_udise": "school (UDISE+)",
+      "school_register": "school (correction request)",
+      "unknown": "someone must decide which record is right"
+    },
+    "attribute": {
+      "full_name": "name",
+      "dob": "date of birth",
+      "gender": "gender",
+      "apaar_id": "APAAR ID"
+    },
+    "action": {
+      "board_refusal_code": "Use the board's refusal code",
+      "print_consent_form": "Print the consent form",
+      "record_consent": "Record the decision",
+      "record_apaar_id": "Record the APAAR ID",
+      "verify_apaar_id": "Verify the APAAR ID",
+      "correct_apaar_id": "Correct the APAAR ID",
+      "record_details": "Open the student record",
+      "parent_letter": "Print the letter to the parent",
+      "udise_correction": "UDISE+ corrections",
+      "change_request": "Request a correction",
+      "decide_record": "See the differences"
+    },
+    "reason": {
+      "consent_refused": {
+        "label": "Parent refused APAAR consent",
+        "next": "Use the board's code for a refusal. Do not ask the parent again."
+      },
+      "consent_withdrawn": {
+        "label": "Parent withdrew APAAR consent",
+        "next": "Use the board's code for a refusal and remove the ID in the UDISE+ portal if one was made."
+      },
+      "consent_pending": {
+        "label": "No consent decision recorded",
+        "next": "Give the parent the consent form (it offers refusal) and record the decision."
+      },
+      "no_apaar_id": {
+        "label": "Consent given, no APAAR ID recorded",
+        "next": "Create the APAAR ID in the UDISE+ portal, then record and verify it."
+      },
+      "apaar_id_unverified": {
+        "label": "APAAR ID not verified",
+        "next": "Check the ID against the UDISE+ portal or the APAAR card and mark it verified."
+      },
+      "apaar_id_invalid": {
+        "label": "APAAR ID is not 12 digits",
+        "next": "Correct the APAAR ID on the student record from the UDISE+ portal."
+      },
+      "apaar_id_duplicate": {
+        "label": "Another student has the same APAAR ID",
+        "next": "Check both records against the UDISE+ portal and correct the wrong one."
+      },
+      "generation_mismatch": {
+        "label": "UDISE+ and Aadhaar details differ",
+        "next": "APAAR generation fails until they match."
+      },
+      "record_mismatch": {
+        "label": "The school's records differ",
+        "next": "The board links the APAAR ID by these details; check them before you submit."
+      },
+      "details_missing": {
+        "label": "Details for APAAR are missing",
+        "next": "Record the missing details from the documents."
+      }
+    }
+  },
+  "reportCards": {
+    "nav": "Report cards",
+    "title": "Report cards",
+    "description": "Term and annual results computed from the marks, the class teacher's remarks, and the printed report cards of each section.",
+    "schemesLink": "Assessment schemes",
+    "noAccessTitle": "Report cards are not part of your role",
+    "noAccessBody": "Ask the principal if you need to see results or report cards.",
+    "section": "Section",
+    "period": "Term",
+    "pickTitle": "Choose a section",
+    "pickBody": "Pick a section to see its results, remarks and report cards.",
+    "noSchemeTitle": "This class has no assessment scheme yet",
+    "noSchemeBody": "The exam coordinator chooses the class's scheme under Report cards > Assessment schemes. Results and report cards appear after that.",
+    "tabsLabel": "Report card work",
+    "tabs": {
+      "results": "Results",
+      "remarks": "Remarks",
+      "cards": "Report cards"
+    },
+    "results": {
+      "title": "Results of {section}",
+      "description": "{scheme}. Weighted from the marks of the exams below; absent papers are left out.",
+      "emptyTitle": "No students in this section",
+      "emptyBody": "Students enrolled in the section appear here.",
+      "unlockedTitle": "{count, plural, one {# exam is} other {# exams are}} not locked yet",
+      "unlockedBody": "These results can still change. Lock the exams before printing report cards.",
+      "unlinkedTitle": "{count, plural, one {# paper is} other {# papers are}} not linked to a subject",
+      "unlinkedBody": "Papers typed with a free-text subject are left out of the results. Link them under School structure > Subjects.",
+      "tableLabel": "Results of {section}",
+      "roll": "Roll no.",
+      "student": "Student",
+      "overall": "Overall",
+      "unnamed": "Name not recorded",
+      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed."
+    },
+    "remarks": {
+      "title": "Remarks for {section}",
+      "description": "Type a short remark about each student's learning. It is printed on the report card as you write it.",
+      "emptyTitle": "No students in this section",
+      "emptyBody": "Students enrolled in the section appear here.",
+      "tableLabel": "Remarks for {section}",
+      "roll": "Roll no.",
+      "student": "Student",
+      "remark": "Remark",
+      "remarkFor": "Remark for {name}",
+      "count": "{length} of {max} characters",
+      "none": "No remark yet",
+      "unnamed": "Name not recorded",
+      "hint": "Press Tab to move to the next student and Ctrl+Enter to save. Do not type Aadhaar numbers. Clear a box to remove its remark.",
+      "save": "{count, plural, =0 {Save remarks} one {Save # remark} other {Save # remarks}}",
+      "savedTitle": "Remarks saved",
+      "saved": "{saved} saved, {removed} removed."
+    },
+    "cards": {
+      "readyTitle": "Before you generate",
+      "readyBody": "Report cards print only from locked exams, so the marks cannot change behind a printed card.",
+      "noExamsTitle": "No exam of this term has marks here yet",
+      "noExamsBody": "Enter marks for the exams of this term, then come back.",
+      "papers": "{count, plural, one {# paper} other {# papers}}",
+      "locked": "Locked",
+      "notLocked": "Not locked",
+      "lock": "Lock {name}",
+      "lockFirstTitle": "Lock every exam first",
+      "lockFirstBody": "Lock the exams above. After locking, only the principal can unlock an exam, with a reason.",
+      "lockFirstAsk": "Ask the exam coordinator to lock the exams above.",
+      "missing": "Not held yet in this term: {types}.",
+      "remarksWritten": "Remarks written for {written} of {students} students.",
+      "generate": "Generate report cards",
+      "regenerate": "Generate again",
+      "generateHint": "The principal approves them before they are printed.",
+      "regenerateHint": "The cards are made again from today's records and wait for the principal's approval again. Earlier PDFs are kept.",
+      "batchTitle": "{section}: {period}",
+      "approvedOn": "Approved by the principal on {date}.",
+      "waiting": "Generation {generation}, waiting for the principal's approval.",
+      "printAll": "Print all cards",
+      "newTab": "opens in a new tab",
+      "draftTitle": "Draft until approved",
+      "draftBody": "The preview is marked DRAFT. After the principal approves, the PDFs are made and kept with the school's documents.",
+      "pdfs": "{ready} of {cards} PDFs ready.",
+      "rankOn": "The section rank is printed on these cards.",
+      "approve": "{count, plural, one {Approve # report card} other {Approve # report cards}}",
+      "approveHint": "Approved cards can be printed and downloaded. To change one, generate the cards again.",
+      "tableLabel": "Report cards of {section}",
+      "roll": "Roll no.",
+      "student": "Student",
+      "pdf": "PDF",
+      "actions": "Actions",
+      "unnamed": "Name not recorded",
+      "preview": "Preview",
+      "download": "Download PDF",
+      "retry": "Make the PDF again",
+      "pdfStatus": {
+        "none": "Not made",
+        "queued": "Being made",
+        "ready": "Ready",
+        "failed": "Failed"
+      }
+    },
+    "schemes": {
+      "title": "Assessment schemes",
+      "description": "Which assessment scheme each class follows this year, its weights, and what each exam counts for.",
+      "back": "Back to report cards",
+      "unverifiedTitle": "Check the schemes against your board",
+      "unverifiedBody": "These schemes are starting points drawn up by SchoolOS and not checked against the 2026-27 board notifications. Change the weights only within the limits shown.",
+      "noAccessTitle": "Only exam managers choose schemes",
+      "noAccessBody": "Ask the exam coordinator or the principal.",
+      "emptyTitle": "No classes in this year",
+      "emptyBody": "Add classes and sections under School structure first.",
+      "classesTitle": "Classes",
+      "classesBody": "Results are worked out again for the whole class when you save.",
+      "schemeFor": "Scheme for {label}",
+      "chooseScheme": "Choose a scheme",
+      "inUse": "Chosen",
+      "noneForClass": "No scheme is made for this class.",
+      "bounds": "{min} to {max} per cent",
+      "problems": {
+        "bounds": "Each weight must be a whole number within its limits.",
+        "total": "The weights must add up to 100."
+      },
+      "grades": "Grades: {grades}.",
+      "save": "Save scheme for {label}",
+      "exams": {
+        "title": "What each exam counts for",
+        "body": "Choose the scheme's exam type for each exam. Its term and part of the result come from the scheme. A locked exam cannot be changed.",
+        "none": "No exams in this year yet. Add them on the Marks page.",
+        "exam": "Exam",
+        "type": "Counts as",
+        "term": "Term",
+        "notCounted": "Not counted in results",
+        "typeFor": "What {name} counts as",
+        "locked": "Locked"
+      }
+    },
+    "settings": {
+      "title": "Report card settings",
+      "body": "These apply to report cards generated from now on.",
+      "rank": "Print each student's rank in the section",
+      "rankHint": "Off by default. Ranking children publicly is discouraged; turn it on only if your school decided to.",
+      "logo": "Logo document ID",
+      "logoHint": "Upload a PNG or JPEG of at most 256 KB under Documents (purpose: other) and paste its ID here. Leave empty for no logo.",
+      "logoInvalid": "That is not a document ID. Copy it from the document's page.",
+      "save": "Save settings"
+    }
+  },
+  "wellbeing": {
+    "nav": "Student wellbeing",
+    "title": "Student wellbeing guidelines",
+    "description": "What the Supreme Court's student mental-health guidelines ask of the school, and the evidence SchoolOS holds for each duty.",
+    "newTab": "opens in a new tab",
+    "noPermissionTitle": "You can't see this page",
+    "noPermissionBody": "Ask the principal for access to the school's compliance records.",
+    "printChecklist": "Print checklist",
+    "printNotice": "Print helpline notice",
+    "printTemplate": "Print policy template",
+    "policiesLink": "Open the policy library",
+    "referralsLink": "Referral register",
+    "unverifiedTitle": "Based on public summaries of the judgment",
+    "unverifiedBody": "This checklist follows public summaries of Sukdeb Saha v. State of Andhra Pradesh (2025 INSC 893, 25 July 2025). The judgment's own wording has not been checked yet. It is not legal advice.",
+    "counts": {
+      "notMet": "Duties not met",
+      "dueSoon": "Due soon",
+      "met": "Met (of {total})"
+    },
+    "state": {
+      "met": "Met",
+      "due_soon": "Due soon",
+      "not_met": "Not met"
+    },
+    "setupTitle": "School set-up",
+    "editSetup": "Edit set-up",
+    "policy": "Mental health policy",
+    "policyLine": "{title}, next review {date}",
+    "policyNone": "Not chosen yet. Print the template, adopt it, then add it to the policy library.",
+    "grievance": "Grievance contact",
+    "grievanceNone": "Not chosen yet",
+    "students": "Students",
+    "studentsLine": "{count, plural, one {1 student} other {# students}}. With {threshold} or more the school needs its own counsellor.",
+    "training": "Staff training",
+    "trainingLine": "{count, plural, one {1 session} other {# sessions}} in the last 12 months. Next due by {date}.",
+    "trainingNone": "No staff training logged yet. Train all staff at least twice a year.",
+    "dutiesTitle": "Duties",
+    "colDuty": "Duty",
+    "colState": "State",
+    "colEvidence": "Evidence in SchoolOS",
+    "colActions": "Actions",
+    "guideline": "Guideline {n}",
+    "fixBy": "Fixed by {who}",
+    "until": "Until {date}",
+    "confirmButton": "Confirm",
+    "confirmAria": "Confirm: {name}",
+    "emptyTitle": "No duties",
+    "emptyBody": "The checklist could not be loaded. Reload the page.",
+    "servicesTitle": "Counsellor, referral services and helplines",
+    "addService": "Add service",
+    "colService": "Service",
+    "colPhone": "Phone",
+    "colChecked": "Number checked",
+    "notChecked": "Not checked",
+    "onNotice": "on the notice",
+    "checkedToday": "Checked today",
+    "checkedAria": "Checked today: {name}",
+    "remove": "Remove",
+    "removeAria": "Remove {name}",
+    "removeSessionAria": "Remove the session of {date}",
+    "suggestionsLabel": "Suggested helplines",
+    "addHelpline": "Add to notice",
+    "addHelplineAria": "Add to notice: {name}",
+    "checkLocally": "check the number locally",
+    "servicesEmptyTitle": "No services yet",
+    "servicesEmptyBody": "Add the school's counsellor, the services and hospitals it refers to, and the helplines to display.",
+    "sessionsTitle": "Training and parent sessions",
+    "logTraining": "Log staff training",
+    "logParents": "Log parent session",
+    "colDate": "Date",
+    "colTopic": "Topic",
+    "colAttended": "Attended",
+    "forStaff": "Staff",
+    "forParents": "Parents",
+    "people": "{count, plural, one {1 person} other {# people}}",
+    "sessionsEmptyTitle": "No sessions logged",
+    "sessionsEmptyBody": "Log each staff training and parent session after it is held.",
+    "profile": {
+      "title": "School set-up",
+      "description": "Choose the school's mental health policy and grievance contact, and say whether it has a hostel.",
+      "save": "Save",
+      "policy": "Mental health policy",
+      "policyHint": "A policy from the policy library. Add it there first.",
+      "noPolicy": "Not chosen",
+      "grievance": "Grievance contact",
+      "grievanceHint": "The staff member students and parents can go to in confidence about harassment, ragging or bullying.",
+      "nobody": "Nobody chosen",
+      "residential": "Hostel",
+      "residentialHint": "With a hostel, two more duties apply (a safe campus and safety fittings).",
+      "yes": "The school has a hostel",
+      "no": "No hostel"
+    },
+    "service": {
+      "title": "Add a service",
+      "description": "A counsellor, a mental health service or hospital the school refers to, or a helpline to display.",
+      "add": "Add service",
+      "kind": "Kind",
+      "choose": "Choose a kind",
+      "name": "Name",
+      "nameHint": "The service or organisation, for example the district mental health programme.",
+      "phone": "Phone",
+      "phoneHint": "The service's public or office number. Never a private person's mobile.",
+      "member": "Staff member",
+      "memberHint": "If the counsellor works at the school and signs in to SchoolOS.",
+      "notStaff": "Not a staff member",
+      "verifiedOn": "Number checked on",
+      "verifiedOnHint": "The day someone called or checked the number.",
+      "display": "Show it on the printed helpline notice"
+    },
+    "session": {
+      "titleStaff": "Log staff training",
+      "titleParents": "Log a parent session",
+      "descriptionStaff": "Training by a certified mental health professional, for teaching and non-teaching staff.",
+      "descriptionParents": "A sensitisation session for parents and guardians. Record how many came, not their names.",
+      "record": "Log session",
+      "topic": "Topic",
+      "choose": "Choose a topic",
+      "label": "Topic name",
+      "heldOn": "Held on",
+      "mode": "How",
+      "inPerson": "In person",
+      "online": "Online",
+      "trainer": "Trainer",
+      "trainerHint": "The professional or organisation who gave it.",
+      "attendees": "Staff who attended",
+      "attendeesHint": "Tick each staff member who attended. Only staff who sign in to SchoolOS are listed; keep the paper sheet in Documents.",
+      "parentsCount": "Parents who came",
+      "parentsCountHint": "A number only."
+    },
+    "confirm": {
+      "title": "Confirm this duty",
+      "confirm": "Confirm",
+      "confirmedOn": "Checked on",
+      "note": "Note",
+      "noteHint": "Where or how, in a few words. Never a student's name."
+    },
+    "removeService": {
+      "title": "Remove this service?",
+      "consequence": "It leaves the list and the notice. Referrals that name it keep the name."
+    },
+    "removeSession": {
+      "title": "Remove this session?",
+      "consequence": "Use this only for a session logged by mistake. It no longer counts for the checklist."
+    },
+    "errors": {
+      "service_removed": {
+        "title": "This service was already removed",
+        "body": "Reload the page to see the current list."
+      },
+      "session_removed": {
+        "title": "This session was already removed",
+        "body": "Reload the page to see the current log."
+      }
+    }
+  },
+  "wellbeingReferrals": {
+    "nav": "Wellbeing referrals",
+    "title": "Student wellbeing referrals",
+    "description": "Which students were referred for support, to whom and when to follow up. Restricted to the principal and the designated counsellor.",
+    "noPermissionTitle": "This register is restricted",
+    "noPermissionBody": "Only the principal and the counsellor the principal designates can open it.",
+    "restrictedTitle": "Restricted and confidential",
+    "restrictedBody": "Every time this list is opened it is recorded in the audit log. Do not print it, photograph it or share it. Write no diagnosis and nothing the child said.",
+    "privacyNote": "Record only the referral: the date, the service and when to follow up. No diagnosis, no reasons, nothing the child said.",
+    "settingsButton": "Settings",
+    "newButton": "Record referral",
+    "onLine": "The register is on. Designated counsellor: {name}.",
+    "offLine": "The register is off for this school.",
+    "noCounsellor": "none",
+    "offTitle": "The referral register is off",
+    "offBody": "The principal can switch it on after the school's privacy review.",
+    "offBodyPrincipal": "Switch it on in Settings only after the school's privacy review. It stays off by default.",
+    "notDesignatedTitle": "You are not the designated counsellor",
+    "notDesignatedBody": "Only the principal and the counsellor the principal chose can open the register.",
+    "openOnly": "Show open referrals only",
+    "counts": "{open} open, {followedUp} followed up, {due} follow-ups due",
+    "colStudent": "Student",
+    "colService": "Referred to",
+    "colDates": "Dates",
+    "colStatus": "Status",
+    "colNote": "Note",
+    "colActions": "Actions",
+    "outOfReach": "Student outside your reach",
+    "referredOn": "Referred {date}",
+    "followUpOn": "Follow up {date}",
+    "due": "Follow-up due",
+    "followButton": "Follow up",
+    "followAria": "Follow up: {name}",
+    "emptyTitle": "No referrals",
+    "emptyBody": "Referrals you record appear here.",
+    "retention": "A referral is deleted {days} days after the student leaves the school.",
+    "status": {
+      "open": "Open",
+      "followed_up": "Followed up",
+      "closed": "Closed"
+    },
+    "settings": {
+      "title": "Referral register settings",
+      "description": "Switch the register on and choose the counsellor who keeps it with you.",
+      "save": "Save settings",
+      "consequence": "Saving asks you to confirm it's you. The change is recorded in the audit log.",
+      "enabled": "Use the referral register in this school",
+      "counsellor": "Designated counsellor",
+      "counsellorHint": "They also need a role with the referral register permission and student lookup (Users and roles).",
+      "nobody": "Only the principal"
+    },
+    "form": {
+      "title": "Record a referral",
+      "description": "The student, the service they were referred to and when to follow up.",
+      "record": "Record referral",
+      "student": "Student",
+      "studentHint": "Type a name or admission number, then Find.",
+      "find": "Find",
+      "results": "Students found",
+      "choose": "Choose {name}",
+      "chosen": "Chosen: {name}",
+      "service": "Referred to",
+      "serviceHint": "A service from the Student wellbeing page.",
+      "chooseService": "Choose a service",
+      "referredOn": "Referred on",
+      "followUpOn": "Follow up on",
+      "note": "Follow-up note",
+      "noteHint": "Optional, at most {max} characters. No diagnosis."
+    },
+    "followUp": {
+      "title": "Record a follow-up",
+      "save": "Save",
+      "status": "Status",
+      "statusHint": "Close the referral when no more follow-up is needed. A closed referral can't be changed.",
+      "followUpOn": "Next follow-up on",
+      "note": "Follow-up note",
+      "noteHint": "Optional, at most 200 characters. No diagnosis."
+    },
+    "errors": {
+      "module_hidden": {
+        "title": "The referral register is off",
+        "body": "The principal can switch it on in Settings."
+      },
+      "not_designated_counsellor": {
+        "title": "You are not the designated counsellor",
+        "body": "Ask the principal to choose you in the register's settings."
+      },
+      "principal_only": {
+        "title": "Only the principal can change this",
+        "body": "Ask the principal to change the settings."
+      },
+      "referral_closed": {
+        "title": "This referral is closed",
+        "body": "Record a new referral if the student needs support again."
+      }
+    }
+  },
+  "admissions": {
+    "nav": "Admissions",
+    "navSettings": "Admissions settings",
+    "title": "Admissions desk",
+    "description": "Families who asked about a seat. Record each enquiry once, follow it up and admit the child from here.",
+    "todayTitle": "Follow-ups due",
+    "todayDescription": "Families to call or meet today, and those whose follow-up date has passed, earliest first.",
+    "hiddenTitle": "The admissions desk is switched off",
+    "hiddenBody": "Your school has not turned the admissions desk on. Ask the principal or owner to turn it on in admissions settings.",
+    "hiddenAction": "Open admissions settings",
+    "noPermissionTitle": "You cannot open the admissions desk",
+    "noPermissionBody": "Only the office and the principal work the enquiry register. Ask the office admin if you need it.",
+    "seatsLine": "Seats left: {list}",
+    "seatsItem": "{label} {remaining}",
+    "counts": {
+      "dueToday": "Follow-ups today",
+      "overdue": "Overdue follow-ups",
+      "open": "Open enquiries",
+      "admitted": "Admitted this year"
+    },
+    "tabs": {
+      "label": "Admissions desk",
+      "register": "Enquiries",
+      "today": "Follow-ups due",
+      "board": "Pipeline",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "stage": {
+      "new": "New",
+      "contacted": "Contacted",
+      "visit_scheduled": "Visit scheduled",
+      "visited": "Visited",
+      "application": "Application",
+      "interaction_scheduled": "Interaction scheduled",
+      "offered": "Seat offered",
+      "fee_paid": "Admission fee paid",
+      "admitted": "Admitted",
+      "closed_lost": "Closed, not joining"
+    },
+    "followUp": {
+      "none": "No follow-up",
+      "upcoming": "Upcoming",
+      "due_today": "Due today",
+      "overdue": "Overdue"
+    },
+    "source": {
+      "walk_in": "Walk-in",
+      "phone": "Phone call",
+      "whatsapp": "WhatsApp message",
+      "referral_parent": "Referred by a parent",
+      "referral_staff": "Referred by staff",
+      "signboard_pamphlet": "Signboard or pamphlet",
+      "social_media": "Social media",
+      "other": "Other"
+    },
+    "lost": {
+      "chose_other_school": "Chose another school",
+      "fees": "Fees",
+      "distance_transport": "Distance or transport",
+      "no_seat": "No seat in the class",
+      "not_eligible": "Not eligible",
+      "no_response": "No response",
+      "moved_away": "Moved away",
+      "duplicate": "Duplicate enquiry",
+      "other": "Other"
+    },
+    "outcome": {
+      "reached": "Spoke to the family",
+      "no_answer": "No answer",
+      "busy": "Line busy",
+      "wrong_number": "Wrong number",
+      "call_back_later": "Call back later",
+      "not_interested": "Not interested"
+    },
+    "relationship": {
+      "mother": "Mother",
+      "father": "Father",
+      "guardian": "Guardian"
+    },
+    "gender": {
+      "female": "Girl",
+      "male": "Boy",
+      "transgender": "Transgender"
+    },
+    "mode": {
+      "cash": "Cash",
+      "cheque": "Cheque",
+      "bank_transfer": "Bank transfer",
+      "upi_qr": "UPI QR"
+    },
+    "entry": {
+      "title": "Record an enquiry",
+      "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
+      "childFirstName": "Child's first name",
+      "childFirstNameHint": "First name only",
+      "class": "Class sought",
+      "classWithSeats": "{label} ({seats} seats left)",
+      "choose": "Choose…",
+      "guardianName": "Parent or guardian",
+      "phone": "Mobile number (optional)",
+      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "source": "How they came to us",
+      "year": "Academic year",
+      "followUp": "Next follow-up (optional)",
+      "assigned": "Follow-up by (optional)",
+      "unassigned": "Not assigned",
+      "notes": "Notes (optional)",
+      "notesHint": "Up to 500 characters. Never write an Aadhaar number, health or caste details.",
+      "whatsapp": "The family agreed to a WhatsApp confirmation of the visit on this number",
+      "whatsappHint": "Only an appointment confirmation is ever sent. Ask the family first; we record who ticked this and when.",
+      "save": "Save enquiry",
+      "keyboardHint": "Tab moves to the next field; Enter saves.",
+      "savedTitle": "Enquiry for {name} saved",
+      "openSaved": "Open the enquiry",
+      "duplicatesTitle": "{count, plural, one {An enquiry looks like this one} other {# enquiries look like this one}}",
+      "duplicatesBody": "Nothing was merged. Open them and, if it is the same child, close one as a duplicate.",
+      "duplicateLine": "{name}, {klass} ({reason, select, phone {same phone} name {similar name} other {same phone and similar name}})",
+      "siblingTitle": "This phone belongs to a current parent",
+      "siblingBody": "The child may be a sibling. Open the enquiry to link the existing parent, so admission does not create a second copy.",
+      "siblingLine": "{guardian}: {children}"
+    },
+    "filters": {
+      "label": "Filter enquiries",
+      "search": "Search",
+      "searchHint": "Part of the child's first name, or the phone number",
+      "class": "Class",
+      "all": "All",
+      "stage": "Stage",
+      "source": "Source",
+      "due": "Follow-up",
+      "dueAll": "Today and overdue",
+      "dueToday": "Today only",
+      "dueOverdue": "Overdue only",
+      "mine": "Only mine",
+      "includeClosed": "Show admitted and closed"
+    },
+    "list": {
+      "colChild": "Child",
+      "colGuardian": "Parent or guardian",
+      "contactCleared": "Contact details removed",
+      "phoneEnding": "Phone ending {last4}",
+      "colSource": "Source",
+      "colStage": "Stage",
+      "colFollowUp": "Follow-up",
+      "noFollowUp": "Not set",
+      "colAssigned": "Follow-up by",
+      "unassigned": "Not assigned",
+      "emptyTitle": "No enquiries here",
+      "emptyBody": "Record the first enquiry above, or clear a filter to see more.",
+      "emptyTodayTitle": "No follow-ups due",
+      "emptyTodayBody": "Nobody is waiting for a call today. Set follow-up dates on enquiries to see them here.",
+      "total": "{count, plural, one {# enquiry} other {# enquiries}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "timeline": {
+      "created": "Enquiry recorded",
+      "updated": "Details changed",
+      "stage_changed": "Stage changed",
+      "call_logged": "Call logged",
+      "stageChanged": "Moved to {to}",
+      "callLogged": "Call: {outcome}",
+      "duplicate_marked": "Closed as a duplicate",
+      "message_queued": "WhatsApp confirmation sent",
+      "admitted": "Admitted",
+      "contact_cleared": "Contact details removed (retention)",
+      "message": {
+        "queued": "Waiting to send",
+        "skipped": "Not sent",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Failed"
+      }
+    },
+    "detail": {
+      "title": "Enquiry",
+      "editTitle": "Edit the enquiry for {name}",
+      "editDescription": "Correct what the family told you. A new phone number needs the WhatsApp agreement again.",
+      "saveChanges": "Save changes",
+      "phoneChangeHint": "Changing it clears the WhatsApp agreement unless you tick it again",
+      "logCall": "Log a call",
+      "moveStage": "Move stage",
+      "edit": "Edit",
+      "admit": "Admit",
+      "notFoundTitle": "Enquiry not found",
+      "notFoundBody": "It may have been deleted after the admission season, or the link is wrong. Go back to the register.",
+      "appointmentOn": "Appointment: {at}",
+      "fieldsChanged": "{count, plural, one {# field changed} other {# fields changed}}",
+      "by": "By {name}",
+      "openStudent": "Open the student record",
+      "clearedTitle": "Contact details removed",
+      "clearedBody": "The admission season ended a year ago, so the family's name, phone and notes were removed here. The student record keeps them.",
+      "familyTitle": "Family",
+      "child": "Child and class sought",
+      "guardian": "Parent or guardian",
+      "phone": "Mobile number",
+      "source": "Source",
+      "assigned": "Follow-up by",
+      "unassigned": "Not assigned",
+      "followUp": "Next follow-up",
+      "noFollowUp": "Not set",
+      "appointment": "Appointment",
+      "appointmentValue": "{kind, select, interaction {Admission interaction} other {School visit}}, {at}",
+      "noAppointment": "None",
+      "whatsapp": "WhatsApp confirmation",
+      "whatsappAgreed": "Agreed, recorded by {name} on {date}",
+      "whatsappNo": "Not agreed: call the family",
+      "notes": "Notes",
+      "sendConfirmation": "Send WhatsApp confirmation",
+      "confirmationReady": "Confirms the appointment time to the family's number.",
+      "confirmationNotReady": "Needs the family's agreement, an appointment ahead and WhatsApp connected.",
+      "timelineTitle": "Timeline",
+      "duplicatesTitle": "Possible duplicates",
+      "duplicateMeta": "{klass}, {reason, select, phone {same phone} name {similar name} other {same phone and similar name}}, {date}",
+      "markDuplicateAria": "Close this enquiry as a duplicate of {name}",
+      "markDuplicate": "This is the same child",
+      "noDuplicates": "No other enquiry looks like this one.",
+      "siblingTitle": "Sibling",
+      "siblingLinked": "Linked",
+      "noSibling": "No current parent has this phone number.",
+      "confirmTitle": "Send the WhatsApp confirmation?",
+      "confirmDescription": "The family gets the school's name, the child's first name and the time: {at}.",
+      "confirmSend": "Send confirmation",
+      "confirmConsequence": "One message to the number the family agreed to. No other message is ever sent from the desk.",
+      "duplicateTitle": "Close as a duplicate?",
+      "duplicateDescription": "This enquiry is closed with the reason \"Duplicate enquiry\".",
+      "duplicateConfirm": "Close as duplicate",
+      "duplicateConsequence": "The other enquiry is not changed and nothing is merged.",
+      "linkSibling": "Link as sibling",
+      "linkSiblingTitle": "Link this parent?",
+      "linkSiblingDescription": "At admission the child is linked to this existing parent instead of a new parent record.",
+      "linkSiblingConfirm": "Link parent"
+    },
+    "stageDialog": {
+      "title": "Move {name} to another stage",
+      "description": "Choose where the enquiry stands now. Closing needs a reason.",
+      "confirm": "Move stage",
+      "stage": "Stage",
+      "appointment": "Date and time",
+      "appointmentHint": "India time",
+      "lostReason": "Reason",
+      "choose": "Choose…",
+      "followUp": "Next follow-up (optional)",
+      "note": "Note (optional)"
+    },
+    "callDialog": {
+      "title": "Log a call with {name}'s family",
+      "description": "Call {phone}, then record what happened.",
+      "noPhone": "This enquiry has no phone number. Record a conversation in person.",
+      "confirm": "Save call",
+      "outcome": "What happened",
+      "choose": "Choose…",
+      "followUp": "Next follow-up (optional)",
+      "followUpHint": "Leave empty when no follow-up is needed",
+      "note": "Note (optional)"
+    },
+    "admit": {
+      "title": "Admit {name}",
+      "description": "Type exactly what you wrote in the admission register. The register is the official record; these values are checked later like any new record.",
+      "confirm": "Admit and create the student",
+      "consequence": "Creates the student record and the parent link. Existing records are not changed.",
+      "doneTitle": "{name} is admitted",
+      "doneReceipt": "Admission fee receipt {number} for {amount} is issued.",
+      "doneBody": "The student record is ready. Add the other details there.",
+      "openStudent": "Open the student record",
+      "close": "Close",
+      "noSeatLimit": "No seat limit is set for this class.",
+      "seatsRemaining": "{count, plural, =0 {No seats left in this class.} one {# seat left in this class.} other {# seats left in this class.}}",
+      "fullName": "Child's full name",
+      "fullNameHint": "As written in the admission register",
+      "admissionNo": "Admission number",
+      "admissionNoHint": "The next number in your register: check it before saving",
+      "admissionNoFirst": "Type the number from the admission register",
+      "admissionDate": "Date of admission",
+      "dob": "Date of birth (optional)",
+      "gender": "Gender (optional)",
+      "notGiven": "Not given",
+      "section": "Section (optional)",
+      "noSection": "Place later",
+      "rollNo": "Roll number (optional)",
+      "relationship": "The enquiring parent is the child's",
+      "linkSibling": "Link to the existing parent {guardian}",
+      "linkSiblingHint": "Untick to create a new parent record from the enquiry instead",
+      "newGuardian": "A parent record is created for {guardian} with the enquiry's phone.",
+      "feeLegend": "Admission fee",
+      "takeFee": "Take the admission fee now",
+      "plan": "Fee plan",
+      "amount": "Amount received (₹)",
+      "mode": "Paid by",
+      "feeHint": "Needs a section. Opens the student's fee account on the plan and prints a receipt like the fee counter.",
+      "feeElsewhere": "Take the admission fee at the fee counter after admitting."
+    },
+    "board": {
+      "title": "Pipeline",
+      "description": "Open enquiries by stage, earliest follow-up first.",
+      "closedLine": "{admitted} admitted and {lost} closed this year are not shown.",
+      "empty": "None",
+      "more": "{count, plural, one {# more in the register} other {# more in the register}}"
+    },
+    "settings": {
+      "title": "Admissions settings",
+      "description": "Turn the admissions desk on and set the seats of each class.",
+      "switch": "Keep the admission enquiry register in SchoolOS",
+      "switchHint": "The office records families who ask about a seat and follows them up. Off by default.",
+      "offWarning": "Turning it off hides the desk. Recorded enquiries are kept and deleted on their usual date.",
+      "seatsTitle": "Seats per class",
+      "seatsHint": "How many children each class can take. The desk shows the seats left. Leave empty for no limit.",
+      "seatsInvalid": "Type a number from 1 to 2000, or leave it empty.",
+      "privacyTitle": "How families' details are kept",
+      "privacyBody": "Names and phone numbers are kept encrypted, used only to follow up the enquiry, and deleted 12 months after the admission season if the child does not join.",
+      "save": "Save settings",
+      "saved": "Saved"
+    },
+    "errors": {
+      "enquiry_admitted": {
+        "title": "This child is already admitted",
+        "body": "An admitted enquiry cannot be changed. Open the student record instead."
+      },
+      "enquiry_closed": {
+        "title": "This enquiry is closed",
+        "body": "Move it back to an open stage before you admit or message the family."
+      },
+      "whatsapp_not_agreed": {
+        "title": "The family has not agreed to WhatsApp",
+        "body": "Call the family, or record their agreement for this number first."
+      },
+      "no_appointment": {
+        "title": "There is no appointment",
+        "body": "Move the enquiry to visit or interaction scheduled with a date and time first."
+      },
+      "appointment_past": {
+        "title": "The appointment time has passed",
+        "body": "Set a new date and time, then send the confirmation."
+      },
+      "messaging_not_connected": {
+        "title": "WhatsApp is not ready",
+        "body": "WhatsApp is not connected or the confirmation template is not approved yet. Call the family."
+      },
+      "confirmation_already_sent": {
+        "title": "Already sent",
+        "body": "The confirmation for this time was already sent. Change the time to send a new one."
+      },
+      "student_create_required": {
+        "title": "You cannot add students",
+        "body": "Admitting creates a student record. Ask the principal or office admin to admit."
+      },
+      "fee_collect_required": {
+        "title": "You cannot take fees",
+        "body": "Admit without the fee and take it at the fee counter, or ask someone who collects fees."
+      },
+      "module_hidden": {
+        "title": "The admissions desk is switched off",
+        "body": "Ask the principal or owner to turn it on in admissions settings."
+      },
+      "duplicate_admission_no": {
+        "title": "This admission number is taken",
+        "body": "Check the admission register and type the number written for this child."
+      }
+    },
+    "reportsPage": {
+      "title": "Admission reports",
+      "description": "How enquiries turn into admissions this year. Counts only.",
+      "total": "Enquiries",
+      "admitted": "Admitted",
+      "purposeNote": "These counts are for running admissions. Families' details are used only to follow up their enquiry and are never shared or used for marketing.",
+      "colSource": "Source",
+      "colEnquiries": "Enquiries",
+      "colAdmitted": "Admitted",
+      "colConversion": "Admitted of enquiries",
+      "percent": "{value}%",
+      "colClass": "Class",
+      "colWeek": "Week starting",
+      "colChild": "Child",
+      "colAssigned": "Follow-up by",
+      "unassigned": "Not assigned",
+      "colDue": "Was due",
+      "bySource": "By source",
+      "byStage": "By stage",
+      "lostReasons": "Why families did not join",
+      "noLost": "No enquiry is closed yet.",
+      "byClass": "By class",
+      "byWeek": "By week",
+      "overdueTitle": "Overdue follow-ups",
+      "noOverdueTitle": "No overdue follow-ups",
+      "noOverdueBody": "Every family with a follow-up date was called on time.",
+      "countsOnly": "Names of overdue enquiries are shown only to the office.",
+      "emptyTitle": "No enquiries this year",
+      "emptyBody": "Counts appear once the office records enquiries.",
+      "year": "Academic year",
+      "currentYear": "Current year"
     }
   }
 }

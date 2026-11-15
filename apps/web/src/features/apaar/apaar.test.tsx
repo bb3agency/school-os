@@ -7,7 +7,7 @@ import { expectOneCall, fireTwice } from "@/test/double-submit";
 import { ID, NOW, me, student } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { ApaarScreen } from "./ApaarScreen";
-import { StudentConsentScreen } from "./StudentConsentScreen";
+import { buildConsentSchema, StudentConsentScreen } from "./StudentConsentScreen";
 import {
   nextStatuses,
   sectionFormsHref,
@@ -229,6 +229,19 @@ describe("US-1901 recording a decision", () => {
     expect(stub.callsTo(`POST /bff/api/v1/students/${ID.student}/apaar-consent`)).toEqual([]);
   });
 
+  it("asks how the parent was checked before recording a consent (DPDP Rule 10)", async () => {
+    staffRoutes(["apaar.consent.read", "apaar.consent.record", "student.read_basic"]);
+    studentRoutes(consent());
+    const user = userEvent.setup();
+    renderWithIntl(<StudentConsentScreen studentId={ID.student} />);
+    await user.click(await screen.findByRole("radio", { name: am.record.decisions.given }));
+    await user.selectOptions(screen.getByLabelText(am.record.relationship), "mother");
+    await user.type(screen.getByLabelText(am.record.decidedOn), "15/07/2026");
+    await user.click(screen.getByRole("button", { name: am.record.submit }));
+    expect(await screen.findAllByText(am.validation.chooseParentCheck)).toHaveLength(2);
+    expect(stub.callsTo(`POST /bff/api/v1/students/${ID.student}/apaar-consent`)).toEqual([]);
+  });
+
   it("offers withdrawal only after consent, and only readers see no form", async () => {
     staffRoutes(["apaar.consent.read", "student.read_basic"]);
     studentRoutes(consent({ status: "given", version: 1 }));
@@ -252,6 +265,27 @@ describe("US-1901 recording a decision", () => {
     await user.type(screen.getByLabelText(am.record.decidedOn), "15/07/2026");
     await user.click(screen.getByRole("button", { name: am.record.submit }));
     expect(await screen.findByText(am.errors.consent_not_given.title)).toBeInTheDocument();
+  });
+});
+
+describe("FR-DPDP-068 parent check", () => {
+  const base = { relationship: "mother", decided_on: "15/07/2026" };
+  it("is required for a consent and needs the guardian when on the record", () => {
+    const schema = buildConsentSchema("2026-11-15");
+    expect(schema.safeParse({ ...base, status: "refused" }).success).toBe(true);
+    const missing = schema.safeParse({ ...base, status: "given" });
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues.map((i) => i.message)).toContain("chooseParentCheck");
+    const noGuardian = schema.safeParse({
+      ...base,
+      status: "given",
+      parent_check: "guardian_on_record",
+    });
+    expect(noGuardian.error?.issues.map((i) => i.message)).toContain("chooseGuardianForCheck");
+    expect(
+      schema.safeParse({ ...base, status: "given", parent_check: "identity_document_seen" })
+        .success,
+    ).toBe(true);
   });
 });
 

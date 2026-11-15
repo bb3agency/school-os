@@ -31,6 +31,8 @@ const FEE_PERMISSIONS = [
 const MESSAGING_PERMISSIONS = ["message.read", "messaging.configure"];
 // R3-1C (ADR-0051): the CBSE disclosure editors.
 const DISCLOSURE_PERMISSION = "disclosure.edit";
+/** ADR-0061: the admissions desk's readers (the register and the counts). */
+const ADMISSIONS_PERMISSIONS = ["admissions.read", "admissions.reports"];
 
 /** Codes that mean "this session has no usable school right now: pick one". */
 const CHOOSE_AGAIN = new Set(["active_tenant_required", "no_membership", "invalid_active_tenant"]);
@@ -101,6 +103,16 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
     ? await apiGetAsSession<unknown>("staff", "/api/v1/disclosure/link")
     : null;
   const disclosure = disclosureLink?.status === 200;
+  // ADR-0061 (FR-ENQ-001): the admissions items show while the school's own switch is on; the
+  // school answer lists `admissions` in modules_hidden while it is off.
+  const admissionsUser =
+    !suspended && (profile?.permissions ?? []).some((key) => ADMISSIONS_PERMISSIONS.includes(key));
+  const admissionsTenant = admissionsUser
+    ? (tenant ?? (await apiGetAsSession<TenantProfile>("staff", "/api/v1/tenant")))
+    : null;
+  const admissions =
+    admissionsTenant?.status === 200 &&
+    !(admissionsTenant.data?.modules_hidden ?? []).includes("admissions");
 
   const activeTenantId = profile?.tenant_id ?? session.activeTenantId;
   const schoolName =
@@ -120,7 +132,7 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
         permissions={profile?.permissions ?? (suspended ? [] : null)}
         canSwitchSchool={(profile?.tenant_ids.length ?? 0) > 1}
         languages={settings?.languages ?? null}
-        features={{ tally, fees, messaging, disclosure }}
+        features={{ tally, fees, messaging, disclosure, admissions }}
         banner={
           <>
             {support ? <SupportAccessBanner /> : null}

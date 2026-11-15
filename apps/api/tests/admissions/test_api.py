@@ -1,0 +1,782 @@
+"""Admissions desk API (ADR-0061; FR-ENQ-001..FR-ENQ-040). Synthetic data only.
+
+Each test gets a school of its own (``school`` fixture) with one member per system role and the
+desk switched on.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import sys
+import uuid
+from typing import Any
+
+import pytest
+from sqlalchemy import Engine, text
+
+pytestmark = pytest.mark.db
+S = sys.modules["sos_test_admissions_support"]
+
+BASE = S.BASE
+W = S.W
+SW = S.SW
+IF1 = {"If-Match": 'W/"1"'}
+
+
+def _body(school: Any, **over: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "academic_year_id": str(school.ids["year"]),
+        "class_id": str(school.ids["class_ix"]),
+        "child_first_name": "Anvika",
+        "guardian_name": "Synthetic Parent",
+        "phone": S.phone_number(),
+        "source": "walk_in",
+    }
+    body.update(over)
+    return body
+
+
+def _create(api: Any, school: Any, role: str = "office_staff", **over: Any) -> dict[str, Any]:
+    res = api.call(school.people[role], "POST", f"{BASE}/enquiries", json=_body(school, **over))
+    assert res.status_code == 201, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+def _get(api: Any, school: Any, enquiry_id: str, role: str = "office_staff") -> dict[str, Any]:
+    res = api.call(school.people[role], "GET", f"{BASE}/enquiries/{enquiry_id}")
+    assert res.status_code == 200, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+def _if(version: int) -> dict[str, str]:
+    return {"If-Match": f'W/"{version}"'}
+
+
+# --- switch and permissions (FR-ENQ-001, FR-ENQ-038) --------------------------------------------
+
+
+def test_FR_ENQ_001_desk_is_hidden_while_the_school_switch_is_off(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    S.set_enabled(admin_engine, school.tenant_id, False)
+    res = api.call(school.people["principal"], "GET", f"{BASE}/overview")
+    assert res.status_code == 404
+    assert res.json()["code"] == "module_hidden"
+    res = api.call(school.people["principal"], "GET", "/api/v1/tenant")
+    assert "admissions" in res.json()["modules_hidden"]
+    S.set_enabled(admin_engine, school.tenant_id, True)
+    assert api.call(school.people["principal"], "GET", f"{BASE}/overview").status_code == 200
+    res = api.call(school.people["principal"], "GET", "/api/v1/tenant")
+    assert "admissions" not in res.json()["modules_hidden"]
+
+
+def test_FR_ENQ_038_roles_allowed_and_refused(api: Any, school: Any) -> None:
+    for role in ("teacher", "accountant", "class_teacher", "auditor_readonly", "owner"):
+        res = api.call(school.people[role], "POST", f"{BASE}/enquiries/search", json={})
+        assert res.status_code == 403, role
+    for role in sorted(S.READERS):
+        res = api.call(school.people[role], "POST", f"{BASE}/enquiries/search", json={})
+        assert res.status_code == 200, role
+    assert api.call(school.people["owner"], "GET", f"{BASE}/reports").status_code == 200
+    assert api.call(school.people["office_staff"], "GET", f"{BASE}/reports").status_code == 403
+    created = _create(api, school)
+    res = api.call(
+        school.people["office_staff"],
+        "GET",
+        f"{BASE}/enquiries/{created['id']}/admit-preview",
+    )
+    assert res.status_code == 403
+
+
+def test_SEC_001_another_schools_enquiry_is_404(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    other = S.make_school(admin_engine)
+    eid = S.enquiry(other, first_name="Other", phone=None)
+    res = api.call(school.people["principal"], "GET", f"{BASE}/enquiries/{eid}")
+    assert res.status_code == 404
+    found = api.call(school.people["principal"], "POST", f"{BASE}/enquiries/search", json={})
+    assert str(eid) not in {e["id"] for e in found.json()["data"]}
+
+
+# --- recording (FR-ENQ-002..FR-ENQ-005) ----------------------------------------------------------
+
+
+def test_FR_ENQ_002_create_encrypts_contact_and_audits_no_personal_data(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    phone = S.phone_number()
+    out = _create(api, school, phone=phone, notes="Wants the bus route", source="referral_parent")
+    assert out["guardian_name"] == "Synthetic Parent"
+    assert out["phone"] == phone
+    assert out["phone_last4"] == phone[-4:]
+    assert out["stage"] == "new"
+    assert out["timeline"][0]["kind"] == "created"
+    stored = S.row(admin_engine, uuid.UUID(out["id"]))
+    assert phone.encode() not in bytes(stored["phone_ciphertext"])
+    assert b"Synthetic Parent" not in bytes(stored["guardian_name_ciphertext"])
+    assert stored["phone_bidx"] is not None
+    assert stored["season_closes_on"] == dt.date(2026, 6, 1) + dt.timedelta(days=90)
+    events = W.audit_events(admin_engine, school.tenant_id, "admissions.enquiry.created")
+    assert len(events) == 1
+    flat = str(events[0]["summary"])
+    assert phone not in flat
+    assert "Synthetic" not in flat
+    assert "Anvika" not in flat
+
+
+def test_FR_ENQ_003_texts_and_phone_are_checked(api: Any, school: Any) -> None:
+    who = school.people["office_staff"]
+    res = api.call(
+        who, "POST", f"{BASE}/enquiries", json=_body(school, notes="Aadhaar 2345 6789 0124")
+    )
+    assert res.status_code == 422
+    codes = {(e["field"], e["code"]) for e in res.json()["errors"]}
+    assert ("notes", "aadhaar_full_number_rejected") in codes
+    res = api.call(who, "POST", f"{BASE}/enquiries", json=_body(school, phone="12345"))
+    assert res.status_code == 422
+    res = api.call(
+        who, "POST", f"{BASE}/enquiries", json=_body(school, phone=None, whatsapp_agreed=True)
+    )
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "whatsapp_needs_phone"
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries",
+        json=_body(school, assigned_membership_id=str(school.people["teacher"].membership_id)),
+    )
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "not_assignable"
+    res = api.call(who, "POST", f"{BASE}/enquiries", json={**_body(school), "extra": 1})
+    assert res.status_code == 422
+
+
+def test_FR_ENQ_004_edit_needs_if_match_and_records_changed_fields(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    out = _create(api, school, whatsapp_agreed=True)
+    who = school.people["office_staff"]
+    new_phone = S.phone_number()
+    body = _body(
+        school,
+        phone=new_phone,
+        child_first_name="Anvika",
+        next_follow_up_on="2026-12-01",
+        assigned_membership_id=str(school.people["office_admin"].membership_id),
+        whatsapp_agreed=True,
+    )
+    path = f"{BASE}/enquiries/{out['id']}"
+    assert api.call(who, "PUT", path, json=body, headers=_if(9)).status_code == 412
+    res = api.call(who, "PUT", path, json=body, headers=_if(out["version"]))
+    assert res.status_code == 200, res.text
+    edited = res.json()
+    assert edited["phone"] == new_phone
+    assert edited["assigned"]["membership_id"] == str(school.people["office_admin"].membership_id)
+    assert edited["whatsapp_agreed"] is True
+    updated = next(e for e in edited["timeline"] if e["kind"] == "updated")
+    assert {"phone", "next_follow_up_on", "assigned_membership_id", "whatsapp_agreed"} <= set(
+        updated["fields"]
+    )
+    flat = str(W.audit_events(admin_engine, school.tenant_id, "admissions.enquiry.updated"))
+    assert new_phone not in flat
+
+
+# --- duplicates and siblings (FR-ENQ-012..FR-ENQ-015) -------------------------------------------
+
+
+def test_FR_ENQ_012_look_alikes_are_shown_never_merged(api: Any, school: Any) -> None:
+    phone = S.phone_number()
+    first = _create(api, school, phone=phone, child_first_name="Lakshmi")
+    second = _create(api, school, phone=phone, child_first_name="Laxmi")
+    assert {d["id"] for d in second["duplicates"]} == {first["id"]}
+    assert second["duplicates"][0]["reason"] == "phone_and_name"
+    by_name = _create(api, school, phone=S.phone_number(), child_first_name="Lakshmi")
+    reasons = {d["id"]: d["reason"] for d in by_name["duplicates"]}
+    assert reasons[first["id"]] == "name"
+    other_class = _create(
+        api,
+        school,
+        phone=S.phone_number(),
+        child_first_name="Lakshmi",
+        class_id=str(school.ids["class_x"]),
+    )
+    assert other_class["duplicates"] == []
+    res = api.call(
+        school.people["office_staff"],
+        "POST",
+        f"{BASE}/enquiries/duplicates/search",
+        json={
+            "academic_year_id": str(school.ids["year"]),
+            "class_id": str(school.ids["class_ix"]),
+            "phone": phone,
+        },
+    )
+    assert res.status_code == 200
+    assert {first["id"], second["id"]} <= {d["id"] for d in res.json()["duplicates"]}
+    # Marking one a duplicate closes it and leaves the other untouched.
+    who = school.people["office_staff"]
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{second['id']}:mark-duplicate",
+        json={"duplicate_of": first["id"]},
+        headers=_if(second["version"]),
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["stage"] == "closed_lost"
+    assert res.json()["lost_reason"] == "duplicate"
+    assert res.json()["duplicate_of"] == first["id"]
+    assert _get(api, school, first["id"])["stage"] == "new"
+
+
+def test_FR_ENQ_015_a_current_parents_phone_suggests_a_sibling(api: Any, school: Any) -> None:
+    phone = S.phone_number()
+    student = SW.create(school, name="Synthetica Elder Sibling", section_key="section_9a")
+    guardian = SW.add_guardian(school, student, full_name="Synthetic Father", phone=phone)
+    out = _create(api, school, phone=phone, child_first_name="Younger")
+    assert [s["guardian_id"] for s in out["siblings"]] == [str(guardian)]
+    assert out["siblings"][0]["children"][0]["student_id"] == str(student)
+    # Staff confirm the link; a teacher-scoped or unknown guardian is refused.
+    body = _body(school, phone=phone, child_first_name="Younger", sibling_guardian_id=str(guardian))
+    res = api.call(
+        school.people["office_staff"],
+        "PUT",
+        f"{BASE}/enquiries/{out['id']}",
+        json=body,
+        headers=_if(out["version"]),
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["sibling_guardian_id"] == str(guardian)
+    res = api.call(
+        school.people["office_staff"],
+        "POST",
+        f"{BASE}/enquiries",
+        json=_body(school, sibling_guardian_id=str(uuid.uuid4())),
+    )
+    assert res.status_code == 422
+
+
+# --- pipeline, calls, search (FR-ENQ-006..FR-ENQ-011, FR-ENQ-016, FR-ENQ-017) --------------------
+
+
+def test_FR_ENQ_006_stage_rules(api: Any, school: Any, admin_engine: Engine) -> None:
+    out = _create(api, school)
+    who = school.people["office_staff"]
+    path = f"{BASE}/enquiries/{out['id']}:stage"
+    res = api.call(who, "POST", path, json={"stage": "visit_scheduled"}, headers=_if(1))
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "appointment_required"
+    res = api.call(who, "POST", path, json={"stage": "closed_lost"}, headers=_if(1))
+    assert res.json()["errors"][0]["code"] == "lost_reason_required"
+    res = api.call(
+        who, "POST", path, json={"stage": "contacted", "lost_reason": "fees"}, headers=_if(1)
+    )
+    assert res.json()["errors"][0]["code"] == "lost_reason_not_allowed"
+    res = api.call(who, "POST", path, json={"stage": "admitted"}, headers=_if(1))
+    assert res.status_code == 422  # admitted only through :admit
+    at = (dt.datetime.now(dt.UTC) + dt.timedelta(days=2)).replace(microsecond=0).isoformat()
+    res = api.call(
+        who,
+        "POST",
+        path,
+        json={"stage": "visit_scheduled", "appointment_at": at, "next_follow_up_on": "2026-12-01"},
+        headers=_if(1),
+    )
+    assert res.status_code == 200, res.text
+    moved = res.json()
+    assert moved["appointment_kind"] == "visit"
+    assert moved["next_follow_up_on"] == "2026-12-01"
+    assert api.call(who, "POST", path, json={"stage": "visited"}, headers=_if(1)).status_code == 412
+    res = api.call(
+        who,
+        "POST",
+        path,
+        json={"stage": "closed_lost", "lost_reason": "chose_other_school", "note": "Nearer school"},
+        headers=_if(moved["version"]),
+    )
+    assert res.status_code == 200
+    closed = res.json()
+    assert closed["next_follow_up_on"] is None
+    assert closed["appointment_at"] is None
+    change = closed["timeline"][0]
+    assert (change["from_stage"], change["to_stage"], change["note"]) == (
+        "visit_scheduled",
+        "closed_lost",
+        "Nearer school",
+    )
+    assert S.row(admin_engine, uuid.UUID(out["id"]))["closed_at"] is not None
+    # Reopened: back to an open stage.
+    res = api.call(who, "POST", path, json={"stage": "contacted"}, headers=_if(closed["version"]))
+    assert res.status_code == 200
+    assert res.json()["lost_reason"] is None
+
+
+def test_FR_ENQ_017_a_reached_family_moves_a_new_enquiry_to_contacted(
+    api: Any, school: Any
+) -> None:
+    out = _create(api, school)
+    who = school.people["office_staff"]
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{out['id']}:log-call",
+        json={"outcome": "reached", "note": "Visit on Saturday", "next_follow_up_on": "2026-11-21"},
+        headers=_if(1),
+    )
+    assert res.status_code == 200, res.text
+    called = res.json()
+    assert called["stage"] == "contacted"
+    kinds = [e["kind"] for e in called["timeline"]]
+    assert kinds[:2] == ["stage_changed", "call_logged"]
+    assert called["timeline"][1]["call_outcome"] == "reached"
+    assert called["timeline"][1]["actor_name"] is not None
+
+
+def test_FR_ENQ_011_search_filters(api: Any, school: Any, admin_engine: Engine) -> None:
+    who = school.people["office_staff"]
+    phone = S.phone_number()
+    mine = _create(
+        api,
+        school,
+        child_first_name="Bhavana",
+        phone=phone,
+        assigned_membership_id=str(school.people["office_staff"].membership_id),
+        source="social_media",
+    )
+    other = _create(api, school, child_first_name="Charan")
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date WHERE id = :i"
+            ),
+            {"i": mine["id"]},
+        )
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date - 3 WHERE id = :i"
+            ),
+            {"i": other["id"]},
+        )
+
+    def ids(body: dict[str, Any]) -> list[str]:
+        res = api.call(who, "POST", f"{BASE}/enquiries/search", json=body)
+        assert res.status_code == 200, res.text
+        return [e["id"] for e in res.json()["data"]]
+
+    assert ids({"due": "today"}) == [mine["id"]]
+    assert ids({"due": "overdue"}) == [other["id"]]
+    assert ids({"due": "due"}) == [other["id"], mine["id"]]
+    assert ids({"mine": True}) == [mine["id"]]
+    assert ids({"source": "social_media"}) == [mine["id"]]
+    assert ids({"query": "bhav"}) == [mine["id"]]
+    assert ids({"phone": phone}) == [mine["id"]]
+    assert ids({"stages": ["closed_lost"]}) == []
+    page = api.call(who, "POST", f"{BASE}/enquiries/search", json={"limit": 1}).json()
+    assert page["total"] == 2
+    assert page["next_cursor"] == "1"
+    states = {
+        e["id"]: e["follow_up_state"]
+        for e in api.call(who, "POST", f"{BASE}/enquiries/search", json={}).json()["data"]
+    }
+    assert states == {mine["id"]: "due_today", other["id"]: "overdue"}
+    res = api.call(who, "POST", f"{BASE}/enquiries/search", json={"limit": 201})
+    assert res.status_code == 422
+
+
+# --- overview and seats (FR-ENQ-031) ------------------------------------------------------------
+
+
+def test_FR_ENQ_031_seats_remaining_per_class(api: Any, school: Any, admin_engine: Engine) -> None:
+    S.set_seats(admin_engine, school.tenant_id, {"IX": 40})
+    SW.create(school, name="Synthetica Placed One", section_key="section_9a")
+    SW.create(school, name="Synthetica Placed Two", section_key="section_9c")
+    _create(api, school)
+    res = api.call(school.people["office_staff"], "GET", f"{BASE}/overview")
+    assert res.status_code == 200, res.text
+    data = res.json()
+    ix = next(c for c in data["classes"] if c["class_id"] == str(school.ids["class_ix"]))
+    assert (ix["seats"], ix["placed"], ix["admitted"], ix["remaining"]) == (40, 2, 0, 38)
+    assert ix["open_enquiries"] == 1
+    x = next(c for c in data["classes"] if c["class_id"] == str(school.ids["class_x"]))
+    assert x["seats"] is None
+    assert x["remaining"] is None
+    assert data["stage_counts"]["new"] == 1
+    assert {m["membership_id"] for m in data["staff"]} >= {
+        str(school.people["office_staff"].membership_id)
+    }
+
+
+# --- admit (FR-ENQ-024..FR-ENQ-030) -------------------------------------------------------------
+
+
+def test_FR_ENQ_024_admit_creates_the_student_and_guardian(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    SW.create(
+        school, name="Synthetica Earlier", section_key="section_9a", admission_no="ADM/2026/0041"
+    )
+    phone = S.phone_number()
+    out = _create(
+        api, school, phone=phone, child_first_name="Divya", guardian_name="Synthetic Mother"
+    )
+    who = school.people["office_admin"]
+    preview = api.call(who, "GET", f"{BASE}/enquiries/{out['id']}/admit-preview").json()
+    assert preview["proposed_admission_no"] == "ADM/2026/0042"
+    assert {s["id"] for s in preview["sections"]} == {
+        str(school.ids["section_9a"]),
+        str(school.ids["section_9c"]),
+    }
+    body = {
+        "full_name": "Divya Synthetica",
+        "date_of_birth": "2012-05-01",
+        "gender": "female",
+        "admission_no": preview["proposed_admission_no"],
+        "admission_date": "2026-06-10",
+        "section_id": str(school.ids["section_9a"]),
+        "relationship": "mother",
+    }
+    path = f"{BASE}/enquiries/{out['id']}:admit"
+    res = api.call(
+        who, "POST", path, json={**body, "section_id": str(school.ids["section_10a"])}, headers=IF1
+    )
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "not_for_this_class"
+    res = api.call(who, "POST", path, json=body, headers=IF1)
+    assert res.status_code == 201, res.text
+    admitted = res.json()
+    student = api.call(
+        school.people["principal"], "GET", f"/api/v1/students/{admitted['student_id']}"
+    )
+    assert student.status_code == 200
+    assert student.json()["canonical"]["full_name"]["value"] == "Divya Synthetica"
+    assert student.json()["admission_no"] == "ADM/2026/0042"
+    guardians = api.call(
+        school.people["principal"], "GET", f"/api/v1/students/{admitted['student_id']}/guardians"
+    ).json()
+    assert [(g["full_name"], g["relationship"], g["has_phone"]) for g in guardians] == [
+        ("Synthetic Mother", "mother", True)
+    ]
+    detail = _get(api, school, out["id"])
+    assert detail["stage"] == "admitted"
+    assert detail["student_id"] == admitted["student_id"]
+    assert detail["timeline"][0]["kind"] == "admitted"
+    with admin_engine.connect() as c:
+        source: str = c.execute(
+            text(
+                "SELECT source FROM sis.attribute_values WHERE student_id = :s "
+                "AND attribute_key = 'admission_no'"
+            ),
+            {"s": admitted["student_id"]},
+        ).scalar_one()
+    assert source == "admission_register"
+    # Admitted once: a second admit and any edit are refused.
+    res = api.call(who, "POST", path, json=body, headers=_if(admitted["version"]))
+    assert res.status_code == 409
+    assert res.json()["code"] == "enquiry_admitted"
+    # The number is taken: the next proposal moves on; a duplicate number is refused.
+    other = _create(api, school)
+    again = api.call(who, "GET", f"{BASE}/enquiries/{other['id']}/admit-preview").json()
+    assert again["proposed_admission_no"] == "ADM/2026/0043"
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{other['id']}:admit",
+        json={**body, "admission_no": "adm/2026/0042"},
+        headers=IF1,
+    )
+    assert res.status_code in (409, 422), res.text
+    assert S.row(admin_engine, uuid.UUID(other["id"]))["stage"] == "new"
+    seats = api.call(who, "GET", f"{BASE}/overview").json()
+    ix = next(c for c in seats["classes"] if c["class_id"] == str(school.ids["class_ix"]))
+    assert ix["placed"] == 2
+    assert ix["admitted"] == 0
+
+
+def test_FR_ENQ_026_admit_links_the_confirmed_siblings_guardian(api: Any, school: Any) -> None:
+    phone = S.phone_number()
+    elder = SW.create(school, name="Synthetica Elder", section_key="section_9a")
+    guardian = SW.add_guardian(school, elder, full_name="Synthetic Father", phone=phone)
+    out = _create(api, school, phone=phone, sibling_guardian_id=str(guardian))
+    who = school.people["principal"]
+    preview = api.call(who, "GET", f"{BASE}/enquiries/{out['id']}/admit-preview").json()
+    assert preview["sibling"]["guardian_id"] == str(guardian)
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{out['id']}:admit",
+        json={
+            "full_name": "Synthetica Younger",
+            "admission_no": f"S/{uuid.uuid4().hex[:6]}",
+            "admission_date": "2026-06-10",
+            "relationship": "father",
+            "link_sibling_guardian": True,
+        },
+        headers=IF1,
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["guardian_id"] == str(guardian)
+
+
+def test_FR_ENQ_029_admit_takes_the_admission_fee_when_fees_are_on(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    fees_support = S.fees_support()
+    fees_support.enable(admin_engine, school.tenant_id)
+    setup = fees_support.ensure_setup(school)
+    out = _create(api, school)
+    who = school.people["principal"]
+    preview = api.call(who, "GET", f"{BASE}/enquiries/{out['id']}/admit-preview").json()
+    assert preview["fees_on"] is True
+    assert preview["can_collect_fee"] is True
+    assert [p["id"] for p in preview["plans"]] == [str(setup.plan_id)]
+    body = {
+        "full_name": "Synthetica Fee Child",
+        "admission_no": f"FEE/{uuid.uuid4().hex[:6]}",
+        "admission_date": "2026-06-10",
+        "fee": {"plan_id": str(setup.plan_id), "amount": "1000.00", "mode": "cash"},
+    }
+    path = f"{BASE}/enquiries/{out['id']}:admit"
+    res = api.call(who, "POST", path, json=body, headers=IF1)
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "section_required"
+    res = api.call(
+        who, "POST", path, json={**body, "section_id": str(school.ids["section_9a"])}, headers=IF1
+    )
+    assert res.status_code == 201, res.text
+    admitted = res.json()
+    assert admitted["receipt_number"]
+    assert admitted["receipt_amount"] == "1000.00"
+    assert S.row(admin_engine, uuid.UUID(out["id"]))["fee_receipt_id"] == uuid.UUID(
+        admitted["receipt_id"]
+    )
+    # Fees off: the fee part is refused before anything is created.
+    fees_support.enable(admin_engine, school.tenant_id, on=False)
+    other = _create(api, school)
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{other['id']}:admit",
+        json={**body, "admission_no": f"FEE/{uuid.uuid4().hex[:6]}"},
+        headers=IF1,
+    )
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "fees_off"
+
+
+# --- WhatsApp confirmation (FR-ENQ-020..FR-ENQ-023) ---------------------------------------------
+
+
+def test_FR_ENQ_020_confirmation_only_with_agreement_and_appointment(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    who = school.people["office_staff"]
+    plain = _create(api, school)
+    res = api.call(who, "POST", f"{BASE}/enquiries/{plain['id']}:send-confirmation", headers=IF1)
+    assert res.status_code == 409
+    assert res.json()["code"] == "whatsapp_not_agreed"
+    agreed = _create(api, school, whatsapp_agreed=True)
+    assert agreed["can_send_confirmation"] is False
+    res = api.call(who, "POST", f"{BASE}/enquiries/{agreed['id']}:send-confirmation", headers=IF1)
+    assert res.json()["code"] == "no_appointment"
+    at = (dt.datetime.now(dt.UTC) + dt.timedelta(days=3)).replace(microsecond=0).isoformat()
+    moved = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{agreed['id']}:stage",
+        json={"stage": "interaction_scheduled", "appointment_at": at},
+        headers=IF1,
+    ).json()
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{agreed['id']}:send-confirmation",
+        headers=_if(moved["version"]),
+    )
+    assert res.status_code == 409
+    assert res.json()["code"] == "messaging_not_connected"
+    stored = S.row(admin_engine, uuid.UUID(agreed["id"]))
+    assert stored["whatsapp_agreed_by"] == school.people["office_staff"].user_id
+
+
+def test_FR_ENQ_021_confirmation_is_sent_to_the_agreed_number(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    from app.admissions import service
+    from app.messaging.providers.fake import STATE
+
+    messaging_support = S.messaging_support()
+    messaging_support.connect(school)
+    STATE.sent.clear()
+    phone = S.phone_number()
+    who = school.people["office_staff"]
+    out = _create(api, school, whatsapp_agreed=True, phone=phone, child_first_name="Esha")
+    at = (dt.datetime.now(dt.UTC) + dt.timedelta(days=3)).replace(microsecond=0).isoformat()
+    moved = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{out['id']}:stage",
+        json={"stage": "visit_scheduled", "appointment_at": at},
+        headers=IF1,
+    ).json()
+    assert moved["can_send_confirmation"] is True
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{out['id']}:send-confirmation",
+        headers=_if(moved["version"]),
+    )
+    assert res.status_code == 200, res.text
+    queued = res.json()
+    event = queued["timeline"][0]
+    assert event["kind"] == "message_queued"
+    assert event["message_status"] == "queued"
+    again = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{out['id']}:send-confirmation",
+        headers=_if(queued["version"]),
+    )
+    assert again.json()["code"] == "confirmation_already_sent"
+    with admin_engine.connect() as c:
+        message = c.execute(
+            text(
+                "SELECT id, purpose, guardian_id, status FROM msg.messages "
+                "WHERE source_id = :s AND purpose = 'admission_appointment'"
+            ),
+            {"s": out["id"]},
+        ).one()
+    assert message.guardian_id is None
+    status = service.deliver_confirmation(school.tenant_id, uuid.UUID(out["id"]), message.id)
+    assert status == "sent"
+    sent = [m for m in STATE.sent if m.get("to", "").endswith(phone)]
+    assert len(sent) == 1
+    assert _get(api, school, out["id"])["timeline"][0]["message_status"] == "sent"
+
+
+# --- reports (FR-ENQ-032..FR-ENQ-035) -----------------------------------------------------------
+
+
+def test_FR_ENQ_032_reports_count_by_source_stage_class_and_week(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    a = _create(api, school, source="walk_in", child_first_name="Farah")
+    _create(api, school, source="walk_in", child_first_name="Gita")
+    _create(api, school, source="social_media", child_first_name="Hema")
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date - 2 WHERE id = :i"
+            ),
+            {"i": a["id"]},
+        )
+    res = api.call(school.people["owner"], "GET", f"{BASE}/reports")
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["total"] == 3
+    walk = next(r for r in data["by_source"] if r["source"] == "walk_in")
+    assert (walk["enquiries"], walk["admitted"], walk["conversion_percent"]) == (2, 0, 0.0)
+    assert (
+        next(r for r in data["by_source"] if r["source"] == "phone")["conversion_percent"] is None
+    )
+    assert {s["key"]: s["count"] for s in data["by_stage"]}["new"] == 3
+    assert data["by_class"][0]["enquiries"] == 3
+    assert sum(w["enquiries"] for w in data["by_week"]) == 3
+    assert data["overdue"] == 1
+    # The owner sees counts only; the principal also the names.
+    assert data["names_shown"] is False
+    assert data["overdue_list"] == []
+    names = api.call(school.people["principal"], "GET", f"{BASE}/reports").json()
+    assert [r["child_first_name"] for r in names["overdue_list"]] == ["Farah"]
+
+
+# --- reminders and retention (FR-ENQ-018, FR-ENQ-036, FR-ENQ-037) -------------------------------
+
+
+def test_FR_ENQ_018_follow_up_reminders_once_a_day_without_names(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    from app.admissions import service
+
+    staff = school.people["office_staff"]
+    mine = _create(
+        api, school, assigned_membership_id=str(staff.membership_id), child_first_name="Isha"
+    )
+    team = _create(api, school, child_first_name="Jaya")
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date WHERE id IN (:a, :b)"
+            ),
+            {"a": mine["id"], "b": team["id"]},
+        )
+    assert service.send_reminders(school.tenant_id) == 2
+    assert service.send_reminders(school.tenant_id) == 0
+    with admin_engine.connect() as c:
+        rows = c.execute(
+            text(
+                "SELECT recipient_membership_id, params FROM ops.notifications "
+                "WHERE tenant_id = :t AND template_key = 'admissions.follow_up.due'"
+            ),
+            {"t": school.tenant_id},
+        ).all()
+    recipients = {r.recipient_membership_id for r in rows}
+    assert staff.membership_id in recipients
+    assert school.people["principal"].membership_id in recipients  # the unassigned one
+    assert all("Isha" not in str(r.params) and "Jaya" not in str(r.params) for r in rows)
+
+
+def test_FR_ENQ_036_retention_deletes_old_unadmitted_and_clears_admitted_contact(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    from app.admissions import service
+
+    old = _create(api, school, child_first_name="Kavya")
+    kept = _create(api, school, child_first_name="Latha")
+    admitted = _create(api, school, child_first_name="Mala")
+    res = api.call(
+        school.people["principal"],
+        "POST",
+        f"{BASE}/enquiries/{admitted['id']}:admit",
+        json={
+            "full_name": "Mala Synthetica",
+            "admission_no": f"R/{uuid.uuid4().hex[:6]}",
+            "admission_date": "2026-06-10",
+        },
+        headers=IF1,
+    )
+    assert res.status_code == 201, res.text
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET season_closes_on = current_date - 400 "
+                "WHERE id IN (:a, :b)"
+            ),
+            {"a": old["id"], "b": admitted["id"]},
+        )
+    totals = service.purge_closed(school.tenant_id)
+    assert totals == {"deleted": 1, "cleared": 1}
+    with admin_engine.connect() as c:
+        left = {
+            str(r.id): r
+            for r in c.execute(
+                text("SELECT * FROM sis.admission_enquiries WHERE tenant_id = :t"),
+                {"t": school.tenant_id},
+            )
+        }
+    assert old["id"] not in left
+    assert kept["id"] in left
+    cleared = left[admitted["id"]]
+    assert cleared.guardian_name_ciphertext is None
+    assert cleared.phone_bidx is None
+    assert cleared.contact_cleared_at is not None
+    assert str(cleared.student_id) == res.json()["student_id"]
+    detail = _get(api, school, admitted["id"])
+    assert detail["contact_cleared"] is True
+    assert detail["guardian_name"] is None

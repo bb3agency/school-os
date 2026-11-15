@@ -26,6 +26,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  admissions: ["admissions", "common", "errors", "school.nav", "ui", "validation"],
   apaar: [
     "apaar",
     "common",
@@ -115,9 +116,13 @@ export const SCHOOL_AREAS = {
     "errors",
     "findings",
     "myPolicies",
+    "policyTemplates",
     "school.nav",
+    "status",
     "ui",
     "validation",
+    "wellbeing",
+    "wellbeingReferrals",
   ],
   consents: [
     "common",
@@ -182,6 +187,7 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   findings: [
+    "apaarBoard",
     "common",
     "errors",
     "exports",
@@ -222,7 +228,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  marks: ["common", "errors", "insights", "marks", "school.nav", "ui", "validation"],
+  marks: ["boardMarks", "common", "errors", "insights", "marks", "school.nav", "ui", "validation"],
   messages: [
     "common",
     "errors",
@@ -261,6 +267,8 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  // FT-03 / FT-04 (D89): results, remarks, report cards and assessment schemes.
+  "report-cards": ["common", "errors", "insights", "reportCards", "school.nav", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",
@@ -296,9 +304,11 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  "settings/fees": ["common", "errors", "fees", "school.nav", "ui"],
+  "settings/fees": ["common", "errors", "fees", "school.nav", "ui", "validation"],
   "settings/payments": ["common", "errors", "payments", "school.nav", "ui", "validation"],
   "settings/privacy": ["common", "errors", "privacy", "school.nav", "ui", "validation"],
+  // D89 (FR-KB-118): how SchoolOS AI handles the school's data.
+  "settings/ai-data": ["aiData", "common", "errors", "school.nav", "ui"],
   "settings/retention": [
     "admin",
     "common",

@@ -52,6 +52,7 @@ const share = (scope: ClientScope) => size(pickMessages(en, CLIENT_NAMESPACES[sc
  */
 const AREA_BUDGET: Record<SchoolArea, number> = {
   home: 0.16, // 0.129
+  admissions: 0.11, // 0.080 (ADR-0061, 2026-11-15)
   apaar: 0.16, // 0.128
   ask: 0.19, // 0.158
   attendance: 0.15, // 0.116
@@ -77,6 +78,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   notifications: 0.05, // 0.020
   privacy: 0.17, // 0.136
   "register-photos": 0.15, // 0.114
+  "report-cards": 0.13, // FT-04 (D89): insights for the section picker, as marks
   registers: 0.09, // 0.055
   "settings/billing": 0.09, // 0.052
   "settings/consent-purposes": 0.11, // 0.072
@@ -85,6 +87,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/fees": 0.17, // 0.136
   "settings/payments": 0.11, // 0.077
   "settings/privacy": 0.13, // 0.096
+  "settings/ai-data": 0.08, // D89
   "settings/retention": 0.11, // 0.077
   "settings/school": 0.1, // 0.067
   "settings/structure": 0.12, // 0.090

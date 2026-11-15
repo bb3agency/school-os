@@ -341,6 +341,7 @@ def _entry_out(row: Consent, names: Mapping[uuid.UUID, str]) -> PurposeConsentEn
         evidence_document_id=row.evidence_document_id,
         note=row.note,
         privacy_request_id=row.privacy_request_id,
+        parent_check=row.parent_check,
         recorded_by=row.recorded_by,
         recorded_by_name=names.get(row.recorded_by_membership),
         recorded_at=row.recorded_at,
@@ -463,6 +464,12 @@ def _check_decision(  # noqa: PLR0912 - one rule per branch
             problems.append(_error("decided_on", "date_too_early"))
         elif current_on is not None and data.decided_on < current_on:
             problems.append(_error("decided_on", "before_current_decision"))
+    # DPDP Rules 2025, Rule 10(1) (FR-DPDP-068): a consent names how the signer was checked as
+    # the child's parent or guardian and an adult; "on the record" needs that guardian.
+    if data.status == "given" and data.parent_check is None:
+        problems.append(_error("parent_check", "parent_check_required"))
+    if data.parent_check == "guardian_on_record" and guardian_id is None:
+        problems.append(_error("guardian_id", "guardian_required"))
     if data.status == "given" and data.evidence_document_id is None:
         problems.append(_error("evidence_document_id", "signed_form_required"))
     if data.evidence_document_id is not None and not (
@@ -537,6 +544,7 @@ def record_consent(
             form_language=data.form_language,
             evidence_document_id=data.evidence_document_id,
             note=note,
+            parent_check=data.parent_check,
             privacy_request_id=privacy_request_id,
             recorded_by=ctx.user_id,
             recorded_by_membership=ctx.membership_id,
@@ -557,6 +565,7 @@ def record_consent(
             "guardian_linked": guardian_id is not None,
             "has_form": row.evidence_document_id is not None,
             "evidence_document_id": row.evidence_document_id,
+            "parent_check": row.parent_check,
             "privacy_request_id": privacy_request_id,
             "has_note": note is not None,
         },
@@ -605,6 +614,7 @@ def _apaar_state(session: Session, ctx: UserContext, student_id: uuid.UUID) -> A
         decided_on=entry.decided_on,
         has_form=entry.evidence_document_id is not None,
         recorded_at=entry.recorded_at,
+        parent_check=entry.parent_check,
     )
 
 
@@ -942,6 +952,13 @@ def student_decisions(
     for sid in student_ids:
         out[sid] = [_entry_out(r, {}) for r in repo.history(session, sid)]
     return out
+
+
+def given_parent_checks(session: Session) -> list[tuple[uuid.UUID, str | None]]:
+    """(student, parent check) of every current ``given`` consent for an optional purpose, for
+    the DPDP readiness checklist (FR-DPDP-071; counts only). ``None``: recorded before 0110
+    without a check."""
+    return repo.current_given(session)
 
 
 def export_records(session: Session) -> list[RecordTable]:

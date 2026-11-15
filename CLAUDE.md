@@ -66,6 +66,8 @@ apps/api/app/
   insights/      early-warning indicators, flags, interventions (purpose-limited, invariant 14)
   apaar/         APAAR consent register (append-only), consent forms (ADR-0039)
   tally/         read-only Tally connector and fee dues (edge agent in apps/edge-agent)
+  wellbeing/     restricted student referral register (ADR-0062; per-school switch, off by default; the school-level
+                 wellbeing checklist lives in compliance/wellbeing*.py)
   breakglass/    support access to a school with approval, visible to the school
   public/        public handles and core.resolve_public_handle (ADR-0047), parent links (ADR-0046),
                  guards for unauthenticated routes (require_public_handle, require_webhook_signature,
@@ -87,6 +89,9 @@ apps/api/app/
                  (catalogue.yaml, verified: false; FC-01); safety drills and periodic checks log (checks.py,
                  checks.yaml; FC-09); policy library with review dates and staff acknowledgement (policies.py,
                  policies.yaml; FC-10)
+  admissions/    admissions desk (ADR-0061): staff-entered enquiry register of prospective families (encrypted
+                 guardian name and phone), follow-ups, stages, duplicate and sibling checks, one utility WhatsApp
+                 confirmation, admit through students.service and fees.service, counts; switch admissions_enabled
   disclosure/    CBSE Appendix IX disclosure (R3-1C; ADR-0051): format file, draft, frozen snapshots,
                  public handle kind school_disclosure, /public/disclosure/{key} routes, HTML/PDF files
   platform/      control plane: operators, school provisioning, plans, subscriptions, invoices,
@@ -94,7 +99,7 @@ apps/api/app/
                  support tickets, SchoolOS incidents (incidents.py; ADR-0050), platform audit (DB role
                  sos_platform; routes /api/v1/platform/*)
   devtools/      synthetic data generator (make seed-synthetic; local/ci only)
-apps/api/migrations/  Alembic revisions 0001_baseline … 0109_absence_replies (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0118_board_marks (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)

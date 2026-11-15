@@ -1,0 +1,583 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Pill, type PillVariant } from "@/components/ui/Badge";
+import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
+import { Textarea } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SaveBar } from "@/components/ui/SaveBar";
+import { SelectField } from "@/components/ui/Select";
+import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { Tabs } from "@/components/ui/Tabs";
+import { LoadGate, SectionPicker } from "@/features/insights/parts";
+import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
+import { useStaffCan } from "@/lib/bff/staff-me";
+import { formatDate } from "@/lib/format";
+import { openFileUrl } from "@/lib/open-file-url";
+import {
+  RC_KEYS,
+  RC_PERM,
+  approveBatch,
+  batchPrintHref,
+  cardPrintHref,
+  changedRemarks,
+  downloadUrl,
+  generateCards,
+  lockExam,
+  retryPdf,
+  saveRemarks,
+  useBatch,
+  useReadiness,
+  useRemarks,
+  useResults,
+  type Batch,
+  type Card as ReportCard,
+  type Readiness,
+  type Remarks,
+  type RemarksWriteOut,
+  type SectionResults,
+} from "./data";
+
+/**
+ * FT-03 / FT-04 report cards (FR-MRK-047, FR-RC-008..FR-RC-022): pick a section and a term (or
+ * the year), then see the computed results (never typed), type the class teacher's remarks, and
+ * generate, approve and print the section's cards. Generating needs every exam of the period
+ * locked: the screen lists the unlocked ones with a Lock button for exam managers.
+ */
+export function ReportCardsScreen() {
+  const t = useTranslations("reportCards");
+  const can = useStaffCan();
+  const [section, setSection] = useState("");
+  const [period, setPeriod] = useState("");
+  const allowed = can([RC_PERM.read, RC_PERM.remark, RC_PERM.generate, RC_PERM.marksRead]);
+  const results = useResults(allowed ? section : "", period);
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          can(RC_PERM.examManage) ? (
+            <ButtonLink href="/report-cards/schemes" variant="secondary">
+              {t("schemesLink")}
+            </ButtonLink>
+          ) : null
+        }
+      />
+      {!allowed ? (
+        <Alert tone="info" title={t("noAccessTitle")}>
+          {t("noAccessBody")}
+        </Alert>
+      ) : (
+        <>
+          <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+            <SectionPicker
+              value={section}
+              onChange={(id) => {
+                setSection(id);
+                setPeriod("");
+              }}
+              label={t("section")}
+            />
+            {section !== "" && results.status === "ready" && results.data.periods.length > 0 ? (
+              <SelectField
+                label={t("period")}
+                value={period || results.data.period}
+                onChange={(event) => setPeriod(event.target.value)}
+                options={results.data.periods.map((p) => ({ value: p.key, label: p.name }))}
+              />
+            ) : null}
+          </div>
+          {section === "" ? (
+            <EmptyState icon="users" title={t("pickTitle")} body={t("pickBody")} />
+          ) : (
+            <LoadGate data={results}>
+              {(data) =>
+                data.scheme_key === null ? (
+                  <Alert tone="info" title={t("noSchemeTitle")}>
+                    {t("noSchemeBody")}
+                  </Alert>
+                ) : (
+                  <Tabs
+                    label={t("tabsLabel")}
+                    items={[
+                      {
+                        id: "results",
+                        label: t("tabs.results"),
+                        panel: <ResultsTable data={data} />,
+                      },
+                      {
+                        id: "remarks",
+                        label: t("tabs.remarks"),
+                        panel: <RemarksPanel sectionId={data.section.id} period={data.period} />,
+                      },
+                      {
+                        id: "cards",
+                        label: t("tabs.cards"),
+                        panel: <CardsPanel sectionId={data.section.id} period={data.period} />,
+                      },
+                    ]}
+                  />
+                )
+              }
+            </LoadGate>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function pct(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return `${Number(value).toFixed(1)}%`;
+}
+
+function ResultsTable({ data }: { data: SectionResults }) {
+  const t = useTranslations("reportCards.results");
+  if (data.students.length === 0) {
+    return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
+  }
+  const unlocked = data.exams.filter((e) => !e.locked).length;
+  return (
+    <Card
+      title={t("title", { section: data.section.label })}
+      description={t("description", { scheme: data.scheme_name ?? "" })}
+    >
+      <div className="space-y-4">
+        {unlocked > 0 ? (
+          <Alert tone="warning" title={t("unlockedTitle", { count: unlocked })}>
+            {t("unlockedBody")}
+          </Alert>
+        ) : null}
+        {data.unlinked_papers > 0 ? (
+          <Alert tone="info" title={t("unlinkedTitle", { count: data.unlinked_papers })}>
+            {t("unlinkedBody")}
+          </Alert>
+        ) : null}
+        <TableScroll label={t("tableLabel", { section: data.section.label })}>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>{t("roll")}</Th>
+                <Th>{t("student")}</Th>
+                {data.subjects.map((s) => (
+                  <Th key={s.id} numeric>
+                    <abbr title={s.name} className="no-underline">
+                      {s.code}
+                    </abbr>
+                  </Th>
+                ))}
+                <Th numeric>{t("overall")}</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {data.students.map((row) => {
+                const bySubject = new Map(row.results.map((r) => [r.subject_id, r]));
+                return (
+                  <Tr key={row.student.student_id}>
+                    <Td>
+                      <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
+                    </Td>
+                    <Td>{row.student.full_name ?? t("unnamed")}</Td>
+                    {data.subjects.map((s) => {
+                      const r = bySubject.get(s.id);
+                      return (
+                        <Td key={s.id} numeric>
+                          {r ? (
+                            <>
+                              <span className="num block">{pct(r.percent)}</span>
+                              <span className="block text-xs text-ink-muted">{r.grade ?? ""}</span>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                      );
+                    })}
+                    <Td numeric>
+                      <span className="num block font-semibold">{pct(row.overall_percent)}</span>
+                      <span className="block text-xs text-ink-muted">
+                        {row.overall_grade ?? ""}
+                      </span>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
+        </TableScroll>
+        <p className="text-sm text-ink-muted">{t("derivedNote")}</p>
+      </div>
+    </Card>
+  );
+}
+
+function RemarksPanel({ sectionId, period }: { sectionId: string; period: string }) {
+  const can = useStaffCan();
+  const remarks = useRemarks(sectionId, period, can([RC_PERM.remark, RC_PERM.read]));
+  return (
+    <LoadGate data={remarks}>
+      {(data) => (
+        <RemarksForm
+          key={`${data.section.id}-${data.period}-${data.students.map((s) => s.version).join(".")}`}
+          data={data}
+          canWrite={can(RC_PERM.remark)}
+        />
+      )}
+    </LoadGate>
+  );
+}
+
+function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
+  const t = useTranslations("reportCards.remarks");
+  const api = useBffClient("staff");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<RemarksWriteOut | null>(null);
+  const entries = changedRemarks(data, drafts);
+  const tooLong = data.students.some(
+    (row) => (drafts[row.student.student_id] ?? "").trim().length > data.max_chars,
+  );
+  const save = useApiMutation(() => saveRemarks(api, data.section.id, data.period, entries), {
+    invalidate: [RC_KEYS.all],
+    onSuccess: setSaved,
+  });
+  if (data.students.length === 0) {
+    return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
+  }
+  return (
+    <Card title={t("title", { section: data.section.label })} description={t("description")}>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (entries.length > 0 && !tooLong) save.mutate(undefined);
+        }}
+      >
+        <TableScroll label={t("tableLabel", { section: data.section.label })}>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>{t("roll")}</Th>
+                <Th>{t("student")}</Th>
+                <Th>{t("remark")}</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {data.students.map((row) => {
+                const id = row.student.student_id;
+                const name = row.student.full_name ?? t("unnamed");
+                const value = drafts[id] ?? row.remark ?? "";
+                const length = value.trim().length;
+                const counter = `remark-count-${id}`;
+                return (
+                  <Tr key={id}>
+                    <Td>
+                      <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
+                    </Td>
+                    <Td>{name}</Td>
+                    <Td>
+                      {canWrite ? (
+                        <div className="min-w-72">
+                          <Textarea
+                            aria-label={t("remarkFor", { name })}
+                            aria-describedby={counter}
+                            aria-invalid={length > data.max_chars || undefined}
+                            rows={2}
+                            value={value}
+                            maxLength={data.max_chars + 50}
+                            onChange={(event) =>
+                              setDrafts((d) => ({ ...d, [id]: event.target.value }))
+                            }
+                            onKeyDown={(event) => {
+                              if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                                event.currentTarget.form?.requestSubmit();
+                              }
+                            }}
+                          />
+                          <span
+                            id={counter}
+                            className={
+                              length > data.max_chars
+                                ? "text-xs text-danger"
+                                : "text-xs text-ink-muted"
+                            }
+                          >
+                            {t("count", { length, max: data.max_chars })}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-sm">{row.remark ?? t("none")}</span>
+                      )}
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
+        </TableScroll>
+        <p className="text-sm text-ink-muted">{t("hint")}</p>
+        <ApiErrorAlert error={save.error} />
+        {saved ? (
+          <Alert tone="success" live title={t("savedTitle")}>
+            {t("saved", { saved: saved.saved, removed: saved.removed })}
+          </Alert>
+        ) : null}
+        {canWrite ? (
+          <SaveBar dirty={entries.length > 0}>
+            <Button
+              type="submit"
+              disabled={entries.length === 0 || tooLong || save.isPending}
+              loading={save.isPending}
+            >
+              {t("save", { count: entries.length })}
+            </Button>
+          </SaveBar>
+        ) : null}
+      </form>
+    </Card>
+  );
+}
+
+const PDF_PILL: Record<ReportCard["pdf_status"], PillVariant> = {
+  none: "tag",
+  queued: "progress",
+  ready: "done",
+  failed: "negative",
+};
+
+function CardsPanel({ sectionId, period }: { sectionId: string; period: string }) {
+  const can = useStaffCan();
+  const readiness = useReadiness(
+    sectionId,
+    period,
+    can([RC_PERM.read, RC_PERM.generate, RC_PERM.approve]),
+  );
+  return <LoadGate data={readiness}>{(data) => <CardsWork readiness={data} />}</LoadGate>;
+}
+
+function CardsWork({ readiness }: { readiness: Readiness }) {
+  const t = useTranslations("reportCards.cards");
+  const can = useStaffCan();
+  const api = useBffClient("staff");
+  const [generated, setGenerated] = useState<Batch | null>(null);
+  const batch = useBatch(generated?.id ?? readiness.batch_id ?? null);
+  const lock = useApiMutation((examId: string) => lockExam(api, examId), {
+    invalidate: [RC_KEYS.all],
+  });
+  const generate = useApiMutation(
+    () => generateCards(api, readiness.section.id, readiness.period, newIdempotencyKey()),
+    { invalidate: [RC_KEYS.all], onSuccess: setGenerated },
+  );
+  const canGenerate = can(RC_PERM.generate);
+  const canLock = can(RC_PERM.examManage);
+  return (
+    <div className="space-y-6">
+      <Card title={t("readyTitle")} description={t("readyBody")}>
+        <div className="space-y-4">
+          {readiness.exams.length === 0 ? (
+            <Alert tone="info" title={t("noExamsTitle")}>
+              {t("noExamsBody")}
+            </Alert>
+          ) : (
+            <ul className="divide-y divide-line rounded-md border border-line">
+              {readiness.exams.map((exam) => (
+                <li key={exam.exam_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <span className="font-mono text-sm">{exam.exam_type}</span>
+                  <span className="flex-1">{exam.name}</span>
+                  <span className="num text-sm text-ink-muted">
+                    {t("papers", { count: exam.papers })}
+                  </span>
+                  {exam.locked ? (
+                    <Pill variant="done">{t("locked")}</Pill>
+                  ) : canLock ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => lock.mutate(exam.exam_id)}
+                      disabled={lock.isPending}
+                    >
+                      <Icon name="lock" className="size-4" />
+                      {t("lock", { name: exam.exam_type })}
+                    </Button>
+                  ) : (
+                    <Pill variant="review">{t("notLocked")}</Pill>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {readiness.unlocked_exam_ids.length > 0 ? (
+            <Alert tone="warning" title={t("lockFirstTitle")}>
+              {canLock ? t("lockFirstBody") : t("lockFirstAsk")}
+            </Alert>
+          ) : null}
+          {readiness.missing_exam_types.length > 0 ? (
+            <p className="text-sm text-ink-muted">
+              {t("missing", { types: readiness.missing_exam_types.join(", ") })}
+            </p>
+          ) : null}
+          <p className="text-sm text-ink-muted">
+            {t("remarksWritten", {
+              written: readiness.remarks_written,
+              students: readiness.students,
+            })}
+          </p>
+          <ApiErrorAlert error={lock.error} />
+          <ApiErrorAlert error={generate.error} />
+          {canGenerate ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                onClick={() => generate.mutate(undefined)}
+                disabled={!readiness.ready || generate.isPending}
+                loading={generate.isPending}
+              >
+                {readiness.batch_id ? t("regenerate") : t("generate")}
+              </Button>
+              <span className="text-sm text-ink-muted">
+                {readiness.batch_id ? t("regenerateHint") : t("generateHint")}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      </Card>
+      {readiness.batch_id || generated ? (
+        <LoadGate data={batch}>{(data) => <BatchCard batch={data} />}</LoadGate>
+      ) : null}
+    </div>
+  );
+}
+
+function BatchCard({ batch }: { batch: Batch }) {
+  const t = useTranslations("reportCards.cards");
+  const can = useStaffCan();
+  const api = useBffClient("staff");
+  const approve = useApiMutation(() => approveBatch(api, batch), { invalidate: [RC_KEYS.all] });
+  const retry = useApiMutation((cardId: string) => retryPdf(api, cardId), {
+    invalidate: [RC_KEYS.all],
+  });
+  const [downloadError, setDownloadError] = useState<unknown>(undefined);
+  const approved = batch.status === "approved";
+  async function download(cardId: string) {
+    setDownloadError(undefined);
+    try {
+      openFileUrl((await downloadUrl(api, cardId)).url);
+    } catch (failure) {
+      setDownloadError(failure);
+    }
+  }
+  return (
+    <Card
+      title={t("batchTitle", { section: batch.section.label, period: batch.period_name })}
+      description={
+        approved
+          ? t("approvedOn", { date: formatDate(batch.approved_at) ?? "" })
+          : t("waiting", { generation: batch.generation })
+      }
+      actions={
+        <a
+          href={batchPrintHref(batch.id)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonClasses(approved ? "primary" : "secondary", "md")}
+        >
+          <Icon name="file" className="size-4" />
+          {t("printAll")}
+          <span className="sr-only"> ({t("newTab")})</span>
+        </a>
+      }
+    >
+      <div className="space-y-4">
+        {!approved ? (
+          <Alert tone="info" title={t("draftTitle")}>
+            {t("draftBody")}
+          </Alert>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            {t("pdfs", { ready: batch.pdfs_ready, cards: batch.cards })}
+          </p>
+        )}
+        {batch.print_rank ? <p className="text-sm text-ink-muted">{t("rankOn")}</p> : null}
+        {!approved && can(RC_PERM.approve) ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              onClick={() => approve.mutate(undefined)}
+              disabled={approve.isPending}
+              loading={approve.isPending}
+            >
+              {t("approve", { count: batch.cards })}
+            </Button>
+            <span className="text-sm text-ink-muted">{t("approveHint")}</span>
+          </div>
+        ) : null}
+        <ApiErrorAlert error={approve.error} />
+        <ApiErrorAlert error={retry.error} />
+        <ApiErrorAlert error={downloadError} />
+        <TableScroll label={t("tableLabel", { section: batch.section.label })}>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>{t("roll")}</Th>
+                <Th>{t("student")}</Th>
+                <Th>{t("pdf")}</Th>
+                <Th>{t("actions")}</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {batch.items.map((card) => (
+                <Tr key={card.id}>
+                  <Td>
+                    <span className="num font-mono">{card.student.roll_no ?? "—"}</span>
+                  </Td>
+                  <Td>{card.student.full_name ?? t("unnamed")}</Td>
+                  <Td>
+                    <Pill variant={PDF_PILL[card.pdf_status]}>
+                      {t(`pdfStatus.${card.pdf_status}`)}
+                    </Pill>
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={cardPrintHref(card.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClasses("ghost", "sm")}
+                      >
+                        {t("preview")}
+                        <span className="sr-only">
+                          {" "}
+                          {card.student.full_name ?? ""} ({t("newTab")})
+                        </span>
+                      </a>
+                      {card.pdf_status === "ready" && can(RC_PERM.read) ? (
+                        <Button variant="ghost" size="sm" onClick={() => void download(card.id)}>
+                          {t("download")}
+                        </Button>
+                      ) : null}
+                      {card.pdf_status === "failed" && can(RC_PERM.generate) ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => retry.mutate(card.id)}
+                          disabled={retry.isPending}
+                        >
+                          {t("retry")}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </TableScroll>
+      </div>
+    </Card>
+  );
+}

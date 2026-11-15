@@ -27,6 +27,8 @@ export interface SchoolFeatures {
   fees?: boolean;
   /** R3-1C CBSE Appendix IX disclosure (ADR-0051): schools whose boards include CBSE only. */
   disclosure?: boolean;
+  /** ADR-0061 admissions desk: the school's own switch `admissions_enabled` (default off). */
+  admissions?: boolean;
 }
 
 interface SchoolNavSection {
@@ -103,6 +105,21 @@ export function SchoolShell({
           icon: "users",
         },
         {
+          // ADR-0061 (FR-ENQ-002): the admissions desk, while the school's switch is on.
+          href: "/admissions",
+          label: t("admissions.nav"),
+          permission: ["admissions.read", "admissions.reports"],
+          feature: "admissions",
+          icon: "clipboard",
+        },
+        {
+          // ADR-0061 (FR-ENQ-001): where the school's settings holder turns the desk on.
+          href: "/admissions/settings",
+          label: t("admissions.navSettings"),
+          permission: "tenant.settings.manage",
+          icon: "settings",
+        },
+        {
           // R3-1B (ADR-0049, US-2603): families' answers on the school's optional purposes.
           href: "/consents",
           label: t("consents.nav"),
@@ -168,6 +185,13 @@ export function SchoolShell({
           icon: "clipboard",
         },
         {
+          // FT-03 / FT-04 (D89): results, remarks and printed report cards.
+          href: "/report-cards",
+          label: t("reportCards.nav"),
+          permission: ["report_card.read", "report_card.remark", "report_card.generate"],
+          icon: "file",
+        },
+        {
           // FT-08 (FR-YRE-019): year-end results and the UDISE+ progression sheet.
           href: "/year-end",
           label: t("yearEnd.nav"),
@@ -198,6 +222,20 @@ export function SchoolShell({
           href: "/students/board-candidates",
           label: t("boardCandidates.nav"),
           permission: ["student.update_nonidentity", "dq.readiness.read"],
+          icon: "clipboard",
+        },
+        {
+          // FT-10 (FR-EXP-031..040): board internal-assessment pre-check and check sheets.
+          href: "/marks/board-marks",
+          label: t("boardMarks.nav"),
+          permission: "dq.findings.read",
+          icon: "checkCircle",
+        },
+        {
+          // FT-10 (FR-EXP-041..047): CBSE Class X second (May) board exam list.
+          href: "/marks/second-exam",
+          label: t("boardMarks.second.nav"),
+          permission: ["student.update_nonidentity", "export.board"],
           icon: "clipboard",
         },
         {
@@ -424,6 +462,14 @@ export function SchoolShell({
           icon: "layers",
         },
         {
+          // FR-FEE-143..159 (D89): fees due before an exam and the polite reminder wave.
+          href: "/fees/before-exams",
+          label: t("fees.nav.beforeExams"),
+          permission: "finance.read",
+          feature: "fees",
+          icon: "calendar",
+        },
+        {
           // FM-01 (FR-FEE-038): students who left with fees still open.
           href: "/fees/left-with-dues",
           label: t("fees.nav.leftWithDues"),
@@ -450,12 +496,28 @@ export function SchoolShell({
           activePattern: "^/fees/reconcile/?$",
         },
         {
+          // ADR-0063 (FR-FEE-160..179): settlements of fee financing partners.
+          href: "/fees/financing",
+          label: t("fees.nav.financing"),
+          permission: ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
+          feature: "fees",
+          icon: "layers",
+        },
+        {
           // FM-08 (FR-FEE-131..141): cheques received, deposited, cleared or returned.
           href: "/fees/cheques",
           label: t("fees.nav.cheques"),
           permission: ["fee.collect", "fee.reconcile"],
           feature: "fees",
           icon: "file",
+        },
+        {
+          // ADR-0064 (FR-FEE-180..199): UPI Autopay switches and mandates.
+          href: "/fees/autopay",
+          label: t("fees.nav.autopay"),
+          permission: ["fee.collect", "fee.manage", "finance.read"],
+          feature: "fees",
+          icon: "calendar",
         },
         {
           // R2-2D (US-2111, FR-PAY-010): online payment exceptions and the daily check.
@@ -527,6 +589,13 @@ export function SchoolShell({
           icon: "clock",
         },
         {
+          // D89 (FR-KB-118): how SchoolOS AI handles the school's data (facts from config).
+          href: "/settings/ai-data",
+          label: t("admin.nav.aiData"),
+          permission: ["tenant.settings.manage", "kb.ask"],
+          icon: "sparkles",
+        },
+        {
           // FR-DPDP-004/006: the privacy contact, the request target and the record classes.
           href: "/settings/privacy",
           label: t("privacy.nav.settings"),
@@ -561,6 +630,15 @@ export function SchoolShell({
           href: "/settings/fees",
           label: t("fees.nav.feeSettings"),
           permission: ["fee.manage", "finance.read"],
+          feature: "fees",
+          icon: "settings",
+          activePattern: "^/settings/fees/?$",
+        },
+        {
+          // ADR-0063 (FR-FEE-160..162): the school's switch for fee financing and its partners.
+          href: "/settings/fees/financing",
+          label: t("fees.nav.financingSettings"),
+          permission: ["fee.manage", "fee.collect", "fee.reconcile", "finance.read"],
           feature: "fees",
           icon: "settings",
         },
@@ -599,6 +677,20 @@ export function SchoolShell({
           href: "/compliance/policies",
           label: t("compliancePolicies.nav"),
           permission: "compliance.read",
+          icon: "file",
+        },
+        {
+          // FR-WEL-002: the Supreme Court's student mental-health guidelines checklist.
+          href: "/compliance/wellbeing",
+          label: t("wellbeing.nav"),
+          permission: "compliance.read",
+          icon: "checkCircle",
+        },
+        {
+          // ADR-0062: the restricted referral register (principal, designated counsellor).
+          href: "/compliance/wellbeing/referrals",
+          label: t("wellbeingReferrals.nav"),
+          permission: "wellbeing.referral.manage",
           icon: "file",
         },
         {

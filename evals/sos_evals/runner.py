@@ -22,6 +22,7 @@ from sos_evals import (
     fees,
     judge,
     metrics,
+    notices,
     sentences,
     status,
 )
@@ -104,6 +105,16 @@ class Metrics(_Model):
     fee_guessed_link_count: int | None = None
     fee_citation_validity: float | None = None
     fee_refusal_correctness: float | None = None
+    # "Draft with AI" parent notices (sos_evals.notices; D89). None when not measured.
+    notice_items: int = 0
+    notice_unsupported_figures: int | None = None
+    notice_citation_validity: float | None = None
+    notice_uncited_figure_sentences: int | None = None
+    notice_faithfulness: float | None = None
+    notice_plain_length_rate: float | None = None
+    notice_key_date_recall: float | None = None
+    notice_whatsapp_fit: float | None = None
+    notice_draft_rate: float | None = None
     # "What's due this week?" (sos_evals.due; D74, list_due_tasks). None when not measured.
     due_items: int = 0
     due_leakage_count: int | None = None
@@ -339,6 +350,7 @@ class RunResult(_Model):
     outcomes: tuple[ItemOutcome, ...]
     circular_outcomes: tuple[circulars.CircularOutcome, ...] = ()
     fee_outcomes: tuple[fees.FeeOutcome, ...] = ()
+    notice_outcomes: tuple[notices.NoticeOutcome, ...] = ()
     due_outcomes: tuple[due.DueOutcome, ...] = ()
     status_outcomes: tuple[status.StatusOutcome, ...] = ()
     contextual_outcomes: tuple[contextual.CtxOutcome, ...] = ()
@@ -382,7 +394,7 @@ def _judge_pass(
     return found, outcomes, spent
 
 
-def run(  # noqa: PLR0915 - one short block per eval set
+def run(  # noqa: PLR0912, PLR0915 - one short block per eval set
     items: Sequence[EvalItem],
     corpus: Mapping[str, CorpusItem],
     retrieval: RetrievalAdapter,
@@ -392,6 +404,8 @@ def run(  # noqa: PLR0915 - one short block per eval set
     circular_cases: Sequence[circulars.CircularCase] = (),
     fee: fees.FeeAdapter | None = None,
     fee_cases: Sequence[fees.FeeCase] = (),
+    notice: notices.NoticeDraftAdapter | None = None,
+    notice_cases: Sequence[notices.NoticeCase] = (),
     due_adapter: due.DueAdapter | None = None,
     due_cases: Sequence[due.DueCase] = (),
     status_adapter: status.StatusAdapter | None = None,
@@ -441,6 +455,10 @@ def run(  # noqa: PLR0915 - one short block per eval set
     if fee is not None and fee_cases:
         dues, fee_outcomes = fees.run(fee_cases, fee)
         overall = overall.model_copy(update=dues.model_dump())
+    notice_outcomes: tuple[notices.NoticeOutcome, ...] = ()
+    if notice is not None and notice_cases:
+        drafted, notice_outcomes = notices.run(notice_cases, notice)
+        overall = overall.model_copy(update=drafted.model_dump())
     due_outcomes: tuple[due.DueOutcome, ...] = ()
     if due_adapter is not None and due_cases:
         tasks, due_outcomes = due.run(due_cases, due_adapter)
@@ -493,6 +511,7 @@ def run(  # noqa: PLR0915 - one short block per eval set
         outcomes=tuple(outcomes),
         circular_outcomes=circular_outcomes,
         fee_outcomes=fee_outcomes,
+        notice_outcomes=notice_outcomes,
         due_outcomes=due_outcomes,
         status_outcomes=status_outcomes,
         contextual_outcomes=ctx_outcomes,

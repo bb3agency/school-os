@@ -7,7 +7,7 @@ import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -240,9 +240,14 @@ export function PoliciesScreen() {
       ]}
       actions={
         manage && data ? (
-          <Button variant="primary" onClick={() => setEditing({ mode: "add" })}>
-            {t("addButton")}
-          </Button>
+          <>
+            <ButtonLink variant="secondary" href="/compliance/policies/templates">
+              {t("templatesLink")}
+            </ButtonLink>
+            <Button variant="primary" onClick={() => setEditing({ mode: "add" })}>
+              {t("addButton")}
+            </Button>
+          </>
         ) : undefined
       }
     />

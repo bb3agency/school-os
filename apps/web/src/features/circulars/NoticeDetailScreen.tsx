@@ -36,6 +36,7 @@ import {
   useNotice,
   type Notice,
 } from "./data";
+import { AiDraftPanel } from "./AiDraftPanel";
 import { AiNote, LoadGate, NoticeStatusPill } from "./parts";
 
 type Field = "title_en" | "body_en" | "title_te" | "body_te";
@@ -135,6 +136,17 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
 
   return (
     <div className="space-y-4">
+      {/* D89: the AI only fills these fields; the person still saves and approves. */}
+      <AiDraftPanel
+        notice={base}
+        onUse={(draft) =>
+          setValues((current) => ({
+            ...current,
+            ...(draft.title !== undefined ? { title_en: draft.title } : {}),
+            ...(draft.body !== undefined ? { body_en: draft.body } : {}),
+          }))
+        }
+      />
       <form id={formId} onSubmit={(event) => void save(event)} noValidate className="space-y-4">
         <div className={telugu ? "grid gap-4 lg:grid-cols-2" : "max-w-3xl"}>
           <fieldset className="space-y-3">

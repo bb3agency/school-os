@@ -50,6 +50,8 @@ ClassCode = Annotated[
     str, BeforeValidator(nfc), StringConstraints(pattern=r"^[A-Z0-9][A-Z0-9_-]{0,15}$")
 ]
 YearLabel = Annotated[str, BeforeValidator(nfc), StringConstraints(pattern=r"^\d{4}-\d{2}$")]
+# ADR-0061: seats a class has for admissions (capacity, FR-ENQ-031).
+AdmissionSeats = Annotated[int, Field(ge=1, le=2000)]
 
 # School calendar dates (academic years, enrolments): years 2000-2999 only. A date at the edge
 # of the calendar (year 1 or 9999) reached the date maths and the database unchecked (audit
@@ -448,6 +450,19 @@ class TenantSettings(BaseModel):
         "also needs the platform flag ``fees.enabled``). In ``alongside`` mode this is how the "
         "owner turns fees on despite the ERP (ADR-0042 decision 12). Audited with its value.",
     )
+    # ADR-0061 admissions desk (FR-ENQ-001, FR-ENQ-031).
+    admissions_enabled: bool = Field(
+        default_factory=bool,  # False; optional in the schema
+        description="The school keeps its admission enquiry register in SchoolOS (ADR-0061; "
+        "off by default). Audited with its value. Recorded enquiries are kept when it is "
+        "turned off.",
+    )
+    admission_seats: dict[ClassCode, AdmissionSeats] = Field(
+        default_factory=dict,
+        max_length=40,
+        description="Seats per class code (capacity); the admissions desk shows seats "
+        "remaining (FR-ENQ-031). Classes not listed have no seat limit shown.",
+    )
     # R3-1A (ADR-0048): privacy contact and the target for answering requests.
     privacy_contact: PrivacyContact | None = Field(
         default=None,
@@ -500,6 +515,12 @@ class TenantSettingsPatch(_In):
         description="Turn the fee ledger and receipts on or off for the school (FR-FEE-001). "
         "Recorded data is kept when it is turned off.",
     )
+    # ADR-0061 admissions desk: the switch audited with its value, seats with field names.
+    admissions_enabled: bool | None = Field(
+        default=None,
+        description="Turn the admission enquiry register on or off for the school (ADR-0061).",
+    )
+    admission_seats: dict[ClassCode, AdmissionSeats] | None = Field(default=None, max_length=40)
     # R3-1A (ADR-0048). Both audited with field names only.
     privacy_contact: PrivacyContact | None = None
     privacy_request_target_days: int | None = Field(default=None, ge=1, le=7)

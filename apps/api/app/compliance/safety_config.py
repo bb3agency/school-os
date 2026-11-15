@@ -95,6 +95,53 @@ class ChecksCatalogue(_Model):
         return {k: v for k, v in self.kinds.items() if k != OTHER and v.applies_to(boards)}
 
 
+TEMPLATE_FACTS: Final = frozenset(
+    {"school_name", "ai_provider", "ai_region", "ai_retention_line", "query_retention_days"}
+)
+"""Placeholders a policy template may use: facts read at request time (FR-KB-122)."""
+_PLACEHOLDER: Final = re.compile(r"\{([a-z_]+)\}")
+
+
+class PolicyTemplate(_Model):
+    """A short policy text a school can start from (FR-KB-122..FR-KB-125; D89): versioned here,
+    filled with facts from the configuration, printed, reviewed and uploaded by the school as
+    its own policy (the library keeps the clean PDF the school adds)."""
+
+    key: str = Field(pattern=KEY.pattern)
+    version: int = Field(ge=1, le=999)
+    title: str = Field(min_length=5, max_length=120)
+    summary: str = Field(min_length=10, max_length=300)
+    suggested_roles: tuple[str, ...] = Field(max_length=20)
+    sections: tuple[tuple[str, str], ...] = Field(min_length=1, max_length=20)
+    """(heading, text) pairs; text may use the :data:`TEMPLATE_FACTS` placeholders only."""
+
+    @model_validator(mode="after")
+    def _placeholders(self) -> PolicyTemplate:
+        for heading, text in self.sections:
+            if not heading.strip() or not text.strip():
+                raise ValueError(f"{self.key}: empty section")
+            unknown = set(_PLACEHOLDER.findall(text)) - TEMPLATE_FACTS
+            if unknown or "{" in _PLACEHOLDER.sub("", text) or "}" in _PLACEHOLDER.sub("", text):
+                raise ValueError(f"{self.key}: unknown placeholder {sorted(unknown)}")
+        return self
+
+
+class OutlineSection(_Model):
+    heading: str = Field(min_length=3, max_length=80)
+    guidance: str = Field(min_length=10, max_length=600)
+
+
+class PolicyOutline(_Model):
+    """A policy outline the office prints and adapts (FR-WEL-005; ``verified: false``)."""
+
+    title: str = Field(min_length=3, max_length=120)
+    verified: bool
+    source: str = Field(min_length=10)
+    ack_roles: tuple[str, ...] = Field(max_length=50)
+    review_months: int = Field(ge=1, le=60)
+    sections: tuple[OutlineSection, ...] = Field(min_length=1, max_length=20)
+
+
 class PolicyRules(_Model):
     version: int = Field(ge=1)
     verified: bool
@@ -103,6 +150,23 @@ class PolicyRules(_Model):
     reminders: Reminders
     due_soon_days: int = Field(ge=1, le=180)
     max_roles: int = Field(ge=1, le=50)
+    templates: tuple[PolicyTemplate, ...] = Field(default=(), max_length=20)
+    outlines: dict[str, PolicyOutline] = Field(default_factory=dict)
+    """Policy outlines the office prints and adapts by hand (FR-WEL-005)."""
+
+    @model_validator(mode="after")
+    def _unique_templates(self) -> PolicyRules:
+        keys = [t.key for t in self.templates]
+        if len(keys) != len(set(keys)):
+            raise ValueError("policy template keys must be unique")
+        return self
+
+    @model_validator(mode="after")
+    def _outlines(self) -> PolicyRules:
+        for key in self.outlines:
+            if not KEY.fullmatch(key):
+                raise ValueError(f"bad policy outline key {key!r}")
+        return self
 
 
 def parse_checks(raw: object) -> ChecksCatalogue:
@@ -173,7 +237,10 @@ __all__ = [
     "CheckKind",
     "CheckState",
     "ChecksCatalogue",
+    "OutlineSection",
+    "PolicyOutline",
     "PolicyRules",
+    "PolicyTemplate",
     "Reminders",
     "ReviewState",
     "add_months",

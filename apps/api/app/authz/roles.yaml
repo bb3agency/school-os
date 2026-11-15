@@ -83,6 +83,8 @@ roles:
       privacy.read: school
       privacy.request.manage: school
       privacy.request.decide: school_step_up
+      # ADR-0061 admissions desk (D89): the owner sees the counts
+      admissions.reports: school
 
   principal:
     name_en: Principal
@@ -134,6 +136,12 @@ roles:
       attendance.read: school
       exam.manage: school
       exam.unlock: school_step_up  # FT-01 (D84): only the principal unlocks a locked exam
+      report_card.read: school  # FT-04 (D89)
+      report_card.generate: school  # FT-04 (D89)
+      report_card.approve: school  # FT-04 (D89): only the principal approves and releases
+      report_card.remark: school  # FT-04 (D89): keeps every class-teacher grant (PO to confirm)
+      marks.subject.record: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
+      marks.subject.read: school  # FT-02 (D89): keeps every teacher grant (PO to confirm)
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
@@ -189,6 +197,14 @@ roles:
       privacy.read: school
       privacy.request.manage: school
       privacy.request.decide: school_step_up
+      # ADR-0062 student wellbeing referral register (D89): the principal only; the designated
+      # counsellor gets it through a custom role.
+      wellbeing.referral.manage: school
+      # ADR-0061 admissions desk (D89)
+      admissions.read: school
+      admissions.manage: school
+      admissions.admit: school
+      admissions.reports: school
 
   office_admin:
     name_en: Office admin
@@ -256,6 +272,10 @@ roles:
       # R3-1A privacy requests (ADR-0048; docs/07 §6.2)
       privacy.read: school
       privacy.request.manage: school
+      # ADR-0061 admissions desk (D89)
+      admissions.read: school
+      admissions.manage: school
+      admissions.admit: school
 
   office_staff:
     name_en: Office staff
@@ -290,6 +310,9 @@ roles:
       # R3-1B consents (ADR-0049; docs/07 §6.2)
       consent.read: school
       consent.record: school
+      # ADR-0061 admissions desk (D89): the office works the enquiry register
+      admissions.read: school
+      admissions.manage: school
 
   accountant:
     name_en: Accountant
@@ -349,6 +372,8 @@ roles:
       subject.allocate: school  # FT-02 (ADR-0060)
       year_result.read: school  # FT-08 (D85)
       completeness.read: school  # FT-14 (D86)
+      report_card.read: school  # FT-04 (D89)
+      report_card.generate: school  # FT-04 (D89)
       apaar.consent.read: school
       # R3-1B consents (ADR-0049; docs/07 §6.2)
       consent.read: school
@@ -373,6 +398,8 @@ roles:
       attendance.read: scoped
       marks.record: scoped
       marks.read: scoped
+      report_card.read: scoped  # FT-04 (D89): their sections
+      report_card.remark: scoped  # FT-04 (D89): remarks for their sections
       support.ticket.create: school
       apaar.consent.read: scoped
       # R2-1C messaging (ADR-0043)
@@ -444,3 +471,4 @@ breakglass_role:
       student.read_basic: scoped
       dq.findings.read: scoped
       document.read: scoped
+

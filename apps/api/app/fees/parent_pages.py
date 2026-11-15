@@ -72,6 +72,8 @@ class ParentReceipt:
     mode: str
     cancelled_on: dt.date | None
     pdf_ready: bool
+    # FR-FEE-177 (ADR-0063): "Paid through <partner> (EMI with partner)"; no EMI schedule.
+    financing_partner: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,9 +148,13 @@ def receipt(session: Session, receipt_id: uuid.UUID) -> ParentReceipt | None:
         ),
         amount=row.amount,
         amount_in_words=str(content.get("amount_in_words", "")),
-        mode=row.mode,
+        # ADR-0064 (FR-FEE-196): an Autopay debit's receipt says "Paid by UPI Autopay".
+        mode="upi_autopay" if (row.mode_details or {}).get("via") == "upi_autopay" else row.mode,
         cancelled_on=receipts.cancelled_on(session, row),
         pdf_ready=row.status != "cancelled" and row.document_id is not None,
+        financing_partner=(
+            str(row.mode_details.get("partner") or "") or None if row.mode == "financing" else None
+        ),
     )
 
 

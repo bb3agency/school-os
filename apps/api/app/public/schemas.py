@@ -95,6 +95,11 @@ class ParentReceiptOut(_Out):
     cancelled_on: dt.date | None
     has_pdf: bool
     tax_certificate: ParentTaxCertificateOut | None = None
+    financing_partner: str | None = Field(
+        default=None,
+        description="FR-FEE-177: the fee financing partner the fee was paid through (the parent "
+        "repays the partner in EMIs; the schedule is the partner's)",
+    )
 
 
 class ParentDueInstalmentOut(_Out):
@@ -156,6 +161,45 @@ class ParentOptinOut(_Out):
     school_language: ParentLanguage
 
 
+class ParentAutopayInstalmentOut(_Out):
+    """One upcoming instalment Autopay would take: its label, due date and amount (the fee
+    heads it still owes, never a late fee; capped at the limit)."""
+
+    instalment_no: int
+    label: str
+    due_on: dt.date
+    amount: Rupees
+
+
+class ParentAutopayOut(_Out):
+    """ADR-0064 (amends ADR-0046 decision 2): the UPI Autopay page of a fee account: the child's
+    first name and class, the mandate's status (``none`` before one is started), the most one
+    debit may take, the notice the bank sends before each debit, the upcoming instalments and
+    whether the parent may start or stop Autopay now. No UPI ID, bank or amount history."""
+
+    child_first_name: str
+    class_name: str | None
+    status: Literal["none", "created", "active", "paused", "cancelled", "rejected", "expired"]
+    limit: Rupees
+    notice_hours: int
+    notify_days_before_due: int
+    upcoming: list[ParentAutopayInstalmentOut]
+    can_start: bool
+    can_stop: bool
+    office_phone: str | None
+
+
+class ParentAutopayStartOut(_Out):
+    """Where to send the parent: the provider's hosted mandate page (FR-PUB-010 host list)."""
+
+    redirect_url: str
+    reused: bool
+
+
+class ParentAutopayStopOut(_Out):
+    status: Literal["cancelled"]
+
+
 class LinkEnvelopeOut(_Out):
     """The parent page for the cookie's link (``/p/view``): which page it is, until when it
     works, its language (the guardian's choice, else the school's parent language, else English:
@@ -170,6 +214,7 @@ class LinkEnvelopeOut(_Out):
     dues: ParentDuesOut | None = None
     optin: ParentOptinOut | None = None
     closure: ParentClosureOut | None = None
+    autopay: ParentAutopayOut | None = None
 
 
 class ParentDocumentLinkOut(_Out):
@@ -221,6 +266,10 @@ __all__ = [
     "LinkEnvelopeOut",
     "LinkExchangeIn",
     "LinkExchangeOut",
+    "ParentAutopayInstalmentOut",
+    "ParentAutopayOut",
+    "ParentAutopayStartOut",
+    "ParentAutopayStopOut",
     "ParentClosureOut",
     "ParentDocumentLinkOut",
     "ParentDocumentPreparingOut",

@@ -1,0 +1,32 @@
+{
+  "entity": "event",
+  "account_id": "acc_SYNTHETIC0001",
+  "event": "token.cancelled",
+  "contains": [
+    "token"
+  ],
+  "payload": {
+    "token": {
+      "entity": {
+        "id": "token_SYNTHETIC0001",
+        "entity": "token",
+        "customer_id": "cust_SYNTHETIC0001",
+        "method": "upi",
+        "recurring": true,
+        "recurring_details": {
+          "status": "cancelled",
+          "failure_reason": null
+        },
+        "vpa": {
+          "username": "synthetic.payer",
+          "handle": "example",
+          "name": "Synthetic Payer"
+        },
+        "max_amount": 1500000,
+        "expired_at": 1830000000,
+        "created_at": 1790000000
+      }
+    }
+  },
+  "created_at": 1790000100
+}

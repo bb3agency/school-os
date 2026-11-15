@@ -242,6 +242,9 @@ def test_FR_TEN_012_settings_read_and_update(school: Any, api: Any, admin_engine
         # R3-1A (ADR-0048, FR-DPDP-004, FR-DPDP-006): no contact yet, 7-day target.
         "privacy_contact": None,
         "privacy_request_target_days": 7,
+        # ADR-0061 (FR-ENQ-001, FR-ENQ-030): admissions off, no seat targets yet.
+        "admissions_enabled": False,
+        "admission_seats": {},
     }
     owner = school.people["owner"]
     etag = got.headers["ETag"]

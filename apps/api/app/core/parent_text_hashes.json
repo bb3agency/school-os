@@ -6,6 +6,8 @@
     "messaging.contact_slip": "819ae299eb2ca79ec190f9d5067a3af4fe2e1fc265f745348dbdbbd5173aea14",
     "messaging.slip": "58a3ff4dc636cdbb0421080229f36d255140eeec7baeb53a2c1803cd91262167",
     "messaging.template.absence_alert": "8a513172aa623a94d2e77da64659a2b0a0a604bba2468290570c4e24b8596097",
+    "messaging.template.admission_appointment": "448ef16c7ba0393a3574bb2b5d66a64e15e120485299963292815923b0ac3634",
+    "messaging.template.exam_fee_reminder": "d1904c78df6eedc8a9d9ca1b00d5cecb40b0ef287d1a752d03325390d0821531",
     "messaging.template.fee_receipt": "7174ea8d370b1109f98c9ac4f9da0b508962df879f5f63e3e7f11af80632d224",
     "messaging.template.fee_reminder": "d89353861f86fad15c4e46a9d6d84000ab631d22681860813f991af651e1da77",
     "messaging.template.late_arrival": "5726396bb9cf1506d2972acb15629b95bfb02cf39ac0fa622fd5cf37b75dbf5b",
@@ -19,7 +21,7 @@
     "messaging.text.contact_change_received": "c0342bf00ab5a8bde70e6fae33fd8b7792dde5390871661abc6b5dfea9c52b1a",
     "messaging.text.optin_stopped": "c8def9c9b636bebf9cc4b223576fbcaaee65e8641cd671766af2b9e132a0984b",
     "privacy.consent_form": "8dfe008470605db7a3aec8e4631b2acddceea576ca71c90d4f51be4e55ce9e5e",
-    "public.pages": "1f550ad9206b0731a030219705605783b32eb953487800a43726f0801d78d5c1",
-    "public.shell": "f955b2a36eb7e1844dff15e87c26f41ba66aa234d7396edd6600edc38997a9b7"
+    "public.pages": "cfd10f24472cf32ec8403b52b948777ba28831c73cfb90f2f7c93cb66dc8dc4c",
+    "public.shell": "9f90ea774075a12de40ca6237bb19d97fef5d7d7c9953ef999339f0b35d8d4cd"
   }
 }

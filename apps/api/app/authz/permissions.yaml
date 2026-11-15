@@ -257,6 +257,25 @@ permissions:
     description: Choose which teacher teaches which subject in which section (subject allocation; not a timetable)
     sensitivity: normal
     step_up: false
+  # FT-03 / FT-04 report cards (D89; 0114_report_cards; FR-RC-*): read and remark follow the
+  # membership's section scopes (class teachers: their sections); generate and approve are
+  # school-wide only.
+  report_card.read:
+    description: "See report-card batches, print previews and download report-card PDFs (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  report_card.remark:
+    description: "Write the class teacher's remark on report cards (class teachers: their sections)"
+    sensitivity: sensitive
+    step_up: false
+  report_card.generate:
+    description: Generate and regenerate a section's report cards from locked exams
+    sensitivity: sensitive
+    step_up: false
+  report_card.approve:
+    description: Approve and release a section's report cards for printing
+    sensitivity: sensitive
+    step_up: false
   # FT-08 year-end progression pack (D85; 0090_year_end; FR-YRE-*): school-wide only.
   year_result.read:
     description: See annual results, held-back decisions and the UDISE+ progression sheet
@@ -466,6 +485,33 @@ permissions:
     step_up: false
   compliance.manage:
     description: Record, renew, correct and remove the school's compliance certificates and choose who renews them
+    sensitivity: normal
+    step_up: false
+  # --- student wellbeing referral register (ADR-0062; FR-WEL-031..040; D89). Migration
+  # 0116_wellbeing upserts it. Restricted (C3) and purpose-limited; the register is off until
+  # the school switches it on, and the service also requires the principal role or being the
+  # designated counsellor (who receives this key through a custom role).
+  wellbeing.referral.manage:
+    description: See and keep the student wellbeing referral register (restricted; only when the school has switched it on, and only the principal and the designated counsellor)
+    sensitivity: critical
+    step_up: false
+  # --- ADR-0061 admissions desk: the enquiry register (docs/07 §6.2; FR-ENQ-*). Migration
+  # 0117_admissions_enquiries upserts these. School-wide only; prospective families (C2/C3),
+  # admission follow-up only (invariant 14).
+  admissions.read:
+    description: See the admission enquiry register, families who asked about a seat, their stage, follow-ups and timeline (prospective families, admission follow-up only)
+    sensitivity: sensitive
+    step_up: false
+  admissions.manage:
+    description: Record and edit admission enquiries, assign them, log calls, move them through the stages and send the appointment confirmation on WhatsApp
+    sensitivity: sensitive
+    step_up: false
+  admissions.admit:
+    description: Admit an enquiry, creating the student and guardian records, the admission register number and the admission fee receipt
+    sensitivity: sensitive
+    step_up: false
+  admissions.reports:
+    description: See admission counts by source, stage, class and week, conversion per source and overdue follow-ups (counts only)
     sensitivity: normal
     step_up: false
   # --- control plane (docs/07 §6.5, contract §5); never grantable to tenant roles ------------

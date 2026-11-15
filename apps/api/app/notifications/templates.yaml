@@ -528,6 +528,18 @@ templates:
       title: "{state, select, expired {పాఠశాల ధృవపత్రం గడువు ముగిసింది} other {పాఠశాల ధృవపత్రం గడువు త్వరలో ముగుస్తుంది}}"
       body: "{state, select, expired {{certificate} గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం ముగిసింది.} other {{certificate} గడువు {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} ముగుస్తుంది.}} పునరుద్ధరణ ప్రారంభించి, కొత్త ధృవపత్రాన్ని రిజిస్టర్‌లో నమోదు చేయండి."
 
+  # ADR-0061 admissions desk (FR-ENQ-018): admission follow-ups due today or overdue. Counts only
+  # (never a family's name). Staff only.
+  admissions.follow_up.due:
+    params: [count, overdue]
+    resource_type: admissions_desk
+    en:
+      title: "{count, plural, one {An admission follow-up is due} other {# admission follow-ups are due}}"
+      body: "{count, plural, one {One family is waiting for a call or visit} other {# families are waiting for a call or visit}}{overdue, plural, =0 {.} other {, # of them overdue.}} Open the admissions desk to follow up and log each call."
+    te:
+      title: "{count, plural, one {ఒక అడ్మిషన్ ఫాలో-అప్ ఉంది} other {# అడ్మిషన్ ఫాలో-అప్‌లు ఉన్నాయి}}"
+      body: "{count, plural, one {ఒక కుటుంబం కాల్ లేదా సందర్శన కోసం ఎదురుచూస్తోంది} other {# కుటుంబాలు కాల్ లేదా సందర్శన కోసం ఎదురుచూస్తున్నాయి}}{overdue, plural, =0 {.} other {, వాటిలో # గడువు దాటాయి.}} అడ్మిషన్ డెస్క్ తెరిచి ఫాలో-అప్ చేసి ప్రతి కాల్‌ను నమోదు చేయండి."
+
   # FC-09 safety checks (FR-COMP-051): a drill or periodic check falls due soon or is overdue.
   # `check` is the catalogue label (checks.yaml), never a name the school typed. Staff only.
   compliance.check.due:
@@ -562,6 +574,19 @@ templates:
     te:
       title: "{state, select, overdue {పాఠశాల విధాన సమీక్ష గడువు దాటింది} other {పాఠశాల విధానం సమీక్షకు వస్తోంది}}"
       body: "{state, select, overdue {ఒక విధాన సమీక్ష గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {ఒక విధానం {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} సమీక్షకు వస్తుంది.}} సమీక్షించి, విధానాల జాబితాలో సమీక్షించినట్లు గుర్తించండి."
+
+  # Student wellbeing guidelines (FR-WEL-013): the next staff wellbeing training (at least twice
+  # a year) is due soon or overdue. Params are counts; staff only. Telugu text unreviewed (kept
+  # dormant while SOS_TELUGU_ENABLED is off).
+  compliance.wellbeing.training_due:
+    params: [days, state]
+    resource_type: wellbeing_session
+    en:
+      title: "{state, select, overdue {Staff wellbeing training is overdue} other {Staff wellbeing training is due soon}}"
+      body: "{state, select, overdue {The next staff training on student mental health was due {days, plural, one {# day} other {# days}} ago.} other {The next staff training on student mental health is due {days, plural, =0 {today} one {in # day} other {in # days}}.}} Hold it, then log it under Student wellbeing guidelines."
+    te:
+      title: "{state, select, overdue {సిబ్బంది శ్రేయస్సు శిక్షణ గడువు దాటింది} other {సిబ్బంది శ్రేయస్సు శిక్షణ త్వరలో చేయాలి}}"
+      body: "{state, select, overdue {విద్యార్థుల మానసిక ఆరోగ్యంపై తదుపరి సిబ్బంది శిక్షణ గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {విద్యార్థుల మానసిక ఆరోగ్యంపై తదుపరి సిబ్బంది శిక్షణ {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} చేయాలి.}} శిక్షణ నిర్వహించి, విద్యార్థుల శ్రేయస్సు మార్గదర్శకాల్లో నమోదు చేయండి."
 
   # R3-1D portal calendar (FR-RDY-006, FR-RDY-007; ADR-0053). Staff only, never parents (D45).
   # Params are a portal code and counts: the readiness of the event's linked profile across the

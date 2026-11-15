@@ -194,6 +194,13 @@ EXPECTED_TABLES = {
     "year_results",  # FT-08 (0090_year_end)
     "subjects",  # FT-02 (0106_subject_catalogue)
     "subject_allocations",
+    "class_schemes",  # FT-03 / FT-04 (0114_report_cards)
+    "subject_results",
+    "report_card_settings",
+    "report_card_remarks",
+    "report_card_batches",
+    "report_cards",
+    "dq_board_mark_sources",  # FT-10 (0118_board_marks)
     "behaviour_notes",
     "insight_flags",
     "flag_actions",
@@ -261,12 +268,24 @@ EXPECTED_TABLES = {
     "messaging_absence_replies",
     # FC-01 (0096_compliance_register): the school's certificate register.
     "compliance_certificates",
+    # ADR-0061 (0117_admissions_enquiries): the admission enquiry register and its timeline.
+    "admission_enquiries",
+    "admission_enquiry_events",
     # FC-09/FC-10 (0098_drills_policies): the safety check log, policies and acknowledgements.
     "compliance_checks",
     "compliance_policies",
     "compliance_policy_acks",
     # FC-07 (0101_inspection_packs): the inspection pack log.
     "inspection_packs",
+    # FR-WEL (0116_wellbeing): the wellbeing guidelines records and the referral register
+    # (ADR-0062: the full export is the only export it is in; notes masked by default).
+    "wellbeing_profile",
+    "wellbeing_services",
+    "wellbeing_sessions",
+    "wellbeing_session_attendees",
+    "wellbeing_confirmations",
+    "wellbeing_referral_settings",
+    "wellbeing_referrals",
     # FO-09 (0102_tc_requests): the TC request log.
     "tc_requests",
     "fees_receipt_cancellations",
@@ -279,12 +298,25 @@ EXPECTED_TABLES = {
     "fees_upi_confirmations",
     # FM-08 (0103_bank_matching): cheque deposited / cleared / returned events.
     "fees_cheque_status_events",
+    # ADR-0063 (0115_fee_financing): fee financing partners, financed payments, settlements and
+    # the school's financing cost (no file hash).
+    "fees_financing_settings",
+    "fees_financing_partners",
+    "fees_financed_payments",
+    "fees_financing_settlement_imports",
+    "fees_financing_settlement_lines",
+    "fees_financing_cost_entries",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",
     "fees_provider_payments",
     "fees_reconciliation_runs",
     "fees_reconciliation_items",
+    # ADR-0064 UPI Autopay (0112_upi_autopay): no payer detail or secret is stored.
+    "fees_autopay_settings",
+    "fees_autopay_plans",
+    "fees_autopay_mandates",
+    "fees_autopay_debits",
     # DL-07: restricted document files left out of an export without restricted details.
     "documents_withheld",
     # R3-1B (0067_consents_breach, FR-DPDP-018): consents and the breach register (no texts).

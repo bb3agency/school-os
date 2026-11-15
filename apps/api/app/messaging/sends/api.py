@@ -18,7 +18,13 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep
-from app.messaging.sends import closures, reach, service
+from app.messaging.sends import closures, exam_wave, reach, service
+from app.messaging.sends.exam_wave_schemas import (
+    ExamWaveConfirmIn,
+    ExamWaveIn,
+    ExamWaveOut,
+    ExamWavePreviewOut,
+)
 from app.messaging.sends.schemas import (
     AutomaticOut,
     BroadcastConfirmIn,
@@ -199,6 +205,44 @@ def send_fee_reminders(
     ``messaging_not_connected``, ``messaging_paused``, ``template_not_approved``,
     ``template_paused``, ``messaging_currency_not_inr``. Audited."""
     return idem.run(db, body, lambda: service.confirm_fee_reminders(db, ctx, body), status_code=202)
+
+
+# --- FR-FEE-152..157 (D89): the fee reminder wave before an exam ------------------------------
+
+
+@router.post(
+    "/fees/before-exams/reminders/preview",
+    response_model=ExamWavePreviewOut,
+    responses=_UNAVAILABLE,
+)
+def preview_exam_fee_reminders(
+    ctx: Sender, db: TenantDB, body: ExamWaveIn, response: Response
+) -> ExamWavePreviewOut:
+    """Before sending the reminder wave for an exam: students and families with fees overdue
+    this year, messages to queue, who is left out by reason (a family an earlier wave for the
+    exam reached is left out), what earlier waves reached, and the estimated Meta cost incl.
+    GST (``message.send`` and ``finance.read``, school-wide). Counts only; nothing is sent.
+    Errors: 403 without ``finance.read``; 404 exam (or fees off); 422 ``section_ids``
+    (``not_in_exam``, ``too_many``)."""
+    response.headers["Cache-Control"] = "no-store"
+    return exam_wave.preview(db, ctx, body)
+
+
+@router.post(
+    "/fees/before-exams/reminders",
+    response_model=ExamWaveOut,
+    status_code=202,
+    responses=_UNAVAILABLE,
+)
+def send_exam_fee_reminders(
+    *, ctx: Sender, db: TenantDB, body: ExamWaveConfirmIn, idem: IdempotencyDep
+) -> Response:
+    """Send the previewed wave (``message.send`` and ``finance.read``; ``Idempotency-Key``):
+    one polite message per student and opted-in guardian, once per exam, saying the child will
+    sit the exam as usual; sent outside quiet hours within the daily cap. Errors: 409
+    ``preview_stale`` (preview again), ``messaging_not_connected``, ``messaging_paused``,
+    ``template_not_approved``, ``template_paused``, ``messaging_currency_not_inr``. Audited."""
+    return idem.run(db, body, lambda: exam_wave.send(db, ctx, body), status_code=202)
 
 
 @router.get(

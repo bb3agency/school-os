@@ -16,6 +16,7 @@ from celery.schedules import crontab
 from kombu import Queue
 
 from app.admin.tasks import beat_schedule as admin_beat_schedule
+from app.admissions.tasks import beat_schedule as admissions_beat_schedule
 from app.breakglass.tasks import beat_schedule as breakglass_beat_schedule
 from app.brief.tasks import beat_schedule as brief_beat_schedule
 from app.certificates.tasks import beat_schedule as certificates_beat_schedule
@@ -28,6 +29,7 @@ from app.core.telemetry import setup_telemetry
 from app.documents.tasks import beat_schedule as documents_beat_schedule
 from app.dq.tasks import beat_schedule as dq_beat_schedule
 from app.exports.tasks import beat_schedule as exports_beat_schedule
+from app.fees.autopay_tasks import beat_schedule as fees_autopay_beat_schedule
 from app.fees.tasks import beat_schedule as fees_beat_schedule
 from app.fees.tasks_online import beat_schedule as payments_beat_schedule
 from app.fees.upi_tasks import beat_schedule as fees_upi_beat_schedule
@@ -44,6 +46,7 @@ from app.privacy.breach_tasks import beat_schedule as breach_beat_schedule
 from app.privacy.tasks import beat_schedule as privacy_beat_schedule
 from app.public.tasks import beat_schedule as public_beat_schedule
 from app.tally.tasks import beat_schedule as tally_beat_schedule
+from app.wellbeing.tasks import beat_schedule as wellbeing_beat_schedule
 
 # Importing identity.service registers the system-role cloning hook in
 # tenancy.POST_PROVISION_HOOKS so provisioning behaves the same in workers as in the API.
@@ -53,6 +56,7 @@ import app.identity.service  # isort: skip
 # app.tenancy at import; the purge refuses to run unless all of them are registered.
 import app.academics.service  # isort: skip
 import app.admin.service  # isort: skip
+import app.admissions.service  # isort: skip
 import app.apaar.service  # isort: skip
 import app.breakglass.service  # isort: skip
 import app.brief.service  # isort: skip
@@ -136,6 +140,7 @@ TASK_MODULES: list[str] = [
     "app.fees.tasks",
     # R2-2E UPI: narration erasure and the morning exceptions notification.
     "app.fees.upi_tasks",
+    "app.fees.autopay_tasks",
     # R2-2D online payments: webhook inbox, online refunds, link cancels, reconciliation.
     "app.fees.tasks_online",
     # FM-06 tuition fee certificates: the A4 PDF of an issued certificate (queue pdf).
@@ -150,6 +155,12 @@ TASK_MODULES: list[str] = [
     "app.brief.tasks",
     # FC-01 compliance certificates: the daily expiry reminders.
     "app.compliance.tasks",
+    # FT-04 report cards (D89): one approved card's A4 PDF (queue pdf).
+    "app.academics.tasks",
+    # ADR-0062 (FR-WEL-036): the referral register's retention.
+    "app.wellbeing.tasks",
+    # ADR-0061 admissions desk: follow-up reminders, retention, WhatsApp confirmations.
+    "app.admissions.tasks",
 ]
 
 
@@ -220,6 +231,8 @@ def create_celery() -> Celery:
             "notifications.plan_limit_sweep": {"queue": "maintenance"},
             # FR-CERT-010: certificate PDFs render on the Chromium workers.
             "certificates.render": {"queue": "pdf"},
+            # FR-RC-018: report-card PDFs render on the Chromium workers.
+            "academics.render_report_card": {"queue": "pdf"},
             # FR-CERT-045: the daily overdue TC request reminder is database work only.
             "certificates.tc_overdue_reminders": {"queue": "maintenance"},
             # FR-FEE-011: receipt PDFs on the Chromium workers; FR-FEE-009 late fees nightly.
@@ -326,6 +339,9 @@ def create_celery() -> Celery:
             **brief_beat_schedule(),
             # FR-COMP-011 (FC-01): certificate expiry reminders to staff (daily, 07:10 IST).
             **compliance_beat_schedule(),
+            **wellbeing_beat_schedule(),
+            # FR-ENQ-018, FR-ENQ-036 (ADR-0061): follow-up reminders (08:00 IST) and retention.
+            **admissions_beat_schedule(),
             # FR-CERT-045 (FO-09): overdue TC request count to principal and office, 07:15 IST.
             **certificates_beat_schedule(),
             # FR-PUB-006: expired parent link handles deleted 30 days after expiry (daily).
@@ -337,6 +353,7 @@ def create_celery() -> Celery:
             **fees_beat_schedule(),
             # FR-FEE-017/026 (R2-2E): UPI exceptions notified and old narrations erased, 07:00 IST.
             **fees_upi_beat_schedule(),
+            **fees_autopay_beat_schedule(),
             # FR-PAY-008..012 (R2-2D): inbox sweep (1 min), link expiry and refund polling
             # (hourly), online reconciliation (06:00 IST), token refresh and inbox retention.
             **payments_beat_schedule(),

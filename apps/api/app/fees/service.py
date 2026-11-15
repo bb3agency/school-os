@@ -29,6 +29,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.authz.context import UserContext
 from app.core import purge as purging
 from app.core.records import RecordTable
 from app.fees import _common as c
@@ -37,8 +38,13 @@ from app.fees import (
     approvals,
     arrears,
     ask,
+    autopay,
     bank_matching,
+    exam_dues,
     family,
+    financing,
+    financing_reports,
+    financing_settlements,
     ledger,
     online,
     parent_pages,
@@ -54,7 +60,9 @@ from app.fees import (
     upi,
 )
 from app.fees import addons_repository as addon_repo
+from app.fees import autopay_repository as autopay_repo
 from app.fees import bank_matching_repository as bm_repo
+from app.fees import financing_repository as fin_repo
 from app.fees import late_fees as late
 from app.fees import online_repository as orepo
 from app.fees import repository as repo
@@ -79,7 +87,14 @@ from app.fees._common import (
 from app.fees.money import ZERO
 from app.fees.online_schemas import PaymentLinkInfo
 from app.fees.receipts import MESSAGE_EVENT, RENDER_EVENT, RENDER_TASK
-from app.fees.schemas import DueLine, FeeAccountSummary, InstalmentDue, StudentDues
+from app.fees.schemas import (
+    DueLine,
+    FeeAccountSummary,
+    InstalmentDue,
+    ModeDetailsIn,
+    ReceiptCreate,
+    StudentDues,
+)
 from app.fees.subjects import fee_targets_of_student, subject_report
 from app.tenancy import service as tenancy
 
@@ -158,6 +173,14 @@ dcb_download = period_reports.dcb_download
 registers = period_reports.registers
 register_download = period_reports.register_download
 ageing = period_reports.ageing
+# FR-FEE-143..159: the "before exams" dues picture, its prints and the wave's audience (D89)
+exam_choices = exam_dues.exam_choices
+exam_dues_view = exam_dues.exam_dues
+exam_dues_list_page = exam_dues.dues_list_page
+exam_dues_summary_page = exam_dues.count_summary_page
+ExamWaveAudience = exam_dues.WaveAudience
+ExamWaveStudent = exam_dues.WaveStudent
+exam_wave_students = exam_dues.wave_students
 ageing_download = period_reports.ageing_download
 series_check = period_reports.series_check
 year_end_pack = period_reports.year_end_pack
@@ -195,6 +218,29 @@ list_cheques = bank_matching.list_cheques
 mark_cheques_deposited = bank_matching.mark_deposited
 mark_cheque_returned = bank_matching.mark_returned
 cheque_deposit_slip_page = bank_matching.deposit_slip_page
+
+# Fee financing partners: settlement recording only (FR-FEE-160..179; ADR-0063;
+# app.fees.api_financing)
+get_financing_settings = financing.get_settings
+put_financing_settings = financing.put_settings
+list_financing_partners = financing.list_partners
+create_financing_partner = financing.create_partner
+update_financing_partner = financing.update_partner
+list_account_financed_payments = financing.list_for_account
+list_financed_payments = financing.list_financed
+get_financed_payment = financing.get_financed
+create_financed_payment = financing.create_financed
+withdraw_financed_payment = financing.withdraw_financed
+settle_financed_payment = financing.settle_manually
+clawback_financed_payment = financing.clawback
+import_financing_settlements = financing_settlements.import_settlements
+list_financing_settlements = financing_settlements.list_imports
+get_financing_settlement = financing_settlements.get_import
+financing_review_queue = financing_settlements.review_queue
+match_financing_line = financing_settlements.match_line
+ignore_financing_line = financing_settlements.ignore_line
+financing_report = financing_reports.report
+financing_report_csv = financing_reports.report_csv
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -401,6 +447,25 @@ parent_pay = parent_pages.pay
 parent_payment = parent_pages.payment
 parent_upi_qr = upi.payee_qr
 
+# --- ADR-0064 UPI Autopay (FR-FEE-180..199; app.fees.api_autopay, app.public.pages) ------------
+
+get_autopay_settings = autopay.get_settings
+put_autopay_settings = autopay.put_settings
+set_autopay_plan = autopay.set_plan
+list_autopay_mandates = autopay.list_mandates
+get_autopay_mandate = autopay.get_mandate
+account_autopay = autopay.account_autopay
+invite_autopay = autopay.invite
+pause_autopay = autopay.pause
+resume_autopay = autopay.resume
+cancel_autopay = autopay.cancel
+run_autopay = autopay.run
+ParentAutopay = autopay.ParentAutopay
+ParentAutopayStart = autopay.ParentAutopayStart
+parent_autopay = autopay.parent_view
+parent_autopay_start = autopay.parent_start
+parent_autopay_stop = autopay.parent_stop
+
 
 def receipt_issued_event() -> str:
     """Outbox event written in the issuing transaction (payload: ``receipt_id``,
@@ -519,6 +584,8 @@ def export_records(session: Session) -> list[RecordTable]:
         *trepo.export_tables(session),
         *addon_repo.export_tables(session),
         *bm_repo.export_tables(session),
+        *autopay_repo.export_tables(session),
+        *fin_repo.export_tables(session),
     ]
 
 
@@ -528,6 +595,21 @@ def export_records(session: Session) -> list[RecordTable]:
 # receipts; the online rows that reference receipts go first.
 _PURGE = purging.PurgeTables(
     deleted=(
+        # ADR-0064 (0112_upi_autopay): debits reference receipts and mandates; mandates
+        # reference accounts, connections, guardians and parent links; plans reference plans.
+        "fin.autopay_debits",
+        "fin.autopay_mandates",
+        "fin.autopay_plans",
+        "fin.autopay_settings",
+        # ADR-0063 (0115_fee_financing): cost entries reference lines, receipts and
+        # cancellations; lines reference financed payments and receipts; financed payments
+        # reference accounts and partners
+        "fin.financing_cost_entries",
+        "fin.financing_settlement_lines",
+        "fin.financing_settlement_imports",
+        "fin.financed_payments",
+        "fin.financing_partners",
+        "fin.financing_settings",
         # FM-06 (0083_fee_tax_cert): certificates reference students, members and documents
         "fin.tax_certificates",
         # FM-08 (0103_bank_matching): cheque events reference receipts, lines, cancellations
@@ -645,6 +727,77 @@ def collected_between(session: Session, first: dt.date, last: dt.date) -> tuple[
     return count, net
 
 
+# --- ADR-0061 admissions desk: the admission fee at the counter (FR-ENQ-029, FR-ENQ-030) ---------
+
+
+@dataclass(frozen=True, slots=True)
+class AdmissionPlan:
+    plan_id: uuid.UUID
+    name: str
+    category_code: str | None
+
+
+def admission_plans(
+    session: Session, academic_year_id: uuid.UUID, class_id: uuid.UUID
+) -> list[AdmissionPlan]:
+    """The active fee plans of one class and year (the admit form's plan choice). Names and
+    codes only; callers check :func:`enabled` first."""
+    return [
+        AdmissionPlan(plan_id=p.id, name=p.name, category_code=p.category_code)
+        for p in repo.list_plans(session, academic_year_id=academic_year_id, status="active")
+        if p.class_id == class_id
+    ]
+
+
+def can_collect(ctx: UserContext) -> bool:
+    """Whether the caller may take money at the counter (``fee.collect`` school-wide)."""
+    return ctx.has(COLLECT) and ctx.scope_for(COLLECT).school_wide
+
+
+@dataclass(frozen=True, slots=True)
+class AdmissionReceipt:
+    receipt_id: uuid.UUID
+    receipt_number: str
+    amount: Decimal
+
+
+def collect_admission_fee(
+    session: Session,
+    ctx: UserContext,
+    *,
+    student_id: uuid.UUID,
+    plan_id: uuid.UUID,
+    amount: Decimal,
+    mode: str,
+    mode_details: ModeDetailsIn,
+    utr: str | None,
+    include_past_instalments: bool,
+) -> AdmissionReceipt:
+    """Open the admitted student's fee account on ``plan_id`` and issue the admission fee
+    receipt, in the caller's transaction (``fee.collect``; 404 ``module_hidden`` when fees are
+    off). Every rule of a counter receipt applies (FR-FEE-010: at most what is due now, the day
+    must be open, UTR checks). The admissions module calls this from its admit flow."""
+    c.require_on(session, ctx)
+    c.require_school_wide(ctx, COLLECT)
+    account = setup.open_account_for_admission(
+        session, ctx, plan_id, student_id, include_past_instalments=include_past_instalments
+    )
+    receipt = receipts.issue_receipt(
+        session,
+        ctx,
+        ReceiptCreate(
+            account_id=account.id,
+            amount=amount,
+            mode=mode,
+            mode_details=mode_details,
+            utr=utr,
+        ),
+    )
+    return AdmissionReceipt(
+        receipt_id=receipt.id, receipt_number=receipt.receipt_number, amount=receipt.amount
+    )
+
+
 __all__ = [
     "ADDON_READ",
     "COLLECT",
@@ -663,14 +816,20 @@ __all__ = [
     "TALLY_MODES",
     "TAX_CERTIFICATE_PREPARING",
     "TAX_CERTIFICATE_RENDER_TASK",
+    "AdmissionPlan",
+    "AdmissionReceipt",
     "AskClassFees",
     "AskInstalment",
     "AskSchoolFees",
     "AskStudentFees",
     "DayClosed",
+    "ExamWaveAudience",
+    "ExamWaveStudent",
     "FeeStructureHead",
     "FeeStructureRow",
     "ModuleHidden",
+    "ParentAutopay",
+    "ParentAutopayStart",
     "ParentDues",
     "ParentPayment",
     "ParentPaymentStatus",
@@ -687,27 +846,54 @@ __all__ = [
     "TallyFeedHead",
     "account_summary",
     "addon_students",
+    "admission_plans",
     "ask_school_fees",
     "ask_student_fees",
     "assign_addon",
     "balances_as_of",
+    "can_collect",
+    "clawback_financed_payment",
+    "collect_admission_fee",
     "collected_between",
     "create_addon",
+    "create_financed_payment",
+    "create_financing_partner",
     "create_payment_intent",
     "dues_for_student",
     "enabled",
+    "exam_choices",
+    "exam_dues_list_page",
+    "exam_dues_summary_page",
+    "exam_dues_view",
+    "exam_wave_students",
     "export_records",
     "fee_structure",
     "fee_targets_of_student",
+    "financing_report",
+    "financing_report_csv",
+    "financing_review_queue",
+    "get_financed_payment",
+    "get_financing_settings",
+    "get_financing_settlement",
     "get_tax_certificate",
+    "ignore_financing_line",
+    "import_financing_settlements",
     "issue_tax_certificate",
     "issue_tax_certificates_bulk",
     "left_with_dues",
     "left_with_dues_csv",
+    "list_account_financed_payments",
     "list_addons",
+    "list_financed_payments",
+    "list_financing_partners",
+    "list_financing_settlements",
     "list_tax_certificates",
     "mark_tax_certificate_pdf_failed",
+    "match_financing_line",
     "parent_account_student",
+    "parent_autopay",
+    "parent_autopay_start",
+    "parent_autopay_stop",
     "parent_dues",
     "parent_pay",
     "parent_payment",
@@ -720,12 +906,14 @@ __all__ = [
     "payments_connected",
     "public_handle_ids_in_use",
     "purge_tenant_data",
+    "put_financing_settings",
     "receipt_for_message",
     "receipt_message_event",
     "reminder_accounts",
     "reminder_dues",
     "render_tax_certificate_pdf",
     "retry_tax_certificate_render",
+    "settle_financed_payment",
     "student_years",
     "subject_report",
     "tally_feed_for",
@@ -735,5 +923,7 @@ __all__ = [
     "tenant_data_counts",
     "unassign_addon",
     "update_addon",
+    "update_financing_partner",
     "upi_payee",
+    "withdraw_financed_payment",
 ]

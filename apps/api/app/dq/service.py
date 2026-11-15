@@ -59,11 +59,13 @@ from app.core.logging import get_context, get_logger
 from app.core.pdf import PrintDocument
 from app.core.records import RecordTable
 from app.core.redaction import contains_full_aadhaar
-from app.dq import engine, readiness
+from app.dq import board_marks, engine, readiness
 from app.dq import followup_repository as followup_repo
 from app.dq import repository as repo
+from app.dq.board_marks_schemas import BoardMarksProfileOut, BoardMarksSectionOut
 from app.dq.explanations import Language, load_explanations
 from app.dq.masking import FULL_MASK
+from app.dq.matching import classify as _classify_names
 from app.dq.models import ACTIVE_STATUSES
 from app.dq.profiles import load_engine_config, load_profiles, profile_board, superseded_keys
 from app.dq.rules import Severity, load_rules
@@ -1324,6 +1326,13 @@ def export_records(session: Session) -> list[RecordTable]:
     return [*repo.export_record_tables(session), *followup_repo.export_record_tables(session)]
 
 
+def name_match_class(a: str | None, b: str | None) -> str:
+    """The docs/02 §6 match class of two names (``EXACT`` .. ``DIFFERENT``, ``MISSING``) with
+    the packaged policy and variant dictionary (ADR-0061: admission enquiry duplicate warnings,
+    FR-ENQ-013). Pure; never raises."""
+    return str(_classify_names(a, b).match_class)
+
+
 __all__ = [
     "EXECUTE_TASK",
     "INCREMENTAL_EVENTS",
@@ -1336,10 +1345,14 @@ __all__ = [
     "UNLINK_TASK",
     "WAIVE",
     "BlockerRef",
+    "BoardWindow",
     "ClosingWindow",
     "ReadinessClassCounts",
     "ReadinessForAsk",
     "ReadinessTotals",
+    "board_marks_profile",
+    "board_marks_section",
+    "board_windows",
     "execute_queued_run",
     "export_records",
     "findings_for_student",
@@ -1348,6 +1361,7 @@ __all__ = [
     "get_run",
     "link_change_request",
     "list_findings",
+    "name_match_class",
     "open_blockers",
     "profiles_catalog",
     "purge_tenant_data",
@@ -1386,6 +1400,9 @@ _PURGE = purging.PurgeTables(
         # FO-02 (0092_udise_corrections): lines reference their request.
         "sis.udise_correction_lines",
         "sis.udise_correction_requests",
+        # FT-10 (0118_board_marks): exam per board marks component (references sis.exams, so
+        # dq is purged before academics; app/tenancy/offboarding.yaml).
+        "sis.dq_board_mark_sources",
         "sis.dq_findings",
         "sis.dq_runs",
     ),
@@ -1556,6 +1573,74 @@ def windows_closing(session: Session, today: dt.date, days: int) -> list[Closing
     return sorted(out, key=lambda w: (w.closes_on, w.event_key))
 
 
+@dataclass(frozen=True, slots=True)
+class BoardWindow:
+    """A board window of the current academic year's portal calendar, or one of the school's own
+    calendar events (FR-FEE-143: the "before exams" dues picture; school-level configuration, no
+    student data). ``classes`` are the event's class codes (empty: every class)."""
+
+    event_key: str
+    portal: str
+    label_en: str
+    opens_on: dt.date
+    closes_on: dt.date
+    confirmed: bool
+    verified: bool
+    own: bool
+    classes: tuple[str, ...]
+
+
+BOARD_PORTALS: Final = frozenset({"bseap", "cbse", "cisce"})
+
+
+def board_windows(session: Session) -> list[BoardWindow]:
+    """Board windows (BSEAP, CBSE, CISCE events that name boards) and the school's own events of
+    the current academic year, soonest first (FR-FEE-143). Dates from the calendar file are
+    expectations (``verified: false``, owner decision D3) unless the school confirmed them."""
+    from app.dq import calendar_service  # noqa: PLC0415 - imports this module
+
+    year = tenancy.get_current_academic_year(session)
+    if year is None:
+        return []
+    out = [
+        BoardWindow(
+            event_key=e.key,
+            portal=e.portal,
+            label_en=e.label_en,
+            opens_on=e.window.opens_on,
+            closes_on=e.window.closes_on,
+            confirmed=e.window.confirmed,
+            verified=e.verified,
+            own=e.own,
+            classes=tuple(e.classes),
+        )
+        for e in calendar_service.events_in_force(session, [year])
+        if e.own or (e.portal in BOARD_PORTALS and e.boards)
+    ]
+    return sorted(out, key=lambda w: (w.opens_on, w.event_key))
+
+
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="dq", count=tenant_data_counts, purge=purge_tenant_data)
 )
+
+
+# --- FT-10 board marks pre-check (FR-EXP-031..040) -----------------------------------------------
+
+
+def board_marks_profile(
+    session: Session, ctx: UserContext, profile_key: str
+) -> BoardMarksProfileOut:
+    """One marks or second-exam profile with this year's chosen exams and whether its check
+    sheet is final (for the check sheets of ``app.exports``). 422 ``unknown_profile``."""
+    profile = board_marks.marks_profile(profile_key)
+    found = board_marks.overview(session, ctx, include_all=True).profiles
+    return next(p for p in found if p.key == profile.key)
+
+
+def board_marks_section(
+    session: Session, ctx: UserContext, profile_key: str, section_id: uuid.UUID
+) -> BoardMarksSectionOut:
+    """One section's board marks lines (``marks.read`` reaching the section, 404 otherwise),
+    the same lines DQ-033 checks; for the check sheet of ``app.exports``."""
+    return board_marks.section_marks(session, ctx, profile_key, section_id)

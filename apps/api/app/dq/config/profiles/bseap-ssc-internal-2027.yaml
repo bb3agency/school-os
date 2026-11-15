@@ -1,0 +1,33 @@
+# Board marks pre-check profile: AP SSC (BSEAP) internal marks, March 2027 (FT-10;
+# FR-EXP-031..037; DQ-033). The check sheet layout is in app/exports/config.yaml
+# `board_marks_sheets`.
+#
+# UNVERIFIED and possibly NOT APPLICABLE (owner decision D3, docs/18 §8): whether AP SSC 2027
+# carries internal (formative assessment) marks at all is not confirmed; public reports differ
+# between years. The 20-mark internal component per subject below follows the older CCE pattern
+# and is a placeholder for a school to confirm or ignore. Board codes are SchoolOS short codes
+# equal to the BSEAP subject catalogue defaults (app/academics/subjects.yaml). Do not rely on this
+# profile before a pilot school confirms it; then set `verified: true` and bump `version`.
+key: bseap-ssc-internal-2027
+version: 1
+label_en: AP SSC internal marks 2027 (unverified)
+label_te: AP SSC అంతర్గత మార్కులు 2027 (ధృవీకరించలేదు)
+board: BSEAP
+classes: [X]
+verified: false
+source:
+  - https://www.bse.ap.gov.in/
+required_fields: [full_name, admission_no]
+marks:
+  subjects_from: catalogue
+  components:
+    - {key: internal_assessment, label_en: Internal (formative) marks}
+  subjects:
+    - {code: TEL, label_en: Telugu, components: {internal_assessment: 20}}
+    - {code: HIN, label_en: Hindi, components: {internal_assessment: 20}}
+    - {code: ENG, label_en: English, components: {internal_assessment: 20}}
+    - {code: MAT, label_en: Mathematics, components: {internal_assessment: 20}}
+    - {code: PS, label_en: Physical Science, components: {internal_assessment: 20}}
+    - {code: BS, label_en: Biological Science, components: {internal_assessment: 20}}
+    - {code: SOC, label_en: Social Studies, components: {internal_assessment: 20}}
+  unlisted: skip

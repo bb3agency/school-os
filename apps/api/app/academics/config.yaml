@@ -100,3 +100,22 @@ year_end:
 # PO decides whether teachers should be nudged at all (report question for FT-14).
 completeness:
   reminders_enabled: false
+
+# FT-03 / FT-04 assessment schemes and printed report cards (lead decision D89; FR-MRK-041..060,
+# FR-RC-001..030). Schemes themselves live in app/academics/schemes/*.yaml (verified: false).
+report_cards:
+  # The class teacher's remark: typed, at most this many characters (FR-RC-008; lead default,
+  # PO to confirm: free text, no phrase bank yet).
+  max_remark_chars: 300
+  # Statuses counted as days present on the card (same as the year-end pack).
+  attended_statuses: [present, late]
+  # Students in one section batch (a section is at most a few dozen children).
+  max_students_per_batch: 120
+  # Who may open a stored report-card PDF through the documents module (the report-card routes
+  # check report_card.read and the section scope themselves).
+  document_acl_roles: [owner, principal, exam_coordinator]
+  # Presigned PDF download lifetime (FR-DOC-004: at most 5 minutes).
+  download_url_ttl_s: 300
+  # The letterhead logo: an uploaded, virus-checked PNG or JPEG document of at most this size.
+  logo_max_bytes: 262144
+  logo_mime_types: [image/png, image/jpeg]

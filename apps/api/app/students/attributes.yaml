@@ -275,6 +275,38 @@ attributes:
       show_conflicts_from: []
     label_en: Photo and signature collected for the board portal
     label_te: బోర్డు పోర్టల్ కోసం ఫోటో, సంతకం సేకరించారు
+  # FT-10 (FR-EXP-041..044): the CBSE Class X second (May, optional) board exam. Whether the
+  # student is registered for it and the subjects chosen (board codes of the second-exam rules in
+  # app/students/board_catalogue.yaml, verified: false). Personal (C2), not identity fields;
+  # DQ-034 checks them for the cbse-second-exam-2027 profile. Nothing is corrected automatically.
+  second_exam_opt_in:
+    data_type: enum
+    classification: C2
+    is_identity: false
+    sort_order: 99
+    validation: {values: ["yes", "no"], sources: [parent_form, manual_entry]}
+    canonical_policy:
+      precedence: [manual_entry, parent_form]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Registered for the second board exam
+    label_te: రెండో బోర్డు పరీక్షకు నమోదు
+  second_exam_subjects:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 99
+    # Comma-separated board subject codes chosen for the second exam, e.g. "041,086".
+    validation: {max_length: 60,
+                 pattern: '^[A-Za-z0-9][A-Za-z0-9_]{1,15}(,[A-Za-z0-9][A-Za-z0-9_]{1,15}){0,4}$',
+                 format_code: board_codes_required,
+                 sources: [parent_form, manual_entry]}
+    canonical_policy:
+      precedence: [manual_entry, parent_form]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Second board exam subjects (codes)
+    label_te: రెండో బోర్డు పరీక్ష సబ్జెక్టులు (కోడ్‌లు)
   # --- Aadhaar (ADR-0007, PRV-013..014, FR-STU-012): last 4 digits and as-printed fields only ---
   aadhaar_last4:
     data_type: digits4

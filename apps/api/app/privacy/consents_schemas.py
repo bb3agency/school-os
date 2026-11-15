@@ -27,6 +27,8 @@ PurposeAnswer = Literal["given", "refused", "pending", "withdrawn", "not_answere
 ConsentState = Literal["given", "not_given"]
 FormLanguage = Literal["en", "te"]
 Relationship = Literal["father", "mother", "guardian"]
+# DPDP Rule 10 (FR-DPDP-068): how the signer was checked as the parent and an adult.
+ParentCheck = Literal["guardian_on_record", "identity_document_seen"]
 
 
 def _nfc(value: Any) -> Any:
@@ -154,6 +156,12 @@ class PurposeConsentIn(_In):
     note: Note | None = Field(
         default=None, description="Optional note (at most 500 characters; no Aadhaar numbers)."
     )
+    parent_check: ParentCheck | None = Field(
+        default=None,
+        description="How the school checked that the signer is the child's parent or guardian "
+        "and an adult (DPDP Rules 2025, Rule 10): guardian_on_record (needs guardian_id) or "
+        "identity_document_seen (no document number is recorded). Required for given.",
+    )
 
 
 class PurposeConsentEntryOut(_Out):
@@ -169,6 +177,7 @@ class PurposeConsentEntryOut(_Out):
     evidence_document_id: uuid.UUID | None
     note: str | None
     privacy_request_id: uuid.UUID | None
+    parent_check: ParentCheck | None = None
     recorded_by: uuid.UUID
     recorded_by_name: str | None
     recorded_at: dt.datetime
@@ -207,6 +216,7 @@ class ApaarStateOut(_Out):
     decided_on: dt.date | None
     has_form: bool
     recorded_at: dt.datetime | None
+    parent_check: ParentCheck | None = None
 
 
 class OptinCategoryOut(_Out):

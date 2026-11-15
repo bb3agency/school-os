@@ -119,6 +119,24 @@ changes:
    you to confirm it's you) and **Open the board letter**; after sending it, **Record letter
    sent**.
 
+**APAAR on board forms** (Findings > Board and portal readiness, the line "APAAR on board forms"
+under the counts) lists, for each Class IX-XII section whose board form asks for the APAAR ID
+(CBSE registration and list of candidates), the students the form would reject today and why:
+
+- **No consent decision recorded**: print the consent form (it offers refusal) and record the answer.
+- **Consent given, no APAAR ID**: create it in the UDISE+ portal, then record and verify it on the
+  student record.
+- **UDISE+ and Aadhaar details differ**: generation fails until they match; the line says who fixes
+  it (the parent: print the letter; UDISE+: the correction to the MEO; the register: a correction
+  request).
+- **APAAR ID not verified**, **not 12 digits** or **on two records**: check it against the portal.
+- **Refused (recorded)**: the parent's choice. Use the board's code for a refusal (REFUSED). Do not
+  ask the parent again.
+
+Select **Print the list** (all sections) or **Print this section** for an A4 copy with a "done"
+column. The board rules are marked "not yet confirmed" until a school checks them on the portal.
+AP State Board and CISCE classes show as "not applicable". No APAAR ID or Aadhaar number is shown.
+
 **Importing the UDISE+ student list.** Upload the Excel file as downloaded from the UDISE+ Student
 Module; you do not need to add an admission number column. SchoolOS finds each row's student by
 PEN, then by the same name, date of birth and class. **Matched by** says how. A row marked
@@ -187,11 +205,24 @@ to the same guardian; add the guardian on that child's record.
 
 Office admins can also **Request concession** on a student's fee account; a second person approves.
 
+### UPI Autopay link for a parent
+
+If your school offers UPI Autopay: open the student's fee account, the **Autopay** tab, then
+**Make Autopay link** and choose the parent. Copy the link (it is shown only once and works for
+7 days) and give it to that parent only. The parent opens it, checks the monthly amounts and
+approves in their UPI app. They can stop Autopay at any time.
+
 ## 6. Parent notices and WhatsApp
 
 1. Open **Parent notices** and select **Start a notice**. Describe what the notice is about. Do not
    include personal details.
 2. AI drafts the notice. Edit the text, then **Save draft**.
+   On a notice you are writing, **Draft with AI** writes a first draft from a circular or from a
+   few lines you type, and shows which part of the source each sentence came from (select the
+   number after a sentence). Sentences the source does not support are left out. Check every
+   sentence, then **Use this draft**: it only fills the notice; nothing is saved or sent. Tick
+   **Also write the short WhatsApp line** to get a title that fits the WhatsApp message.
+   **Settings > AI and your data** says what the AI receives and where it runs.
 3. The principal or owner checks it and selects **Approve notice**.
 4. On the approved notice, either **Print (A4)** or (office admin) use **Send on WhatsApp**:
    choose the sections, select **Check who will get it**, read the cost and who is skipped, then
@@ -246,6 +277,12 @@ When a parent asks to see, correct or delete their child's data, or complains:
 3. Select **Log the request**, then **Print acknowledgement** and hand it over.
 4. The request shows a **Due** date. The principal or owner decides. If the person withdraws, use
    **Mark as withdrawn**.
+
+**Recording a consent** (the student's **Consents** tab, or **APAAR consent**). When a parent
+agrees, choose **How the parent was checked**: **Parent or guardian on the admission record** (choose
+them in **Parent or guardian on the record**) or **Saw an identity document showing they are an adult**. Do not
+write down any ID number. This is the check DPDP Rule 10 asks for; the consent cannot be saved
+without it. A refusal needs no check.
 
 ## Cheat sheet (print this page)
 

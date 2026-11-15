@@ -15,6 +15,7 @@ export const SAFETY_KEYS = {
   policies: ["staff", "compliance", "policies"] as const,
   policy: (id: string) => ["staff", "compliance", "policies", id] as const,
   mine: ["staff", "compliance", "my-policies"] as const,
+  templates: ["staff", "compliance", "policy-templates"] as const,
 };
 
 export function ifMatch(version: number): string {
@@ -44,6 +45,7 @@ export type Policies = Schemas["PoliciesOut"];
 export type MyPolicy = Schemas["MyPolicyOut"];
 export type MyPolicies = Schemas["MyPoliciesOut"];
 export type PolicyFile = Schemas["PolicyFileOut"];
+export type PolicyTemplates = Schemas["PolicyTemplatesOut"];
 
 // --- forms ----------------------------------------------------------------------------------
 
@@ -127,6 +129,11 @@ export async function removeCheck(api: ApiClient, entry: CheckEntry): Promise<Ch
 
 export async function fetchPolicies(api: ApiClient): Promise<Policies> {
   return unwrap(api.GET("/api/v1/compliance/policies"));
+}
+
+/** D89 (FR-KB-122): policy texts to start from, filled with facts from the configuration. */
+export async function fetchPolicyTemplates(api: ApiClient): Promise<PolicyTemplates> {
+  return unwrap(api.GET("/api/v1/compliance/policy-templates"));
 }
 
 export async function fetchPolicy(api: ApiClient, id: string): Promise<PolicyDetail> {

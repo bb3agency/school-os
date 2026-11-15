@@ -254,6 +254,11 @@ BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     },
     ("DELETE", "/api/v1/tally/parties/{party_id}/links/{student_id}"): None,
     ("POST", "/api/v1/notices/{notice_id}/draft"): {},
+    # D89 (FR-KB-108): Draft with AI for another school's notice is 404 before any model call.
+    ("POST", "/api/v1/notices/{notice_id}/ai-draft"): {
+        "source": "brief",
+        "brief": "Sports day is on 14/11/2026.",
+    },
     # R2-1C WhatsApp opt-ins (ADR-0043): another school's guardian is 404 like a random id.
     ("POST", "/api/v1/guardians/{guardian_id}/optins"): {
         "category": "notices",
@@ -896,8 +901,41 @@ def _upi() -> ModuleType:
     return sys.modules[name]
 
 
+def _autopay() -> ModuleType:
+    """tests/fees/autopay_security_support.py (ADR-0064 UPI Autopay routes)."""
+    name = "sos_test_fees_autopay_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "autopay_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def _b_upi(w: Any, key: str) -> uuid.UUID:
     value: uuid.UUID = _upi().b_objects(_ADMIN[0], w)[key]
+    return value
+
+
+def _financing() -> ModuleType:
+    """tests/fees/financing_security_support.py (ADR-0063 fee financing settlements)."""
+    name = "sos_test_fees_financing_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "financing_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _b_financing(w: Any, key: str) -> uuid.UUID:
+    value: uuid.UUID = _financing().b_objects(_ADMIN[0], w)[key]
     return value
 
 
@@ -969,7 +1007,13 @@ def _b_snapshot(w: Any) -> uuid.UUID:
 
 def _module_on(path: str, w: Any) -> contextlib.AbstractContextManager[None]:
     """Tally routes need school A's connector flag; fee routes school A's fees switched on;
-    disclosure routes school A as a CBSE school (R3-1C)."""
+    disclosure routes school A as a CBSE school (R3-1C); admissions routes school A's desk
+    switched on (ADR-0061)."""
+    if _admissions().is_admissions_path(path):
+        desk: contextlib.AbstractContextManager[None] = _admissions().switched_on(
+            _ADMIN[0], w.a.tenant_id
+        )
+        return desk
     if _disclosure().is_disclosure_path(path):
         cbse: contextlib.AbstractContextManager[None] = _disclosure().cbse_on(
             _ADMIN[0], w.a.tenant_id
@@ -1056,12 +1100,19 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     # R2-2E UPI (ADR-0042 decision 9): school B's bank statement and its credit line.
     "statement_id": lambda w: _b_upi(w, "statement_id"),
     "line_id": lambda w: _b_upi(w, "line_id"),
+    # ADR-0063 fee financing: school B's partner, financed payment, settlement upload and line.
+    "partner_id": lambda w: _b_financing(w, "partner_id"),
+    "financed_payment_id": lambda w: _b_financing(w, "financed_payment_id"),
+    "settlement_import_id": lambda w: _b_financing(w, "settlement_import_id"),
+    "settlement_line_id": lambda w: _b_financing(w, "settlement_line_id"),
     # FM-06: a tuition fee certificate of school B.
     "tax_certificate_id": lambda w: _tax().b_certificate(_ADMIN[0], w),
     # FM-02: an add-on fee of school B.
     "addon_id": lambda w: _addons().b_addon(_ADMIN[0], w),
     # FC-07 / FO-12: an inspection pack of school B.
     "pack_id": lambda w: _compliance().b_pack(_ADMIN[0], w),
+    # ADR-0064 UPI Autopay: a mandate of school B.
+    "mandate_id": lambda w: _autopay().b_mandate(_ADMIN[0], w),
     # R2-2D online payments: a payment link and a reconciliation item of school B.
     "intent_id": lambda w: _b_fee(w, "intent_id"),
     "recon_item_id": lambda w: _b_fee(w, "recon_item_id"),
@@ -1082,6 +1133,14 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     # FC-09/FC-10: a safety check entry and a policy of school B (_safety, below).
     "check_id": lambda w: _safety().b_id(_ADMIN[0], w, "/api/v1/compliance/checks/"),
     "policy_id": lambda w: _safety().b_id(_ADMIN[0], w, "/api/v1/compliance/policies/"),
+    # FR-WEL (ADR-0062): school B's wellbeing service, session and referral (_wellbeing, below).
+    "service_id": lambda w: _wellbeing().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/wellbeing/services/"
+    ),
+    "session_id": lambda w: _wellbeing().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/wellbeing/sessions/"
+    ),
+    "referral_id": lambda w: _wellbeing().b_id(_ADMIN[0], w, "/api/v1/wellbeing/referrals/"),
     # FP-02 follow-up (FR-MSG-060): an urgent closure message of school B.
     "closure_id": lambda w: _b_closure(_ADMIN[0], w),
     # FP-06 (FR-MSG-081): a change-of-number slip of school B.
@@ -1209,6 +1268,8 @@ ID_ROUTES = _id_routes()
 
 BODIES.update(_fees().BOLA_BODIES)
 BODIES.update(_upi().BOLA_BODIES)
+BODIES.update(_autopay().BOLA_BODIES)
+BODIES.update(_financing().BOLA_BODIES)
 BODIES.update(_tax().BOLA_BODIES)
 BODIES.update(_addons().BOLA_BODIES)
 BODIES.update(_udise().BOLA_BODIES)
@@ -1296,6 +1357,27 @@ def _safety() -> ModuleType:
 BODIES.update(_safety().BOLA_BODIES)
 
 
+def _wellbeing() -> ModuleType:
+    """tests/compliance/wellbeing_support.py (FR-WEL: a service, session and referral of B)."""
+    name = "sos_test_compliance_wellbeing_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "wellbeing_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FR-WEL (ADR-0062): ``service_id`` / ``session_id`` are school B's wellbeing service and session,
+# ``referral_id`` its referral; the referral routes are the principal's (school A's register is
+# switched on first, so the 404 comes from the lookup).
+BODIES.update(_wellbeing().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_wellbeing().BOLA_PRINCIPAL, "principal"))
+
+
 def _gaps() -> ModuleType:
     """tests/knowledge/gaps_security_support.py (FA-06 knowledge gaps)."""
     name = "sos_test_knowledge_gaps_security_support"
@@ -1321,6 +1403,14 @@ BODIES[("PUT", "/api/v1/sections/{section_id}/board-candidates")] = {
     "rows": [{"student_id": str(uuid.uuid4()), "exam_medium": "english"}],
 }
 ACTOR[("PUT", "/api/v1/sections/{section_id}/board-candidates")] = "principal"
+# FT-10: the second exam list save names school B's section (a random student, no value);
+# the board marks section lines and the best-of-two view need marks.read (principal, not owner).
+BODIES[("PUT", "/api/v1/sections/{section_id}/second-exam")] = {
+    "rows": [{"student_id": str(uuid.uuid4()), "registered": True}],
+}
+ACTOR[("PUT", "/api/v1/sections/{section_id}/second-exam")] = "principal"
+ACTOR[("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}")] = "principal"
+ACTOR[("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two")] = "principal"
 ACTOR.update(dict.fromkeys(_gaps().BOLA_BODIES, "principal"))
 
 
@@ -1340,9 +1430,51 @@ def _subjects() -> ModuleType:
 
 # FT-02 (ADR-0060): ``subject_id`` is a catalogue subject of school B; subject.allocate and
 # exam.manage (allocations, free-text mapping) are the principal's, not the owner's.
+
+
+def _admissions() -> ModuleType:
+    """tests/admissions/support.py (ADR-0061: an admission enquiry of school B)."""
+    name = "sos_test_admissions_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "admissions" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+PARAM_TO_B["enquiry_id"] = lambda w: _admissions().b_enquiry(_ADMIN[0], w)
+BODIES.update(_admissions().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_admissions().BOLA_PRINCIPAL, "principal"))
 PARAM_TO_B["subject_id"] = lambda w: _subjects().b_subject(w)
 BODIES.update(_subjects().BOLA_BODIES)
 ACTOR.update(dict.fromkeys(_subjects().BOLA_PRINCIPAL, "principal"))
+
+
+def _report_cards() -> ModuleType:
+    """tests/academics/report_cards_security_support.py (FT-03 schemes, FT-04 report cards)."""
+    name = "sos_test_report_cards_security_support"
+    if name not in sys.modules:
+        path = (
+            Path(__file__).resolve().parents[1] / "academics" / "report_cards_security_support.py"
+        )
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FT-03 / FT-04 (D89): school B's report-card batch and card.
+PARAM_TO_B["batch_id"] = lambda w: _report_cards().b_batch(w, SW.ensure_students(w)["b_sb"])
+PARAM_TO_B["card_id"] = lambda w: _report_cards().b_card(w, SW.ensure_students(w)["b_sb"])
+BODIES.update(_report_cards().BOLA_BODIES)
+ACTOR.update(_report_cards().BOLA_ACTOR)
 
 
 def _b_id(template: str, w: Any) -> uuid.UUID:
@@ -1351,6 +1483,9 @@ def _b_id(template: str, w: Any) -> uuid.UUID:
     if template.startswith(PRIVACY_REQUESTS):
         value: uuid.UUID = _privacy().b_request(w)
         return value
+    if template.startswith(_wellbeing().BOLA_PREFIXES):
+        wb: uuid.UUID = _wellbeing().b_id(_ADMIN[0], w, template)
+        return wb
     if template.startswith(_safety().BOLA_PREFIXES):
         # FC-09/FC-10: ``check_id`` is a check entry, ``policy_id`` a policy of school B.
         found: uuid.UUID = _safety().b_id(_ADMIN[0], w, template)
@@ -1378,6 +1513,7 @@ QUERY: dict[tuple[str, str], dict[str, str]] = {
     },
     ("GET", "/api/v1/academic-years/{year_id}/calendar/month"): {"month": "2026-11"},
     **_disclosure().BOLA_QUERY,
+    **_report_cards().BOLA_QUERY,
 }
 
 
@@ -2084,3 +2220,37 @@ def test_SEC_015_subject_teacher_reaches_only_allocated_section_and_subject(
         teacher, "GET", f"/api/v1/sections/{world.a.ids['section_10a']}/attendance"
     )
     assert attendance.status_code == 403  # lead default D88: no attendance read
+
+
+def _exam_dues() -> ModuleType:
+    """tests/fees/exam_dues_security_support.py (FR-FEE-143..157, D89)."""
+    name = "sos_test_fees_exam_dues_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "exam_dues_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def test_SEC_001_other_school_exam_key_is_404_like_an_unknown_one(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """FR-FEE-158 (D89): the "before exams" routes take the exam as a query key; another
+    school's exam answers 404 exactly like a random one (no existence leak)."""
+    principal = world.person("principal")
+    for method, path, body in _exam_dues().bola_cases(world, admin_engine):
+        random_key = f"exam:{uuid.uuid4()}"
+        if body is None:
+            random_path, random_body = path.split("exam=")[0] + f"exam={random_key}", None
+        else:
+            random_path, random_body = path, {"exam": random_key}
+        with _module_on(path, world):
+            res = api.call(principal, method, path, json=body)
+            fake = api.call(principal, method, random_path, json=random_body)
+        assert res.status_code == 404, f"{method} {path}: {res.status_code} {res.text}"
+        assert fake.status_code == 404
+        assert res.json()["code"] == fake.json()["code"]

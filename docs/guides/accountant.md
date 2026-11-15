@@ -103,6 +103,30 @@ Filter by class and print it for the principal. The principal can then **Send re
 Downloads (CSV or Excel) ask you to sign in again with your second step and are recorded.
 Typed reasons stay out of a register download unless you tick **Include typed reasons**.
 
+**Fees before exams** (in the fees menu) shows, before a school exam or a board window, how many
+students and families in each class owe fees, by how long, and what falls due before the exam.
+Choose the exam, then **Print list for the accountant** (names and amounts) or **Print counts for
+the principal** (numbers only). Earlier-year dues are shown apart. This is information only: fees
+due never stop a child from sitting an exam or getting a hall ticket, report card or TC.
+
+## 5a. UPI Autopay (monthly fees)
+
+Only if your school uses online payments and has turned UPI Autopay on. The money goes from the
+parent's bank account straight to the school's; SchoolOS never holds it.
+
+1. Open **Fees > UPI Autopay**. Turn on **Offer UPI Autopay to parents**, then turn it on for each
+   fee plan with monthly instalments.
+2. The office gives the parent an Autopay link from the student's fee account (**Autopay** tab >
+   **Make Autopay link**). The parent approves once in their UPI app.
+3. Two days before each due date SchoolOS asks for the debit; the bank tells the parent at least
+   24 hours before it takes the money. Each debit is at most ₹15,000 and never includes a late fee.
+4. A paid debit gets a receipt in the usual series ("UPI Autopay (Razorpay)"). A failed debit is
+   tried again up to 3 times; after that, collect the fee at the counter.
+5. In the mandates list, **Pause**, **Resume** or **Stop Autopay** (with a reason). Only the parent
+   can resume a mandate they paused in their UPI app.
+6. If a parent paid at the counter after the bank was told, and the bank still took the money, the
+   debit shows in **Online reconciliation** as "paid, not receipted": refund it.
+
 ## 6. Reconciliation
 
 **UPI** (**Reconcile UPI**):
@@ -115,6 +139,21 @@ Typed reasons stay out of a register download unless you tick **Include typed re
 
 **Online payments** (**Online reconciliation**): payments made through the school's Razorpay
 account become receipts by themselves. This page shows anything that needs a person.
+
+**Fee financing partners** (**Fee financing**; only when the school has turned it on in
+**Settings > Fees > Fee financing**). A partner such as Jodo, GrayQuest or LEO1 pays the school
+and the parent repays the partner in EMIs. SchoolOS only records what the partner paid.
+
+1. On the student's fee page, open **Fee financing** and select **Record financed payment**:
+   choose the partner and tick the instalments and heads the partner will pay.
+2. When the partner's settlement report arrives, open **Fee financing**, choose the partner and the
+   **Settlement report** file and select **Read report**. Exact matches become receipts at once
+   ("Paid through <partner>"). The partner's fee or subvention is shown as **Financing cost**.
+3. **Needs review** lists lines that did not match, with the reason. Select **Match** to pick the
+   financed payment, or **Not ours** with a reason. A wrong amount is never forced: check the
+   partner's report.
+4. If the partner takes a settlement back, select **Record clawback** on the financed payment.
+   Another person approves it in **Approvals** like any cancellation.
 
 ## 7. Tally
 

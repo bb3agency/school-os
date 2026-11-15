@@ -1,0 +1,135 @@
+"""Admissions desk records: access report, erasure, full export, key rotation, offboarding
+(ADR-0061; FR-ENQ-039, FR-ENQ-040). Synthetic data only."""
+
+from __future__ import annotations
+
+import sys
+import uuid
+from typing import Any
+
+import pytest
+from sqlalchemy import Engine, text
+
+from app.admissions import config as cfg
+from app.admissions import service
+from app.admissions.schemas import DuplicateCheckIn
+from app.core.db import tenant_session
+from app.core.subjects import Subject
+from app.students import crypto
+
+pytestmark = pytest.mark.db
+S = sys.modules["sos_test_admissions_support"]
+SW = S.SW
+
+
+def _guardian(school: Any, phone: str) -> uuid.UUID:
+    student = SW.create(school, name="Synthetica Current Pupil", section_key="section_9a")
+    value: uuid.UUID = SW.add_guardian(school, student, full_name="Synthetic Parent", phone=phone)
+    return value
+
+
+def test_FR_ENQ_040_access_report_and_erasure_of_a_guardian(
+    school: Any, admin_engine: Engine
+) -> None:
+    phone = S.phone_number()
+    guardian = _guardian(school, phone)
+    mine = S.enquiry(school, first_name="Nila", phone=phone)
+    linked = S.enquiry(school, first_name="Ojas", phone=S.phone_number())
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE sis.admission_enquiries SET sibling_guardian_id = :g WHERE id = :i"),
+            {"g": guardian, "i": linked},
+        )
+    other = S.enquiry(school, first_name="Pari", phone=S.phone_number())
+    subject = Subject("guardian", guardian)
+    with tenant_session(school.tenant_id) as db:
+        sections = service.subject_report(db, subject)
+    assert [s.class_key for s in sections] == ["admission_enquiries"]
+    names = {row[3] for row in sections[0].rows}
+    assert names == {"Nila", "Ojas"}
+    assert all(phone not in cell for row in sections[0].rows for cell in row)
+    with tenant_session(school.tenant_id) as db:
+        dry = service.erase_for_subject(db, subject, {"admission_enquiries"}, dry_run=True)
+    assert dry[0].count == 2
+    with tenant_session(school.tenant_id) as db:
+        assert service.erase_for_subject(db, subject, {"other_class"}, dry_run=False) == []
+        done = service.erase_for_subject(db, subject, {"admission_enquiries"}, dry_run=False)
+    assert done[0].count == 2
+    with admin_engine.connect() as c:
+        left = {
+            r.id
+            for r in c.execute(
+                text("SELECT id FROM sis.admission_enquiries WHERE tenant_id = :t"),
+                {"t": school.tenant_id},
+            )
+        }
+    assert left == {other}
+    assert mine not in left
+    events = S.W.audit_events(admin_engine, school.tenant_id, "admissions.subject_erased")
+    assert events[0]["summary"]["count"] == 2
+
+
+def test_FR_ENQ_039_full_export_masks_phones_unless_sensitive(school: Any) -> None:
+    phone = S.phone_number()
+    eid = S.enquiry(school, first_name="Rani", guardian="Synthetic Export Parent", phone=phone)
+    with tenant_session(school.tenant_id) as db:
+        masked = service.export_records(db, include_sensitive=False)
+        clear = service.export_records(db, include_sensitive=True)
+    table = masked[0]
+    assert table.name == "admission_enquiries"
+    row = next(r for r in table.rows if r[0] == eid)
+    record = dict(zip(table.columns, row, strict=True))
+    assert record["guardian_name"] == "Synthetic Export Parent"
+    assert (record["phone"], record["phone_state"]) == ("••••", "masked")
+    assert "phone_bidx" not in table.columns
+    row = next(r for r in clear[0].rows if r[0] == eid)
+    assert dict(zip(clear[0].columns, row, strict=True))["phone"] == phone
+    assert masked[1].name == "admission_enquiry_events"
+
+
+def test_SEC_012_key_rotation_reencrypts_contact_fields(school: Any, admin_engine: Engine) -> None:
+    phone = S.phone_number()
+    eid = S.enquiry(school, first_name="Sita", phone=phone)
+    keyring = crypto.get_keyring()
+    with tenant_session(school.tenant_id) as db:
+        version = keyring.active_version(db)
+        # Nothing to do at the current version.
+        assert service.reencrypt_batch(db, keyring, version, 50) == 0
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE sis.admission_enquiries SET key_version = key_version + 7 WHERE id = :i"),
+            {"i": eid},
+        )
+    with tenant_session(school.tenant_id) as db:
+        assert service.reencrypt_batch(db, keyring, version, 50) == 1
+        assert service.key_references(db, version) >= 1
+    row = S.row(admin_engine, eid)
+    assert row["key_version"] == version
+    with tenant_session(school.tenant_id) as db:
+        found = service.check_duplicates(
+            db,
+            S.setup_ctx(school.tenant_id, school.people["office_admin"]),
+            DuplicateCheckIn(
+                academic_year_id=school.ids["year"],
+                class_id=school.ids["class_x"],
+                phone=phone,
+            ),
+        )
+    assert [d.id for d in found.duplicates] == [eid]
+
+
+def test_ADR_0029_offboarding_counts_and_purges_the_register(school: Any) -> None:
+    S.enquiry(school, first_name="Tara")
+    with tenant_session(school.tenant_id) as db:
+        counts = service.tenant_data_counts(db)
+    assert counts["sis.admission_enquiries"] == 1
+    assert counts["sis.admission_enquiry_events"] == 1
+
+
+def test_config_vocabularies_match_the_migration() -> None:
+    loaded = cfg.load_config()
+    assert loaded.season.retention_days == 365
+    assert loaded.season.closes_after_year_start_days == 90
+    assert "DIFFERENT" not in loaded.duplicates.name_classes
+    assert set(cfg.OPEN_STAGES) | cfg.CLOSED == set(cfg.STAGES)
+    assert set(cfg.APPOINTMENT_STAGES) <= set(cfg.OPEN_STAGES)

@@ -66,6 +66,8 @@ const LINKS: Record<string, (id: string, item: LinkSource) => string> = {
   compliance_certificate: () => "/compliance",
   // FC-09 (FR-COMP-051): a safety check falls due soon or is overdue.
   compliance_check: () => "/compliance/checks",
+  // FR-WEL-013: the staff wellbeing training reminder.
+  wellbeing_session: () => "/compliance/wellbeing",
   // FC-10 (FR-COMP-061): a policy review is due; (FR-COMP-064) a member is asked to read one.
   compliance_policy: (id) => `/compliance/policies/${id}`,
   compliance_policy_ack: () => "/compliance/acknowledge",
@@ -94,6 +96,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LIST_LINKS: Record<string, string> = {
   // R3-1A (FR-DPDP-006): the daily "privacy requests to answer" reminder.
   privacy_request_list: "/privacy/requests",
+  // ADR-0061 (FR-ENQ-018): admission follow-ups due today or overdue (counts only).
+  admissions_desk: "/admissions/today",
 };
 
 type LinkSource = Pick<Notification, "resource_type" | "resource_id"> &

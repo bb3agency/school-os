@@ -48,6 +48,8 @@ retention_jobs:
   fees.purge_payment_events: {record_class: provider_inboxes, scope: class}
   fees.erase_upi_narrations: {record_class: bank_statements, scope: class}
   privacy.breach_purge: {record_class: breach_records, scope: class}
+  wellbeing.purge_expired: {record_class: wellbeing_referrals, scope: student}
+  admissions.purge_closed: {record_class: admission_enquiries, scope: class}
 
 exempt_jobs:
   tally.purge_old_syncs: Tally sync records hold counts only (record class without personal data).

@@ -20,6 +20,11 @@ razorpay:
     - refund.failed
     - settlement.processed
     - account.app.authorization_revoked
+    # ADR-0064 (UPI Autopay): mandate states (payments of debits arrive as payment.*).
+    - token.confirmed
+    - token.rejected
+    - token.paused
+    - token.cancelled
   # OAuth (Technology Partner, ADR-0042 decision 6): scope and the lifetimes Razorpay documents.
   oauth_scope: read_write
   access_token_days: 90

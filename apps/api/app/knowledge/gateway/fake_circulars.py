@@ -25,9 +25,11 @@ import re
 from collections.abc import Mapping
 from typing import Any, Final
 
-from app.knowledge.circulars import notice, reading
+from app.knowledge.circulars import cited_notice, notice, reading
 from app.knowledge.circulars.dates import DateMention, find_dates
+from app.knowledge.config.llm import load_llm_config
 from app.knowledge.gateway.fake_language import has_telugu
+from app.knowledge.sentences import split_sentences
 
 _PASSAGE: Final = re.compile(r"^\[(?P<n>\d+)\](?: \(page \d+\))? (?P<text>.*)$")
 _SENTENCE_END: Final = re.compile(r"(?<=[.!?।])\s+(?=\S)")
@@ -190,6 +192,56 @@ def parent_notice(request_text: str, *, english_only: bool = False) -> dict[str,
     }
 
 
+_INVENTED: Final = "The school office will also stay open on 31/03/2031 for payments of Rs. 9,999."
+"""A sentence the stand-in adds with a marker although no passage writes it, so offline runs
+show the server dropping an unsupported date and amount (FR-KB-112)."""
+_MAX_CITED: Final = 4
+
+
+def cited_parent_notice(request_text: str) -> dict[str, Any]:
+    """Draft with AI (schema ``sos:parent_notice_cited.v1``): "Dear parents," and up to four
+    English passage sentences that write a date or say what to do, each copied with its
+    ``[n]``; with three or more, also :data:`_INVENTED` (cited, unsupported). The WhatsApp line
+    names the first cited sentence's topic without figures."""
+    passages = _passages(request_text)
+    wanted = "WhatsApp line: wanted" in request_text
+    rules = load_llm_config().answer_checks.sentences
+
+    def sentences(text: str) -> list[str]:
+        return [s.text for s in split_sentences(text, rules)]
+
+    picked: list[tuple[int, str]] = []
+    for number, text in passages:
+        for sentence in sentences(text):
+            if _TELUGU_SCRIPT.search(sentence) or _HEADER.match(sentence):
+                continue
+            if find_dates(sentence) or _ACTION.search(sentence):
+                picked.append((number, sentence))
+            if len(picked) >= _MAX_CITED:
+                break
+        if len(picked) >= _MAX_CITED:
+            break
+    if not picked:  # nothing dated: the first English sentences
+        for number, text in passages:
+            first = next((s for s in sentences(text) if not _TELUGU_SCRIPT.search(s)), None)
+            if first:
+                picked.append((number, first))
+            if len(picked) >= 2:
+                break
+    lines = [f"{s.rstrip()} [{n}]" for n, s in picked]
+    if len(picked) >= 3:
+        lines.append(f"{_INVENTED} [{picked[0][0]}]")
+    topic = ""
+    if picked:
+        words = [w for w in picked[0][1].split() if not any(ch.isdigit() for ch in w)][:8]
+        topic = " ".join(words).rstrip(".,;:")
+    return {
+        "title_en": "Notice for parents",
+        "body_en": "Dear parents,\n\n" + " ".join(lines),
+        "whatsapp_title": f"About: {topic}" if wanted and topic else "",
+    }
+
+
 def structured_reply(schema: Mapping[str, Any], request_text: str) -> dict[str, Any] | None:
     """The stand-in's JSON for a known schema, or None (then a minimal schema instance)."""
     tag = schema.get("description")
@@ -198,7 +250,9 @@ def structured_reply(schema: Mapping[str, Any], request_text: str) -> dict[str, 
         return circular_reading(request_text, english="summary_te" not in properties)
     if tag == notice.SCHEMA_TAG:
         return parent_notice(request_text, english_only="title_te" not in properties)
+    if tag == cited_notice.SCHEMA_TAG:
+        return cited_parent_notice(request_text)
     return None
 
 
-__all__ = ["circular_reading", "parent_notice", "structured_reply"]
+__all__ = ["circular_reading", "cited_parent_notice", "parent_notice", "structured_reply"]

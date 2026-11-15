@@ -69,6 +69,7 @@ export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
   "optin_stopped",
   "school_closure",
   "school_reopening",
+  "exam_fee_reminder",
 ];
 
 export const KEYS = {

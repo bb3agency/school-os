@@ -1,0 +1,59 @@
+# UPI Autopay: recurring e-mandates for monthly fee instalments on the school's own payment
+# provider account (selling-point rank 11; ADR-0064; docs/03 §3.21 FR-FEE-180..199). Versioned
+# configuration shipped inside the package (invariant 13), read by app/fees/autopay_config.py.
+# Limits, lead times and retry counts live here, never inline.
+version: 1
+
+rbi:
+  # Reserve Bank of India, "Digital Payments - E-mandate Framework, 2026" (Directions,
+  # RBI/DPSS/2026-27/396, CO.DPSS.POLC.No.S56/02.14.003/2026-27, 21 April 2026), para 8:
+  # recurring transactions up to Rs 15,000 per transaction are processed without an
+  # additional factor of authentication (AFA). Para 6(a): the pre-transaction notification
+  # reaches the payer at least 24 hours before the debit. Para 4(b): the payer may withdraw
+  # the mandate at any point of time.
+  # https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13374 (checked 2026-11-15)
+  no_afa_limit: "15000.00"
+  min_notice_hours: 24
+  source_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13374
+
+mandate:
+  # The mandate the parent authorises on the provider's hosted page: up to the limit above
+  # per debit, presented per instalment ("as_presented"), valid this many months.
+  frequency: as_presented
+  validity_months: 15
+  # The provider's registration page stays open this many hours (the parent link itself
+  # lives lifetimes_days.parent_autopay in app/public/config.yaml).
+  registration_hours: 168
+  # What the provider sees (ADR-0064 decision 4): no child or guardian name, phone or email;
+  # a pseudonymous customer label naming the fee account's short code.
+  customer_label: "Fee account {code}"
+  description: "School fees autopay · {school}"
+  school_name_max_length: 40
+  # Rupees charged to authorise the mandate (0: authorisation only, no money moves).
+  registration_amount: "0.00"
+
+debits:
+  # A debit for an instalment is requested (and the provider's pre-debit notification sent)
+  # this many days before the instalment's due date; the provider debits no sooner than
+  # rbi.min_notice_hours later. Must be at least min_notice_hours.
+  notify_days_before_due: 2
+  # Attempts per instalment (each a fresh notification); a failed attempt is retried after
+  # retry_after_days; after the last one the instalment stays due (the office collects it).
+  max_attempts: 3
+  retry_after_days: 2
+  # A requested debit without an outcome this many hours after its notification is
+  # re-fetched from the provider (lost webhook).
+  stale_after_hours: 72
+  # Nothing smaller is ever requested.
+  min_amount: "1.00"
+
+plans:
+  # "Monthly instalments" (FR-FEE-181): at least this many instalments and consecutive due
+  # dates between these many days apart (a plan with a two-month gap is not monthly).
+  min_instalments: 2
+  monthly_gap_days_min: 25
+  monthly_gap_days_max: 35
+
+lists:
+  page_size: 50
+  max_page_size: 200

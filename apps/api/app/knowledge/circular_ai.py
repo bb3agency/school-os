@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Final
 from app.core.logging import get_logger
 from app.knowledge import composition, sources
 from app.knowledge import repository as repo
+from app.knowledge.circulars import cited_notice as cited_rules
 from app.knowledge.circulars import notice as notice_rules
 from app.knowledge.circulars import reading as reading_rules
 from app.knowledge.config.circulars import CircularsConfig, load_circulars_config
@@ -162,12 +163,85 @@ def draft_notice(
     return notice_rules.validate_notice(raw, cfg, telugu=telugu)
 
 
+@dataclass(frozen=True, slots=True)
+class CitedNoticeOutcome:
+    draft: cited_rules.CitedNoticeDraft
+    passages: tuple[reading_rules.Passage, ...]
+    """The passages the model was given (what the citation view shows)."""
+    model: str
+    prompt: str
+    """``<id>.v<version>`` of the prompt used."""
+
+
+def draft_cited_notice(
+    tenant_id: uuid.UUID, source: cited_rules.CitedNoticeSource
+) -> CitedNoticeOutcome:
+    """ "Draft with AI" in the notice editor (FR-KB-108..FR-KB-117): one ``generate_json`` call
+    (role ``notice_draft``, feature ``notices``, prompt ``parent_notice_cited``) with the school
+    name and the source's passages only, then the per-sentence citation check of
+    :mod:`.circulars.cited_notice`. English only (ADR-0036).
+
+    Call it with NO database transaction open (the provider may take seconds). Raises the
+    gateway's :class:`GatewayError` unchanged (``ai_disabled`` 503, ``ai_budget_exhausted``
+    429, ``ai_rate_limited`` 429, ``ai_unavailable`` ...: the Ask problem codes), and
+    :class:`cited_rules.DraftUnsupported` when the passages do not support a notice. Logs
+    codes and counts only, never text."""
+    runtime = composition.runtime()
+    cfg = config().cited_notice
+    passages = cited_rules.sent_passages(source, cfg)
+    if not passages:
+        raise AiUnavailable(NO_TEXT)
+    prompt = load_prompt(cfg.prompt.id, cfg.prompt.version)
+    system = prompt.render(
+        school_name=" ".join(source.school_name.split()) or "the school",
+        whatsapp_chars=str(cfg.whatsapp_title_max_chars),
+    )
+    try:
+        raw = runtime.gateway.generate_json(
+            Metering(tenant_id=tenant_id, feature="notices"),
+            "notice_draft",
+            system,
+            cited_rules.build_request(source, cfg),
+            cited_rules.SCHEMA,
+        )
+    except GatewayMisuse:
+        raise
+    except GatewayError as exc:
+        log.warning("knowledge.notice.cited_failed", tenant_id=tenant_id, error_code=exc.code)
+        raise
+    try:
+        draft = cited_rules.validate(
+            raw,
+            passages,
+            cfg,
+            runtime.llm_config.answer_checks.sentences,
+            whatsapp=source.whatsapp,
+        )
+    except cited_rules.DraftUnsupported:
+        log.info("knowledge.notice.cited", tenant_id=tenant_id, outcome="unsupported")
+        raise
+    log.info(
+        "knowledge.notice.cited",
+        tenant_id=tenant_id,
+        outcome="ok",
+        count=len(draft.sentences),
+    )
+    return CitedNoticeOutcome(
+        draft=draft,
+        passages=passages,
+        model=_model("notice_draft"),
+        prompt=f"{cfg.prompt.id}.v{cfg.prompt.version}",
+    )
+
+
 __all__ = [
     "NO_TEXT",
     "AiUnavailable",
+    "CitedNoticeOutcome",
     "ReadingOutcome",
     "circular_passages",
     "config",
+    "draft_cited_notice",
     "draft_notice",
     "read_circular",
 ]

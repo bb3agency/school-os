@@ -283,6 +283,12 @@ def test_API4_every_list_route_caps_limit(app: FastAPI) -> None:
 
 # Path parameters that are not UUIDs, with the reason.
 NON_UUID_PATH_PARAMS = {
+    # FT-10: a board marks or second-exam profile key (bounded, pattern-checked configuration).
+    ("PUT", "/api/v1/board-marks/{profile_key}/sources", "profile_key"),
+    ("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}", "profile_key"),
+    ("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two", "profile_key"),
+    ("GET", "/api/v1/exports/board-marks/{profile_key}/sheet", "profile_key"),
+    ("GET", "/api/v1/exports/second-exam/{profile_key}/sheet", "profile_key"),
     # Feature-flag keys are a bounded, pattern-checked catalog key (FlagKey).
     ("PUT", "/api/v1/platform/flags/{key}", "key"),
     ("PUT", "/api/v1/platform/flags/{key}/tenants/{tenant_id}", "key"),
@@ -364,6 +370,8 @@ _SECRET_NAME = re.compile(
 
 # Response fields whose names look like secrets, with the reason they may be returned.
 RESPONSE_FIELD_ALLOWLIST = {
+    # ADR-0061 (FR-ENQ-032): a stage or lost-reason code in the admission counts.
+    "app.admissions.schemas.CountOut.key": "stage or lost-reason code",
     # FC-07 (FR-COMP-024..045): inspection pack catalogue and item codes.
     "app.compliance.packs_schemas.InspectionPackOut.pack_key": "inspection pack code",
     "app.compliance.packs_schemas.InspectionPackDetailOut.pack_key": "inspection pack code",
@@ -379,7 +387,19 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.privacy.readiness_schemas.ReadinessChecklistItemOut.key": "readiness item code",
     # Catalog and code keys, not credentials.
     "app.admin.schemas.RetentionCategoryOut.key": "retention category code",
+    # ADR-0063: the fee financing partner catalogue code (financing.yaml).
+    "app.fees.financing_schemas.CatalogueEntryOut.key": "financing partner catalogue code",
+    "app.fees.financing_schemas.PartnerOut.partner_key": "financing partner catalogue code",
     "app.students.schemas.AttributeOut.key": "attribute catalog key",
+    # FT-10: board marks profile, component and portal calendar event codes.
+    "app.dq.board_marks_schemas.BoardMarksProfileOut.key": "board marks profile code",
+    "app.dq.board_marks_schemas.MarksComponentOut.key": "marks component code",
+    "app.dq.board_marks_schemas.ComponentMarkOut.key": "marks component code",
+    "app.dq.board_marks_schemas.BoardMarkSourceOut.component_key": "marks component code",
+    "app.dq.board_marks_schemas.BoardMarksWindowOut.event_key": "portal calendar event code",
+    "app.dq.board_marks_schemas.BoardMarksSectionOut.profile_key": "board marks profile code",
+    "app.dq.board_marks_schemas.BestOfTwoOut.profile_key": "second-exam profile code",
+    "app.students.second_exam_schemas.SecondExamSchemeOut.key": "second-exam rules code",
     # FO-10: board candidate scheme and subject group codes (board_catalogue.yaml).
     "app.students.board_candidate_schemas.BoardSchemeOut.key": "board scheme code",
     "app.students.board_candidate_schemas.BoardSubjectGroupOut.key": "subject group code",
@@ -403,6 +423,21 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.exports.pack_schemas.EnrolmentStatsTableOut.key": "count table code",
     "app.exports.pack_schemas.EnrolmentStatsGapOut.attribute_key": "attribute catalog key",
     "app.exports.pack_schemas.SchemeOut.key": "scheme code (schemes.yaml)",
+    # FT-03 / FT-04 (D89): assessment scheme, term, component, exam type and period codes.
+    "app.academics.report_card_schemas.AssessmentSchemeOut.key": "assessment scheme code",
+    "app.academics.report_card_schemas.AssessmentTermOut.key": "term code (T1..T4)",
+    "app.academics.report_card_schemas.AssessmentComponentOut.key": "scheme component code",
+    "app.academics.report_card_schemas.AssessmentExamTypeOut.key": "scheme exam type code",
+    "app.academics.report_card_schemas.ComponentScoreOut.key": "scheme component code",
+    "app.academics.report_card_schemas.PeriodOut.key": "period code (T1..T4, annual)",
+    "app.academics.report_card_schemas.ClassSchemeOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.SectionResultsOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.ReportCardReadinessOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.ReportCardBatchOut.scheme_key": "assessment scheme code",
+    "app.academics.report_card_schemas.ReportCardBatchDetailOut.scheme_key": (
+        "assessment scheme code"
+    ),
+    "app.academics.schemas.ExamOut.scheme_key": "assessment scheme code",
     "app.exports.pack_schemas.SchemeCertificatesOut.scheme_key": "scheme code (schemes.yaml)",
     # R3-1C (ADR-0051): disclosure format, section and item codes.
     "app.disclosure.schemas.DisclosureFormatOut.key": "disclosure format code",
@@ -471,6 +506,12 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FP-02 follow-up (FR-MSG-060): the same for "the school reopens".
     "app.messaging.sends.schemas.ClosureReopeningPreviewOut.preview_token": "reopening preview "
     "digest",
+    # FR-FEE-143/155 (D89): exam choice codes (exam:<uuid>, calendar:<event key>) and the wave
+    # preview's digest of who would get a message; neither grants anything.
+    "app.fees.exam_dues_schemas.ExamChoiceOut.key": "exam choice code",
+    "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
+    "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
+    "preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -479,6 +520,10 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.students.schemas.RevealOut.attribute_key": "attribute catalog key",
     "app.students.schemas.ValueRecorded.attribute_key": "attribute catalog key",
     "app.platform.schemas.UsageDailyOut.storage_bytes": "a usage count, not a location",
+    # D89 (FR-KB-118, FR-KB-122): catalogue keys of versioned configuration.
+    "app.compliance.safety_schemas.PolicyTemplateOut.key": "policy template catalogue key",
+    "app.knowledge.schemas.DataHandlingFeatureOut.key": "AI feature catalogue key",
+    "app.knowledge.schemas.DataHandlingOut.provider_key": "models.yaml provider id (gemini)",
     "app.platform.schemas.JobOut.idempotency_key": "server-made job key (e.g. the invoice month)",
     # One-time secrets, shown once to the party that must hold them (by design).
     "app.tally.schemas.EnrolOut.secret": "device secret, returned once to the enrolling agent "
@@ -601,11 +646,15 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/webhooks/meta"): "machine route; signed, replayed bodies and event keys "
     "are deduplicated",
     ("POST", "/api/v1/messaging/account/resume"): "a state transition (409 when not paused)",
+    ("POST", "/api/v1/notices/{notice_id}/ai-draft"): "draft-only (D89, invariant 9): returns a "
+    "draft for the editor and stores nothing; a replay store would keep notice text",
     ("POST", "/api/v1/notices/{notice_id}/broadcasts/preview"): "computes counts (R2-3G); the "
     "stored preview sends nothing and expires in 30 minutes",
     ("POST", "/api/v1/messages/{message_id}/revoke-link"): "a state transition (revoked false on "
     "repeat)",
     ("POST", "/api/v1/fees/reminders/preview"): "computes counts (R2-3J); stores and sends nothing",
+    ("POST", "/api/v1/fees/before-exams/reminders/preview"): "computes counts (FR-FEE-155, "
+    "D89); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "
@@ -657,6 +706,23 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/fees/upi/utr-check"): "a read (the UTR travels in the body, out of URLs)",
     ("POST", "/api/v1/fees/bank-statements/rematch"): "idempotent by design: proposals only, a "
     "repeat proposes nothing new",
+    # ADR-0063 fee financing settlements (FR-FEE-161..172).
+    ("POST", "/api/v1/fees/financing/partners"): "idempotent by design: one partner per catalogue "
+    "key and per name (409 partner_exists on repeat)",
+    ("POST", "/api/v1/fees/accounts/{account_id}/financed-payments"): "idempotent by design: an "
+    "account line is on one awaiting financed payment (409 already_financed on repeat)",
+    ("POST", "/api/v1/fees/financed-payments/{financed_payment_id}/settlement"): "idempotent by "
+    "design: the partner's reference is stored once per partner (409 settlement_recorded) and a "
+    "financed payment settles once (409 financed_payment_decided)",
+    ("POST", "/api/v1/fees/financed-payments/{financed_payment_id}/clawback"): "a state "
+    "transition: one live cancellation per receipt in the database (409 on repeat)",
+    ("POST", "/api/v1/fees/financing/settlements"): "the first call reads and deletes the "
+    "uploaded file (a repeat answers 404) and each partner reference is stored once (a repeated "
+    "report posts nothing: duplicate_count)",
+    ("POST", "/api/v1/fees/financing/settlement-lines/{settlement_line_id}/match"): "a state "
+    "transition (409 line_decided on repeat)",
+    ("POST", "/api/v1/fees/financing/settlement-lines/{settlement_line_id}/ignore"): "a state "
+    "transition (409 line_decided on repeat)",
     # R2-2D online payments (ADR-0042).
     ("POST", "/api/v1/webhooks/razorpay/{route}"): "machine route; signed, and event ids are "
     "unique per school (FR-PAY-007)",
@@ -691,6 +757,14 @@ IDEMPOTENCY_EXEMPT = {
     "receipt, a repeat counts as already_deposited",
     ("POST", "/api/v1/fees/cheques/{receipt_id}/returned"): "a state transition (409 "
     "cheque_already_returned on repeat; one returned event per receipt in the database)",
+    # ADR-0064 UPI Autopay (FR-FEE-182, FR-FEE-183, FR-FEE-191).
+    ("POST", "/api/v1/fees/accounts/{account_id}/autopay/invite"): "shows a parent link once: "
+    "an idempotent replay would have to store it; a repeat only issues another 7-day link "
+    "(audited), like rotating the disclosure link",
+    ("POST", "/api/v1/public/links/current/autopay"): "idempotent per account: the open mandate "
+    "page is reused (reused=true) and at most one mandate is live per account (unique index)",
+    ("POST", "/api/v1/public/links/current/autopay/stop"): "a state transition: a repeat finds "
+    "no live mandate (404)",
 }
 
 

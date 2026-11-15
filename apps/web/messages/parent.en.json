@@ -32,8 +32,11 @@
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI",
       "razorpay": "Online payment",
-      "other": "Other"
-    }
+      "other": "Other",
+      "upi_autopay": "UPI Autopay",
+      "financing": "Financing partner"
+    },
+    "financedBy": "Paid through {partner} (EMI with partner)"
   },
   "dues": {
     "title": "Fees due for {name}",
@@ -125,5 +128,34 @@
     "orderTitle": "Message from the school",
     "reopensOn": "The school reopens on {date}.",
     "contact": "For questions, please contact the school office."
+  },
+  "autopay": {
+    "title": "UPI Autopay for {name}",
+    "titleNoName": "UPI Autopay for school fees",
+    "intro": "Approve once in your UPI app. Each month's fee is then paid from your bank account to the school on its due date.",
+    "how": "Your bank tells you at least {hours} hours before each payment. Each payment is at most {limit}. Late fees are not taken by Autopay.",
+    "upcomingTitle": "What Autopay will pay",
+    "due": "Due on {date}",
+    "start": "Start UPI Autopay",
+    "startNote": "You will approve the mandate on the school's payment page and in your UPI app.",
+    "stop": "Stop UPI Autopay",
+    "stopNote": "You can also stop it at any time in your UPI app.",
+    "statusCreated": "Waiting for your approval in your UPI app.",
+    "statusActive": "UPI Autopay is on. You will get a receipt after each payment.",
+    "statusPaused": "UPI Autopay is paused. Nothing is taken while it is paused.",
+    "statusCancelled": "UPI Autopay is stopped. Nothing more will be taken.",
+    "statusRejected": "The mandate was not approved. You can try again.",
+    "statusExpired": "The approval page was not used. You can start again.",
+    "nothingUpcoming": "Nothing more is due this year.",
+    "stopped": "UPI Autopay is stopped. Nothing more will be taken.",
+    "errors": {
+      "off": "UPI Autopay is not offered for this fee now. Pay at the school office or online.",
+      "exists": "UPI Autopay is already set up for this child.",
+      "nothing_due": "Nothing more is due, so Autopay is not needed.",
+      "not_connected": "UPI Autopay is not available for this school now. Ask the school office.",
+      "limit": "Too many tries from this link today. Try again tomorrow or ask the school office.",
+      "failed": "The page could not be opened. Try again in a few minutes.",
+      "expired": "This link has expired. Ask the school office for a new one."
+    }
   }
 }

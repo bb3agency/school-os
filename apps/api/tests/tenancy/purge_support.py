@@ -763,6 +763,36 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             g=ids["guardian"],
             s=ids["student"],
         )
+        # ADR-0061 (0117_admissions_enquiries): an admitted enquiry (contact fields as opaque
+        # bytes) and its timeline entry naming that message.
+        enquiry = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.admission_enquiries (id, tenant_id, academic_year_id, class_id, "
+            "child_first_name, child_name_key, guardian_name_ciphertext, key_version, source, "
+            "stage, assigned_membership_id, sibling_guardian_id, student_id, admitted_at, "
+            "closed_at, season_closes_on, created_by) VALUES (:i, :t, :y, :c, 'Synthetic', "
+            "'synthetic', convert_to('opaque', 'UTF8'), 1, 'walk_in', 'admitted', :m, :g, :s, "
+            "now(), now(), current_date + 400, :u)",
+            i=enquiry,
+            t=t,
+            y=ids["year2"],
+            c=ids["class"],
+            m=ids["m2"],
+            g=ids["guardian"],
+            s=ids["student"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.admission_enquiry_events (id, tenant_id, enquiry_id, kind, to_stage, "
+            "message_id, actor_user_id) VALUES (:i, :t, :e, 'admitted', 'admitted', :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            e=enquiry,
+            m=msg_message,
+            u=u["user"],
+        )
         _run(
             c,
             "INSERT INTO msg.inbound_events (id, tenant_id, phone_bidx, phone_key_version, kind, "
@@ -1132,6 +1162,76 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             m=ids["m1"],
             u=u["user"],
         )
+        # --- FR-WEL (0116_wellbeing): the wellbeing guidelines records and one referral -------
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_profile (id, tenant_id, policy_id, grievance_membership_id, "
+            "updated_by) VALUES (:i, :t, :p, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            p=policy_id,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        wb_service = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_services (id, tenant_id, kind, name, phone, verified_on, "
+            "display, created_by) VALUES (:i, :t, 'mental_health_service', 'District mental "
+            "health programme', '0866 2400 000', current_date - 5, true, :u)",
+            i=wb_service,
+            t=t,
+            u=u["user"],
+        )
+        wb_session = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_sessions (id, tenant_id, audience, held_on, topic, trainer, "
+            "document_id, recorded_by) VALUES (:i, :t, 'staff', current_date - 20, "
+            "'psychological_first_aid', 'District mental health team', :d, :u)",
+            i=wb_session,
+            t=t,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_session_attendees (id, tenant_id, session_id, "
+            "membership_id) VALUES (:i, :t, :s, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            s=wb_session,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.wellbeing_confirmations (id, tenant_id, duty, confirmed_on, "
+            "confirmed_by) VALUES (:i, :t, 'no_segregation', current_date - 1, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.wellbeing_referral_settings (id, tenant_id, enabled, "
+            "counsellor_membership_id, changed_by) VALUES (:i, :t, true, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.wellbeing_referrals (id, tenant_id, student_id, service_id, "
+            "referred_on, referred_by_membership_id, created_by) VALUES (:i, :t, :s, :v, "
+            "current_date - 2, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            s=ids["student"],
+            v=wb_service,
+            m=ids["m1"],
+            u=u["user"],
+        )
         # --- FA-06 (0099_knowledge_gaps): a gap closed by the verified answer, and its mark --
         gap = uuid.uuid4()
         _run(
@@ -1260,6 +1360,95 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             "UPDATE sis.exam_marks SET subject_id = :subj WHERE id = :m",
             subj=subject,
             m=mark,
+        )
+        # FT-03 / FT-04 (0114_report_cards): the class's scheme, the exam as SA1, a derived
+        # result, settings with the logo document, a remark, a batch and its card (with a PDF).
+        _run(
+            c,
+            "INSERT INTO sis.class_schemes (id, tenant_id, academic_year_id, class_id, scheme_key, "
+            "scheme_version, weights, created_by, updated_by) VALUES (:i, :t, :y, :c, "
+            "'bseap-cce', 1, '{\"formative\": 20, \"summative\": 80}', :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "UPDATE sis.exams SET scheme_key = 'bseap-cce', exam_type = 'SA1' WHERE id = :e",
+            e=exam,
+        )
+        _run(
+            c,
+            "INSERT INTO sis.subject_results (id, tenant_id, academic_year_id, class_id, "
+            "student_id, subject_id, period, scheme_key, scheme_version, percent, grade, "
+            "components, exam_ids) VALUES (:i, :t, :y, :c, :s, :subj, 'T1', 'bseap-cce', 1, 40, "
+            "'D', '[]', ARRAY[:e]::uuid[])",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            c=ids["class"],
+            s=ids["student"],
+            subj=subject,
+            e=exam,
+        )
+        _run(
+            c,
+            "INSERT INTO sis.report_card_settings (id, tenant_id, print_rank, logo_document_id, "
+            "updated_by) VALUES (:i, :t, false, :d, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.report_card_remarks (id, tenant_id, academic_year_id, student_id, "
+            "section_id, period, remark, written_by) VALUES (:i, :t, :y, :s, :sec, 'T1', "
+            "'Synthetic remark.', :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            s=ids["student"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        batch = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.report_card_batches (id, tenant_id, academic_year_id, section_id, "
+            "period, scheme_key, scheme_version, generated_by) VALUES (:i, :t, :y, :sec, 'T1', "
+            "'bseap-cce', 1, :u)",
+            i=batch,
+            t=t,
+            y=ids["year1"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.report_cards (id, tenant_id, batch_id, student_id, generation, "
+            "content, content_sha256, document_id, pdf_generation, pdf_status) VALUES (:i, :t, "
+            ":b, :s, 1, '{}', :h, :d, 1, 'ready')",
+            i=uuid.uuid4(),
+            t=t,
+            b=batch,
+            s=ids["student"],
+            h=b"\x00" * 32,
+            d=ids["doc"],
+        )
+        # FT-10 (0118_board_marks): the exam chosen for a board marks component.
+        _run(
+            c,
+            "INSERT INTO sis.dq_board_mark_sources (id, tenant_id, academic_year_id, "
+            "profile_key, component_key, exam_id, created_by, updated_by) VALUES (:i, :t, :y, "
+            "'cbse-ia-x-2027', 'internal_assessment', :e, :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            e=exam,
+            u=u["user"],
         )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
@@ -1823,6 +2012,152 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             i=uuid.uuid4(),
             t=t,
             r=chq,
+            m=ids["m1"],
+        )
+        # --- ADR-0064 UPI Autopay (0112_upi_autopay): switch, plan, mandate and a debit -------
+        mandate = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO fin.autopay_settings (id, tenant_id, enabled, updated_by) "
+            "VALUES (:i, :t, true, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.autopay_plans (id, tenant_id, plan_id, enabled_by) "
+            "VALUES (:i, :t, :p, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            p=f["plan"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.autopay_mandates (id, tenant_id, account_id, connection_id, "
+            "mandate_code, status, max_amount, provider_link_id, provider_customer_id, "
+            "provider_token_id, short_url, link_expires_at, mandate_expires_at, guardian_id, "
+            "activated_at) VALUES (:i, :t, :a, :c, 'PURGE123', 'active', 15000, "
+            "'inv_SYNTHPURGE', 'cust_SYNTHPURGE', 'token_SYNTHPURGE', "
+            "'https://rzp.example.test/purge/autopay', now() + interval '7 days', "
+            "now() + interval '400 days', :g, now())",
+            i=mandate,
+            t=t,
+            a=f["acct"],
+            c=o["conn"],
+            g=ids["guardian"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.autopay_debits (id, tenant_id, mandate_id, account_id, "
+            "instalment_no, due_on, attempt_no, amount, status, provider_order_id, notified_at, "
+            "debit_after, outcome_at, failure_code) VALUES (:i, :t, :d, :a, 1, '2026-09-05', 1, "
+            "20, 'failed', 'order_SYNTHPURGE', now() - interval '2 days', now() - interval "
+            "'1 day', now(), 'debit_failed')",
+            i=uuid.uuid4(),
+            t=t,
+            d=mandate,
+            a=f["acct"],
+        )
+        # --- ADR-0063 (0115_fee_financing): a partner settlement posted as a receipt ----------
+        fin_ids = {k: uuid.uuid4() for k in ("partner", "financed", "imp", "line", "rcpt")}
+        _run(
+            c,
+            "INSERT INTO fin.financing_settings (id, tenant_id, enabled, updated_by) "
+            "VALUES (:i, :t, true, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_partners (id, tenant_id, partner_key, display_name, "
+            "created_by) VALUES (:i, :t, 'jodo', 'Jodo', :m)",
+            i=fin_ids["partner"],
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipts (id, tenant_id, account_id, financial_year, receipt_no, "
+            "receipt_number, receipt_date, amount, mode, mode_details, collected_by, content, "
+            "content_sha256) VALUES (:i, :t, :a, '2026-27', 4, 'RCT/2026-27/000004', "
+            "'2026-09-01', 40, 'financing', CAST(:md AS jsonb), :m, '{}'::jsonb, :h)",
+            i=fin_ids["rcpt"],
+            t=t,
+            a=f["acct"],
+            md='{"method": "financing:jodo", "partner_id": "' + str(fin_ids["partner"]) + '", '
+            '"partner": "Jodo", "reference": "STL0001", "settlement_date": "2026-09-01"}',
+            m=ids["m1"],
+            h=b"\x00" * 32,
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipt_allocations (id, tenant_id, receipt_id, instalment_no, "
+            "head_id, amount) VALUES (:i, :t, :r, 1, :h, 40)",
+            i=uuid.uuid4(),
+            t=t,
+            r=fin_ids["rcpt"],
+            h=f["head"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.ledger_entries (id, tenant_id, account_id, entry_kind, amount, "
+            "instalment_no, head_id, entry_date, receipt_id) VALUES (:i, :t, :a, 'payment', -40, "
+            "1, :h, '2026-09-01', :r)",
+            i=uuid.uuid4(),
+            t=t,
+            a=f["acct"],
+            h=f["head"],
+            r=fin_ids["rcpt"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financed_payments (id, tenant_id, account_id, partner_id, amount, "
+            "allocations, status, receipt_id, requested_by, decided_by, decided_at) VALUES "
+            "(:i, :t, :a, :p, 40, CAST(:al AS jsonb), 'settled', :r, :m, :m, now())",
+            i=fin_ids["financed"],
+            t=t,
+            a=f["acct"],
+            p=fin_ids["partner"],
+            al='[{"instalment_no": 1, "head_id": "' + str(f["head"]) + '", "amount": "40.00"}]',
+            r=fin_ids["rcpt"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_settlement_imports (id, tenant_id, partner_id, source, "
+            "line_count, posted_count, review_count, duplicate_count, imported_by) VALUES "
+            "(:i, :t, :p, 'manual', 1, 1, 0, 0, :m)",
+            i=fin_ids["imp"],
+            t=t,
+            p=fin_ids["partner"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_settlement_lines (id, tenant_id, import_id, partner_id, "
+            "line_no, settlement_date, reference, amount, deduction, status, financed_payment_id, "
+            "receipt_id) VALUES (:i, :t, :p, :pa, 1, '2026-09-01', 'STL0001', 38, 2, 'posted', "
+            ":f, :r)",
+            i=fin_ids["line"],
+            t=t,
+            p=fin_ids["imp"],
+            pa=fin_ids["partner"],
+            f=fin_ids["financed"],
+            r=fin_ids["rcpt"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.financing_cost_entries (id, tenant_id, line_id, receipt_id, "
+            "partner_id, entry_kind, amount, entry_date, posted_by) VALUES (:i, :t, :l, :r, :p, "
+            "'subvention', 2, '2026-09-01', :m)",
+            i=uuid.uuid4(),
+            t=t,
+            l=fin_ids["line"],
+            r=fin_ids["rcpt"],
+            p=fin_ids["partner"],
             m=ids["m1"],
         )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------

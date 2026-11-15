@@ -521,7 +521,9 @@ export function DocumentDetailScreen({ documentId }: { documentId: string }) {
   const archived = doc.status === "archived";
   // Import files and generated certificate PDFs never get a new version (FR-CERT-010).
   const uploadPurpose =
-    doc.purpose === "certificate" || doc.purpose === "fee_receipt" ? null : doc.purpose;
+    doc.purpose === "certificate" || doc.purpose === "fee_receipt" || doc.purpose === "report_card"
+      ? null
+      : doc.purpose;
   const canUpload =
     can(DOCUMENT_PERM.upload) &&
     uploadPurpose !== null &&

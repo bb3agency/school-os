@@ -57,6 +57,8 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/fees\/(family-payments\/slip|structure-notice\/print)$/i,
   // FM-08 (FR-FEE-136): the list of cheques deposited on a day, for the bank's pay-in slip.
   /^\/bff\/api\/v1\/fees\/cheques\/deposit-slip\/print$/i,
+  // FR-FEE-150/151 (D89): fees due before an exam, the accountant's list and the count summary.
+  /^\/bff\/api\/v1\/fees\/before-exams\/(summary\/)?print$/i,
   /^\/bff\/api\/v1\/students\/[0-9a-f-]{36}\/apaar-consent\/form$/i,
   /^\/bff\/api\/v1\/sections\/[0-9a-f-]{36}\/(apaar-consent-forms|join-slips)$/i,
   // FP-06 (FR-MSG-077): the change-of-number slip for one guardian.
@@ -68,11 +70,17 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/dq\/udise-corrections\/[0-9a-f-]{36}\/letter$/i,
   // FA-08 (FR-DQ-051, FR-DQ-054): the fix-owner letters to parents and to the board office.
   /^\/bff\/api\/v1\/dq\/readiness\/[a-z0-9][a-z0-9-]{0,63}\/(parent-letters|board-letter)$/i,
+  // FR-APC-015: the APAAR on board forms list (A4).
+  /^\/bff\/api\/v1\/dq\/apaar-board\/print$/i,
   // FO-06 (FR-EXP-013) enrolment statistics and FO-11 (FR-EXP-022) scheme attendance list.
   /^\/bff\/api\/v1\/reports\/enrolment-statistics\/print$/i,
   /^\/bff\/api\/v1\/scheme-packs\/attendance\/print$/i,
   // FC-07 / FO-12 (FR-COMP-038): the inspection pack index.
   /^\/bff\/api\/v1\/compliance\/inspection-packs\/[0-9a-f-]{36}\/index$/i,
+  // FT-04 (FR-RC-014): report-card print views, one batch or one card (hashed style + data: logo).
+  /^\/bff\/api\/v1\/(report-card-batches|report-cards)\/[0-9a-f-]{36}\/print$/i,
+  // FR-WEL-018..020: the wellbeing checklist, the helpline notice and the policy template.
+  /^\/bff\/api\/v1\/compliance\/wellbeing\/(print|helplines\/print|policy-template)$/i,
 ];
 
 function isNonLocalised(pathname: string): boolean {

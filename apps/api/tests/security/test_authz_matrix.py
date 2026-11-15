@@ -339,6 +339,12 @@ def _notice(state: str) -> Builder:
         if state == "redraft":
             notice_id, version = CI.failed_notice(a, w.a)
             return f"/api/v1/notices/{notice_id}/draft", {}, _if_match(version)
+        if state == "ai_draft":
+            _ADMIN_ENGINE[:] = [a]
+            _kb_ai_runtime(w)
+            notice_id, _version = CI.complete_notice(w.a)
+            body = {"source": "brief", "brief": "Sports day is on 14/11/2026 at 9 a.m."}
+            return f"/api/v1/notices/{notice_id}/ai-draft", body, {}
         notice_id, _version = CI.rendered_notice(a, w.a)
         return f"/api/v1/notices/{notice_id}/download-url?format=png", None, {}
 
@@ -472,6 +478,17 @@ _years = itertools.count(2100)
 def _ct(role: str, w: Any, scoped: str, default: str) -> uuid.UUID:
     value: uuid.UUID = w.a.ids[scoped] if role == "teacher" else w.a.ids[default]
     return value
+
+
+def _marks_section_for(w: Any, role: str) -> uuid.UUID:
+    """FT-10: class X (10A) for school-wide marks readers, 9A for the class teacher's scope."""
+    value: uuid.UUID = w.a.ids["section_9a" if role == "class_teacher" else "section_10a"]
+    return value
+
+
+# FT-10 (FR-EXP-038): the board marks check sheet is guarded by export.board; the service also
+# needs marks.read (403 marks_read_required), so the sheet never widens what the caller sees.
+BOARD_MARKS_ALSO_NEEDS = {("GET", "/api/v1/exports/board-marks/{profile_key}/sheet"): "marks.read"}
 
 
 def _if_match(version: int) -> dict[str, str]:
@@ -1834,6 +1851,21 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("POST", "/api/v1/dq/readiness/{profile_key}/follow-ups"): _followup_record,
+    # FR-APC-008..020 (FR-APC-017): APAAR on board forms, read with dq.readiness.read; the class
+    # teacher reaches 9A only.
+    ("GET", "/api/v1/dq/apaar-board"): lambda w, r, a: ("/api/v1/dq/apaar-board", None, {}),
+    ("GET", "/api/v1/sections/{section_id}/apaar-board"): lambda w, r, a: (
+        f"/api/v1/sections/{w.a.ids['section_9a']}/apaar-board",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/dq/apaar-board/print"): lambda w, r, a: (
+        f"/api/v1/dq/apaar-board/print?section_id={w.a.ids['section_9a']}"
+        if _student(w, r)
+        else "",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/dq/udise-todo"): lambda w, r, a: ("/api/v1/dq/udise-todo", None, {}),
     ("PUT", "/api/v1/dq/udise-todo/{item_key}"): _todo_mark,
     ("DELETE", "/api/v1/dq/udise-todo/{item_key}"): _todo_reopen,
@@ -2068,6 +2100,12 @@ SPECS: dict[tuple[str, str], Builder] = {
     ),
     # R2.4 (FR-KB-040, FR-KB-042).
     ("GET", "/api/v1/knowledge/usage"): _kb_usage,
+    # D89 (FR-KB-118): how SchoolOS AI handles the school's data (kb.ask or settings.manage).
+    ("GET", "/api/v1/knowledge/data-handling"): lambda w, r, a: (
+        "/api/v1/knowledge/data-handling",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/knowledge/resolve"): _kb_resolve,
     # Circulars, tasks and parent notices (M4; FR-CIR-*, FR-TASK-*, FR-NOTICE-*).
     ("GET", "/api/v1/circulars"): lambda w, r, a: ("/api/v1/circulars", None, {}),
@@ -2117,6 +2155,8 @@ SPECS: dict[tuple[str, str], Builder] = {
     ("POST", "/api/v1/notices/{notice_id}/approve"): _notice("approve"),
     ("POST", "/api/v1/notices/{notice_id}/render"): _notice("render"),
     ("POST", "/api/v1/notices/{notice_id}/draft"): _notice("redraft"),
+    # D89 (FR-KB-108): Draft with AI in the notice editor (nothing saved; offline fake model).
+    ("POST", "/api/v1/notices/{notice_id}/ai-draft"): _notice("ai_draft"),
     ("GET", "/api/v1/notices/{notice_id}/download-url"): _notice("download"),
     # M5 student timeline and early warning (FR-ATT-*, FR-MRK-*, FR-EW-*): school A's section
     # 9A and student s9a (the class teacher's scope).
@@ -2158,6 +2198,51 @@ SPECS: dict[tuple[str, str], Builder] = {
     ),
     ("GET", "/api/v1/students/{student_id}/board-candidate"): lambda w, r, a: (
         _st(w, r, "/board-candidate"),
+        None,
+        {},
+    ),
+    # FT-10 board marks pre-check and the CBSE Class X second exam (FR-EXP-031..050): class X is
+    # 10A; the class teacher (scoped to 9A) reads 9A, a class outside the profiles (applies:
+    # false), the subject teacher (scoped to class X) 10A.
+    ("GET", "/api/v1/board-marks"): lambda w, r, a: ("/api/v1/board-marks", None, {}),
+    ("PUT", "/api/v1/board-marks/{profile_key}/sources"): lambda w, r, a: (
+        "/api/v1/board-marks/cbse-ia-x-2027/sources",
+        {"sources": [{"component_key": "internal_assessment", "exam_id": None}]},
+        {},
+    ),
+    ("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}"): lambda w, r, a: (
+        f"/api/v1/board-marks/cbse-ia-x-2027/sections/{_marks_section_for(w, r)}",
+        None,
+        {},
+    ),
+    (
+        "GET",
+        "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two",
+    ): lambda w, r, a: (
+        f"/api/v1/board-marks/cbse-second-exam-2027/sections/{_marks_section_for(w, r)}"
+        "/best-of-two",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/sections/{section_id}/second-exam"): lambda w, r, a: (
+        f"/api/v1/sections/{_ct(r, w, 'section_10a', 'section_9a')}/second-exam",
+        None,
+        {},
+    ),
+    ("PUT", "/api/v1/sections/{section_id}/second-exam"): lambda w, r, a: (
+        _m5_section(w, "/second-exam"),
+        {"rows": [{"student_id": str(_m5_s9a(w))}]},
+        {},
+    ),
+    ("GET", "/api/v1/exports/board-marks/{profile_key}/sheet"): lambda w, r, a: (
+        f"/api/v1/exports/board-marks/cbse-ia-x-2027/sheet?section_id={w.a.ids['section_10a']}"
+        "&format=csv",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/exports/second-exam/{profile_key}/sheet"): lambda w, r, a: (
+        f"/api/v1/exports/second-exam/cbse-second-exam-2027/sheet?section_id="
+        f"{w.a.ids['section_10a']}&format=csv",
         None,
         {},
     ),
@@ -2983,7 +3068,13 @@ SPECS.update(
 CONTACT_APPROVE = ("POST", "/api/v1/messaging/contact-changes/{change_id}:approve")
 
 REMINDER_ROUTES = frozenset(
-    {("POST", "/api/v1/fees/reminders/preview"), ("POST", "/api/v1/fees/reminders")}
+    {
+        ("POST", "/api/v1/fees/reminders/preview"),
+        ("POST", "/api/v1/fees/reminders"),
+        # FR-FEE-152..157 (D89): the reminder wave before an exam.
+        ("POST", "/api/v1/fees/before-exams/reminders/preview"),
+        ("POST", "/api/v1/fees/before-exams/reminders"),
+    }
 )
 
 
@@ -3128,6 +3219,57 @@ def _family() -> ModuleType:
 
 
 SPECS.update(_family().matrix_specs())
+
+
+def _exam_dues() -> ModuleType:
+    """tests/fees/exam_dues_security_support.py (FR-FEE-143..157, D89: dues before exams)."""
+    name = "sos_test_fees_exam_dues_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "exam_dues_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_exam_dues().matrix_specs())
+
+
+def _autopay() -> ModuleType:
+    """tests/fees/autopay_security_support.py (ADR-0064 UPI Autopay routes)."""
+    name = "sos_test_fees_autopay_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "autopay_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_autopay().matrix_specs())
+
+
+def _financing() -> ModuleType:
+    """tests/fees/financing_security_support.py (ADR-0063 fee financing settlements)."""
+    name = "sos_test_fees_financing_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "financing_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_financing().matrix_specs())
 
 
 def _disclosure() -> ModuleType:
@@ -3291,6 +3433,25 @@ SPECS.update(_gaps().matrix_specs())
 SPECS.update(_subjects().matrix_specs())  # FT-02 (ADR-0060)
 
 
+def _report_cards() -> ModuleType:
+    """tests/academics/report_cards_security_support.py (FT-03 schemes, FT-04 report cards)."""
+    name = "sos_test_report_cards_security_support"
+    if name not in sys.modules:
+        path = (
+            Path(__file__).resolve().parents[1] / "academics" / "report_cards_security_support.py"
+        )
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_report_cards().matrix_specs(_m5_s9a))  # FT-03 / FT-04 (D89)
+
+
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
     """FO-04 (FR-UDI-014): skip the unmatched row of a fresh UDISE+ list of school A."""
     data = IM.xlsx_bytes(
@@ -3412,6 +3573,40 @@ def _safety() -> ModuleType:
 SPECS.update(_safety().matrix_specs())
 
 
+def _wellbeing() -> ModuleType:
+    """tests/compliance/wellbeing_support.py (FR-WEL: wellbeing guidelines and referrals of A)."""
+    name = "sos_test_compliance_wellbeing_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "wellbeing_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_wellbeing().matrix_specs())
+
+
+def _admissions() -> ModuleType:
+    """tests/admissions/support.py (ADR-0061 admission enquiries of school A)."""
+    name = "sos_test_admissions_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "admissions" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_admissions().matrix_specs())
+
+
 def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one answer per route family
     creates = {
         "/api/v1/users",
@@ -3491,12 +3686,16 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_gaps().MATRIX_STATUS[(method, path)])  # FA-06: guard passed, no such gap
     if (method, path) in _subjects().MATRIX_STATUS:
         return int(_subjects().MATRIX_STATUS[(method, path)])  # FT-02: nothing to map
+    if (method, path) in _report_cards().MATRIX_STATUS:
+        return int(_report_cards().MATRIX_STATUS[(method, path)])  # FT-04: guard passed
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:
         return int(_disclosure().MATRIX_STATUS[(method, path)])
     if (method, path) in _compliance().MATRIX_STATUS:
         return int(_compliance().MATRIX_STATUS[(method, path)])  # FR-COMP-073: still queued
+    if (method, path) in _admissions().MATRIX_STATUS:
+        return int(_admissions().MATRIX_STATUS[(method, path)])  # ADR-0061: guard passed
     if (method, path) in _consents().MATRIX_STATUS:
         return int(_consents().MATRIX_STATUS[(method, path)])
     if method == "POST" and path in (
@@ -3506,6 +3705,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _export_packs().MATRIX_CREATES
         | _safety().MATRIX_CREATES
         | _subjects().MATRIX_CREATES
+        | _wellbeing().MATRIX_CREATES
+        | _admissions().MATRIX_CREATES
     ):
         return 201
     if (method, path) in _privacy().MATRIX_STATUS:
@@ -3516,10 +3717,13 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _tax().MATRIX_CREATES
         | _addons().MATRIX_CREATES
         | _family().MATRIX_CREATES
+        | _financing().MATRIX_CREATES
     ):
         return 201
     if (method, path) in _fees().ONLINE_REFUSED:
         return 409  # guard passed; no Razorpay partner application in tests (R2-2D)
+    if (method, path) in _autopay().MATRIX_STATUS:
+        return int(_autopay().MATRIX_STATUS[(method, path)])  # ADR-0064: Autopay off
     if (method, path) == ("POST", "/api/v1/notices/{notice_id}/broadcasts"):
         return 409  # guard passed; the preview token is not the caller's (R2-3G)
     if (method, path) == ("POST", "/api/v1/messages/{message_id}/revoke-link"):
@@ -3527,6 +3731,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
     if (method, path) in (
         ("POST", "/api/v1/fees/reminders"),
         ("POST", "/api/v1/fees/receipts/{receipt_id}/whatsapp"),
+        ("POST", "/api/v1/fees/before-exams/reminders"),  # FR-FEE-155: not the preview's digest
     ):
         return 409  # guard passed; a stale digest / nobody to send to (R2-3J)
     if (method, path) in (
@@ -3566,6 +3771,11 @@ def _call(api: Any, w: Any, admin: Engine, role: str, key: tuple[str, str], **kw
                 # connector flag.
                 with _tally().flag_on(admin, w.a.tenant_id):
                     return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
+            return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
+    if _admissions().is_admissions_path(key[1]):
+        # ADR-0061: the desk is on for school A only while the request is built and sent.
+        with _admissions().switched_on(admin, w.a.tenant_id):
+            path, body, headers = SPECS[key](w, role, admin)
             return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
     if _disclosure().is_disclosure_path(key[1]):
         # R3-1C: the disclosure is offered to CBSE schools only (FR-DISC-001).
@@ -3611,6 +3821,9 @@ def test_SEC_003_role_route_matrix(
     also = _consents().ALSO_NEEDS.get(key)
     if also is not None and granted and also not in held:
         expected = 403  # R3-1B: recording a withdrawal also needs consent.record (FR-DPDP-026)
+    marks_also = BOARD_MARKS_ALSO_NEEDS.get(key)
+    if marks_also is not None and granted and marks_also not in held:
+        expected = 403  # FT-10: the check sheet also needs marks.read (FR-EXP-038)
     if key == CONTACT_APPROVE and granted and "student.update_nonidentity" not in held:
         expected = 403  # FP-06: approving needs the guardian edit permission (FR-MSG-082)
     if key in REMINDER_ROUTES and granted and "finance.read" not in held:

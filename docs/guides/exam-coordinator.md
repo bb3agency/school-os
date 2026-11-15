@@ -67,10 +67,53 @@ changes**, then **Link … marks**. The marks themselves stay the same, also in 
 student has a mark under both names in the same exam, nothing is linked until you correct those
 marks.
 
-### If something goes wrong
+### 6. Assessment schemes and report cards
+
+**Set up once a year** (Report cards > **Assessment schemes**):
+
+1. Choose each class's scheme: AP State Board CCE (FA1-FA4 20%, SA1-SA2 80%), CBSE secondary (80 written + 20 internal) or CISCE basic. These are starting points SchoolOS has not checked against the board; change the weights only within the limits shown (together 100).
+2. Under **What each exam counts for**, tag each exam with its type (for example FA1). Results are worked out from the marks of tagged exams only.
+
+**Each term**:
+
+1. Check the **Results** tab of each section.
+2. On the **Report cards** tab, lock every exam listed (only the principal can unlock an exam later, with a reason).
+3. Press **Generate report cards**. The cards wait for the principal's approval and the preview says DRAFT.
+4. To correct something after approval, fix the marks (the principal unlocks the exam) or the remarks, lock again and press **Generate again**. The earlier PDFs are kept as versions.
+
+## If something goes wrong
 
 - "Type a number from 0 to …, or AB": a mark is above the maximum or not a number.
 - "No students in this section": students are not placed in the section yet; ask the office.
+
+**Board internal marks (CBSE Class X and XII, CISCE, AP SSC)**
+
+Uploaded internal-assessment, practical and project marks are final on the board portal, so check
+them first. The subjects and maximums come from public sources and are not yet checked against
+the board's screen; compare them once.
+
+1. On **School structure** > **Subjects**, make sure each subject of Class X or XII has its
+   **board codes** (for example Mathematics: 041 and 241). The CBSE defaults already have them.
+2. Open **Board marks pre-check** and choose the **Board upload**. For each component (for example
+   **Internal assessment**), choose the **exam** whose marks are the board marks, then **Save
+   exams**. Enter those marks out of the board maximum (for example out of 20): SchoolOS never
+   converts marks.
+3. Choose a **Section** and select **Run checks**. Fix what is listed (missing, absent, above the
+   maximum, not out of the maximum) through marks entry.
+4. When the marks are final, lock the exam on **Marks**. The sheet says **Final** only when every
+   component has an exam and every chosen exam is locked; before that it says **DRAFT**.
+5. Select **Download XLSX** (one sheet per subject) or **Download CSV** and type or upload from it
+   on the board portal. SchoolOS does not upload anything.
+
+**CBSE Class X second board exam (May)**
+
+1. The office records each student's languages and subjects on **Board candidates** first.
+2. On **Second board exam**, choose the Class X section, tick **Registered** and the subjects the
+   student takes again (up to three, only the subjects offered), then save.
+3. Problems show next to each student and as findings after **Run checks**. Download the list for
+   the board's list of candidates.
+4. After the results, choose the exams where you typed the first and second results to see which
+   would count. This is information only: the rule is not confirmed.
 
 ## 2. Getting ready for a portal window
 
@@ -112,6 +155,24 @@ comes back.
 **APAAR consent** shows, for each student, whether the parent's consent for the APAAR ID is recorded.
 APAAR IDs print on certificates only when verified and consent is given. Ask the office to record
 consents; you can see them.
+
+**APAAR on board forms** (Findings > Board and portal readiness, the line "APAAR on board forms"
+under the counts) lists, for each Class IX-XII section whose board form asks for the APAAR ID
+(CBSE registration and list of candidates), the students the form would reject today and why:
+
+- **No consent decision recorded**: print the consent form (it offers refusal) and record the answer.
+- **Consent given, no APAAR ID**: create it in the UDISE+ portal, then record and verify it on the
+  student record.
+- **UDISE+ and Aadhaar details differ**: generation fails until they match; the line says who fixes
+  it (the parent: print the letter; UDISE+: the correction to the MEO; the register: a correction
+  request).
+- **APAAR ID not verified**, **not 12 digits** or **on two records**: check it against the portal.
+- **Refused (recorded)**: the parent's choice. Use the board's code for a refusal (REFUSED). Do not
+  ask the parent again.
+
+Select **Print the list** (all sections) or **Print this section** for an A4 copy with a "done"
+column. The board rules are marked "not yet confirmed" until a school checks them on the portal.
+AP State Board and CISCE classes show as "not applicable". No APAAR ID or Aadhaar number is shown.
 
 ## 5. Ask the school
 

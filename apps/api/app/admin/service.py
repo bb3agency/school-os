@@ -74,6 +74,7 @@ from app.admin.schemas import (
     TenantExportDownloadOut,
     TenantExportOut,
 )
+from app.admissions import service as admissions
 from app.apaar import service as apaar
 from app.audit import export as audit_export
 from app.audit import service as audit
@@ -121,6 +122,7 @@ from app.privacy import service as privacy
 from app.students import service as students
 from app.tally import service as tally
 from app.tenancy import service as tenancy
+from app.wellbeing import service as wellbeing
 
 log = get_logger(__name__)
 
@@ -582,6 +584,12 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         *disclosure.export_records(session),
         # FC-01 (FR-COMP-016): the school's compliance certificate register.
         *compliance.export_records(session),
+        # ADR-0062 (FR-WEL-035): the wellbeing referral register, the only export it is in;
+        # follow-up notes only with include_sensitive.
+        *wellbeing.export_records(session, include_sensitive=snap.include_sensitive),
+        # ADR-0061 (FR-ENQ-039): the admission enquiry register and its timeline; phone
+        # numbers only with include_sensitive.
+        *admissions.export_records(session, include_sensitive=snap.include_sensitive),
         # ADR-0034: each person's Ask memory items and switch (their own work context; the
         # query log and conversations are not in the archive, docs/05 §12). Item texts only
         # with include_sensitive (D56).

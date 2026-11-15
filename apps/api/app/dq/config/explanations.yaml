@@ -61,6 +61,18 @@ routes:
   ROUTE-CANDIDATE:
     en: "Record the board choice on the board candidates screen from the parent's form."
     te: "తల్లిదండ్రుల ఫారం నుండి బోర్డు ఎంపికను బోర్డు అభ్యర్థుల తెరపై నమోదు చేయండి."
+  # FT-10 (DQ-033): marks are entered or corrected through marks entry (a locked exam is
+  # unlocked by the principal with a reason, FR-MRK-010); SchoolOS never changes a mark itself.
+  ROUTE-MARKS:
+    en: "Enter or correct the mark in marks entry for the exam chosen on the board marks screen (ask the principal to unlock a locked exam)."
+    te: "బోర్డు మార్కుల తెరపై ఎంచుకున్న పరీక్షకు మార్కుల నమోదులో మార్కును నమోదు చేయండి లేదా సరిచేయండి (లాక్ అయిన పరీక్షను ప్రధానోపాధ్యాయులు అన్‌లాక్ చేయాలి)."
+  ROUTE-CATALOGUE:
+    en: "Set the board code on the class's subject in the subject catalogue."
+    te: "సబ్జెక్టుల జాబితాలో తరగతి సబ్జెక్టుకు బోర్డు కోడ్‌ను నమోదు చేయండి."
+  # FT-10 (DQ-034): not an identity field, so no change request.
+  ROUTE-SECOND-EXAM:
+    en: "Correct the registration on the second board exam screen from the parent's form."
+    te: "తల్లిదండ్రుల ఫారం నుండి రెండో బోర్డు పరీక్ష తెరపై నమోదును సరిచేయండి."
 
 # Rule explanation templates (rules.yaml `explanation_key`), English from docs/02 §5.
 rules:
@@ -142,6 +154,51 @@ rules:
   DQ-032-PHOTO:
     en: "For {profile}: the photograph and signature are not yet marked as collected for the board portal."
     te: "{profile} కోసం: బోర్డు పోర్టల్ కోసం ఫోటో, సంతకం సేకరించినట్లు ఇంకా గుర్తించలేదు."
+  # FT-10 (DQ-033): {subject} is the board code and label of the profile, {component} its label,
+  # {max} the profile's maximum (codes and configuration only; never a mark or a name).
+  DQ-033:
+    en: "For {profile}: the {component} mark for {subject} is missing."
+    te: "{profile} కోసం: {subject} కు {component} మార్కు లేదు."
+  DQ-033-ABSENT:
+    en: "For {profile}: the student is marked absent for {subject} in the exam chosen for {component}. Check the board's rule for absent candidates before uploading."
+    te: "{profile} కోసం: {component} కోసం ఎంచుకున్న పరీక్షలో {subject} కు విద్యార్థి గైర్హాజరుగా గుర్తించబడ్డారు. అప్‌లోడ్ చేసే ముందు గైర్హాజరు అభ్యర్థులపై బోర్డు నియమాన్ని సరిచూడండి."
+  DQ-033-RANGE:
+    en: "For {profile}: the {component} mark for {subject} is above the maximum of {max}."
+    te: "{profile} కోసం: {subject} కు {component} మార్కు గరిష్ఠం {max} కంటే ఎక్కువగా ఉంది."
+  DQ-033-MAX:
+    en: "For {profile}: the {component} paper for {subject} is not out of {max}, so its mark cannot be copied as it is. Enter the {component} mark out of {max} (SchoolOS never rescales marks)."
+    te: "{profile} కోసం: {subject} కు {component} పేపర్ {max} కి కాదు, కాబట్టి దాని మార్కును అలాగే వాడలేము. {component} మార్కును {max} కి నమోదు చేయండి (SchoolOS మార్కులను మార్చదు)."
+  DQ-033-NOEXAM:
+    en: "For {profile}: no exam is chosen for {component} yet. Choose it on the board marks screen."
+    te: "{profile} కోసం: {component} కోసం ఇంకా పరీక్షను ఎంచుకోలేదు. బోర్డు మార్కుల తెరపై ఎంచుకోండి."
+  DQ-033-UNMAPPED:
+    en: "For {profile}: no subject of the class carries the board code of {subject}, so its marks cannot be found."
+    te: "{profile} కోసం: తరగతిలోని ఏ సబ్జెక్టుకూ {subject} బోర్డు కోడ్ లేదు, కాబట్టి దాని మార్కులు దొరకలేదు."
+  DQ-033-UNLISTED:
+    en: "For {profile}: the board code {subject} is not in this marks profile. Check the candidate's subjects."
+    te: "{profile} కోసం: బోర్డు కోడ్ {subject} ఈ మార్కుల ప్రొఫైల్‌లో లేదు. అభ్యర్థి సబ్జెక్టులను సరిచూడండి."
+  DQ-033-NOSUBJECTS:
+    en: "For {profile}: the candidate's languages and subjects are not recorded, so the marks cannot be checked."
+    te: "{profile} కోసం: అభ్యర్థి భాషలు, సబ్జెక్టులు నమోదు కాలేదు, కాబట్టి మార్కులను సరిచూడలేము."
+  # FT-10 (DQ-034): {code} is a board code, {max} the most subjects allowed.
+  DQ-034:
+    en: "For {profile}: the student is registered but no subject is chosen."
+    te: "{profile} కోసం: విద్యార్థి నమోదయ్యారు కానీ ఏ సబ్జెక్టునూ ఎంచుకోలేదు."
+  DQ-034-NOTREGISTERED:
+    en: "For {profile}: subjects are chosen but the student is not marked as registered."
+    te: "{profile} కోసం: సబ్జెక్టులు ఎంచుకున్నారు కానీ విద్యార్థి నమోదైనట్లు గుర్తించలేదు."
+  DQ-034-ELIGIBLE:
+    en: "For {profile}: subject {code} is not offered in the second exam."
+    te: "{profile} కోసం: సబ్జెక్టు {code} రెండో పరీక్షలో లేదు."
+  DQ-034-TAKEN:
+    en: "For {profile}: subject {code} is not one of the student's board subjects."
+    te: "{profile} కోసం: సబ్జెక్టు {code} విద్యార్థి బోర్డు సబ్జెక్టులలో లేదు."
+  DQ-034-MANY:
+    en: "For {profile}: more than {max} subjects are chosen."
+    te: "{profile} కోసం: {max} కంటే ఎక్కువ సబ్జెక్టులు ఎంచుకున్నారు."
+  DQ-034-ABSENT:
+    en: "For {profile}: the student was absent from too many subjects in the first exam to register (unconfirmed rule)."
+    te: "{profile} కోసం: మొదటి పరీక్షలో చాలా సబ్జెక్టులకు గైర్హాజరైనందున విద్యార్థి నమోదు కాలేరు (నిర్ధారించని నియమం)."
   DQ-031:
     en: "Records must match exactly for {profile}."
     te: "{profile} కోసం రికార్డులు అక్షరం అక్షరం సరిపోలాలి."

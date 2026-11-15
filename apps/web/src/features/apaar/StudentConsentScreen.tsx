@@ -55,6 +55,13 @@ const EARLIEST = "2023-10-01";
  * other than "pending" needs who decided and the date on the form; "given" needs the signed
  * form (checked where the file is chosen). A note that looks like an Aadhaar number is refused.
  */
+/** DPDP Rule 10 (FR-DPDP-068): how the office checked the signer (no document number kept). */
+export const PARENT_CHECKS = ["guardian_on_record", "identity_document_seen"] as const;
+export type ParentCheck = (typeof PARENT_CHECKS)[number];
+export function isParentCheck(value: string): value is ParentCheck {
+  return (PARENT_CHECKS as readonly string[]).includes(value);
+}
+
 export function buildConsentSchema(today = todayInIndia()) {
   return z
     .object({
@@ -63,6 +70,7 @@ export function buildConsentSchema(today = todayInIndia()) {
       guardian_id: z.string().default(""),
       decided_on: z.string().trim().default(""),
       form_language: z.string().default(""),
+      parent_check: z.string().default(""),
       note: z.string().trim().max(NOTE_MAX, { error: "noteTooLong" }).default(""),
     })
     .superRefine((data, context) => {
@@ -72,6 +80,17 @@ export function buildConsentSchema(today = todayInIndia()) {
       if (data.status === "pending") return;
       if (!data.relationship && !data.guardian_id) {
         context.addIssue({ code: "custom", path: ["relationship"], message: "chooseRelationship" });
+      }
+      // DPDP Rule 10 (FR-DPDP-068): a consent says how the signer was checked.
+      if (data.status === "given" && !isParentCheck(data.parent_check)) {
+        context.addIssue({ code: "custom", path: ["parent_check"], message: "chooseParentCheck" });
+      }
+      if (data.parent_check === "guardian_on_record" && !data.guardian_id) {
+        context.addIssue({
+          code: "custom",
+          path: ["guardian_id"],
+          message: "chooseGuardianForCheck",
+        });
       }
       const iso = data.decided_on ? typedDateToIso(data.decided_on) : null;
       if (!data.decided_on) {
@@ -376,6 +395,8 @@ function RecordDecision({
             ? (typedDateToIso(data.decided_on) ?? data.decided_on)
             : null,
         form_language: status === "pending" ? null : language,
+        parent_check:
+          status === "given" && isParentCheck(data.parent_check) ? data.parent_check : null,
         evidence_document_id: documentId,
         note: data.note ? data.note : null,
       };
@@ -492,6 +513,21 @@ function RecordDecision({
               placeholder={dates.placeholder}
               autoComplete="off"
             />
+            {status === "given" ? (
+              <SelectField
+                id={fieldId("parent_check")}
+                name="parent_check"
+                label={ta("parentCheck.label")}
+                hint={ta("parentCheck.hint")}
+                error={errors.parent_check}
+                defaultValue=""
+                placeholder={tc("chooseOne")}
+                options={PARENT_CHECKS.map((value) => ({
+                  value,
+                  label: ta(`parentCheck.options.${value}`),
+                }))}
+              />
+            ) : null}
             <SelectField
               id={fieldId("form_language")}
               name="form_language"

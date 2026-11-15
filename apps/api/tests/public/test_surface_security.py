@@ -88,6 +88,9 @@ BODIES: dict[str, dict[str, Any] | None] = {
     "POST /api/v1/public/links/current/optin": {"language": "en"},
     # FM-06: the tuition fee certificate PDF of a receipt or dues link (a read).
     "GET /api/v1/public/links/current/tax-certificate": None,
+    # ADR-0064: the UPI Autopay page's two parent writes (start, stop).
+    "POST /api/v1/public/links/current/autopay": None,
+    "POST /api/v1/public/links/current/autopay/stop": None,
     # R3-1C CBSE disclosure (ADR-0051; SEC-050): the key is in the path.
     "GET /api/v1/public/disclosure/{key}": None,
     "GET /api/v1/public/disclosure/{key}/documents/{n}": None,

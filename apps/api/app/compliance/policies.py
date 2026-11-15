@@ -28,6 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Final
 
 from sqlalchemy.orm import Session
@@ -54,11 +55,14 @@ from app.compliance.safety_schemas import (
     PolicyMemberOut,
     PolicyReview,
     PolicyRoleOut,
+    PolicyTemplateOut,
+    PolicyTemplateSectionOut,
+    PolicyTemplatesOut,
     PolicyUpdate,
 )
 from app.compliance.schemas import DocumentRefOut
 from app.core.db import tenant_session
-from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
+from app.core.errors import Conflict, Forbidden, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
 from app.core.redaction import contains_full_aadhaar
@@ -68,6 +72,7 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.identity.schemas import StaffMemberOut
 from app.notifications import service as notifications
+from app.tenancy import service as tenancy
 
 MANAGE: Final = "compliance.manage"
 RESOURCE: Final = "compliance_policy"
@@ -222,6 +227,53 @@ def library(session: Session, ctx: UserContext) -> PoliciesOut:
         review_months=rules.review_months,
         verified=rules.verified,
         today=day,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class AiFacts:
+    """The AI facts a template may state, read by the route from
+    ``knowledge.service.ai_data_facts`` (the knowledge module's tools read this module, so it
+    cannot import the knowledge service itself)."""
+
+    provider: str
+    region: str
+    retention_line: str
+    query_retention_days: int
+
+
+def templates(session: Session, ctx: UserContext, ai: AiFacts) -> PolicyTemplatesOut:
+    """Policy templates (``compliance.read``; FR-KB-122..FR-KB-125; D89): each section filled
+    with facts read now: the school's name and the AI provider, its region, the zero data
+    retention line ("not confirmed" until ``SOS_LLM_ZDR_CONFIRMED`` says so) and how long Ask
+    questions are kept. Nothing is stored: the school prints the text and adds its own PDF as a
+    policy."""
+    if not ctx.has("compliance.read"):
+        raise Forbidden()
+    school = tenancy.school_display_name(session)
+    values = {
+        "school_name": school,
+        "ai_provider": ai.provider,
+        "ai_region": ai.region,
+        "ai_retention_line": ai.retention_line,
+        "query_retention_days": str(ai.query_retention_days),
+    }
+    return PolicyTemplatesOut(
+        items=[
+            PolicyTemplateOut(
+                key=t.key,
+                version=t.version,
+                title=t.title,
+                summary=t.summary,
+                suggested_roles=list(t.suggested_roles),
+                sections=[
+                    PolicyTemplateSectionOut(heading=h, text=text.format(**values))
+                    for h, text in t.sections
+                ],
+                school_name=school,
+            )
+            for t in cfg.policies().templates
+        ]
     )
 
 

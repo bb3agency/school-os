@@ -88,7 +88,15 @@ ADJUSTMENT_LABELS: Final = {
     "other": "Other",
 }
 NO_SECTION: Final = "Not enrolled (left or moved)"
-MODE_ORDER: Final = ("cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "original_method")
+MODE_ORDER: Final = (
+    "cash",
+    "cheque",
+    "bank_transfer",
+    "upi_qr",
+    "razorpay",
+    "financing",
+    "original_method",
+)
 
 
 def settings() -> ReportsConfig:

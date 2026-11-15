@@ -221,7 +221,7 @@ class SearchDocumentsTool:
 
 
 LIST_NAME: Final = "list_documents"
-NOT_LISTED_PURPOSES: Final = frozenset({"evidence", "import_file", "fee_receipt"})
+NOT_LISTED_PURPOSES: Final = frozenset({"evidence", "import_file", "fee_receipt", "report_card"})
 """Student-record files (identity evidence, raw imports) are never listed to the model."""
 
 

@@ -266,6 +266,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/fees/family-payments/slip",
       "/bff/api/v1/fees/structure-notice/print",
       "/bff/api/v1/fees/cheques/deposit-slip/print",
+      "/bff/api/v1/fees/before-exams/print",
+      "/bff/api/v1/fees/before-exams/summary/print",
       `/bff/api/v1/students/${id}/apaar-consent/form`,
       `/bff/api/v1/sections/${id}/apaar-consent-forms`,
       `/bff/api/v1/sections/${id}/join-slips`,
@@ -276,6 +278,15 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics/print",
       "/bff/api/v1/scheme-packs/attendance/print",
       `/bff/api/v1/compliance/inspection-packs/${id}/index`,
+      // FR-APC-015: the APAAR on board forms list.
+      "/bff/api/v1/dq/apaar-board/print",
+      // FT-04 (FR-RC-014): report-card print views.
+      `/bff/api/v1/report-card-batches/${id}/print`,
+      `/bff/api/v1/report-cards/${id}/print`,
+      // FR-WEL-018..020: wellbeing checklist, helpline notice, policy template.
+      "/bff/api/v1/compliance/wellbeing/print",
+      "/bff/api/v1/compliance/wellbeing/helplines/print",
+      "/bff/api/v1/compliance/wellbeing/policy-template",
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();
@@ -290,6 +301,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/fees/structure-notice",
       "/bff/api/v1/fees/cheques",
       "/bff/api/v1/fees/cheques/deposit-slip/print/x",
+      "/bff/api/v1/fees/before-exams",
+      "/bff/api/v1/fees/before-exams/summary",
       `/bff/api/v1/students/${id}/apaar-consent`,
       `/bff/api/v1/sections/${id}/join-slips/x`,
       "/bff/api/v1/consents/summary",
@@ -298,7 +311,12 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics",
       "/bff/api/v1/scheme-packs/attendance",
       `/bff/api/v1/compliance/inspection-packs/${id}`,
+      "/bff/api/v1/dq/apaar-board",
+      "/bff/api/v1/dq/apaar-board/print/x",
       `/bff/api/v1/compliance/inspection-packs/${id}/index/x`,
+      "/bff/api/v1/compliance/wellbeing",
+      "/bff/api/v1/compliance/wellbeing/print/x",
+      "/bff/api/v1/compliance/wellbeing/sessions",
     ]) {
       expect(proxy(request(path)).headers.get("content-security-policy"), path).toContain(
         "default-src 'self'",

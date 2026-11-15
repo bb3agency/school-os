@@ -1,7 +1,12 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { BusyLink, LinkFrame, type PageNotice } from "@/features/public/PublicPages";
-import { PAY_ERRORS, type PayError } from "@/server/public/actions";
+import {
+  AUTOPAY_ERRORS,
+  PAY_ERRORS,
+  type AutopayError,
+  type PayError,
+} from "@/server/public/actions";
 import { getPublicRuntime } from "@/server/public/runtime";
 import { loadLinkView } from "@/server/public/view";
 
@@ -17,6 +22,12 @@ function notice(query: Record<string, string | string[] | undefined>): PageNotic
   const pay = query.pay;
   if (typeof pay === "string" && (PAY_ERRORS as readonly string[]).includes(pay)) {
     return { kind: "pay", error: pay as PayError };
+  }
+  // ADR-0064: back from /p/autopay or /p/autopay-stop.
+  const autopay = query.autopay;
+  if (autopay === "stopped") return { kind: "autopayStopped" };
+  if (typeof autopay === "string" && (AUTOPAY_ERRORS as readonly string[]).includes(autopay)) {
+    return { kind: "autopay", error: autopay as AutopayError };
   }
   if (query.pdf === "0") return { kind: "pdf" };
   if (query.pdf === "preparing") {

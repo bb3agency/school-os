@@ -90,6 +90,11 @@ def test_FR_PAY_016_provider_code_names_no_other_razorpay_endpoint() -> None:
     for path in PROVIDERS_DIR.glob("*.py"):
         source = path.read_text(encoding="utf-8")
         for word in ("/payouts", "/transfers", "/fund_accounts", '/v1/orders"', "linked_accounts"):
+            if word == '/v1/orders"' and path.name == "razorpay_autopay.py":
+                # ADR-0064 decision 3 (amends FR-PAY-016): an order is created only as the
+                # vehicle of one recurring debit on the school's own customer token; pinned in
+                # razorpay_autopay.AUTOPAY_ENDPOINTS (tests/fees/test_autopay_providers.py).
+                continue
             assert word not in source, (path.name, word)
         if path.name == "razorpay.py":
             assert source.count("self._client.request(") == 1

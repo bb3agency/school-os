@@ -24,6 +24,21 @@ SubjectCode = Annotated[
 LanguageGroup = Literal["first_language", "second_language", "third_language"]
 Board = Literal["BSEAP", "CBSE", "CISCE"]
 MaxMarks = Annotated[Decimal, Field(gt=0, le=1000, max_digits=6, decimal_places=2)]
+# FT-10 (FR-EXP-033): a board subject code (e.g. CBSE "041"), stored upper case.
+BoardCode = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_]{1,15}$"
+    ),
+]
+BoardCodes = Annotated[
+    list[BoardCode],
+    Field(
+        max_length=4,
+        description="Board subject codes this subject stands for (FT-10 board marks pre-check; "
+        "e.g. CBSE 041 and 241 for Mathematics); unique among the class's subjects",
+    ),
+]
 
 
 class SubjectOut(_Out):
@@ -35,6 +50,10 @@ class SubjectOut(_Out):
     max_marks: Decimal
     optional: bool
     language_group: LanguageGroup | None
+    board_codes: list[str] = Field(
+        default_factory=list,
+        description="Board subject codes this subject stands for (FT-10; FR-EXP-033)",
+    )
     position: int
     source: Literal["default", "school"] = Field(
         description="``default``: added from the board defaults (unverified); ``school``: added "
@@ -67,6 +86,7 @@ class SubjectCreate(_In):
     max_marks: MaxMarks = Decimal(100)
     optional: bool = False
     language_group: LanguageGroup | None = None
+    board_codes: BoardCodes = Field(default_factory=list)
     position: int | None = Field(default=None, ge=0, le=999)
 
 
@@ -80,6 +100,9 @@ class SubjectUpdate(_In):
     )
     position: int | None = Field(default=None, ge=0, le=999)
     retired: bool | None = None
+    board_codes: BoardCodes | None = Field(
+        default=None, description="Replaces the subject's board codes (``[]`` clears them)"
+    )
 
 
 class SubjectDefaultsIn(_In):

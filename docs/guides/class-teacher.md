@@ -154,6 +154,17 @@ appears and the policy is listed under **Policies to read**.
 2. Come back and select **I have read this version**. The office sees that you have read it.
 3. If the school uploads a new version, you are asked to read it again.
 
+## 9. Report-card remarks
+
+Open **Report cards**, choose your section and the term, then the **Remarks** tab.
+
+1. Type a short remark about each student's learning (at most 300 characters). Press Tab to go to the next student and Ctrl+Enter to save.
+2. Do not type Aadhaar numbers: the remark is refused.
+3. Clear a box to remove its remark.
+4. The **Results** tab shows each student's result per subject, worked out from the marks. You cannot type results; correct the marks instead.
+
+Once the principal approves the section's report cards, remarks are frozen. Ask the exam coordinator to generate the cards again if a remark must change. You can open the print preview of each card and download its PDF once it is ready.
+
 ## If something goes wrong
 
 - "You can't see attendance" or "You can't see marks": your account has no class role or no section.

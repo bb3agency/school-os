@@ -145,6 +145,10 @@ class RegisterCountsOut(BaseModel):
     expired: int
     expiring: int
     missing: int
+    wellbeing_open: int = Field(
+        default=0,
+        description="Student wellbeing guideline duties not met or due soon (FR-WEL-022).",
+    )
     valid: int
     no_expiry: int
 
@@ -174,6 +178,10 @@ class RegisterSummaryOut(BaseModel):
     expired: int
     expiring: int
     missing: int
+    wellbeing_open: int = Field(
+        default=0,
+        description="Student wellbeing guideline duties not met or due soon (FR-WEL-022).",
+    )
 
 
 __all__ = [

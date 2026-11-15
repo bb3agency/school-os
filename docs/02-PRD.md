@@ -6,7 +6,7 @@
 | Scope | Core capabilities C1–C14 (milestones M0–M2) + extension points |
 | Related | 01-BRD (why), 03-TRD (how well), 06-RAG, 07-Security, 16-Platform admin panel |
 | Changes | 0.4: C15 certificates and registers (M3) with US-1101..US-1108, proposed from the roadmap scope (PO to confirm). 0.3: US-1305 invoice number example uses the implemented 16-character format. 0.2: C14 platform admin panel (M0) with US-1301..US-1310; C13 folded into C14; C12 "Plan & billing" page (US-1204); US-202 uses `tenant.structure.manage`; promotions moved to M1. 0.1: baseline |
-| Changes | 0.9 (2026-11-01, wave R3-2F): R3 status moved from "planned" to "built" (C26-C29, C31 built 2026-10-21 in R3-1A..D; C30 designed, not scheduled); US-2702 AC3 (lead decision D47: consent forms in English while `SOS_TELUGU_ENABLED` is off) and US-2801 AC2 (lead decision D48: closed incidents locked, reopen needs two operators), both built in R3-2F (ADR-0054); open browser acceptance noted. 0.8 (2026-10-21): R3 planned stories C26-C31 (US-2601..US-2609, US-2701..US-2703, US-2801..US-2804, US-2901..US-2904, US-3001..US-3004, US-3101..US-3104; ADR-0048..ADR-0053; lead decisions D36-D46); R3 personas; capability map rows C26-C31. 0.7 (2026-10-21): R2 status: what is built and what stays open after waves R2-0..R2-3H (R2 introduction, C20, C21, C23, C24, C25 notes). 0.6 (2026-10-14): R2 stories C20-C25 (US-2001..US-2006, US-2101..US-2112, US-2201..US-2210, US-2301..US-2303, US-2401..US-2405, US-2501..US-2504) from owner decisions D4-D9 (docs/18 §8; ADR-0042..ADR-0047); R2 personas; capability map rows C18-C25; §9 non-goals updated. 0.5: C17 student timeline and early warning (M5) with US-1701..US-1709, proposed from the roadmap scope (PO to confirm). 0.4: C16 circulars, tasks and parent notices (M4) with US-1601..US-1606, proposed from the roadmap scope for the product owner to confirm. 0.3: US-1305 invoice number example uses the implemented 16-character format. 0.2: C14 platform admin panel (M0) with US-1301..US-1310; C13 folded into C14; C12 "Plan & billing" page (US-1204); US-202 uses `tenant.structure.manage`; promotions moved to M1. 0.1: baseline |
+| Changes | 0.10 (2026-11-15, wave F6, lead decision D89): US-1906 (APAAR on board forms list) and US-2704 (DPDP Rule 10 parent checks). 0.9 (2026-11-01, wave R3-2F): R3 status moved from "planned" to "built" (C26-C29, C31 built 2026-10-21 in R3-1A..D; C30 designed, not scheduled); US-2702 AC3 (lead decision D47: consent forms in English while `SOS_TELUGU_ENABLED` is off) and US-2801 AC2 (lead decision D48: closed incidents locked, reopen needs two operators), both built in R3-2F (ADR-0054); open browser acceptance noted. 0.8 (2026-10-21): R3 planned stories C26-C31 (US-2601..US-2609, US-2701..US-2703, US-2801..US-2804, US-2901..US-2904, US-3001..US-3004, US-3101..US-3104; ADR-0048..ADR-0053; lead decisions D36-D46); R3 personas; capability map rows C26-C31. 0.7 (2026-10-21): R2 status: what is built and what stays open after waves R2-0..R2-3H (R2 introduction, C20, C21, C23, C24, C25 notes). 0.6 (2026-10-14): R2 stories C20-C25 (US-2001..US-2006, US-2101..US-2112, US-2201..US-2210, US-2301..US-2303, US-2401..US-2405, US-2501..US-2504) from owner decisions D4-D9 (docs/18 §8; ADR-0042..ADR-0047); R2 personas; capability map rows C18-C25; §9 non-goals updated. 0.5: C17 student timeline and early warning (M5) with US-1701..US-1709, proposed from the roadmap scope (PO to confirm). 0.4: C16 circulars, tasks and parent notices (M4) with US-1601..US-1606, proposed from the roadmap scope for the product owner to confirm. 0.3: US-1305 invoice number example uses the implemented 16-character format. 0.2: C14 platform admin panel (M0) with US-1301..US-1310; C13 folded into C14; C12 "Plan & billing" page (US-1204); US-202 uses `tenant.structure.manage`; promotions moved to M1. 0.1: baseline |
 
 ---
 
@@ -395,6 +395,11 @@ Operators are SchoolOS staff with platform roles (16 §2, §6). None of these st
 - AC2: After approval the A4 PDF and a PNG image are rendered (Telugu without clipped glyphs); download links last at most 5 minutes and every download is audited; the plain text can be copied for WhatsApp-style groups. *(Telugu part deferred: hidden while `SOS_TELUGU_ENABLED` is off, ADR-0036.)*
 - AC3: SchoolOS never sends the notice to parents itself (no parent logins or messaging in core, §9). *(From R2 an approved notice may also be sent on WhatsApp to opted-in guardians from the school's own number, US-2204, ADR-0043; copying and downloading stay.)*
 
+**US-1607** · As an office clerk writing a notice, I want "Draft with AI" to write a first draft from a circular or a few lines I type, showing which part of the source each sentence came from, so that I can check it quickly and never paste student details into a consumer chatbot. As an owner, I want to see in the product how SchoolOS AI handles our data and give staff a short "Use of AI tools by staff" policy. [FR-KB-108..FR-KB-125] *(Lead default D89, PO to confirm.)*
+- AC1: The draft only fills the editor; nothing is saved or sent until a person saves, approves and sends as usual. Each factual sentence names its passage; sentences with a date or amount the source does not write are left out.
+- AC2: Only the circular's text or the brief and the school's name go to the AI, never student data; the school's AI switch and monthly AI budget apply.
+- AC3: "AI and your data" shows the provider, region (asia-south1), and "Not confirmed" for zero data retention until the deployment confirms it; the policy template uses the same facts.
+
 ### C17 · Student timeline and early warning (M5)
 
 *Proposed from the roadmap scope (14 · M5; BRD BO-08; 08 §4 PRV-003..005); PO to confirm.* Class teachers record attendance and marks once; SchoolOS turns them, with short behaviour notes, into three indicators (**A**ttendance, **B**ehaviour, **C**ourse performance) and raises a **flag** when a versioned rule says a child needs follow-up. Every flag has an owner (the class teacher by default), a due date 7 days out and an intervention log; nothing happens to a child without a person acting (PRV-005). Flags come from deterministic rules the teacher can read, never from AI. Exit metric (14 · M5): at least 90% of flags actioned within 7 days in the class-teacher pilot.
@@ -420,6 +425,8 @@ Purpose limit (08 §4): these features exist only for the school's educational a
 - AC4: Each student's result shows the overall percentage for the exam and the change from the previous exam of the year.
 - AC5 (FT-02, lead default D88, PO to confirm): Given the principal set up the subject catalogue of Class IX for the year (from the unverified board defaults or by hand) and allocated me Mathematics in 9A and 9B, as a subject teacher I see only 9A and 9B and only the Mathematics column, without overall percentages; saving another subject or opening another section is refused; the exam lock and "someone else changed this mark" still apply. Subject teachers do not get attendance. [FR-MRK-026..040; ADR-0060]
 - AC6 (FT-02): Marks typed before the catalogue keep their free-text subject until the exam coordinator maps each one to a catalogue subject on the mapping screen, after a preview of the papers it changes; a student with both papers in one exam blocks the mapping until corrected. A sheet header that names no catalogue subject is left out with the closest subject suggested.
+- AC7 (FT-03, lead default D89, PO to confirm): Given the exam coordinator chose the unverified "AP State Board CCE" scheme for Class IX (FA1-FA4 together 20%, SA1-SA2 80%; weights only within the scheme's limits) and tagged each exam with its type, the section's term and annual results per subject are worked out from the marks with the grade from the scheme's scale, change as soon as a mark is corrected, and cannot be typed; an absent paper is left out. [FR-MRK-041..060]
+- AC8 (FT-04, lead default D89, PO to confirm): Given the class teacher typed a short remark for each student (no Aadhaar numbers, at most 300 characters) and every exam of the term is locked (the screen offers Lock for any that is not), the exam coordinator generates the section's report cards, the principal approves them, and each card prints on A4 with the school letterhead, subjects and components, grades, days present out of working days, the remark and signature lines; no rank unless the school turned it on; generating again after a correction keeps the earlier PDFs as versions. [FR-RC-001..030]
 
 **US-1704** · As a class teacher, I want to write a short behaviour note about a student so that concerns and progress are not lost in my memory. [FR-EW-010..012] *(Proposed from the roadmap scope; PO to confirm.)*
 - AC1: A note has a category (positive, observation, concern), a date and up to 500 characters; a full Aadhaar number is refused.
@@ -514,6 +521,12 @@ Stories of the 2026-27 plan (docs/18 §3 R1.2-R1.3; owner decisions D1, D3, D9 o
 **US-1905** · As an exam coordinator, I want the UDISE+ check sheet to follow the 2026-27 Student Module so that I can type each child's details into the portal field by field. [FR-EXP-006]
 - AC1: The sheet lists, in the portal's order, every field SchoolOS holds, including PEN and APAAR ID; fields SchoolOS does not hold (and the Aadhaar number, which it never stores) are named for me to enter from the card or the form.
 - AC2: The profile says which public documents it came from and that it is not yet confirmed with a school (owner decision D3).
+
+**US-1906** · As an exam coordinator or principal of a CBSE school, I want a list per Class IX-XII section of the students whose board registration or list of candidates would be rejected today for the APAAR ID, with the reason, who acts and the next step, so that we fix them before the board window. [FR-APC-008..020; wave F6, lead decision D89, PO to confirm]
+- AC1: Each student shows every reason: no consent decision, consent given but no ID, an ID that is not 12 digits or is on two records, an ID not yet verified, or name, date of birth or gender that differ between UDISE+ and Aadhaar as printed; each with who acts and a link to the existing step (consent form, letter to the parent, UDISE+ correction, correction request, the student record).
+- AC2: A parent's refusal is shown as a refusal with the board's code for it, never as a gap to chase.
+- AC3: The list prints on A4 for one section or every board class; the board rules are marked "not yet confirmed" with their sources; classes of boards that do not ask for APAAR (AP State Board, CISCE as far as we know) are shown as not applicable.
+- AC4: No APAAR ID or Aadhaar number is ever shown or printed; class teachers see only their sections.
 
 ---
 
@@ -635,9 +648,35 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 
 *As built (R2-3G and R2-3H, 2026-10-18):* receipt messages go to opted-in parents automatically once the school switches them on (the sending part of US-2102 AC3, through the automatic receipt message, not a button), reminders follow the school's offsets (US-2205), and the parent dues page shows the UPI QR and "Pay online" (US-2403). Still open (wave R2-3J): "Send reminder" and "Send payment link" on the dues list (US-2110 AC3), "Send on WhatsApp" on the counter's success panel and the receipt and fee-account message tabs, editing reminder offsets on the web. *Update 2026-10-21 (waves R2-3J and R2-4):* "Send reminder" and "Send payment link" on the dues list (one row, chosen rows or everyone in the list; US-2110 AC3, FR-MSG-025, FR-MSG-027), "Send payment link on WhatsApp" on the student's fee account (US-2108 AC1's WhatsApp part: the dues page with "Pay online"; the staff link on the payment links tab already covered "show the link for me to share"), the fee account's Messages tab (FR-MSG-028), "Send on WhatsApp" at the counter and on the receipt, and the reminder-day editor are built. Who sends in bulk is unchanged (D33: principals by default). US-2112 is built: with fees on, Ask reads the SchoolOS fee ledger (per student, and school and per-class totals) and never Tally (FR-KB-044).
 
+**US-2120** · As an accountant, I want to record what a fee financing partner (Jodo, GrayQuest, LEO1) paid the school for a student, so the parent's fee shows paid while the parent repays the partner in EMIs. [FR-FEE-160..179; ADR-0063] *(lead default D89, PO to confirm)*
+- AC1: Fee financing is off until the owner, principal or accountant turns it on in Settings > Fees > Fee financing and adds the school's partners (names from a list; "Other" with a typed name).
+- AC2: On the student's fee page the office records a financed payment: the partner and the instalments and heads it covers (each due now). Nothing is posted until the partner settles.
+- AC3: When the partner's settlement report arrives, the accountant uploads it (or types one settlement). Exact matches by the partner's id or the admission number become ordinary receipts ("Paid through <partner>") for the financed amount; the partner's fee or subvention is shown as the school's financing cost, never as a concession. Anything that does not match waits in a review list with the reason; nothing is forced. Uploading the same report twice posts nothing twice.
+- AC4: If the partner takes a settlement back, the accountant records a clawback; another person approves it like any receipt cancellation. A financing receipt is never refunded to the parent.
+- AC5: The parent's receipt page says "Paid through <partner> (EMI with partner)"; the EMI schedule is the partner's and is not shown. SchoolOS never lends, never shares the family's data with the partner and never scores a family.
+- AC6: A report shows per month the fees settled through partners, what they paid, the financing cost, clawbacks, unmatched settlements and financed payments still awaited; the Tally voucher file carries the financing cost to its own ledger.
+
+*As built (2026-11-15, D89):* US-2120 works as above (Fees > Fee financing; the fee account's "Fee financing" panel; Settings > Fees > Fee financing; Fees > Reports > Fee financing). Partner names and the report's column headings are marked "not yet confirmed with a partner" (`verified: false`) until a pilot school's real report is seen.
+
 **US-2112** · As management, I want to ask "How much is due from Class 9?" in Ask the school and get the ledger figure with a source chip, when fees are on. [FR-KB-044]
 - AC1: Given fees are on and I hold `finance.read`, the fee tool reads the SchoolOS ledger (as of now) instead of Tally; the source chip opens the dues list.
 - AC2: Without `finance.read` the tool is not offered.
+
+**US-2113** · As an accountant or principal, before a term exam or the board exam season, I want to see how many students and families in each class owe fees, print the list, and send parents one polite reminder, so that fees come in without ever holding back a hall ticket or an exam. [FR-FEE-143..FR-FEE-159] *(Lead decision D89, PO to confirm.)*
+- AC1: Given I hold `finance.read`, Fees > Before exams lets me choose a school exam or a board window from the portal calendar (dates nobody confirmed are marked expected) and shows, per section of its classes, the students and families with fees overdue this year by days overdue, what falls due before the exam and earlier-year dues apart. A class teacher sees nothing here.
+- AC2: I can print an A4 list for the accountant (names and amounts, by class then name) and an A4 count-only summary for the principal (no names, no amounts).
+- AC3: Given I also hold `message.send`, "Send reminders" previews the families, messages, who is left out and why and the estimated Meta cost, shows the wording parents read ("It is not a condition for the exam, and your child will sit the exam as usual"), and sends one message per child to guardians who agreed to fee messages; a family gets one wave per exam. Earlier-year dues are never in it.
+- AC4: The screen, the prints and the message say that fees due never stop a child from sitting an exam (D16); families are never ranked or scored (invariant 14).
+
+*As built (2026-11-15):* US-2113 is built (API, prints, wave and web screen). The new WhatsApp template needs Meta approval per school before the first wave.
+
+**US-2114** · As a parent, I want to approve UPI Autopay once so that each month's fee is paid on its due date without a trip to the office or a reminder. [FR-FEE-180..199; ADR-0064] *(lead default, PO to confirm)*
+- AC1: Given the school turned Autopay on for my child's monthly fee plan, when the office gives me an Autopay link, the page shows my child's first name, the monthly amounts Autopay will take (never a late fee), that each debit is at most ₹15,000 and that my bank tells me at least 24 hours before each debit; "Start UPI Autopay" takes me to the school's payment page and my UPI app to approve.
+- AC2: After I approve, each instalment is debited for exactly what it still owes and I get the usual receipt, which says "Paid by UPI Autopay".
+- AC3: I can stop Autopay at any time in my UPI app or on the page; nothing more is debited.
+- AC4: The office sees every mandate with its status, next debit and failed debits, and can pause, resume or stop one with a reason; a failed debit is tried at most 3 times and then the fee stays due at the office.
+
+*As built (F6, 2026-11-15):* US-2114 works end to end with the offline fake provider (the school's own Razorpay account in staging/production after the ADR-0064 release gates). Fees > UPI Autopay holds the school switch, the per-plan switches and the mandates list; the student's fee account has an Autopay tab with "Make Autopay link" (shown once to hand over). The parent's mandate is never stored with their UPI ID.
 
 #### C22 · WhatsApp parent messages (R2.3; ADR-0043)
 
@@ -816,6 +855,11 @@ Stories of the 2026-27 plan, release R3 (docs/18 §3 R3, planned Apr-Jun 2027, b
 
 *As built (R3-1B, 2026-10-21):* US-2701..US-2703 work: Settings > Consent purposes (suggested purposes, the school's own, a new form version when an answered text changes), the student's Consents tab (record a decision with the signed form, history, the one view with APAAR and WhatsApp opt-ins), Consents (section counts per purpose, print forms, PDF). A parent's `consent_withdrawal` request (C26) records the withdrawal in the register and the two link both ways (integrated with R3-1A at merge). D47 built in R3-2F (2026-11-01; ADR-0054): forms and their PDFs are English while Telugu is off. APAAR consent forms keep their own rule (ADR-0039, D9).
 
+**US-2704** · As office staff, I want to record how I checked the parent who signed a consent (on our admission record, or an identity document I saw) without writing down any ID number, and as the principal I want the DPDP checklist to tell me which consents lack that check and which students are now 18, so that we can show verifiable parental consent under DPDP Rule 10 before May 2027. [FR-DPDP-067..080; wave F6, lead decision D89, PO to confirm]
+- AC1: A consent ("agreed" / "given") cannot be saved without the check; "on our admission record" needs the guardian.
+- AC2: The check is shown in the history, the access report and the full export, and counted on Privacy > DPDP readiness.
+- AC3: What is not built (DigiLocker, guardian ages, Rule 11 guardianship, a consent at admission for core records) is written down as a proposal in docs/privacy/dpdp-rule10-gap-check.md.
+
 #### C28 · Breach handling (R3.1; ADR-0050)
 
 **US-2801** · As a SchoolOS operator, I want to record an incident with its CERT-In and school-notice clocks so that we meet 6 hours and 24 hours. [FR-DPDP-030, FR-DPDP-031]
@@ -883,6 +927,59 @@ Stories of the 2026-27 plan, release R3 (docs/18 §3 R3, planned Apr-Jun 2027, b
 
 *As built (R3-1D, branch `wip/r3-portal-calendar`, migration `0064_portal_calendar`, 2026-10-21):* US-3101..US-3104 are built: `GET /dq/calendar`, confirm/add/remove with `readiness.calendar.manage`, the 07:30 IST reminder job (staff tasks and counts-only notifications, never parents; suspended schools get none, D31), `next_window` on readiness responses, web `/findings/calendar` and the readiness "Next window" line. A circular task is linked from the task list ("Link to a portal window"; `POST /tasks/{task_id}/portal-event`). Every shipped date stays `verified: false` (D3).
 
+#### C32 · Student wellbeing guidelines and referral register (wave F6; ADR-0062; lead decision D89, PO to confirm)
+
+Source: the Supreme Court's interim guidelines in *Sukdeb Saha v. State of Andhra Pradesh*, 2025 INSC 893 (25 July 2025). Secondary summaries only; the judgment text is not checked (`verified: false`). Not legal advice.
+
+**US-3201** · As the principal, I want one checklist of what the guidelines ask of my school, with the evidence SchoolOS holds for each duty, so I can see the gaps before an inspection. [FR-WEL-001..004, FR-WEL-022, FR-WEL-023]
+- AC1: Each duty shows met, due soon or not met with dates and counts only. The hostel duties appear only for a residential school.
+- AC2: The home card and the DEO/MEO, APSERMC and CBSE inspection packs show the checklist; the pack's PDF includes it.
+
+**US-3202** · As office admin, I want to record the counsellor or referral services and the helplines, and print a helpline notice. [FR-WEL-007..010, FR-WEL-019]
+- AC1: Each service has its public phone number (never a private mobile) and the day it was checked. Tele-MANAS (14416) is offered as a one-click suggestion.
+- AC2: A school with 100 or more students needs its own counsellor; a smaller school can rely on referral links.
+
+**US-3203** · As the principal, I want to adopt a mental health policy from a template, review it every year and have staff acknowledge it. [FR-WEL-005, FR-WEL-006]
+- AC1: The template prints with the school's services. The adopted policy lives in the policy library (FC-10).
+
+**US-3204** · As office admin, I want to log staff training (who attended) and parent sessions (how many came), and be reminded when the next training is due. [FR-WEL-011..015]
+- AC1: Attendees are signed-in staff members only; parents are a head count, never names.
+- AC2: Training counts as met with 2 sessions in 12 months and the latest within 6 months. A reminder goes out before the next is due.
+
+**US-3205** · As the principal, I want to confirm, with a date, the duties SchoolOS cannot see, and print the checklist for an inspector. [FR-WEL-016..018, FR-WEL-020, FR-WEL-021]
+- AC1: A confirmation counts for a year and cannot be changed afterwards. The print has no staff or student names.
+
+**US-3206** · As the principal or the designated counsellor, I want a confidential register of the students we referred for support and when to follow up. [FR-WEL-031..040]
+- AC1: The register is off until the principal switches it on (after the privacy review), and only the principal and the counsellor they designate can open it.
+- AC2: It records the date, the service, who referred, the follow-up date, the status and at most a 200-character note. It has no diagnosis field.
+- AC3: Every view is audited. The register is never in Ask, prints, messages, parent pages, insights or any export except the school's full export.
+- AC4: A referral is deleted one year after the student leaves, unless the student is under a legal hold.
+
+#### C33 · Admissions desk: the enquiry register (ADR-0061; wave F6)
+
+Selling point rank 5 (docs/research/2026-11-selling). Lead decisions D89 (PO to confirm). Personas: Lakshmi (office admin), office staff at the front desk, the principal, the owner (counts only).
+
+**US-3301** · As office staff, I want to record a family's enquiry in under a minute while they are at the counter or on the phone, and be told if the same child or a current parent is already known, so that no enquiry is lost and no parent is typed twice. [FR-ENQ-002..FR-ENQ-005, FR-ENQ-012..FR-ENQ-015]
+- AC1: Given `admissions.manage` and the school's switch on, I type the child's first name, class, parent's name, phone and source with the keyboard only and press Enter; the enquiry is saved and the form is ready for the next one.
+- AC2: When another enquiry has the same phone or a similar first name for the same class and year, or a current parent has the phone, I see it at once; nothing is merged, I decide.
+
+**US-3302** · As office staff, I want my follow-ups for today and a reminder, so that I call every family on time and log what they said. [FR-ENQ-016..FR-ENQ-019]
+- AC1: "Follow-ups due" lists today's and overdue enquiries; a daily in-app reminder gives counts only.
+- AC2: Logging a call records the outcome and the next date; a reached new enquiry becomes "contacted".
+
+**US-3303** · As office staff, I want to move an enquiry through visit, application, interaction, offer and fee, or close it with a reason, and confirm the visit on WhatsApp only when the family agreed. [FR-ENQ-006..FR-ENQ-010, FR-ENQ-020..FR-ENQ-023]
+- AC1: A visit or interaction needs a date and time; closing needs a reason; the timeline shows every step.
+- AC2: The confirmation is the one utility template, to the family's own number, once per appointment; there are no promotional messages.
+
+**US-3304** · As the principal or office admin, I want to admit an enquiry so that the student, the parent link and the admission fee receipt are created from what we wrote in the admission register. [FR-ENQ-024..FR-ENQ-030]
+- AC1: The admission number is proposed from the register's series and I can change it; the values are recorded from the admission register, unverified, and nothing existing is changed.
+- AC2: A confirmed sibling's parent is linked instead of creating a second parent; with fees on, the admission fee receipt is issued in the same step.
+
+**US-3305** · As the owner or principal, I want counts of enquiries by source, stage, class and week and how many became admissions, so that I know what brings children to the school, without lists of families leaving the school. [FR-ENQ-031..FR-ENQ-035]
+- AC1: The owner sees counts only; the overdue names appear only for those who work the register; there is no download.
+
+*As built (wave F6, 2026-11-15):* US-3301..US-3305 are built (module `app/admissions`, migration `0117_admissions_enquiries`, web `/admissions`). The desk is off by default; the privacy review of ADR-0061 is the release gate.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |
@@ -903,11 +1000,13 @@ Stories of the 2026-27 plan, release R3 (docs/18 §3 R3, planned Apr-Jun 2027, b
 | DQ-022 | UDISE+ name, date of birth or gender differs from Aadhaar-as-printed, for a student without a verified APAAR ID (FR-DQ-022) | high | "UDISE+ details differ from Aadhaar. APAAR generation will fail until these match." |
 | DQ-030 | Office records (source `manual_entry`, including a refresh from the school's current ERP) differ from the register for name, date of birth, gender or a parent's name (FR-DQ-033, ADR-0041) | medium | "Office records (or your other school system) differ from the admission register." |
 | DQ-032 | Board candidate profiles only (`bseap-ssc-2027`, `cbse-loc-2027`): the medium, a language, the subject choice or the photo and signature tick is missing, or a code is not in the board's list, repeated, or the subject combination is incomplete, for students of the board scheme's classes (FR-STU-030..033, FO-10) | high | "For {profile}: {field} is not recorded." |
+| DQ-033 | Board marks profiles only (`cbse-ia-x-2027`, `cbse-ia-xii-2027`, `cisce-internal-2027`, `bseap-ssc-internal-2027`; unverified): a candidate's internal-assessment, practical or project mark for a board subject is missing, absent, above the maximum, on a paper out of another maximum, without a chosen exam or without a catalogue subject carrying the board code (FR-EXP-031..035, FT-10) | high | "For {profile}: the {component} mark for {subject} is missing." |
+| DQ-034 | Second-exam profile only (`cbse-second-exam-2027`; unverified): a CBSE Class X student registered for the second exam without a subject, with a subject not offered or not taken, with too many subjects, or absent from too many subjects in the first exam (FR-EXP-041..044, FT-10) | high | "For {profile}: the student is registered but no subject is chosen." |
 | DQ-031 | Readiness profiles only (`bseap-ssc-2027`, `apaar`): name, date of birth, gender or a parent's name differs exactly (letter for letter, spaces count) between the register, Aadhaar-as-printed, UDISE+ and the board record; each difference names who fixes it, which sets its severity and text (FR-DQ-040..046, ADR-0040) | blocker | "Records must match exactly for {profile}." |
 
 Every finding stores: rule, severity, attribute, sources compared, masked values, match class, explanation (EN; TE deferred per ADR-0036), suggested route, status (`open`, `resolved`, `waived`, `reopened`), resolver, timestamps.
 
-**Suggested routes** (text shown to users): "Correct the school record (change request + evidence)", "Parent should correct Aadhaar with UIDAI", "Update UDISE+ after correcting the school record", "Raise a correction request on the board portal", "Check the APAAR ID on the UDISE+ portal or the APAAR card, then record and verify the right one", "Correct the value in your other school system (ERP) to match the admission register, then refresh from its export", "Record the board choice on the board candidates screen from the parent's form".
+**Suggested routes** (text shown to users): "Correct the school record (change request + evidence)", "Parent should correct Aadhaar with UIDAI", "Update UDISE+ after correcting the school record", "Raise a correction request on the board portal", "Check the APAAR ID on the UDISE+ portal or the APAAR card, then record and verify the right one", "Correct the value in your other school system (ERP) to match the admission register, then refresh from its export", "Record the board choice on the board candidates screen from the parent's form", "Enter or correct the mark in marks entry for the exam chosen on the board marks screen (ask the principal to unlock a locked exam)", "Set the board code on the class's subject in the subject catalogue", "Correct the registration on the second board exam screen from the parent's form".
 
 ## 6. Name-matching specification (AP naming conventions)
 

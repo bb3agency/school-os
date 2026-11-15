@@ -22,9 +22,10 @@ ItemKey = Literal[
     "breach_contact",
     "retention_reviewed",
     "consent_forms",
+    "parent_checks",
 ]
 MarkItem = Literal["dpa_signed", "dpia_done", "breach_contact", "retention_reviewed"]
-ItemKind = Literal["setting", "notices", "mark", "requests", "consents"]
+ItemKind = Literal["setting", "notices", "mark", "requests", "consents", "consent_checks"]
 MARK_ITEMS: Final[tuple[str, ...]] = (
     "dpa_signed",
     "dpia_done",

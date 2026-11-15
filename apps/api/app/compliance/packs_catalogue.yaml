@@ -19,6 +19,8 @@
 #                disclosure      the CBSE Appendix IX page the public sees now (CBSE schools)
 #                privacy_notice  the parents' privacy notice record (DPDP)
 #                dpdp_readiness  the DPDP readiness checklist, done of applicable (not legal advice)
+#                wellbeing       the student wellbeing guidelines checklist (FR-WEL-023): duties
+#                                met of applicable; its print joins the one PDF
 #                not_tracked     evidence SchoolOS does not hold yet; `feature` names the research
 #                                id that would add it (FC-04 staff safety, FC-05 committees, FC-09
 #                                drills and safety checks). Shown as "not tracked in SchoolOS",
@@ -90,6 +92,11 @@ packs:
         source: not_tracked
         feature: FC-05
         fix_by: Principal
+      - key: student_wellbeing
+        label: Student mental health guidelines (Supreme Court, 2025)
+        source: wellbeing
+        fix_by: Principal
+        note: "Counsellor or referral links, mental health policy, helplines, staff training twice a year (Sukdeb Saha v. State of AP, 2025 INSC 893; unverified)."
       - key: staff_verification
         label: Staff police verification and safety training
         source: not_tracked
@@ -141,6 +148,11 @@ packs:
         source: dpdp_readiness
         fix_by: Principal
         note: "A SchoolOS checklist, not legal advice."
+      - key: student_wellbeing
+        label: Student mental health guidelines (Supreme Court, 2025)
+        source: wellbeing
+        fix_by: Principal
+        note: "Counsellor or referral links, mental health policy, helplines, staff training twice a year (Sukdeb Saha v. State of AP, 2025 INSC 893; unverified)."
       - key: staff_verification
         label: Staff police verification and safety training
         source: not_tracked
@@ -202,6 +214,11 @@ packs:
         source: not_tracked
         feature: FC-05
         fix_by: Principal
+      - key: student_wellbeing
+        label: Student mental health guidelines (Supreme Court, 2025)
+        source: wellbeing
+        fix_by: Principal
+        note: "Counsellor or referral links, mental health policy, helplines, staff training twice a year (Sukdeb Saha v. State of AP, 2025 INSC 893; unverified)."
       - key: staff_verification
         label: Staff police verification and safety training
         source: not_tracked

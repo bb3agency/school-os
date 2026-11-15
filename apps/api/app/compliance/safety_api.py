@@ -34,8 +34,10 @@ from app.compliance.safety_schemas import (
     PolicyDetailOut,
     PolicyFileOut,
     PolicyReview,
+    PolicyTemplatesOut,
     PolicyUpdate,
 )
+from app.knowledge import service as knowledge
 
 router = APIRouter(prefix="/api/v1/compliance", tags=["compliance"])
 
@@ -123,6 +125,22 @@ def create_policy(ctx: Manager, db: TenantDB, body: PolicyCreate, idem: Idempote
             "ETag": etag(item.version),
         },
     )
+
+
+@router.get("/policy-templates", response_model=PolicyTemplatesOut)
+def list_policy_templates(ctx: Reader, db: TenantDB) -> PolicyTemplatesOut:
+    """Policy texts the school can start from, such as "Use of AI tools by staff" (FR-KB-122..
+    FR-KB-125), filled with facts read from the configuration now (the AI provider, its region,
+    whether zero data retention is confirmed, how long questions are kept). Nothing is stored:
+    print one, edit it if you want and add the PDF as a policy. Permission ``compliance.read``."""
+    ai = knowledge.ai_data_facts(db, ctx.tenant_id)
+    facts = policies.AiFacts(
+        provider=ai.provider,
+        region=f"{ai.model_region_label} ({ai.model_region})",
+        retention_line=ai.zero_data_retention_text,
+        query_retention_days=ai.query_retention_days,
+    )
+    return policies.templates(db, ctx, facts)
 
 
 @router.get("/policies/{policy_id}", response_model=PolicyDetailOut)

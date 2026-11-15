@@ -37,3 +37,31 @@ notice:
   max_staff_text_chars: 4000
   max_title_chars: 120
   max_body_chars: 1500
+
+# "Draft with AI" in the notice editor (FR-KB-108..FR-KB-117; docs/06 §10.6, §13.15; D89, lead
+# default, PO to confirm). Role `notice_draft` in models.yaml; English only (ADR-0036). The model
+# sees one circular's indexed (Aadhaar-masked) passages, or one staff brief cut into numbered
+# paragraphs, plus the school's name: never any student field (the request builder takes none).
+# Every sentence must carry [n] markers; the server keeps a sentence only when its markers name
+# passages of THIS request and every date and number it writes is written in those passages
+# (docs/06 §9 rules 1-3, the Ask rules); unsupported sentences are dropped.
+cited_notice:
+  prompt: {id: parent_notice_cited, version: 1}
+  max_passages: 40
+  max_input_chars: 12000
+  max_brief_chars: 4000
+  max_brief_paragraphs: 30
+  max_title_chars: 120
+  max_body_chars: 1500
+  max_body_words: 150
+  max_sentence_words: 30
+  max_quote_chars: 300
+  # The WhatsApp school_notice template carries the notice title as {{2}} (max_length 120 in
+  # app/messaging/templates.yaml); a test keeps this at or below it.
+  whatsapp_title_max_chars: 100
+  # Greetings and closings that state no fact (compared without case and end punctuation).
+  courtesy_phrases: ["dear parents", "dear parent", "dear parents and guardians", "thank you",
+    "thanks", "regards", "with regards", "thank you for your cooperation",
+    "thank you for your support"]
+  # As models.yaml answer_checks.max_uncited_factual_fraction for Ask answers.
+  max_uncited_factual_fraction: 0.30

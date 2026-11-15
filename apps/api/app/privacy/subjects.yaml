@@ -36,7 +36,7 @@ contributors:
     eraser: false
   fees:
     subjects: [student, guardian]
-    classes: [financial_records, bank_statements, provider_inboxes]
+    classes: [financial_records, bank_statements, provider_inboxes, autopay_mandates]
     eraser: false
   messaging:
     subjects: [student, guardian]
@@ -44,7 +44,7 @@ contributors:
     eraser: true
   academics:
     subjects: [student]
-    classes: [attendance_and_marks]
+    classes: [attendance_and_marks, report_cards]
     eraser: false
   insights:
     subjects: [student]
@@ -118,12 +118,25 @@ contributors:
     subjects: [member]
     classes: [brief_preferences]
     eraser: true
-  # FC-10: a staff member's own policy acknowledgements (which policy, when). The certificate
-  # register, the safety check log and the policies hold nothing about one person.
+  # FC-10: a staff member's own policy acknowledgements (which policy, when); FR-WEL-029: the
+  # wellbeing training sessions they attended (date, topic). The certificate register, the
+  # safety check log, the policies and the wellbeing records hold nothing about one person.
   compliance:
     subjects: [member]
-    classes: [policy_acknowledgements]
+    classes: [policy_acknowledgements, wellbeing_training_attendance]
     eraser: false
+  # ADR-0062 (FR-WEL-037): a student's wellbeing referrals (dates, kind of service, status;
+  # never the note, the service's name or the staff). Kept until their retention ends.
+  wellbeing:
+    subjects: [student]
+    classes: [wellbeing_referrals]
+    eraser: false
+  # ADR-0061: a family's admission enquiries (a guardian by phone or confirmed sibling link; a
+  # student by the enquiry that led to the admission). Erasable (not an official record).
+  admissions:
+    subjects: [student, guardian]
+    classes: [admission_enquiries]
+    eraser: true
 no_personal_data:
   ops: Background job runs, the outbox and idempotency keys hold ids and counts only.
   admin: Whole-school archives asked for by the owner and the school's retention settings; nothing about one person.

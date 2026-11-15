@@ -32,7 +32,12 @@ def test_FR_EXP_001_every_layout_matches_a_dq_profile_and_lists_its_required_fie
     catalog = {p.key: p for p in dq.profiles_catalog()}
     # Every board or portal profile has a pre-check sheet; of the readiness profiles only the
     # AP SSC check (a board's nominal roll, FR-EXP-008) has one, APAAR (a portal check) none.
-    exported = {k for k, p in catalog.items() if not p.readiness or p.board is not None}
+    # FT-10: the board marks and second-exam profiles have check sheets of their own
+    # (board_marks_sheets, second_exam_sheets), not a student-row pre-check layout.
+    marks = set(cfg.board_marks_sheets) | set(cfg.second_exam_sheets)
+    exported = {
+        k for k, p in catalog.items() if (not p.readiness or p.board is not None) and k not in marks
+    }
     assert set(cfg.profiles) == exported, "one layout per export pre-check profile"
     assert "bseap-ssc-2027" in exported
     assert "apaar" not in exported
@@ -111,3 +116,20 @@ def test_FR_EXP_008_bad_code_maps_are_rejected() -> None:
     raw["profiles"]["udise-plus"]["omitted"]["full_name"] = "no"
     with pytest.raises(ValidationError, match="both in the layout and omitted"):
         parse_config(raw)
+
+
+def test_FR_EXP_038_every_marks_profile_has_a_check_sheet_layout() -> None:
+    """FT-10: one check sheet layout per board marks profile and per second-exam profile, each
+    unverified (D3)."""
+    from app.dq.profiles import load_profiles
+
+    cfg = load_config()
+    profiles = load_profiles()
+    assert set(cfg.board_marks_sheets) == {k for k, p in profiles.items() if p.marks}
+    assert set(cfg.second_exam_sheets) == {k for k, p in profiles.items() if p.second_exam_scheme}
+    assert all(layout.verified is False for layout in cfg.board_marks_sheets.values())
+    assert all(layout.verified is False for layout in cfg.second_exam_sheets.values())
+    assert set(cfg.mark_states) >= {
+        "ok", "missing", "absent", "above_max", "max_differs", "no_exam", "unmapped", "unlisted",
+        "no_subjects",
+    }  # fmt: skip

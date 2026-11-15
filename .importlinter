@@ -64,6 +64,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.identity.repository
@@ -105,6 +107,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.tenancy.repository
@@ -146,6 +150,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.platform.repository
@@ -190,6 +196,8 @@ forbidden_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 
 # The HTML -> PDF renderer (headless Chromium, bundled font, sandbox setting) is app.core.pdf,
@@ -247,6 +255,8 @@ source_modules =
     app.disclosure
     app.brief
     app.compliance
+    app.wellbeing
+    app.admissions
     # Every privacy module except breach_sync (and breach_tasks, which runs it): R3-1B's sanctioned
     # bridge that pulls SchoolOS incident notices through app.platform.service (ADR-0050), like
     # app.breakglass.
@@ -321,6 +331,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.ops.repository
@@ -362,6 +374,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.dq.repository
@@ -405,6 +419,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.students.repository
@@ -446,6 +462,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.documents.repository
@@ -487,6 +505,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.notifications.repository
@@ -527,6 +547,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.breakglass.repository
@@ -604,6 +626,8 @@ source_modules =
     app.dq.calendar
     # FO-01/FO-03 follow-up and UDISE+ to-do rules (FR-UDI-021..040)
     app.dq.followup_config
+    # FT-10 board marks lines (FR-EXP-031..035, DQ-033)
+    app.dq.marks_checks
 forbidden_modules =
     sqlalchemy
     fastapi
@@ -650,6 +674,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.imports.repository
@@ -716,6 +742,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.changes.repository
@@ -757,6 +785,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.extraction.repository
@@ -797,6 +827,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.exports.repository
@@ -859,6 +891,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.admin.repository
@@ -902,6 +936,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.admin
@@ -966,6 +1002,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.knowledge.gateway
@@ -1158,6 +1196,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.circulars.repository
@@ -1220,6 +1260,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.certificates.repository
@@ -1292,6 +1334,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.academics.repository
@@ -1334,6 +1378,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.insights.repository
@@ -1432,6 +1478,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.tally.repository
@@ -1498,6 +1546,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.apaar.repository
@@ -1560,6 +1610,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.fees
     app.privacy
 forbidden_modules =
@@ -1627,6 +1679,8 @@ source_modules =
     app.fees
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.messaging.repository
@@ -1718,6 +1772,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
     app.privacy
 forbidden_modules =
     app.fees.repository
@@ -1727,6 +1783,9 @@ forbidden_modules =
     app.fees.upi_models
     app.fees.online_repository
     app.fees.online_models
+    # ADR-0064 UPI Autopay
+    app.fees.autopay_repository
+    app.fees.autopay_models
 allow_indirect_imports = True
 
 # Money, configuration and print templates stay pure (no database, web or feature modules), so
@@ -1743,6 +1802,11 @@ source_modules =
     app.fees.upi_config
     app.fees.statements_parse
     app.fees.upi_qr
+    # FR-FEE-143..159: the "before exams" configuration and print pages
+    app.fees.exam_dues_config
+    app.fees.exam_dues_templates
+    # ADR-0064: the Autopay limits and timings test without a database
+    app.fees.autopay_config
 forbidden_modules =
     sqlalchemy
     fastapi
@@ -1779,6 +1843,13 @@ source_modules =
     app.fees.approvals
     app.fees.repository
     app.fees.models
+    # ADR-0064 UPI Autopay: only providers/razorpay_autopay talks to Razorpay
+    app.fees.autopay
+    app.fees.autopay_repository
+    app.fees.autopay_models
+    app.fees.autopay_schemas
+    app.fees.api_autopay
+    app.fees.autopay_tasks
 forbidden_modules =
     httpx
     requests
@@ -1840,6 +1911,8 @@ source_modules =
     app.messaging
     app.privacy
     app.compliance
+    app.wellbeing
+    app.admissions
 forbidden_modules =
     app.disclosure.repository
     app.disclosure.models
@@ -1885,12 +1958,61 @@ source_modules =
     app.messaging
     app.disclosure
     app.privacy
+    app.wellbeing
 forbidden_modules =
     app.compliance.repository
     app.compliance.models
     # FC-09/FC-10 safety check log and policy library (0099_drills_policies)
     app.compliance.safety_repository
     app.compliance.safety_models
+    # Student wellbeing guidelines (0110_wellbeing)
+    app.compliance.wellbeing_repository
+    app.compliance.wellbeing_models
+allow_indirect_imports = True
+
+# ADR-0062: the referral register's tables are private; other modules reach it only through
+# app.wellbeing.service (and tests/wellbeing/test_boundaries.py pins which ones may).
+[importlinter:contract:wellbeing-internals]
+name = wellbeing: repository/models are private (use app.wellbeing.service)
+type = forbidden
+source_modules =
+    app.main
+    app.core
+    app.audit
+    app.authz
+    app.identity
+    app.tenancy
+    app.platform
+    app.ops
+    app.devtools
+    app.dq
+    app.students
+    app.documents
+    app.notifications
+    app.breakglass
+    app.brief
+    app.imports
+    app.changes
+    app.extraction
+    app.exports
+    app.knowledge
+    app.admin
+    app.circulars
+    app.certificates
+    app.apaar
+    app.academics
+    app.insights
+    app.tally
+    app.public
+    app.fees
+    app.messaging
+    app.disclosure
+    app.compliance
+    app.privacy
+forbidden_modules =
+    app.wellbeing.repository
+    app.wellbeing.models
+    app.wellbeing.crypto
 allow_indirect_imports = True
 
 # The catalogue and its date rules stay pure (no DB, web or feature modules).
@@ -1900,6 +2022,7 @@ type = forbidden
 source_modules =
     app.compliance.config
     app.compliance.safety_config
+    app.compliance.wellbeing_config
 forbidden_modules =
     sqlalchemy
     fastapi
@@ -1971,6 +2094,8 @@ source_modules =
     app.messaging
     app.disclosure
     app.compliance
+    app.wellbeing
+    app.admissions
 forbidden_modules =
     app.privacy.repository
     app.privacy.models
@@ -2006,3 +2131,63 @@ forbidden_modules =
     app.ops
     app.students
     app.documents
+
+# --- ADR-0061 admissions desk ----------------------------------------------------------------
+
+[importlinter:contract:admissions-internals]
+name = admissions: repository/models are private (use app.admissions.service)
+type = forbidden
+source_modules =
+    app.main
+    app.core
+    app.audit
+    app.authz
+    app.identity
+    app.tenancy
+    app.platform
+    app.ops
+    app.devtools
+    app.dq
+    app.students
+    app.documents
+    app.notifications
+    app.breakglass
+    app.brief
+    app.imports
+    app.changes
+    app.extraction
+    app.exports
+    app.knowledge
+    app.admin
+    app.circulars
+    app.certificates
+    app.apaar
+    app.academics
+    app.insights
+    app.tally
+    app.public
+    app.fees
+    app.messaging
+    app.disclosure
+    app.compliance
+    app.privacy
+forbidden_modules =
+    app.admissions.repository
+    app.admissions.models
+allow_indirect_imports = True
+
+# The settings and vocabularies stay pure (no DB, web or feature modules).
+[importlinter:contract:admissions-pure-library]
+name = admissions config stays pure (no DB, web or feature modules)
+type = forbidden
+source_modules =
+    app.admissions.config
+forbidden_modules =
+    sqlalchemy
+    fastapi
+    app.core.db
+    app.students
+    app.tenancy
+    app.fees
+    app.messaging
+allow_indirect_imports = False

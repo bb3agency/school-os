@@ -1,0 +1,55 @@
+# Assessment scheme: CBSE secondary (Classes IX and X), 80 marks written + 20 internal assessment
+# (FT-03; FR-MRK-041; invariant 13). Versioned configuration read by
+# app/academics/assessment_schemes.py.
+#
+# verified: false (D3). From general knowledge of the CBSE secondary scheme (written examination
+# 80, internal assessment 20 made of periodic tests, multiple assessment, portfolio and subject
+# enrichment; eight-band grades for school reports); NOT checked against the 2026-27 CBSE
+# curriculum circular. Weights move only within the bounds.
+key: cbse-secondary
+version: 1
+verified: false
+source: >-
+  General knowledge of the CBSE secondary assessment scheme (written 80, internal assessment 20:
+  periodic tests 5, multiple assessment 5, portfolio 5, subject enrichment 5; eight-band grades);
+  not checked against the 2026-27 CBSE curriculum (lead default D89, PO to confirm).
+name: CBSE secondary (80 written + 20 internal)
+board: CBSE
+classes: [IX, X]
+report_format: board_internal
+absent: left_out
+terms:
+  - {key: T1, name: Half-yearly}
+  - {key: T2, name: Annual}
+components:
+  - {key: written, name: Written examination, weight: 80, min_weight: 80, max_weight: 80,
+     combine: latest, annual: last_term}
+  - {key: periodic_test, name: Periodic tests, weight: 5, min_weight: 0, max_weight: 10,
+     combine: best_of, best: 2, annual: all}
+  - {key: multiple_assessment, name: Multiple assessment, weight: 5, min_weight: 0,
+     max_weight: 10, combine: average, annual: all}
+  - {key: portfolio, name: Portfolio, weight: 5, min_weight: 0, max_weight: 10,
+     combine: average, annual: all}
+  - {key: subject_enrichment, name: Subject enrichment, weight: 5, min_weight: 0,
+     max_weight: 10, combine: average, annual: all}
+exam_types:
+  - {key: PT1, name: Periodic test 1, component: periodic_test, term: T1}
+  - {key: PT2, name: Periodic test 2, component: periodic_test, term: T1}
+  - {key: MA1, name: Multiple assessment 1, component: multiple_assessment, term: T1}
+  - {key: PF1, name: Portfolio 1, component: portfolio, term: T1}
+  - {key: SE1, name: Subject enrichment 1, component: subject_enrichment, term: T1}
+  - {key: HY, name: Half-yearly examination, component: written, term: T1}
+  - {key: PT3, name: Periodic test 3, component: periodic_test, term: T2}
+  - {key: MA2, name: Multiple assessment 2, component: multiple_assessment, term: T2}
+  - {key: PF2, name: Portfolio 2, component: portfolio, term: T2}
+  - {key: SE2, name: Subject enrichment 2, component: subject_enrichment, term: T2}
+  - {key: AE, name: Annual examination, component: written, term: T2}
+grades:
+  - {grade: A1, min: 91, points: 10}
+  - {grade: A2, min: 81, points: 9}
+  - {grade: B1, min: 71, points: 8}
+  - {grade: B2, min: 61, points: 7}
+  - {grade: C1, min: 51, points: 6}
+  - {grade: C2, min: 41, points: 5}
+  - {grade: D, min: 33, points: 4}
+  - {grade: E, min: 0, points: 0}
