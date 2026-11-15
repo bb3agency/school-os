@@ -19,12 +19,25 @@ from app.academics import service as academics
 from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep
-from app.messaging.sends import closures, exam_wave, ptm_invites, reach, report_cards, service
+from app.messaging.sends import (
+    closures,
+    exam_wave,
+    ptm_cancellations,
+    ptm_invites,
+    reach,
+    report_cards,
+    service,
+)
 from app.messaging.sends.exam_wave_schemas import (
     ExamWaveConfirmIn,
     ExamWaveIn,
     ExamWaveOut,
     ExamWavePreviewOut,
+)
+from app.messaging.sends.ptm_cancellations_schemas import (
+    PtmCancellationConfirmIn,
+    PtmCancellationOut,
+    PtmCancellationPreviewOut,
 )
 from app.messaging.sends.ptm_invites_schemas import (
     PtmInviteConfirmIn,
@@ -528,6 +541,50 @@ def ptm_invitation_log(ptm_id: uuid.UUID, ctx: PtmReader, db: TenantDB) -> PtmIn
     ``message.read``; class teachers: their sections). Errors: 403 without ``message.read``;
     404 meeting outside your reach."""
     return ptm_invites.delivery_log(db, ctx, ptm_id)
+
+
+# --- wave F9 (FR-PTM-031..038): the meeting is cancelled ----------------------------------------
+
+
+@router.post(
+    "/ptm-events/{ptm_id}/cancellation-message/preview",
+    response_model=PtmCancellationPreviewOut,
+    responses=_UNAVAILABLE,
+)
+def preview_ptm_cancellation(
+    ptm_id: uuid.UUID, ctx: Sender, db: TenantDB, response: Response
+) -> PtmCancellationPreviewOut:
+    """Before telling invited families that the meeting is cancelled: families invited,
+    messages to queue (one per guardian), who is left out by reason (no opt-in, STOP, already
+    told) and the estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``).
+    Counts only; nothing is sent. Errors: 404 meeting outside your reach."""
+    response.headers["Cache-Control"] = "no-store"
+    return ptm_cancellations.preview(db, ctx, ptm_id)
+
+
+@router.post(
+    "/ptm-events/{ptm_id}/cancellation-message",
+    response_model=PtmCancellationOut,
+    status_code=202,
+    responses=_UNAVAILABLE,
+)
+def send_ptm_cancellation(
+    *,
+    ptm_id: uuid.UUID,
+    ctx: Sender,
+    db: TenantDB,
+    body: PtmCancellationConfirmIn,
+    idem: IdempotencyDep,
+) -> Response:
+    """Send the previewed cancellation (``message.send`` and ``ptm.read``;
+    ``Idempotency-Key``): the ``ptm_cancelled`` utility template to each invited guardian still
+    opted in for notices, once per meeting, outside quiet hours within the daily cap. Errors:
+    409 ``preview_stale``, ``ptm_not_cancelled``, ``ptm_passed``, ``messaging_not_connected``,
+    ``messaging_paused``, ``template_not_approved``, ``template_paused``,
+    ``messaging_currency_not_inr``. Audited."""
+    return idem.run(
+        db, body, lambda: ptm_cancellations.send(db, ctx, ptm_id, body), status_code=202
+    )
 
 
 __all__ = ["router"]

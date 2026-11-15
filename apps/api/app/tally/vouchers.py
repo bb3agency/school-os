@@ -9,6 +9,12 @@ export) and imports it into Tally by hand. Nothing is posted by the edge agent.
   report's choice): each student's own Tally party, i.e. the ONE present ledger linked to the
   student by the connector; a student without exactly one link goes to the receivable ledger.
   ``receivable``: one receivable ledger for every student.
+- **Sponsor receipts (wave F9, FR-TALLY-031..035; lead default, PO to confirm).** A receipt
+  written for a sponsor's payment (FM-11), its cancellation and its refunds name the sponsor as
+  the party with ``sponsor_party`` ``sponsor`` (default): the ledger mapped for the sponsor in
+  ``sponsor_ledgers``, else a ledger named exactly as the sponsor on the receipt (Tally refuses
+  the voucher until it exists, never posting it to the family's party). ``student`` keeps the
+  family's party. The narration says who paid and for whom.
 - **Vouchers.** Receipt (Dr the mode's cash or bank ledger, Cr the party) per receipt; Payment
   (Dr the party, Cr the mode's ledger) per approved cancellation and per processed refund: Tally
   refuses cash and bank ledgers in journals by default. With ``include_demand`` on (default off,
@@ -71,6 +77,7 @@ from app.tally.vouchers_schemas import (
     LedgerCheckOut,
     MissingLedger,
     ModeMappingOut,
+    SponsorMappingOut,
     VoucherExportIn,
     VoucherExportOut,
     VoucherPreviewOut,
@@ -138,6 +145,8 @@ class _Mapping:
     other_income_ledger: str | None
     include_demand: bool
     company: str | None
+    sponsor_party: str = "sponsor"
+    sponsor_ledgers: Mapping[str, str] = field(default_factory=dict)
 
 
 def _mapping(row: ExportSettings | None) -> _Mapping:
@@ -151,6 +160,8 @@ def _mapping(row: ExportSettings | None) -> _Mapping:
             other_income_ledger=None,
             include_demand=d.include_demand,
             company=None,
+            sponsor_party=d.sponsor_party,
+            sponsor_ledgers={},
         )
     return _Mapping(
         party_mode=row.party_mode,
@@ -160,7 +171,16 @@ def _mapping(row: ExportSettings | None) -> _Mapping:
         other_income_ledger=row.other_income_ledger,
         include_demand=row.include_demand,
         company=row.company,
+        sponsor_party=row.sponsor_party,
+        sponsor_ledgers={str(k): str(v) for k, v in (row.sponsor_ledgers or {}).items()},
     )
+
+
+def sponsor_ledger_name(name: str) -> str:
+    """The default ledger of a sponsor: its name as on the receipt, cleaned and cut to Tally's
+    configured length (FR-TALLY-033)."""
+    text = " ".join(name.split())[: rules().vouchers.ledger_name_max_length].strip()
+    return text or "Sponsor"
 
 
 def _settings_out(session: Session, row: ExportSettings | None) -> VoucherSettingsOut:
@@ -186,6 +206,17 @@ def _settings_out(session: Session, row: ExportSettings | None) -> VoucherSettin
         other_income_ledger=m.other_income_ledger,
         include_demand=m.include_demand,
         company=m.company,
+        sponsor_party="student" if m.sponsor_party == "student" else "sponsor",
+        sponsors=[
+            SponsorMappingOut(
+                sponsor_id=s.id,
+                name=s.name,
+                active=s.active,
+                ledger=m.sponsor_ledgers.get(str(s.id)),
+                default_ledger=sponsor_ledger_name(s.name),
+            )
+            for s in fees.tally_feed_sponsors(session)
+        ],
         links_available=connector_enabled(session, repo.current_tenant_id(session)),
         format_verified=rules().vouchers.verified,
         version=row.version if row is not None else 0,
@@ -210,8 +241,13 @@ def put_settings(
     _school_wide(ctx, CONFIGURE)
     known = {h.id for h in fees.tally_feed_heads(session)}
     unknown = [h for h in data.head_ledgers if h not in known]
-    if unknown:
-        raise ValidationFailed([_error(f"head_ledgers.{h}", "unknown_head") for h in unknown])
+    sponsors = {s.id for s in fees.tally_feed_sponsors(session)}
+    strangers = [s for s in data.sponsor_ledgers if s not in sponsors]
+    if unknown or strangers:
+        raise ValidationFailed(
+            [_error(f"head_ledgers.{h}", "unknown_head") for h in unknown]
+            + [_error(f"sponsor_ledgers.{s}", "unknown_sponsor") for s in strangers]
+        )
     row = vrepo.get_settings(session, lock=True)
     if expected_version is not None and (row.version if row else 0) != expected_version:
         raise PreconditionFailed("This was changed by someone else. Reload it and try again.")
@@ -223,6 +259,8 @@ def put_settings(
         "other_income_ledger": data.other_income_ledger,
         "include_demand": data.include_demand,
         "company": data.company,
+        "sponsor_party": data.sponsor_party,
+        "sponsor_ledgers": {str(k): v for k, v in data.sponsor_ledgers.items()},
         "updated_by": ctx.user_id,
     }
     if row is None:
@@ -240,6 +278,8 @@ def put_settings(
             "modes_mapped": len(data.mode_ledgers),
             "heads_mapped": len(data.head_ledgers),
             "include_demand": data.include_demand,
+            "sponsor_party": data.sponsor_party,
+            "sponsors_mapped": len(data.sponsor_ledgers),
         },
     )
     return _settings_out(session, row)
@@ -264,6 +304,7 @@ class Plan:
     open_days: list[dt.date] = field(default_factory=list)
     missing: dict[str, str] = field(default_factory=dict)
     on_receivable: set[uuid.UUID] = field(default_factory=set)
+    on_sponsor: int = 0
 
 
 def _parties(session: Session, m: _Mapping) -> dict[uuid.UUID, str]:
@@ -317,8 +358,19 @@ def plan(
         repeat = key in done
         if repeat and not include_exported:
             continue
-        p, ml = party(c.student.student_id), mode_ledger(c.mode)
+        sponsored = c.sponsor_id is not None and m.sponsor_party == "sponsor"
+        if sponsored:
+            # FR-TALLY-031..033: the sponsor paid, so the sponsor is the party.
+            p = m.sponsor_ledgers.get(str(c.sponsor_id)) or sponsor_ledger_name(c.sponsor_name)
+            out.on_sponsor += 1
+        else:
+            p = party(c.student.student_id)
+        ml = mode_ledger(c.mode)
         who = _label(c.student.name, c.student.class_section)
+        if c.sponsor_id is not None:
+            # FR-TALLY-034: the narration names who paid and for whom.
+            who = f"paid by {c.sponsor_name or 'a sponsor'} for {who}"
+
         mark = REPEAT_MARK if repeat else ""
         # FR-FEE-178: a financing settlement reached the bank less the partner's fee or
         # subvention, which is the school's expense (never the student's).
@@ -483,6 +535,7 @@ def preview(session: Session, ctx: UserContext, data: VoucherExportIn) -> Vouche
         open_days=everything.open_days,
         missing=[MissingLedger(field=k, label=v) for k, v in sorted(everything.missing.items())],
         students_on_receivable=len(everything.on_receivable) if m.party_mode == "student" else 0,
+        sponsor_vouchers=everything.on_sponsor,
         ready=(
             row is not None
             and count > 0

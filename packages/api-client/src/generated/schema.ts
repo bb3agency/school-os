@@ -14234,6 +14234,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Ptm Cancellation
+         * @description Send the previewed cancellation (``message.send`` and ``ptm.read``;
+         *     ``Idempotency-Key``): the ``ptm_cancelled`` utility template to each invited guardian still
+         *     opted in for notices, once per meeting, outside quiet hours within the daily cap. Errors:
+         *     409 ``preview_stale``, ``ptm_not_cancelled``, ``ptm_passed``, ``messaging_not_connected``,
+         *     ``messaging_paused``, ``template_not_approved``, ``template_paused``,
+         *     ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Ptm Cancellation
+         * @description Before telling invited families that the meeting is cancelled: families invited,
+         *     messages to queue (one per guardian), who is left out by reason (no opt-in, STOP, already
+         *     told) and the estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``).
+         *     Counts only; nothing is sent. Errors: 404 meeting outside your reach.
+         */
+        post: operations["preview_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ptm-events/{ptm_id}/invitations": {
         parameters: {
             query?: never;
@@ -26672,6 +26720,11 @@ export interface components {
             inputs?: {
                 [key: string]: unknown;
             };
+            /**
+             * Teacher Count Source
+             * @description Where the teacher counts come from (FR-DISC-020); left out keeps the current choice. ``staff_register`` needs the staff register on (422 ``staff_register_off``).
+             */
+            teacher_count_source?: ("memberships" | "staff_register") | null;
         };
         /** DisclosureDraftOut */
         DisclosureDraftOut: {
@@ -26733,6 +26786,26 @@ export interface components {
              * @description Required items still empty (publishing refuses).
              */
             missing: string[];
+            /**
+             * Staff Register On
+             * @description The school's staff register is on (it can be chosen).
+             * @default false
+             */
+            staff_register_on: boolean;
+            /**
+             * Teacher Count Source
+             * @description The school's choice for the teacher counts (FR-DISC-020): ``memberships`` (people who sign in with a teacher role) or ``staff_register`` (working teaching staff in the staff register, counts only).
+             * @default memberships
+             * @enum {string}
+             */
+            teacher_count_source: "memberships" | "staff_register";
+            /**
+             * Teacher Count Source Used
+             * @description Where the teacher counts shown (and published) come from now: the staff register only while it is chosen and switched on (FR-DISC-021).
+             * @default memberships
+             * @enum {string}
+             */
+            teacher_count_source_used: "memberships" | "staff_register";
             /** Updated At */
             updated_at: string | null;
             /** Updated By Name */
@@ -34508,7 +34581,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled";
             /**
              * Queued At
              * Format: date-time
@@ -34562,7 +34635,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -38556,6 +38629,8 @@ export interface components {
             responded_on: string | null;
             /** Response Text */
             response_text: string | null;
+            /** Staff Member Id */
+            staff_member_id?: string | null;
             /**
              * Status
              * @enum {string}
@@ -38567,7 +38642,7 @@ export interface components {
              * Subject Kind
              * @enum {string}
              */
-            subject_kind: "student" | "guardian" | "member";
+            subject_kind: "student" | "guardian" | "member" | "staff";
             /** Subject Label */
             subject_label: string;
             /** Verification Method */
@@ -38645,7 +38720,7 @@ export interface components {
              * Subject Kind
              * @enum {string}
              */
-            subject_kind: "student" | "guardian" | "member";
+            subject_kind: "student" | "guardian" | "member" | "staff";
             /** Subject Label */
             subject_label: string;
         };
@@ -38671,13 +38746,18 @@ export interface components {
         };
         /**
          * PrivacySubjectIn
-         * @description Exactly one of the three ids.
+         * @description Exactly one of the four ids.
          */
         PrivacySubjectIn: {
             /** Guardian Id */
             guardian_id?: string | null;
             /** Membership Id */
             membership_id?: string | null;
+            /**
+             * Staff Member Id
+             * @description A person in the staff register (``ops.staff_members.id``), with or without a login (wave F9, FR-STF-041); 422 ``not_found`` for an unknown id.
+             */
+            staff_member_id?: string | null;
             /** Student Id */
             student_id?: string | null;
         };
@@ -39206,6 +39286,72 @@ export interface components {
         PtmAttendanceWrite: {
             /** Entries */
             entries: components["schemas"]["PtmAttendanceEntryIn"][];
+        };
+        /**
+         * PtmCancellationConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409
+         *     ``preview_stale`` when that changed).
+         */
+        PtmCancellationConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** PtmCancellationOut */
+        PtmCancellationOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+        };
+        /** PtmCancellationPreviewOut */
+        PtmCancellationPreviewOut: {
+            /**
+             * Already Told
+             * @description Guardians the cancellation was queued for before.
+             */
+            already_told: number;
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (ptm_not_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Invited Families
+             * @description Different guardians who were sent the meeting's invitation.
+             */
+            invited_families: number;
+            /**
+             * Last Queued At
+             * @description When the cancellation was last queued for this meeting, if ever.
+             */
+            last_queued_at: string | null;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per guardian, never more).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Invited guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, left_section: the child is no longer in the meeting's sections, already_told: the cancellation was sent already).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
         };
         /** PtmEventOut */
         PtmEventOut: {
@@ -44742,6 +44888,31 @@ export interface components {
              */
             sponsor_type: "management_scholarship" | "trust" | "csr" | "alumni" | "other";
         };
+        /**
+         * SponsorMappingOut
+         * @description A sponsor's ledger in the export (wave F9; FR-TALLY-032).
+         */
+        SponsorMappingOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Default Ledger
+             * @description The ledger name used when none is mapped
+             */
+            default_ledger: string;
+            /**
+             * Ledger
+             * @description The mapped ledger; null uses default_ledger
+             */
+            ledger: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Sponsor Id
+             * Format: uuid
+             */
+            sponsor_id: string;
+        };
         /** SponsorOut */
         SponsorOut: {
             /** Active */
@@ -49257,6 +49428,11 @@ export interface components {
             /** Ready */
             ready: boolean;
             /**
+             * Sponsor Vouchers
+             * @description Vouchers whose party is a sponsor's ledger (sponsor receipts, their cancellations and refunds; wave F9)
+             */
+            sponsor_vouchers: number;
+            /**
              * Students On Receivable
              * @description Students posted to the receivable ledger (party mode student, no link)
              */
@@ -49303,6 +49479,20 @@ export interface components {
             party_mode: "student" | "receivable";
             /** Receivable Ledger */
             receivable_ledger: string;
+            /**
+             * Sponsor Ledgers
+             * @description Tally ledger per sponsor id; a sponsor not listed uses a ledger named as the sponsor on the receipt (422 ``unknown_sponsor`` for another school's or unknown id)
+             */
+            sponsor_ledgers?: {
+                [key: string]: string;
+            };
+            /**
+             * Sponsor Party
+             * @description Party of a receipt paid by a sponsor (FM-11), and of its cancellation and refunds: ``sponsor`` (default) the sponsor's ledger; ``student`` the family's party
+             * @default sponsor
+             * @enum {string}
+             */
+            sponsor_party: "sponsor" | "student";
         };
         /** VoucherSettingsOut */
         VoucherSettingsOut: {
@@ -49335,6 +49525,16 @@ export interface components {
             party_mode: "student" | "receivable";
             /** Receivable Ledger */
             receivable_ledger: string;
+            /**
+             * Sponsor Party
+             * @enum {string}
+             */
+            sponsor_party: "sponsor" | "student";
+            /**
+             * Sponsors
+             * @description Every sponsor of the school with its ledger
+             */
+            sponsors: components["schemas"]["SponsorMappingOut"][];
             /** Updated At */
             updated_at: string | null;
             /** Version */
@@ -83106,6 +83306,112 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PtmEventOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PtmCancellationConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmCancellationOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ptm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PtmCancellationPreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

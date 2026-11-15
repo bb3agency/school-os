@@ -18,6 +18,7 @@ FileStatus = Literal["queued", "ready", "failed"]
 FileFormat = Literal["html", "pdf"]
 ItemKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
 DocumentIds = Annotated[list[uuid.UUID], Field(max_length=10)]
+TeacherCountSource = Literal["memberships", "staff_register"]
 
 
 class _In(BaseModel):
@@ -209,6 +210,20 @@ class DisclosureDraftOut(_Out):
     expired_policy: Literal["warn", "refuse"] = Field(
         default="warn", description="What publishing does when a register certificate expired."
     )
+    teacher_count_source: TeacherCountSource = Field(
+        default="memberships",
+        description="The school's choice for the teacher counts (FR-DISC-020): ``memberships`` "
+        "(people who sign in with a teacher role) or ``staff_register`` (working teaching staff "
+        "in the staff register, counts only).",
+    )
+    teacher_count_source_used: TeacherCountSource = Field(
+        default="memberships",
+        description="Where the teacher counts shown (and published) come from now: the staff "
+        "register only while it is chosen and switched on (FR-DISC-021).",
+    )
+    staff_register_on: bool = Field(
+        default=False, description="The school's staff register is on (it can be chosen)."
+    )
     version: int = Field(description="0 until the draft is first saved; send it in If-Match.")
     updated_at: dt.datetime | None
     updated_by_name: str | None
@@ -219,6 +234,12 @@ class DisclosureDraftIn(_In):
 
     inputs: dict[ItemKey, Any] = Field(default_factory=dict, max_length=100)
     documents: dict[ItemKey, DocumentIds] = Field(default_factory=dict, max_length=100)
+    teacher_count_source: TeacherCountSource | None = Field(
+        default=None,
+        description="Where the teacher counts come from (FR-DISC-020); left out keeps the "
+        "current choice. ``staff_register`` needs the staff register on (422 "
+        "``staff_register_off``).",
+    )
 
 
 # --- publish, snapshots, link --------------------------------------------------------------------
@@ -291,5 +312,6 @@ __all__ = [
     "SnapshotDetailOut",
     "SnapshotOut",
     "TableOut",
+    "TeacherCountSource",
     "WithdrawIn",
 ]

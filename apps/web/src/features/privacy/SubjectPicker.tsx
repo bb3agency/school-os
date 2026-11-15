@@ -13,8 +13,8 @@ import { cn } from "@/lib/cn";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 
-export type SubjectKind = "student" | "guardian" | "member";
-export const SUBJECT_KINDS: readonly SubjectKind[] = ["student", "guardian", "member"];
+export type SubjectKind = "student" | "guardian" | "member" | "staff";
+export const SUBJECT_KINDS: readonly SubjectKind[] = ["student", "guardian", "member", "staff"];
 
 export interface PickedStudent {
   id: string;
@@ -23,12 +23,15 @@ export interface PickedStudent {
 
 /** GET /staff needs one of these (display names and role keys only). */
 const STAFF_LIST = ["tenant.structure.manage", "user.manage"];
+/** GET /staff-register needs this (wave F9, FR-STF-046: people without a login too). */
+const STAFF_REGISTER = "staff.read";
 
 /**
  * Who the request is about: a student (search combobox, `POST /students/search`: the name goes
  * in a body, never a URL), one of a student's parents or guardians, or a staff member. The
- * chosen id is submitted in a hidden or select field named `student_id`, `guardian_id` or
- * `membership_id`.
+ * chosen id is submitted in a hidden or select field named `student_id`, `guardian_id`,
+ * `membership_id` or (a person in the staff register, with or without a login; FR-STF-046)
+ * `staff_member_id`.
  */
 export function SubjectPicker({
   kind,
@@ -58,6 +61,8 @@ export function SubjectPicker({
       />
       {kind === "member" ? (
         <StaffSelect fieldId={fieldId} error={error} />
+      ) : kind === "staff" ? (
+        <StaffRegisterSelect fieldId={fieldId} error={error} />
       ) : (
         <>
           {student ? (
@@ -159,6 +164,39 @@ function StaffSelect({ fieldId, error }: { fieldId: string; error?: string | und
       options={(staff.data?.data ?? []).map((member) => ({
         value: member.membership_id,
         label: member.display_name,
+      }))}
+    />
+  );
+}
+
+function StaffRegisterSelect({ fieldId, error }: { fieldId: string; error?: string | undefined }) {
+  const t = useTranslations("privacy.new.subject");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const can = useStaffCan();
+  const allowed = can(STAFF_REGISTER);
+  const register = useQuery({
+    queryKey: ["staff", "staff-register", "privacy-subjects"],
+    queryFn: () => unwrap(api.GET("/api/v1/staff-register")),
+    enabled: allowed,
+    retry: false,
+  });
+  if (!allowed) return <p className="text-sm text-ink-muted">{t("registerNotAllowed")}</p>;
+  if (register.isError) {
+    return <p className="text-sm text-ink-muted">{t("registerUnavailable")}</p>;
+  }
+  return (
+    <SelectField
+      id={fieldId}
+      name="staff_member_id"
+      label={t("staffEntry")}
+      hint={t("staffEntryHint")}
+      error={error}
+      defaultValue=""
+      placeholder={register.isPending ? tc("loading") : tc("chooseOne")}
+      options={(register.data?.items ?? []).map((person) => ({
+        value: person.id,
+        label: `${person.full_name} · ${person.designation}`,
       }))}
     />
   );

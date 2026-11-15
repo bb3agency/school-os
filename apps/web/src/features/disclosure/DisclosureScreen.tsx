@@ -725,6 +725,66 @@ function errorMessages(
   return { byItem, summary };
 }
 
+type TeacherSource = DisclosureDraft["teacher_count_source"];
+
+/**
+ * Where the teacher counts come from (FR-DISC-020..023): memberships (default) or the staff
+ * register while it is on. Shows the choice and the source the counts use now.
+ */
+function TeacherSourceCard({
+  draft,
+  value,
+  error,
+  onChange,
+}: {
+  draft: DisclosureDraft;
+  value: TeacherSource;
+  error: string | undefined;
+  onChange: (next: TeacherSource) => void;
+}) {
+  const t = useTranslations("disclosure.teacherSource");
+  const usingRegister = draft.teacher_count_source_used === "staff_register";
+  return (
+    <Card title={t("title")} description={t("description")}>
+      <div className="space-y-3">
+        <SelectField
+          label={t("label")}
+          name="teacher_count_source"
+          value={value}
+          options={[
+            { value: "memberships", label: t("memberships") },
+            {
+              value: "staff_register",
+              label: t("staffRegister"),
+              disabled: !draft.staff_register_on && value !== "staff_register",
+            },
+          ]}
+          hint={draft.staff_register_on ? undefined : t("registerOff")}
+          error={error}
+          onChange={(e) =>
+            onChange(e.target.value === "staff_register" ? "staff_register" : "memberships")
+          }
+          className="max-w-md"
+        />
+        <p className="text-sm text-ink-muted" data-testid="teacher-source-used">
+          {usingRegister ? t("usingRegister") : t("usingMemberships")}
+        </p>
+        {draft.teacher_count_source === "staff_register" && !usingRegister ? (
+          <Alert tone="warning" title={t("fallbackTitle")}>
+            {t("fallbackBody")}
+          </Alert>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+function teacherSourceError(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 422) return false;
+  const list = (error.problem as { errors?: { field?: string }[] }).errors ?? [];
+  return list.some((e) => e.field === "teacher_count_source");
+}
+
 function DraftEditor({
   format,
   draft,
@@ -743,6 +803,7 @@ function DraftEditor({
   const queryClient = useQueryClient();
   const initial = useMemo(() => draftState(format, draft), [format, draft]);
   const [state, setState] = useState<DraftState>(initial);
+  const [teacherSource, setTeacherSource] = useState<TeacherSource>(draft.teacher_count_source);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(false);
   // Checked before the request starts: a second Enter in the same frame does not see `pending`.
@@ -775,7 +836,7 @@ function DraftEditor({
       await unwrap(
         api.PUT("/api/v1/disclosure/draft", {
           headers: { "If-Match": ifMatch(draft.version) },
-          body: draftBody(format, state),
+          body: { ...draftBody(format, state), teacher_count_source: teacherSource },
         }),
       );
       setDirty(false);
@@ -884,6 +945,16 @@ function DraftEditor({
       ) : null}
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-5">
         <ErrorSummary errors={summary} attempt={attempt} />
+        <TeacherSourceCard
+          draft={draft}
+          value={teacherSource}
+          error={teacherSourceError(error) ? t("teacherSource.registerOffError") : undefined}
+          onChange={(next) => {
+            setTeacherSource(next);
+            setDirty(true);
+            setSaved(false);
+          }}
+        />
         {format.sections.map((section) => (
           <Card key={section.key} title={section.title}>
             <ul className="divide-y divide-border">
@@ -900,7 +971,10 @@ function DraftEditor({
             {t("staleBody")}
           </Alert>
         ) : (
-          <ApiErrorAlert error={summary.length ? undefined : error} namespace="disclosure" />
+          <ApiErrorAlert
+            error={summary.length || teacherSourceError(error) ? undefined : error}
+            namespace="disclosure"
+          />
         )}
         {saved ? (
           <Alert tone="success" live>
@@ -913,6 +987,7 @@ function DraftEditor({
             disabled={!dirty || pending}
             onClick={() => {
               setState(initial);
+              setTeacherSource(draft.teacher_count_source);
               setDirty(false);
               setError(undefined);
             }}

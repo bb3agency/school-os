@@ -243,4 +243,39 @@ describe("PTM screens (FR-PTM-030)", () => {
     expect(JSON.parse(String(sent?.body))).toEqual({ preview_token: PREVIEW.preview_token });
     expect(sent?.headers.get("idempotency-key")).toBeTruthy();
   });
+
+  it("on a cancelled meeting the office tells invited families once (FR-PTM-031..036)", async () => {
+    school(["ptm.read", "ptm.manage", "message.send"]);
+    stub.routes[`GET /bff/api/v1/ptm-events/${PTM}`] = () =>
+      Response.json({ ...EVENT, status: "cancelled" });
+    stub.routes[`POST /bff/api/v1/ptm-events/${PTM}/cancellation-message/preview`] = () =>
+      Response.json({
+        preview_token: "pc_" + "b".repeat(40),
+        invited_families: 2,
+        recipients: 1,
+        skipped_guardians: { opted_out: 1 },
+        already_told: 0,
+        estimated_cost_inr: "0.13",
+        utility_rate_inr: "0.11",
+        gst_percent: "18",
+        blocked_reason: null,
+        last_queued_at: null,
+      });
+    stub.routes[`POST /bff/api/v1/ptm-events/${PTM}/cancellation-message`] = () =>
+      Response.json({ recipients: 1, queued: 1, skipped_guardians: {} }, { status: 202 });
+    renderWithIntl(<PtmMeetingScreen ptmId={PTM} />);
+    const user = userEvent.setup();
+    expect(screen.queryByRole("button", { name: "Invite families" })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: "Tell invited families" }));
+    expect(await screen.findByText("1 parents stopped WhatsApp messages")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Send 1 message" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`POST /bff/api/v1/ptm-events/${PTM}/cancellation-message`)).toHaveLength(
+        1,
+      ),
+    );
+    const [sent] = stub.callsTo(`POST /bff/api/v1/ptm-events/${PTM}/cancellation-message`);
+    expect(JSON.parse(String(sent?.body))).toEqual({ preview_token: "pc_" + "b".repeat(40) });
+    expect(sent?.headers.get("idempotency-key")).toBeTruthy();
+  });
 });

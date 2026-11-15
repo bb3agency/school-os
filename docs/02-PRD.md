@@ -1118,20 +1118,6 @@ A dedicated school gets the same WhatsApp parent messages as a shared one. Meta'
 
 *As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default. *Wave F9 (C44):* the operator screen `/platform/whatsapp-relay` is built.
 
-#### C44 · Parent pages and WhatsApp follow-ups on dedicated hosts (ADR-0072; wave F9)
-
-A dedicated school's parents open the same notice, receipt, dues, opt-in, closure, Autopay and report card pages as on the shared tier, served by the school's own host on a parent host name of its own; the school's WhatsApp templates with a "Read notice" button work there. Operators run the relay from a screen and are alarmed when a host stops collecting.
-
-**US-4401** · As the owner of a dedicated-tier school, I want parents to open notices, receipts, dues and report cards from WhatsApp on my own server, so that the premium tier has the parent pages of the shared one and none of my data passes through SchoolOS's shared servers. [FR-DED-001..FR-DED-012]
-
-**US-4402** · As the office admin of a dedicated school that connected WhatsApp before its parent pages were set up, I want the messages with a button to become usable by themselves once the parent address exists, and never to send a parent to an old address, so that nobody has to re-connect WhatsApp. [FR-DED-018..FR-DED-022]
-
-**US-4403** · As a SchoolOS operator, I want one screen listing every dedicated school with its WhatsApp relay state, account, host key and last collection, where I can switch the relay on or off with a fresh sign-in, so that I can run the relay school by school. [FR-DED-023..FR-DED-027]
-
-**US-4404** · As SchoolOS on-call, I want an alarm when a school's server stops collecting its WhatsApp events, when events expire unread, or when relay requests are refused, and the shared tier's webhooks routed to the API behind their limits, so that parents' replies are not lost silently. [FR-DED-013..FR-DED-017, FR-DED-028..FR-DED-030]
-
-*As built (wave F9, 2026-11-16):* US-4401..US-4404 are built (deploy files, API guards, migration `0130_dedicated_public`, `GET /api/v1/platform/whatsapp-relay`, the operator screen `/platform/whatsapp-relay`, Terraform in `alb_waf`, `dedicated_host`, `observability`, `shared_platform`). Parent pages stay off on a host until its `parent_host` is set; the security review is the release gate.
-
 #### C41 · CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (ADR-0071; wave F9; lead defaults, PO to confirm)
 
 A CBSE school sets up its Class XI-XII streams with the CBSE subject codes, records each student's stream and subjects in the order the board's form takes them, and checks them against the CBSE scheme of studies before the Class XI registration and the Class XII list of candidates. Nothing changes for schools whose Class XI and XII do not follow CBSE.
@@ -1177,6 +1163,34 @@ Schools often give the second and later child of a family a percentage or a fixe
 **US-4305** · As the owner, I want to see what sibling concessions cost the school this year, by child position, so that I can decide whether the rule is affordable. [FR-FEE-238]
 
 *As built (wave F9, 2026-11-16):* US-4301..US-4305 are built (`app/fees/siblings.py`, migration `0131_sibling_concessions`, web `/fees/siblings`). Lead defaults (PO to confirm): the concession comes off the family's share before a sponsor's percentage; only live students count; a missing date stops the family's suggestions; ending covers instalments not yet due.
+
+#### C44 · Parent pages and WhatsApp follow-ups on dedicated hosts (ADR-0072; wave F9)
+
+A dedicated school's parents open the same notice, receipt, dues, opt-in, closure, Autopay and report card pages as on the shared tier, served by the school's own host on a parent host name of its own; the school's WhatsApp templates with a "Read notice" button work there. Operators run the relay from a screen and are alarmed when a host stops collecting.
+
+**US-4401** · As the owner of a dedicated-tier school, I want parents to open notices, receipts, dues and report cards from WhatsApp on my own server, so that the premium tier has the parent pages of the shared one and none of my data passes through SchoolOS's shared servers. [FR-DED-001..FR-DED-012]
+
+**US-4402** · As the office admin of a dedicated school that connected WhatsApp before its parent pages were set up, I want the messages with a button to become usable by themselves once the parent address exists, and never to send a parent to an old address, so that nobody has to re-connect WhatsApp. [FR-DED-018..FR-DED-022]
+
+**US-4403** · As a SchoolOS operator, I want one screen listing every dedicated school with its WhatsApp relay state, account, host key and last collection, where I can switch the relay on or off with a fresh sign-in, so that I can run the relay school by school. [FR-DED-023..FR-DED-027]
+
+**US-4404** · As SchoolOS on-call, I want an alarm when a school's server stops collecting its WhatsApp events, when events expire unread, or when relay requests are refused, and the shared tier's webhooks routed to the API behind their limits, so that parents' replies are not lost silently. [FR-DED-013..FR-DED-017, FR-DED-028..FR-DED-030]
+
+*As built (wave F9, 2026-11-16):* US-4401..US-4404 are built (deploy files, API guards, migration `0130_dedicated_public`, `GET /api/v1/platform/whatsapp-relay`, the operator screen `/platform/whatsapp-relay`, Terraform in `alb_waf`, `dedicated_host`, `observability`, `shared_platform`). Parent pages stay off on a host until its `parent_host` is set; the security review is the release gate.
+
+#### C45 · Follow-ups of waves F7 and F8 (wave F9)
+
+Four small items the earlier waves left open. Lead defaults, PO to confirm.
+
+**US-4501** · As a CBSE school's principal, I want the disclosure's teacher counts to come from the staff register when we keep it, so that teachers who never sign in to SchoolOS are counted too. [FR-DISC-020..FR-DISC-023]
+
+**US-4502** · As the office admin, I want to tell the families we already invited to a parent-teacher meeting that it is cancelled, with one WhatsApp message each after I see who gets it, so that no parent comes to school for a meeting that will not happen. [FR-PTM-031..FR-PTM-038]
+
+**US-4503** · As the school's accountant, I want receipts that a sponsor paid to name the sponsor as the party in the Tally voucher file, so that the trust's or company's ledger in Tally shows what it paid and the family's ledger is not credited for money it did not pay. [FR-TALLY-031..FR-TALLY-035]
+
+**US-4504** · As the school's privacy contact, I want to log an access request for a driver, ayah or cook who is in the staff register but never signs in, and give them their own access report, so that every staff member can use their DPDP right of access, not only those with a login. [FR-STF-041..FR-STF-046]
+
+*As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
 
 ## 5. Data-quality rules catalog (initial)
 

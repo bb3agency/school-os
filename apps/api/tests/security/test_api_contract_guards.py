@@ -552,6 +552,10 @@ RESPONSE_FIELD_ALLOWLIST = {
     # Wave F7 (FR-PTM-022): the PTM invitation preview's digest of who would get a message.
     "app.messaging.sends.ptm_invites_schemas.PtmInvitePreviewOut.preview_token": "PTM "
     "invitation preview digest",
+    # Wave F9 (FR-PTM-036): the PTM cancellation preview's digest of who would be told.
+    "app.messaging.sends.ptm_cancellations_schemas.PtmCancellationPreviewOut.preview_token": (
+        "PTM cancellation preview digest"
+    ),
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -709,6 +713,8 @@ IDEMPOTENCY_EXEMPT = {
     "counts (FR-PUB-024); stores and sends nothing",
     ("POST", "/api/v1/ptm-events/{ptm_id}/invitations/preview"): "computes counts (FR-PTM-022); "
     "stores and sends nothing",
+    ("POST", "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview"): "computes counts "
+    "(FR-PTM-036); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

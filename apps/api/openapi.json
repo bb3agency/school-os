@@ -21664,6 +21664,22 @@
             },
             "title": "Inputs",
             "type": "object"
+          },
+          "teacher_count_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "memberships",
+                  "staff_register"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the teacher counts come from (FR-DISC-020); left out keeps the current choice. ``staff_register`` needs the staff register on (422 ``staff_register_off``).",
+            "title": "Teacher Count Source"
           }
         },
         "title": "DisclosureDraftIn",
@@ -21762,6 +21778,32 @@
             },
             "title": "Missing",
             "type": "array"
+          },
+          "staff_register_on": {
+            "default": false,
+            "description": "The school's staff register is on (it can be chosen).",
+            "title": "Staff Register On",
+            "type": "boolean"
+          },
+          "teacher_count_source": {
+            "default": "memberships",
+            "description": "The school's choice for the teacher counts (FR-DISC-020): ``memberships`` (people who sign in with a teacher role) or ``staff_register`` (working teaching staff in the staff register, counts only).",
+            "enum": [
+              "memberships",
+              "staff_register"
+            ],
+            "title": "Teacher Count Source",
+            "type": "string"
+          },
+          "teacher_count_source_used": {
+            "default": "memberships",
+            "description": "Where the teacher counts shown (and published) come from now: the staff register only while it is chosen and switched on (FR-DISC-021).",
+            "enum": [
+              "memberships",
+              "staff_register"
+            ],
+            "title": "Teacher Count Source Used",
+            "type": "string"
           },
           "updated_at": {
             "anyOf": [
@@ -41922,7 +41964,8 @@
               "exam_fee_reminder",
               "admission_appointment",
               "report_card",
-              "ptm_invitation"
+              "ptm_invitation",
+              "ptm_cancelled"
             ],
             "title": "Purpose",
             "type": "string"
@@ -42129,7 +42172,8 @@
                   "exam_fee_reminder",
                   "admission_appointment",
                   "report_card",
-                  "ptm_invitation"
+                  "ptm_invitation",
+                  "ptm_cancelled"
                 ],
                 "type": "string"
               },
@@ -52976,6 +53020,18 @@
             ],
             "title": "Response Text"
           },
+          "staff_member_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Member Id"
+          },
           "status": {
             "enum": [
               "received",
@@ -53004,7 +53060,8 @@
             "enum": [
               "student",
               "guardian",
-              "member"
+              "member",
+              "staff"
             ],
             "title": "Subject Kind",
             "type": "string"
@@ -53262,7 +53319,8 @@
             "enum": [
               "student",
               "guardian",
-              "member"
+              "member",
+              "staff"
             ],
             "title": "Subject Kind",
             "type": "string"
@@ -53377,7 +53435,7 @@
       },
       "PrivacySubjectIn": {
         "additionalProperties": false,
-        "description": "Exactly one of the three ids.",
+        "description": "Exactly one of the four ids.",
         "properties": {
           "guardian_id": {
             "anyOf": [
@@ -53402,6 +53460,19 @@
               }
             ],
             "title": "Membership Id"
+          },
+          "staff_member_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A person in the staff register (``ops.staff_members.id``), with or without a login (wave F9, FR-STF-041); 422 ``not_found`` for an unknown id.",
+            "title": "Staff Member Id"
           },
           "student_id": {
             "anyOf": [
@@ -54707,6 +54778,132 @@
           "entries"
         ],
         "title": "PtmAttendanceWrite",
+        "type": "object"
+      },
+      "PtmCancellationConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409\n``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "PtmCancellationConfirmIn",
+        "type": "object"
+      },
+      "PtmCancellationOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          }
+        },
+        "required": [
+          "recipients",
+          "queued",
+          "skipped_guardians"
+        ],
+        "title": "PtmCancellationOut",
+        "type": "object"
+      },
+      "PtmCancellationPreviewOut": {
+        "properties": {
+          "already_told": {
+            "description": "Guardians the cancellation was queued for before.",
+            "title": "Already Told",
+            "type": "integer"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (ptm_not_cancelled, ptm_passed, messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "invited_families": {
+            "description": "Different guardians who were sent the meeting's invitation.",
+            "title": "Invited Families",
+            "type": "integer"
+          },
+          "last_queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the cancellation was last queued for this meeting, if ever.",
+            "title": "Last Queued At"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per guardian, never more).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Invited guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, left_section: the child is no longer in the meeting's sections, already_told: the cancellation was sent already).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "invited_families",
+          "recipients",
+          "skipped_guardians",
+          "already_told",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason",
+          "last_queued_at"
+        ],
+        "title": "PtmCancellationPreviewOut",
         "type": "object"
       },
       "PtmEventOut": {
@@ -68582,6 +68779,50 @@
         "title": "SponsorIn",
         "type": "object"
       },
+      "SponsorMappingOut": {
+        "description": "A sponsor's ledger in the export (wave F9; FR-TALLY-032).",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "default_ledger": {
+            "description": "The ledger name used when none is mapped",
+            "title": "Default Ledger",
+            "type": "string"
+          },
+          "ledger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The mapped ledger; null uses default_ledger",
+            "title": "Ledger"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sponsor_id": {
+            "format": "uuid",
+            "title": "Sponsor Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sponsor_id",
+          "name",
+          "active",
+          "ledger",
+          "default_ledger"
+        ],
+        "title": "SponsorMappingOut",
+        "type": "object"
+      },
       "SponsorOut": {
         "properties": {
           "active": {
@@ -80606,6 +80847,11 @@
             "title": "Ready",
             "type": "boolean"
           },
+          "sponsor_vouchers": {
+            "description": "Vouchers whose party is a sponsor's ledger (sponsor receipts, their cancellations and refunds; wave F9)",
+            "title": "Sponsor Vouchers",
+            "type": "integer"
+          },
           "students_on_receivable": {
             "description": "Students posted to the receivable ledger (party mode student, no link)",
             "title": "Students On Receivable",
@@ -80628,6 +80874,7 @@
           "open_days",
           "missing",
           "students_on_receivable",
+          "sponsor_vouchers",
           "ready"
         ],
         "title": "VoucherPreviewOut",
@@ -80719,6 +80966,30 @@
             "minLength": 1,
             "title": "Receivable Ledger",
             "type": "string"
+          },
+          "sponsor_ledgers": {
+            "additionalProperties": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": "Tally ledger per sponsor id; a sponsor not listed uses a ledger named as the sponsor on the receipt (422 ``unknown_sponsor`` for another school's or unknown id)",
+            "maxProperties": 500,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Sponsor Ledgers",
+            "type": "object"
+          },
+          "sponsor_party": {
+            "default": "sponsor",
+            "description": "Party of a receipt paid by a sponsor (FM-11), and of its cancellation and refunds: ``sponsor`` (default) the sponsor's ledger; ``student`` the family's party",
+            "enum": [
+              "sponsor",
+              "student"
+            ],
+            "title": "Sponsor Party",
+            "type": "string"
           }
         },
         "required": [
@@ -80796,6 +81067,22 @@
             "title": "Receivable Ledger",
             "type": "string"
           },
+          "sponsor_party": {
+            "enum": [
+              "sponsor",
+              "student"
+            ],
+            "title": "Sponsor Party",
+            "type": "string"
+          },
+          "sponsors": {
+            "description": "Every sponsor of the school with its ledger",
+            "items": {
+              "$ref": "#/components/schemas/SponsorMappingOut"
+            },
+            "title": "Sponsors",
+            "type": "array"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -80822,6 +81109,8 @@
           "other_income_ledger",
           "include_demand",
           "company",
+          "sponsor_party",
+          "sponsors",
           "links_available",
           "format_verified",
           "version",
@@ -137716,6 +138005,158 @@
         "summary": "Update Event",
         "tags": [
           "ptm"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message": {
+      "post": {
+        "description": "Send the previewed cancellation (``message.send`` and ``ptm.read``;\n``Idempotency-Key``): the ``ptm_cancelled`` utility template to each invited guardian still\nopted in for notices, once per meeting, outside quiet hours within the daily cap. Errors:\n409 ``preview_stale``, ``ptm_not_cancelled``, ``ptm_passed``, ``messaging_not_connected``,\n``messaging_paused``, ``template_not_approved``, ``template_paused``,\n``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtmCancellationConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmCancellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Ptm Cancellation",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview": {
+      "post": {
+        "description": "Before telling invited families that the meeting is cancelled: families invited,\nmessages to queue (one per guardian), who is left out by reason (no opt-in, STOP, already\ntold) and the estimated Meta cost incl. GST (``message.send`` school-wide and ``ptm.read``).\nCounts only; nothing is sent. Errors: 404 meeting outside your reach.",
+        "operationId": "preview_ptm_cancellation_api_v1_ptm_events__ptm_id__cancellation_message_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ptm_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ptm Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PtmCancellationPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Ptm Cancellation",
+        "tags": [
+          "messaging"
         ]
       }
     },

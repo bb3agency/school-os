@@ -121,6 +121,8 @@ SENDING_PURPOSES: Final = frozenset(
         "report_card",
         # F7 (FR-PTM-020): the parent-teacher meeting invitation, always sent by a person.
         "ptm_invitation",
+        # Wave F9 (FR-PTM-031): the meeting is cancelled, always sent by a person.
+        "ptm_cancelled",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.
@@ -199,6 +201,9 @@ _BLOCK_TEXT: Final = {
     "no_opted_in_guardian": "No guardian of this student agreed to get fee messages.",
     "already_queued": "This receipt was already sent to every guardian who agreed.",
     "payments_not_connected": "Connect online payments in payment settings first.",
+    # Wave F9 (FR-PTM-036): the cancellation message is only for a cancelled meeting.
+    "ptm_not_cancelled": "Cancel the meeting first. Only a cancelled meeting can be announced.",
+    "ptm_passed": "The meeting's day has passed. Nothing is sent.",
 }
 
 

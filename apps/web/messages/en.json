@@ -9164,7 +9164,8 @@
         "alreadyExported": "{count, plural, one {# voucher was} other {# vouchers were}} in an earlier file and will be left out.",
         "download": "Download Tally file",
         "importHint": "In Tally: Gateway of Tally > Import > Vouchers, then choose this file.",
-        "done": "File downloaded. Import it in Tally, then check the vouchers there."
+        "done": "File downloaded. Import it in Tally, then check the vouchers there.",
+        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger."
       },
       "history": {
         "title": "Earlier files",
@@ -9196,6 +9197,16 @@
           "missing_in_tally": "Not in the last Tally sync",
           "not_in_schoolos": "Not in SchoolOS"
         }
+      },
+      "sponsors": {
+        "title": "Receipts paid by sponsors",
+        "party": "Party for a sponsor's receipts",
+        "partySponsor": "The sponsor's ledger",
+        "partyStudent": "The family's party, as for other receipts",
+        "sponsorHint": "The sponsor paid, so its ledger is credited. Create each ledger in Tally first, or Tally refuses those vouchers.",
+        "studentHint": "The family's party is credited and the narration names the sponsor.",
+        "ledger": "Tally ledger for {sponsor}",
+        "ledgerHint": "Empty: a ledger named {name}."
       }
     }
   },
@@ -9708,7 +9719,8 @@
         "exam_fee_reminder": "Fee reminder before an exam",
         "admission_appointment": "Admission appointment confirmation",
         "report_card": "Report card ready",
-        "ptm_invitation": "Parent-teacher meeting invitation"
+        "ptm_invitation": "Parent-teacher meeting invitation",
+        "ptm_cancelled": "Parent-teacher meeting cancelled"
       },
       "languages": {
         "en": "English",
@@ -13712,6 +13724,19 @@
       "registerNotPublishable": "The register's copy can't be published: upload a clean PDF as an 'other' document.",
       "expiredWarningTitle": "A certificate on this page has expired",
       "expiredWarningBody": "Record the renewed certificate in the compliance register, or publish knowing the page shows an expired certificate."
+    },
+    "teacherSource": {
+      "title": "Teacher counts",
+      "description": "Where the number of teachers and the teacher-section ratio come from. Only counts are published, never names.",
+      "label": "Count teachers from",
+      "memberships": "People who sign in with a teacher role",
+      "staffRegister": "Teaching staff in the staff register",
+      "registerOff": "The staff register is off. Turn it on in school settings to count from it.",
+      "registerOffError": "The staff register is off. Turn it on in school settings, or count from sign-ins.",
+      "usingMemberships": "The counts below use people who sign in with a teacher role.",
+      "usingRegister": "The counts below use working teaching staff in the staff register.",
+      "fallbackTitle": "Counting from sign-ins for now",
+      "fallbackBody": "You chose the staff register, but it is off. Turn it on in school settings to count from it again."
     }
   },
   "privacy": {
@@ -13837,7 +13862,8 @@
         "kinds": {
           "student": "A student",
           "guardian": "A parent or guardian",
-          "member": "A staff member"
+          "member": "A staff member",
+          "staff": "A person in the staff register"
         },
         "change": "Choose someone else",
         "guardianFirst": "Find the student first, then choose the parent or guardian.",
@@ -13849,7 +13875,11 @@
         "searchHint": "Type at least 2 letters of the name or the admission number.",
         "searching": "Searching…",
         "noMatches": "No student matches. Check the spelling or try the admission number.",
-        "matches": "Matching students"
+        "matches": "Matching students",
+        "staffEntry": "Person in the staff register",
+        "staffEntryHint": "Also people who never sign in, such as drivers, ayahs and cooks.",
+        "registerNotAllowed": "You cannot see the staff register. Ask the principal or office admin to log this request.",
+        "registerUnavailable": "The staff register is not available. Turn it on in school settings, or choose the staff member by their login."
       }
     },
     "relationships": {
@@ -16139,6 +16169,38 @@
       "export_failed": "The pack could not be made. Make it again.",
       "export_expired": "This pack file was deleted. Make it again.",
       "not_in_meeting": "A chosen section is not part of this meeting."
+    },
+    "cancellationMessage": {
+      "panelTitle": "Tell invited families",
+      "panelBody": "Families who got the WhatsApp invitation can get one message that the meeting is cancelled. You see who gets it before anything is sent.",
+      "open": "Tell invited families",
+      "title": "Tell invited families the meeting is cancelled",
+      "counting": "Counting the families who were invited…",
+      "summary": "{recipients} messages to the {invited} families who were invited.",
+      "leftOut": "Left out",
+      "reasons": {
+        "left_section": "{count} parents whose child left the section",
+        "no_optin": "{count} parents have not agreed to WhatsApp notices",
+        "opted_out": "{count} parents stopped WhatsApp messages",
+        "optin_for_other_number": "{count} parents agreed with another mobile number",
+        "no_mobile_number": "{count} parents have no mobile number",
+        "already_told": "{count} parents were already told",
+        "other": "{count} others"
+      },
+      "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
+      "blockedTitle": "Nothing can be sent now",
+      "blocked": {
+        "ptm_not_cancelled": "The meeting is not cancelled.",
+        "ptm_passed": "The meeting day has passed.",
+        "messaging_not_connected": "WhatsApp is not connected. Connect it in Messages settings.",
+        "messaging_paused": "WhatsApp messages are paused for the school.",
+        "template_not_approved": "Meta has not approved the cancellation message yet. Try again later.",
+        "template_paused": "Meta paused the cancellation message. Try again later.",
+        "messaging_currency_not_inr": "The WhatsApp account does not bill in rupees.",
+        "other": "WhatsApp cannot send this now."
+      },
+      "confirm": "{count, plural, one {Send # message} other {Send # messages}}",
+      "consequence": "Each family gets one message now or after quiet hours. Sent messages cannot be taken back."
     }
   },
   "reportCards": {

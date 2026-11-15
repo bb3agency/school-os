@@ -32,15 +32,17 @@ from typing import Final, Literal, Protocol
 
 from sqlalchemy.orm import Session
 
-SubjectKind = Literal["student", "guardian", "member"]
-SUBJECT_KINDS: Final[tuple[SubjectKind, ...]] = ("student", "guardian", "member")
+SubjectKind = Literal["student", "guardian", "member", "staff"]
+SUBJECT_KINDS: Final[tuple[SubjectKind, ...]] = ("student", "guardian", "member", "staff")
 MAX_SECTION_ROWS: Final = 500  # a contributor truncates longer sections and says so in ``note``
 
 
 @dataclass(frozen=True, slots=True)
 class Subject:
     """The person a request is about: a student (``sis.students.id``), a guardian
-    (``sis.guardians.id``) or a staff member (``core.memberships.id``) of the current school."""
+    (``sis.guardians.id``), a staff member who signs in (``core.memberships.id``) or a person in
+    the staff register, with or without a login (``staff``: ``ops.staff_members.id``; wave F9,
+    FR-STF-041) of the current school. Contributors that hold nothing about a kind return []."""
 
     kind: SubjectKind
     id: uuid.UUID

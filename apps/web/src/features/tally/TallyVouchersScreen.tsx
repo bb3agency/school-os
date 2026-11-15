@@ -33,6 +33,7 @@ import {
   useVoucherSettings,
   type PartyMode,
   type ReceiptMode,
+  type SponsorParty,
   type VoucherPreview,
   type VoucherSettings,
 } from "./vouchers-data";
@@ -94,6 +95,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
   const queryClient = useQueryClient();
   const [partyMode, setPartyMode] = useState<PartyMode>(settings.party_mode);
   const [includeDemand, setIncludeDemand] = useState(settings.include_demand);
+  const [sponsorParty, setSponsorParty] = useState<SponsorParty>(settings.sponsor_party);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const [saved, setSaved] = useState(false);
@@ -112,6 +114,11 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
       const value = text(`head-${h.head_id}`);
       if (value) headLedgers[h.head_id] = value;
     }
+    const sponsorLedgers: Record<string, string> = {};
+    for (const s of settings.sponsors) {
+      const value = text(`sponsor-${s.sponsor_id}`);
+      if (value) sponsorLedgers[s.sponsor_id] = value;
+    }
     setPending(true);
     setError(undefined);
     setSaved(false);
@@ -125,6 +132,8 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
         other_income_ledger: text("other_income_ledger") || null,
         include_demand: includeDemand,
         company: text("company") || null,
+        sponsor_party: sponsorParty,
+        sponsor_ledgers: sponsorLedgers,
       },
       settings.version,
     )
@@ -228,6 +237,43 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
             </div>
           ) : null}
         </fieldset>
+        {settings.sponsors.length > 0 ? (
+          <fieldset disabled={!editable || pending} className="space-y-3">
+            <legend className="text-sm font-semibold text-ink">{t("sponsors.title")}</legend>
+            <SelectField
+              label={t("sponsors.party")}
+              hint={
+                sponsorParty === "sponsor" ? t("sponsors.sponsorHint") : t("sponsors.studentHint")
+              }
+              value={sponsorParty}
+              options={[
+                { value: "sponsor", label: t("sponsors.partySponsor") },
+                { value: "student", label: t("sponsors.partyStudent") },
+              ]}
+              onChange={(e) =>
+                setSponsorParty(e.target.value === "student" ? "student" : "sponsor")
+              }
+              className="max-w-md"
+            />
+            {sponsorParty === "sponsor" ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {settings.sponsors.map((s) => (
+                  <TextField
+                    key={s.sponsor_id}
+                    label={t("sponsors.ledger", { sponsor: s.name })}
+                    hint={t("sponsors.ledgerHint", { name: s.default_ledger })}
+                    name={`sponsor-${s.sponsor_id}`}
+                    id={fieldId(`sponsor_ledgers.${s.sponsor_id}`)}
+                    defaultValue={s.ledger ?? ""}
+                    placeholder={s.default_ledger}
+                    maxLength={100}
+                    autoComplete="off"
+                  />
+                ))}
+              </div>
+            ) : null}
+          </fieldset>
+        ) : null}
         {error !== undefined ? <ApiErrorAlert error={error} /> : null}
         {saved ? (
           <p role="status" className="text-sm text-ink">
@@ -388,6 +434,11 @@ function ExportCard({ configured }: { configured: boolean }) {
           {preview.students_on_receivable > 0 ? (
             <p className="text-sm text-ink-muted">
               {t("export.onReceivable", { count: preview.students_on_receivable })}
+            </p>
+          ) : null}
+          {preview.sponsor_vouchers > 0 ? (
+            <p className="text-sm text-ink-muted">
+              {t("export.onSponsor", { count: preview.sponsor_vouchers })}
             </p>
           ) : null}
           {preview.already_exported > 0 && !includeExported ? (

@@ -21,6 +21,9 @@ FR-DISC-001..012; SEC-050, PRV-037, NFR-PRV-006). Other modules call only this m
 - **No student data (FR-DISC-006).** The format has no student item; derived values are counts
   and school-level facts from ``tenancy``, ``identity``, ``students`` (registered students per
   class, format version 2) and ``fees`` services; counts of students below 10 are "fewer than 10".
+- **Teacher counts (FR-DISC-020..023).** From memberships (default) or, when the school chose
+  it and its staff register is on, from the register's working teaching staff (counts only);
+  the draft shows the choice and the source used, the published audit records the source.
 - **Format versions (FR-DISC-013, FR-DISC-014).** New drafts use the current format version
   (version 2 since FC-02). A draft saved with an older version is shown, saved and published
   with the items that are the same in both versions (``carried_over_from`` and ``dropped`` say
@@ -203,9 +206,16 @@ def get_format(session: Session, ctx: UserContext) -> DisclosureFormatOut:
 # --- draft --------------------------------------------------------------------------------------
 
 
-def _from_schoolos(session: Session, fmt: formats.DisclosureFormat) -> dict[str, DerivedValueOut]:
+def _teacher_source(draft: DisclosureDraft | None) -> str:
+    """The school's choice for the teacher counts (FR-DISC-020; memberships until saved)."""
+    return draft.teacher_count_source if draft is not None else "memberships"
+
+
+def _from_schoolos(
+    session: Session, fmt: formats.DisclosureFormat, teacher_source: str
+) -> dict[str, DerivedValueOut]:
     _name, school = derive.school_values(session)
-    found = derive.derived_values(session)
+    found = derive.derived_values(session, teacher_source=teacher_source)
     out: dict[str, DerivedValueOut] = {}
     for item in fmt.items():
         if item.fill == "school":
@@ -327,6 +337,7 @@ def _draft_out(
     fmt = formats.current()
     inputs, chosen, carried_from, dropped = _draft_values(draft, fmt)
     names = _names(session, [draft.updated_by] if draft else [])
+    chosen_source = _teacher_source(draft)
     return DisclosureDraftOut(
         format_key=fmt.key,
         format_version=fmt.version,
@@ -334,11 +345,16 @@ def _draft_out(
         dropped=dropped,
         inputs=inputs,
         documents=_draft_documents(session, ctx, chosen),
-        from_schoolos=_from_schoolos(session, fmt),
+        from_schoolos=_from_schoolos(session, fmt, chosen_source),
         missing=values.missing_required(fmt, inputs),
         certificates=_register(session, fmt),
         committees=_committees(session, fmt),
         expired_policy=compliance.disclosure_policy(),
+        teacher_count_source="staff_register"
+        if chosen_source == "staff_register"
+        else "memberships",
+        teacher_count_source_used=derive.teacher_source_used(session, chosen_source),
+        staff_register_on=derive.staff_register_on(session),
         version=draft.version if draft else 0,
         updated_at=draft.updated_at if draft else None,
         updated_by_name=names.get(draft.updated_by) if draft and draft.updated_by else None,
@@ -379,12 +395,21 @@ def put_draft(
     inputs, problems = values.check_inputs(fmt, body.inputs)
     chosen, doc_problems = _check_documents(session, ctx, fmt, body)
     errors = problems.errors + doc_problems.errors
+    if body.teacher_count_source == "staff_register" and not derive.staff_register_on(session):
+        errors.append(
+            {
+                "field": "teacher_count_source",
+                "code": "staff_register_off",
+                "message_key": "errors.staff_register_off",
+            }
+        )
     if errors:
         raise ValidationFailed(errors)
     draft = repo.get_draft(session, lock=True)
     current = draft.version if draft else 0
     if expected_version != current:
         raise PreconditionFailed()
+    teacher_source = body.teacher_count_source or _teacher_source(draft)
     from_version = (
         draft.format_version
         if draft is not None and (draft.format_key, draft.format_version) != (fmt.key, fmt.version)
@@ -400,6 +425,7 @@ def put_draft(
                     format_version=fmt.version,
                     inputs=inputs,
                     documents=chosen,
+                    teacher_count_source=teacher_source,
                     updated_by=ctx.user_id,
                 )
         except IntegrityError as exc:  # another first save committed meanwhile
@@ -413,6 +439,7 @@ def put_draft(
                 "format_version": fmt.version,
                 "inputs": inputs,
                 "documents": chosen,
+                "teacher_count_source": teacher_source,
                 "updated_by": ctx.user_id,
                 "version": draft.version + 1,
             },
@@ -425,6 +452,7 @@ def put_draft(
             "inputs": sorted(inputs),
             "documents": sum(len(v) for v in chosen.values()),
             "format_version": fmt.version,
+            "teacher_count_source": teacher_source,
             **({"from_version": from_version} if from_version is not None else {}),
         },
         resource_type="disclosure_draft",
@@ -578,11 +606,12 @@ def publish(session: Session, ctx: UserContext, body: PublishIn) -> SnapshotOut:
     if expired and compliance.disclosure_policy() == "refuse":
         compliance.refuse_expired(expired)
     school_name, school = derive.school_values(session)
+    teacher_source = derive.teacher_source_used(session, _teacher_source(draft))
     content = values.build_content(
         fmt,
         school_name=school_name,
         inputs=clean,
-        derived=derive.derived_values(session),
+        derived=derive.derived_values(session, teacher_source=teacher_source),
         school=school,
         documents=published,
     )
@@ -622,6 +651,7 @@ def publish(session: Session, ctx: UserContext, body: PublishIn) -> SnapshotOut:
             "documents": len(published),
             "handle_id": draft.link_handle_id,
             "expired_certificates": expired,
+            "teacher_count_source": teacher_source,
         },
     )
     return _snapshot_out(session, snapshot, snapshot.id)
