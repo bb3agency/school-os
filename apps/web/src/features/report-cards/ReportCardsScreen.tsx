@@ -202,7 +202,7 @@ function ResultsTable({ data }: { data: SectionResults }) {
                       );
                     })}
                     <Td numeric>
-                      <span className="num block font-medium">{pct(row.overall_percent)}</span>
+                      <span className="num block font-semibold">{pct(row.overall_percent)}</span>
                       <span className="block text-xs text-ink-muted">
                         {row.overall_grade ?? ""}
                       </span>

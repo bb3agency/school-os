@@ -129,7 +129,7 @@ function ClassRow({
   return (
     <li className="space-y-3 border-b border-line pb-6 last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-end gap-4">
-        <h3 className="min-w-32 text-base font-medium">{row.label}</h3>
+        <h3 className="min-w-32 text-base font-semibold">{row.label}</h3>
         <div className="w-full max-w-sm">
           <SelectField
             label={t("schemeFor", { label: row.label })}
@@ -293,7 +293,7 @@ function SettingsForm({ data }: { data: CardSettings }) {
           onCheckedChange={setRank}
         />
         <div>
-          <label htmlFor="report-card-logo" className="block text-sm font-medium">
+          <label htmlFor="report-card-logo" className="block text-sm font-semibold">
             {t("logo")}
           </label>
           <Input
