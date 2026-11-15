@@ -134,6 +134,9 @@ roles:
       attendance.read: school
       exam.manage: school
       exam.unlock: school_step_up  # FT-01 (D84): only the principal unlocks a locked exam
+      report_card.read: school  # FT-04 (D89)
+      report_card.generate: school  # FT-04 (D89)
+      report_card.approve: school  # FT-04 (D89): only the principal approves and releases
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
@@ -349,6 +352,8 @@ roles:
       subject.allocate: school  # FT-02 (ADR-0060)
       year_result.read: school  # FT-08 (D85)
       completeness.read: school  # FT-14 (D86)
+      report_card.read: school  # FT-04 (D89)
+      report_card.generate: school  # FT-04 (D89)
       apaar.consent.read: school
       # R3-1B consents (ADR-0049; docs/07 §6.2)
       consent.read: school
@@ -373,6 +378,8 @@ roles:
       attendance.read: scoped
       marks.record: scoped
       marks.read: scoped
+      report_card.read: scoped  # FT-04 (D89): their sections
+      report_card.remark: scoped  # FT-04 (D89): remarks for their sections
       support.ticket.create: school
       apaar.consent.read: scoped
       # R2-1C messaging (ADR-0043)

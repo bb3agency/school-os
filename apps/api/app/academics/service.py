@@ -61,8 +61,10 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.academics import calendar_service as cal_service
+from app.academics import report_card_repository as rrepo
+from app.academics import report_cards, sheets
 from app.academics import repository as repo
-from app.academics import sheets
+from app.academics import scheme_service as scheme_svc
 from app.academics import subject_catalogue as catalogue_svc
 from app.academics import subject_repository as srepo
 from app.academics.calendar_service import (
@@ -87,6 +89,7 @@ from app.academics.completeness import (
 )
 from app.academics.config import load_config
 from app.academics.models import Exam, ExamMark, ExamMarkHistory
+from app.academics.report_card_schemas import ExamAssessmentIn, SectionResultsOut
 from app.academics.schemas import (
     AttendanceDayOut,
     AttendanceDayStudent,
@@ -126,7 +129,7 @@ from app.academics.year_end import (
 )
 from app.audit import service as audit
 from app.authz.context import UserContext
-from app.authz.scope import ensure_section_visible
+from app.authz.scope import ensure_section_visible, section_visible
 from app.core import purge as purging
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -802,6 +805,7 @@ def preview_attendance_sheet(
 
 
 def _exam_out(exam: Exam) -> ExamOut:
+    term, component = scheme_svc.exam_tag(exam)
     return ExamOut(
         id=exam.id,
         academic_year_id=exam.academic_year_id,
@@ -812,6 +816,10 @@ def _exam_out(exam: Exam) -> ExamOut:
         locked_at=exam.locked_at,
         unlocked_at=exam.unlocked_at,
         unlock_reason=exam.unlock_reason,
+        scheme_key=exam.scheme_key,
+        exam_type=exam.exam_type,
+        term=term,
+        component=component,
     )
 
 
@@ -843,6 +851,7 @@ def create_exam(session: Session, ctx: UserContext, data: ExamCreate) -> ExamOut
         errors.append(_error("held_on", "date_out_of_range"))
     if repo.exam_name_taken(session, year.id, data.name):
         errors.append(_error("name", "exam_name_taken"))
+    errors.extend(scheme_svc.exam_type_errors(session, year.id, data.scheme_key, data.exam_type))
     _refuse(errors)
     exam = repo.insert_exam(
         session,
@@ -851,6 +860,8 @@ def create_exam(session: Session, ctx: UserContext, data: ExamCreate) -> ExamOut
             "academic_year_id": year.id,
             "name": data.name,
             "held_on": data.held_on,
+            "scheme_key": data.scheme_key,
+            "exam_type": data.exam_type,
             "created_by": ctx.user_id,
         },
     )
@@ -864,9 +875,50 @@ def create_exam(session: Session, ctx: UserContext, data: ExamCreate) -> ExamOut
         "exam.created",
         "exam",
         exam.id,
-        {"academic_year_id": year.id, "held_on": exam.held_on.isoformat()},
+        {
+            "academic_year_id": year.id,
+            "held_on": exam.held_on.isoformat(),
+            "scheme_key": exam.scheme_key,
+            "exam_type": exam.exam_type,
+        },
     )
     return _exam_out(exam)
+
+
+def set_exam_assessment(
+    session: Session,
+    ctx: UserContext,
+    exam_id: uuid.UUID,
+    data: ExamAssessmentIn,
+    *,
+    expected_version: int | None = None,
+) -> ExamOut:
+    """Set or clear what an exam counts for in an assessment scheme (``exam.manage``;
+    FR-MRK-048); see :func:`app.academics.scheme_service.set_exam_assessment`. 412 when
+    ``expected_version`` is stale. Serialised with lock, unlock and marks writes of the exam."""
+    exam = _exam_locked_for_change(session, exam_id)
+    if expected_version is not None and expected_version != exam.version:
+        raise PreconditionFailed("The exam was changed meanwhile. Reload and try again.")
+    return _exam_out(scheme_svc.set_exam_assessment(session, ctx, exam, data))
+
+
+def results_of_section(
+    session: Session, ctx: UserContext, section: TenancySection, period: str | None
+) -> SectionResultsOut:
+    """The computed results of the section's roster the caller reaches (``marks.read`` or
+    ``report_card.read`` in scope, checked by the route; FR-MRK-047)."""
+    permission = (
+        MARKS_READ if section_visible(ctx, MARKS_READ, section) else scheme_svc.REPORT_CARD_READ
+    )
+    roster = _roster(session, ctx, section, permission)
+    return scheme_svc.section_results(
+        session,
+        ctx,
+        section=section,
+        section_out=catalogue_svc.section_out(session, section),
+        roster=roster,
+        period=period,
+    )
 
 
 def _exam(session: Session, exam_id: uuid.UUID) -> Exam:
@@ -1363,6 +1415,8 @@ def record_marks(
     )
     if written:
         _queue_rules(session, {e.student_id for e in data.entries}, "marks")
+        # FT-03 (FR-MRK-045): derived results follow every change in the same transaction.
+        scheme_svc.after_marks_written(session, sec.section, {e.student_id for e in data.entries})
     log.info("academics.marks_recorded", resource_id=exam.id, count=written)
     return WriteResultOut(written=written, unchanged=len(data.entries) - written)
 
@@ -1600,11 +1654,23 @@ def attendance_rates_for_ask(
 def export_records(session: Session) -> list[RecordTable]:
     """Worker only: attendance, exams and marks of the current school for its full data export
     (``app.admin``; the caller checked ``tenant.export_all`` and audits the export)."""
-    return [*repo.export_tables(session), *srepo.export_tables(session)]
+    return [
+        *repo.export_tables(session),
+        *srepo.export_tables(session),
+        *rrepo.export_tables(session),
+    ]
 
 
 _PURGE = purging.PurgeTables(
     deleted=(
+        # FT-04 (0110): cards reference batches, documents and students; results reference
+        # subjects and students; all go before the tables they point at.
+        "sis.report_cards",
+        "sis.report_card_batches",
+        "sis.report_card_remarks",
+        "sis.report_card_settings",
+        "sis.subject_results",
+        "sis.class_schemes",
         "sis.year_results",
         "sis.exam_mark_history",
         "sis.exam_marks",
@@ -1632,6 +1698,9 @@ tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="academics", count=tenant_data_counts, purge=purge_tenant_data)
 )
 
+
+# FT-04 (FR-RC-025): the report-card service API other modules call (caller checks reach).
+report_card_data = report_cards.report_card_data
 
 __all__ = [
     "ATTENDANCE_READ",
@@ -1688,8 +1757,11 @@ __all__ = [
     "record_attendance",
     "record_marks",
     "remove_entry",
+    "report_card_data",
+    "results_of_section",
     "section_marks",
     "send_completeness_reminder",
+    "set_exam_assessment",
     "set_pattern",
     "subject_report",
     "suggestions",

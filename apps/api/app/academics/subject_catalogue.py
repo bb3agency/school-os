@@ -45,6 +45,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.academics import repository as repo
+from app.academics import scheme_service as scheme_svc
 from app.academics import subject_repository as srepo
 from app.academics.models import Subject
 from app.academics.schemas import RecordSectionOut
@@ -872,6 +873,8 @@ def apply_mapping(
             "locked_exams": counts.locked_exams,
         },
     )
+    # FT-03 (FR-MRK-045): the mapped papers now count in the class's results.
+    scheme_svc.after_subject_mapped(session, year_id, t.subject.class_id)
     log.info("academics.subjects_mapped", resource_id=t.subject.id, count=mapped)
     return SubjectMappingResultOut(mapped=mapped, exams=counts.exams)
 

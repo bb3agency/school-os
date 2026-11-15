@@ -150,6 +150,8 @@ TASK_MODULES: list[str] = [
     "app.brief.tasks",
     # FC-01 compliance certificates: the daily expiry reminders.
     "app.compliance.tasks",
+    # FT-04 report cards (D89): one approved card's A4 PDF (queue pdf).
+    "app.academics.tasks",
 ]
 
 
@@ -220,6 +222,8 @@ def create_celery() -> Celery:
             "notifications.plan_limit_sweep": {"queue": "maintenance"},
             # FR-CERT-010: certificate PDFs render on the Chromium workers.
             "certificates.render": {"queue": "pdf"},
+            # FR-RC-018: report-card PDFs render on the Chromium workers.
+            "academics.render_report_card": {"queue": "pdf"},
             # FR-CERT-045: the daily overdue TC request reminder is database work only.
             "certificates.tc_overdue_reminders": {"queue": "maintenance"},
             # FR-FEE-011: receipt PDFs on the Chromium workers; FR-FEE-009 late fees nightly.

@@ -29,7 +29,11 @@ from app.authz.catalog import system_roles
 #   principal, office admin; D85)
 # + FT-13 (insights.counts_read: owner; D86) + FT-14 (completeness.read: principal, exam
 #   coordinator; completeness.remind: principal; D86)
-PINNED = "682deb4f5edc0c2a988914422efa325a62f57a20c809a3f2469a3a4cffac2b38"
+# + FT-02 (marks.subject.*: teacher; subject.allocate: principal, exam coordinator; D88)
+# + FT-04 (report_card.read: principal, exam coordinator, class teacher (scoped);
+#   report_card.remark: class teacher (scoped); report_card.generate: principal, exam
+#   coordinator; report_card.approve: principal; D89)
+PINNED = "b9f644e701f2cf35949a8a4752d4f6799bad787baac0d7ec01416749b52c3e62"
 
 
 def fingerprint() -> str:

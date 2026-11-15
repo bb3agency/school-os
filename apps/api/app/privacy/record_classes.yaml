@@ -73,6 +73,17 @@ classes:
     erasure: no_personal_data
     source: SchoolOS board defaults (unverified) and the school's own entries
 
+  assessment_schemes:
+    label: Assessment schemes per class and report-card settings
+    owner: academics
+    tables: [sis.class_schemes, sis.report_card_settings]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: Which assessment scheme and weights each class follows, whether ranks are printed and the letterhead logo; nothing about a student.
+    erasure: no_personal_data
+    source: SchoolOS scheme files (unverified) and the school's own choices
+
   school_structure:
     label: Academic years, classes, sections and school keys
     owner: tenancy
@@ -238,6 +249,17 @@ classes:
     basis: Attendance registers and marks are school records.
     erasure: refused_official_record
     source: Recorded by teachers
+
+  report_cards:
+    label: Computed results, report-card remarks and printed report cards
+    owner: academics
+    tables: [sis.subject_results, sis.report_card_remarks, sis.report_card_batches, sis.report_cards]
+    classification: C2
+    docs_row: Report cards
+    retention: Life of the school (school records)
+    basis: Term and annual results computed from the marks, the class teacher's remarks and the cards the principal approved are school records.
+    erasure: refused_official_record
+    source: Computed by SchoolOS from the marks; remarks typed by the class teacher
 
   behaviour_notes:
     label: Behaviour notes

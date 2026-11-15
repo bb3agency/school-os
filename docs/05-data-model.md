@@ -1429,6 +1429,7 @@ A school's owner or principal (`tenant.settings.manage`, step-up) changes the pe
 | Circular readings and deadline suggestions (§6.3) | Life of the circular | Deleted with the document (cascade) |
 | Tasks and parent notices (§6.3) | Life of the school | No purge job yet: a period is a PO question (14 · M4 status) |
 | Attendance, exams and marks (§5.8) | Life of the school (school records) | Never deleted automatically; corrected in place and audited |
+| Report cards (§6.4: computed results, remarks, batches and cards; FT-03, FT-04) | Life of the school (school records) | Never deleted automatically; results recomputed from the marks, cards regenerated as new document versions |
 | Behaviour notes (§5.8, C3) | 365 days after the note's date | Fixed (`behaviour_notes` in `app/admin/retention.yaml`); daily `insights.purge_expired`; erasable earlier by the principal with a reason |
 | Early-warning flags and their action logs (§5.8, C3) | Open: until closed. Closed: 365 days after closing | Fixed (`closed_flags`); daily `insights.purge_expired`; erasable earlier by the principal with a reason |
 | Full data export (`ops.tenant_exports` archive, FR-ADM-001) | 24 hours after it is ready | Hourly `admin.purge_tenant_exports` deletes the archive; bucket rule `tenant-export-2d` (noncurrent 1 day) is the backstop; the row stays |

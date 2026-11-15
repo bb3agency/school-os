@@ -44,6 +44,9 @@ extraction:
     # certificate permissions and the student's scope, never through Ask. `backfill --apply`
     # deletes chunks indexed before this line.
     - "certificate"
+    # FT-04 (FR-RC-018): report-card PDFs hold one student's results and the class teacher's
+    # remark; read only through report-card permissions and the section scope, never Ask.
+    - "report_card"
   # C3 stays out of the index (fail closed). Retrieval already returns C3 chunks only to holders
   # of student.read_sensitive (AclKeys.read_sensitive, docs/06 §6 as built); indexing C3 would
   # also store C3 text unencrypted in kb.document_chunks (C3 fields are encrypted, docs/05 §9),

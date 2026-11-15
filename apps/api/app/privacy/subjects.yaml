@@ -44,7 +44,7 @@ contributors:
     eraser: true
   academics:
     subjects: [student]
-    classes: [attendance_and_marks]
+    classes: [attendance_and_marks, report_cards]
     eraser: false
   insights:
     subjects: [student]

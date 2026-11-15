@@ -198,6 +198,14 @@ class ExamOut(_Out):
     unlock_reason: str | None = Field(
         default=None, description="The principal's reason for the last unlock"
     )
+    scheme_key: str | None = Field(
+        default=None, description="FT-03: the assessment scheme the exam belongs to"
+    )
+    exam_type: str | None = Field(default=None, description="The scheme's exam type, e.g. FA1")
+    term: str | None = Field(default=None, description="From the scheme: the term key, e.g. T1")
+    component: str | None = Field(
+        default=None, description="From the scheme: the component key, e.g. formative"
+    )
 
 
 class ExamUnlockIn(_In):
@@ -214,6 +222,18 @@ class ExamUnlockIn(_In):
 class ExamCreate(_In):
     name: Text = Field(min_length=1, max_length=80)
     held_on: dt.date
+    scheme_key: str | None = Field(
+        default=None,
+        pattern=r"^[a-z][a-z0-9-]{1,31}$",
+        description="FT-03 (FR-MRK-048): the assessment scheme this exam belongs to; send with "
+        "``exam_type``",
+    )
+    exam_type: str | None = Field(
+        default=None,
+        pattern=r"^[A-Z][A-Z0-9]{0,7}$",
+        description="The scheme's exam type (e.g. FA1); its term and component come from the "
+        "scheme. At most one exam per scheme and exam type in a year.",
+    )
 
 
 class MarkIn(_In):

@@ -83,6 +83,18 @@ class CompletenessRules(_Model):
     reminders_enabled: bool = False
 
 
+class ReportCardRules(_Model):
+    """FT-03, FT-04 (D89; FR-MRK-041.., FR-RC-*): remarks, attendance, PDFs and the logo."""
+
+    max_remark_chars: int = Field(ge=100, le=600)
+    attended_statuses: tuple[AttendanceStatus, ...] = Field(min_length=1)
+    max_students_per_batch: int = Field(ge=10, le=200)
+    document_acl_roles: tuple[str, ...] = Field(min_length=1)
+    download_url_ttl_s: int = Field(ge=30, le=300)
+    logo_max_bytes: int = Field(ge=10_000, le=1_048_576)
+    logo_mime_types: tuple[str, ...] = Field(min_length=1)
+
+
 class AcademicsConfig(_Model):
     version: int = Field(ge=1)
     attendance: AttendanceRules
@@ -90,6 +102,7 @@ class AcademicsConfig(_Model):
     sheets: SheetRules
     year_end: YearEndRules
     completeness: CompletenessRules = CompletenessRules()
+    report_cards: ReportCardRules
 
 
 @lru_cache(maxsize=1)
@@ -106,6 +119,7 @@ __all__ = [
     "AttendanceStatus",
     "CompletenessRules",
     "MarksRules",
+    "ReportCardRules",
     "SheetLimits",
     "SheetRules",
     "YearEndRules",

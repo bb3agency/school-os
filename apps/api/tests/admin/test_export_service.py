@@ -194,6 +194,12 @@ EXPECTED_TABLES = {
     "year_results",  # FT-08 (0090_year_end)
     "subjects",  # FT-02 (0106_subject_catalogue)
     "subject_allocations",
+    "class_schemes",  # FT-03 / FT-04 (0110_report_cards)
+    "subject_results",
+    "report_card_settings",
+    "report_card_remarks",
+    "report_card_batches",
+    "report_cards",
     "behaviour_notes",
     "insight_flags",
     "flag_actions",
