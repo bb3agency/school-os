@@ -35,6 +35,7 @@ export type ErrorNamespace =
   | "apaar"
   | "messaging"
   | "platform.announcements"
+  | "platform.groups"
   | "payments"
   | "platform.invoices.payments"
   | "invoicePayments"

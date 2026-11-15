@@ -44,6 +44,13 @@ export function PlatformShell({
           icon: "building",
         },
         {
+          // FA-09 (ADR-0069): trusts and societies running several schools.
+          href: "/platform/groups",
+          label: t("platform.nav.groups"),
+          anyOf: ["platform.groups.read"],
+          icon: "users",
+        },
+        {
           href: "/platform/provision",
           label: t("platform.nav.provision"),
           anyOf: ["platform.tenants.provision"],

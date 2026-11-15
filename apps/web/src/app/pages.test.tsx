@@ -29,6 +29,7 @@ import PlatformAuditPage from "./[locale]/platform/audit/page";
 import PlatformBreakGlassPage from "./[locale]/platform/break-glass/page";
 import PlatformFlagsPage from "./[locale]/platform/flags/page";
 import PlatformIncidentsPage from "./[locale]/platform/incidents/page";
+import PlatformGroupsPage from "./[locale]/platform/groups/page";
 import PlatformFleetPage from "./[locale]/platform/fleet/page";
 import PlatformInvoicesPage from "./[locale]/platform/invoices/page";
 import PlatformOperatorsPage from "./[locale]/platform/operators/page";
@@ -158,6 +159,12 @@ const pages: PageCase[] = [
     name: "incidents",
     title: (m) => m.platform.incidents.title,
     render: () => <PlatformIncidentsPage />,
+  },
+  // FA-09 (ADR-0069): school groups.
+  {
+    name: "school groups",
+    title: (m) => m.platform.groups.title,
+    render: () => <PlatformGroupsPage />,
   },
   // R3-1B (ADR-0049, ADR-0050): consents and the breach register.
   { name: "consents", title: (m) => m.consents.title, render: () => <ConsentsPage /> },
