@@ -1321,6 +1321,14 @@ BODIES[("PUT", "/api/v1/sections/{section_id}/board-candidates")] = {
     "rows": [{"student_id": str(uuid.uuid4()), "exam_medium": "english"}],
 }
 ACTOR[("PUT", "/api/v1/sections/{section_id}/board-candidates")] = "principal"
+# FT-10: the second exam list save names school B's section (a random student, no value);
+# the board marks section lines and the best-of-two view need marks.read (principal, not owner).
+BODIES[("PUT", "/api/v1/sections/{section_id}/second-exam")] = {
+    "rows": [{"student_id": str(uuid.uuid4()), "registered": True}],
+}
+ACTOR[("PUT", "/api/v1/sections/{section_id}/second-exam")] = "principal"
+ACTOR[("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}")] = "principal"
+ACTOR[("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two")] = "principal"
 ACTOR.update(dict.fromkeys(_gaps().BOLA_BODIES, "principal"))
 
 

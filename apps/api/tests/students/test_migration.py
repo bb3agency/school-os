@@ -122,7 +122,7 @@ def _add_students(admin: Engine) -> None:
             )
 
 
-# FO-10 (0104_board_candidate): board candidate attributes seeded after 0008.
+# FO-10 (0104_board_candidate) and FT-10 (0110_board_marks): attributes seeded after 0008.
 LATER_KEYS = (
     "exam_medium",
     "first_language",
@@ -130,6 +130,8 @@ LATER_KEYS = (
     "third_language",
     "board_subjects",
     "photo_signature_ready",
+    "second_exam_opt_in",
+    "second_exam_subjects",
 )
 
 
@@ -147,7 +149,7 @@ def test_CLAUDE_6_12_sis_migration_reversible_with_data(populated: tuple[Config,
     assert _scalar(admin, "SELECT count(*) FROM core.memberships") > 0, "earlier data untouched"
     command.upgrade(cfg, "0008_sis_students")
     # 0008 seeds its own keys; later revisions seed the keys they add (0042_apaar_id,
-    # 0104_board_candidate).
+    # 0104_board_candidate, 0110_board_marks).
     assert _scalar(
         admin,
         "SELECT array_agg(id ORDER BY key) FROM sis.attribute_definitions "

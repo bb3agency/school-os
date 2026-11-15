@@ -474,6 +474,17 @@ def _ct(role: str, w: Any, scoped: str, default: str) -> uuid.UUID:
     return value
 
 
+def _marks_section_for(w: Any, role: str) -> uuid.UUID:
+    """FT-10: class X (10A) for school-wide marks readers, 9A for the class teacher's scope."""
+    value: uuid.UUID = w.a.ids["section_9a" if role == "class_teacher" else "section_10a"]
+    return value
+
+
+# FT-10 (FR-EXP-038): the board marks check sheet is guarded by export.board; the service also
+# needs marks.read (403 marks_read_required), so the sheet never widens what the caller sees.
+BOARD_MARKS_ALSO_NEEDS = {("GET", "/api/v1/exports/board-marks/{profile_key}/sheet"): "marks.read"}
+
+
 def _if_match(version: int) -> dict[str, str]:
     return {"If-Match": f'W/"{version}"'}
 
@@ -2161,6 +2172,51 @@ SPECS: dict[tuple[str, str], Builder] = {
         None,
         {},
     ),
+    # FT-10 board marks pre-check and the CBSE Class X second exam (FR-EXP-031..050): class X is
+    # 10A; the class teacher (scoped to 9A) reads 9A, a class outside the profiles (applies:
+    # false), the subject teacher (scoped to class X) 10A.
+    ("GET", "/api/v1/board-marks"): lambda w, r, a: ("/api/v1/board-marks", None, {}),
+    ("PUT", "/api/v1/board-marks/{profile_key}/sources"): lambda w, r, a: (
+        "/api/v1/board-marks/cbse-ia-x-2027/sources",
+        {"sources": [{"component_key": "internal_assessment", "exam_id": None}]},
+        {},
+    ),
+    ("GET", "/api/v1/board-marks/{profile_key}/sections/{section_id}"): lambda w, r, a: (
+        f"/api/v1/board-marks/cbse-ia-x-2027/sections/{_marks_section_for(w, r)}",
+        None,
+        {},
+    ),
+    (
+        "GET",
+        "/api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two",
+    ): lambda w, r, a: (
+        f"/api/v1/board-marks/cbse-second-exam-2027/sections/{_marks_section_for(w, r)}"
+        "/best-of-two",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/sections/{section_id}/second-exam"): lambda w, r, a: (
+        f"/api/v1/sections/{_ct(r, w, 'section_10a', 'section_9a')}/second-exam",
+        None,
+        {},
+    ),
+    ("PUT", "/api/v1/sections/{section_id}/second-exam"): lambda w, r, a: (
+        _m5_section(w, "/second-exam"),
+        {"rows": [{"student_id": str(_m5_s9a(w))}]},
+        {},
+    ),
+    ("GET", "/api/v1/exports/board-marks/{profile_key}/sheet"): lambda w, r, a: (
+        f"/api/v1/exports/board-marks/cbse-ia-x-2027/sheet?section_id={w.a.ids['section_10a']}"
+        "&format=csv",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/exports/second-exam/{profile_key}/sheet"): lambda w, r, a: (
+        f"/api/v1/exports/second-exam/cbse-second-exam-2027/sheet?section_id="
+        f"{w.a.ids['section_10a']}&format=csv",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/exams"): lambda w, r, a: ("/api/v1/exams", None, {}),
     ("POST", "/api/v1/exams"): lambda w, r, a: (
         "/api/v1/exams",
@@ -3611,6 +3667,9 @@ def test_SEC_003_role_route_matrix(
     also = _consents().ALSO_NEEDS.get(key)
     if also is not None and granted and also not in held:
         expected = 403  # R3-1B: recording a withdrawal also needs consent.record (FR-DPDP-026)
+    marks_also = BOARD_MARKS_ALSO_NEEDS.get(key)
+    if marks_also is not None and granted and marks_also not in held:
+        expected = 403  # FT-10: the check sheet also needs marks.read (FR-EXP-038)
     if key == CONTACT_APPROVE and granted and "student.update_nonidentity" not in held:
         expected = 403  # FP-06: approving needs the guardian edit permission (FR-MSG-082)
     if key in REMINDER_ROUTES and granted and "finance.read" not in held:
