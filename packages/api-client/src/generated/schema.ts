@@ -2455,6 +2455,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/committee-meetings/{meeting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Committee Meeting
+         * @description One meeting with its minutes, attendees and action points. Permission
+         *     ``committees.read``.
+         */
+        get: operations["get_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__get"];
+        /**
+         * Update Committee Meeting
+         * @description Replace a meeting's date, attendees, minutes and action points (e.g. tick an action
+         *     done; ``If-Match``). Permission ``committees.manage``. Errors as recording; 409
+         *     ``meeting_removed``.
+         */
+        put: operations["update_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committee-meetings/{meeting_id}:remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Committee Meeting
+         * @description Remove a meeting recorded by mistake (kept as removed; ``If-Match``). Permission
+         *     ``committees.manage``. 409 ``meeting_removed``.
+         */
+        post: operations["remove_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committee-members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Committee Member
+         * @description Change a member's role, typed name, phone or start date (``If-Match``: the member's
+         *     ``version``; the answer is the whole committee, without an ETag). Permission
+         *     ``committees.manage``. 409 ``member_left``.
+         */
+        put: operations["update_committee_member_api_v1_compliance_committee_members__member_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committee-members/{member_id}:remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Committee Member
+         * @description Record that a member left (kept as a past member; a typed phone is erased;
+         *     ``If-Match``: the member's ``version``). Permission ``committees.manage``. Errors: 422
+         *     ``left_before_joined``, ``left_in_future``; 409 ``member_left``.
+         */
+        post: operations["remove_committee_member_api_v1_compliance_committee_members__member_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Committees
+         * @description The school's committees with their status (composition, next meeting, term), counts, the
+         *     kinds that apply with no committee yet and the catalogue (``verified: false``). Permission
+         *     ``committees.read``.
+         */
+        get: operations["list_committees_api_v1_compliance_committees_get"];
+        put?: never;
+        /**
+         * Create Committee
+         * @description Set up a committee. Permission ``committees.manage``. Errors (422):
+         *     ``unknown_committee_kind``, ``committee_name_required``, ``committee_name_too_short``,
+         *     ``term_end_before_start``, ``document_not_found``, ``aadhaar_full_number_rejected``; 409
+         *     ``committee_exists``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["create_committee_api_v1_compliance_committees_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committees/{committee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Committee
+         * @description One committee: members (current and past), meetings, composition gaps and its kind.
+         *     Permission ``committees.read``.
+         */
+        get: operations["get_committee_api_v1_compliance_committees__committee_id__get"];
+        /**
+         * Update Committee
+         * @description Change the name, term or list document (``If-Match``). Permission
+         *     ``committees.manage``. Errors as creating; 409 ``committee_dissolved``; 412 stale.
+         */
+        put: operations["update_committee_api_v1_compliance_committees__committee_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committees/{committee_id}:dissolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dissolve Committee
+         * @description Dissolve a committee (kept, read-only; its members are marked as left and typed phones
+         *     erased; ``If-Match``). Permission ``committees.manage``. 409 ``committee_dissolved``.
+         */
+        post: operations["dissolve_committee_api_v1_compliance_committees__committee_id__dissolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committees/{committee_id}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Committee Meeting
+         * @description Record a meeting: date, attendees, minutes (typed, or a document; confidential
+         *     committees: a document only) and action points. A full Aadhaar number typed by mistake is
+         *     masked before it is stored. Permission ``committees.manage``. Errors (422):
+         *     ``held_in_future``, ``held_before_term``, ``attendee_repeated``, ``attendee_not_member``,
+         *     ``minutes_text_confidential``, ``action_points_confidential``, ``action_owner_not_member``,
+         *     ``document_not_found``; 409 ``committee_dissolved``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["record_committee_meeting_api_v1_compliance_committees__committee_id__meetings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/committees/{committee_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Committee Member
+         * @description Add a staff member or a typed parent or external member (adults only). Permission
+         *     ``committees.manage``. Errors (422): ``unknown_committee_role``, ``membership_required``,
+         *     ``member_not_active``, ``membership_not_allowed``, ``member_name_required``,
+         *     ``name_not_for_staff``, ``phone_not_for_staff``, ``invalid_phone``, ``gender_not_asked``,
+         *     ``joined_in_future``, ``aadhaar_full_number_rejected``; 409 ``committee_dissolved``,
+         *     ``already_on_committee``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["add_committee_member_api_v1_compliance_committees__committee_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/inspection-pack-files/{export_id}": {
         parameters: {
             query?: never;
@@ -22874,6 +23092,650 @@ export interface components {
              */
             skip_error_rows: boolean;
         };
+        /** CommitteeActionIn */
+        CommitteeActionIn: {
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Owner Member Id
+             * @description A member of this committee who will do it.
+             */
+            owner_member_id?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** CommitteeActionOut */
+        CommitteeActionOut: {
+            /** Done */
+            done: boolean;
+            /** Due On */
+            due_on: string | null;
+            /** Owner Member Id */
+            owner_member_id: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Text */
+            text: string;
+        };
+        /** CommitteeAttendeeOut */
+        CommitteeAttendeeOut: {
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Role Label */
+            role_label: string;
+        };
+        /** CommitteeCompositionOut */
+        CommitteeCompositionOut: {
+            /** Asks Gender */
+            asks_gender: boolean;
+            /** Category Share Min */
+            category_share_min: {
+                [key: string]: number;
+            };
+            /** Min Members */
+            min_members: number | null;
+            /** Roles */
+            roles: components["schemas"]["CommitteeRoleRuleOut"][];
+            /** Women Min */
+            women_min: number | null;
+            /** Women Share Min */
+            women_share_min: number | null;
+        };
+        /** CommitteeCountsOut */
+        CommitteeCountsOut: {
+            /** Committees */
+            committees: number;
+            /** Composition Incomplete */
+            composition_incomplete: number;
+            /**
+             * Meetings Due
+             * @description Meetings overdue or due soon.
+             */
+            meetings_due: number;
+            /**
+             * Missing Kinds
+             * @description Kinds that apply to the school with no committee.
+             */
+            missing_kinds: number;
+            /**
+             * Terms Ending
+             * @description Terms ending soon or ended.
+             */
+            terms_ending: number;
+        };
+        /**
+         * CommitteeCreate
+         * @description Set up a committee (one active committee per kind; ``other`` needs a name).
+         */
+        CommitteeCreate: {
+            /** Kind */
+            kind: string;
+            /**
+             * List Document Id
+             * @description The signed list of members in Documents (e.g. for the Appendix IX SMC list).
+             */
+            list_document_id?: string | null;
+            /**
+             * Name
+             * @description The committee's name (3-120); required for kind 'other'.
+             */
+            name?: string | null;
+            /**
+             * Term End
+             * @description The day its term ends (empty: no end date).
+             */
+            term_end?: string | null;
+            /**
+             * Term Start
+             * Format: date
+             * @description The day the committee was constituted.
+             */
+            term_start: string;
+        };
+        /** CommitteeDetailOut */
+        CommitteeDetailOut: {
+            /** Active Members */
+            active_members: number;
+            /**
+             * Composition State
+             * @enum {string}
+             */
+            composition_state: "ok" | "incomplete" | "no_hints";
+            /** Confidential */
+            confidential: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Display Name
+             * @description The name, or the kind's label.
+             */
+            display_name: string;
+            /** Dissolved At */
+            dissolved_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issues */
+            issues: components["schemas"]["CommitteeIssueOut"][];
+            /** Issues Count */
+            issues_count: number;
+            /** Kind */
+            kind: string;
+            kind_info: components["schemas"]["CommitteeKindOut"];
+            /** Kind Label */
+            kind_label: string;
+            /** Last Meeting On */
+            last_meeting_on: string | null;
+            list_document: components["schemas"]["DocumentRefOut"] | null;
+            /**
+             * Meeting State
+             * @enum {string}
+             */
+            meeting_state: "ok" | "due_soon" | "overdue" | "none";
+            /** Meetings */
+            meetings: components["schemas"]["CommitteeMeetingOut"][];
+            /** Members */
+            members: components["schemas"]["CommitteeMemberOut"][];
+            /** Name */
+            name: string | null;
+            /** Next Meeting Due */
+            next_meeting_due: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "dissolved";
+            /** Suggested Term End */
+            suggested_term_end: string | null;
+            /** Term End */
+            term_end: string | null;
+            /**
+             * Term Start
+             * Format: date
+             */
+            term_start: string;
+            /**
+             * Term State
+             * @enum {string}
+             */
+            term_state: "ok" | "ending" | "ended" | "open";
+            /** Version */
+            version: number;
+        };
+        /**
+         * CommitteeIssueOut
+         * @description One gap against the kind's hints. ``code``: ``too_few_members``, ``role_missing``,
+         *     ``role_too_many``, ``role_must_be_woman``, ``role_wrong_category``, ``too_few_women``,
+         *     ``women_share_low``, ``category_share_low``, ``gender_not_recorded``.
+         */
+        CommitteeIssueOut: {
+            /** Category */
+            category?: string | null;
+            /** Code */
+            code: string;
+            /** Have */
+            have?: number | null;
+            /** Needed */
+            needed?: number | null;
+            /** Role */
+            role?: string | null;
+            /** Role Label */
+            role_label?: string | null;
+        };
+        /** CommitteeKindOut */
+        CommitteeKindOut: {
+            /**
+             * Applies
+             * @description It applies to this school's boards.
+             */
+            applies: boolean;
+            /** Applies Note */
+            applies_note: string | null;
+            /** Boards */
+            boards: string[];
+            composition: components["schemas"]["CommitteeCompositionOut"];
+            /**
+             * Confidential
+             * @description Minutes only as a document (no typed minutes).
+             */
+            confidential: boolean;
+            /** Disclosure Items */
+            disclosure_items: string[];
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Meetings Per Year */
+            meetings_per_year: number | null;
+            /** Note */
+            note: string;
+            /** Source */
+            source: string;
+            /** Term Months */
+            term_months: number | null;
+            /** Verified */
+            verified: boolean;
+        };
+        /** CommitteeMeetingDetailOut */
+        CommitteeMeetingDetailOut: {
+            /** Action Points */
+            action_points: components["schemas"]["CommitteeActionOut"][];
+            /** Attendee Ids */
+            attendee_ids: string[];
+            /** Attendees */
+            attendees: components["schemas"]["CommitteeAttendeeOut"][];
+            /** Attendees Count */
+            attendees_count: number;
+            /**
+             * Committee Id
+             * Format: uuid
+             */
+            committee_id: string;
+            /** Committee Kind Label */
+            committee_kind_label: string;
+            /** Committee Name */
+            committee_name: string;
+            /** Confidential */
+            confidential: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Has Minutes Text */
+            has_minutes_text: boolean;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Masked
+             * @description A full Aadhaar number typed in the minutes or action points was masked.
+             * @default false
+             */
+            masked: boolean;
+            /**
+             * Members
+             * @description The committee's members (to pick attendees and action owners).
+             */
+            members: components["schemas"]["CommitteeMemberOut"][];
+            /** @description The minutes document; its title only if you can see it. */
+            minutes_document: components["schemas"]["DocumentRefOut"] | null;
+            /** Minutes Text */
+            minutes_text: string | null;
+            /** Open Actions */
+            open_actions: number;
+            /** Recorded By Name */
+            recorded_by_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recorded" | "removed";
+            /** Version */
+            version: number;
+        };
+        /**
+         * CommitteeMeetingIn
+         * @description A meeting the committee held. Never type a student's name in the minutes or action
+         *     points; a full Aadhaar number is masked before it is stored. Confidential committees take
+         *     the minutes only as a document.
+         */
+        CommitteeMeetingIn: {
+            /** Action Points */
+            action_points?: components["schemas"]["CommitteeActionIn"][];
+            /**
+             * Attendee Ids
+             * @description Members of this committee who came.
+             */
+            attendee_ids?: string[];
+            /**
+             * Held On
+             * Format: date
+             * @description The day it was held (not in the future).
+             */
+            held_on: string;
+            /**
+             * Minutes Document Id
+             * @description The signed minutes in Documents (you must be able to see it).
+             */
+            minutes_document_id?: string | null;
+            /**
+             * Minutes Text
+             * @description Typed minutes (at most 10,000 characters).
+             */
+            minutes_text?: string | null;
+        };
+        /** CommitteeMeetingOut */
+        CommitteeMeetingOut: {
+            /** Action Points */
+            action_points: components["schemas"]["CommitteeActionOut"][];
+            /** Attendee Ids */
+            attendee_ids: string[];
+            /** Attendees Count */
+            attendees_count: number;
+            /**
+             * Committee Id
+             * Format: uuid
+             */
+            committee_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Has Minutes Text */
+            has_minutes_text: boolean;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @description The minutes document; its title only if you can see it. */
+            minutes_document: components["schemas"]["DocumentRefOut"] | null;
+            /** Open Actions */
+            open_actions: number;
+            /** Recorded By Name */
+            recorded_by_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recorded" | "removed";
+            /** Version */
+            version: number;
+        };
+        /**
+         * CommitteeMemberCreate
+         * @description Add a member: a staff member (``membership_id``) or a typed parent or external member
+         *     (``name``; adults only, never a student).
+         */
+        CommitteeMemberCreate: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "staff" | "parent" | "external";
+            /**
+             * From On
+             * @description The day they joined (default today).
+             */
+            from_on?: string | null;
+            /**
+             * Is Woman
+             * @description Only on committees with a women rule (POSH, RTE SMC, child protection).
+             */
+            is_woman?: boolean | null;
+            /**
+             * Membership Id
+             * @description Staff only: an active member of the school.
+             */
+            membership_id?: string | null;
+            /**
+             * Name
+             * @description Parents and external members only (2-120).
+             */
+            name?: string | null;
+            /**
+             * Phone
+             * @description Parents and external members only, optional: an Indian mobile number. Stored encrypted; shown only to those who manage committees; erased when they leave.
+             */
+            phone?: string | null;
+            /**
+             * Role
+             * @description A role key of the catalogue (e.g. presiding_officer).
+             */
+            role: string;
+        };
+        /** CommitteeMemberOut */
+        CommitteeMemberOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "staff" | "parent" | "external";
+            /**
+             * Display Name
+             * @description Staff: their display name; others: as typed.
+             */
+            display_name: string | null;
+            /**
+             * From On
+             * Format: date
+             */
+            from_on: string;
+            /** Has Phone */
+            has_phone: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Woman */
+            is_woman: boolean | null;
+            /** Left On */
+            left_on: string | null;
+            /** Membership Id */
+            membership_id: string | null;
+            /**
+             * Phone
+             * @description Only for those who manage committees.
+             */
+            phone: string | null;
+            /** Role */
+            role: string;
+            /** Role Label */
+            role_label: string;
+            /**
+             * Staff Active
+             * @description Staff only: still an active member.
+             */
+            staff_active: boolean | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "left";
+            /** Version */
+            version: number;
+        };
+        /**
+         * CommitteeMemberRemove
+         * @description Record that a member left (``If-Match``).
+         */
+        CommitteeMemberRemove: {
+            /**
+             * Left On
+             * @description Default today.
+             */
+            left_on?: string | null;
+        };
+        /**
+         * CommitteeMemberUpdate
+         * @description Change a member's role, name, phone or start date (``If-Match``; a null phone clears
+         *     it).
+         */
+        CommitteeMemberUpdate: {
+            /**
+             * From On
+             * Format: date
+             */
+            from_on: string;
+            /** Is Woman */
+            is_woman?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Role */
+            role: string;
+        };
+        /** CommitteeRoleOut */
+        CommitteeRoleOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** CommitteeRoleRuleOut */
+        CommitteeRoleRuleOut: {
+            /** Category */
+            category: ("staff" | "parent" | "external") | null;
+            /** Max */
+            max: number | null;
+            /** Min */
+            min: number;
+            /** Role */
+            role: string;
+            /** Role Label */
+            role_label: string;
+            /** Woman */
+            woman: boolean;
+        };
+        /** CommitteesOverviewOut */
+        CommitteesOverviewOut: {
+            counts: components["schemas"]["CommitteeCountsOut"];
+            /** Dissolved */
+            dissolved: components["schemas"]["CommitteeSummaryOut"][];
+            /** Items */
+            items: components["schemas"]["CommitteeSummaryOut"][];
+            /** Kinds */
+            kinds: components["schemas"]["CommitteeKindOut"][];
+            /** Meeting Due Soon Days */
+            meeting_due_soon_days: number;
+            /**
+             * Missing Kinds
+             * @description Kinds that apply to the school's boards with no active committee.
+             */
+            missing_kinds: string[];
+            /** Roles */
+            roles: components["schemas"]["CommitteeRoleOut"][];
+            /**
+             * Staff
+             * @description Active staff to pick from (only for those who manage committees).
+             */
+            staff: components["schemas"]["CommitteeStaffOut"][];
+            /** Term Due Soon Days */
+            term_due_soon_days: number;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** CommitteeStaffOut */
+        CommitteeStaffOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
+        /** CommitteeSummaryOut */
+        CommitteeSummaryOut: {
+            /** Active Members */
+            active_members: number;
+            /**
+             * Composition State
+             * @enum {string}
+             */
+            composition_state: "ok" | "incomplete" | "no_hints";
+            /** Confidential */
+            confidential: boolean;
+            /**
+             * Display Name
+             * @description The name, or the kind's label.
+             */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issues Count */
+            issues_count: number;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Last Meeting On */
+            last_meeting_on: string | null;
+            /**
+             * Meeting State
+             * @enum {string}
+             */
+            meeting_state: "ok" | "due_soon" | "overdue" | "none";
+            /** Name */
+            name: string | null;
+            /** Next Meeting Due */
+            next_meeting_due: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "dissolved";
+            /** Term End */
+            term_end: string | null;
+            /**
+             * Term Start
+             * Format: date
+             */
+            term_start: string;
+            /**
+             * Term State
+             * @enum {string}
+             */
+            term_state: "ok" | "ending" | "ended" | "open";
+            /** Version */
+            version: number;
+        };
+        /**
+         * CommitteeUpdate
+         * @description Change the committee's name, term or list document (the whole set; ``If-Match``).
+         */
+        CommitteeUpdate: {
+            /** List Document Id */
+            list_document_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Term End */
+            term_end?: string | null;
+            /**
+             * Term Start
+             * Format: date
+             */
+            term_start: string;
+        };
         /** CompletenessReminderIn */
         CompletenessReminderIn: {
             /**
@@ -24332,6 +25194,13 @@ export interface components {
              */
             certificates?: {
                 [key: string]: components["schemas"]["RegisterCertificateOut"][];
+            };
+            /**
+             * Committees
+             * @description Document items backed by the committees register (FC-05: the SMC and PTA lists): the active committees by item key, with their list document.
+             */
+            committees?: {
+                [key: string]: components["schemas"]["RegisterCommitteeOut"][];
             };
             /** Documents */
             documents: {
@@ -29911,7 +30780,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "certificate" | "register" | "disclosure" | "privacy_notice" | "dpdp_readiness" | "wellbeing" | "not_tracked";
+            source: "certificate" | "register" | "disclosure" | "privacy_notice" | "dpdp_readiness" | "wellbeing" | "committees" | "not_tracked";
             /**
              * State
              * @enum {string}
@@ -38358,6 +39227,50 @@ export interface components {
             state: "valid" | "expiring" | "expired" | "no_expiry";
             /** Valid Until */
             valid_until: string | null;
+        };
+        /**
+         * RegisterCommitteeOut
+         * @description An active committee whose list backs an item (FC-05, FR-CMT-024): counts and its own
+         *     list document only, never member names.
+         */
+        RegisterCommitteeOut: {
+            /** Active Members */
+            active_members: number;
+            /**
+             * Committee Id
+             * Format: uuid
+             */
+            committee_id: string;
+            /**
+             * Composition Ok
+             * @description No gap against the catalogue's hints.
+             */
+            composition_ok: boolean;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Document Id
+             * @description The committee's signed list, if any.
+             */
+            document_id: string | null;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Last Meeting On */
+            last_meeting_on: string | null;
+            /**
+             * Publishable
+             * @description The list can be published (a clean PDF school document).
+             */
+            publishable: boolean;
+            /** Term End */
+            term_end: string | null;
+            /**
+             * Term State
+             * @enum {string}
+             */
+            term_state: "ok" | "ending" | "ended" | "open";
         };
         /** RegisterCountsOut */
         RegisterCountsOut: {
@@ -50471,6 +51384,549 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComplianceCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeMeetingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeMeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeMeetingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeMeetingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_committee_member_api_v1_compliance_committee_members__member_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeMemberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_committee_member_api_v1_compliance_committee_members__member_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeMemberRemove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_committees_api_v1_compliance_committees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteesOverviewOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_committee_api_v1_compliance_committees_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_committee_api_v1_compliance_committees__committee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                committee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_committee_api_v1_compliance_committees__committee_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                committee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dissolve_committee_api_v1_compliance_committees__committee_id__dissolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                committee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_committee_meeting_api_v1_compliance_committees__committee_id__meetings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                committee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeMeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeMeetingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_committee_member_api_v1_compliance_committees__committee_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                committee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeMemberCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeDetailOut"];
                 };
             };
             /** @description Validation Error */

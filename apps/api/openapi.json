@@ -15422,6 +15422,1691 @@
         "title": "CommitIn",
         "type": "object"
       },
+      "CommitteeActionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "default": false,
+            "title": "Done",
+            "type": "boolean"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "owner_member_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A member of this committee who will do it.",
+            "title": "Owner Member Id"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "CommitteeActionIn",
+        "type": "object"
+      },
+      "CommitteeActionOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "owner_member_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Member Id"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "owner_member_id",
+          "owner_name",
+          "due_on",
+          "done"
+        ],
+        "title": "CommitteeActionOut",
+        "type": "object"
+      },
+      "CommitteeAttendeeOut": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "role_label": {
+            "title": "Role Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "member_id",
+          "display_name",
+          "role_label"
+        ],
+        "title": "CommitteeAttendeeOut",
+        "type": "object"
+      },
+      "CommitteeCompositionOut": {
+        "properties": {
+          "asks_gender": {
+            "title": "Asks Gender",
+            "type": "boolean"
+          },
+          "category_share_min": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Category Share Min",
+            "type": "object"
+          },
+          "min_members": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Members"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeRoleRuleOut"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "women_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Women Min"
+          },
+          "women_share_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Women Share Min"
+          }
+        },
+        "required": [
+          "min_members",
+          "women_min",
+          "women_share_min",
+          "category_share_min",
+          "roles",
+          "asks_gender"
+        ],
+        "title": "CommitteeCompositionOut",
+        "type": "object"
+      },
+      "CommitteeCountsOut": {
+        "properties": {
+          "committees": {
+            "title": "Committees",
+            "type": "integer"
+          },
+          "composition_incomplete": {
+            "title": "Composition Incomplete",
+            "type": "integer"
+          },
+          "meetings_due": {
+            "description": "Meetings overdue or due soon.",
+            "title": "Meetings Due",
+            "type": "integer"
+          },
+          "missing_kinds": {
+            "description": "Kinds that apply to the school with no committee.",
+            "title": "Missing Kinds",
+            "type": "integer"
+          },
+          "terms_ending": {
+            "description": "Terms ending soon or ended.",
+            "title": "Terms Ending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "committees",
+          "composition_incomplete",
+          "meetings_due",
+          "terms_ending",
+          "missing_kinds"
+        ],
+        "title": "CommitteeCountsOut",
+        "type": "object"
+      },
+      "CommitteeCreate": {
+        "additionalProperties": false,
+        "description": "Set up a committee (one active committee per kind; ``other`` needs a name).",
+        "properties": {
+          "kind": {
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_]{1,62}$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "list_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The signed list of members in Documents (e.g. for the Appendix IX SMC list).",
+            "title": "List Document Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The committee's name (3-120); required for kind 'other'.",
+            "title": "Name"
+          },
+          "term_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day its term ends (empty: no end date).",
+            "title": "Term End"
+          },
+          "term_start": {
+            "description": "The day the committee was constituted.",
+            "format": "date",
+            "title": "Term Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "term_start"
+        ],
+        "title": "CommitteeCreate",
+        "type": "object"
+      },
+      "CommitteeDetailOut": {
+        "properties": {
+          "active_members": {
+            "title": "Active Members",
+            "type": "integer"
+          },
+          "composition_state": {
+            "enum": [
+              "ok",
+              "incomplete",
+              "no_hints"
+            ],
+            "title": "Composition State",
+            "type": "string"
+          },
+          "confidential": {
+            "title": "Confidential",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "description": "The name, or the kind's label.",
+            "title": "Display Name",
+            "type": "string"
+          },
+          "dissolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dissolved At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "issues_count": {
+            "title": "Issues Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_info": {
+            "$ref": "#/components/schemas/CommitteeKindOut"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "last_meeting_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Meeting On"
+          },
+          "list_document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meeting_state": {
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue",
+              "none"
+            ],
+            "title": "Meeting State",
+            "type": "string"
+          },
+          "meetings": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeMeetingOut"
+            },
+            "title": "Meetings",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeMemberOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "next_meeting_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Meeting Due"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "dissolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested_term_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Term End"
+          },
+          "term_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term End"
+          },
+          "term_start": {
+            "format": "date",
+            "title": "Term Start",
+            "type": "string"
+          },
+          "term_state": {
+            "enum": [
+              "ok",
+              "ending",
+              "ended",
+              "open"
+            ],
+            "title": "Term State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "name",
+          "display_name",
+          "confidential",
+          "status",
+          "term_start",
+          "term_end",
+          "term_state",
+          "active_members",
+          "composition_state",
+          "issues_count",
+          "last_meeting_on",
+          "next_meeting_due",
+          "meeting_state",
+          "version",
+          "list_document",
+          "members",
+          "meetings",
+          "issues",
+          "kind_info",
+          "suggested_term_end",
+          "dissolved_at",
+          "created_at"
+        ],
+        "title": "CommitteeDetailOut",
+        "type": "object"
+      },
+      "CommitteeIssueOut": {
+        "description": "One gap against the kind's hints. ``code``: ``too_few_members``, ``role_missing``,\n``role_too_many``, ``role_must_be_woman``, ``role_wrong_category``, ``too_few_women``,\n``women_share_low``, ``category_share_low``, ``gender_not_recorded``.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "have": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Have"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "role_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Label"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "CommitteeIssueOut",
+        "type": "object"
+      },
+      "CommitteeKindOut": {
+        "properties": {
+          "applies": {
+            "description": "It applies to this school's boards.",
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "applies_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applies Note"
+          },
+          "boards": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Boards",
+            "type": "array"
+          },
+          "composition": {
+            "$ref": "#/components/schemas/CommitteeCompositionOut"
+          },
+          "confidential": {
+            "description": "Minutes only as a document (no typed minutes).",
+            "title": "Confidential",
+            "type": "boolean"
+          },
+          "disclosure_items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disclosure Items",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "meetings_per_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meetings Per Year"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "term_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Months"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "boards",
+          "confidential",
+          "term_months",
+          "meetings_per_year",
+          "composition",
+          "note",
+          "applies_note",
+          "source",
+          "verified",
+          "applies",
+          "disclosure_items"
+        ],
+        "title": "CommitteeKindOut",
+        "type": "object"
+      },
+      "CommitteeMeetingDetailOut": {
+        "properties": {
+          "action_points": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeActionOut"
+            },
+            "title": "Action Points",
+            "type": "array"
+          },
+          "attendee_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Attendee Ids",
+            "type": "array"
+          },
+          "attendees": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeAttendeeOut"
+            },
+            "title": "Attendees",
+            "type": "array"
+          },
+          "attendees_count": {
+            "title": "Attendees Count",
+            "type": "integer"
+          },
+          "committee_id": {
+            "format": "uuid",
+            "title": "Committee Id",
+            "type": "string"
+          },
+          "committee_kind_label": {
+            "title": "Committee Kind Label",
+            "type": "string"
+          },
+          "committee_name": {
+            "title": "Committee Name",
+            "type": "string"
+          },
+          "confidential": {
+            "title": "Confidential",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_minutes_text": {
+            "title": "Has Minutes Text",
+            "type": "boolean"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "masked": {
+            "default": false,
+            "description": "A full Aadhaar number typed in the minutes or action points was masked.",
+            "title": "Masked",
+            "type": "boolean"
+          },
+          "members": {
+            "description": "The committee's members (to pick attendees and action owners).",
+            "items": {
+              "$ref": "#/components/schemas/CommitteeMemberOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "minutes_document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The minutes document; its title only if you can see it."
+          },
+          "minutes_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Text"
+          },
+          "open_actions": {
+            "title": "Open Actions",
+            "type": "integer"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "committee_id",
+          "held_on",
+          "attendee_ids",
+          "attendees_count",
+          "has_minutes_text",
+          "minutes_document",
+          "action_points",
+          "open_actions",
+          "status",
+          "recorded_by_name",
+          "created_at",
+          "version",
+          "committee_name",
+          "committee_kind_label",
+          "confidential",
+          "minutes_text",
+          "attendees",
+          "members"
+        ],
+        "title": "CommitteeMeetingDetailOut",
+        "type": "object"
+      },
+      "CommitteeMeetingIn": {
+        "additionalProperties": false,
+        "description": "A meeting the committee held. Never type a student's name in the minutes or action\npoints; a full Aadhaar number is masked before it is stored. Confidential committees take\nthe minutes only as a document.",
+        "properties": {
+          "action_points": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeActionIn"
+            },
+            "maxItems": 30,
+            "title": "Action Points",
+            "type": "array"
+          },
+          "attendee_ids": {
+            "description": "Members of this committee who came.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Attendee Ids",
+            "type": "array"
+          },
+          "held_on": {
+            "description": "The day it was held (not in the future).",
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "minutes_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The signed minutes in Documents (you must be able to see it).",
+            "title": "Minutes Document Id"
+          },
+          "minutes_text": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Typed minutes (at most 10,000 characters).",
+            "title": "Minutes Text"
+          }
+        },
+        "required": [
+          "held_on"
+        ],
+        "title": "CommitteeMeetingIn",
+        "type": "object"
+      },
+      "CommitteeMeetingOut": {
+        "properties": {
+          "action_points": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeActionOut"
+            },
+            "title": "Action Points",
+            "type": "array"
+          },
+          "attendee_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Attendee Ids",
+            "type": "array"
+          },
+          "attendees_count": {
+            "title": "Attendees Count",
+            "type": "integer"
+          },
+          "committee_id": {
+            "format": "uuid",
+            "title": "Committee Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_minutes_text": {
+            "title": "Has Minutes Text",
+            "type": "boolean"
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes_document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The minutes document; its title only if you can see it."
+          },
+          "open_actions": {
+            "title": "Open Actions",
+            "type": "integer"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "committee_id",
+          "held_on",
+          "attendee_ids",
+          "attendees_count",
+          "has_minutes_text",
+          "minutes_document",
+          "action_points",
+          "open_actions",
+          "status",
+          "recorded_by_name",
+          "created_at",
+          "version"
+        ],
+        "title": "CommitteeMeetingOut",
+        "type": "object"
+      },
+      "CommitteeMemberCreate": {
+        "additionalProperties": false,
+        "description": "Add a member: a staff member (``membership_id``) or a typed parent or external member\n(``name``; adults only, never a student).",
+        "properties": {
+          "category": {
+            "enum": [
+              "staff",
+              "parent",
+              "external"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "from_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day they joined (default today).",
+            "title": "From On"
+          },
+          "is_woman": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only on committees with a women rule (POSH, RTE SMC, child protection).",
+            "title": "Is Woman"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff only: an active member of the school.",
+            "title": "Membership Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parents and external members only (2-120).",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parents and external members only, optional: an Indian mobile number. Stored encrypted; shown only to those who manage committees; erased when they leave.",
+            "title": "Phone"
+          },
+          "role": {
+            "description": "A role key of the catalogue (e.g. presiding_officer).",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_]{1,62}$",
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "role"
+        ],
+        "title": "CommitteeMemberCreate",
+        "type": "object"
+      },
+      "CommitteeMemberOut": {
+        "properties": {
+          "category": {
+            "enum": [
+              "staff",
+              "parent",
+              "external"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff: their display name; others: as typed.",
+            "title": "Display Name"
+          },
+          "from_on": {
+            "format": "date",
+            "title": "From On",
+            "type": "string"
+          },
+          "has_phone": {
+            "title": "Has Phone",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_woman": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Woman"
+          },
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for those who manage committees.",
+            "title": "Phone"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "role_label": {
+            "title": "Role Label",
+            "type": "string"
+          },
+          "staff_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff only: still an active member.",
+            "title": "Staff Active"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "left"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "membership_id",
+          "display_name",
+          "role",
+          "role_label",
+          "is_woman",
+          "has_phone",
+          "phone",
+          "from_on",
+          "left_on",
+          "status",
+          "staff_active",
+          "version"
+        ],
+        "title": "CommitteeMemberOut",
+        "type": "object"
+      },
+      "CommitteeMemberRemove": {
+        "additionalProperties": false,
+        "description": "Record that a member left (``If-Match``).",
+        "properties": {
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default today.",
+            "title": "Left On"
+          }
+        },
+        "title": "CommitteeMemberRemove",
+        "type": "object"
+      },
+      "CommitteeMemberUpdate": {
+        "additionalProperties": false,
+        "description": "Change a member's role, name, phone or start date (``If-Match``; a null phone clears\nit).",
+        "properties": {
+          "from_on": {
+            "format": "date",
+            "title": "From On",
+            "type": "string"
+          },
+          "is_woman": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Woman"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "role": {
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_]{1,62}$",
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "from_on"
+        ],
+        "title": "CommitteeMemberUpdate",
+        "type": "object"
+      },
+      "CommitteeRoleOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "CommitteeRoleOut",
+        "type": "object"
+      },
+      "CommitteeRoleRuleOut": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "staff",
+                  "parent",
+                  "external"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "role_label": {
+            "title": "Role Label",
+            "type": "string"
+          },
+          "woman": {
+            "title": "Woman",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "role",
+          "role_label",
+          "min",
+          "max",
+          "woman",
+          "category"
+        ],
+        "title": "CommitteeRoleRuleOut",
+        "type": "object"
+      },
+      "CommitteeStaffOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name"
+        ],
+        "title": "CommitteeStaffOut",
+        "type": "object"
+      },
+      "CommitteeSummaryOut": {
+        "properties": {
+          "active_members": {
+            "title": "Active Members",
+            "type": "integer"
+          },
+          "composition_state": {
+            "enum": [
+              "ok",
+              "incomplete",
+              "no_hints"
+            ],
+            "title": "Composition State",
+            "type": "string"
+          },
+          "confidential": {
+            "title": "Confidential",
+            "type": "boolean"
+          },
+          "display_name": {
+            "description": "The name, or the kind's label.",
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues_count": {
+            "title": "Issues Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "last_meeting_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Meeting On"
+          },
+          "meeting_state": {
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue",
+              "none"
+            ],
+            "title": "Meeting State",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "next_meeting_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Meeting Due"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "dissolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term End"
+          },
+          "term_start": {
+            "format": "date",
+            "title": "Term Start",
+            "type": "string"
+          },
+          "term_state": {
+            "enum": [
+              "ok",
+              "ending",
+              "ended",
+              "open"
+            ],
+            "title": "Term State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "name",
+          "display_name",
+          "confidential",
+          "status",
+          "term_start",
+          "term_end",
+          "term_state",
+          "active_members",
+          "composition_state",
+          "issues_count",
+          "last_meeting_on",
+          "next_meeting_due",
+          "meeting_state",
+          "version"
+        ],
+        "title": "CommitteeSummaryOut",
+        "type": "object"
+      },
+      "CommitteeUpdate": {
+        "additionalProperties": false,
+        "description": "Change the committee's name, term or list document (the whole set; ``If-Match``).",
+        "properties": {
+          "list_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Document Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "term_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term End"
+          },
+          "term_start": {
+            "format": "date",
+            "title": "Term Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term_start"
+        ],
+        "title": "CommitteeUpdate",
+        "type": "object"
+      },
+      "CommitteesOverviewOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/CommitteeCountsOut"
+          },
+          "dissolved": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeSummaryOut"
+            },
+            "title": "Dissolved",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeKindOut"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "meeting_due_soon_days": {
+            "title": "Meeting Due Soon Days",
+            "type": "integer"
+          },
+          "missing_kinds": {
+            "description": "Kinds that apply to the school's boards with no active committee.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Kinds",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeRoleOut"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "staff": {
+            "description": "Active staff to pick from (only for those who manage committees).",
+            "items": {
+              "$ref": "#/components/schemas/CommitteeStaffOut"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "term_due_soon_days": {
+            "title": "Term Due Soon Days",
+            "type": "integer"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "dissolved",
+          "counts",
+          "missing_kinds",
+          "kinds",
+          "roles",
+          "staff",
+          "term_due_soon_days",
+          "meeting_due_soon_days",
+          "verified",
+          "today"
+        ],
+        "title": "CommitteesOverviewOut",
+        "type": "object"
+      },
       "CompletenessReminderIn": {
         "additionalProperties": false,
         "properties": {
@@ -19402,6 +21087,17 @@
             },
             "description": "Document items backed by the compliance register (FC-01): the current certificates by item key. An expired one warns before publishing (or refuses, by configuration; 422 certificate_expired).",
             "title": "Certificates",
+            "type": "object"
+          },
+          "committees": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/RegisterCommitteeOut"
+              },
+              "type": "array"
+            },
+            "description": "Document items backed by the committees register (FC-05: the SMC and PTA lists): the active committees by item key, with their list document.",
+            "title": "Committees",
             "type": "object"
           },
           "documents": {
@@ -34046,6 +35742,7 @@
               "privacy_notice",
               "dpdp_readiness",
               "wellbeing",
+              "committees",
               "not_tracked"
             ],
             "title": "Source",
@@ -56300,6 +57997,104 @@
           "publishable"
         ],
         "title": "RegisterCertificateOut",
+        "type": "object"
+      },
+      "RegisterCommitteeOut": {
+        "description": "An active committee whose list backs an item (FC-05, FR-CMT-024): counts and its own\nlist document only, never member names.",
+        "properties": {
+          "active_members": {
+            "title": "Active Members",
+            "type": "integer"
+          },
+          "committee_id": {
+            "format": "uuid",
+            "title": "Committee Id",
+            "type": "string"
+          },
+          "composition_ok": {
+            "description": "No gap against the catalogue's hints.",
+            "title": "Composition Ok",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The committee's signed list, if any.",
+            "title": "Document Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "last_meeting_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Meeting On"
+          },
+          "publishable": {
+            "description": "The list can be published (a clean PDF school document).",
+            "title": "Publishable",
+            "type": "boolean"
+          },
+          "term_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term End"
+          },
+          "term_state": {
+            "enum": [
+              "ok",
+              "ending",
+              "ended",
+              "open"
+            ],
+            "title": "Term State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "committee_id",
+          "kind",
+          "kind_label",
+          "display_name",
+          "active_members",
+          "composition_ok",
+          "term_end",
+          "term_state",
+          "last_meeting_on",
+          "document_id",
+          "publishable"
+        ],
+        "title": "RegisterCommitteeOut",
         "type": "object"
       },
       "RegisterCountsOut": {
@@ -82795,6 +84590,852 @@
           }
         },
         "summary": "Remove Check",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committee-meetings/{meeting_id}": {
+      "get": {
+        "description": "One meeting with its minutes, attendees and action points. Permission\n``committees.read``.",
+        "operationId": "get_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meeting Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeMeetingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Committee Meeting",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "put": {
+        "description": "Replace a meeting's date, attendees, minutes and action points (e.g. tick an action\ndone; ``If-Match``). Permission ``committees.manage``. Errors as recording; 409\n``meeting_removed``.",
+        "operationId": "update_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meeting Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeMeetingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeMeetingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Committee Meeting",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committee-meetings/{meeting_id}:remove": {
+      "post": {
+        "description": "Remove a meeting recorded by mistake (kept as removed; ``If-Match``). Permission\n``committees.manage``. 409 ``meeting_removed``.",
+        "operationId": "remove_committee_meeting_api_v1_compliance_committee_meetings__meeting_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meeting Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeMeetingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove Committee Meeting",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committee-members/{member_id}": {
+      "put": {
+        "description": "Change a member's role, typed name, phone or start date (``If-Match``: the member's\n``version``; the answer is the whole committee, without an ETag). Permission\n``committees.manage``. 409 ``member_left``.",
+        "operationId": "update_committee_member_api_v1_compliance_committee_members__member_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeMemberUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Committee Member",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committee-members/{member_id}:remove": {
+      "post": {
+        "description": "Record that a member left (kept as a past member; a typed phone is erased;\n``If-Match``: the member's ``version``). Permission ``committees.manage``. Errors: 422\n``left_before_joined``, ``left_in_future``; 409 ``member_left``.",
+        "operationId": "remove_committee_member_api_v1_compliance_committee_members__member_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeMemberRemove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove Committee Member",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committees": {
+      "get": {
+        "description": "The school's committees with their status (composition, next meeting, term), counts, the\nkinds that apply with no committee yet and the catalogue (``verified: false``). Permission\n``committees.read``.",
+        "operationId": "list_committees_api_v1_compliance_committees_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteesOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Committees",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "post": {
+        "description": "Set up a committee. Permission ``committees.manage``. Errors (422):\n``unknown_committee_kind``, ``committee_name_required``, ``committee_name_too_short``,\n``term_end_before_start``, ``document_not_found``, ``aadhaar_full_number_rejected``; 409\n``committee_exists``. Accepts ``Idempotency-Key``.",
+        "operationId": "create_committee_api_v1_compliance_committees_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Committee",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committees/{committee_id}": {
+      "get": {
+        "description": "One committee: members (current and past), meetings, composition gaps and its kind.\nPermission ``committees.read``.",
+        "operationId": "get_committee_api_v1_compliance_committees__committee_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "committee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Committee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Committee",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "put": {
+        "description": "Change the name, term or list document (``If-Match``). Permission\n``committees.manage``. Errors as creating; 409 ``committee_dissolved``; 412 stale.",
+        "operationId": "update_committee_api_v1_compliance_committees__committee_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "committee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Committee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Committee",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committees/{committee_id}/meetings": {
+      "post": {
+        "description": "Record a meeting: date, attendees, minutes (typed, or a document; confidential\ncommittees: a document only) and action points. A full Aadhaar number typed by mistake is\nmasked before it is stored. Permission ``committees.manage``. Errors (422):\n``held_in_future``, ``held_before_term``, ``attendee_repeated``, ``attendee_not_member``,\n``minutes_text_confidential``, ``action_points_confidential``, ``action_owner_not_member``,\n``document_not_found``; 409 ``committee_dissolved``. Accepts ``Idempotency-Key``.",
+        "operationId": "record_committee_meeting_api_v1_compliance_committees__committee_id__meetings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "committee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Committee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeMeetingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeMeetingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Committee Meeting",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committees/{committee_id}/members": {
+      "post": {
+        "description": "Add a staff member or a typed parent or external member (adults only). Permission\n``committees.manage``. Errors (422): ``unknown_committee_role``, ``membership_required``,\n``member_not_active``, ``membership_not_allowed``, ``member_name_required``,\n``name_not_for_staff``, ``phone_not_for_staff``, ``invalid_phone``, ``gender_not_asked``,\n``joined_in_future``, ``aadhaar_full_number_rejected``; 409 ``committee_dissolved``,\n``already_on_committee``. Accepts ``Idempotency-Key``.",
+        "operationId": "add_committee_member_api_v1_compliance_committees__committee_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "committee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Committee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeMemberCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add Committee Member",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/committees/{committee_id}:dissolve": {
+      "post": {
+        "description": "Dissolve a committee (kept, read-only; its members are marked as left and typed phones\nerased; ``If-Match``). Permission ``committees.manage``. 409 ``committee_dissolved``.",
+        "operationId": "dissolve_committee_api_v1_compliance_committees__committee_id__dissolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "committee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Committee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitteeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dissolve Committee",
         "tags": [
           "compliance"
         ]
