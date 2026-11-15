@@ -35,7 +35,19 @@ export function useControlledOpen({
   }, [open, dialogRef]);
 }
 
-/** Remembers the focused element when a dialog opens, to return focus there when it closes. */
+/** Whether focus can go back to `element`: still on the page, shown and not disabled. */
+function canTakeFocus(element: HTMLElement | null): element is HTMLElement {
+  if (!element?.isConnected || element.hidden) return false;
+  if (element.closest("[hidden], [inert]")) return false;
+  return !(element instanceof HTMLButtonElement && element.disabled);
+}
+
+/**
+ * Remembers the focused element when a dialog opens, to return focus there when it closes.
+ * `restore(fallback)` tries the dialog's own trigger first (a click does not focus a button in
+ * every browser, so the native return can land on the page body), then the element that had
+ * focus at opening; a target that left the page, was hidden or became disabled is skipped.
+ */
 export function useReturnFocus(): {
   remember: () => void;
   restore: (fallback: HTMLElement | null) => void;
@@ -49,10 +61,9 @@ export function useReturnFocus(): {
           active instanceof HTMLElement && active !== document.body ? active : null;
       },
       restore: (fallback) => {
-        const target =
-          fallback && fallback.isConnected && !fallback.hidden ? fallback : previous.current;
+        const candidates = [fallback, previous.current];
         previous.current = null;
-        if (target?.isConnected) target.focus();
+        candidates.find(canTakeFocus)?.focus();
       },
     }),
     [],
