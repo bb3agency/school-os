@@ -273,6 +273,15 @@ EXPECTED_TABLES = {
     "compliance_policy_acks",
     # FC-07 (0101_inspection_packs): the inspection pack log.
     "inspection_packs",
+    # FR-WEL (0116_wellbeing): the wellbeing guidelines records and the referral register
+    # (ADR-0062: the full export is the only export it is in; notes masked by default).
+    "wellbeing_profile",
+    "wellbeing_services",
+    "wellbeing_sessions",
+    "wellbeing_session_attendees",
+    "wellbeing_confirmations",
+    "wellbeing_referral_settings",
+    "wellbeing_referrals",
     # FO-09 (0102_tc_requests): the TC request log.
     "tc_requests",
     "fees_receipt_cancellations",

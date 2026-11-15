@@ -15391,6 +15391,57 @@
         "title": "ConfirmTeardownIn",
         "type": "object"
       },
+      "ConfirmationCreate": {
+        "additionalProperties": false,
+        "description": "Confirm a duty SchoolOS cannot see (dated; counts for a year).",
+        "properties": {
+          "confirmed_on": {
+            "description": "The day it was checked (not in the future).",
+            "format": "date",
+            "title": "Confirmed On",
+            "type": "string"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Evidence in Documents.",
+            "title": "Document Id"
+          },
+          "duty": {
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_]{1,62}$",
+            "title": "Duty",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A short note (1-300). Never a student's name.",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "duty",
+          "confirmed_on"
+        ],
+        "title": "ConfirmationCreate",
+        "type": "object"
+      },
       "ConnectionTestOut": {
         "properties": {
           "checked_at": {
@@ -19571,6 +19622,34 @@
         "title": "DuplicateRequest",
         "type": "object"
       },
+      "DutyCountsOut": {
+        "properties": {
+          "applicable": {
+            "title": "Applicable",
+            "type": "integer"
+          },
+          "due_soon": {
+            "title": "Due Soon",
+            "type": "integer"
+          },
+          "met": {
+            "title": "Met",
+            "type": "integer"
+          },
+          "not_met": {
+            "title": "Not Met",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "met",
+          "due_soon",
+          "not_met",
+          "applicable"
+        ],
+        "title": "DutyCountsOut",
+        "type": "object"
+      },
       "DutyIn": {
         "additionalProperties": false,
         "properties": {
@@ -19677,6 +19756,98 @@
           "default_rule"
         ],
         "title": "DutyOut",
+        "type": "object"
+      },
+      "DutyStatusOut": {
+        "description": "One duty of the judgment with its state and the evidence SchoolOS holds.",
+        "properties": {
+          "confirmation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingConfirmationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "description": "What SchoolOS holds (dates and counts only).",
+            "title": "Detail",
+            "type": "string"
+          },
+          "duty": {
+            "title": "Duty",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "fix_by": {
+            "title": "Fix By",
+            "type": "string"
+          },
+          "guideline": {
+            "title": "Guideline",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "needs_confirmation": {
+            "title": "Needs Confirmation",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "state": {
+            "enum": [
+              "met",
+              "due_soon",
+              "not_met"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the evidence lapses (null: no date).",
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "duty",
+          "guideline",
+          "label",
+          "note",
+          "fix_by",
+          "evidence",
+          "state",
+          "detail",
+          "valid_until",
+          "needs_confirmation",
+          "confirmation"
+        ],
+        "title": "DutyStatusOut",
         "type": "object"
       },
       "EarlierYearBalance": {
@@ -26749,6 +26920,45 @@
         "title": "HeldBackOut",
         "type": "object"
       },
+      "HelplineSuggestionOut": {
+        "properties": {
+          "added": {
+            "description": "This school already lists this number.",
+            "title": "Added",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "phone",
+          "verified",
+          "source",
+          "added"
+        ],
+        "title": "HelplineSuggestionOut",
+        "type": "object"
+      },
       "HoldCreate": {
         "additionalProperties": false,
         "description": "Ask to place a hold. Exactly one of ``student_id`` (scope ``student``) or\n``record_class`` (scope ``record_class``, a key of GET /privacy/record-classes).",
@@ -29925,6 +30135,7 @@
               "disclosure",
               "privacy_notice",
               "dpdp_readiness",
+              "wellbeing",
               "not_tracked"
             ],
             "title": "Source",
@@ -31734,6 +31945,24 @@
           "categories"
         ],
         "title": "JoinSlipsIn",
+        "type": "object"
+      },
+      "KeyLabelOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "KeyLabelOut",
         "type": "object"
       },
       "KeyRotationOut": {
@@ -42883,6 +43112,40 @@
         "title": "PolicyMemberOut",
         "type": "object"
       },
+      "PolicyRefOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "review_due": {
+            "format": "date",
+            "title": "Review Due",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "review_due",
+          "status"
+        ],
+        "title": "PolicyRefOut",
+        "type": "object"
+      },
       "PolicyReview": {
         "additionalProperties": false,
         "description": "Mark the policy reviewed today.",
@@ -45488,6 +45751,48 @@
           "needs_apaar"
         ],
         "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileUpdate": {
+        "additionalProperties": false,
+        "description": "The school's wellbeing settings (``If-Match``; ``W/\"0\"`` the first time).",
+        "properties": {
+          "grievance_membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The staff member who is the confidential grievance contact.",
+            "title": "Grievance Membership Id"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The policy-library entry that is the mental health policy.",
+            "title": "Policy Id"
+          },
+          "residential": {
+            "description": "The school has a hostel (the hostel duties apply).",
+            "title": "Residential",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "residential"
+        ],
+        "title": "ProfileUpdate",
         "type": "object"
       },
       "ProgressionOut": {
@@ -49820,6 +50125,369 @@
         "title": "RecordSectionOut",
         "type": "object"
       },
+      "ReferralCountsOut": {
+        "properties": {
+          "follow_up_due": {
+            "title": "Follow Up Due",
+            "type": "integer"
+          },
+          "followed_up": {
+            "title": "Followed Up",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "followed_up",
+          "follow_up_due"
+        ],
+        "title": "ReferralCountsOut",
+        "type": "object"
+      },
+      "ReferralCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When to follow up.",
+            "title": "Follow Up On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A short follow-up note (at most 200 characters). Never a diagnosis, never the child's words, never another child's name.",
+            "title": "Note"
+          },
+          "referred_on": {
+            "description": "The day of the referral (not in the future).",
+            "format": "date",
+            "title": "Referred On",
+            "type": "string"
+          },
+          "service_id": {
+            "description": "A service from the school's wellbeing list.",
+            "format": "uuid",
+            "title": "Service Id",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "service_id",
+          "referred_on"
+        ],
+        "title": "ReferralCreate",
+        "type": "object"
+      },
+      "ReferralOut": {
+        "properties": {
+          "closed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed On"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "follow_up_due": {
+            "description": "Open, and the follow-up date is today or past.",
+            "title": "Follow Up Due",
+            "type": "boolean"
+          },
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "referred_by": {
+            "$ref": "#/components/schemas/StaffRefOut"
+          },
+          "referred_on": {
+            "format": "date",
+            "title": "Referred On",
+            "type": "string"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServiceRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "followed_up",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentRefOut"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "student",
+          "service",
+          "referred_on",
+          "referred_by",
+          "follow_up_on",
+          "follow_up_due",
+          "status",
+          "note",
+          "closed_on",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "ReferralOut",
+        "type": "object"
+      },
+      "ReferralSettingsOut": {
+        "properties": {
+          "can_change": {
+            "description": "You are the principal (only they switch or designate).",
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "can_use": {
+            "description": "The register is on and you are the principal or the designated counsellor.",
+            "title": "Can Use",
+            "type": "boolean"
+          },
+          "counsellor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StaffRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "staff": {
+            "description": "Active staff (the counsellor picker; principal only).",
+            "items": {
+              "$ref": "#/components/schemas/StaffRefOut"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "version": {
+            "description": "0 until first saved (send If-Match W/\"0\").",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "counsellor",
+          "can_change",
+          "can_use",
+          "staff",
+          "version"
+        ],
+        "title": "ReferralSettingsOut",
+        "type": "object"
+      },
+      "ReferralSettingsUpdate": {
+        "additionalProperties": false,
+        "description": "Switch the register on or off and choose the designated counsellor (principal only,\nrecent MFA; ``If-Match``, ``W/\"0\"`` before the first save).",
+        "properties": {
+          "counsellor_membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The staff member who keeps the register with the principal. They also need a role with wellbeing.referral.manage and student.read_basic.",
+            "title": "Counsellor Membership Id"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ReferralSettingsUpdate",
+        "type": "object"
+      },
+      "ReferralUpdate": {
+        "additionalProperties": false,
+        "description": "Record a follow-up or close the referral (every field; ``If-Match``).",
+        "properties": {
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A short follow-up note (at most 200 characters). Never a diagnosis, never the child's words, never another child's name.",
+            "title": "Note"
+          },
+          "service_id": {
+            "format": "uuid",
+            "title": "Service Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "followed_up",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "status"
+        ],
+        "title": "ReferralUpdate",
+        "type": "object"
+      },
+      "ReferralsOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ReferralCountsOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferralOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note_max_chars": {
+            "title": "Note Max Chars",
+            "type": "integer"
+          },
+          "retention_days_after_leaving": {
+            "title": "Retention Days After Leaving",
+            "type": "integer"
+          },
+          "services": {
+            "description": "Services a referral may name.",
+            "items": {
+              "$ref": "#/components/schemas/ServiceRefOut"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "counts",
+          "services",
+          "retention_days_after_leaving",
+          "note_max_chars",
+          "today"
+        ],
+        "title": "ReferralsOut",
+        "type": "object"
+      },
       "RefundCreate": {
         "additionalProperties": false,
         "description": "Refund money against a receipt (FR-FEE-013): at most what it took and was not refunded\nyet. Cash, cheque and bank transfer refunds are written as a voucher when approved.",
@@ -50125,6 +50793,12 @@
           "valid": {
             "title": "Valid",
             "type": "integer"
+          },
+          "wellbeing_open": {
+            "default": 0,
+            "description": "Student wellbeing guideline duties not met or due soon (FR-WEL-022).",
+            "title": "Wellbeing Open",
+            "type": "integer"
           }
         },
         "required": [
@@ -50246,6 +50920,12 @@
           },
           "missing": {
             "title": "Missing",
+            "type": "integer"
+          },
+          "wellbeing_open": {
+            "default": 0,
+            "description": "Student wellbeing guideline duties not met or due soon (FR-WEL-022).",
+            "title": "Wellbeing Open",
             "type": "integer"
           }
         },
@@ -53576,6 +54256,274 @@
         "title": "SeriesOut",
         "type": "object"
       },
+      "ServiceCreate": {
+        "additionalProperties": false,
+        "description": "A counsellor, service, hospital or helpline. The phone is the service's public or\noffice number: never a private person's mobile.",
+        "properties": {
+          "display": {
+            "default": false,
+            "description": "Show it on the printed helpline notice.",
+            "title": "Display",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "in_house_counsellor",
+              "external_counsellor",
+              "mental_health_service",
+              "hospital",
+              "helpline",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "In-house counsellor only: the staff member (an active member).",
+            "title": "Membership Id"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "pattern": "^\\+?[0-9][0-9 -]{1,18}[0-9]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "verified_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day the number was last checked (not in the future).",
+            "title": "Verified On"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "ServiceCreate",
+        "type": "object"
+      },
+      "ServiceRefOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "name",
+          "active"
+        ],
+        "title": "ServiceRefOut",
+        "type": "object"
+      },
+      "ServiceUpdate": {
+        "additionalProperties": false,
+        "description": "Correct a service (every field; ``If-Match``).",
+        "properties": {
+          "display": {
+            "default": false,
+            "title": "Display",
+            "type": "boolean"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "pattern": "^\\+?[0-9][0-9 -]{1,18}[0-9]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "verified_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified On"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ServiceUpdate",
+        "type": "object"
+      },
+      "SessionCreate": {
+        "additionalProperties": false,
+        "description": "A staff training or parent sensitisation session. Staff attendees are signed-in staff\nmembers; for parents only a head count (never names).",
+        "properties": {
+          "attendee_membership_ids": {
+            "description": "Staff sessions: who attended.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Attendee Membership Ids",
+            "type": "array"
+          },
+          "audience": {
+            "enum": [
+              "staff",
+              "parents"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An attendance sheet or report in Documents you can see.",
+            "title": "Document Id"
+          },
+          "held_on": {
+            "description": "The day it was held (not in the future).",
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for topic 'other' (3-120).",
+            "title": "Label"
+          },
+          "mode": {
+            "default": "in_person",
+            "enum": [
+              "in_person",
+              "online"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "parents_count": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parent sessions: how many came.",
+            "title": "Parents Count"
+          },
+          "topic": {
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9_]{1,62}$",
+            "title": "Topic",
+            "type": "string"
+          },
+          "trainer": {
+            "description": "The trainer or organisation (3-120).",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Trainer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audience",
+          "held_on",
+          "topic",
+          "trainer"
+        ],
+        "title": "SessionCreate",
+        "type": "object"
+      },
       "SessionSettingsOut": {
         "description": "School settings the web applies to the signed-in session (FR-TEN-012, FR-IAM-003).",
         "properties": {
@@ -55026,6 +55974,37 @@
         "title": "StaffRef",
         "type": "object"
       },
+      "StaffRefOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name",
+          "active"
+        ],
+        "title": "StaffRefOut",
+        "type": "object"
+      },
       "StatementDetailOut": {
         "properties": {
           "lines": {
@@ -56075,6 +57054,57 @@
           "admission_no"
         ],
         "title": "StudentRef",
+        "type": "object"
+      },
+      "StudentRefOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when outside your reach.",
+            "title": "Display Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "admission_no",
+          "class_section"
+        ],
+        "title": "StudentRefOut",
         "type": "object"
       },
       "StudentResultsOut": {
@@ -60962,6 +61992,55 @@
         "title": "TimelineOut",
         "type": "object"
       },
+      "TrainingStateOut": {
+        "properties": {
+          "every_months": {
+            "title": "Every Months",
+            "type": "integer"
+          },
+          "last_held_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Held On"
+          },
+          "next_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due"
+          },
+          "per_year": {
+            "title": "Per Year",
+            "type": "integer"
+          },
+          "sessions_last_year": {
+            "title": "Sessions Last Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "last_held_on",
+          "next_due",
+          "sessions_last_year",
+          "per_year",
+          "every_months"
+        ],
+        "title": "TrainingStateOut",
+        "type": "object"
+      },
       "TypeTotal": {
         "properties": {
           "code": {
@@ -63887,6 +64966,468 @@
           "ask"
         ],
         "title": "WeeklyBriefOut",
+        "type": "object"
+      },
+      "WellbeingConfirmationOut": {
+        "properties": {
+          "confirmed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed By Name"
+          },
+          "confirmed_on": {
+            "format": "date",
+            "title": "Confirmed On",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duty": {
+            "title": "Duty",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "valid_until": {
+            "format": "date",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "duty",
+          "confirmed_on",
+          "valid_until",
+          "document",
+          "note",
+          "confirmed_by_name",
+          "created_at"
+        ],
+        "title": "WellbeingConfirmationOut",
+        "type": "object"
+      },
+      "WellbeingOverviewOut": {
+        "description": "The \"Student wellbeing guidelines\" checklist and its records (``compliance.read``).",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/DutyCountsOut"
+          },
+          "duties": {
+            "items": {
+              "$ref": "#/components/schemas/DutyStatusOut"
+            },
+            "title": "Duties",
+            "type": "array"
+          },
+          "helplines": {
+            "items": {
+              "$ref": "#/components/schemas/HelplineSuggestionOut"
+            },
+            "title": "Helplines",
+            "type": "array"
+          },
+          "policies": {
+            "description": "Active policies (pickers; managers only).",
+            "items": {
+              "$ref": "#/components/schemas/PolicyRefOut"
+            },
+            "title": "Policies",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/WellbeingProfileOut"
+          },
+          "service_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/KeyLabelOut"
+            },
+            "title": "Service Kinds",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/WellbeingServiceOut"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/WellbeingSessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "staff": {
+            "description": "Active staff (pickers; managers only).",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceOwnerOut"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "student_count": {
+            "title": "Student Count",
+            "type": "integer"
+          },
+          "student_threshold": {
+            "title": "Student Threshold",
+            "type": "integer"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/KeyLabelOut"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "training": {
+            "$ref": "#/components/schemas/TrainingStateOut"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "duties",
+          "counts",
+          "profile",
+          "services",
+          "sessions",
+          "training",
+          "student_count",
+          "student_threshold",
+          "topics",
+          "service_kinds",
+          "helplines",
+          "policies",
+          "staff",
+          "verified",
+          "source",
+          "today"
+        ],
+        "title": "WellbeingOverviewOut",
+        "type": "object"
+      },
+      "WellbeingProfileOut": {
+        "properties": {
+          "grievance_contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplianceOwnerOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "residential": {
+            "title": "Residential",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "0 until first saved (send If-Match W/\"0\").",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "residential",
+          "policy",
+          "grievance_contact",
+          "version"
+        ],
+        "title": "WellbeingProfileOut",
+        "type": "object"
+      },
+      "WellbeingServiceOut": {
+        "properties": {
+          "counsellor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplianceOwnerOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display": {
+            "title": "Display",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "in_house_counsellor",
+              "external_counsellor",
+              "mental_health_service",
+              "hospital",
+              "helpline",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verified_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified On"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "name",
+          "phone",
+          "counsellor",
+          "verified_on",
+          "display",
+          "status",
+          "version"
+        ],
+        "title": "WellbeingServiceOut",
+        "type": "object"
+      },
+      "WellbeingSessionOut": {
+        "properties": {
+          "attendees": {
+            "items": {
+              "$ref": "#/components/schemas/ComplianceOwnerOut"
+            },
+            "title": "Attendees",
+            "type": "array"
+          },
+          "audience": {
+            "enum": [
+              "staff",
+              "parents"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_on": {
+            "format": "date",
+            "title": "Held On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "mode": {
+            "enum": [
+              "in_person",
+              "online"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "parents_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parents Count"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "topic_label": {
+            "title": "Topic Label",
+            "type": "string"
+          },
+          "trainer": {
+            "title": "Trainer",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "audience",
+          "held_on",
+          "topic",
+          "topic_label",
+          "label",
+          "trainer",
+          "mode",
+          "attendees",
+          "parents_count",
+          "document",
+          "status",
+          "recorded_by_name",
+          "created_at",
+          "version"
+        ],
+        "title": "WellbeingSessionOut",
+        "type": "object"
+      },
+      "WellbeingSessionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WellbeingSessionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WellbeingSessionsOut",
         "type": "object"
       },
       "WhatsAppPreviewIn": {
@@ -74044,6 +75585,744 @@
           }
         },
         "summary": "Get Summary",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing": {
+      "get": {
+        "description": "The \"Student wellbeing guidelines\" checklist: each duty of the Supreme Court's\nguidelines with its state and the evidence SchoolOS holds, the counsellor and referral\nservices, the training and parent sessions and the catalogue (``verified: false``).\nPermission ``compliance.read``.",
+        "operationId": "get_wellbeing_api_v1_compliance_wellbeing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Wellbeing",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/confirmations": {
+      "post": {
+        "description": "Confirm, with a date, a duty SchoolOS cannot see (helplines displayed, no segregation by\nmarks, annual report sent, ...); it counts for a year. Append-only. Permission\n``compliance.manage``. Errors (422): ``unknown_duty``, ``confirmation_not_needed``,\n``confirmed_in_future``, ``document_not_found``, ``aadhaar_full_number_rejected``. Accepts\n``Idempotency-Key``.",
+        "operationId": "confirm_duty_api_v1_compliance_wellbeing_confirmations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DutyStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm Duty",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/helplines/print": {
+      "get": {
+        "description": "The helpline notice (A4) for classrooms, common areas and hostels: the numbers marked\n\"on the notice\". Permission ``compliance.read``.",
+        "operationId": "print_helplines_api_v1_compliance_wellbeing_helplines_print_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Helplines",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/policy-template": {
+      "get": {
+        "description": "The mental health policy template (A4; ``verified: false``) to adapt, sign, upload to\nDocuments and add to the policy library. Permission ``compliance.read``.",
+        "operationId": "print_policy_template_api_v1_compliance_wellbeing_policy_template_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Policy Template",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/print": {
+      "get": {
+        "description": "The checklist as an A4 print page for inspection: duties, states and evidence, services,\nsessions (dates, topics, head counts; no names) and sign-offs. Permission\n``compliance.read``; audited ``compliance.wellbeing.printed``.",
+        "operationId": "print_checklist_api_v1_compliance_wellbeing_print_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Checklist",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/profile": {
+      "put": {
+        "description": "Residential or not, the mental health policy (a policy-library entry) and the grievance\ncontact (permission ``compliance.manage``; ``If-Match``, ``W/\"0\"`` before the first save).\nErrors: 412 stale, 422 ``policy_not_found``, ``grievance_contact_not_active``.",
+        "operationId": "put_profile_api_v1_compliance_wellbeing_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Profile",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/services": {
+      "post": {
+        "description": "Add a counsellor, service, hospital or helpline with its public number (permission\n``compliance.manage``). Errors (422): ``counsellor_member_not_allowed``,\n``counsellor_not_active``, ``date_in_future``, ``phone_required``,\n``aadhaar_full_number_rejected``. Accepts ``Idempotency-Key``.",
+        "operationId": "add_service_api_v1_compliance_wellbeing_services_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingServiceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add Service",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/services/{service_id}": {
+      "put": {
+        "description": "Correct a service (permission ``compliance.manage``, ``If-Match``). Errors: 409\n``service_removed``, 412 stale, 422 as when adding.",
+        "operationId": "put_service_api_v1_compliance_wellbeing_services__service_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingServiceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Service",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/services/{service_id}:remove": {
+      "post": {
+        "description": "Remove a service the school no longer uses (kept; permission ``compliance.manage``,\n``If-Match``). Errors: 409 ``service_removed``, 412 stale.",
+        "operationId": "remove_service_api_v1_compliance_wellbeing_services__service_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingServiceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove Service",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/sessions": {
+      "get": {
+        "description": "Staff training and parent sessions, newest first (at most 200). Permission\n``compliance.read``.",
+        "operationId": "list_sessions_api_v1_compliance_wellbeing_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "audience",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "staff",
+                    "parents"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Audience"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingSessionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Sessions",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "post": {
+        "description": "Log a staff training session (signed-in staff who attended) or a parent session (a head\ncount; never names). Permission ``compliance.manage``. Errors (422): ``unknown_topic``,\n``topic_label_required``, ``topic_label_not_allowed``, ``held_in_future``,\n``attendees_not_allowed``, ``parents_count_not_allowed``, ``attendee_not_active``,\n``document_not_found``, ``aadhaar_full_number_rejected``. Accepts ``Idempotency-Key``.",
+        "operationId": "record_session_api_v1_compliance_wellbeing_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Session",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/wellbeing/sessions/{session_id}:remove": {
+      "post": {
+        "description": "Remove a session logged by mistake (kept; permission ``compliance.manage``,\n``If-Match``). Errors: 409 ``session_removed``, 412 stale.",
+        "operationId": "remove_session_api_v1_compliance_wellbeing_sessions__session_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove Session",
         "tags": [
           "compliance"
         ]
@@ -123491,6 +125770,409 @@
         "summary": "Schoolos Billing Webhook",
         "tags": [
           "webhooks"
+        ]
+      }
+    },
+    "/api/v1/wellbeing/referral-settings": {
+      "get": {
+        "description": "Whether the register is on for this school and who the designated counsellor is\n(permission ``wellbeing.referral.manage``). ``ETag`` for ``If-Match``.",
+        "operationId": "get_settings_api_v1_wellbeing_referral_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "wellbeing"
+        ]
+      },
+      "put": {
+        "description": "Switch the register on or off and designate the counsellor (the principal only, with a\nrecent MFA sign-in; ``If-Match``, ``W/\"0\"`` before the first save). Errors: 403\n``principal_only``, 412 stale, 422 ``counsellor_not_active``, 428 ``step_up_required``.",
+        "operationId": "put_settings_api_v1_wellbeing_referral_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "wellbeing"
+        ]
+      }
+    },
+    "/api/v1/wellbeing/referrals": {
+      "get": {
+        "description": "The referral register, newest first (at most 200), optionally open ones or one\nstudent's. Errors: 403 ``not_designated_counsellor``, 404 ``module_hidden``. Audited\n``wellbeing.referral.viewed``.",
+        "operationId": "list_referrals_api_v1_wellbeing_referrals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "open_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Open Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Referrals",
+        "tags": [
+          "wellbeing"
+        ]
+      },
+      "post": {
+        "description": "Record that a student was referred to a service (date, service, follow-up date and at\nmost a 200-character note; never a diagnosis). Errors: 403, 404 (``module_hidden``, or a\nstudent outside your reach), 422 ``service_not_found``, ``referred_in_future``,\n``follow_up_before_referral``, ``note_too_long``, ``aadhaar_full_number_rejected``. Accepts\n``Idempotency-Key``.",
+        "operationId": "create_referral_api_v1_wellbeing_referrals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Referral",
+        "tags": [
+          "wellbeing"
+        ]
+      }
+    },
+    "/api/v1/wellbeing/referrals/{referral_id}": {
+      "get": {
+        "description": "One referral. Errors: 403, 404. Audited ``wellbeing.referral.viewed``.",
+        "operationId": "get_referral_api_v1_wellbeing_referrals__referral_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "referral_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Referral Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Referral",
+        "tags": [
+          "wellbeing"
+        ]
+      },
+      "put": {
+        "description": "Record a follow-up (status, follow-up date, note) or close the referral (``If-Match``).\nErrors: 403, 404, 409 ``referral_closed``, 412 stale, 422 as when recording.",
+        "operationId": "put_referral_api_v1_wellbeing_referrals__referral_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "referral_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Referral Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put Referral",
+        "tags": [
+          "wellbeing"
         ]
       }
     },

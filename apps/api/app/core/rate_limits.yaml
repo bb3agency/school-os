@@ -302,6 +302,10 @@ routes:
   POST /api/v1/exports/scheme-attendance: [exports, render]
   POST /api/v1/compliance/inspection-packs/{pack_id}/pdf: [exports, render]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
+  # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
+  GET /api/v1/compliance/wellbeing/print: [render]
+  GET /api/v1/compliance/wellbeing/helplines/print: [render]
+  GET /api/v1/compliance/wellbeing/policy-template: [render]
   # support tickets
   POST /api/v1/support/tickets: [support_tickets]
   POST /api/v1/platform/support/tickets: [support_tickets]

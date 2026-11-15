@@ -40,10 +40,12 @@ from app.audit import service as audit
 from app.authz.context import UserContext
 from app.compliance import config as cfg
 from app.compliance import packs_repository as packs_repo
+from app.compliance import policies as policy_library
 from app.compliance import repository as repo
 from app.compliance import safety_repository as safety_repo
+from app.compliance import wellbeing
+from app.compliance import wellbeing_repository as wellbeing_repo
 from app.compliance.models import ComplianceCertificate as Row
-from app.compliance.policies import subject_report
 from app.compliance.schemas import (
     CertificateCreate,
     CertificateDetailOut,
@@ -58,6 +60,7 @@ from app.compliance.schemas import (
     RegisterSummaryOut,
     State,
 )
+from app.compliance.wellbeing import ReferralService, referral_services
 from app.core import purge as purging
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -65,6 +68,7 @@ from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
 from app.core.records import RecordTable
 from app.core.redaction import contains_full_aadhaar
+from app.core.subjects import ReportSection, Subject
 from app.documents import service as documents
 from app.identity import service as identity
 from app.notifications import service as notifications
@@ -306,7 +310,10 @@ def summary(session: Session, ctx: UserContext) -> RegisterSummaryOut:
     held = {r.kind for r in rows}
     missing = sum(1 for k in cat.kinds_for(_boards(session)) if k not in held)
     return RegisterSummaryOut(
-        expired=states.count("expired"), expiring=states.count("expiring"), missing=missing
+        expired=states.count("expired"),
+        expiring=states.count("expiring"),
+        missing=missing,
+        wellbeing_open=wellbeing.open_count(session, ctx),
     )
 
 
@@ -655,11 +662,19 @@ def export_records(session: Session) -> list[RecordTable]:
         *repo.export_tables(session),
         *packs_repo.export_tables(session),
         *safety_repo.export_tables(session),
+        *wellbeing_repo.export_tables(session),
     ]
 
 
 _PURGE = purging.PurgeTables(
     deleted=(
+        # FR-WEL-027 (0116_wellbeing): attendees before sessions; the profile before the
+        # policies it names. The referral register (app.wellbeing) is purged before this module.
+        "ops.wellbeing_confirmations",
+        "ops.wellbeing_session_attendees",
+        "ops.wellbeing_sessions",
+        "ops.wellbeing_services",
+        "ops.wellbeing_profile",
         # FC-07 (0101_inspection_packs): the pack log references no certificate.
         "ops.inspection_packs",
         # FC-10 / FC-09 (0098_drills_policies): acknowledgements before their policies.
@@ -669,6 +684,15 @@ _PURGE = purging.PurgeTables(
         "ops.compliance_certificates",
     )
 )
+
+
+def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
+    """A staff member's own policy acknowledgements (FC-10) and wellbeing training attendance
+    (FR-WEL-029); [] for other kinds."""
+    return [
+        *policy_library.subject_report(session, subject),
+        *wellbeing.subject_report(session, subject),
+    ]
 
 
 def tenant_data_counts(session: Session) -> dict[str, int]:
@@ -690,12 +714,14 @@ __all__ = [
     "READ",
     "CertificateExpired",
     "DisclosureCertificate",
+    "ReferralService",
     "disclosure_certificates",
     "disclosure_policy",
     "export_records",
     "get_certificate",
     "purge_tenant_data",
     "record",
+    "referral_services",
     "refuse_expired",
     "register",
     "remove",

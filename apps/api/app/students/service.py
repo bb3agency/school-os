@@ -2872,6 +2872,13 @@ def record_statuses(session: Session, student_ids: Collection[uuid.UUID]) -> dic
 LIVE_STATUSES: tuple[str, ...] = repo.LIVE_STATUSES
 
 
+def live_student_count(session: Session) -> int:
+    """How many students the school has now (active or provisional). System read of a count
+    only, for school-level duties that depend on the school's size (the wellbeing guidelines'
+    counsellor rule, FR-WEL-008)."""
+    return repo.live_count(session)
+
+
 def leaving_dates(session: Session, student_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, dt.date]:
     """Students -> when they left: the last end date of their enrolments, else the day the
     record last changed (a status set to ``left`` without ending the enrolment). System read

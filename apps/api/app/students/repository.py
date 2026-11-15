@@ -735,6 +735,12 @@ def current_value(
 LIVE_STATUSES: tuple[str, ...] = ("active", "provisional")
 
 
+def live_count(session: Session) -> int:
+    """How many of the school's students are active or provisional (a count only)."""
+    stmt = select(func.count()).select_from(Student).where(Student.status.in_(LIVE_STATUSES))
+    return int(session.scalar(stmt) or 0)
+
+
 def lock_national_id(session: Session, attribute_key: str, value: str) -> None:
     """Transaction-level advisory lock on (school, attribute, value), so two writes of the same
     PEN or APAAR ID run one after the other and the second sees the first (FR-STU-018)."""

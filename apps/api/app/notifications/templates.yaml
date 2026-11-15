@@ -563,6 +563,19 @@ templates:
       title: "{state, select, overdue {పాఠశాల విధాన సమీక్ష గడువు దాటింది} other {పాఠశాల విధానం సమీక్షకు వస్తోంది}}"
       body: "{state, select, overdue {ఒక విధాన సమీక్ష గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {ఒక విధానం {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} సమీక్షకు వస్తుంది.}} సమీక్షించి, విధానాల జాబితాలో సమీక్షించినట్లు గుర్తించండి."
 
+  # Student wellbeing guidelines (FR-WEL-013): the next staff wellbeing training (at least twice
+  # a year) is due soon or overdue. Params are counts; staff only. Telugu text unreviewed (kept
+  # dormant while SOS_TELUGU_ENABLED is off).
+  compliance.wellbeing.training_due:
+    params: [days, state]
+    resource_type: wellbeing_session
+    en:
+      title: "{state, select, overdue {Staff wellbeing training is overdue} other {Staff wellbeing training is due soon}}"
+      body: "{state, select, overdue {The next staff training on student mental health was due {days, plural, one {# day} other {# days}} ago.} other {The next staff training on student mental health is due {days, plural, =0 {today} one {in # day} other {in # days}}.}} Hold it, then log it under Student wellbeing guidelines."
+    te:
+      title: "{state, select, overdue {సిబ్బంది శ్రేయస్సు శిక్షణ గడువు దాటింది} other {సిబ్బంది శ్రేయస్సు శిక్షణ త్వరలో చేయాలి}}"
+      body: "{state, select, overdue {విద్యార్థుల మానసిక ఆరోగ్యంపై తదుపరి సిబ్బంది శిక్షణ గడువు {days, plural, one {# రోజు} other {# రోజులు}} క్రితం దాటింది.} other {విద్యార్థుల మానసిక ఆరోగ్యంపై తదుపరి సిబ్బంది శిక్షణ {days, plural, =0 {ఈ రోజు} one {# రోజులో} other {# రోజుల్లో}} చేయాలి.}} శిక్షణ నిర్వహించి, విద్యార్థుల శ్రేయస్సు మార్గదర్శకాల్లో నమోదు చేయండి."
+
   # R3-1D portal calendar (FR-RDY-006, FR-RDY-007; ADR-0053). Staff only, never parents (D45).
   # Params are a portal code and counts: the readiness of the event's linked profile across the
   # school (students 0 when the event links no profile with a readiness check). The link opens

@@ -57,6 +57,8 @@ export const CLIENT_NAMESPACES = {
     "compliance.nav",
     "complianceChecks.nav",
     "compliancePolicies.nav",
+    "wellbeing.nav",
+    "wellbeingReferrals.nav",
     "consents.nav",
     "consents.purposes.nav",
     "disclosure.nav",

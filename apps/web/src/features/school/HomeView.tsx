@@ -588,6 +588,9 @@ export function HomeView({ data }: { data: HomeData }) {
             </p>
           )
         ) : null}
+        {certificates && (certificates.wellbeing_open ?? 0) > 0 ? (
+          <p>{t("work.wellbeingOpen", { count: certificates.wellbeing_open ?? 0 })}</p>
+        ) : null}
       </WorkCard>
     );
   }

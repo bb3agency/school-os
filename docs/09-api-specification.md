@@ -1073,6 +1073,45 @@ Module `app/compliance` (`app/compliance/safety_api.py`). Office routes use the 
 
 Notification templates `compliance.check.due` (resource type `compliance_check`), `compliance.policy.review_due` (`compliance_policy`) and `compliance.policy.acknowledge` (`compliance_policy_ack`). **New error codes:** `unknown_check_kind`, `check_label_required`, `check_label_not_allowed`, `done_in_future`, `drill_fields_not_allowed`, `leader_not_active`, `check_removed`, `policy_document_not_ready`, `review_in_past`, `too_many_roles`, `policy_retired`, `policy_version_changed`.
 
+### Student wellbeing guidelines (wave F6; docs/03 §3.44 FR-WEL-001..030; built 2026-11-15)
+
+Module `app/compliance` (`app/compliance/wellbeing_api.py`). Reads need `compliance.read`, writes `compliance.manage`, both school-wide with no step-up. These records are school-level: no student data.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/compliance/wellbeing` | `compliance.read` | Returns `duties` (`duty`, `guideline`, `label`, `note`, `fix_by`, `evidence`, `state` `met`/`due_soon`/`not_met`, `detail`, `valid_until`, `needs_confirmation`, `confirmation`), `counts`, `profile` (`residential`, `policy`, `grievance_contact`, `version`: 0 until saved), `services`, `sessions` (50), `training`, `student_count`, `student_threshold`, `topics`, `service_kinds`, `helplines` (suggestions with `added`), `policies` and `staff` (managers only), `verified`, `source` and `today` |
+| PUT | `/compliance/wellbeing/profile` | `compliance.manage` | Body `{residential, policy_id?, grievance_membership_id?}`. Needs `If-Match` (`W/"0"` the first time). Errors: 412; 422 `policy_not_found`, `grievance_contact_not_active` |
+| POST | `/compliance/wellbeing/services` | `compliance.manage` | Body `{kind, name, phone?, membership_id?, verified_on?, display}` → 201 + `ETag`. Accepts `Idempotency-Key`. Errors: 422 `counsellor_member_not_allowed`, `counsellor_not_active`, `date_in_future`, `phone_required`, `aadhaar_full_number_rejected` |
+| PUT | `/compliance/wellbeing/services/{service_id}` | `compliance.manage` | Body `{name, phone?, membership_id?, verified_on?, display}`. Needs `If-Match`. Errors: 409 `service_removed`, 412, 422 |
+| POST | `/compliance/wellbeing/services/{service_id}:remove` | `compliance.manage` | Needs `If-Match`. Errors: 409 `service_removed`, 412 |
+| GET | `/compliance/wellbeing/sessions?audience=` | `compliance.read` | Recorded sessions, newest first, at most 200 |
+| POST | `/compliance/wellbeing/sessions` | `compliance.manage` | Body `{audience, held_on, topic, label?, trainer, mode, attendee_membership_ids[], parents_count?}` → 201. Accepts `Idempotency-Key`. Errors: 422 `unknown_topic`, `topic_label_required`, `topic_label_not_allowed`, `held_in_future`, `attendees_not_allowed`, `parents_count_not_allowed`, `attendee_not_active`, `document_not_found`, `aadhaar_full_number_rejected` |
+| POST | `/compliance/wellbeing/sessions/{session_id}:remove` | `compliance.manage` | Needs `If-Match`. Errors: 409 `session_removed`, 412 |
+| POST | `/compliance/wellbeing/confirmations` | `compliance.manage` | Body `{duty, confirmed_on, document_id?, note?}` → 201 `DutyStatusOut`. Append-only. Errors: 422 `unknown_duty`, `confirmation_not_needed`, `confirmed_in_future`, `document_not_found`, `aadhaar_full_number_rejected` |
+| GET | `/compliance/wellbeing/print` | `compliance.read` | Checklist as an A4 HTML page (own CSP, `render` budget). Audited `compliance.wellbeing.printed` |
+| GET | `/compliance/wellbeing/helplines/print` | `compliance.read` | Helpline notice as an A4 HTML page |
+| GET | `/compliance/wellbeing/policy-template` | `compliance.read` | Mental health policy template as an A4 HTML page (`verified: false`) |
+
+`GET /compliance/summary` adds `wellbeing_open`. Inspection pack items can have source `wellbeing`, with `done` and `applicable`. Notification template: `compliance.wellbeing.training_due` (resource type `wellbeing_session`).
+
+### Student wellbeing referrals (wave F6; ADR-0062; docs/03 §3.44 FR-WEL-031..040; built 2026-11-15, off by default)
+
+Module `app/wellbeing` (`app/wellbeing/api.py`). Every route needs `wellbeing.referral.manage`, school-wide. The service adds two checks:
+
+- The register must be switched on. While it is off, every referral route answers 404 `module_hidden`.
+- The caller must be the principal or the designated counsellor. Anyone else gets 403 `not_designated_counsellor`.
+
+Every view is audited `wellbeing.referral.viewed`. URLs never carry personal data; a student filter is an id.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/wellbeing/referral-settings` | Returns `{enabled, counsellor, can_change, can_use, staff (principal only), version}` with an `ETag` |
+| PUT | `/wellbeing/referral-settings` | Body `{enabled, counsellor_membership_id?}`. Principal only, recent MFA. Needs `If-Match` (`W/"0"` the first time). Errors: 403 `principal_only`, 412, 422 `counsellor_not_active`, 428 |
+| GET | `/wellbeing/referrals?open_only=&student_id=` | Returns `items` (`ReferralOut`: `student` (name, admission number, class in your reach), `service`, `referred_on`, `referred_by`, `follow_up_on`, `follow_up_due`, `status`, `note`, `closed_on`, `version`), `counts`, `services`, `retention_days_after_leaving`, `note_max_chars` and `today`. At most 200 |
+| POST | `/wellbeing/referrals` | Body `{student_id, service_id, referred_on, follow_up_on?, note?}` → 201. Accepts `Idempotency-Key`. Errors: 404 (student outside reach); 422 `service_not_found`, `referred_in_future`, `follow_up_before_referral`, `note_too_long`, `aadhaar_full_number_rejected` |
+| GET | `/wellbeing/referrals/{referral_id}` | One referral, with an `ETag`. Errors: 404 |
+| PUT | `/wellbeing/referrals/{referral_id}` | Body `{service_id, status, follow_up_on?, note?}`. Needs `If-Match`. Errors: 409 `referral_closed`, 412, 422 |
+
 ### Inspection readiness packs (FC-07 + FO-12, wave F3; docs/03 §3.37 FR-COMP-024..045; built 2026-11-12)
 
 Module `app/compliance` (`packs_api.py`, `packs.py`, `packs_catalogue.yaml`, `verified: false`). Per authority (DEO/MEO, APSERMC, CBSE, fire department) what SchoolOS holds and what is missing; making a pack keeps each item's state and prints an index. School-level facts only. No new permission.

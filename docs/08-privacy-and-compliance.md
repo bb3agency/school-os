@@ -76,6 +76,27 @@ The DPDP Rules' Fourth Schedule (Part A, item 3) exempts an **educational instit
 - **Retention.** Notes are deleted 365 days after their date and closed flags with their logs 365 days after closing; open flags stay until closed. These periods are fixed (not configurable by the school) pending PO and legal review. Attendance and marks are school records kept like other official records.
 - **Uploaded sheets.** An attendance or marks sheet is deleted as soon as it has been read into a preview; nothing is saved until a person confirms.
 
+**Student wellbeing referrals (ADR-0062; FR-WEL-031..040; lead decision D89, PO to confirm).** The Supreme Court's student mental-health guidelines (Sukdeb Saha, 2025 INSC 893) ask schools to refer children to counsellors and services and to keep records of that work. The school-level checklist holds no student data (FR-WEL-001..030). The referral register holds the most sensitive fact SchoolOS knows about a child: that they needed mental health support. It is built behind a per-school switch that is **off by default**, and the privacy review below is the release gate. How PRV-003..005 apply:
+
+- **Purpose.** The register is used only for the child's safety and follow-up.
+- **Minimal fields.** Date, service, who referred, follow-up date, status, and at most 200 characters of note. The note is encrypted and refused if it holds a full Aadhaar number. There is no diagnosis field.
+- **Who.** Only the principal and the counsellor the principal designates (permission `wellbeing.referral.manage` plus the designation). Students outside the reader's reach answer 404.
+- **Audit.** Every view is audited.
+- **Never elsewhere.** The register never reaches Ask or any AI provider, prints, messages, parent pages, insights, inspection packs or any export except the school's full export (note masked unless restricted values are included).
+- **Retention.** Record class `wellbeing_referrals` (C3) is kept until the student leaves, then 1 year. A legal hold keeps it longer. Erasure answers "Kept until <date>".
+- **Access report.** The student's access report shows dates, the kind of service and the status, never the note, the service's name or the staff involved.
+
+**Open points for the privacy review:**
+
+- the retention period;
+- whether the access report should show referrals to parents, given a child's confidentiality;
+- whether a note is needed at all;
+- whether the parents' notice must mention the register;
+- whether the counsellor's reach should be limited to named sections;
+- anonymised counts with a minimum cell size for the annual report (not produced today).
+
+Staff wellbeing training attendance (record class `wellbeing_training_attendance`) is staff personal data, kept as the school's record and shown in the member's access report.
+
 **Exports (ADR-0021).** Board and portal pre-checks and student lists copy children's personal data out of the system in bulk, so creating any export needs a fresh MFA sign-in. Restricted values such as the UDISE+ social `category` are included only when a member allowed to see them explicitly asks (`include_sensitive`), and the audit log records which restricted columns were included (never the values). Only the requester, and members the school has given `export.download_any` (the owner by default; always with a fresh MFA sign-in), can download an export's files; every download is audited, including whether it was someone else's export. Files are deleted 7 days after they are ready (05 §13).
 
 **Enrolment statistics and scheme verification lists (FO-06, FO-11; privacy review note, lead decision D86).** The enrolment statistics sheet aggregates the school's own records (counts per class, never names); the social category, religion (minority group) and disability tables are counted only for members who may see those restricted values school-wide, and small cells can still point to a child, so printing and downloading need a fresh MFA sign-in and are audited. The scheme verification pack prints, for a state child-welfare scheme the school takes part in, a class-wise list of names, admission numbers and attendance percentages, and issues study or bonafide certificates one by one through the certificate rules. We treat this as within the school's educational activities (PRV-003): the school hands the papers to the department itself, SchoolOS sends nothing to any government system and makes no eligibility decision (no threshold, no "eligible" mark). **Open point for the PO:** confirm that scheme verification lists are a stated purpose in the school's privacy notice (docs/research/2026-11-features/office-portals.md, owner question 4).

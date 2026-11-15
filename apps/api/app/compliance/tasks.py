@@ -14,7 +14,7 @@ from typing import Any, Final
 from celery import shared_task
 from celery.schedules import crontab
 
-from app.compliance import checks, policies, service
+from app.compliance import checks, policies, service, wellbeing
 from app.core.db import context_free_session
 from app.core.logging import get_logger
 from app.tenancy import service as tenancy
@@ -30,8 +30,13 @@ def reminders_all() -> dict[str, int]:
         tenant_ids = tenancy.list_tenant_ids(session, TENANT_STATUSES)
     totals = {"tenants": len(tenant_ids), "reminded": 0, "failed": 0}
     # FC-09 (FR-COMP-051) safety check and FC-10 (FR-COMP-061) policy review reminders run in
-    # the same job, each sender in its own transaction.
-    senders = (service.send_reminders, checks.send_reminders, policies.send_reminders)
+    # the same job, each sender in its own transaction; FR-WEL-013 staff wellbeing training too.
+    senders = (
+        service.send_reminders,
+        checks.send_reminders,
+        policies.send_reminders,
+        wellbeing.send_reminders,
+    )
     for tenant_id in tenant_ids:
         for send in senders:
             try:

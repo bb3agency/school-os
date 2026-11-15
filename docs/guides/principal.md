@@ -204,6 +204,33 @@ Open **Report cards**, choose a section and the term, then the **Report cards** 
 3. Report-card settings (Report cards > Assessment schemes): the section rank is off by default; turn it on only if the school decided to rank children. You can also set the letterhead logo (an uploaded PNG or JPEG).
 
 Approving is refused if an exam was unlocked after the cards were generated: lock it and ask the exam coordinator to generate again.
+## 13. Student wellbeing guidelines
+
+The Supreme Court's guidelines on student mental health (Sukdeb Saha v. State of Andhra
+Pradesh, 25 July 2025) apply to every school. **Compliance > Student wellbeing** shows each
+duty, whether SchoolOS sees it as met, and what is missing. The list follows public summaries of
+the judgment, not its text, so have it checked; it is not legal advice.
+
+- **Set-up**: choose the mental health policy (print the template, adopt it, upload it to
+  Documents and add it to the policy library), the grievance contact, and whether the school has
+  a hostel.
+- **Counsellor and services**: with 100 or more students the school needs its own counsellor.
+  Add the counsellor, the services and hospitals you refer to, and the helplines. Add Tele-MANAS
+  (14416) with one click, then **Print helpline notice** for classrooms, common areas and hostels.
+  Click **Checked today** after you call a number to check it.
+- **Training**: train all staff at least twice a year. After each session, click **Log staff
+  training** and tick who attended. Log parent sessions with how many came. SchoolOS reminds you
+  before the next training is due.
+- **Confirm**: some duties only you can see (no segregation by marks, the annual report, career
+  counselling). Click **Confirm** after you check each one; a confirmation counts for a year.
+- **Print checklist** for an inspector. The inspection packs include it.
+
+**Referral register (restricted).** **Compliance > Wellbeing referrals** keeps which students
+were referred for support, to whom and when to follow up. It is **off** until you switch it on
+in **Settings**, which you should do only after the school's privacy review. Only you and the
+counsellor you designate can open it. The counsellor also needs a custom role with the referral
+permission and student lookup. Every opening is recorded in the audit log. Write no diagnosis
+and nothing the child said. A referral is deleted a year after the student leaves.
 
 ## If something goes wrong
 

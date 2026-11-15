@@ -118,11 +118,18 @@ contributors:
     subjects: [member]
     classes: [brief_preferences]
     eraser: true
-  # FC-10: a staff member's own policy acknowledgements (which policy, when). The certificate
-  # register, the safety check log and the policies hold nothing about one person.
+  # FC-10: a staff member's own policy acknowledgements (which policy, when); FR-WEL-029: the
+  # wellbeing training sessions they attended (date, topic). The certificate register, the
+  # safety check log, the policies and the wellbeing records hold nothing about one person.
   compliance:
     subjects: [member]
-    classes: [policy_acknowledgements]
+    classes: [policy_acknowledgements, wellbeing_training_attendance]
+    eraser: false
+  # ADR-0062 (FR-WEL-037): a student's wellbeing referrals (dates, kind of service, status;
+  # never the note, the service's name or the staff). Kept until their retention ends.
+  wellbeing:
+    subjects: [student]
+    classes: [wellbeing_referrals]
     eraser: false
 no_personal_data:
   ops: Background job runs, the outbox and idempotency keys hold ids and counts only.

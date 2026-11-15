@@ -2410,6 +2410,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/wellbeing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Wellbeing
+         * @description The "Student wellbeing guidelines" checklist: each duty of the Supreme Court's
+         *     guidelines with its state and the evidence SchoolOS holds, the counsellor and referral
+         *     services, the training and parent sessions and the catalogue (``verified: false``).
+         *     Permission ``compliance.read``.
+         */
+        get: operations["get_wellbeing_api_v1_compliance_wellbeing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Duty
+         * @description Confirm, with a date, a duty SchoolOS cannot see (helplines displayed, no segregation by
+         *     marks, annual report sent, ...); it counts for a year. Append-only. Permission
+         *     ``compliance.manage``. Errors (422): ``unknown_duty``, ``confirmation_not_needed``,
+         *     ``confirmed_in_future``, ``document_not_found``, ``aadhaar_full_number_rejected``. Accepts
+         *     ``Idempotency-Key``.
+         */
+        post: operations["confirm_duty_api_v1_compliance_wellbeing_confirmations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/helplines/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Helplines
+         * @description The helpline notice (A4) for classrooms, common areas and hostels: the numbers marked
+         *     "on the notice". Permission ``compliance.read``.
+         */
+        get: operations["print_helplines_api_v1_compliance_wellbeing_helplines_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/policy-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Policy Template
+         * @description The mental health policy template (A4; ``verified: false``) to adapt, sign, upload to
+         *     Documents and add to the policy library. Permission ``compliance.read``.
+         */
+        get: operations["print_policy_template_api_v1_compliance_wellbeing_policy_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Checklist
+         * @description The checklist as an A4 print page for inspection: duties, states and evidence, services,
+         *     sessions (dates, topics, head counts; no names) and sign-offs. Permission
+         *     ``compliance.read``; audited ``compliance.wellbeing.printed``.
+         */
+        get: operations["print_checklist_api_v1_compliance_wellbeing_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Profile
+         * @description Residential or not, the mental health policy (a policy-library entry) and the grievance
+         *     contact (permission ``compliance.manage``; ``If-Match``, ``W/"0"`` before the first save).
+         *     Errors: 412 stale, 422 ``policy_not_found``, ``grievance_contact_not_active``.
+         */
+        put: operations["put_profile_api_v1_compliance_wellbeing_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Service
+         * @description Add a counsellor, service, hospital or helpline with its public number (permission
+         *     ``compliance.manage``). Errors (422): ``counsellor_member_not_allowed``,
+         *     ``counsellor_not_active``, ``date_in_future``, ``phone_required``,
+         *     ``aadhaar_full_number_rejected``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["add_service_api_v1_compliance_wellbeing_services_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Service
+         * @description Correct a service (permission ``compliance.manage``, ``If-Match``). Errors: 409
+         *     ``service_removed``, 412 stale, 422 as when adding.
+         */
+        put: operations["put_service_api_v1_compliance_wellbeing_services__service_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/services/{service_id}:remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Service
+         * @description Remove a service the school no longer uses (kept; permission ``compliance.manage``,
+         *     ``If-Match``). Errors: 409 ``service_removed``, 412 stale.
+         */
+        post: operations["remove_service_api_v1_compliance_wellbeing_services__service_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description Staff training and parent sessions, newest first (at most 200). Permission
+         *     ``compliance.read``.
+         */
+        get: operations["list_sessions_api_v1_compliance_wellbeing_sessions_get"];
+        put?: never;
+        /**
+         * Record Session
+         * @description Log a staff training session (signed-in staff who attended) or a parent session (a head
+         *     count; never names). Permission ``compliance.manage``. Errors (422): ``unknown_topic``,
+         *     ``topic_label_required``, ``topic_label_not_allowed``, ``held_in_future``,
+         *     ``attendees_not_allowed``, ``parents_count_not_allowed``, ``attendee_not_active``,
+         *     ``document_not_found``, ``aadhaar_full_number_rejected``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["record_session_api_v1_compliance_wellbeing_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/wellbeing/sessions/{session_id}:remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Session
+         * @description Remove a session logged by mistake (kept; permission ``compliance.manage``,
+         *     ``If-Match``). Errors: 409 ``session_removed``, 412 stale.
+         */
+        post: operations["remove_session_api_v1_compliance_wellbeing_sessions__session_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/consent-purposes": {
         parameters: {
             query?: never;
@@ -15086,6 +15334,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wellbeing/referral-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description Whether the register is on for this school and who the designated counsellor is
+         *     (permission ``wellbeing.referral.manage``). ``ETag`` for ``If-Match``.
+         */
+        get: operations["get_settings_api_v1_wellbeing_referral_settings_get"];
+        /**
+         * Put Settings
+         * @description Switch the register on or off and designate the counsellor (the principal only, with a
+         *     recent MFA sign-in; ``If-Match``, ``W/"0"`` before the first save). Errors: 403
+         *     ``principal_only``, 412 stale, 422 ``counsellor_not_active``, 428 ``step_up_required``.
+         */
+        put: operations["put_settings_api_v1_wellbeing_referral_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wellbeing/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Referrals
+         * @description The referral register, newest first (at most 200), optionally open ones or one
+         *     student's. Errors: 403 ``not_designated_counsellor``, 404 ``module_hidden``. Audited
+         *     ``wellbeing.referral.viewed``.
+         */
+        get: operations["list_referrals_api_v1_wellbeing_referrals_get"];
+        put?: never;
+        /**
+         * Create Referral
+         * @description Record that a student was referred to a service (date, service, follow-up date and at
+         *     most a 200-character note; never a diagnosis). Errors: 403, 404 (``module_hidden``, or a
+         *     student outside your reach), 422 ``service_not_found``, ``referred_in_future``,
+         *     ``follow_up_before_referral``, ``note_too_long``, ``aadhaar_full_number_rejected``. Accepts
+         *     ``Idempotency-Key``.
+         */
+        post: operations["create_referral_api_v1_wellbeing_referrals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wellbeing/referrals/{referral_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Referral
+         * @description One referral. Errors: 403, 404. Audited ``wellbeing.referral.viewed``.
+         */
+        get: operations["get_referral_api_v1_wellbeing_referrals__referral_id__get"];
+        /**
+         * Put Referral
+         * @description Record a follow-up (status, follow-up date, note) or close the referral (``If-Match``).
+         *     Errors: 403, 404, 409 ``referral_closed``, 412 stale, 422 as when recording.
+         */
+        put: operations["put_referral_api_v1_wellbeing_referrals__referral_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -21335,6 +21665,30 @@ export interface components {
             instalment_no: number;
         };
         /**
+         * ConfirmationCreate
+         * @description Confirm a duty SchoolOS cannot see (dated; counts for a year).
+         */
+        ConfirmationCreate: {
+            /**
+             * Confirmed On
+             * Format: date
+             * @description The day it was checked (not in the future).
+             */
+            confirmed_on: string;
+            /**
+             * Document Id
+             * @description Evidence in Documents.
+             */
+            document_id?: string | null;
+            /** Duty */
+            duty: string;
+            /**
+             * Note
+             * @description A short note (1-300). Never a student's name.
+             */
+            note?: string | null;
+        };
+        /**
          * ConfirmExportIn
          * @description The school confirmed it has its data export, or we delivered it (runbook R8).
          */
@@ -22891,6 +23245,17 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** DutyCountsOut */
+        DutyCountsOut: {
+            /** Applicable */
+            applicable: number;
+            /** Due Soon */
+            due_soon: number;
+            /** Met */
+            met: number;
+            /** Not Met */
+            not_met: number;
+        };
         /** DutyIn */
         DutyIn: {
             /**
@@ -22927,6 +23292,42 @@ export interface components {
             method: ("email" | "portal" | "letter" | "phone" | "in_person" | "whatsapp" | "sos_notice" | "other") | null;
             /** Overdue */
             overdue: boolean;
+        };
+        /**
+         * DutyStatusOut
+         * @description One duty of the judgment with its state and the evidence SchoolOS holds.
+         */
+        DutyStatusOut: {
+            confirmation: components["schemas"]["WellbeingConfirmationOut"] | null;
+            /**
+             * Detail
+             * @description What SchoolOS holds (dates and counts only).
+             */
+            detail: string;
+            /** Duty */
+            duty: string;
+            /** Evidence */
+            evidence: string;
+            /** Fix By */
+            fix_by: string;
+            /** Guideline */
+            guideline: number;
+            /** Label */
+            label: string;
+            /** Needs Confirmation */
+            needs_confirmation: boolean;
+            /** Note */
+            note: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "met" | "due_soon" | "not_met";
+            /**
+             * Valid Until
+             * @description When the evidence lapses (null: no date).
+             */
+            valid_until: string | null;
         };
         /**
          * EarlierYearBalance
@@ -25743,6 +26144,24 @@ export interface components {
              */
             unconfirmed: number;
         };
+        /** HelplineSuggestionOut */
+        HelplineSuggestionOut: {
+            /**
+             * Added
+             * @description This school already lists this number.
+             */
+            added: boolean;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Source */
+            source: string;
+            /** Verified */
+            verified: boolean;
+        };
         /**
          * HoldCreate
          * @description Ask to place a hold. Exactly one of ``student_id`` (scope ``student``) or
@@ -26911,7 +27330,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "certificate" | "register" | "disclosure" | "privacy_notice" | "dpdp_readiness" | "not_tracked";
+            source: "certificate" | "register" | "disclosure" | "privacy_notice" | "dpdp_readiness" | "wellbeing" | "not_tracked";
             /**
              * State
              * @enum {string}
@@ -27592,6 +28011,13 @@ export interface components {
             section_id?: string | null;
             /** Student Ids */
             student_ids?: string[] | null;
+        };
+        /** KeyLabelOut */
+        KeyLabelOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
         };
         /**
          * KeyRotationOut
@@ -31732,6 +32158,26 @@ export interface components {
             /** Roles */
             roles: string[];
         };
+        /** PolicyRefOut */
+        PolicyRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Review Due
+             * Format: date
+             */
+            review_due: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "retired";
+            /** Title */
+            title: string;
+        };
         /**
          * PolicyReview
          * @description Mark the policy reviewed today.
@@ -32732,6 +33178,27 @@ export interface components {
             verified: boolean;
             /** Version */
             version: number;
+        };
+        /**
+         * ProfileUpdate
+         * @description The school's wellbeing settings (``If-Match``; ``W/"0"`` the first time).
+         */
+        ProfileUpdate: {
+            /**
+             * Grievance Membership Id
+             * @description The staff member who is the confidential grievance contact.
+             */
+            grievance_membership_id?: string | null;
+            /**
+             * Policy Id
+             * @description The policy-library entry that is the mental health policy.
+             */
+            policy_id?: string | null;
+            /**
+             * Residential
+             * @description The school has a hostel (the hostel duties apply).
+             */
+            residential: boolean;
         };
         /**
          * ProgressionOut
@@ -34322,6 +34789,172 @@ export interface components {
              */
             label: string;
         };
+        /** ReferralCountsOut */
+        ReferralCountsOut: {
+            /** Follow Up Due */
+            follow_up_due: number;
+            /** Followed Up */
+            followed_up: number;
+            /** Open */
+            open: number;
+        };
+        /** ReferralCreate */
+        ReferralCreate: {
+            /**
+             * Follow Up On
+             * @description When to follow up.
+             */
+            follow_up_on?: string | null;
+            /**
+             * Note
+             * @description A short follow-up note (at most 200 characters). Never a diagnosis, never the child's words, never another child's name.
+             */
+            note?: string | null;
+            /**
+             * Referred On
+             * Format: date
+             * @description The day of the referral (not in the future).
+             */
+            referred_on: string;
+            /**
+             * Service Id
+             * Format: uuid
+             * @description A service from the school's wellbeing list.
+             */
+            service_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /** ReferralOut */
+        ReferralOut: {
+            /** Closed On */
+            closed_on: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Follow Up Due
+             * @description Open, and the follow-up date is today or past.
+             */
+            follow_up_due: boolean;
+            /** Follow Up On */
+            follow_up_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            referred_by: components["schemas"]["StaffRefOut"];
+            /**
+             * Referred On
+             * Format: date
+             */
+            referred_on: string;
+            service: components["schemas"]["ServiceRefOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "followed_up" | "closed";
+            student: components["schemas"]["StudentRefOut"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ReferralSettingsOut */
+        ReferralSettingsOut: {
+            /**
+             * Can Change
+             * @description You are the principal (only they switch or designate).
+             */
+            can_change: boolean;
+            /**
+             * Can Use
+             * @description The register is on and you are the principal or the designated counsellor.
+             */
+            can_use: boolean;
+            counsellor: components["schemas"]["StaffRefOut"] | null;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Staff
+             * @description Active staff (the counsellor picker; principal only).
+             */
+            staff: components["schemas"]["StaffRefOut"][];
+            /**
+             * Version
+             * @description 0 until first saved (send If-Match W/"0").
+             */
+            version: number;
+        };
+        /**
+         * ReferralSettingsUpdate
+         * @description Switch the register on or off and choose the designated counsellor (principal only,
+         *     recent MFA; ``If-Match``, ``W/"0"`` before the first save).
+         */
+        ReferralSettingsUpdate: {
+            /**
+             * Counsellor Membership Id
+             * @description The staff member who keeps the register with the principal. They also need a role with wellbeing.referral.manage and student.read_basic.
+             */
+            counsellor_membership_id?: string | null;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** ReferralsOut */
+        ReferralsOut: {
+            counts: components["schemas"]["ReferralCountsOut"];
+            /** Items */
+            items: components["schemas"]["ReferralOut"][];
+            /** Note Max Chars */
+            note_max_chars: number;
+            /** Retention Days After Leaving */
+            retention_days_after_leaving: number;
+            /**
+             * Services
+             * @description Services a referral may name.
+             */
+            services: components["schemas"]["ServiceRefOut"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /**
+         * ReferralUpdate
+         * @description Record a follow-up or close the referral (every field; ``If-Match``).
+         */
+        ReferralUpdate: {
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /**
+             * Note
+             * @description A short follow-up note (at most 200 characters). Never a diagnosis, never the child's words, never another child's name.
+             */
+            note?: string | null;
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "followed_up" | "closed";
+        };
         /**
          * RefundCreate
          * @description Refund money against a receipt (FR-FEE-013): at most what it took and was not refunded
@@ -34444,6 +35077,12 @@ export interface components {
             no_expiry: number;
             /** Valid */
             valid: number;
+            /**
+             * Wellbeing Open
+             * @description Student wellbeing guideline duties not met or due soon (FR-WEL-022).
+             * @default 0
+             */
+            wellbeing_open: number;
         };
         /** RegisterOut */
         RegisterOut: {
@@ -34540,6 +35179,12 @@ export interface components {
             expiring: number;
             /** Missing */
             missing: number;
+            /**
+             * Wellbeing Open
+             * @description Student wellbeing guideline duties not met or due soon (FR-WEL-022).
+             * @default 0
+             */
+            wellbeing_open: number;
         };
         /** RejectIn */
         RejectIn: {
@@ -35813,6 +36458,124 @@ export interface components {
             series: components["schemas"]["SeriesCheck"][];
         };
         /**
+         * ServiceCreate
+         * @description A counsellor, service, hospital or helpline. The phone is the service's public or
+         *     office number: never a private person's mobile.
+         */
+        ServiceCreate: {
+            /**
+             * Display
+             * @description Show it on the printed helpline notice.
+             * @default false
+             */
+            display: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "in_house_counsellor" | "external_counsellor" | "mental_health_service" | "hospital" | "helpline" | "other";
+            /**
+             * Membership Id
+             * @description In-house counsellor only: the staff member (an active member).
+             */
+            membership_id?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Verified On
+             * @description The day the number was last checked (not in the future).
+             */
+            verified_on?: string | null;
+        };
+        /** ServiceRefOut */
+        ServiceRefOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ServiceUpdate
+         * @description Correct a service (every field; ``If-Match``).
+         */
+        ServiceUpdate: {
+            /**
+             * Display
+             * @default false
+             */
+            display: boolean;
+            /** Membership Id */
+            membership_id?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Verified On */
+            verified_on?: string | null;
+        };
+        /**
+         * SessionCreate
+         * @description A staff training or parent sensitisation session. Staff attendees are signed-in staff
+         *     members; for parents only a head count (never names).
+         */
+        SessionCreate: {
+            /**
+             * Attendee Membership Ids
+             * @description Staff sessions: who attended.
+             */
+            attendee_membership_ids?: string[];
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "staff" | "parents";
+            /**
+             * Document Id
+             * @description An attendance sheet or report in Documents you can see.
+             */
+            document_id?: string | null;
+            /**
+             * Held On
+             * Format: date
+             * @description The day it was held (not in the future).
+             */
+            held_on: string;
+            /**
+             * Label
+             * @description Only for topic 'other' (3-120).
+             */
+            label?: string | null;
+            /**
+             * Mode
+             * @default in_person
+             * @enum {string}
+             */
+            mode: "in_person" | "online";
+            /**
+             * Parents Count
+             * @description Parent sessions: how many came.
+             */
+            parents_count?: number | null;
+            /** Topic */
+            topic: string;
+            /**
+             * Trainer
+             * @description The trainer or organisation (3-120).
+             */
+            trainer: string;
+        };
+        /**
          * SessionSettingsOut
          * @description School settings the web applies to the signed-in session (FR-TEN-012, FR-IAM-003).
          */
@@ -36440,6 +37203,18 @@ export interface components {
              */
             membership_id: string;
         };
+        /** StaffRefOut */
+        StaffRefOut: {
+            /** Active */
+            active: boolean;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
         /** StatementDetailOut */
         StatementDetailOut: {
             /** Lines */
@@ -36831,6 +37606,23 @@ export interface components {
             /** Admission No */
             admission_no: string | null;
             /** Display Name */
+            display_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** StudentRefOut */
+        StudentRefOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /**
+             * Display Name
+             * @description null when outside your reach.
+             */
             display_name: string | null;
             /**
              * Id
@@ -38652,6 +39444,19 @@ export interface components {
             items: components["schemas"]["TimelineItem"][];
             student: components["schemas"]["InsightStudentRef"];
         };
+        /** TrainingStateOut */
+        TrainingStateOut: {
+            /** Every Months */
+            every_months: number;
+            /** Last Held On */
+            last_held_on: string | null;
+            /** Next Due */
+            next_due: string | null;
+            /** Per Year */
+            per_year: number;
+            /** Sessions Last Year */
+            sessions_last_year: number;
+        };
         /** TypeTotal */
         TypeTotal: {
             /** Code */
@@ -39785,6 +40590,178 @@ export interface components {
              * Format: date
              */
             week_start: string;
+        };
+        /** WellbeingConfirmationOut */
+        WellbeingConfirmationOut: {
+            /** Confirmed By Name */
+            confirmed_by_name: string | null;
+            /**
+             * Confirmed On
+             * Format: date
+             */
+            confirmed_on: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            document: components["schemas"]["DocumentRefOut"] | null;
+            /** Duty */
+            duty: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+        };
+        /**
+         * WellbeingOverviewOut
+         * @description The "Student wellbeing guidelines" checklist and its records (``compliance.read``).
+         */
+        WellbeingOverviewOut: {
+            counts: components["schemas"]["DutyCountsOut"];
+            /** Duties */
+            duties: components["schemas"]["DutyStatusOut"][];
+            /** Helplines */
+            helplines: components["schemas"]["HelplineSuggestionOut"][];
+            /**
+             * Policies
+             * @description Active policies (pickers; managers only).
+             */
+            policies: components["schemas"]["PolicyRefOut"][];
+            profile: components["schemas"]["WellbeingProfileOut"];
+            /** Service Kinds */
+            service_kinds: components["schemas"]["KeyLabelOut"][];
+            /** Services */
+            services: components["schemas"]["WellbeingServiceOut"][];
+            /** Sessions */
+            sessions: components["schemas"]["WellbeingSessionOut"][];
+            /** Source */
+            source: string;
+            /**
+             * Staff
+             * @description Active staff (pickers; managers only).
+             */
+            staff: components["schemas"]["ComplianceOwnerOut"][];
+            /** Student Count */
+            student_count: number;
+            /** Student Threshold */
+            student_threshold: number;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Topics */
+            topics: components["schemas"]["KeyLabelOut"][];
+            training: components["schemas"]["TrainingStateOut"];
+            /** Verified */
+            verified: boolean;
+        };
+        /** WellbeingProfileOut */
+        WellbeingProfileOut: {
+            grievance_contact: components["schemas"]["ComplianceOwnerOut"] | null;
+            policy: components["schemas"]["PolicyRefOut"] | null;
+            /** Residential */
+            residential: boolean;
+            /**
+             * Version
+             * @description 0 until first saved (send If-Match W/"0").
+             */
+            version: number;
+        };
+        /** WellbeingServiceOut */
+        WellbeingServiceOut: {
+            counsellor: components["schemas"]["ComplianceOwnerOut"] | null;
+            /** Display */
+            display: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "in_house_counsellor" | "external_counsellor" | "mental_health_service" | "hospital" | "helpline" | "other";
+            /** Kind Label */
+            kind_label: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "removed";
+            /** Verified On */
+            verified_on: string | null;
+            /** Version */
+            version: number;
+        };
+        /** WellbeingSessionOut */
+        WellbeingSessionOut: {
+            /** Attendees */
+            attendees: components["schemas"]["ComplianceOwnerOut"][];
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "staff" | "parents";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            document: components["schemas"]["DocumentRefOut"] | null;
+            /**
+             * Held On
+             * Format: date
+             */
+            held_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "in_person" | "online";
+            /** Parents Count */
+            parents_count: number | null;
+            /** Recorded By Name */
+            recorded_by_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recorded" | "removed";
+            /** Topic */
+            topic: string;
+            /** Topic Label */
+            topic_label: string;
+            /** Trainer */
+            trainer: string;
+            /** Version */
+            version: number;
+        };
+        /** WellbeingSessionsOut */
+        WellbeingSessionsOut: {
+            /** Items */
+            items: components["schemas"]["WellbeingSessionOut"][];
         };
         /** WhatsAppPreviewIn */
         WhatsAppPreviewIn: {
@@ -45506,6 +46483,502 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegisterSummaryOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_wellbeing_api_v1_compliance_wellbeing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingOverviewOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm_duty_api_v1_compliance_wellbeing_confirmations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DutyStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_helplines_api_v1_compliance_wellbeing_helplines_print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_policy_template_api_v1_compliance_wellbeing_policy_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_checklist_api_v1_compliance_wellbeing_print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_profile_api_v1_compliance_wellbeing_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_service_api_v1_compliance_wellbeing_services_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_service_api_v1_compliance_wellbeing_services__service_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_service_api_v1_compliance_wellbeing_services__service_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingServiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_sessions_api_v1_compliance_wellbeing_sessions_get: {
+        parameters: {
+            query?: {
+                audience?: ("staff" | "parents") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSessionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_session_api_v1_compliance_wellbeing_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_session_api_v1_compliance_wellbeing_sessions__session_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -75413,6 +76886,268 @@ export interface operations {
             /** @description Razorpay could not be asked; Razorpay retries the event. */
             503: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_settings_api_v1_wellbeing_referral_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralSettingsOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_settings_api_v1_wellbeing_referral_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_referrals_api_v1_wellbeing_referrals_get: {
+        parameters: {
+            query?: {
+                open_only?: boolean;
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_referral_api_v1_wellbeing_referrals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_referral_api_v1_wellbeing_referrals__referral_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referral_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_referral_api_v1_wellbeing_referrals__referral_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referral_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content?: never;

@@ -25,7 +25,13 @@ KEY: Final = re.compile(r"^[a-z][a-z0-9_]{1,62}$")
 FEATURE: Final = re.compile(r"^F[A-Z]-\d{2}$")
 
 Source = Literal[
-    "certificate", "register", "disclosure", "privacy_notice", "dpdp_readiness", "not_tracked"
+    "certificate",
+    "register",
+    "disclosure",
+    "privacy_notice",
+    "dpdp_readiness",
+    "wellbeing",
+    "not_tracked",
 ]
 RegisterKey = Literal["admission_withdrawal", "transfer_certificates", "certificates"]
 SOURCES: Final[tuple[str, ...]] = (
@@ -34,6 +40,7 @@ SOURCES: Final[tuple[str, ...]] = (
     "disclosure",
     "privacy_notice",
     "dpdp_readiness",
+    "wellbeing",
     "not_tracked",
 )
 

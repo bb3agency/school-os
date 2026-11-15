@@ -117,8 +117,11 @@ export const SCHOOL_AREAS = {
     "myPolicies",
     "policyTemplates",
     "school.nav",
+    "status",
     "ui",
     "validation",
+    "wellbeing",
+    "wellbeingReferrals",
   ],
   consents: [
     "common",

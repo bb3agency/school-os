@@ -1127,6 +1127,14 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     # FC-09/FC-10: a safety check entry and a policy of school B (_safety, below).
     "check_id": lambda w: _safety().b_id(_ADMIN[0], w, "/api/v1/compliance/checks/"),
     "policy_id": lambda w: _safety().b_id(_ADMIN[0], w, "/api/v1/compliance/policies/"),
+    # FR-WEL (ADR-0062): school B's wellbeing service, session and referral (_wellbeing, below).
+    "service_id": lambda w: _wellbeing().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/wellbeing/services/"
+    ),
+    "session_id": lambda w: _wellbeing().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/wellbeing/sessions/"
+    ),
+    "referral_id": lambda w: _wellbeing().b_id(_ADMIN[0], w, "/api/v1/wellbeing/referrals/"),
     # FP-02 follow-up (FR-MSG-060): an urgent closure message of school B.
     "closure_id": lambda w: _b_closure(_ADMIN[0], w),
     # FP-06 (FR-MSG-081): a change-of-number slip of school B.
@@ -1343,6 +1351,27 @@ def _safety() -> ModuleType:
 BODIES.update(_safety().BOLA_BODIES)
 
 
+def _wellbeing() -> ModuleType:
+    """tests/compliance/wellbeing_support.py (FR-WEL: a service, session and referral of B)."""
+    name = "sos_test_compliance_wellbeing_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "wellbeing_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FR-WEL (ADR-0062): ``service_id`` / ``session_id`` are school B's wellbeing service and session,
+# ``referral_id`` its referral; the referral routes are the principal's (school A's register is
+# switched on first, so the 404 comes from the lookup).
+BODIES.update(_wellbeing().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_wellbeing().BOLA_PRINCIPAL, "principal"))
+
+
 def _gaps() -> ModuleType:
     """tests/knowledge/gaps_security_support.py (FA-06 knowledge gaps)."""
     name = "sos_test_knowledge_gaps_security_support"
@@ -1421,6 +1450,9 @@ def _b_id(template: str, w: Any) -> uuid.UUID:
     if template.startswith(PRIVACY_REQUESTS):
         value: uuid.UUID = _privacy().b_request(w)
         return value
+    if template.startswith(_wellbeing().BOLA_PREFIXES):
+        wb: uuid.UUID = _wellbeing().b_id(_ADMIN[0], w, template)
+        return wb
     if template.startswith(_safety().BOLA_PREFIXES):
         # FC-09/FC-10: ``check_id`` is a check entry, ``policy_id`` a policy of school B.
         found: uuid.UUID = _safety().b_id(_ADMIN[0], w, template)

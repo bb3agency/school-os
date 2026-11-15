@@ -126,6 +126,22 @@ class PolicyTemplate(_Model):
         return self
 
 
+class OutlineSection(_Model):
+    heading: str = Field(min_length=3, max_length=80)
+    guidance: str = Field(min_length=10, max_length=600)
+
+
+class PolicyOutline(_Model):
+    """A policy outline the office prints and adapts (FR-WEL-005; ``verified: false``)."""
+
+    title: str = Field(min_length=3, max_length=120)
+    verified: bool
+    source: str = Field(min_length=10)
+    ack_roles: tuple[str, ...] = Field(max_length=50)
+    review_months: int = Field(ge=1, le=60)
+    sections: tuple[OutlineSection, ...] = Field(min_length=1, max_length=20)
+
+
 class PolicyRules(_Model):
     version: int = Field(ge=1)
     verified: bool
@@ -135,12 +151,21 @@ class PolicyRules(_Model):
     due_soon_days: int = Field(ge=1, le=180)
     max_roles: int = Field(ge=1, le=50)
     templates: tuple[PolicyTemplate, ...] = Field(default=(), max_length=20)
+    outlines: dict[str, PolicyOutline] = Field(default_factory=dict)
+    """Policy outlines the office prints and adapts by hand (FR-WEL-005)."""
 
     @model_validator(mode="after")
     def _unique_templates(self) -> PolicyRules:
         keys = [t.key for t in self.templates]
         if len(keys) != len(set(keys)):
             raise ValueError("policy template keys must be unique")
+        return self
+
+    @model_validator(mode="after")
+    def _outlines(self) -> PolicyRules:
+        for key in self.outlines:
+            if not KEY.fullmatch(key):
+                raise ValueError(f"bad policy outline key {key!r}")
         return self
 
 
@@ -213,8 +238,11 @@ __all__ = [
     "CheckState",
     "ChecksCatalogue",
     "PolicyRules",
+    "PolicyOutline",
+    "PolicyTemplate",
     "Reminders",
     "ReviewState",
+    "OutlineSection",
     "add_months",
     "check_state",
     "checks",

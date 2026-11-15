@@ -1194,7 +1194,15 @@ export function f3Answer(
 
   // FC-01 / FC-07: the home card and the inspection packs.
   if (path === "/api/v1/compliance/summary" && get)
-    return [200, { expired: 1, expiring: 2, missing: 3 } satisfies Schemas["RegisterSummaryOut"]];
+    return [
+      200,
+      {
+        expired: 1,
+        expiring: 2,
+        missing: 3,
+        wellbeing_open: 0,
+      } satisfies Schemas["RegisterSummaryOut"],
+    ];
   if (path === "/api/v1/compliance/inspection-readiness" && get) return [200, readiness()];
   if (path === "/api/v1/compliance/inspection-packs" && get) return [200, state.packs];
   if (path === "/api/v1/compliance/inspection-packs" && post) {
