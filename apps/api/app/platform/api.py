@@ -31,6 +31,7 @@ from app.platform import (
     announcements,
     audit_view,
     billing,
+    billing_emails,
     breakglass,
     dashboard,
     flags,
@@ -86,6 +87,7 @@ from app.platform.schemas import (
     InvoicePaymentLinkOut,
     InvoicePaymentLinksOut,
     InvoicePdfDownloadOut,
+    InvoiceRemindersOut,
     InvoiceRunIn,
     JobOut,
     LegalHoldsOut,
@@ -1131,6 +1133,38 @@ def check_invoice_payment_link(
     """Ask Razorpay about an active link now and apply a captured payment the webhook missed
     (same checks as the webhook; audited as ``payment.online_received``)."""
     return payment_links.check_link(_actor(ctx), link_id)
+
+
+# --- FR-PLT-019 payment reminder e-mails (FR-PLT-061..068; D94) --------------------------------
+
+
+@router.get("/invoices/{invoice_id}/reminders", response_model=InvoiceRemindersOut)
+def get_invoice_reminders(
+    *, invoice_id: uuid.UUID, ctx: Annotated[Ctx, InvRead]
+) -> InvoiceRemindersOut:
+    """The invoice's payment reminder steps (at issue, before, on and after the due date) with
+    what was e-mailed to the billing contact and when, whether e-mail is set up (``enabled``)
+    and whether its reminders are paused. 404 for an unknown invoice. Not audited (a read)."""
+    return billing_emails.reminder_history(invoice_id)
+
+
+@router.post("/invoices/{invoice_id}/reminders/pause", response_model=InvoiceRemindersOut)
+def pause_invoice_reminders(
+    *, invoice_id: uuid.UUID, data: Reasoned, ctx: Annotated[Ctx, InvManage]
+) -> InvoiceRemindersOut:
+    """Stop the reminder e-mails of one issued invoice, with a reason (10-500 characters).
+    409 ``invalid_state`` (draft, paid or void) or ``already_paused``. Audited as
+    ``invoice.reminders_paused``."""
+    return billing_emails.pause_reminders(_actor(ctx), invoice_id, data.reason)
+
+
+@router.post("/invoices/{invoice_id}/reminders/resume", response_model=InvoiceRemindersOut)
+def resume_invoice_reminders(
+    *, invoice_id: uuid.UUID, ctx: Annotated[Ctx, InvManage]
+) -> InvoiceRemindersOut:
+    """Start the reminder e-mails again. Steps whose day passed while paused are not sent late
+    (beyond the catch-up window). 409 ``not_paused``. Audited as ``invoice.reminders_resumed``."""
+    return billing_emails.resume_reminders(_actor(ctx), invoice_id)
 
 
 @router.post("/invoice-runs", response_model=JobOut, status_code=202)
