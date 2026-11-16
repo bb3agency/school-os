@@ -89,7 +89,7 @@ CREATE INDEX attendance_letters_section_idx ON sis.attendance_letters (tenant_id
 -- FR-ATT-063: a letter once issued is never changed (the offboarding purge deletes; nothing
 -- updates).
 CREATE FUNCTION sis.tg_attendance_letters_append_only() RETURNS trigger
-  LANGUAGE plpgsql AS $$
+  LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   RAISE EXCEPTION 'attendance letters are append-only'
     USING ERRCODE = 'check_violation', CONSTRAINT = 'attendance_letters_append_only';
