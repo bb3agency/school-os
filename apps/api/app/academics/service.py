@@ -61,6 +61,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.academics import (
+    attendance_letters,
     board_marks,
     remark_facts,
     remark_phrases,
@@ -68,6 +69,7 @@ from app.academics import (
     report_cards,
     sheets,
 )
+from app.academics import attendance_letters_repository as lrepo
 from app.academics import calendar_service as cal_service
 from app.academics import eligibility_repository as erepo
 from app.academics import report_card_repository as rrepo
@@ -1698,6 +1700,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *srepo.export_tables(session),
         *rrepo.export_tables(session),
         *erepo.export_tables(session),
+        *lrepo.export_tables(session),
     ]
 
 
@@ -1705,6 +1708,8 @@ _PURGE = purging.PurgeTables(
     deleted=(
         # FT-04 (0110): cards reference batches, documents and students; results reference
         # subjects and students; all go before the tables they point at.
+        # FT-07 (0134): parent letters reference students and sections.
+        "sis.attendance_letters",
         # FT-07 (0129): condonation requests reference students, sections and documents.
         "sis.attendance_condonations",
         "sis.attendance_eligibility_settings",
@@ -1763,10 +1768,17 @@ parent_report_card_pdf = report_card_share.parent_report_card_pdf
 report_card_ids_of_student = report_card_share.report_card_ids_of_student
 report_card_share_audience = report_card_share.share_audience
 report_card_shareable = report_card_share.card_shareable
+# FT-07 (FR-ATT-071): the attendance letters a WhatsApp message goes out for
+# (app.messaging.sends.attendance_letters).
+AttendanceLetterAudience = attendance_letters.LetterAudience
+AttendanceLetterMessage = attendance_letters.LetterMessage
+attendance_letter_audience = attendance_letters.letter_message_audience
+ATTENDANCE_LETTERS_READ = attendance_letters.READ
 # FR-PTM-016: a section's approved cards for the PTM pack (None without reach or approval).
 approved_report_cards_page = report_cards.approved_cards_page
 
 __all__ = [
+    "ATTENDANCE_LETTERS_READ",
     "ATTENDANCE_READ",
     "ATTENDANCE_RECORD",
     "BEFORE_ENROLMENT_CODE",
@@ -1785,6 +1797,8 @@ __all__ = [
     "REPORT_CARD_SHARE",
     "YEAR_RESULT_CONFIRM",
     "YEAR_RESULT_READ",
+    "AttendanceLetterAudience",
+    "AttendanceLetterMessage",
     "AttendanceRates",
     "AttendanceSummary",
     "BoardMark",
@@ -1806,6 +1820,7 @@ __all__ = [
     "attendance_completeness",
     "attendance_day",
     "attendance_history",
+    "attendance_letter_audience",
     "attendance_month",
     "attendance_period",
     "attendance_rates_for_ask",

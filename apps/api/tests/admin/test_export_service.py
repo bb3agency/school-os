@@ -207,6 +207,8 @@ EXPECTED_TABLES = {
     # FT-07 (0129_attendance_eligibility): counting windows and the condonation register.
     "attendance_eligibility_settings",
     "attendance_condonations",
+    # FT-07 (0134_attendance_letters): the append-only parent letter register.
+    "attendance_letters",
     # ADR-0066 (0121_hpc_cards): holistic progress card formats, entries, batches and cards.
     "hpc_class_formats",
     "hpc_entries",
