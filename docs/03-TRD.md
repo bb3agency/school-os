@@ -2750,6 +2750,31 @@ Web only, plus the optional `Idempotency-Key` on the marks save (`app/academics/
 
 *As built (wave F12, 2026-11-17):* FR-ATT-081..088 and FR-MRK-061..066 are built and tested (`apps/api/tests/academics/test_marks_drafts.py`, `tests/security/test_api_contract_guards.py` without the marks exemption, `apps/web/src/lib/entry-drafts.test.ts`, `apps/web/src/features/insights/marks-draft.test.tsx`, `apps/web/e2e/f12.spec.ts` with the stand-in `e2e/support/f12-api.ts`). Lead decision D95 (PO to confirm): `localStorage` for 12 hours; drafts cleared on school switch; HPC gets the leave warning and the offline line but no device draft (its text cells may describe the child); attendance keeps the D87 automatic retry of a pressed Save.
 
+### 3.70 Accessibility sweep (NFR-A11Y-002..010) (wave F12-I; pilot gate; lead decision D95, PO to confirm)
+
+Test-only, plus the fixes the sweep found. One Playwright spec, `apps/web/e2e/a11y-all.spec.ts`, opens every page of the app router against the stand-in IdP and canned API (`E2E_STAND_IN=1`). The page list is read from the filesystem (`apps/web/e2e/support/a11y-routes.ts`); `support/a11y-api.ts` adds the canned GETs no other stand-in answered.
+
+| ID | Requirement | V |
+|---|---|---|
+| NFR-A11Y-002 | Every page of the web app (`src/app/**/page.tsx`) MUST be swept automatically. The list comes from the filesystem, so a new page joins at once. A dynamic page needs a stand-in fixture URL. A page left out needs an entry in an explicit skip list with its reason (dev-only tools, redirect-only and OAuth return pages, the cookie-gated parent view and one print page covered by their own specs). A guard test fails on a dynamic page with neither, and on a skip for a page that no longer exists. *(Lead decision D95, PO to confirm.)* | T |
+| NFR-A11Y-003 | Every swept page MUST have no axe-core violation with the WCAG 2.0, 2.1 and 2.2 A and AA tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`). No rule is disabled. A rule may be disabled only for a named third-party element, with the reason written next to it in the spec and in docs/17 §7.1 (none today). | T |
+| NFR-A11Y-004 | Every swept page MUST have exactly one visible level-1 heading. This includes the not-found, no-access and step-up pages. | T |
+| NFR-A11Y-005 | The first Tab stop of every page MUST show a visible focus indicator (outline or ring, docs/17 §2 rule 1). | T |
+| NFR-A11Y-006 | The content of every page MUST be reachable by keyboard. Either the first Tab stop is the skip link and Enter moves focus into `<main>`, or Tab reaches a control inside `<main>` within 60 stops. | T |
+| NFR-A11Y-007 | The school console MUST be swept as the main roles whose canned data covers each area: principal, office admin, cashier/accountant (fees through the F3 office admin), DPO, exam coordinator and teacher. The home page MUST be checked for each of these roles. The operator console MUST be swept as the platform owner. *(Lead decision D95, PO to confirm.)* | T |
+| NFR-A11Y-008 | A page that needs data MUST be opened with stand-in fixture ids (synthetic only). A GET that no stand-in answered MUST get one (`e2e/support/a11y-api.ts`: public certificate verification). A dynamic page with no canned record is checked in its "not found" or error state with a fixed synthetic id. | T |
+| NFR-A11Y-009 | Marketing, account (signed out), parent and verification pages MUST be swept at 1366×768 and at a 375×812 phone. The parent and verification pages are opened on the public origin (project `chromium-parent`). In e2e, `VERIFY_BASE_URL` equals the public origin, as on a dedicated host. | T |
+| NFR-A11Y-010 | Every violation found MUST be fixed in the component that owns it, with the docs/17 tokens, never by silencing a rule. The sweep runs in `make e2e` with the existing `a11y.spec.ts` and `responsive.spec.ts`, which keep their Telugu (switch on) and keyboard-path checks. The sweep checks English only (ADR-0036). | T |
+
+*As built (wave F12-I, 2026-11-17):* NFR-A11Y-002..010 are built. The sweep covers all 225 page files: 218 are opened, and 7 are skipped with reasons. The sweep, the routes file and the canned answers are in `apps/web/e2e/`. The Telugu variants are left to `a11y.spec.ts` and `responsive.spec.ts`, which run with the switch on.
+
+Findings fixed:
+- **A page that threw in the browser.** It used to get Next.js's bare fallback document, which had no `lang`, no title, no heading and nothing to focus (axe `html-has-lang`, `document-title`; 38 pages under the canned data). It now gets `app/[locale]/error.tsx`, with the minimal shell, one h1, "Try again" and "Go to home". The new keys are `errors.crashTitle` and `errors.crashBody`.
+- **The receipt, circular and notice detail pages.** They lost their only h1 while loading and when the record was not found. They now keep a page header.
+- **The stand-in API.** It answered unknown record GETs and single-object GETs with a paged empty list, and the pages crashed. It now answers 404 as the API does (`e2e/support/a11y-api.ts`). It also answers the public certificate verification of one synthetic code.
+
+The sweep found no axe violation on any page that rendered, and no rule is disabled. The sweep reports a page that still opens on the error screen. The exception is 17 fees screens, listed with their reason in `KNOWN_STAND_IN_GAPS`: the canned fees API answers their single-object GETs with a paged list. Those screens are checked on the error screen until the fees stand-in gets canned answers.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
@@ -2829,7 +2854,7 @@ Web only, plus the optional `Idempotency-Key` on the marks save (`app/academics/
 | NFR-MNT-001 | Backend unit+integration coverage ≥ 80% on `authz`, `audit`, `students`, `dq`, `changes`, `knowledge`. |
 | NFR-MNT-002 | All modules follow the module structure and dependency rules (import-linter check in CI). |
 | NFR-I18N-001 | All UI strings externalized; `en` and `te` complete; CI fails on missing keys. `te` completeness **deferred: hidden while `SOS_TELUGU_ENABLED` is off (ADR-0036)**; `en` must be complete. |
-| NFR-A11Y-001 | WCAG 2.2 AA for core screens (automated axe checks + manual review per release). |
+| NFR-A11Y-001 | WCAG 2.2 AA for core screens (automated axe checks + manual review per release). Every page is swept automatically since wave F12 (§3.70, NFR-A11Y-002..010). |
 | NFR-CMP-001 | Current Chrome/Edge (Windows 10+), Android Chrome; 1366×768; usable at 1 Mbps. |
 
 ### 4.7 Fleet (dedicated tier) (NFR-FLT)
