@@ -24,6 +24,7 @@ import {
   INCIDENT_KEYS,
   SEVERITIES,
   clockFor,
+  isDrill,
   newIncidentSchema,
   type Clock,
   type Incident,
@@ -163,6 +164,16 @@ export function IncidentsScreen() {
       ),
     },
     {
+      key: "kind",
+      header: t("colKind"),
+      cell: (row) =>
+        isDrill(row) ? (
+          <Pill variant="tag" size="sm" icon={null}>
+            {t("drill")}
+          </Pill>
+        ) : null,
+    },
+    {
       key: "severity",
       header: t("colSeverity"),
       cell: (row) => (
@@ -262,6 +273,14 @@ export function IncidentsScreen() {
                       className="mt-0.5 size-4 accent-primary"
                     />
                     <span>{t("certInRequiredLabel")}</span>
+                  </label>
+                  <label className="flex min-h-10 items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="is_drill"
+                      className="mt-0.5 size-4 accent-primary"
+                    />
+                    <span>{t("isDrillLabel")}</span>
                   </label>
                 </>
               )}

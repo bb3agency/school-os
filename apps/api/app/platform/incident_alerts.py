@@ -25,7 +25,8 @@ alerts **once**:
 The incident rows are locked ``FOR UPDATE SKIP LOCKED`` while a run checks and records them, so
 two overlapping runs cannot alert twice (a row an operator is editing is retried 5 minutes
 later). An overdue clock whose due-soon alert was never sent (for example an incident recorded
-late) alerts as overdue only. Reads platform tables only (ADR-0020).
+late) alerts as overdue only. A drill incident (F11-E) neither alerts nor shows here; its own
+drill report holds its clocks. Reads platform tables only (ADR-0020).
 
 :func:`open_clocks` reads the same clocks for the console (the operator dashboard tile and the
 banner on the incidents list), without locking or alerting.
@@ -134,6 +135,7 @@ def _candidates(
         )
         .where(
             i.c.status != "closed",
+            i.c.is_drill.is_(False),  # F11-E: a drill never pages the on-call
             or_(
                 and_(i.c.cert_in_required.is_(True), i.c.cert_in_reported_at.is_(None)),
                 i.c.confirmed_at.is_not(None),

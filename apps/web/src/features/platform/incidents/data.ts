@@ -90,7 +90,20 @@ export const newIncidentSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "on"),
+  // F11-E: a rehearsal; no school ever sees it. Fixed once the record is opened.
+  is_drill: z
+    .string()
+    .optional()
+    .transform((value) => value === "on"),
 });
+
+/**
+ * Whether an incident is a drill (F11-E). `is_drill` is new in `IncidentOut`; until the lead
+ * regenerates the client it is read through this helper.
+ */
+export function isDrill(incident: object): boolean {
+  return (incident as { is_drill?: unknown }).is_drill === true;
+}
 
 export const addSchoolSchema = z
   .object({

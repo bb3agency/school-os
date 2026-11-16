@@ -859,7 +859,8 @@
       },
       "incidents": "సంఘటనలు",
       "groups": "పాఠశాల సమూహాలు",
-      "whatsappRelay": "WhatsApp రిలే"
+      "whatsappRelay": "WhatsApp రిలే",
+      "drills": "Drills"
     },
     "noStudentData": "ప్లాట్‌ఫామ్ అడ్మిన్ ప్యానెల్‌లో విద్యార్థుల రికార్డులు ఎప్పుడూ కనిపించవు.",
     "dashboard": {
@@ -2056,6 +2057,14 @@
         "reopen_changed": {
           "title": "ఘటన మారింది",
           "body": "ఘటన మళ్లీ తెరవబడింది. పేజీని మళ్లీ లోడ్ చేసి మళ్లీ నమోదు చేయండి."
+        },
+        "drill_step_recorded": {
+          "title": "This step is already recorded",
+          "body": "Each drill step is recorded once. Reload the page to see its time."
+        },
+        "not_a_drill": {
+          "title": "This is a real incident",
+          "body": "Drill steps and drill reports are for drills only."
         }
       },
       "reopenToldChannel": "పాఠశాలకు ఎలా చెప్పారు",
@@ -2063,7 +2072,12 @@
         "phone": "ఫోన్ ద్వారా",
         "email": "ఇ-మెయిల్ ద్వారా",
         "in_person": "నేరుగా కలిసి"
-      }
+      },
+      "colKind": "Kind",
+      "drill": "Drill",
+      "isDrillLabel": "This is a drill (a rehearsal: no school sees it and no alert pages the on-call)",
+      "drillTitle": "This incident is a drill",
+      "drillBody": "It runs the same clocks, confirmations and close rules as a real incident, but no school ever sees it. Record each step as you rehearse it; the drill report below shows the minutes to every deadline."
     },
     "groups": {
       "title": "పాఠశాల సమూహాలు",
@@ -2263,6 +2277,135 @@
           "body": "ఈ WhatsApp వ్యాపార ఖాతా మరో పాఠశాలకు వెళ్తోంది. ముందుగా అక్కడ ఆఫ్ చేయండి."
         }
       }
+    },
+    "drills": {
+      "title": "Drills",
+      "description": "The CERT-In point of contact and the restore drills SchoolOS has run, with the RPO and RTO achieved against the targets. Incident drills are incidents opened as a drill.",
+      "noPermissionTitle": "You cannot see drills",
+      "noPermissionBody": "Ask a platform owner for a role that can read incidents or drills.",
+      "loading": "Loading…",
+      "loadErrorTitle": "Could not load",
+      "loadErrorBody": "Reload the page. If it keeps failing, tell the platform team.",
+      "contactTitle": "CERT-In point of contact",
+      "contactDescription": "The person who files SchoolOS's report to CERT-In within 6 hours of noticing an incident. Name and role only; reach them through the on-call list.",
+      "contactCurrent": "{name}, {role}. Designated {when}.",
+      "contactNoneTitle": "No CERT-In point of contact designated",
+      "contactNoneBody": "A platform owner must designate one before the pilot. A drill does not pass without one.",
+      "contactDesignate": "Designate",
+      "contactReplace": "Replace",
+      "contactDialogTitle": "Designate the CERT-In point of contact",
+      "contactDialogBody": "Type the name and role only. No phone number, e-mail address or other number.",
+      "contactName": "Name",
+      "contactRole": "Role",
+      "contactRoleHint": "For example: security lead.",
+      "restoreTitle": "Restore drills",
+      "restoreDescription": "Each restore drill as run: where, the backup point restored, the restore times and the checks. RPO is the failure time minus the backup point; RTO is the finish minus the failure time.",
+      "record": "Record restore drill",
+      "recordTitle": "Record a restore drill",
+      "recordBody": "Use the figures from the drill as run (the local helper prints them). Labels, times and check results only.",
+      "recordConsequence": "The record cannot be changed afterwards.",
+      "environmentLabel": "Environment",
+      "environments": {
+        "local": "Local (synthetic)",
+        "staging": "Staging",
+        "dedicated": "Dedicated host"
+      },
+      "environmentWithHost": "{environment} ({host})",
+      "hostLabel": "Host label",
+      "hostLabelHint": "Required for a dedicated host. Lower-case letters, digits and hyphens.",
+      "fields": {
+        "backup_point_at": "Backup point",
+        "failure_at": "Failure declared",
+        "restore_started_at": "Restore started",
+        "restore_finished_at": "Restore finished"
+      },
+      "hints": {
+        "backup_point_at": "The newest transaction the restore recovered.",
+        "failure_at": "Leave empty to use the restore start.",
+        "restore_started_at": "When the restore began.",
+        "restore_finished_at": "When the copy passed its checks and served again."
+      },
+      "checksLegend": "Checks",
+      "checks": {
+        "alembic_revision": "Alembic revision equals the release",
+        "row_counts": "Row counts match the source",
+        "rls_forced": "RLS on every school table",
+        "no_bypassrls": "No role bypasses RLS",
+        "audit_chains": "Audit chains verify on the copy",
+        "tenant_isolation": "One school cannot read another",
+        "app_health": "Application health on the copy"
+      },
+      "checkResults": {
+        "pass": "Pass",
+        "fail": "Fail",
+        "skipped": "Skipped"
+      },
+      "resultLabel": "Result",
+      "results": {
+        "passed": "Passed",
+        "failed": "Failed"
+      },
+      "colRestoreStarted": "Restore started",
+      "colEnvironment": "Environment",
+      "colRpo": "RPO",
+      "colRto": "RTO",
+      "colChecks": "Checks",
+      "colResult": "Result",
+      "minutesOf": "{minutes} of {target} min",
+      "checksSummary": "{pass} pass, {fail} fail, {skipped} skipped",
+      "emptyTitle": "No restore drills yet",
+      "emptyBody": "Record the first drill after running it on staging or a dedicated host.",
+      "reportTitle": "Drill report",
+      "reportDescription": "Each step with its time, and the minutes to every deadline against the targets.",
+      "reportPassed": "Passed",
+      "reportNotPassed": "Not passed yet",
+      "targetsMet": "{met} of {total} targets met",
+      "certInDue": "CERT-In due {when}",
+      "targetsCaption": "Deadlines and minutes achieved",
+      "colStep": "Step",
+      "colFrom": "Clock",
+      "colTarget": "Target (min)",
+      "colAchieved": "Achieved (min)",
+      "colMet": "Met",
+      "met": "Met",
+      "missed": "Missed",
+      "notReached": "Not reached",
+      "clocks": {
+        "t0": "From T0",
+        "confirmed": "From confirmation"
+      },
+      "sources": {
+        "auto": "recorded by SchoolOS",
+        "operator": "recorded by hand"
+      },
+      "timelineLine": "{when} (T0 + {minutes} min): {step}, {source}",
+      "recordStep": "Record a step",
+      "recordStepTitle": "Record a drill step",
+      "stepLabel": "Step",
+      "stepAt": "When it happened",
+      "steps": {
+        "record_opened": "Record opened",
+        "school_listed": "First school listed",
+        "first_confirmation": "First confirmation",
+        "confirmed": "Second confirmation",
+        "contained": "Contained",
+        "cert_in_reported": "CERT-In reported",
+        "schools_notified": "Every school notified",
+        "resolved": "Resolved",
+        "closed": "Closed",
+        "poc_contacted": "CERT-In contact reached",
+        "cert_in_decision": "CERT-In decision taken",
+        "evidence_preserved": "Evidence preserved",
+        "schools_phoned": "Schools phoned",
+        "postmortem_done": "Postmortem written"
+      },
+      "errors": {
+        "date_in_future": {
+          "title": "A time is in the future",
+          "body": "Use the times the drill actually ran."
+        }
+      },
+      "stepUnknown": "Other step"
     }
   },
   "errors": {
@@ -2911,7 +3054,11 @@
     "writeOffAboveDue": "ఇది లైన్‌పై ఇంకా బాకీ ఉన్నదానికంటే ఎక్కువ. బాకీ మొత్తానికి లేదా తక్కువకు తగ్గించండి.",
     "invalidAdmissionNo": "అక్షరాలు, అంకెలు, / . _ - మాత్రమే వాడండి (గరిష్టంగా 32).",
     "allocationsDoNotAddUp": "ప్రతి విద్యార్థి మొత్తాలు చెల్లింపుకు సరిపోవాలి.",
-    "invalidWabaId": "ఖాతా ఐడీని నమోదు చేయండి: 5 నుండి 32 అంకెలు."
+    "invalidWabaId": "ఖాతా ఐడీని నమోదు చేయండి: 5 నుండి 32 అంకెలు.",
+    "nameAndRoleOnly": "Type the name and role only: no digits and no e-mail address.",
+    "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
+    "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
+    "failedCheck": "A drill with a failed check is recorded as failed."
   },
   "support": {
     "piiWarningTitle": "విద్యార్థుల వ్యక్తిగత వివరాలు చేర్చవద్దు",

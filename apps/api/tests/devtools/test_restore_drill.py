@@ -198,3 +198,44 @@ def test_SEC_024_small_restore_drill_passes(tmp_path: Path) -> None:
     assert report["rto"]["within_dedicated"] is True
     md = (tmp_path / "drill.md").read_text("utf-8")
     assert "Result: **PASS**" in md
+    record = summary["control_plane_record"]
+    assert record["environment"] == "local"
+    assert record["result"] == "passed"
+    assert record["checks"]["row_counts"] == "pass"
+
+
+# --- figures for the control plane (F11-E) -------------------------------------------------------
+
+
+def test_FR_PLT_104_control_plane_record_maps_every_checklist_code() -> None:
+    """The printed record carries exactly the checklist of app/platform/drills.yaml, so an
+    operator can record it as is (POST /api/v1/platform/restore-drills)."""
+    from app.platform.drills import RestoreDrillIn, restore_checks
+
+    assert set(drill.CONTROL_PLANE_CHECKS) == set(restore_checks())
+    result = _result(True)
+    assert drill.control_plane_record(result) is None  # no restore times yet
+    for name in {n for names in drill.CONTROL_PLANE_CHECKS.values() for n in names}:
+        if name != "per-table row counts equal":
+            result.check(name, True, "")
+    result.times_utc = {
+        "backup_point_at": "2026-11-01T10:00:00+00:00",
+        "restore_started_at": "2026-11-01T10:00:05+00:00",
+        "restore_finished_at": "2026-11-01T10:00:20+00:00",
+    }
+    record = drill.control_plane_record(result)
+    assert record is not None
+    assert record["environment"] == "local"
+    assert record["checks"]["app_health"] == "skipped"
+    assert record["checks"]["row_counts"] == "pass"
+    assert record["result"] == "passed"
+    RestoreDrillIn.model_validate(record)  # the control plane accepts it unchanged
+
+    failed = _result(False)
+    failed.times_utc = result.times_utc
+    record = drill.control_plane_record(failed)
+    assert record is not None
+    assert record["checks"]["row_counts"] == "fail"
+    assert record["checks"]["audit_chains"] == "fail"  # not run counts as failed
+    assert record["result"] == "failed"
+    RestoreDrillIn.model_validate(record)

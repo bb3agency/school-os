@@ -22,6 +22,7 @@ import { formList } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { requiredInt } from "@/lib/validation";
 import { ifMatch, useCan, useOperatorMe, useSchoolDirectory } from "../data";
+import { DrillReportCard } from "../drills/DrillReportCard";
 import { CertInClock, IncidentStatusPill, useClockText, useMinuteTick } from "./IncidentsScreen";
 import {
   INCIDENTS_MANAGE,
@@ -30,6 +31,7 @@ import {
   addSchoolSchema,
   clockFor,
   confirmationOf,
+  isDrill,
   reopenOf,
   reopenSchema,
   reopenTellPending,
@@ -89,10 +91,24 @@ export function IncidentDetailScreen({ incidentId }: { incidentId: string }) {
       <PageHeader
         breadcrumb={crumbs}
         title={t("detailHeading", { when: formatDateTime(data.opened_at) ?? "" })}
-        badge={<IncidentStatusPill status={data.status} />}
+        badge={
+          <span className="flex flex-wrap gap-2">
+            <IncidentStatusPill status={data.status} />
+            {isDrill(data) ? (
+              <Pill variant="tag" icon={null}>
+                {t("drill")}
+              </Pill>
+            ) : null}
+          </span>
+        }
         description={data.summary}
         actions={manage ? <StatusDialog incident={data} /> : undefined}
       />
+      {isDrill(data) ? (
+        <Alert tone="info" title={t("drillTitle")}>
+          {t("drillBody")}
+        </Alert>
+      ) : null}
       {closed ? <ReopenCard incident={data} manage={can(INCIDENTS_MANAGE)} /> : null}
       <Card title={t("certInTitle")} description={t("certInDescription")}>
         <div className="flex flex-wrap items-center gap-3">
@@ -104,6 +120,9 @@ export function IncidentDetailScreen({ incidentId }: { incidentId: string }) {
       </Card>
       <ConfirmationCard incident={data} manage={manage} />
       <Schools incident={data} manage={manage} />
+      {isDrill(data) ? (
+        <DrillReportCard incidentId={data.id} manage={can(INCIDENTS_MANAGE)} />
+      ) : null}
     </div>
   );
 }

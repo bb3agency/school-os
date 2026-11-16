@@ -627,6 +627,9 @@ IDEMPOTENCY_EXEMPT = {
     # F1 (D49): a dedicated school told of a reopen by phone.
     ("POST", "/api/v1/platform/incidents/{incident_id}/reopen:told"): "a state transition: a "
     "repeat answers 409 reopen_not_pending",
+    # F11-E: a hand-kept drill step is recorded once per incident and step (UNIQUE).
+    ("POST", "/api/v1/platform/incidents/{incident_id}/drill-steps"): "once per step: a repeat "
+    "answers 409 drill_step_recorded",
     ("POST", "/api/v1/disclosure/link/rotate"): "a state change (step-up, audited): a repeat "
     "only issues another link and revokes the previous one",
     # FR-PUB-025: the link key is shown once and never stored, so a replayed answer cannot hold
