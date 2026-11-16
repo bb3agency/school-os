@@ -41,10 +41,18 @@ import unicodedata
 import uuid
 from functools import lru_cache
 from importlib import resources
-from typing import Any, Final, Literal
+from typing import Annotated, Any, Final, Literal
 
 import yaml
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -70,6 +78,9 @@ Environment = Literal["local", "staging", "dedicated"]
 CheckResult = Literal["pass", "fail", "skipped"]
 DrillResult = Literal["passed", "failed"]
 ClockName = Literal["t0", "confirmed"]
+CheckCode = Annotated[
+    str, StringConstraints(min_length=2, max_length=40, pattern=r"^[a-z][a-z_]{1,39}$")
+]
 
 
 # --- configuration ----------------------------------------------------------------------------
@@ -419,8 +430,9 @@ class RestoreDrillIn(_In):
     restore_finished_at: AwareDatetime = Field(
         description="When the restored database passed its checks and served again."
     )
-    checks: dict[str, CheckResult] = Field(
-        description="Every check code of the drills.yaml checklist: pass, fail or skipped."
+    checks: dict[CheckCode, CheckResult] = Field(
+        max_length=20,
+        description="Every check code of the drills.yaml checklist: pass, fail or skipped.",
     )
     result: DrillResult
 
