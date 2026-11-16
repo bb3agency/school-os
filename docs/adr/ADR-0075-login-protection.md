@@ -54,7 +54,7 @@ What SchoolOS actually sees of a sign-in (checked against the BFF handlers, the 
 
 - PO: decision 6 (Plus on the staff pool before general availability) and, if wanted, the reset-audit trigger (decision 4).
 - Built (F11-F): the "Unlock sign-in" action on the staff account screen (`POST /users/{id}/sign-in-unlock`, generated client).
-- Lockout notifications to the person and the school's admins (docs/07 §5.1) are not built.
+- Lockout notifications to the person and the school's admins (docs/07 §5.1): built in F12 with password-reset auditing ([ADR-0077](ADR-0077-cognito-sign-in-events-into-the-school-audit-chain.md)), which amends decision 4.
 
 ## Related requirements
 
