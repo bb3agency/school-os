@@ -129,6 +129,13 @@ export function PlatformShell({
           icon: "alert",
         },
         {
+          // F11-E: the CERT-In point of contact and restore drills (RPO/RTO).
+          href: "/platform/drills",
+          label: t("platform.nav.drills"),
+          anyOf: ["platform.drills.read", "platform.incidents.read"],
+          icon: "clock",
+        },
+        {
           href: "/platform/operators",
           label: t("platform.nav.operators"),
           anyOf: ["platform.operators.manage"],

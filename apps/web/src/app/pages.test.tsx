@@ -29,6 +29,7 @@ import PlatformAuditPage from "./[locale]/platform/audit/page";
 import PlatformBreakGlassPage from "./[locale]/platform/break-glass/page";
 import PlatformFlagsPage from "./[locale]/platform/flags/page";
 import PlatformIncidentsPage from "./[locale]/platform/incidents/page";
+import PlatformDrillsPage from "./[locale]/platform/drills/page";
 import PlatformGroupsPage from "./[locale]/platform/groups/page";
 import PlatformFleetPage from "./[locale]/platform/fleet/page";
 import PlatformWhatsAppRelayPage from "./[locale]/platform/whatsapp-relay/page";
@@ -166,6 +167,12 @@ const pages: PageCase[] = [
     name: "incidents",
     title: (m) => m.platform.incidents.title,
     render: () => <PlatformIncidentsPage />,
+  },
+  // F11-E: the CERT-In point of contact and restore drills.
+  {
+    name: "drills",
+    title: (m) => m.platform.drills.title,
+    render: () => <PlatformDrillsPage />,
   },
   // FA-09 (ADR-0069): school groups.
   {

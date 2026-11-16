@@ -46,6 +46,7 @@ export type ErrorNamespace =
   | "breaches"
   | "holds"
   | "platform.incidents"
+  | "platform.drills"
   | "portalCalendar"
   | "privacy"
   | "disclosure"
