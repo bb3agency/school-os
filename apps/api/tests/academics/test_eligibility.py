@@ -146,6 +146,13 @@ def test_FR_ATT_057_information_only_no_other_module_reads_eligibility() -> None
         if rel.startswith("academics/") or rel == "main.py":
             continue
         source = path.read_text("utf-8")
+        if rel == "documents/repository.py":
+            # The one allowed mention: the DPDP student-document link catalog (FR-DPDP-009) names
+            # the condonation evidence link so a subject report and erasure find the document. It
+            # joins links only and never reads eligibility.
+            source = source.replace(
+                '("sis.attendance_condonations", "document_id", "student_id"),', "", 1
+            )
         if (
             "academics.eligibility" in source
             or "attendance_condonations" in source
