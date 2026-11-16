@@ -77,3 +77,22 @@ Pooled platform in AWS ap-south-1: ECS Fargate (web, api, worker, beat), RDS Pos
 ## Related requirements
 
 FR-PLT-002, FR-PLT-003, FR-PLT-023..025, NFR-AVL-002, NFR-AVL-005, NFR-FLT-001, NFR-FLT-002, NFR-PRV-001, SEC-028, SEC-030; 01 §11; 04 §16; 08 §1, §14; 10 §15; 16.
+
+
+## Amendment 2026-11-17: host and control-plane version skew (wave F12-H)
+
+**Context.** Dedicated hosts and the control plane run different releases for days at a time (NFR-FLT-002 allows one release of lag). Until now every model a host sends refused unknown fields (`extra="forbid"`), so a host one release *newer* than the control plane, for example one sending the optional `usage.generated_file_bytes` before the control plane knew it, would have had its whole signed heartbeat refused, gone `unreachable` after 20 minutes and stopped reporting usage. The only protection was the upgrade order.
+
+**Decision.** A written compatibility policy for every machine-to-machine schema between a host and the control plane (docs/16 §12.6; FR-PLT-106..112):
+
+1. **Inbound (host → control plane): lenient on names, strict on values.** The models a host sends (`HeartbeatIn` and its blocks, `RelayPullIn`; pinned in `app/platform/host_compat.py::LENIENT_HOST_MODELS`) ignore unknown fields (`extra="ignore"`). The control plane never refuses a heartbeat or a relay pull because of an unknown field from a host up to one release newer. Known fields stay typed and constrained: an unknown enum value, a wrong type or a new `schema_version` is still `422`.
+2. **Ignored is never stored.** What is stored (`platform.deployments.last_heartbeat`, the usage rows) is written from the validated model, so an ignored field never reaches storage. Its dotted name (shape-checked; any other name shows as `?`) and the count are logged once per request (`fleet.heartbeat.unknown_fields`, `fleet.whatsapp_relay.unknown_fields`), never its value.
+3. **Authentication unchanged.** The HMAC is checked first, over the exact raw bytes received, before parsing. Ignoring fields comes after authentication and changes neither the signature, the key, the clock window, the size limit, the nonce nor the rate limit.
+4. **Outbound (control plane → host).** Hosts ignore unknown fields in every answer (`HeartbeatOut` with its flags, AI allowance and billing summary; `RelayPullOut`); none of those models may use `extra="forbid"`. A host stores only its own parsed model (for example the billing summary), so a newer field is not kept either.
+5. **Required fields only in steps.** A new field ships optional with a safe default (expand); it becomes required only after every host and the control plane send it (contract), at least one release later. Removing or retyping a field, a new enum value the older side cannot read, or a changed meaning is a breaking change: it bumps `schema_version`, and the receiving side ships support for the new version first.
+6. **Version recorded.** Each accepted heartbeat records the host's `app_version` on the deployment (the fleet versions view, `GET /api/v1/platform/fleet/versions`) and its `schema_version`, `git_sha` and `db_revision` in `last_heartbeat`.
+7. **Upgrade order.** The control plane (the shared stack) is upgraded first, then the dedicated hosts in waves (docs/10 §15.5). The lenient inbound models are the safety net when that order slips, not a replacement for it.
+
+The other control-plane reads of the school side (AI answer quota alerts, `notifications.quota_sync`; SchoolOS incident notices, `privacy.breach_sync`) run inside the shared deployment through `app.platform.service`, in the same release, so they cross no version boundary. The Tally edge agent talks to the school's own API, not the control plane, and keeps its own contract (ADR-0032).
+
+**Consequences.** Good: a host released ahead of the control plane keeps reporting; additive changes no longer need a lock-step release. Bad: a host bug that misspells a field name is no longer refused; the name shows in the `unknown_fields` log line instead, and that field's data is lost until fixed. Neutral: SEC-028 "strict schema" now reads "typed schema, unknown names ignored and never stored".

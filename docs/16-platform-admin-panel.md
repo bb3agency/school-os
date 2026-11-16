@@ -1167,7 +1167,7 @@ The control plane (`require_fleet_signature()` in `app/platform/fleet.py`) check
 2. `|now − timestamp| ≤ 300 s` (**5-minute skew window**) → else `401`;
 3. body ≤ 16 KB → else `422`;
 4. HMAC over the exact bytes received, compared in constant time → else `401`;
-5. strict schema (unknown fields rejected, no free text) → else `422`;
+5. typed schema (no free text; a field the control plane does not know yet is ignored, never stored and never a reason to refuse, §12.6) → else `422`;
 6. `deployment_id` and `tenant_id` in the body match the registry → else `401`;
 7. `nonce` not seen in the last 10 minutes (Valkey, per deployment) → else `409 replay`;
 8. at most one accepted heartbeat per deployment per minute → else `429`.
@@ -1206,7 +1206,7 @@ No personal data: no names, emails, phone numbers, free text from users, file na
 }
 ```
 
-`usage` is the latest complete IST day; the control plane upserts it once per day. `ai_answers` (billable AI answers, §11) is optional: hosts older than `0041_billing_catalogue` omit it and it is stored as 0. The control plane is upgraded before the hosts (the schema refuses unknown fields).
+`usage` is the latest complete IST day; the control plane upserts it once per day. `ai_answers` (billable AI answers, §11) is optional: hosts older than `0041_billing_catalogue` omit it and it is stored as 0. The control plane is upgraded before the hosts (§12.6); a field it does not know yet is ignored, not refused.
 
 ### 12.4 Response
 
@@ -1241,6 +1241,23 @@ The answer never carries commands; host changes go through the deploy pipeline.
 | `decommissioned` | Offboarded and host destroyed |
 
 Status changes are written to the platform audit log (`actor_type = 'system'`) and drive alerts (11 §11). Every accepted heartbeat updates `last_heartbeat_at`, `last_heartbeat` and `app_version`; individual heartbeats are not audited.
+
+### 12.6 Version skew between hosts and the control plane (ADR-0015 amendment 2026-11-17; FR-PLT-106..112)
+
+| Channel | Direction | Model | Unknown fields |
+|---|---|---|---|
+| `POST /api/v1/fleet/heartbeat` | host → control plane | `HeartbeatIn` (`health`, `queues.*`, `host`, `db`, `backup`, `tls`, `audit`, `usage`) | ignored, name logged, never stored |
+| heartbeat answer | control plane → host | `HeartbeatOut` (`announcements`, `feature_flags`, `ai_allowance`, `billing` with `usage` and `stored_files`) | ignored by the host |
+| `POST /api/v1/fleet/whatsapp-relay/pull` | host → control plane | `RelayPullIn` | ignored, name logged, never stored |
+| relay pull answer | control plane → host | `RelayPullOut` (`envelopes`) | ignored by the host |
+
+- **Lenient on names, strict on values.** The inbound models are pinned in `app/platform/host_compat.py::LENIENT_HOST_MODELS` (`extra="ignore"`); every other `In` model of the control plane keeps `extra="forbid"`. A known field with a wrong type or an unknown enum value, and any `schema_version` other than 1, is still `422`.
+- **Never stored, never logged by value.** Storage is written from the validated model only. One log line per request lists the ignored dotted names in `action` (at most 10, then `+N`; a name not shaped like `[a-z][a-z0-9_]*` shows as `?`) and their number in `count`: `fleet.heartbeat.unknown_fields` / `fleet.whatsapp_relay.unknown_fields`, `outcome: ignored`.
+- **Authentication first, unchanged.** The HMAC covers the exact raw body and is checked before parsing; a field added after signing is a `401`.
+- **Expand → migrate → contract.** A new field ships optional with a safe default; it is made required only when both sides send it, a release later at the earliest. A breaking change bumps `schema_version`, and the receiver supports the new version first.
+- **Recorded.** `app_version` per deployment (fleet versions view, `GET /platform/fleet/versions`); `schema_version`, `git_sha` and `db_revision` in `last_heartbeat`.
+- **Order.** Control plane first, then hosts (docs/10 §15.5).
+- Not crossing a version boundary: `notifications.quota_sync` and `privacy.breach_sync` (incident notices) read the control plane in-process on the shared deployment, in the same release.
 
 ## 13. Dedicated-tier provisioning runbook (outline)
 
