@@ -65,3 +65,20 @@ def test_SEC_053_fingerprint_is_stable_and_short() -> None:
     assert all(c in "0123456789abcdef-" for c in fp)
     assert sealed.b64decode(sealed.b64encode(public)) == public
     assert len(sealed.b64encode(public)) == 43
+
+
+def test_NFR_SEC_013_display_fingerprint_never_looks_like_a_number() -> None:
+    """The shown form passes the audit summary check for every key, including hex forms the
+    redactor reads as an Aadhaar or mobile number (the stored form stays hex)."""
+    import random
+
+    from app.audit.schemas import _clean_string
+
+    assert sealed.display_fingerprint("4f27-3263-5119-8613") == "gvdk-fdjf-hccn-mjcf"
+    rng = random.Random(13)
+    for _ in range(3000):
+        fp = sealed.fingerprint(sealed.public_key_of(rng.randbytes(32)))
+        shown = sealed.display_fingerprint(fp)
+        assert len(shown) == 19
+        assert not any(c.isdigit() for c in shown)
+        assert _clean_string(shown, "key_fingerprint") == shown
