@@ -692,7 +692,6 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/edge/tally/enrol"): "machine route; the one-time code is consumed",
     ("POST", "/api/v1/edge/tally/syncs"): "machine route; sync ids are unique per device",
     ("POST", "/api/v1/sections/{section_id}/attendance"): "an upsert keyed by student and day",
-    ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"): "an upsert keyed by student",
     ("POST", "/api/v1/sections/{section_id}/attendance/sheet"): "a preview; stores nothing",
     ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet"): "a preview",
     # FT-01 (D84): a repeat answers 409 exam_already_locked / exam_not_locked.
