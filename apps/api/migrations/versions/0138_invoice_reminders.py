@@ -1,5 +1,5 @@
 """Billing e-mails from the control plane: invoice payment reminders and usage-threshold
-e-mails to the school's billing contact (FR-PLT-019, FR-PLT-021; FR-PLT-061..072; docs/16
+e-mails to the school's billing contact (FR-PLT-019, FR-PLT-021; FR-PLT-061..069, FR-PLT-080..082; docs/16
 §5.8b; lead decision D94, PO to confirm).
 
 Schema ``platform`` only (control plane, no RLS, no student data; written by ``sos_platform``

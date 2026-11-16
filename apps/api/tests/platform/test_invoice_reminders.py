@@ -1,5 +1,5 @@
 """Payment reminder e-mails of SchoolOS invoices and usage-threshold e-mails to the school's
-billing contact (FR-PLT-019, FR-PLT-021; FR-PLT-061..072; docs/16 §5.8b; lead decision D94).
+billing contact (FR-PLT-019, FR-PLT-021; FR-PLT-061..069, FR-PLT-080..082; docs/16 §5.8b; lead decision D94).
 
 The daily job ``billing.send_emails`` e-mails the billing account's address through the
 invitation e-mail provider (here the in-memory fake): at issue, 3 days before due, on the due
@@ -534,7 +534,7 @@ def test_FR_PLT_069_threshold_crossings_email_the_billing_contact_once(
     assert events[0]["summary"]["outcome"] == "sent"
 
 
-def test_FR_PLT_070_both_new_send_only_100_and_old_crossings_are_not_emailed(
+def test_FR_PLT_080_both_new_send_only_100_and_old_crossings_are_not_emailed(
     new_invoice: NewInvoice, email_on: email.FakeEmailSender
 ) -> None:
     tid, _, _ = new_invoice(issue=False)
@@ -562,7 +562,7 @@ def test_FR_PLT_070_both_new_send_only_100_and_old_crossings_are_not_emailed(
     assert len(_audit(tid, "usage.threshold_emailed")) == 1
 
 
-def test_FR_PLT_071_threshold_emails_skip_closing_schools_and_email_off(
+def test_FR_PLT_081_threshold_emails_skip_closing_schools_and_email_off(
     new_invoice: NewInvoice, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tid, _, _ = new_invoice(issue=False)
