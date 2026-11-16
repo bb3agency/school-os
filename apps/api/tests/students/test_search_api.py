@@ -91,26 +91,50 @@ def test_FR_STU_010_post_search_by_admission_number(world: Any, api: Any) -> Non
     assert _ids(api.call(teacher, "POST", SEARCH, json={"admission_no": number})) == []
 
 
-def test_FR_STU_010_post_search_cursor_pages_like_get(
-    world: Any, api: Any, shared: dict[str, Any]
-) -> None:
-    who = world.person("owner")
-    everything = _ids(api.call(who, "POST", SEARCH, json={"query": "synthetica", "limit": 200}))
-    assert len(everything) >= 3
+def _pages(api: Any, who: Any, body: dict[str, Any], pages: int) -> tuple[list[str], str | None]:
+    """Follow ``next_cursor`` one row at a time for at most ``pages`` pages."""
     seen: list[str] = []
     cursor: str | None = None
-    for _ in range(len(everything) + 1):
-        body: dict[str, Any] = {"query": "synthetica", "limit": 1}
-        if cursor:
-            body["cursor"] = cursor
-        res = api.call(who, "POST", SEARCH, json=body)
+    for _ in range(pages):
+        page_body = {**body, "limit": 1} | ({"cursor": cursor} if cursor else {})
+        res = api.call(who, "POST", SEARCH, json=page_body)
         page = _ids(res)
         assert len(page) <= 1
         seen.extend(page)
         cursor = res.json()["next_cursor"]
         if cursor is None:
             break
-    assert seen == everything
+    return seen, cursor
+
+
+def test_FR_STU_010_post_search_cursor_pages_like_get(
+    world: Any, api: Any, shared: dict[str, Any]
+) -> None:
+    """Cursor pages follow the ranked list.
+
+    School A is session-wide: in a full run the other suites have added well over 60
+    "Synthetica" students by the time this runs. Paging through all of them one row at a time
+    took one request per student and ran into the per-person search budget (60 a minute,
+    ``rate_limits.yaml``; 429), and past 200 the reference list itself was cut short; alone,
+    the school held a handful and it passed. So: a fixed-size prefix of the shared list, and
+    the page-to-the-end check on three students only this test can match (a unique
+    admission-number prefix)."""
+    who = world.person("owner")
+    everything = _ids(api.call(who, "POST", SEARCH, json={"query": "synthetica", "limit": 200}))
+    assert len(everything) >= 3
+    take = min(len(everything), 10)
+    seen, _ = _pages(api, who, {"query": "synthetica"}, take)
+    assert seen == everything[:take]
+    prefix = f"PG{uuid.uuid4().hex[:6].upper()}"
+    for n in range(3):
+        SW.create(
+            world.a, name="Synthetica Cursor Page", section_key="section_9c",
+            admission_no=f"{prefix}{n}",
+        )  # fmt: skip
+    mine = _ids(api.call(who, "POST", SEARCH, json={"query": prefix, "limit": 200}))
+    assert len(mine) == 3
+    seen, cursor = _pages(api, who, {"query": prefix}, len(mine) + 1)
+    assert (seen, cursor) == (mine, None)
     bad = api.call(who, "POST", SEARCH, json={"query": "synthetica", "cursor": "not-a-cursor"})
     assert bad.status_code == 422
 
