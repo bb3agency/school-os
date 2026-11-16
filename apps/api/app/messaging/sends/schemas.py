@@ -213,7 +213,9 @@ class FeeReminderPreviewOut(_Out):
         description="Messages that will be queued (one per account and guardian)."
     )
     skipped_accounts: dict[str, int] = Field(
-        description="Accounts left out by reason code (nothing_due, below_minimum, no_guardian)."
+        description="Accounts left out by reason code (nothing_due, below_minimum, "
+        "reminders_paused: the follow-up log paused fee reminders for the account today, "
+        "no_guardian)."
     )
     skipped_guardians: dict[str, int] = Field(
         description="Guardians of chosen accounts left out by reason code (no_optin, opted_out, "

@@ -19,6 +19,9 @@ ended). No UPI ID, bank or provider id (none is stored).
 FM-11 sponsorships under ``financial_records``: sponsor name and type, the approved share and its
 status (no reasons or notes).
 
+FM-09 follow-ups under ``fee_followups``: each entry's date, what the school did, the outcome,
+the promise and the pause (never the note or who recorded it; ADR-0073).
+
 A guardian otherwise: the schema records no payer guardian on receipts or payments, so there is
 no other fee section. Fee records are kept for the school's accounts: this module never erases.
 """
@@ -43,7 +46,7 @@ from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 from app.fees import _common as c
 from app.fees import autopay_repository as autopay_repo
 from app.fees import financing_repository as frepo
-from app.fees import ledger
+from app.fees import followups, ledger
 from app.fees import repository as repo
 from app.fees import sponsor_repository as srepo
 from app.fees import upi_repository as upi_repo
@@ -341,6 +344,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _refunds_section(session, account_ids),
         _financing_section(session, account_ids),
         _sponsorships_section(session, account_ids),
+        followups.subject_section(session, account_ids),
     ):
         if extra is not None:
             sections.append(extra)

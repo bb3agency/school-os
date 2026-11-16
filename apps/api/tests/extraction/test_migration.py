@@ -330,6 +330,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0130_dedicated_public",  # ADR-0072 template URL origin for dedicated parent pages
         "0131_sibling_concessions",  # FR-FEE-226..245 sibling concessions
         "0132_followups",  # F9 follow-ups (disclosure teachers, PTM cancellation, Tally, staff)
+        "0133_fee_followups",  # FM-09 fee follow-up log (ADR-0073)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

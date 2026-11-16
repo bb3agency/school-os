@@ -920,6 +920,20 @@ def _b_upi(w: Any, key: str) -> uuid.UUID:
     return value
 
 
+def _followups() -> ModuleType:
+    """tests/fees/followups_security_support.py (FM-09 fee follow-up log, ADR-0073)."""
+    name = "sos_test_fees_followups_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "followups_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def _financing() -> ModuleType:
     """tests/fees/financing_security_support.py (ADR-0063 fee financing settlements)."""
     name = "sos_test_fees_financing_security_support"
@@ -1309,6 +1323,7 @@ BODIES.update(_fees().BOLA_BODIES)
 BODIES.update(_upi().BOLA_BODIES)
 BODIES.update(_autopay().BOLA_BODIES)
 BODIES.update(_financing().BOLA_BODIES)
+BODIES.update(_followups().BOLA_BODIES)
 BODIES.update(_sponsors().BOLA_BODIES)
 BODIES.update(_tax().BOLA_BODIES)
 BODIES.update(_addons().BOLA_BODIES)

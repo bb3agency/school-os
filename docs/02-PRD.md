@@ -1192,6 +1192,22 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 
 *As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
 
+#### C46 · Fee follow-up log: calls, promises to pay and reminder pauses (FM-09; ADR-0073; wave F10; lead defaults D93-A, PO to confirm)
+
+Collecting dues is mostly phone calls and visits that are recorded nowhere, while reminders keep going to a family that has agreed a date or is in hardship. SchoolOS keeps a private follow-up log per fee account, as codes and a short note, and fee reminders skip an account the office paused. The log is only for collecting the school's own fees: no public lists, no naming children in class, never withholding a TC, an exam or results (D16).
+
+**US-4601** · As the accountant, I want to log what I did about a family's dues (call made, no answer, spoke to the guardian, visited the office) with an outcome and a short note, so that the next person knows where things stand without a paper register. [FR-FEE-246, FR-FEE-247, FR-FEE-249, FR-FEE-250, FR-FEE-263, FR-FEE-264]
+
+**US-4602** · As the principal, I want to pause fee reminders for an account until a date with a reason (a promise agreed, hardship, a dispute), so that the school does not keep messaging a family it has an understanding with. [FR-FEE-251, FR-FEE-252, FR-FEE-253]
+
+**US-4603** · As the accountant, I want a list of promises to pay that are due and that were broken, so that I call the right families first. [FR-FEE-254, FR-FEE-255, FR-FEE-256, FR-FEE-265]
+
+**US-4604** · As the owner, I want to see how many accounts are paused and how many promises are due or broken, as counts in the dues list and the weekly brief, so that I know how follow-up is going without reading notes about families. [FR-FEE-257, FR-FEE-258]
+
+**US-4605** · As the accountant, I want to correct a wrong entry by adding a new one, so that the log stays an honest history. [FR-FEE-248, FR-FEE-259..FR-FEE-262]
+
+*As built (wave F10, 2026-11-16):* US-4601..US-4605 are built (`app/fees/followups.py`, migration `0133_fee_followups`, web panel on the fee account and the dues list, `/fees/promises`). Lead defaults (PO to confirm): pauses are per account (a message about a student's total skips the student when any account is paused); principal and accountant record (new permission `fee.followup.record`), `finance.read` reads codes only; notes up to 200 characters; pauses up to 60 days, promises up to 120 days ahead; entries deleted 3 years after their date once the account's year ended.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

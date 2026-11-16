@@ -488,6 +488,12 @@ permissions:
     description: See which students are on each add-on fee (transport band, hostel, activity), without amounts
     sensitivity: sensitive
     step_up: false
+  # --- FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; D93-A). Migration 0133_fee_followups
+  # upserts it. School-wide only (FR-FEE-024); reading the log needs finance.read as well.
+  fee.followup.record:
+    description: Log fee follow-ups on a student's dues (calls, visits, promises to pay) and pause fee reminders until a date, and read the short notes
+    sensitivity: sensitive
+    step_up: false
   # --- R2-2D online payments (ADR-0042 decisions 2, 6; docs/07 §6.2; FR-PAY-002..004,
   # FR-PAY-013, FR-PAY-014). Migration 0059_payments_online upserts it.
   payments.configure:

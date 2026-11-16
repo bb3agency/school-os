@@ -23,6 +23,7 @@ NAME = "Kothapalli Synthetica Feeharsha"
 REASON = "Kothapalli family asked for the concession"
 BANK = "Kothapalli Cooperative Bank"
 REFERENCE = "KOTHAREF1234567"
+FOLLOWUP_NOTE = "Kothapalli mother will pay after the harvest"
 
 
 def test_FR_FEE_025_fee_calls_do_not_log_personal_data(
@@ -94,6 +95,17 @@ def test_FR_FEE_025_fee_calls_do_not_log_personal_data(
         "/api/v1/fees/accounts/search",
         json={"query": NAME.split()[1]},
     )
+    # FM-09 (FR-FEE-263): follow-up notes (a refused Aadhaar one too) stay out of logs and audit.
+    for note in (FOLLOWUP_NOTE, f"Kothapalli {aadhaar}"):
+        api.call(
+            accountant,
+            "POST",
+            f"/api/v1/fees/accounts/{account_id}/followups",
+            headers={"Idempotency-Key": uuid.uuid4().hex},
+            json={"action": "spoke_to_guardian", "outcome": "hardship", "note": note},
+        )
+    api.call(accountant, "GET", f"/api/v1/fees/accounts/{account_id}/followups")
+    api.call(accountant, "GET", "/api/v1/fees/followups/promises")
     for r in receipts:
         api.call(accountant, "GET", f"/api/v1/fees/receipts/{r['id']}/print")
     api.call(accountant, "GET", f"/api/v1/fees/accounts/{account_id}/statement")
@@ -101,7 +113,18 @@ def test_FR_FEE_025_fee_calls_do_not_log_personal_data(
     api.call(accountant, "GET", "/api/v1/fees/dues.csv")
     out = capsys.readouterr()
     logs = out.out + out.err
-    for secret in (NAME, "Kothapalli", REASON, BANK, REFERENCE, utr, "123987", aadhaar):
+    for secret in (
+        NAME,
+        "Kothapalli",
+        REASON,
+        BANK,
+        REFERENCE,
+        utr,
+        "123987",
+        aadhaar,
+        FOLLOWUP_NOTE,
+        "harvest",
+    ):
         assert secret not in logs, secret
     with admin_engine.connect() as c:
         from sqlalchemy import text
@@ -115,5 +138,5 @@ def test_FR_FEE_025_fee_calls_do_not_log_personal_data(
                 {"t": school.tenant_id},
             ).all()
         )
-    for secret in (NAME, "Kothapalli", utr, REFERENCE, "123987"):
+    for secret in (NAME, "Kothapalli", utr, REFERENCE, "123987", "harvest", aadhaar):
         assert secret not in summaries, secret

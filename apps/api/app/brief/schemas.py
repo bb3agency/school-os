@@ -53,6 +53,17 @@ class DeadlineOut(BaseModel):
     confirmed: bool
 
 
+class FeeFollowupsOut(BaseModel):
+    """Fee follow-up log counts (FM-09, FR-FEE-258): entries logged in the week and, on the day
+    the brief was taken, owing accounts with reminders paused, promises due within a week and
+    broken promises. Account counts below the small-cell minimum are hidden (null)."""
+
+    logged: int
+    paused: int | None
+    promises_due_soon: int | None
+    promises_broken: int | None
+
+
 class FeesOut(BaseModel):
     """Fee totals (only when fees are on and the reader holds ``finance.read``)."""
 
@@ -61,6 +72,9 @@ class FeesOut(BaseModel):
     balance: Decimal = Field(description="Balance due on the current year's accounts.")
     overdue: Decimal
     students_owing: int | None
+    followups: FeeFollowupsOut | None = Field(
+        default=None, description="Fee follow-up log counts (FM-09); null in older briefs."
+    )
 
 
 class AskOut(BaseModel):

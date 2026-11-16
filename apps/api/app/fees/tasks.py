@@ -6,6 +6,9 @@
 - ``fees.post_late_fees`` (beat, 00:30 IST, queue ``maintenance``): per active school with fees
   on, posts each late fee once (keyed; FR-FEE-009). One tenant session per school; one failing
   school does not stop the others.
+- ``fees.purge_followups`` (beat, daily 03:20 IST, queue ``maintenance``; FR-FEE-260): per school
+  (also while suspended or offboarding), delete follow-up log entries past their retention,
+  keeping students under a legal hold (ADR-0059; catalogued in ``app/privacy/holds.yaml``).
 
 Register this module in ``sos_worker.celery_app.TASK_MODULES`` and merge :func:`beat_schedule`.
 """
@@ -29,6 +32,9 @@ log = get_logger(__name__)
 MAX_RETRIES: Final = 3
 LATE_FEES_TASK: Final = "fees.post_late_fees"
 TENANT_STATUSES: Final = ("active",)
+FOLLOWUP_PURGE_TASK: Final = service.FOLLOWUP_PURGE_JOB
+# Retention keeps running while a school is suspended or offboarding (docs/04 §6, docs/16 §5.5).
+PURGE_TENANT_STATUSES: Final = ("active", "suspended", "offboarding")
 
 
 def _uuid(value: object) -> uuid.UUID:
@@ -85,12 +91,48 @@ def post_late_fees() -> dict[str, int]:
     return post_all()
 
 
+def purge_followups_all() -> dict[str, int]:
+    """Each school's follow-up retention in its own transaction (FR-FEE-260)."""
+    with context_free_session() as session:
+        tenant_ids = tenancy.list_tenant_ids(session, PURGE_TENANT_STATUSES)
+    totals = {"tenants": len(tenant_ids), "deleted": 0, "failed": 0}
+    for tenant_id in tenant_ids:
+        try:
+            with tenant_session(tenant_id) as session:
+                totals["deleted"] += service.purge_followups(session)
+        except Exception as exc:  # this school only; tomorrow's run retries
+            totals["failed"] += 1
+            log.warning(
+                "fees.followups_purge_failed", tenant_id=tenant_id, error_type=type(exc).__name__
+            )
+    log.info("fees.followups_purged", count=totals["deleted"], failed=totals["failed"])
+    return totals
+
+
+@shared_task(name=FOLLOWUP_PURGE_TASK, queue="maintenance", acks_late=True, ignore_result=True)
+def purge_followups() -> dict[str, int]:
+    return purge_followups_all()
+
+
 def beat_schedule() -> dict[str, dict[str, Any]]:
     """Beat entries for fees (both deployment modes). The beat runs in UTC: 19:00 UTC = 00:30
-    IST of the next day."""
+    IST of the next day; 21:50 UTC = 03:20 IST."""
     return {
         "fees-post-late-fees": {"task": LATE_FEES_TASK, "schedule": crontab(hour=19, minute=0)},
+        "fees-purge-followups": {
+            "task": FOLLOWUP_PURGE_TASK,
+            "schedule": crontab(hour=21, minute=50),
+        },
     }
 
 
-__all__ = ["LATE_FEES_TASK", "beat_schedule", "post_all", "post_late_fees", "render_receipt"]
+__all__ = [
+    "FOLLOWUP_PURGE_TASK",
+    "LATE_FEES_TASK",
+    "beat_schedule",
+    "post_all",
+    "post_late_fees",
+    "purge_followups",
+    "purge_followups_all",
+    "render_receipt",
+]

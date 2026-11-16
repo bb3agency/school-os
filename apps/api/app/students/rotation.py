@@ -131,6 +131,9 @@ CIPHERTEXT_COLUMNS: Final[tuple[tuple[str, str], ...]] = (
     # FM-11 (0125_fee_sponsors): a sponsor's contact (app.fees.sponsors registers its
     # re-encryption).
     ("fin.fee_sponsors", "contact_ciphertext"),
+    # FM-09 (0133_fee_followups, ADR-0073): a fee follow-up entry's short note
+    # (app.fees.followups registers its re-encryption).
+    ("fin.fee_followups", "note_ciphertext"),
     # ADR-0067 (0124_staff_register): a staff register person's phone (app.staff registers its
     # re-encryption).
     ("ops.staff_members", "phone_ciphertext"),

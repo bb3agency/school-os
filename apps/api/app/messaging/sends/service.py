@@ -756,15 +756,24 @@ def _start_run(
 
 
 def _finish_run(
-    session: Session, run_id: uuid.UUID, job: str, *, considered: int, queued: int
+    session: Session,
+    run_id: uuid.UUID,
+    job: str,
+    *,
+    considered: int,
+    queued: int,
+    skipped: Mapping[str, int] | None = None,
 ) -> None:
     repo.finish_run(session, run_id, considered=considered, queued=queued)
+    summary: dict[str, Any] = {"job": job, "considered": considered, "queued": queued}
+    if skipped:
+        summary["skipped"] = dict(skipped)
     messaging.record_audit(
         session,
         action="messaging.run.completed",
         resource_type="messaging_run",
         resource_id=run_id,
-        summary={"job": job, "considered": considered, "queued": queued},
+        summary=summary,
         system=True,
     )
     if queued:
@@ -860,7 +869,12 @@ def run_fee_reminders(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]:
         run_id = _start_run(session, "fee_reminders", now, at, "fee_reminder")
         if run_id is None:
             return {"ran": 0}
-        dues = fees.reminder_dues(session, rules.ist_today(now))
+        today = rules.ist_today(now)
+        listed = fees.reminder_dues(session, today)
+        # FM-09 (FR-FEE-251): accounts paused today get no automatic reminder (counted).
+        paused = fees.reminders_paused_on(session, today).account_ids
+        dues = [d for d in listed if d.account_id not in paused]
+        skipped_paused = len({d.account_id for d in listed if d.account_id in paused})
         student_ids = sorted({d.student_id for d in dues})
         briefs = students.guardians_of_students(session, student_ids)
         by_student: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
@@ -892,8 +906,15 @@ def run_fee_reminders(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]:
                     },
                 )
                 queued += int(out is not None)
-        _finish_run(session, run_id, "fee_reminders", considered=len(dues), queued=queued)
-    return {"ran": 1, "queued": queued}
+        _finish_run(
+            session,
+            run_id,
+            "fee_reminders",
+            considered=len(listed),
+            queued=queued,
+            skipped={fees.FOLLOWUP_PAUSED_REASON: skipped_paused} if skipped_paused else None,
+        )
+    return {"ran": 1, "queued": queued, "skipped_paused": skipped_paused}
 
 
 def _queue_receipt(
@@ -1142,12 +1163,20 @@ def _reminder_plan(
     if len(picked) > load_config().broadcasts.max_reminder_accounts:
         raise ValidationFailed([_error("account_ids", "too_many")])
     plan = _ReminderPlan(day=messaging.ist_today(session), kind=data.kind, accounts=len(picked))
+    # FM-09 (FR-FEE-251): accounts whose fee reminders are paused today are left out; a message
+    # about a student's total (earlier years included) skips the student when any of the
+    # student's accounts is paused.
+    paused = fees.reminders_paused_on(session, plan.day)
     due: list[fees.ReminderAccount] = []
     for account in picked:
         if account.overdue <= 0 or account.oldest_due_on is None:
             plan.skipped_accounts["nothing_due"] += 1
         elif account.overdue < account.minimum:
             plan.skipped_accounts["below_minimum"] += 1
+        elif account.account_id in paused.account_ids or (
+            data.include_earlier_years and account.student_id in paused.student_ids
+        ):
+            plan.skipped_accounts[fees.FOLLOWUP_PAUSED_REASON] += 1
         else:
             due.append(account)
     student_ids = sorted({a.student_id for a in due})

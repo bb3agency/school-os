@@ -193,6 +193,8 @@ roles:
       fee.reconcile: school
       # FM-02 add-on fees (FR-FEE-095)
       fee.addon.read: school
+      # FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; D93-A, PO to confirm)
+      fee.followup.record: school
       # R3-1B consents and breaches (ADR-0049, ADR-0050; docs/07 §6.2)
       consent.read: school
       consent.record: school
@@ -380,6 +382,8 @@ roles:
       fee.reconcile: school
       # FM-02 add-on fees (FR-FEE-095)
       fee.addon.read: school
+      # FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; D93-A, PO to confirm)
+      fee.followup.record: school
 
   exam_coordinator:
     name_en: Exam coordinator

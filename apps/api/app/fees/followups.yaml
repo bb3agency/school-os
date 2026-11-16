@@ -1,0 +1,62 @@
+# Fee follow-up log (FM-09; ADR-0073; FR-FEE-246..265; lead defaults D93-A, PO to confirm).
+# Versioned configuration shipped inside the package (invariant 13). Read by
+# app/fees/followups.py.
+#
+# The log records what the office did about a fee account's dues, as CODES plus an optional
+# short note (never a judgement about a family): no public lists, no naming children in class,
+# never withholding a TC, an exam, a hall ticket or results (owner decision D16; RTE Act
+# section 17). Hardship may lead to an ordinary concession request (maker-checker), never an
+# automatic waiver. Never shared with lenders or financing partners (ADR-0042 decision 14).
+version: 1
+
+# What staff did. The codes are also a CHECK in migration 0133_fee_followups.
+actions:
+  - call_made
+  - call_no_answer
+  - spoke_to_guardian
+  - visited_office
+  - record_only          # no contact: a pause, a promise or a correction recorded on its own
+
+# What came of it (optional). Format CHECK in the migration; the list is the app's.
+outcomes:
+  - promised_to_pay      # needs a "promised by" date (amount optional)
+  - hardship             # the screen offers an ordinary concession request
+  - disputes_amount
+  - call_back_later
+  - wrong_number
+  - paid_elsewhere       # says it paid; the office checks the bank or Tally
+  - other
+
+# Why fee reminders are paused (required with a pause).
+pause_reasons:
+  - promise_agreed
+  - hardship
+  - dispute_under_review
+  - management_instruction
+  - family_emergency
+
+limits:
+  note_max_length: 200        # characters; a short factual note, not a story
+  max_backdate_days: 14       # an entry may be dated up to two weeks back (paper register)
+  max_promise_days: 120       # a promise is at most four months ahead
+  max_pause_days: 60          # a pause is at most two months; a new entry extends it
+  max_promised_amount: "9999999.99"
+  entries_max: 500            # entries returned for one account (newest first)
+  list_max: 2000              # rows of the promises list
+
+# The promises list (FR-FEE-254): "due" = not yet kept and the date is today or later;
+# "broken" = not kept and the date has passed. A promise is kept when receipts dated from the
+# entry day to the promised date add up to the promised amount (any receipt without an amount),
+# or when nothing is overdue any more.
+promises:
+  due_soon_days: 7            # the "due this week" count of the dues list and the brief
+
+# "No contact in N days" count of the dues list (research FM-09: the follow-up queue).
+queue:
+  no_contact_days: 30
+
+# Retention (docs/05 §13 "Fee follow-up log"; record class fee_followups): entries are deleted
+# this many years after their date once the account's academic year has ended (job
+# fees.purge_followups, daily; students under a legal hold are kept, ADR-0059).
+retention:
+  keep_years: 3

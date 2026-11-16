@@ -51,6 +51,7 @@ class ExamWavePreviewOut(_Out):
     recipients: int = Field(description="Messages to queue (one per student and guardian).")
     skipped_students: dict[str, int] = Field(
         description="Students with dues left out by reason (left_school, below_minimum, "
+        "reminders_paused: the follow-up log paused fee reminders for the student today, "
         "family_already_reminded: a wave for this exam reached the family already, "
         "no_guardian)."
     )

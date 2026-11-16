@@ -245,6 +245,18 @@ classes:
     erasure: refused_legal_obligation
     source: Started by the parent on the school's payment provider; statuses from the provider
 
+  fee_followups:
+    label: Fee follow-ups (calls, promises to pay, reminder pauses)
+    owner: fees
+    # FM-09 (0133_fee_followups, ADR-0073): coded entries and an optional short note (encrypted).
+    tables: [fin.fee_followups]
+    classification: C2
+    docs_row: Fee follow-up log
+    retention: 3 years after the entry, once the account's academic year has ended
+    basis: Lets the accountant and the principal follow up the school's own fee dues; only for collecting the school's fees, never shared or used for anything else.
+    erasure: allowed_after_retention
+    source: Recorded by the school's accountant or principal
+
   bank_statements:
     label: Bank statement lines
     owner: fees

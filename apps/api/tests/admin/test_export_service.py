@@ -339,6 +339,8 @@ EXPECTED_TABLES = {
     "fees_sibling_rules",
     "fees_sibling_concession_links",
     "fees_sibling_concession_ends",
+    # FM-09 (0133_fee_followups): the follow-up log, notes in clear, no ciphertext.
+    "fees_fee_followups",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",

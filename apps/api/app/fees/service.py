@@ -45,6 +45,7 @@ from app.fees import (
     financing,
     financing_reports,
     financing_settlements,
+    followups,
     ledger,
     online,
     parent_pages,
@@ -76,6 +77,7 @@ from app.fees._common import (
     COLLECT,
     CONCESSION_APPROVE,
     CONCESSION_REQUEST,
+    FOLLOWUP,
     MANAGE,
     READ,
     RECEIPT_CANCEL,
@@ -273,6 +275,20 @@ sibling_suggestions = siblings.suggestions
 request_sibling_concessions = siblings.request_concessions
 request_sibling_concession_ends = siblings.request_ends
 sibling_concession_report = siblings.report
+
+# FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; app.fees.api_followups)
+followup_log = followups.account_log
+record_followup = followups.record
+fee_promises = followups.promises
+FOLLOWUP_PAUSED_REASON = followups.PAUSED_REASON
+PausedReminders = followups.PausedReminders
+# Reminder sends skip accounts paused on the send day (FR-FEE-251; messaging.sends).
+reminders_paused_on = followups.paused_on
+# The weekly management brief's follow-up counts (FR-FEE-258; app.brief).
+followup_counts_between = followups.school_counts
+# Retention (FR-FEE-260; beat fees.purge_followups, catalogued in app/privacy/holds.yaml).
+FOLLOWUP_PURGE_JOB = followups.PURGE_JOB
+purge_followups = followups.purge_expired
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -620,6 +636,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *fin_repo.export_tables(session),
         *sponsor_repo.export_tables(session),
         *sibling_repo.export_tables(session),
+        *followups.export_tables(session),
     ]
 
 
@@ -635,6 +652,9 @@ _PURGE = purging.PurgeTables(
         "fin.autopay_mandates",
         "fin.autopay_plans",
         "fin.autopay_settings",
+        # FM-09 (0133_fee_followups): entries reference accounts, students, members and
+        # (corrections) each other; deleted in one statement
+        "fin.fee_followups",
         # Sibling concessions (0131_sibling_concessions): ends reference links and adjustments;
         # links reference concessions, accounts, students and the rule
         "fin.sibling_concession_ends",
@@ -851,6 +871,9 @@ __all__ = [
     "COLLECT",
     "CONCESSION_APPROVE",
     "CONCESSION_REQUEST",
+    "FOLLOWUP",
+    "FOLLOWUP_PAUSED_REASON",
+    "FOLLOWUP_PURGE_JOB",
     "MANAGE",
     "MESSAGE_EVENT",
     "READ",
@@ -883,6 +906,7 @@ __all__ = [
     "ParentPaymentStatus",
     "ParentReceipt",
     "ParentTaxCertificate",
+    "PausedReminders",
     "PaymentsNotConnected",
     "ReceiptForMessage",
     "ReminderAccount",
@@ -919,11 +943,14 @@ __all__ = [
     "exam_dues_view",
     "exam_wave_students",
     "export_records",
+    "fee_promises",
     "fee_structure",
     "fee_targets_of_student",
     "financing_report",
     "financing_report_csv",
     "financing_review_queue",
+    "followup_counts_between",
+    "followup_log",
     "get_financed_payment",
     "get_financing_settings",
     "get_financing_settlement",
@@ -965,14 +992,17 @@ __all__ = [
     "payment_link",
     "payments_connected",
     "public_handle_ids_in_use",
+    "purge_followups",
     "purge_tenant_data",
     "put_financing_settings",
     "receipt_for_message",
     "receipt_message_event",
+    "record_followup",
     "record_sponsor_payment",
     "reject_sponsorship",
     "reminder_accounts",
     "reminder_dues",
+    "reminders_paused_on",
     "render_tax_certificate_pdf",
     "request_sibling_concession_ends",
     "request_sibling_concessions",

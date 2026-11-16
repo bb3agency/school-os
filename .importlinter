@@ -2528,3 +2528,22 @@ forbidden_modules =
     app.audit
     app.authz
 allow_indirect_imports = False
+
+# FM-09 fee follow-up log (ADR-0073; invariant 14): only for collecting the school's own fees.
+# Insights, Ask, parent pages, DQ and exports never import its modules.
+[importlinter:contract:fee-followups-purpose]
+name = fee follow-up log never read by insights, Ask, parent pages, dq or exports (invariant 14)
+type = forbidden
+source_modules =
+    app.insights
+    app.knowledge
+    app.public
+    app.dq
+    app.exports
+forbidden_modules =
+    app.fees.followups
+    app.fees.followup_repository
+    app.fees.followup_models
+    app.fees.followup_schemas
+    app.fees.api_followups
+allow_indirect_imports = True
