@@ -1069,6 +1069,12 @@ def policy_briefed_counts(
     }
 
 
+def category_labels() -> dict[str, str]:
+    """The register's categories in their order with their English labels (``config.yaml``),
+    for counts shown elsewhere (the CBSE disclosure's staff by category, FR-DISC-024)."""
+    return dict(cfg.rules().categories)
+
+
 def staff_counts(session: Session) -> StaffCounts:
     """Counts only (never names) of the people working at the school now, for the CBSE
     disclosure's teacher counts and inspection packs (FR-STF-031). ``enabled`` is false and
@@ -1226,6 +1232,20 @@ def subject_entry(session: Session, staff_id: uuid.UUID) -> StaffSubject | None:
     if row is None:
         return None
     return StaffSubject(id=row.id, full_name=row.full_name, membership_id=row.membership_id)
+
+
+def subject_login(session: Session, subject: Subject) -> uuid.UUID | None:
+    """The login a privacy subject's staff data is filed under (FR-STF-044, FR-STF-047..049):
+    a ``member`` subject's own membership, a ``staff`` subject's login linked to the register
+    entry (``None`` when the entry has none or is gone), ``None`` for other kinds. Contributors
+    holding staff data by login (committees, policy acknowledgements, wellbeing training) use
+    it, so a person without a login never matches anyone's rows."""
+    if subject.kind == "member":
+        return subject.id
+    if subject.kind != "staff":
+        return None
+    entry = subject_entry(session, subject.id)
+    return entry.membership_id if entry is not None else None
 
 
 def subject_names(session: Session, staff_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
@@ -1472,6 +1492,7 @@ __all__ = [
     "StaffSubject",
     "TrainingFact",
     "add_member",
+    "category_labels",
     "enabled",
     "export_records",
     "get_member",
@@ -1488,6 +1509,7 @@ __all__ = [
     "set_attendance",
     "staff_counts",
     "subject_entry",
+    "subject_login",
     "subject_names",
     "subject_report",
     "tenant_data_counts",
