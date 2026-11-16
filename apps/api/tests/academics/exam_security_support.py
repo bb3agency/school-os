@@ -72,22 +72,24 @@ def _principal(school: Any) -> Any:
     return _insights().ctx(school, "principal", school.people["owner"])
 
 
-def _subject(admin: Engine, school: Any, class_key: str) -> uuid.UUID:
-    key = f"f10_subject_{class_key}"
+def _subject(admin: Engine, school: Any, class_key: str, n: int = 1) -> uuid.UUID:
+    key = f"f10_subject_{class_key}_{n}"
     if key not in school.ids:
         sid = uuid.uuid4()
         with admin.begin() as c:
             c.execute(
                 text(
                     "INSERT INTO sis.subjects (id, tenant_id, academic_year_id, class_id, code, "
-                    "name, created_by, updated_by) VALUES (:i, :t, :y, :c, 'F10-EXM', "
-                    "'F10 Synthetic Paper', :u, :u)"
+                    "name, created_by, updated_by) VALUES (:i, :t, :y, :c, :code, :name, "
+                    ":u, :u)"
                 ),
                 {
                     "i": sid,
                     "t": school.tenant_id,
                     "y": school.ids["year"],
                     "c": school.ids[class_key],
+                    "code": f"F10-EXM{n}",
+                    "name": f"F10 Synthetic Paper {n}",
                     "u": school.people["owner"].user_id,
                 },
             )
@@ -120,7 +122,10 @@ def _room(admin: Engine, school: Any, *, rows: int = 40, cols: int = 12, per: in
 def _exam_with_plans(admin: Engine, school: Any, *, lock_fn: bool) -> dict[str, uuid.UUID]:
     """A fresh exam with a class X paper in both sessions of DAY and a plan for each; the
     morning plan locked when ``lock_fn``."""
-    subject = _subject(admin, school, "class_x")
+    subjects = {
+        "FN": _subject(admin, school, "class_x", 1),
+        "AN": _subject(admin, school, "class_x", 2),
+    }
     room = _room(admin, school)
     actor = _principal(school)
     with tenant_session(school.tenant_id, actor.user_id) as db:
@@ -137,7 +142,10 @@ def _exam_with_plans(admin: Engine, school: Any, *, lock_fn: bool) -> dict[str, 
             ScheduleWrite(
                 entries=[
                     ScheduleEntryIn(
-                        class_id=school.ids["class_x"], subject_id=subject, sits_on=DAY, session=s
+                        class_id=school.ids["class_x"],
+                        subject_id=subjects[s],
+                        sits_on=DAY,
+                        session=s,
                     )
                     for s in ("FN", "AN")
                 ]
