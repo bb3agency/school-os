@@ -29,6 +29,7 @@ from app.fees.sibling_models import (
     SiblingConcessionEnd,
     SiblingConcessionLink,
     SiblingRule,
+    SiblingSuggestionNotice,
 )
 
 Key = tuple[int, uuid.UUID]
@@ -181,6 +182,25 @@ def conceded_lines(
     return {k: dict(v) for k, v in out.items()}
 
 
+# --- notices of new suggestions (FR-FEE-266..275) -------------------------------------------------
+
+
+def record_notices(session: Session, rows: list[Mapping[str, Any]]) -> set[uuid.UUID]:
+    """Insert one notice per family not told yet for its rule version and year; returns the
+    family keys inserted now (a concurrent run that told a family first wins, the other skips
+    it: ``ON CONFLICT DO NOTHING`` on ``sibling_suggestion_notices_once``)."""
+    if not rows:
+        return set()
+    tenant = _tenant(session)
+    stmt = (
+        pg_insert(SiblingSuggestionNotice)
+        .values([{"tenant_id": tenant, **r} for r in rows])
+        .on_conflict_do_nothing(constraint="sibling_suggestion_notices_once")
+        .returning(SiblingSuggestionNotice.family_key)
+    )
+    return set(session.scalars(stmt))
+
+
 # --- export --------------------------------------------------------------------------------------
 
 
@@ -206,6 +226,7 @@ __all__ = [
     "insert_link",
     "insert_rule",
     "links_of_accounts",
+    "record_notices",
     "sibling_concessions_of_accounts",
     "translate_db_error",
     "update_rule",

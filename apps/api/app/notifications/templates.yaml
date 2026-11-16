@@ -420,6 +420,18 @@ templates:
     te:
       title: "మీ ఆమోదం కోసం {kind, select, concession {ఫీజు రాయితీ} adjustment {ఫీజు సర్దుబాటు} cancellation {రసీదు రద్దు} refund {ఫీజు వాపసు} sponsorship {ఫీజు స్పాన్సర్‌షిప్} other {ఫీజు అభ్యర్థన}} వేచి ఉంది"
       body: "ఒక {kind, select, concession {ఫీజు రాయితీ} adjustment {ఫీజు సర్దుబాటు} cancellation {రసీదు రద్దు} refund {ఫీజు వాపసు} sponsorship {ఫీజు స్పాన్సర్‌షిప్} other {ఫీజు అభ్యర్థన}} రెండవ వ్యక్తి ఆమోదం కోసం వేచి ఉంది. ఫీజులు > ఆమోదాలు తెరిచి చూసి ఆమోదించండి లేదా తిరస్కరించండి."
+  # Wave F10 (FR-FEE-266..275): after an admission or a fee plan apply, families that now qualify
+  # under the school's sibling rule, to fee.concession.request holders. Counts only; opens the
+  # suggestions list (resource id: the academic year). Telugu text unreviewed (reviewed: false).
+  fee.sibling_suggestions.new:
+    params: [families, children]
+    resource_type: fee_sibling_suggestions
+    en:
+      title: "{families, plural, one {A family now qualifies for a sibling concession} other {# families now qualify for a sibling concession}}"
+      body: "{children, plural, one {One child is} other {# children are}} suggested under the school's sibling rule. Open Fees > Sibling concessions to check and ask for each concession. Nothing changes until another person approves it."
+    te:
+      title: "{families, plural, one {ఒక కుటుంబం ఇప్పుడు సోదర రాయితీకి అర్హత పొందింది} other {# కుటుంబాలు ఇప్పుడు సోదర రాయితీకి అర్హత పొందాయి}}"
+      body: "పాఠశాల సోదర నియమం ప్రకారం {children, plural, one {ఒక విద్యార్థి} other {# మంది విద్యార్థులు}} సూచించబడ్డారు. ఫీజులు > సోదర రాయితీలు తెరిచి చూసి ప్రతి రాయితీ కోసం అభ్యర్థించండి. మరొకరు ఆమోదించే వరకు ఏదీ మారదు."
   # R2-2E (FR-FEE-017, FR-FEE-026): each morning to fee.reconcile holders, counts only.
   fee.upi_exceptions:
     params: [unconfirmed, credits]

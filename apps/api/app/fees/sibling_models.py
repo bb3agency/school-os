@@ -1,5 +1,5 @@
 """``fin`` tables of sibling concessions (migration 0131_sibling_concessions; FR-FEE-226..245;
-docs/05 §15.1f).
+docs/05 §15.1f) and the notices of new suggestions (0135_f9_followups; FR-FEE-266..275).
 
 Describes the tables for typed queries only; DDL (RLS, CHECKs, append-only triggers, column
 grants) lives in the migration. Private to ``app.fees``.
@@ -69,8 +69,26 @@ class SiblingConcessionEnd(Base):
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 
 
+class SiblingSuggestionNotice(Base):
+    """A family told about its new suggestion under one rule version and year (append-only)."""
+
+    __tablename__ = "sibling_suggestion_notices"
+    __table_args__ = _args()
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    rule_id: Mapped[uuid.UUID]
+    rule_version: Mapped[int] = mapped_column(Integer)
+    academic_year_id: Mapped[uuid.UUID]
+    family_key: Mapped[uuid.UUID]
+    children: Mapped[int] = mapped_column(Integer)
+    trigger: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+
+
 SIBLING_MODELS: tuple[type[Base], ...] = (
     SiblingRule,
     SiblingConcessionLink,
     SiblingConcessionEnd,
+    SiblingSuggestionNotice,
 )
