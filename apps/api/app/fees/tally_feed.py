@@ -17,6 +17,10 @@ rupees; ids and display fields only, never logged.
   and refunds, so the export can name the sponsor as the party instead of the family.
 - **Balances as of a date**: the sum of every ledger entry of each student up to and including
   that date, all years (the ledger-vs-Tally check compares it with Tally's party balance).
+- **Sponsor shares as of a date** (wave F10, FR-TALLY-036..045): the part of those balances that
+  sponsor receipts (FM-11) moved: the ``payment``, ``payment_reversal`` and ``refund`` entries of
+  each sponsor receipt up to that date, per student, sponsor and payer name as printed on the
+  receipt (the export posts them to the sponsor's ledger, so the check moves them there too).
 """
 
 from __future__ import annotations
@@ -43,6 +47,7 @@ from app.fees.models import (
     StudentFeeAccount,
 )
 from app.fees.money import ZERO
+from app.fees.sponsor_models import SponsorPaymentReceipt
 
 MODES: tuple[str, ...] = (
     "cash",
@@ -114,6 +119,21 @@ class FeedDemand:
     head_id: uuid.UUID | None
     account_id: uuid.UUID
     student_id: uuid.UUID
+
+
+@dataclass(frozen=True, slots=True)
+class SponsorShare:
+    """What a sponsor's receipts moved on one student's balance up to a date (negative: paid),
+    with the payer name as printed on the receipts (FR-TALLY-036)."""
+
+    student_id: uuid.UUID
+    sponsor_id: uuid.UUID
+    sponsor_name: str
+    amount: Decimal
+
+
+SPONSOR_SHARE_KINDS: tuple[str, ...] = ("payment", "payment_reversal", "refund")
+"""Ledger entries of a receipt that follow it to the sponsor's ledger (cash in and back out)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -385,6 +405,43 @@ def balances_as_of(
     return {sid: Decimal(total or ZERO) for sid, total in session.execute(stmt)}
 
 
+def sponsor_shares_as_of(session: Session, as_of: dt.date) -> list[SponsorShare]:
+    """Per student, sponsor and payer name: the sum of the ``payment``, ``payment_reversal`` and
+    ``refund`` entries of sponsor receipts dated up to ``as_of`` (end of day), all years. Shares
+    that net to zero are left out. Read-only; ids, names and amounts are never logged."""
+    linked = select(SponsorPaymentReceipt.receipt_id)
+    rows = session.execute(
+        select(
+            LedgerEntry.receipt_id,
+            StudentFeeAccount.student_id,
+            func.sum(LedgerEntry.amount),
+        )
+        .join(StudentFeeAccount, StudentFeeAccount.id == LedgerEntry.account_id)
+        .where(
+            LedgerEntry.entry_date <= as_of,
+            LedgerEntry.entry_kind.in_(SPONSOR_SHARE_KINDS),
+            LedgerEntry.receipt_id.in_(linked),
+        )
+        .group_by(LedgerEntry.receipt_id, StudentFeeAccount.student_id)
+    ).all()
+    if not rows:
+        return []
+    receipts = _receipts(session, {r[0] for r in rows if r[0] is not None})
+    sponsored = _sponsors_of(session, list(receipts.values()))
+    totals: dict[tuple[uuid.UUID, uuid.UUID, str], Decimal] = {}
+    for receipt_id, student_id, moved in rows:
+        found = sponsored.get(receipt_id) if receipt_id is not None else None
+        if found is None:
+            continue
+        key = (student_id, found[0], found[1])
+        totals[key] = totals.get(key, ZERO) + Decimal(moved or ZERO)
+    return [
+        SponsorShare(student_id=k[0], sponsor_id=k[1], sponsor_name=k[2], amount=v)
+        for k, v in sorted(totals.items(), key=lambda kv: (str(kv[0][1]), str(kv[0][0]), kv[0][2]))
+        if v != ZERO
+    ]
+
+
 __all__ = [
     "DEMAND_KINDS",
     "MODES",
@@ -393,9 +450,11 @@ __all__ = [
     "FeedHead",
     "FeedSponsor",
     "FeedStudent",
+    "SponsorShare",
     "TallyFeed",
     "balances_as_of",
     "heads",
+    "sponsor_shares_as_of",
     "sponsors",
     "tally_feed",
 ]

@@ -739,6 +739,9 @@ TallyFeedSponsor = tally_feed.FeedSponsor
 tally_feed_sponsors = tally_feed.sponsors
 tally_feed_for = tally_feed.tally_feed
 balances_as_of = tally_feed.balances_as_of
+# Wave F10 (FR-TALLY-036..045): what sponsor receipts moved, for the ledger-vs-Tally check.
+sponsor_shares_as_of = tally_feed.sponsor_shares_as_of
+SponsorShare = tally_feed.SponsorShare
 
 
 # --- FM-02 add-on fees (FR-FEE-081..100; app.fees.api_addons) -----------------------------------
@@ -888,6 +891,7 @@ __all__ = [
     "ReminderAccount",
     "ReminderDue",
     "SelfApprovalForbidden",
+    "SponsorShare",
     "TallyFeed",
     "TallyFeedCash",
     "TallyFeedDemand",
@@ -982,6 +986,7 @@ __all__ = [
     "settle_financed_payment",
     "sibling_concession_report",
     "sibling_suggestions",
+    "sponsor_shares_as_of",
     "sponsor_statement",
     "sponsor_statement_page",
     "sponsor_utilisation",

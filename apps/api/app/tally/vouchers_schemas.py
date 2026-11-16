@@ -205,23 +205,44 @@ class VoucherExportOut(_Out):
 # --- ledger-vs-Tally check (FR-TALLY-025..030) ---------------------------------------------------
 
 
+# Wave F10 (FR-TALLY-038): what a compared ledger stands for.
+CheckRowKind = Literal["student", "receivable", "sponsor"]
+
+
 class CheckRow(_Out):
     ledger_name: str
+    kind: CheckRowKind = Field(
+        description="What the ledger stands for: a student's (or family's) own party, the "
+        "receivable ledger, or a sponsor's ledger (wave F10, FR-TALLY-038)"
+    )
     state: CheckState
     tally_balance: Decimal | None
     schoolos_balance: Decimal | None
     difference: Decimal
-    students: int = Field(description="Students the ledger stands for")
+    students: int = Field(
+        description="Students the ledger stands for (a sponsor's: the students its receipts "
+        "were for)"
+    )
 
 
 class LedgerCheckOut(_Out):
     party_mode: PartyMode
+    sponsor_party: SponsorParty = Field(
+        description="``sponsor``: sponsor receipts are compared on the sponsors' ledgers and "
+        "left out of the students' side (FR-TALLY-036..038); ``student``: on the family's party"
+    )
     as_of: dt.date | None = Field(description="Tally's as-of date of the last snapshot")
     compared: int
     matching: int
     differing: int
     tally_total: Decimal
     schoolos_total: Decimal
+    sponsor_ledgers: int = Field(description="Sponsor ledgers compared (FR-TALLY-038)")
+    sponsor_share: Decimal = Field(
+        description="What sponsor receipts paid (net of cancellations and refunds) up to the "
+        "as-of date: left out of the students' side and compared on the sponsors' ledgers; 0 "
+        "with ``sponsor_party`` ``student`` (FR-TALLY-037)"
+    )
     not_exported: int = Field(
         description="Vouchers dated up to the as-of date that are in no file yet (they explain "
         "differences until imported)"
@@ -231,6 +252,7 @@ class LedgerCheckOut(_Out):
 
 __all__ = [
     "CheckRow",
+    "CheckRowKind",
     "HeadMappingOut",
     "KindCount",
     "LedgerCheckOut",
