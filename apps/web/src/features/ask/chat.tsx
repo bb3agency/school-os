@@ -23,6 +23,7 @@ import {
 } from "./answer";
 import { CONVERSATION_KEYS, updateMessages, upsertConversation } from "./conversations";
 import type { AskBody, ConversationMessage, ConversationSummary } from "./data";
+import { NEW_CHAT_EVENT } from "./events";
 import { MEMORY_KEYS } from "./memory";
 import { createSseParser } from "./sse";
 
@@ -87,8 +88,8 @@ export function useChat(): ChatController {
   return chat;
 }
 
-/** Window event: "New chat" was chosen (sidebar, shortcut); the new-chat view resets. */
-export const NEW_CHAT_EVENT = "sos:ask-new-chat";
+/** Re-exported for the chat screens; the sidebar imports it from ./events (NFR-PERF-031). */
+export { NEW_CHAT_EVENT };
 
 /** requestAnimationFrame, or a short timer where there is none (background tabs, test DOMs). */
 function nextFrame(callback: () => void): () => void {
