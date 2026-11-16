@@ -2638,7 +2638,7 @@ Control plane (`app/platform/usage.py`, `app/platform/meters.py`; docs/16 §5.10
 
 ### 3.62 Incident drills, the CERT-In point of contact and restore drills (FR-PLT-090..105) (wave F11-E; pilot gate; lead decisions D94, PO to confirm)
 
-Two pilot-gate lines of docs/14 §3: "Restore drill completed within RPO/RTO; results recorded" and "Incident runbook rehearsed, including the CERT-In 6-hour flow; CERT-In point of contact designated". Control plane only (`app/platform/drills.py`, `drills.yaml`, migration `0140_drills`; no tenant table, no school data). Runbook: [docs/runbooks/drills.md](runbooks/drills.md); docs/10 §9.2.
+Two pilot-gate lines of docs/14 §3: "Restore drill completed within RPO/RTO; results recorded" and "Incident runbook rehearsed, including the CERT-In 6-hour flow; CERT-In point of contact designated". Control plane only (`app/platform/drills.py`, `drills.yaml`, migration `0137_drills`; no tenant table, no school data). Runbook: [docs/runbooks/drills.md](runbooks/drills.md); docs/10 §9.2.
 
 | ID | Requirement | Verify |
 |---|---|---|

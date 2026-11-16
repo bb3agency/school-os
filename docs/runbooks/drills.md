@@ -4,7 +4,7 @@
 |---|---|
 | Version | 0.1 (2026-11-16, wave F11-E as built) |
 | Purpose | Close two pilot gates of docs/14 §3: "Restore drill completed within RPO/RTO; results recorded" and "Incident runbook rehearsed, including the CERT-In 6-hour flow; CERT-In point of contact designated" |
-| Requirements | FR-PLT-090..105 (docs/03 §3.61), SEC-024, NFR-AVL-003, NFR-AVL-005; docs/08 PRV-017 |
+| Requirements | FR-PLT-090..105 (docs/03 §3.62), SEC-024, NFR-AVL-003, NFR-AVL-005; docs/08 PRV-017 |
 | Where | Operator console: **Drills** (`/{locale}/platform/drills`) and **Incidents** (`/{locale}/platform/incidents`) |
 | Config | `apps/api/app/platform/drills.yaml` (steps, targets, checklist) |
 | How often | Before the first pilot school goes live, then quarterly (docs/11 §10) |
