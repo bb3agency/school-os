@@ -12,7 +12,8 @@
 #             Meta's positional variables {{1}}, {{2}}, ... in the order of `variables` (a
 #             body may not start or end with a variable). Variables carry only what the purpose
 #             needs (PRV-026): never marks, attendance history, health, caste, Aadhaar data or
-#             another child's data.
+#             another child's data (FT-07's attendance_letter carries one attendance % as of a
+#             date, the figure of a letter the school issued; no days or history).
 #   optin_category  the opt-in category a guardian needs for this purpose (none: sent as the
 #                   reply to the parent's own join message, inside the service window).
 #   buttons   url: a dynamic URL button whose suffix is the parent link token (ADR-0046),
@@ -304,6 +305,28 @@ templates:
     te:
       reviewed: false
       body: "సమాచారం ({{1}}): {{2}} తేదీన జరగాల్సిన తల్లిదండ్రులు-ఉపాధ్యాయుల సమావేశం రద్దయింది. ఆ రోజుకు మీకు పంపిన ఆహ్వానం ఇక వర్తించదు. సందేహాలుంటే దయచేసి పాఠశాల కార్యాలయానికి ఫోన్ చేయండి."
+
+  # FT-07 (FR-ATT-071..FR-ATT-075): the optional message for an attendance letter the school
+  # issued with delivery "whatsapp". Sent only by a person after the preview, to guardians opted in
+  # for attendance messages, once per letter and guardian (and once per student and as-of date).
+  # Only the school's name, the attendance % and the as-of date (PRV-026: no name, no days, no
+  # board rule): the letter itself is with the school. Plain and factual, never a threat.
+  attendance_letter:
+    version: 1
+    purpose: attendance_letter
+    category: utility
+    optin_category: attendance
+    variables:
+      - {name: school_name, max_length: 60}
+      - {name: attendance_percent, max_length: 6}
+      - {name: date, max_length: 20}
+    buttons: []
+    en:
+      reviewed: true
+      body: "Attendance update from {{1}}: your child's attendance this year is {{2}}% as of {{3}}. The school has written to you about the board's attendance rule. Please meet the class teacher or call the school office."
+    te:
+      reviewed: false
+      body: "హాజరు సమాచారం ({{1}}): ఈ సంవత్సరం మీ పిల్లల హాజరు {{3}} నాటికి {{2}}%. బోర్డు హాజరు నిబంధన గురించి పాఠశాల మీకు లేఖ రాసింది. దయచేసి తరగతి ఉపాధ్యాయులను కలవండి లేదా పాఠశాల కార్యాలయానికి ఫోన్ చేయండి."
 
 legacy:
   # FR-MSG-067: the version without buttons, still sent to schools that did not turn absence

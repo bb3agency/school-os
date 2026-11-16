@@ -172,6 +172,13 @@ sources:
     reviewer: null
     reviewed_hash: null
     reviewed_on: null
+  # FT-07 (FR-ATT-071): the message for an attendance letter delivered by WhatsApp.
+  messaging.template.attendance_letter:
+    files: [{path: apps/api/app/messaging/templates.yaml, select: templates.attendance_letter.te}]
+    reviewed: false
+    reviewer: null
+    reviewed_hash: null
+    reviewed_on: null
   messaging.text.absence_reply_thanks:
     files: [{path: apps/api/app/messaging/templates.yaml, select: texts.absence_reply_thanks.te}]
     reviewed: false

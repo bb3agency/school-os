@@ -96,7 +96,8 @@ def test_FR_MSG_003_manual_token_connect_disconnect_and_audit(
     # FR-ENQ-020 (ADR-0061): the admission appointment template in en and te.
     # F7: report_card (FR-PUB-024) and ptm_invitation (FR-PTM-021) in en and te.
     # F9: ptm_cancelled (FR-PTM-035) in en and te.
-    assert len(out["templates"]) == 28
+    # F10: attendance_letter (FR-ATT-074) in en and te.
+    assert len(out["templates"]) == 30
     assert token not in res.text
     again = api.call(owner, "POST", "/api/v1/messaging/account/manual", json=body)
     assert again.status_code == 409

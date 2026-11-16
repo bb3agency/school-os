@@ -4911,6 +4911,510 @@
         "title": "AttendanceIndicatorOut",
         "type": "object"
       },
+      "AttendanceLetterBatchOut": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "delivery": {
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "letters": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterOut"
+            },
+            "title": "Letters",
+            "type": "array"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          }
+        },
+        "required": [
+          "batch_id",
+          "section",
+          "kind",
+          "delivery",
+          "as_of",
+          "letters"
+        ],
+        "title": "AttendanceLetterBatchOut",
+        "type": "object"
+      },
+      "AttendanceLetterDeliveryOut": {
+        "properties": {
+          "code": {
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "AttendanceLetterDeliveryOut",
+        "type": "object"
+      },
+      "AttendanceLetterKindOut": {
+        "properties": {
+          "before_cutoff_only": {
+            "description": "Refused after the counting window's cut-off",
+            "title": "Before Cutoff Only",
+            "type": "boolean"
+          },
+          "code": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "statuses": {
+            "description": "Eligibility statuses this kind may be issued for",
+            "items": {
+              "enum": [
+                "watch",
+                "at_risk",
+                "short"
+              ],
+              "type": "string"
+            },
+            "title": "Statuses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "statuses",
+          "before_cutoff_only"
+        ],
+        "title": "AttendanceLetterKindOut",
+        "type": "object"
+      },
+      "AttendanceLetterMessagesConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409\n``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "AttendanceLetterMessagesConfirmIn",
+        "type": "object"
+      },
+      "AttendanceLetterMessagesOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "AttendanceLetterMessagesOut",
+        "type": "object"
+      },
+      "AttendanceLetterMessagesPreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "example_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The English message as a parent would read it, with the first letter's % and date; null when there is no letter to send.",
+            "title": "Example Text"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "letters": {
+            "description": "Letters of the issue recorded as delivered by WhatsApp.",
+            "title": "Letters",
+            "type": "integer"
+          },
+          "other_letters": {
+            "description": "Letters of the issue handed or posted: no message goes for these.",
+            "title": "Other Letters",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per letter and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this student's message for the same date was queued already).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Letters left out by reason (no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Different students who would get a message.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "letters",
+          "other_letters",
+          "students",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "example_text",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "AttendanceLetterMessagesPreviewOut",
+        "type": "object"
+      },
+      "AttendanceLetterOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "as_of": {
+            "description": "The date the figures are counted to",
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "attended_days": {
+            "title": "Attended Days",
+            "type": "integer"
+          },
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "counted_days": {
+            "title": "Counted Days",
+            "type": "integer"
+          },
+          "cutoff_on": {
+            "format": "date",
+            "title": "Cutoff On",
+            "type": "string"
+          },
+          "delivery": {
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "issued_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued By Name"
+          },
+          "kind": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "number"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "status": {
+            "description": "The eligibility status when issued",
+            "enum": [
+              "watch",
+              "at_risk",
+              "short"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "text_version": {
+            "title": "Text Version",
+            "type": "integer"
+          },
+          "threshold_percent": {
+            "title": "Threshold Percent",
+            "type": "integer"
+          },
+          "window_starts_on": {
+            "format": "date",
+            "title": "Window Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "batch_id",
+          "academic_year_id",
+          "student",
+          "section",
+          "board",
+          "kind",
+          "kind_label",
+          "delivery",
+          "as_of",
+          "percent",
+          "attended_days",
+          "counted_days",
+          "threshold_percent",
+          "window_starts_on",
+          "cutoff_on",
+          "status",
+          "rule_version",
+          "text_version",
+          "issued_by_name",
+          "issued_at"
+        ],
+        "title": "AttendanceLetterOut",
+        "type": "object"
+      },
+      "AttendanceLettersIn": {
+        "additionalProperties": false,
+        "description": "Issue one letter per chosen student of the section (``Idempotency-Key``).",
+        "properties": {
+          "delivery": {
+            "description": "How the school delivers the letters: handed (or sent home), posted, or whatsapp (the optional WhatsApp message goes out for these)",
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "student_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Student Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_ids",
+          "kind",
+          "delivery"
+        ],
+        "title": "AttendanceLettersIn",
+        "type": "object"
+      },
+      "AttendanceLettersOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterDeliveryOut"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "items": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterKindOut"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "items",
+          "total",
+          "truncated",
+          "kinds",
+          "deliveries"
+        ],
+        "title": "AttendanceLettersOut",
+        "type": "object"
+      },
       "AttendanceMonthEvent": {
         "properties": {
           "absent": {
@@ -41965,7 +42469,8 @@
               "admission_appointment",
               "report_card",
               "ptm_invitation",
-              "ptm_cancelled"
+              "ptm_cancelled",
+              "attendance_letter"
             ],
             "title": "Purpose",
             "type": "string"
@@ -42173,7 +42678,8 @@
                   "admission_appointment",
                   "report_card",
                   "ptm_invitation",
-                  "ptm_cancelled"
+                  "ptm_cancelled",
+                  "attendance_letter"
                 ],
                 "type": "string"
               },
@@ -87783,6 +88289,496 @@
           }
         },
         "summary": "Eligibility Overview",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/print": {
+      "get": {
+        "description": "Every letter of one issue (one section), one A4 page each in roll order\n(``attendance_eligibility.read``). Audited.",
+        "operationId": "print_attendance_letter_batch_api_v1_attendance_letter_batches__letter_batch_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Attendance Letter Batch",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp": {
+      "post": {
+        "description": "Send the previewed messages (``message.send`` and ``attendance_eligibility.read``;\n``Idempotency-Key``): the ``attendance_letter`` utility template (school, attendance %,\nas-of date) to each opted-in guardian, once per student and date, outside quiet hours within\nthe daily cap. Errors: 409 ``preview_stale``, ``messaging_not_connected``,\n``messaging_paused``, ``template_not_approved``, ``template_paused``,\n``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceLetterMessagesConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterMessagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Attendance Letter Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview": {
+      "post": {
+        "description": "Before sending the WhatsApp message for an issue of attendance letters: letters delivered\nby WhatsApp, students, messages (one per letter and guardian), who is left out by reason (no\nattendance opt-in, STOP, already sent for the date), the estimated Meta cost incl. GST and\nthe English text (``message.send`` school-wide and ``attendance_eligibility.read``). Counts\nonly; nothing is sent. Errors: 404 issue outside your reach.",
+        "operationId": "preview_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterMessagesPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Attendance Letter Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/attendance-letters": {
+      "get": {
+        "description": "The letter register, newest first: student, kind, %, days and as-of date, delivery, who\nissued it and when (``attendance_eligibility.read``; class teachers: their sections). 409\n``no_current_year``.",
+        "operationId": "list_attendance_letters_api_v1_attendance_letters_get",
+        "parameters": [
+          {
+            "description": "Academic year; default the current one",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Academic year; default the current one",
+              "title": "Academic Year Id"
+            }
+          },
+          {
+            "description": "Only this section",
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this section",
+              "title": "Section Id"
+            }
+          },
+          {
+            "description": "Only this student",
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this student",
+              "title": "Student Id"
+            }
+          },
+          {
+            "description": "Only the letters of one issue",
+            "in": "query",
+            "name": "batch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the letters of one issue",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLettersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Attendance Letters",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letters/{letter_id}": {
+      "get": {
+        "description": "One letter of the register (``attendance_eligibility.read``).",
+        "operationId": "get_attendance_letter_api_v1_attendance_letters__letter_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Attendance Letter",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letters/{letter_id}/print": {
+      "get": {
+        "description": "One letter as an A4 page with the school letterhead (``attendance_eligibility.read``).\nAudited.",
+        "operationId": "print_attendance_letter_api_v1_attendance_letters__letter_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Attendance Letter",
         "tags": [
           "attendance and marks"
         ]
@@ -142683,6 +143679,84 @@
           }
         },
         "summary": "Section Eligibility Print",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/attendance-letters": {
+      "post": {
+        "description": "Issue a parent letter per chosen student of the section with today's figures\n(``attendance_eligibility.manage``; ``Idempotency-Key``): ``watch`` (close to the\nthreshold), ``below_threshold`` or ``final_notice`` (below it, before the cut-off), and how\nthe school delivers them (handed, posted, whatsapp). Nothing is sent. 404 section outside\nyour reach; 422 ``eligibility_not_applied``, ``student_not_found``,\n``letter_not_applicable``, ``after_cutoff``, ``duplicate_student``. Audited.",
+        "operationId": "issue_attendance_letters_api_v1_sections__section_id__attendance_letters_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceLettersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue Attendance Letters",
         "tags": [
           "attendance and marks"
         ]

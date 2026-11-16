@@ -44,6 +44,8 @@ def test_FR_MSG_005_catalogue_is_utility_only() -> None:
         "ptm_invitation",
         # Wave F9 (FR-PTM-035): the meeting the family was invited to is cancelled, utility
         "ptm_cancelled",
+        # FT-07 (FR-ATT-074): the message for an attendance letter delivered by WhatsApp, utility
+        "attendance_letter",
     }
     assert {t.category for t in templates.values()} == {"utility"}
 
@@ -84,6 +86,9 @@ def test_PRV_026_variables_carry_only_what_the_purpose_needs() -> None:
         "time",
         # FR-PUB-024: the report card's term name ("Term 1"), never a mark or grade
         "period",
+        # FT-07 (FR-ATT-074): the one attendance % of a letter the school issued (no name, no
+        # days, no history); the letter itself carries the rest. Privacy review: PO to confirm.
+        "attendance_percent",
     }
     for item in cat.catalogue().templates.values():
         assert {v.name for v in item.variables} <= allowed

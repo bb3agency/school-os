@@ -48,3 +48,16 @@ def test_INV_12_0132_rebuilds_the_purpose_check_from_the_current_list() -> None:
     m0132 = _migration("0132_followups")
     assert values(m0132.PURPOSES_0127) == values(m0122.NEW_PURPOSES)
     assert values(m0132.PURPOSES_0128) == values(m0122.NEW_PURPOSES) | {"ptm_cancelled"}
+
+
+def test_INV_12_0134_rebuilds_the_purpose_check_from_the_current_list() -> None:
+    """0134 (FR-ATT-071) starts from the list 0132 left and keeps every value of it, in both
+    directions (memory 6b73b87c: parallel agents rebuilt the CHECK from stale lists)."""
+
+    def values(text_: str) -> set[str]:
+        return set(re.findall(r"'([a-z_]+)'", text_))
+
+    m0132 = _migration("0132_followups")
+    m0134 = _migration("0134_attendance_letters")
+    assert values(m0134.PURPOSES_0132) == values(m0132.PURPOSES_0128)
+    assert values(m0134.PURPOSES_0134) == values(m0132.PURPOSES_0128) | {"attendance_letter"}
