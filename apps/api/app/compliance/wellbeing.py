@@ -1068,10 +1068,14 @@ def send_reminders(tenant_id: uuid.UUID, *, day: dt.date | None = None) -> int:
 
 
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """A staff member's own training attendance: date and topic ([] for other kinds)."""
-    if subject.kind != "member":
+    """A staff member's own training attendance: date and topic ([] for other kinds). Wave F10
+    (FR-STF-048): a staff register subject (kind ``staff``) sees the sessions of the login
+    linked to their entry; a session without a login is recorded as a register training,
+    which the register reports itself."""
+    membership_id = staff_register.subject_login(session, subject)
+    if membership_id is None:
         return []
-    rows = repo.sessions_of_member(session, subject.id)
+    rows = repo.sessions_of_member(session, membership_id)
     if not rows:
         return []
     return [
