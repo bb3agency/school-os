@@ -9,10 +9,16 @@ import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { istLocalInput } from "@/features/breaches/schema";
-import { useApiQuery } from "@/lib/bff/query";
+import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDateTime } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
-import { DRILL_KEYS, MANUAL_STEPS, drillReport, drillStepSchema, useDrillsCall } from "./data";
+import {
+  DRILL_KEYS,
+  MANUAL_STEPS,
+  drillStepSchema,
+  fetchDrillReport,
+  recordDrillStep,
+} from "./data";
 
 /**
  * The drill report on a drill incident's page (F11-E; FR-PLT-094..096, FR-PLT-099): every step
@@ -24,10 +30,10 @@ import { DRILL_KEYS, MANUAL_STEPS, drillReport, drillStepSchema, useDrillsCall }
 export function DrillReportCard({ incidentId, manage }: { incidentId: string; manage: boolean }) {
   const t = useTranslations("platform.drills");
   const tc = useTranslations("common");
-  const call = useDrillsCall();
+  const api = useBffClient("operator");
   const [now] = useState(() => istLocalInput());
   const report = useApiQuery(DRILL_KEYS.report(incidentId), () =>
-    call("GET", `/incidents/${encodeURIComponent(incidentId)}/drill-report`, drillReport),
+    fetchDrillReport(api, incidentId),
   );
   if (report.status !== "ready") {
     return report.status === "loading" ? null : (
@@ -54,16 +60,7 @@ export function DrillReportCard({ incidentId, manage }: { incidentId: string; ma
             schema={drillStepSchema}
             invalidate={[DRILL_KEYS.report(incidentId)]}
             errorNamespace="platform.incidents"
-            submit={(body) =>
-              call(
-                "POST",
-                `/incidents/${encodeURIComponent(incidentId)}/drill-steps`,
-                drillReport,
-                {
-                  body,
-                },
-              )
-            }
+            submit={(body) => recordDrillStep(api, incidentId, body)}
           >
             {(errors) => (
               <>
