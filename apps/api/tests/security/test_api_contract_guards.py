@@ -564,6 +564,7 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
+    "app.platform.schemas.InvoiceReminderStepOut.key": "reminder step key (billing.yaml)",
     "app.changes.schemas.ChangeRequestOut.attribute_key": "attribute catalog key",
     "app.students.schemas.ValueOut.attribute_key": "attribute catalog key",
     "app.students.schemas.RevealOut.attribute_key": "attribute catalog key",
@@ -619,6 +620,8 @@ ACTION_SEGMENTS = {
     "support-session", "ask", "key-rotation", "heartbeat",
     # FR-IAM-017 (ADR-0075): clears a sign-in lockout; nothing is created.
     "sign-in-unlock",
+    # FR-PLT-081 (F11-B): pause or resume an invoice's reminders; a repeat answers 409.
+    "pause", "resume",
 }  # fmt: skip
 
 # Creating POSTs that do not take Idempotency-Key, with the reason.

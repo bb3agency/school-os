@@ -68,6 +68,8 @@ BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     ("PUT", "/api/v1/users/{user_id}/roles"): {"roles": ["teacher"]},
     ("PUT", "/api/v1/users/{user_id}/scopes"): {"scopes": []},
     ("POST", "/api/v1/users/{user_id}/invitation-email"): None,
+    # FR-IAM-017 (ADR-0075): clearing another school's member's sign-in lockout.
+    ("POST", "/api/v1/users/{user_id}/sign-in-unlock"): None,
     # DL-09: answering an invitation that is not the caller's own.
     ("POST", "/api/v1/me/invitations/{membership_id}/accept"): None,
     ("POST", "/api/v1/me/invitations/{membership_id}/decline"): None,
