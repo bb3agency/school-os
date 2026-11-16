@@ -1249,6 +1249,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Attendance Letter Batch
+         * @description Every letter of one issue (one section), one A4 page each in roll order
+         *     (``attendance_eligibility.read``). Audited.
+         */
+        get: operations["print_attendance_letter_batch_api_v1_attendance_letter_batches__letter_batch_id__print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Attendance Letter Messages
+         * @description Send the previewed messages (``message.send`` and ``attendance_eligibility.read``;
+         *     ``Idempotency-Key``): the ``attendance_letter`` utility template (school, attendance %,
+         *     as-of date) to each opted-in guardian, once per student and date, outside quiet hours within
+         *     the daily cap. Errors: 409 ``preview_stale``, ``messaging_not_connected``,
+         *     ``messaging_paused``, ``template_not_approved``, ``template_paused``,
+         *     ``messaging_currency_not_inr``. Audited.
+         */
+        post: operations["send_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Attendance Letter Messages
+         * @description Before sending the WhatsApp message for an issue of attendance letters: letters delivered
+         *     by WhatsApp, students, messages (one per letter and guardian), who is left out by reason (no
+         *     attendance opt-in, STOP, already sent for the date), the estimated Meta cost incl. GST and
+         *     the English text (``message.send`` school-wide and ``attendance_eligibility.read``). Counts
+         *     only; nothing is sent. Errors: 404 issue outside your reach.
+         */
+        post: operations["preview_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Attendance Letters
+         * @description The letter register, newest first: student, kind, %, days and as-of date, delivery, who
+         *     issued it and when (``attendance_eligibility.read``; class teachers: their sections). 409
+         *     ``no_current_year``.
+         */
+        get: operations["list_attendance_letters_api_v1_attendance_letters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-letters/{letter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Attendance Letter
+         * @description One letter of the register (``attendance_eligibility.read``).
+         */
+        get: operations["get_attendance_letter_api_v1_attendance_letters__letter_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-letters/{letter_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Attendance Letter
+         * @description One letter as an A4 page with the school letterhead (``attendance_eligibility.read``).
+         *     Audited.
+         */
+        get: operations["print_attendance_letter_api_v1_attendance_letters__letter_id__print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attributes": {
         parameters: {
             query?: never;
@@ -15537,6 +15670,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/attendance-letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Attendance Letters
+         * @description Issue a parent letter per chosen student of the section with today's figures
+         *     (``attendance_eligibility.manage``; ``Idempotency-Key``): ``watch`` (close to the
+         *     threshold), ``below_threshold`` or ``final_notice`` (below it, before the cut-off), and how
+         *     the school delivers them (handed, posted, whatsapp). Nothing is sent. 404 section outside
+         *     your reach; 422 ``eligibility_not_applied``, ``student_not_found``,
+         *     ``letter_not_applicable``, ``after_cutoff``, ``duplicate_student``. Audited.
+         */
+        post: operations["issue_attendance_letters_api_v1_sections__section_id__attendance_letters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/attendance/month": {
         parameters: {
             query?: never;
@@ -20332,6 +20490,261 @@ export interface components {
              * @description Consecutive absences up to the last marked day
              */
             streak: number;
+        };
+        /** AttendanceLetterBatchOut */
+        AttendanceLetterBatchOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "handed" | "posted" | "whatsapp";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "watch" | "below_threshold" | "final_notice";
+            /** Letters */
+            letters: components["schemas"]["AttendanceLetterOut"][];
+            section: components["schemas"]["RecordSectionOut"];
+        };
+        /** AttendanceLetterDeliveryOut */
+        AttendanceLetterDeliveryOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "handed" | "posted" | "whatsapp";
+            /** Label */
+            label: string;
+        };
+        /** AttendanceLetterKindOut */
+        AttendanceLetterKindOut: {
+            /**
+             * Before Cutoff Only
+             * @description Refused after the counting window's cut-off
+             */
+            before_cutoff_only: boolean;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "watch" | "below_threshold" | "final_notice";
+            /** Label */
+            label: string;
+            /**
+             * Statuses
+             * @description Eligibility statuses this kind may be issued for
+             */
+            statuses: ("watch" | "at_risk" | "short")[];
+        };
+        /**
+         * AttendanceLetterMessagesConfirmIn
+         * @description Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409
+         *     ``preview_stale`` when that changed).
+         */
+        AttendanceLetterMessagesConfirmIn: {
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** AttendanceLetterMessagesOut */
+        AttendanceLetterMessagesOut: {
+            /** Queued */
+            queued: number;
+            /** Recipients */
+            recipients: number;
+            /** Skipped Guardians */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /** Skipped Students */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /** Students */
+            students: number;
+        };
+        /** AttendanceLetterMessagesPreviewOut */
+        AttendanceLetterMessagesPreviewOut: {
+            /**
+             * Blocked Reason
+             * @description Why nothing can be sent now (messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.
+             */
+            blocked_reason: string | null;
+            /**
+             * Estimated Cost Inr
+             * @description Rupees incl. GST, paid by the school to Meta.
+             */
+            estimated_cost_inr: string;
+            /**
+             * Example Text
+             * @description The English message as a parent would read it, with the first letter's % and date; null when there is no letter to send.
+             */
+            example_text: string | null;
+            /** Gst Percent */
+            gst_percent: string;
+            /**
+             * Letters
+             * @description Letters of the issue recorded as delivered by WhatsApp.
+             */
+            letters: number;
+            /**
+             * Other Letters
+             * @description Letters of the issue handed or posted: no message goes for these.
+             */
+            other_letters: number;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Recipients
+             * @description Messages to queue (one per letter and guardian).
+             */
+            recipients: number;
+            /**
+             * Skipped Guardians
+             * @description Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this student's message for the same date was queued already).
+             */
+            skipped_guardians: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped Students
+             * @description Letters left out by reason (no_guardian).
+             */
+            skipped_students: {
+                [key: string]: number;
+            };
+            /**
+             * Students
+             * @description Different students who would get a message.
+             */
+            students: number;
+            /** Utility Rate Inr */
+            utility_rate_inr: string;
+        };
+        /** AttendanceLetterOut */
+        AttendanceLetterOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /**
+             * As Of
+             * Format: date
+             * @description The date the figures are counted to
+             */
+            as_of: string;
+            /** Attended Days */
+            attended_days: number;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Board */
+            board: string;
+            /** Counted Days */
+            counted_days: number;
+            /**
+             * Cutoff On
+             * Format: date
+             */
+            cutoff_on: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "handed" | "posted" | "whatsapp";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By Name */
+            issued_by_name: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "watch" | "below_threshold" | "final_notice";
+            /** Kind Label */
+            kind_label: string;
+            /** Percent */
+            percent: number;
+            /** Rule Version */
+            rule_version: number;
+            section: components["schemas"]["RecordSectionOut"];
+            /**
+             * Status
+             * @description The eligibility status when issued
+             * @enum {string}
+             */
+            status: "watch" | "at_risk" | "short";
+            student: components["schemas"]["RosterStudentOut"];
+            /** Text Version */
+            text_version: number;
+            /** Threshold Percent */
+            threshold_percent: number;
+            /**
+             * Window Starts On
+             * Format: date
+             */
+            window_starts_on: string;
+        };
+        /**
+         * AttendanceLettersIn
+         * @description Issue one letter per chosen student of the section (``Idempotency-Key``).
+         */
+        AttendanceLettersIn: {
+            /**
+             * Delivery
+             * @description How the school delivers the letters: handed (or sent home), posted, or whatsapp (the optional WhatsApp message goes out for these)
+             * @enum {string}
+             */
+            delivery: "handed" | "posted" | "whatsapp";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "watch" | "below_threshold" | "final_notice";
+            /** Student Ids */
+            student_ids: string[];
+        };
+        /** AttendanceLettersOut */
+        AttendanceLettersOut: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Deliveries */
+            deliveries: components["schemas"]["AttendanceLetterDeliveryOut"][];
+            /**
+             * Items
+             * @description Newest first
+             */
+            items: components["schemas"]["AttendanceLetterOut"][];
+            /** Kinds */
+            kinds: components["schemas"]["AttendanceLetterKindOut"][];
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
         };
         /** AttendanceMonthEvent */
         AttendanceMonthEvent: {
@@ -34581,7 +34994,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled";
+            purpose: "optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled" | "attendance_letter";
             /**
              * Queued At
              * Format: date-time
@@ -34635,7 +35048,7 @@ export interface components {
              */
             limit: number;
             /** Purpose */
-            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled") | null;
+            purpose?: ("optin_confirm" | "school_notice" | "absence_alert" | "fee_reminder" | "fee_receipt" | "optin_stopped" | "school_closure" | "school_reopening" | "late_arrival" | "exam_fee_reminder" | "admission_appointment" | "report_card" | "ptm_invitation" | "ptm_cancelled" | "attendance_letter") | null;
             /** Since */
             since?: string | null;
             /** Status */
@@ -53015,6 +53428,295 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EligibilityOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_attendance_letter_batch_api_v1_attendance_letter_batches__letter_batch_id__print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceLetterMessagesConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLetterMessagesOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLetterMessagesPreviewOut"];
+                };
+            };
+            /** @description ``module_unavailable`` on a dedicated host or with messaging off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_attendance_letters_api_v1_attendance_letters_get: {
+        parameters: {
+            query?: {
+                /** @description Academic year; default the current one */
+                academic_year_id?: string | null;
+                /** @description Only the letters of one issue */
+                batch_id?: string | null;
+                /** @description Only this section */
+                section_id?: string | null;
+                /** @description Only this student */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLettersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_attendance_letter_api_v1_attendance_letters__letter_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLetterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_attendance_letter_api_v1_attendance_letters__letter_id__print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A4 print page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */
@@ -86329,6 +87031,54 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issue_attendance_letters_api_v1_sections__section_id__attendance_letters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceLettersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLetterBatchOut"];
                 };
             };
             /** @description Validation Error */

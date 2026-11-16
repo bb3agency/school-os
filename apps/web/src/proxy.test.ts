@@ -293,6 +293,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       // FT-07 (FR-ATT-043, FR-ATT-055): eligibility sheet and condonation register.
       `/bff/api/v1/sections/${id}/attendance-eligibility/print`,
       "/bff/api/v1/attendance-condonations/print",
+      // FT-07 (FR-ATT-064, FR-ATT-065): attendance letters.
+      `/bff/api/v1/attendance-letters/${id}/print`,
+      `/bff/api/v1/attendance-letter-batches/${id}/print`,
     ]) {
       const response = proxy(request(path));
       expect(response.headers.get("content-security-policy"), path).toBeNull();
@@ -325,6 +328,9 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/compliance/wellbeing/sessions",
       `/bff/api/v1/sections/${id}/attendance-eligibility`,
       "/bff/api/v1/attendance-condonations",
+      "/bff/api/v1/attendance-letters",
+      `/bff/api/v1/attendance-letters/${id}`,
+      `/bff/api/v1/attendance-letter-batches/${id}/print/x`,
     ]) {
       expect(proxy(request(path)).headers.get("content-security-policy"), path).toContain(
         "default-src 'self'",

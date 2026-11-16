@@ -1146,7 +1146,7 @@ CBSE refuses board-exam entry below 75% attendance unless the board condones the
 
 **US-4205** · As a principal, I want reminders before the board's shortage deadline in the portal calendar, so that the cases go in on time. [FR-ATT-056]
 
-*As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are not built yet.
+*As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are built in wave F10 (C47).
 
 #### C43 · Sibling concessions suggested by the school's rule (wave F9; lead defaults D92-C, PO to confirm)
 
@@ -1191,6 +1191,22 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 **US-4504** · As the school's privacy contact, I want to log an access request for a driver, ayah or cook who is in the staff register but never signs in, and give them their own access report, so that every staff member can use their DPDP right of access, not only those with a login. [FR-STF-041..FR-STF-046]
 
 *As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
+
+#### C47 · Attendance-shortage parent letters (FT-07; wave F10; lead defaults, PO to confirm)
+
+CBSE asks schools to tell parents in writing when a board-class student's attendance is short and to keep a record of it. From the eligibility list (C42) the school issues a plain, factual A4 letter per student (the attendance %, the board's rule as the school understands it and an invitation to meet the class teacher; never a threat), keeps an append-only register of every letter with how it was delivered, and may send a short WhatsApp message to parents who agreed to attendance messages. Nothing is sent automatically: a person issues every letter.
+
+**US-4701** · As an exam coordinator, I want to choose students on the eligibility list and issue a letter to each (close to the threshold, below it, or a final letter before the cut-off), so that every family hears about it in writing while it can still be recovered. [FR-ATT-061, FR-ATT-062]
+
+**US-4702** · As a principal, I want a register of every attendance letter (student, %, days and the date they are counted to, the kind, how it was delivered, who issued it and when) that nobody can change afterwards, so that we can show the board and an inspector that parents were told. [FR-ATT-063, FR-ATT-067, FR-ATT-068]
+
+**US-4703** · As an office clerk, I want one letter or a whole section's batch as A4 pages with the school letterhead, so that I can print, sign and hand or post them. [FR-ATT-064..FR-ATT-066]
+
+**US-4704** · As a principal, I want to send the letter's message on WhatsApp to the parents who agreed to attendance messages, with a preview of who gets it and the text, so that families who rarely open a school bag still hear about it. [FR-ATT-071..FR-ATT-075]
+
+**US-4705** · As a class teacher of Class X, I want to see and print the letters of my own section, so that I am ready when the parent comes to meet me. [FR-ATT-067, FR-ATT-080]
+
+*As built (wave F10, 2026-11-16):* US-4701..US-4705 are built (`app/academics/attendance_letters*.py` + `attendance_letters.yaml`, `app/messaging/sends/attendance_letters*.py`, migration `0133_attendance_letters`, web `/[locale]/attendance-eligibility` (choose students, "Issue letters") and `/[locale]/attendance-eligibility/letters`). Lead defaults (PO to confirm): issuing needs `attendance_eligibility.manage` (principal, exam coordinator; the office prints but does not issue); the WhatsApp message goes only for letters recorded as delivered by WhatsApp, to attendance opt-ins, once per student, guardian and as-of date; the letter wording in `attendance_letters.yaml`.
 
 ## 5. Data-quality rules catalog (initial)
 

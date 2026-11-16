@@ -207,3 +207,99 @@ export function setCondonationStatus(
     }),
   );
 }
+
+// --- FT-07 attendance-shortage parent letters (FR-ATT-061..FR-ATT-080) ----------------------
+
+export type AttendanceLetter = S["AttendanceLetterOut"];
+export type AttendanceLetters = S["AttendanceLettersOut"];
+export type AttendanceLetterBatch = S["AttendanceLetterBatchOut"];
+export type LetterKind = AttendanceLetter["kind"];
+export type LetterDelivery = AttendanceLetter["delivery"];
+export type LetterMessagesPreview = S["AttendanceLetterMessagesPreviewOut"];
+export type LetterMessagesResult = S["AttendanceLetterMessagesOut"];
+
+/** Sending the optional WhatsApp message (R2-3G: principal and office admin). */
+export const MESSAGE_SEND = "message.send";
+
+export const LETTER_KINDS: readonly LetterKind[] = ["watch", "below_threshold", "final_notice"];
+export const LETTER_DELIVERIES: readonly LetterDelivery[] = ["handed", "posted", "whatsapp"];
+
+export const LETTER_KEYS = {
+  all: ["staff", "attendance-letters"] as const,
+  list: (batch: string | null) => ["staff", "attendance-letters", "list", batch ?? ""] as const,
+  messages: (batch: string) => ["staff", "attendance-letters", "messages", batch] as const,
+};
+
+/** The kinds a student of this status may get (FR-ATT-062); none for eligible or no days. */
+export function kindsFor(status: EligibilityStatus): LetterKind[] {
+  if (status === "watch") return ["watch"];
+  if (status === "at_risk" || status === "short") return ["below_threshold", "final_notice"];
+  return [];
+}
+
+export const lettersApi = {
+  list: (api: ApiClient, batchId: string | null) =>
+    unwrap(
+      api.GET("/api/v1/attendance-letters", {
+        params: { query: batchId ? { batch_id: batchId } : {} },
+      }),
+    ),
+};
+
+export const issueFormSchema = z.object({
+  kind: z.enum(["watch", "below_threshold", "final_notice"], { error: "chooseOption" }),
+  delivery: z.enum(["handed", "posted", "whatsapp"], { error: "chooseOption" }),
+});
+export type IssueInput = z.output<typeof issueFormSchema>;
+
+export function issueLetters(
+  api: ApiClient,
+  sectionId: string,
+  studentIds: readonly string[],
+  input: IssueInput,
+  idempotencyKey: string,
+): Promise<AttendanceLetterBatch> {
+  return unwrap(
+    api.POST("/api/v1/sections/{section_id}/attendance-letters", {
+      params: { path: { section_id: sectionId } },
+      body: { student_ids: [...studentIds], kind: input.kind, delivery: input.delivery },
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  );
+}
+
+export function previewLetterMessages(
+  api: ApiClient,
+  batchId: string,
+): Promise<LetterMessagesPreview> {
+  return unwrap(
+    api.POST("/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview", {
+      params: { path: { letter_batch_id: batchId } },
+    }),
+  );
+}
+
+export function sendLetterMessages(
+  api: ApiClient,
+  batchId: string,
+  preview: LetterMessagesPreview,
+  idempotencyKey: string,
+): Promise<LetterMessagesResult> {
+  return unwrap(
+    api.POST("/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp", {
+      params: { path: { letter_batch_id: batchId } },
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: { preview_token: preview.preview_token },
+    }),
+  );
+}
+
+/** One letter's A4 page (an API page with its own strict CSP) through the BFF. */
+export function letterPrintHref(letterId: string): string {
+  return `/bff/api/v1/attendance-letters/${encodeURIComponent(letterId)}/print`;
+}
+
+/** Every letter of one issue, one A4 page each, through the BFF. */
+export function batchPrintHref(batchId: string): string {
+  return `/bff/api/v1/attendance-letter-batches/${encodeURIComponent(batchId)}/print`;
+}

@@ -123,6 +123,8 @@ SENDING_PURPOSES: Final = frozenset(
         "ptm_invitation",
         # Wave F9 (FR-PTM-031): the meeting is cancelled, always sent by a person.
         "ptm_cancelled",
+        # FT-07 (FR-ATT-071): the attendance letter message, always sent by a person.
+        "attendance_letter",
     }
 )
 # FP-02: purposes sent in the closure window (06:00-21:30 IST) instead of quiet hours.

@@ -491,3 +491,16 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Information only.** Nothing blocks an admit card, an exam or a certificate; the school and the board decide (PRV-005, owner decision D16).
 - **Erasure.** Refused as an official record while the school keeps it; the supporting document follows the document retention; offboarding purges both.
 - **Questions for the review.** (1) Should "medical" be shown to class teachers, or only to the principal and the exam coordinator? (2) How long should requests be kept after the board's decision (today: life of the school, as the attendance register)?
+
+## 27. Attendance letters to parents (FT-07, wave F10)
+
+**Status: built 2026-11-16 (lead decision, PO to confirm). No new data class and no ADR.**
+
+- **What is kept.** One append-only row per letter the school issued (`sis.attendance_letters`): the student, section, the kind, how it was delivered, the date the figures are counted to and the figures printed (%, days attended of days counted, the threshold and the window), the rule and text versions, who issued it and when. The letter text is the versioned file `app/academics/attendance_letters.yaml`, so what each parent read can be rebuilt from the row and the version. No guardian name or address is stored with it; the printed letter is addressed to "the parent or guardian of" the student.
+- **Why C2 and `refused_official_record`.** The register is the school's record that it told parents in writing, which the board's notice asks schools to keep (unverified, D3). It is an exam-eligibility record like the attendance register it comes from (record class `attendance_and_marks`). The letters hold no health information: a medical reason stays only in a condonation request (§25).
+- **Plain words.** The text gives facts and an invitation to meet the class teacher; the loader refuses threatening words. Nothing in the letter decides anything (PRV-005, D16).
+- **WhatsApp (PRV-026).** The optional message goes only for letters recorded as delivered by WhatsApp, only to guardians who opted in for **attendance** messages on their current number, STOP honoured, once per student, guardian and date. It carries the school's name, the attendance % and the date: no name, no days, no rule text. Message rows follow the `messages` record class and its retention.
+- **Who sees it.** Staff with `attendance_eligibility.read` (principal, office admin, exam coordinator, the section's class teacher); issuing needs `attendance_eligibility.manage`; sending needs `message.send`. Every issue and print is audited with ids and codes.
+- **Purpose limit (invariant 14).** Not read by the early-warning rules, Ask or any other module except the WhatsApp send (a test scans the code for the eligibility tables; the letter audience is a named service function).
+- **Access report and erasure.** The student's access report lists the letters (issued on, kind, %, as of, delivered). Erasure is refused while the school keeps the record; offboarding purges it.
+- **Questions for the review.** (1) Is the attendance % in a WhatsApp message acceptable under PRV-026 (today it is the only attendance figure a template carries)? (2) How long should letters be kept after the board's exams (today: life of the school)?

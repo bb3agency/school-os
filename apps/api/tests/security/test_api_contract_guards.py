@@ -556,6 +556,9 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.messaging.sends.ptm_cancellations_schemas.PtmCancellationPreviewOut.preview_token": (
         "PTM cancellation preview digest"
     ),
+    # FT-07 (FR-ATT-075): the attendance letter message preview's digest of who gets a message.
+    "app.messaging.sends.attendance_letters_schemas.AttendanceLetterMessagesPreviewOut"
+    ".preview_token": "attendance letter message preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -715,6 +718,10 @@ IDEMPOTENCY_EXEMPT = {
     "stores and sends nothing",
     ("POST", "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview"): "computes counts "
     "(FR-PTM-036); stores and sends nothing",
+    (
+        "POST",
+        "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview",
+    ): "computes counts (FR-ATT-075); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

@@ -1457,6 +1457,31 @@ BODIES.update(_eligibility().BOLA_BODIES)
 ACTOR.update(dict.fromkeys(_eligibility().BOLA_PRINCIPAL, "principal"))
 
 
+def _letters() -> ModuleType:
+    """tests/academics/attendance_letters_security_support.py (FT-07 parent letters)."""
+    name = "sos_test_attendance_letters_security_support"
+    if name not in sys.modules:
+        path = (
+            Path(__file__).resolve().parents[1]
+            / "academics"
+            / "attendance_letters_security_support.py"
+        )
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FT-07: school B's attendance letter and its batch; the letter routes are the principal's.
+PARAM_TO_B["letter_id"] = lambda w: _letters().b_letter(_ADMIN[0], w)
+PARAM_TO_B["letter_batch_id"] = lambda w: _letters().b_batch(_ADMIN[0], w)
+BODIES.update(_letters().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_letters().BOLA_PRINCIPAL, "principal"))
+
+
 def _gaps() -> ModuleType:
     """tests/knowledge/gaps_security_support.py (FA-06 knowledge gaps)."""
     name = "sos_test_knowledge_gaps_security_support"

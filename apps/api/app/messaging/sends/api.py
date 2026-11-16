@@ -20,6 +20,7 @@ from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import IdempotencyDep
 from app.messaging.sends import (
+    attendance_letters,
     closures,
     exam_wave,
     ptm_cancellations,
@@ -27,6 +28,11 @@ from app.messaging.sends import (
     reach,
     report_cards,
     service,
+)
+from app.messaging.sends.attendance_letters_schemas import (
+    AttendanceLetterMessagesConfirmIn,
+    AttendanceLetterMessagesOut,
+    AttendanceLetterMessagesPreviewOut,
 )
 from app.messaging.sends.exam_wave_schemas import (
     ExamWaveConfirmIn,
@@ -584,6 +590,51 @@ def send_ptm_cancellation(
     ``messaging_currency_not_inr``. Audited."""
     return idem.run(
         db, body, lambda: ptm_cancellations.send(db, ctx, ptm_id, body), status_code=202
+    )
+
+
+# --- FT-07 (FR-ATT-071..075): the attendance letter message --------------------------------------
+
+
+@router.post(
+    "/attendance-letter-batches/{letter_batch_id}/whatsapp/preview",
+    response_model=AttendanceLetterMessagesPreviewOut,
+    responses=_UNAVAILABLE,
+)
+def preview_attendance_letter_messages(
+    letter_batch_id: uuid.UUID, ctx: Sender, db: TenantDB, response: Response
+) -> AttendanceLetterMessagesPreviewOut:
+    """Before sending the WhatsApp message for an issue of attendance letters: letters delivered
+    by WhatsApp, students, messages (one per letter and guardian), who is left out by reason (no
+    attendance opt-in, STOP, already sent for the date), the estimated Meta cost incl. GST and
+    the English text (``message.send`` school-wide and ``attendance_eligibility.read``). Counts
+    only; nothing is sent. Errors: 404 issue outside your reach."""
+    response.headers["Cache-Control"] = "no-store"
+    return attendance_letters.preview(db, ctx, letter_batch_id)
+
+
+@router.post(
+    "/attendance-letter-batches/{letter_batch_id}/whatsapp",
+    response_model=AttendanceLetterMessagesOut,
+    status_code=202,
+    responses=_UNAVAILABLE,
+)
+def send_attendance_letter_messages(
+    *,
+    letter_batch_id: uuid.UUID,
+    ctx: Sender,
+    db: TenantDB,
+    body: AttendanceLetterMessagesConfirmIn,
+    idem: IdempotencyDep,
+) -> Response:
+    """Send the previewed messages (``message.send`` and ``attendance_eligibility.read``;
+    ``Idempotency-Key``): the ``attendance_letter`` utility template (school, attendance %,
+    as-of date) to each opted-in guardian, once per student and date, outside quiet hours within
+    the daily cap. Errors: 409 ``preview_stale``, ``messaging_not_connected``,
+    ``messaging_paused``, ``template_not_approved``, ``template_paused``,
+    ``messaging_currency_not_inr``. Audited."""
+    return idem.run(
+        db, body, lambda: attendance_letters.send(db, ctx, letter_batch_id, body), status_code=202
     )
 
 

@@ -1,0 +1,77 @@
+# Attendance-shortage parent letters (FT-07; FR-ATT-061..FR-ATT-080; US-4701..US-4705).
+# Versioned configuration shipped inside the package (read by
+# app/academics/attendance_letters_config.py; CLAUDE.md invariant 13). Change together with
+# tests/academics/test_attendance_letters.py. Bump `text_version` whenever a word of a letter
+# changes: each issued letter keeps the version it was printed with (FR-ATT-064).
+#
+# PLAIN AND FACTUAL (FR-ATT-066; lead default, PO to confirm the wording). A letter states the
+# student's attendance as of a date, the board's rule as the school understands it (unverified,
+# owner decision D3: eligibility.yaml) and invites the parent to meet the class teacher. It never
+# threatens and never says what the board will do: no "barred", "debarred", "not allowed",
+# "detained", "penalty" or "action" (a test refuses these words). The school and the board
+# decide (PRV-005, owner decision D16). English only (ADR-0036).
+#
+# Placeholders (string.Template, ${name}); every value is escaped when the page is rendered:
+#   student        the student's full name as in the register
+#   section        the class and section label, for example X-A
+#   admission_no   the admission number (empty when there is none)
+#   percent        attendance % with one decimal, for example 68.4
+#   attended       days attended (present or late)
+#   counted        school days counted
+#   as_of          the date the figures are counted to, for example 13 Nov 2026
+#   window_start   the first day counted
+#   cutoff         the board's attendance cut-off (the end of the counting window)
+#   threshold      the board's threshold in %, for example 75
+#   board          the board's short name, for example CBSE
+version: 1
+text_version: 1
+
+# Who may get which letter, by the student's status on the eligibility list (FR-ATT-062):
+# watch = at or above the threshold but close to it; at_risk = below it now; short = cannot reach
+# it by the cut-off. `before_cutoff_only`: refused after the counting window ends.
+kinds:
+  watch:
+    label: Attendance close to the board's threshold
+    statuses: [watch]
+    before_cutoff_only: false
+    title: Your child's attendance
+    paragraphs:
+      - "As of ${as_of}, ${student} of Class ${section} has attended ${attended} of the ${counted} school days counted since ${window_start}. This is ${percent}% attendance."
+      - "The ${board} asks for at least ${threshold}% attendance for its board examinations, counted up to ${cutoff}. ${student}'s attendance is at or above this today, but close to it, so a few more days away from school could take it below."
+  below_threshold:
+    label: Attendance below the board's threshold
+    statuses: [at_risk, short]
+    before_cutoff_only: false
+    title: Your child's attendance is below the board's threshold
+    paragraphs:
+      - "As of ${as_of}, ${student} of Class ${section} has attended ${attended} of the ${counted} school days counted since ${window_start}. This is ${percent}% attendance."
+      - "The ${board} asks for at least ${threshold}% attendance for its board examinations, counted up to ${cutoff}. ${student}'s attendance is below this today."
+      - "Where a student's attendance is below the threshold for a reason such as illness, the school may send a request to the board with supporting documents. The board decides on each request."
+  final_notice:
+    label: Final letter before the board's cut-off
+    statuses: [at_risk, short]
+    before_cutoff_only: true
+    title: Your child's attendance before the board's cut-off
+    paragraphs:
+      - "As of ${as_of}, ${student} of Class ${section} has attended ${attended} of the ${counted} school days counted since ${window_start}. This is ${percent}% attendance."
+      - "The ${board} asks for at least ${threshold}% attendance for its board examinations, counted up to ${cutoff}. ${student}'s attendance is below this today. This is the school's last letter about attendance before that date."
+      - "Where a student's attendance is below the threshold for a reason such as illness, the school may send a request to the board with supporting documents. The board decides on each request. Please bring any documents you have, such as a medical certificate, when you meet us."
+
+# The same opening, invitation and close on every letter.
+greeting: "Dear parent or guardian,"
+invitation: "Please meet the class teacher of ${section} at the school on any working day, or call the school office to fix a time. We would like to talk with you about how we can help."
+note: "The figures are from the school's attendance register as of ${as_of}. Days present or late count as attended. The board's rule is as the school understands it today; the school will tell you if the board's circular changes it."
+closing: "Yours sincerely,"
+signatures: [Class teacher, Principal]
+
+# How the school delivered a letter (FR-ATT-063). A letter recorded as `whatsapp` is the one the
+# optional WhatsApp message goes out for (FR-ATT-071); the other two are printed and given.
+deliveries:
+  - {key: handed, label: Handed to the parent or sent home with the student}
+  - {key: posted, label: Posted}
+  - {key: whatsapp, label: Sent as a WhatsApp message}
+
+limits:
+  max_letters_per_issue: 200
+  max_letters_listed: 500
+  max_batch_print: 200

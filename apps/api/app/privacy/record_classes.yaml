@@ -271,11 +271,11 @@ classes:
     label: Attendance, exams and marks
     owner: academics
     tables: [sis.attendance_marks, sis.exams, sis.exam_marks, sis.exam_mark_history, sis.year_results,
-             sis.attendance_condonations]
+             sis.attendance_condonations, sis.attendance_letters]
     classification: C2
     docs_row: Attendance, exams and marks
     retention: Life of the school (school records)
-    basis: Attendance registers and marks are school records; board attendance condonation requests (FT-07; reason category only, documents under the document ACL) are the school's record of what it sent to the board.
+    basis: Attendance registers and marks are school records; board attendance condonation requests (FT-07; reason category only, documents under the document ACL) record what the school sent to the board, and attendance letters (0134) that it told parents in writing.
     erasure: refused_official_record
     source: Recorded by teachers
 

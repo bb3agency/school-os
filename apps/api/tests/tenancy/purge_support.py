@@ -1694,6 +1694,23 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             d=ids["doc"],
             u=u["user"],
         )
+        # FT-07 (0133_attendance_letters): a parent letter of the append-only register.
+        _run(
+            c,
+            "INSERT INTO sis.attendance_letters (id, tenant_id, academic_year_id, batch_id, "
+            "student_id, section_id, board, kind, delivery, as_of, percent, attended_days, "
+            "counted_days, threshold_percent, window_starts_on, cutoff_on, status, rule_version, "
+            "text_version, issued_by) VALUES (:i, :t, :y, :b, :s, :sec, 'CBSE', "
+            "'below_threshold', 'handed', '2026-11-13', 68.4, 61, 89, 75, '2026-06-01', "
+            "'2027-01-01', 'at_risk', 1, 1, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            b=uuid.uuid4(),
+            s=ids["student"],
+            sec=ids["section"],
+            u=u["user"],
+        )
         # FT-08 (0090_year_end): the student's confirmed annual result.
         _run(
             c,
