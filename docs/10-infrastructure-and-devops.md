@@ -380,7 +380,7 @@ All Python services share one image (`schoolos-python:dev`) with a read-only roo
 | `SOS_AUDIT_SIGNING_KEY_ARN` | none | Asymmetric KMS key (ECC_NIST_P256) signing daily audit archives |
 | `SOS_AUDIT_ARCHIVE_RETENTION_DAYS` | 1096 | Object Lock retention for audit archives |
 | `SOS_OTEL_EXPORTER_OTLP_ENDPOINT` | none | OTLP endpoint; no trace export when unset |
-| `SOS_EMAIL_PROVIDER` | `off` | Email delivery (staff invitation emails; `app/notifications/email.py`): `off` sends and queues nothing; `fake` keeps messages in memory (local/CI; refused in staging/prod); `ses` sends through Amazon SES v2 in `AWS_REGION` with the task role (needs `ses:SendEmail` on the sender identity) |
+| `SOS_EMAIL_PROVIDER` | `off` | Email delivery (staff invitation emails; `app/notifications/email.py`; also the control plane's invoice reminders and usage-threshold e-mails to the billing contact, docs/16 §5.8b, task `billing.send_emails`): `off` sends and queues nothing; `fake` keeps messages in memory (local/CI; refused in staging/prod); `ses` sends through Amazon SES v2 in `AWS_REGION` with the task role (needs `ses:SendEmail` on the sender identity) |
 | `SOS_EMAIL_FROM`, `SOS_EMAIL_APP_URL` | none | Required when email is on: the verified SES sender (`SchoolOS <no-reply@…>`) and the web app address used in links (public https in staging/prod; each dedicated host its own) |
 | `SOS_EMAIL_SES_CONFIGURATION_SET` | none | Optional SES configuration set (bounce and complaint events) |
 | `SOS_BILLING_SUPPLIER_LEGAL_NAME`, `SOS_BILLING_SUPPLIER_GSTIN`, `SOS_BILLING_SUPPLIER_STATE_CODE` | dev placeholders, `37` | Supplier block on GST invoices (placeholders refused in staging/prod) |

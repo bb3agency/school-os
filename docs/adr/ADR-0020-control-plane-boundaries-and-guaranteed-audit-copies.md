@@ -221,3 +221,18 @@ migration `0127_whatsapp_relay`); the control plane holds no key to open them. T
 through `app.platform.service.pull_whatsapp_relay` and stores in the school's own inbox. Pinned
 in `tests/platform/test_boundaries.py` and the import-linter contract
 `tenant-side-without-control-plane`.
+
+## Amendments (2026-11-16, D94; wave F11)
+
+**Billing e-mails from the control plane (FR-PLT-019, FR-PLT-021; docs/16 §5.8b).** The control
+plane e-mails the school's billing contact (the billing account's `billing_email`, a platform
+row) about SchoolOS's own invoices and plan usage. `platform/billing_emails.py` may import the
+invitation e-mail **transport** from `app.notifications.email` (`get_sender`, `EmailSender`,
+`EmailMessage` and the `EmailError` family) and nothing else of `app.notifications`: no template
+catalog, no outbox, no notice. Its templates are its own (`app/platform/email_templates.yaml`).
+It opens no `tenant_session`, names no tenant relation in SQL and calls no `tenancy.service`
+function; recipients and contents come from platform rows only (invoice snapshot, payment link,
+`deployments.school_name`, the crossing's counts). Pinned in `tests/platform/test_boundaries.py`
+(`TENANT_SIDE_IMPORTS` and `test_D94_billing_emails_use_only_the_email_transport`). The earlier
+statement of D70 that "the control plane sends no e-mail" is superseded for the billing contact
+only; owners and principals keep being told by the school-side pulls.
