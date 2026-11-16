@@ -24,7 +24,7 @@ EVIDENCE = REPO / "docs" / "security" / "controls-evidence.md"
 
 STATUSES = ("verified by test", "partly", "manual/infra", "not built")
 # Rows allowed before their id reaches docs/07 (being added by another wave; filled at merge).
-PLACEHOLDERS = frozenset({"SEC-054"})
+PLACEHOLDERS: frozenset[str] = frozenset()
 PILOT_GATE = frozenset({f"SEC-{n:03d}" for n in [*range(1, 18), *range(21, 25), *range(26, 30)]})
 
 # A backticked repository path, optionally followed by ``::test_name``.

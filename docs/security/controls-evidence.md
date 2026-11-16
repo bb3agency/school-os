@@ -9,15 +9,15 @@
 
 ## Summary
 
-Counts over the rows of the matrix (docs/07 §16 has 48 SEC ids; SEC-031..033, SEC-046 and SEC-048 are not in §16, see the note under the matrix; SEC-054 is a placeholder row).
+Counts over the rows of the matrix (docs/07 §16 has 48 SEC ids; SEC-031..033, SEC-046 and SEC-048 are not in §16, see the note under the matrix).
 
 <!-- counts:start -->
 | Status | All controls | Pilot gate (SEC-001..017, 021..024, 026..029) |
 |---|---|---|
 | verified by test | 33 | 17 |
-| partly | 10 | 5 |
+| partly | 11 | 5 |
 | manual/infra | 4 | 3 |
-| not built | 2 | 0 |
+| not built | 1 | 0 |
 | total | 49 | 25 |
 <!-- counts:end -->
 
@@ -85,7 +85,7 @@ Paths are from the repository root. `file::test` names a pytest function; web an
 | SEC-051 | RTE register as C3 behind `rte.read` with import-linter contracts | not built | none (planned, ADR-0052; gated by D10, no `app/rte` module) | Not scheduled while D10 stands |
 | SEC-052 | Breach handling: incident records without personal data, two-operator confirmation, pull to schools, clocks and reminders | verified by test | `apps/api/tests/platform/test_incidents.py::test_FR_DPDP_030_summary_with_numbers_emails_or_too_long_is_refused`, `apps/api/tests/platform/test_incidents.py::test_FR_DPDP_031_two_operators_confirm_the_affected_schools`, `apps/api/tests/platform/test_incidents.py::test_D48_reopen_needs_a_second_operator_and_is_audited`, `apps/api/tests/platform/test_incident_alerts.py::test_D49_SEC_052_window_comes_from_versioned_config`, `apps/api/tests/platform/test_incidents.py::test_SEC_008_incident_texts_and_the_school_pull_never_reach_logs`, `apps/worker/tests/test_incident_alerts_routing.py::test_D49_SEC_052_incident_clock_alerts_every_5_minutes_on_the_shared_tier_only`, `apps/api/tests/security/test_controls_gaps.py::test_SEC_014_every_maker_checker_check_is_in_the_database` (`incidents_two_people`); code `apps/api/app/platform/incidents.py` | none |
 | SEC-053 | WhatsApp relay for dedicated hosts: verified, sealed to the host key, pulled outbound and signed | partly | `apps/api/tests/core/test_sealed.py::test_SEC_053_tampering_is_detected`, `apps/api/tests/core/test_sealed.py::test_SEC_053_the_sender_cannot_open_without_the_private_key`, `apps/api/tests/platform/test_whatsapp_relay.py::test_SEC_053_signature_route_and_switch_are_checked_before_anything_is_stored`, `apps/api/tests/platform/test_whatsapp_relay.py::test_SEC_053_the_host_refuses_an_answer_that_is_not_signed_for_its_nonce`, `apps/api/tests/messaging/test_relay_host.py`; code `apps/api/app/core/sealed.py` | Off by default. Release gate (FR-MSG-110): a security review of the design before production use; evidence is the reviewer's signed note in `docs/security/` |
-| SEC-054 | Placeholder: login protection (FR-IAM-005), being added to docs/07 by wave F11-A | not built | none yet (wave F11-A) | Fill in at merge with F11-A's tests and status |
+| SEC-054 | Login protection: per-IP, per-person + IP and per-account sign-in backoff, audited lockouts and unlock, bundled password screen (ADR-0075) | partly | `apps/api/tests/api/test_login_protection.py::test_FR_IAM_015_account_lockout_follows_the_person_across_addresses`, `apps/api/tests/api/test_login_protection.py::test_FR_IAM_016_lockout_from_one_address_is_audited_with_the_denial`, `apps/api/tests/api/test_login_protection.py::test_FR_IAM_017_office_admin_unlocks_and_it_is_audited`, `apps/api/tests/api/test_login_protection.py::test_FR_IAM_017_unlock_needs_user_manage_step_up_and_this_school`, `apps/api/tests/identity/test_password_screen.py::test_FR_IAM_018_common_and_breached_bases_are_refused`; code `apps/api/app/core/ratelimit.py`, `apps/api/app/identity/password_screen.py`, `apps/web/src/server/auth/login-protection.json` | Cognito password-failure lockouts, password resets and breached-password detection are invisible to SchoolOS on Cognito Essentials (ADR-0075 decision 6: owner decides on Plus before general availability); the password screen has no caller while Cognito hosts every password screen; BFF refusals after tokens are logged and alarmed but not audited |
 <!-- controls:end -->
 
 Ids not in docs/07 §16: SEC-031..SEC-033 were never assigned. SEC-046 and SEC-048 are finding ids of `docs/security/audit-2026-10-17-security.md`, not §16 controls: SEC-046 (readiness read budgets) is tested by `apps/api/tests/api/test_rate_limits.py::test_SEC_046_readiness_reads_have_per_person_and_per_school_budgets`; SEC-048 (a dev-only `braces` advisory in the lint toolchain) is left reported there.
