@@ -134,7 +134,8 @@ SQL_ALLOWED = frozenset(
         ("usage.py", "audit.events"),  # count(DISTINCT actor_id) for one day
         # questions and billable AI answers for one day (counts only; ADR-0020 B2, ADR-0038)
         ("usage.py", "kb.queries"),
-        # active students, active documents and stored bytes (counts only, audit 2026-10-17 L-09:
+        # active students, active documents and stored bytes (counts only, audit 2026-10-17 L-09;
+        # ADR-0076 / ADR-0020 B9 fix this exact list, tests/platform/test_usage_meters.py:
         # per-student billing and the students/documents/storage limits need real numbers)
         ("usage.py", "sis.students"),
         ("usage.py", "kb.documents"),

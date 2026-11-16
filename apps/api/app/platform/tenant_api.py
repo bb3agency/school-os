@@ -36,7 +36,7 @@ from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require
 from app.authz.http import Cursor, IdempotencyDep, Limit, Page
 from app.core.config import get_settings
-from app.platform import service
+from app.platform import meters, service
 from app.platform.schemas import (
     AnnouncementBrief,
     SchoolAiBundle,
@@ -57,17 +57,6 @@ def _ticket_viewer(ctx: UserContext) -> uuid.UUID | None:
     """``None`` (every ticket of the school) for ``support.manage`` holders, otherwise the
     caller: a member sees only the tickets they opened (audit 2026-10-06 R-17)."""
     return None if ctx.has(SUPPORT_MANAGE) else ctx.user_id
-
-
-# plan limit key -> usage field in core.current_subscription()["usage"]
-_USAGE_FOR_LIMIT = {
-    "students": "students_active",
-    "staff_users": "staff_users",
-    "documents": "documents",
-    "storage_gb": "storage_bytes",
-    "ai_tokens_month": "ai_tokens",
-    "ai_budget_inr": "ai_cost_inr",
-}
 
 
 class UsageAgainstLimit(BaseModel):
@@ -96,8 +85,10 @@ class TenantInvoice(BaseModel):
 
 class TenantBillingOut(BaseModel):
     """Plan & billing page (FR-PLT-030). On a dedicated host the plan comes from the signed
-    heartbeat answer (ADR-0058): ``summary_as_of`` is set, ``usage`` is empty and invoices are
-    sent by email; ``available`` is false until the first verified answer arrives."""
+    heartbeat answer (ADR-0058): ``summary_as_of`` is set, ``usage`` is the host's own heartbeat
+    counts against the plan's limits as the control plane holds them (ADR-0076; empty before the
+    first counted day) and invoices are sent by email; ``available`` is false until the first
+    verified answer arrives."""
 
     model_config = ConfigDict(frozen=True)
     available: bool
@@ -124,17 +115,8 @@ class TenantBillingOut(BaseModel):
 
 
 def _usage(limits: dict[str, Any], usage: dict[str, Any] | None) -> list[UsageAgainstLimit]:
-    out = []
-    for key, field in _USAGE_FOR_LIMIT.items():
-        raw = (usage or {}).get(field, 0) or 0
-        used = Decimal(str(raw))
-        if key == "storage_gb":
-            used = (used / Decimal(10**9)).quantize(Decimal("0.01"))
-        limit = limits.get(key)
-        lim = Decimal(str(limit)) if limit not in (None, "") else None
-        pct = int(used * 100 / lim) if lim else None
-        out.append(UsageAgainstLimit(metric=key, used=used, limit=lim, percent=pct))
-    return out
+    """The latest usage day against the plan's limits (ADR-0076; ``meters.against_limits``)."""
+    return [UsageAgainstLimit(**m.model_dump()) for m in meters.against_limits(limits, usage)]
 
 
 def _invoices(data: dict[str, Any] | None) -> list[TenantInvoice]:
