@@ -517,3 +517,14 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Purpose limit (invariant 14).** Not read by the early-warning rules, Ask or any other module except the WhatsApp send (a test scans the code for the eligibility tables; the letter audience is a named service function).
 - **Access report and erasure.** The student's access report lists the letters (issued on, kind, %, as of, delivered). Erasure is refused while the school keeps the record; offboarding purges it.
 - **Questions for the review.** (1) Is the attendance % in a WhatsApp message acceptable under PRV-026 (today it is the only attendance figure a template carries)? (2) How long should letters be kept after the board's exams (today: life of the school)?
+
+## 28. Unsaved entry drafts in the browser on shared office PCs (ADR-0078, wave F12)
+
+**Status: built 2026-11-17 (lead decision D95, PO to confirm). No new data class; nothing new is stored by SchoolOS.**
+
+- **What is kept, and where.** While a teacher or clerk types attendance or marks, the browser keeps what was typed in `localStorage` on that PC so a dropped connection or a closed tab does not lose it. A draft holds ids and codes only: student ids, status codes, marks numbers or `AB`, the subject and maximum marks, section and exam ids, the person's membership id and the school id. Never a name, admission or roll number, date of birth, phone or free text about a child (each screen's schema refuses anything else). The holistic progress card grid keeps nothing on the device, because its text cells may describe the child.
+- **How long.** 12 hours for marks; attendance keeps its FT-11 setting (`draft_keep_hours`, default 24). An expired draft is removed unread.
+- **Who sees it.** Only the person who typed it, in the same school: drafts are keyed by school and membership, and every draft of another person or school is removed unread when an entry screen opens. All drafts are removed on sign-out, Sign out everywhere, Lock now, the idle timeout, the signed-out page and when the person switches school.
+- **Never sent on its own.** A kept draft is offered ("You have unsaved entries from 10:42", Restore or Discard); nothing reaches the school until the person presses Save. A retried save carries the same `Idempotency-Key`, so it cannot record the same marks twice.
+- **Not used for anything else.** No analytics, no AI, no sync to other devices; no service worker or offline copy of student lists.
+- **Question for the review.** Is a 12-hour copy of ids and marks in the browser of a shared office PC acceptable, given that it holds no names and is cleared on sign-out (the alternative, keeping nothing, loses the teacher's work on a dropped connection)?
