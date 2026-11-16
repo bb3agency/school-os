@@ -41,6 +41,7 @@ export type ErrorNamespace =
   | "platform.whatsappRelay"
   | "payments"
   | "platform.invoices.payments"
+  | "platform.invoices.reminders"
   | "invoicePayments"
   | "consents"
   | "breaches"

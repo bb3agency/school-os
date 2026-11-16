@@ -25,6 +25,7 @@ import { reason } from "@/lib/validation";
 import { PK, useCan, useSchoolDirectory } from "./data";
 import { InvoiceDownload } from "./InvoiceDownload";
 import { InvoicePaymentLinks } from "./InvoicePaymentLinks";
+import { InvoiceRemindersPanel } from "./InvoiceReminders";
 import { InvoiceStatusPill } from "./InvoiceTable";
 import { Figure, MonoTime } from "./pills";
 import { ReasonField } from "./SubscriptionActions";
@@ -223,7 +224,7 @@ export function InvoicePayments({
   );
 }
 
-/** One invoice (docs/16 §5.8–5.9): totals, PDF, and its payments with "Reverse payment". */
+/** One invoice (docs/16 §5.8–5.9, §5.8b): totals, PDF, payments, payment links and reminders. */
 export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const t = useTranslations("platform.invoices");
   const tn = useTranslations("platform.nav");
@@ -308,6 +309,9 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
       </Card>
       <Card title={tl("title")}>
         <InvoicePaymentLinks invoice={data} />
+      </Card>
+      <Card title={t("reminders.title")}>
+        <InvoiceRemindersPanel invoice={data} />
       </Card>
     </div>
   );
