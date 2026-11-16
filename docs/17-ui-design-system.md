@@ -1411,6 +1411,18 @@ Secondary buttons and round icon buttons use the decorative `border-soft`: a tex
 icon itself identifies the control, so WCAG 1.4.11 does not require a 3:1 boundary there. Inputs
 and the switch have no text inside when empty, so they use `border-control` (3:1).
 
+### 7.1 Accessibility checklist (every screen; checked by `e2e/a11y-all.spec.ts`, NFR-A11Y-002..010)
+
+Before a screen is done:
+
+1. **No axe-core violation** with the WCAG 2.0/2.1/2.2 A and AA tags, at 1366×768. Public, parent and verification pages are also checked at 375×812. No rule is switched off. A rule may be disabled only for a named third-party element, with the reason recorded here. There are none today.
+2. **Exactly one visible `h1`.** It is the `PageHeader` title. Empty, error, not-found and no-access states keep it, and a section inside the page uses `h2`.
+3. **Visible focus everywhere.** The 3px `--color-focus` ring (amber on the operator chrome). The first Tab stop is the skip link "Skip to main content" in the shells.
+4. **Keyboard reach.** The skip link moves focus to `<main id="main">`, and every control in `<main>` is in the Tab order. Dialogs take focus inside and give it back on Escape.
+5. **Names and roles.** Icon-only controls carry `label` / `aria-label`. Form fields have a visible `<label>`, and a table has a caption or an `aria-label`.
+6. **Colour.** Every token pair is listed in §7. Colour is never the only signal.
+7. **A new page** is swept the moment it exists. If it has a dynamic segment, add its fixture URL to `e2e/support/a11y-routes.ts`, or add a skip with its reason. A GET that no stand-in answers gets a canned answer in `e2e/support/*.ts`.
+
 ## 8. Open points
 
 - v1.1 page wave (operator console, public, marketing, session pages), left open: the

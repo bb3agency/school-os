@@ -368,6 +368,16 @@ export function CircularDetailScreen({ documentId }: { documentId: string }) {
 
   return (
     <div className="space-y-5">
+      {detail.status !== "ready" ? (
+        // Loading or not found: the page keeps its one h1 (NFR-A11Y-004).
+        <PageHeader
+          title={t("title")}
+          breadcrumb={[
+            { label: tn("home"), href: "/" },
+            { label: t("title"), href: "/circulars" },
+          ]}
+        />
+      ) : null}
       <LoadGate data={detail}>
         {(circular) => {
           const reading = circular.reading;
