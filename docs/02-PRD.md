@@ -1192,6 +1192,22 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 
 *As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
 
+#### C46 · Fee follow-up log: calls, promises to pay and reminder pauses (FM-09; ADR-0073; wave F10; lead defaults D93-A, PO to confirm)
+
+Collecting dues is mostly phone calls and visits that are recorded nowhere, while reminders keep going to a family that has agreed a date or is in hardship. SchoolOS keeps a private follow-up log per fee account, as codes and a short note, and fee reminders skip an account the office paused. The log is only for collecting the school's own fees: no public lists, no naming children in class, never withholding a TC, an exam or results (D16).
+
+**US-4601** · As the accountant, I want to log what I did about a family's dues (call made, no answer, spoke to the guardian, visited the office) with an outcome and a short note, so that the next person knows where things stand without a paper register. [FR-FEE-246, FR-FEE-247, FR-FEE-249, FR-FEE-250, FR-FEE-263, FR-FEE-264]
+
+**US-4602** · As the principal, I want to pause fee reminders for an account until a date with a reason (a promise agreed, hardship, a dispute), so that the school does not keep messaging a family it has an understanding with. [FR-FEE-251, FR-FEE-252, FR-FEE-253]
+
+**US-4603** · As the accountant, I want a list of promises to pay that are due and that were broken, so that I call the right families first. [FR-FEE-254, FR-FEE-255, FR-FEE-256, FR-FEE-265]
+
+**US-4604** · As the owner, I want to see how many accounts are paused and how many promises are due or broken, as counts in the dues list and the weekly brief, so that I know how follow-up is going without reading notes about families. [FR-FEE-257, FR-FEE-258]
+
+**US-4605** · As the accountant, I want to correct a wrong entry by adding a new one, so that the log stays an honest history. [FR-FEE-248, FR-FEE-259..FR-FEE-262]
+
+*As built (wave F10, 2026-11-16):* US-4601..US-4605 are built (`app/fees/followups.py`, migration `0136_fee_followups`, web panel on the fee account and the dues list, `/fees/promises`). Lead defaults (PO to confirm): pauses are per account (a message about a student's total skips the student when any account is paused); principal and accountant record (new permission `fee.followup.record`), `finance.read` reads codes only; notes up to 200 characters; pauses up to 60 days, promises up to 120 days ahead; entries deleted 3 years after their date once the account's year ended.
+
 #### C47 · Attendance-shortage parent letters (FT-07; wave F10; lead defaults, PO to confirm)
 
 CBSE asks schools to tell parents in writing when a board-class student's attendance is short and to keep a record of it. From the eligibility list (C42) the school issues a plain, factual A4 letter per student (the attendance %, the board's rule as the school understands it and an invitation to meet the class teacher; never a threat), keeps an append-only register of every letter with how it was delivered, and may send a short WhatsApp message to parents who agreed to attendance messages. Nothing is sent automatically: a person issues every letter.
@@ -1207,6 +1223,20 @@ CBSE asks schools to tell parents in writing when a board-class student's attend
 **US-4705** · As a class teacher of Class X, I want to see and print the letters of my own section, so that I am ready when the parent comes to meet me. [FR-ATT-067, FR-ATT-080]
 
 *As built (wave F10, 2026-11-16):* US-4701..US-4705 are built (`app/academics/attendance_letters*.py` + `attendance_letters.yaml`, `app/messaging/sends/attendance_letters*.py`, migration `0133_attendance_letters`, web `/[locale]/attendance-eligibility` (choose students, "Issue letters") and `/[locale]/attendance-eligibility/letters`). Lead defaults (PO to confirm): issuing needs `attendance_eligibility.manage` (principal, exam coordinator; the office prints but does not issue); the WhatsApp message goes only for letters recorded as delivered by WhatsApp, to attendance opt-ins, once per student, guardian and as-of date; the letter wording in `attendance_letters.yaml`.
+
+#### C48 · Follow-ups of wave F9 (wave F10)
+
+Four small items wave F9 left open. Lead defaults, PO to confirm.
+
+**US-4801** · As the school's accountant, I want the "Compare with Tally" check to compare each sponsor's ledger and to leave what sponsors paid out of the families' balances, so that sponsored students do not show differences that are not there. [FR-TALLY-036..FR-TALLY-042]
+
+**US-4802** · As a CBSE school's principal, I want the disclosure's staff strength by category to come from the staff register when we count teachers from it, so that drivers, ayahs and office staff who never sign in are counted too. [FR-DISC-024..FR-DISC-028]
+
+**US-4803** · As the school's privacy contact, I want a staff register person's access report to include the school policies they acknowledged and the wellbeing training they attended through their login, so that their report is as complete as a member's. [FR-STF-047..FR-STF-053]
+
+**US-4804** · As the office admin, I want to be told when an admission or a fee plan makes a family qualify for a sibling concession, so that I ask for it in time instead of finding it at the year's end; nothing is asked or applied by itself. [FR-FEE-266..FR-FEE-274]
+
+*As built (wave F10, 2026-11-16):* US-4801..US-4804 are built (migration `0135_f9_followups` for US-4804), API and web.
 
 #### C49 · In-school go-live checklist (FA-11 school side; wave F10; lead defaults D93-D, PO to confirm)
 
@@ -1241,20 +1271,6 @@ The school's own exams (half-yearly, annual, unit tests) need a date sheet, room
 **US-5007** · As a teacher, I want to see my own invigilation duties. [FR-EXM-036]
 
 *As built (wave F10, 2026-11-16):* US-5001..US-5007 are built (`app/academics/exam_*.py`, migration `0137_exam_seating`, web `/[locale]/exam-schedule`).
-
-#### C48 · Follow-ups of wave F9 (wave F10)
-
-Four small items wave F9 left open. Lead defaults, PO to confirm.
-
-**US-4801** · As the school's accountant, I want the "Compare with Tally" check to compare each sponsor's ledger and to leave what sponsors paid out of the families' balances, so that sponsored students do not show differences that are not there. [FR-TALLY-036..FR-TALLY-042]
-
-**US-4802** · As a CBSE school's principal, I want the disclosure's staff strength by category to come from the staff register when we count teachers from it, so that drivers, ayahs and office staff who never sign in are counted too. [FR-DISC-024..FR-DISC-028]
-
-**US-4803** · As the school's privacy contact, I want a staff register person's access report to include the school policies they acknowledged and the wellbeing training they attended through their login, so that their report is as complete as a member's. [FR-STF-047..FR-STF-053]
-
-**US-4804** · As the office admin, I want to be told when an admission or a fee plan makes a family qualify for a sibling concession, so that I ask for it in time instead of finding it at the year's end; nothing is asked or applied by itself. [FR-FEE-266..FR-FEE-274]
-
-*As built (wave F10, 2026-11-16):* US-4801..US-4804 are built (migration `0135_f9_followups` for US-4804), API and web.
 
 ## 5. Data-quality rules catalog (initial)
 

@@ -23507,6 +23507,17 @@
             "title": "As Of",
             "type": "string"
           },
+          "followups": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeFollowupCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Follow-up log counts over every owing account of the list."
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/DuesRow"
@@ -23632,6 +23643,18 @@
             "title": "Earlier Year",
             "type": "boolean"
           },
+          "last_contact_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact On"
+          },
           "last_payment_on": {
             "anyOf": [
               {
@@ -23660,6 +23683,46 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
             "title": "Overdue",
             "type": "string"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Until"
+          },
+          "promise_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "due",
+                  "kept",
+                  "broken"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise Status"
+          },
+          "promised_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised By"
           },
           "sponsored": {
             "default": "0.00",
@@ -27650,7 +27713,7 @@
             "additionalProperties": {
               "type": "integer"
             },
-            "description": "Students with dues left out by reason (left_school, below_minimum, family_already_reminded: a wave for this exam reached the family already, no_guardian).",
+            "description": "Students with dues left out by reason (left_school, below_minimum, reminders_paused: the follow-up log paused fee reminders for the student today, family_already_reminded: a wave for this exam reached the family already, no_guardian).",
             "title": "Skipped Students",
             "type": "object"
           },
@@ -28433,6 +28496,547 @@
         "title": "FamilyPaymentPart",
         "type": "object"
       },
+      "FeeFollowupCounts": {
+        "description": "Counts only (dues list, management brief): no names, no amounts per family.",
+        "properties": {
+          "no_contact": {
+            "description": "Accounts with dues and no contact logged in the queue window (30 days).",
+            "title": "No Contact",
+            "type": "integer"
+          },
+          "no_contact_days": {
+            "title": "No Contact Days",
+            "type": "integer"
+          },
+          "paused": {
+            "description": "Accounts whose fee reminders are paused today.",
+            "title": "Paused",
+            "type": "integer"
+          },
+          "promises_broken": {
+            "description": "Promises whose date passed without payment.",
+            "title": "Promises Broken",
+            "type": "integer"
+          },
+          "promises_due": {
+            "description": "Promises not yet kept whose date is today or later.",
+            "title": "Promises Due",
+            "type": "integer"
+          },
+          "promises_due_soon": {
+            "title": "Promises Due Soon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paused",
+          "promises_due",
+          "promises_due_soon",
+          "promises_broken",
+          "no_contact",
+          "no_contact_days"
+        ],
+        "title": "FeeFollowupCounts",
+        "type": "object"
+      },
+      "FeeFollowupEntryOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "call_made",
+              "call_no_answer",
+              "spoke_to_guardian",
+              "visited_office",
+              "record_only"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "corrected": {
+            "description": "A later entry corrects this one (it no longer counts).",
+            "title": "Corrected",
+            "type": "boolean"
+          },
+          "corrects_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entry_on": {
+            "format": "date",
+            "title": "Entry On",
+            "type": "string"
+          },
+          "has_note": {
+            "title": "Has Note",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The note, only for holders of fee.followup.record; null otherwise.",
+            "title": "Note"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promised_to_pay",
+                  "hardship",
+                  "disputes_amount",
+                  "call_back_later",
+                  "wrong_number",
+                  "paid_elsewhere",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "pause_lifted": {
+            "title": "Pause Lifted",
+            "type": "boolean"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promise_agreed",
+                  "hardship",
+                  "dispute_under_review",
+                  "management_instruction",
+                  "family_emergency"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "pause_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Until"
+          },
+          "promised_amount": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Amount"
+          },
+          "promised_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised By"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "entry_on",
+          "action",
+          "outcome",
+          "promised_by",
+          "promised_amount",
+          "pause_until",
+          "pause_reason",
+          "pause_lifted",
+          "corrects_id",
+          "corrected",
+          "has_note",
+          "note",
+          "recorded_by_name",
+          "created_at"
+        ],
+        "title": "FeeFollowupEntryOut",
+        "type": "object"
+      },
+      "FeeFollowupIn": {
+        "additionalProperties": false,
+        "description": "One entry (``fee.followup.record``; ``Idempotency-Key``). A correction names the entry it\nreplaces in ``corrects_id`` and carries the right values (nothing is edited).",
+        "properties": {
+          "action": {
+            "enum": [
+              "call_made",
+              "call_no_answer",
+              "spoke_to_guardian",
+              "visited_office",
+              "record_only"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "corrects_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects Id"
+          },
+          "entry_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day it happened (default today; up to 14 days back).",
+            "title": "Entry On"
+          },
+          "lift_pause": {
+            "default": false,
+            "description": "End the account's pause now.",
+            "title": "Lift Pause",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional short factual note (C2, encrypted; no Aadhaar numbers).",
+            "title": "Note"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promised_to_pay",
+                  "hardship",
+                  "disputes_amount",
+                  "call_back_later",
+                  "wrong_number",
+                  "paid_elsewhere",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promise_agreed",
+                  "hardship",
+                  "dispute_under_review",
+                  "management_instruction",
+                  "family_emergency"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "pause_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fee reminders (automatic, bulk and before exams) skip this account up to and including this day.",
+            "title": "Pause Until"
+          },
+          "promised_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Amount"
+          },
+          "promised_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Needed with outcome promised_to_pay; refused otherwise.",
+            "title": "Promised By"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "FeeFollowupIn",
+        "type": "object"
+      },
+      "FeeFollowupLogOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "can_record": {
+            "description": "Whether the caller may add entries.",
+            "title": "Can Record",
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/FeeFollowupEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FeeFollowupStateOut"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id",
+          "student_id",
+          "state",
+          "entries",
+          "total",
+          "can_record"
+        ],
+        "title": "FeeFollowupLogOut",
+        "type": "object"
+      },
+      "FeeFollowupStateOut": {
+        "description": "The account's follow-up state on ``as_of``: the pause in force, the latest promise and\nthe last contact.",
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "last_contact_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact On"
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeePauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeePromiseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "as_of",
+          "paused",
+          "promise",
+          "last_contact_on"
+        ],
+        "title": "FeeFollowupStateOut",
+        "type": "object"
+      },
+      "FeeFollowupsOut": {
+        "description": "Fee follow-up log counts (FM-09, FR-FEE-258): entries logged in the week and, on the day\nthe brief was taken, owing accounts with reminders paused, promises due within a week and\nbroken promises. Account counts below the small-cell minimum are hidden (null).",
+        "properties": {
+          "logged": {
+            "title": "Logged",
+            "type": "integer"
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused"
+          },
+          "promises_broken": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promises Broken"
+          },
+          "promises_due_soon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promises Due Soon"
+          }
+        },
+        "required": [
+          "logged",
+          "paused",
+          "promises_due_soon",
+          "promises_broken"
+        ],
+        "title": "FeeFollowupsOut",
+        "type": "object"
+      },
+      "FeePauseOut": {
+        "properties": {
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "promise_agreed",
+              "hardship",
+              "dispute_under_review",
+              "management_instruction",
+              "family_emergency"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "until",
+          "reason",
+          "entry_id"
+        ],
+        "title": "FeePauseOut",
+        "type": "object"
+      },
       "FeePlanCreate": {
         "additionalProperties": false,
         "properties": {
@@ -28669,6 +29273,231 @@
         "title": "FeePlanPatch",
         "type": "object"
       },
+      "FeePromiseOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "paid_since": {
+            "description": "Receipts dated from the promise day on.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Paid Since",
+            "type": "string"
+          },
+          "promised_by": {
+            "format": "date",
+            "title": "Promised By",
+            "type": "string"
+          },
+          "promised_on": {
+            "format": "date",
+            "title": "Promised On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "due",
+              "kept",
+              "broken"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_id",
+          "promised_on",
+          "promised_by",
+          "amount",
+          "paid_since",
+          "status"
+        ],
+        "title": "FeePromiseOut",
+        "type": "object"
+      },
+      "FeePromiseRow": {
+        "properties": {
+          "academic_year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Label"
+          },
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "earlier_year": {
+            "title": "Earlier Year",
+            "type": "boolean"
+          },
+          "last_contact_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact On"
+          },
+          "overdue": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Overdue",
+            "type": "string"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Until"
+          },
+          "promise": {
+            "$ref": "#/components/schemas/FeePromiseOut"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "student_id",
+          "display_name",
+          "admission_no",
+          "class_section",
+          "academic_year_label",
+          "earlier_year",
+          "promise",
+          "overdue",
+          "paused_until",
+          "last_contact_on"
+        ],
+        "title": "FeePromiseRow",
+        "type": "object"
+      },
+      "FeePromisesOut": {
+        "description": "Promises to pay (latest per account), soonest first (``finance.read``).",
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "broken": {
+            "title": "Broken",
+            "type": "integer"
+          },
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "due_soon": {
+            "description": "Not kept, due from today to the end of the window.",
+            "title": "Due Soon",
+            "type": "integer"
+          },
+          "due_soon_days": {
+            "title": "Due Soon Days",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/FeePromiseRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "due",
+              "broken",
+              "kept",
+              "open"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "status",
+          "rows",
+          "due",
+          "due_soon",
+          "due_soon_days",
+          "broken",
+          "kept"
+        ],
+        "title": "FeePromisesOut",
+        "type": "object"
+      },
       "FeeReminderPreviewOut": {
         "properties": {
           "accounts": {
@@ -28720,7 +29549,7 @@
             "additionalProperties": {
               "type": "integer"
             },
-            "description": "Accounts left out by reason code (nothing_due, below_minimum, no_guardian).",
+            "description": "Accounts left out by reason code (nothing_due, below_minimum, reminders_paused: the follow-up log paused fee reminders for the account today, no_guardian).",
             "title": "Skipped Accounts",
             "type": "object"
           },
@@ -29579,6 +30408,17 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Collected",
             "type": "string"
+          },
+          "followups": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeFollowupsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fee follow-up log counts (FM-09); null in older briefs."
           },
           "overdue": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -107341,6 +108181,150 @@
         ]
       }
     },
+    "/api/v1/fees/accounts/{account_id}/followups": {
+      "get": {
+        "description": "The account's follow-up state (pause in force, latest promise and its status, last\ncontact) and its entries, newest first (``finance.read``). The note text is returned only to\nholders of ``fee.followup.record``. 404 for an account that is not this school's.",
+        "operationId": "get_fee_account_followups_api_v1_fees_accounts__account_id__followups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeFollowupLogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Account Followups",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Add one follow-up entry (``fee.followup.record`` and ``finance.read``; send\n``Idempotency-Key``): what staff did, an optional coded outcome, a promise to pay, a pause of\nfee reminders until a day with a coded reason (or ``lift_pause``), an optional short note.\nA correction names the entry it replaces in ``corrects_id``. Errors (422): see the field\ncodes in docs/09; 409 ``already_corrected``. Audited without the note.",
+        "operationId": "record_fee_account_followup_api_v1_fees_accounts__account_id__followups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeeFollowupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeFollowupEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Fee Account Followup",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/accounts/{account_id}/payment-intents": {
       "get": {
         "description": "The account's payment links with their status (``fee.collect`` or ``finance.read``).",
@@ -112232,6 +113216,114 @@
           }
         },
         "summary": "Get Fee Financing Settlement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/followups/promises": {
+      "get": {
+        "description": "Promises to pay of the dues list's accounts, the latest per account (``finance.read``):\n``due`` (soonest first), ``broken`` (highest overdue first), ``kept`` or ``open`` (due and\nbroken, the default), with the count of each. Nothing is written.",
+        "operationId": "list_fee_promises_api_v1_fees_followups_promises_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "due",
+                "broken",
+                "kept",
+                "open"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeePromisesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Promises",
         "tags": [
           "fees"
         ]

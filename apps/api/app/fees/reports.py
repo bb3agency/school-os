@@ -23,7 +23,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.core.spreadsheet import safe_cell
 from app.fees import _common as c
-from app.fees import arrears, ledger, sponsors, templates
+from app.fees import arrears, followups, ledger, sponsors, templates
 from app.fees import repository as repo
 from app.fees.models import DayClose, StudentFeeAccount
 from app.fees.money import ZERO, group_indian, total
@@ -364,10 +364,15 @@ def _dues(
     owing = [a for a in accounts if dues[a.id].overdue > 0]
     people = students.summaries(session, ctx, {a.student_id for a in owing})
     last = repo.last_payment_dates(session, [a.id for a in owing])
+    # FM-09 (FR-FEE-257): each row's follow-up status and the list's counts.
+    follow, counts = followups.dues_status(
+        session, owing, {a.id: dues[a.id].overdue for a in owing}, today
+    )
     rows = []
     for a in owing:
         d = dues[a.id]
         s = people.get(a.student_id)
+        f = follow[a.id]
         rows.append(
             DuesRow(
                 account_id=a.id,
@@ -383,6 +388,10 @@ def _dues(
                 academic_year_id=a.academic_year_id,
                 academic_year_label=years.labels.get(a.academic_year_id),
                 earlier_year=years.earlier(a.academic_year_id),
+                paused_until=f.paused_until,
+                promised_by=f.promised_by,
+                promise_status=f.promise_status,
+                last_contact_on=f.last_contact_on,
             )
         )
     rows.sort(key=lambda r: (r.oldest_due_on or dt.date.max, -r.overdue, r.display_name or ""))
@@ -395,6 +404,7 @@ def _dues(
         total_overdue=total(r.overdue for r in rows),
         arrears_students=len({r.student_id for r in earlier}),
         arrears_total=total(r.overdue for r in earlier),
+        followups=counts,
     )
 
 

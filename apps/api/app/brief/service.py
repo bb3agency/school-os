@@ -48,6 +48,7 @@ from app.brief.schemas import (
     BriefPreferencesIn,
     BriefPreferencesOut,
     DeadlineOut,
+    FeeFollowupsOut,
     FeesOut,
     FindingsOut,
     ReadinessLineOut,
@@ -182,6 +183,8 @@ def gather(session: Session, *, week_start: dt.date, as_of: dt.date) -> dict[str
             "balance": str(owing.balance),
             "overdue": str(owing.overdue),
             "students_owing": owing.students_owing,
+            # FM-09 (FR-FEE-258): follow-up log counts only (ADR-0073).
+            "followups": fees.followup_counts_between(session, start, end),
         }
     answers, included = knowledge.billable_answers_this_month(session, end)
     counts["ask"] = {"answers": answers, "included": included}
@@ -229,6 +232,18 @@ def _readiness(
             )
         )
     return out
+
+
+def _followups(raw: Mapping[str, Any] | None, minimum: int) -> FeeFollowupsOut | None:
+    """FM-09 counts of a stored brief (older briefs have none)."""
+    if not raw:
+        return None
+    return FeeFollowupsOut(
+        logged=int(raw.get("logged", 0)),
+        paused=suppress_one(int(raw.get("paused", 0)), minimum),
+        promises_due_soon=suppress_one(int(raw.get("promises_due_soon", 0)), minimum),
+        promises_broken=suppress_one(int(raw.get("promises_broken", 0)), minimum),
+    )
 
 
 def render(
@@ -302,6 +317,7 @@ def render(
                 balance=Decimal(fee["balance"]),
                 overdue=Decimal(fee["overdue"]),
                 students_owing=suppress_one(int(fee["students_owing"]), minimum),
+                followups=_followups(fee.get("followups"), minimum),
             )
             if fee is not None and _may(ctx, "fees")
             else None

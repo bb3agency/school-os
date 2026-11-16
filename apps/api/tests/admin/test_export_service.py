@@ -350,6 +350,8 @@ EXPECTED_TABLES = {
     "fees_sibling_concession_ends",
     # 0135_f9_followups: families told about a new sibling suggestion (FR-FEE-266..275).
     "fees_sibling_suggestion_notices",
+    # FM-09 (0136_fee_followups): the follow-up log, notes in clear, no ciphertext.
+    "fees_fee_followups",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",

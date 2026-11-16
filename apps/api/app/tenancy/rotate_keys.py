@@ -110,6 +110,7 @@ def _parser() -> argparse.ArgumentParser:
 REENCRYPTOR_MODULES: Final = (
     "app.admissions.service",
     "app.compliance.committees",
+    "app.fees.followups",
     "app.fees.online",
     "app.fees.sponsors",
     "app.fees.statements",

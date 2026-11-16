@@ -874,6 +874,16 @@ Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_cl
 
 *Wave F10 (FR-FEE-266..275):* no new route. An admission at the admissions desk or a fee plan apply sends the in-app notification `fee.sibling_suggestions.new` (params `families`, `children`; resource type `fee_sibling_suggestions`, opening `/fees/siblings`) to `fee.concession.request` holders when a family newly qualifies; once per family and rule version; never a request.
 
+**Fee follow-up log as built (wave F10, 2026-11-16; `app/fees/api_followups.py`; ADR-0073; FR-FEE-246..265, lead defaults D93-A, PO to confirm).** Coded, append-only entries per fee account; corrections are new entries. While fees are off every route answers 404 `module_hidden`; another school's account is 404.
+
+| Method | Path | Guard |
+|---|---|---|
+| GET | `/fees/accounts/{account_id}/followups` → `{account_id, student_id, state: {as_of, paused: {until, reason, entry_id}?, promise: {entry_id, promised_on, promised_by, amount, paid_since, status: due/kept/broken}?, last_contact_on}, entries: [{id, entry_on, action, outcome, promised_by, promised_amount, pause_until, pause_reason, pause_lifted, corrects_id, corrected, has_note, note (only for fee.followup.record), recorded_by_name, created_at}], total, can_record}` | `finance.read` |
+| POST | `/fees/accounts/{account_id}/followups` (`{"entry_on"?, "action", "outcome"?, "promised_by"?, "promised_amount"?, "pause_until"?, "pause_reason"?, "lift_pause"?, "corrects_id"?, "note"?}`, `Idempotency-Key`) → **201** the entry; 422 `entry_on` `in_future` / `too_old`, `promised_by` `missing` / `needs_promised_outcome` / `before_entry` / `too_far`, `promised_amount` `too_large`, `pause_until` / `pause_reason` `missing`, `pause_until` `in_past` / `too_far`, `lift_pause` `with_pause` / `not_paused`, `corrects_id` `invalid`, `note` `too_long` / `aadhaar_full_number_rejected`, `action` `nothing_to_record`; 409 `already_corrected`; audited `fee.followup.recorded` (never the note) | `fee.followup.record` (and `finance.read` in the service) |
+| GET | `/fees/followups/promises` (`?status=open|due|broken|kept`, `section_id`, `class_id`) → `{as_of, status, rows: [{account_id, student_id, display_name, admission_no, class_section, academic_year_label, earlier_year, promise, overdue, paused_until, last_contact_on}], due, due_soon, due_soon_days, broken, kept}` | `finance.read` |
+
+Also: `GET /fees/dues` rows gain `paused_until`, `promised_by`, `promise_status`, `last_contact_on` and the answer `followups: {paused, promises_due, promises_due_soon, promises_broken, no_contact, no_contact_days}`; the fee reminder previews and sends count `reminders_paused` in `skipped_accounts` (bulk reminders, payment links) and `skipped_students` (the wave before an exam); the weekly brief's `fees` gains `followups: {logged, paused, promises_due_soon, promises_broken}` (small cells hidden).
+
 #### Online payments (R2.2; FR-PAY-*)
 
 | Method | Path | Guard |

@@ -5947,6 +5947,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/accounts/{account_id}/followups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fee Account Followups
+         * @description The account's follow-up state (pause in force, latest promise and its status, last
+         *     contact) and its entries, newest first (``finance.read``). The note text is returned only to
+         *     holders of ``fee.followup.record``. 404 for an account that is not this school's.
+         */
+        get: operations["get_fee_account_followups_api_v1_fees_accounts__account_id__followups_get"];
+        put?: never;
+        /**
+         * Record Fee Account Followup
+         * @description Add one follow-up entry (``fee.followup.record`` and ``finance.read``; send
+         *     ``Idempotency-Key``): what staff did, an optional coded outcome, a promise to pay, a pause of
+         *     fee reminders until a day with a coded reason (or ``lift_pause``), an optional short note.
+         *     A correction names the entry it replaces in ``corrects_id``. Errors (422): see the field
+         *     codes in docs/09; 409 ``already_corrected``. Audited without the note.
+         */
+        post: operations["record_fee_account_followup_api_v1_fees_accounts__account_id__followups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/accounts/{account_id}/payment-intents": {
         parameters: {
             query?: never;
@@ -7238,6 +7268,28 @@ export interface paths {
          * @description One settlement upload with its lines (``fee.reconcile``).
          */
         get: operations["get_fee_financing_settlement_api_v1_fees_financing_settlements__settlement_import_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/followups/promises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fee Promises
+         * @description Promises to pay of the dues list's accounts, the latest per account (``finance.read``):
+         *     ``due`` (soonest first), ``broken`` (highest overdue first), ``kept`` or ``open`` (due and
+         *     broken, the default), with the count of each. Nothing is written.
+         */
+        get: operations["list_fee_promises_api_v1_fees_followups_promises_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -28051,6 +28103,8 @@ export interface components {
              * Format: date
              */
             as_of: string;
+            /** @description Follow-up log counts over every owing account of the list. */
+            followups?: components["schemas"]["FeeFollowupCounts"] | null;
             /** Rows */
             rows: components["schemas"]["DuesRow"][];
             /** Students */
@@ -28090,12 +28144,20 @@ export interface components {
             display_name: string | null;
             /** Earlier Year */
             earlier_year: boolean;
+            /** Last Contact On */
+            last_contact_on?: string | null;
             /** Last Payment On */
             last_payment_on: string | null;
             /** Oldest Due On */
             oldest_due_on: string | null;
             /** Overdue */
             overdue: string;
+            /** Paused Until */
+            paused_until?: string | null;
+            /** Promise Status */
+            promise_status?: ("due" | "kept" | "broken") | null;
+            /** Promised By */
+            promised_by?: string | null;
             /**
              * Sponsored
              * @default 0.00
@@ -29759,7 +29821,7 @@ export interface components {
             };
             /**
              * Skipped Students
-             * @description Students with dues left out by reason (left_school, below_minimum, family_already_reminded: a wave for this exam reached the family already, no_guardian).
+             * @description Students with dues left out by reason (left_school, below_minimum, reminders_paused: the follow-up log paused fee reminders for the student today, family_already_reminded: a wave for this exam reached the family already, no_guardian).
              */
             skipped_students: {
                 [key: string]: number;
@@ -30111,6 +30173,211 @@ export interface components {
              */
             recorded_at: string;
         };
+        /**
+         * FeeFollowupCounts
+         * @description Counts only (dues list, management brief): no names, no amounts per family.
+         */
+        FeeFollowupCounts: {
+            /**
+             * No Contact
+             * @description Accounts with dues and no contact logged in the queue window (30 days).
+             */
+            no_contact: number;
+            /** No Contact Days */
+            no_contact_days: number;
+            /**
+             * Paused
+             * @description Accounts whose fee reminders are paused today.
+             */
+            paused: number;
+            /**
+             * Promises Broken
+             * @description Promises whose date passed without payment.
+             */
+            promises_broken: number;
+            /**
+             * Promises Due
+             * @description Promises not yet kept whose date is today or later.
+             */
+            promises_due: number;
+            /** Promises Due Soon */
+            promises_due_soon: number;
+        };
+        /** FeeFollowupEntryOut */
+        FeeFollowupEntryOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "call_made" | "call_no_answer" | "spoke_to_guardian" | "visited_office" | "record_only";
+            /**
+             * Corrected
+             * @description A later entry corrects this one (it no longer counts).
+             */
+            corrected: boolean;
+            /** Corrects Id */
+            corrects_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Entry On
+             * Format: date
+             */
+            entry_on: string;
+            /** Has Note */
+            has_note: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Note
+             * @description The note, only for holders of fee.followup.record; null otherwise.
+             */
+            note: string | null;
+            /** Outcome */
+            outcome: ("promised_to_pay" | "hardship" | "disputes_amount" | "call_back_later" | "wrong_number" | "paid_elsewhere" | "other") | null;
+            /** Pause Lifted */
+            pause_lifted: boolean;
+            /** Pause Reason */
+            pause_reason: ("promise_agreed" | "hardship" | "dispute_under_review" | "management_instruction" | "family_emergency") | null;
+            /** Pause Until */
+            pause_until: string | null;
+            /** Promised Amount */
+            promised_amount: string | null;
+            /** Promised By */
+            promised_by: string | null;
+            /** Recorded By Name */
+            recorded_by_name: string | null;
+        };
+        /**
+         * FeeFollowupIn
+         * @description One entry (``fee.followup.record``; ``Idempotency-Key``). A correction names the entry it
+         *     replaces in ``corrects_id`` and carries the right values (nothing is edited).
+         */
+        FeeFollowupIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "call_made" | "call_no_answer" | "spoke_to_guardian" | "visited_office" | "record_only";
+            /** Corrects Id */
+            corrects_id?: string | null;
+            /**
+             * Entry On
+             * @description The day it happened (default today; up to 14 days back).
+             */
+            entry_on?: string | null;
+            /**
+             * Lift Pause
+             * @description End the account's pause now.
+             * @default false
+             */
+            lift_pause: boolean;
+            /**
+             * Note
+             * @description Optional short factual note (C2, encrypted; no Aadhaar numbers).
+             */
+            note?: string | null;
+            /** Outcome */
+            outcome?: ("promised_to_pay" | "hardship" | "disputes_amount" | "call_back_later" | "wrong_number" | "paid_elsewhere" | "other") | null;
+            /** Pause Reason */
+            pause_reason?: ("promise_agreed" | "hardship" | "dispute_under_review" | "management_instruction" | "family_emergency") | null;
+            /**
+             * Pause Until
+             * @description Fee reminders (automatic, bulk and before exams) skip this account up to and including this day.
+             */
+            pause_until?: string | null;
+            /** Promised Amount */
+            promised_amount?: number | string | null;
+            /**
+             * Promised By
+             * @description Needed with outcome promised_to_pay; refused otherwise.
+             */
+            promised_by?: string | null;
+        };
+        /** FeeFollowupLogOut */
+        FeeFollowupLogOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Can Record
+             * @description Whether the caller may add entries.
+             */
+            can_record: boolean;
+            /** Entries */
+            entries: components["schemas"]["FeeFollowupEntryOut"][];
+            state: components["schemas"]["FeeFollowupStateOut"];
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Total */
+            total: number;
+        };
+        /**
+         * FeeFollowupsOut
+         * @description Fee follow-up log counts (FM-09, FR-FEE-258): entries logged in the week and, on the day
+         *     the brief was taken, owing accounts with reminders paused, promises due within a week and
+         *     broken promises. Account counts below the small-cell minimum are hidden (null).
+         */
+        FeeFollowupsOut: {
+            /** Logged */
+            logged: number;
+            /** Paused */
+            paused: number | null;
+            /** Promises Broken */
+            promises_broken: number | null;
+            /** Promises Due Soon */
+            promises_due_soon: number | null;
+        };
+        /**
+         * FeeFollowupStateOut
+         * @description The account's follow-up state on ``as_of``: the pause in force, the latest promise and
+         *     the last contact.
+         */
+        FeeFollowupStateOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Last Contact On */
+            last_contact_on: string | null;
+            paused: components["schemas"]["FeePauseOut"] | null;
+            promise: components["schemas"]["FeePromiseOut"] | null;
+        };
+        /** FeePauseOut */
+        FeePauseOut: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "promise_agreed" | "hardship" | "dispute_under_review" | "management_instruction" | "family_emergency";
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
         /** FeePlanCreate */
         FeePlanCreate: {
             /**
@@ -30194,6 +30461,97 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** FeePromiseOut */
+        FeePromiseOut: {
+            /** Amount */
+            amount: string | null;
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * Paid Since
+             * @description Receipts dated from the promise day on.
+             */
+            paid_since: string;
+            /**
+             * Promised By
+             * Format: date
+             */
+            promised_by: string;
+            /**
+             * Promised On
+             * Format: date
+             */
+            promised_on: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "kept" | "broken";
+        };
+        /** FeePromiseRow */
+        FeePromiseRow: {
+            /** Academic Year Label */
+            academic_year_label: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Admission No */
+            admission_no: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Earlier Year */
+            earlier_year: boolean;
+            /** Last Contact On */
+            last_contact_on: string | null;
+            /** Overdue */
+            overdue: string;
+            /** Paused Until */
+            paused_until: string | null;
+            promise: components["schemas"]["FeePromiseOut"];
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /**
+         * FeePromisesOut
+         * @description Promises to pay (latest per account), soonest first (``finance.read``).
+         */
+        FeePromisesOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Broken */
+            broken: number;
+            /** Due */
+            due: number;
+            /**
+             * Due Soon
+             * @description Not kept, due from today to the end of the window.
+             */
+            due_soon: number;
+            /** Due Soon Days */
+            due_soon_days: number;
+            /** Kept */
+            kept: number;
+            /** Rows */
+            rows: components["schemas"]["FeePromiseRow"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "broken" | "kept" | "open";
+        };
         /** FeeReminderPreviewOut */
         FeeReminderPreviewOut: {
             /**
@@ -30232,7 +30590,7 @@ export interface components {
             recipients: number;
             /**
              * Skipped Accounts
-             * @description Accounts left out by reason code (nothing_due, below_minimum, no_guardian).
+             * @description Accounts left out by reason code (nothing_due, below_minimum, reminders_paused: the follow-up log paused fee reminders for the account today, no_guardian).
              */
             skipped_accounts: {
                 [key: string]: number;
@@ -30377,6 +30735,8 @@ export interface components {
              * @description Net collected over the week (rupees).
              */
             collected: string;
+            /** @description Fee follow-up log counts (FM-09); null in older briefs. */
+            followups?: components["schemas"]["FeeFollowupsOut"] | null;
             /** Overdue */
             overdue: string;
             /** Receipts */
@@ -64976,6 +65336,98 @@ export interface operations {
             };
         };
     };
+    get_fee_account_followups_api_v1_fees_accounts__account_id__followups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeFollowupLogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_fee_account_followup_api_v1_fees_accounts__account_id__followups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeeFollowupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeFollowupEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_payment_intents_api_v1_fees_accounts__account_id__payment_intents_get: {
         parameters: {
             query?: never;
@@ -67997,6 +68449,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettlementImportDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_fee_promises_api_v1_fees_followups_promises_get: {
+        parameters: {
+            query?: {
+                class_id?: string | null;
+                section_id?: string | null;
+                status?: "due" | "broken" | "kept" | "open";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeePromisesOut"];
                 };
             };
             /** @description Validation Error */

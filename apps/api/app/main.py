@@ -56,6 +56,7 @@ from app.fees.api_bank_matching import router as fees_bank_matching_router
 from app.fees.api_exam_dues import router as fees_exam_dues_router
 from app.fees.api_family import router as fees_family_router
 from app.fees.api_financing import router as fees_financing_router
+from app.fees.api_followups import router as fees_followups_router
 from app.fees.api_online import router as payments_router
 from app.fees.api_online import webhook_router as payments_webhook_router
 from app.fees.api_reports import router as fees_reports_router
@@ -228,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(fees_financing_router)  # ADR-0063 fee financing settlements
     app.include_router(fees_sponsors_router)  # FM-11 sponsor and scheme payers
     app.include_router(fees_siblings_router)  # FR-FEE-226..245 sibling concessions
+    app.include_router(fees_followups_router)  # FR-FEE-246..265 fee follow-up log (ADR-0073)
     # R2-2D online payments (ADR-0042): the school's Razorpay account, payment links, the
     # Razorpay webhook (require_webhook_signature("razorpay")) and online reconciliation.
     app.include_router(payments_router)

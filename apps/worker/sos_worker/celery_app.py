@@ -253,6 +253,7 @@ def create_celery() -> Celery:
             "fees.render_receipt": {"queue": "pdf"},
             "fees.render_tax_certificate": {"queue": "pdf"},  # FM-06 (FR-FEE-053)
             "fees.post_late_fees": {"queue": "maintenance"},
+            "fees.purge_followups": {"queue": "maintenance"},  # FR-FEE-260
             "fees.upi_morning": {"queue": "maintenance"},
             # FR-PAY-008..012 (R2-2D): inbox, refunds, link cancels and the daily jobs.
             "fees.process_payment_events": {"queue": "maintenance"},

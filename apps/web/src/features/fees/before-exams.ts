@@ -34,6 +34,7 @@ export const BEFORE_EXAMS_KEYS = {
 export const WAVE_STUDENT_REASONS = [
   "family_already_reminded",
   "below_minimum",
+  "reminders_paused", // FM-09 (FR-FEE-252): the follow-up log paused the student's reminders
   "left_school",
   "no_guardian",
 ] as const;

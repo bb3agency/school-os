@@ -8,7 +8,8 @@ import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { FilterChip } from "@/components/ui/FilterChips";
 import { TextField } from "@/components/ui/Input";
@@ -37,6 +38,8 @@ import {
   type Dues,
 } from "./data";
 import { Amount, FeesGate, ModeText, NoAccess, PrintLink, ReceiptStatusPill } from "./parts";
+import { FollowupDialog, promiseTone } from "./FollowupPanel";
+import { FOLLOWUP_RECORD } from "./followups";
 
 /**
  * Download a CSV through the API client from a "More" menu item: a stale sign-in first gets
@@ -463,6 +466,15 @@ export function DuesScreen() {
     setRemind(selection);
     setRemindOpen(true);
   }, []);
+  // FM-09 (FR-FEE-264): log a follow-up for one row.
+  const tfu = useTranslations("fees.followups");
+  const canFollowUp = can(FOLLOWUP_RECORD);
+  const [followRow, setFollowRow] = useState<DuesRow | null>(null);
+  const [followOpen, setFollowOpen] = useState(false);
+  const openFollowup = useCallback((row: DuesRow) => {
+    setFollowRow(row);
+    setFollowOpen(true);
+  }, []);
   const classes = useApiQuery(
     KEYS.classes,
     () => unwrap(api.GET("/api/v1/classes", { params: { query: { limit: 200 } } })),
@@ -546,7 +558,34 @@ export function DuesScreen() {
         numeric: true,
         cell: (row) => <Amount value={row.overdue} />,
       },
-      ...(canRemind
+      {
+        // FM-09 (FR-FEE-257): the follow-up log's status of the row (dates and codes only).
+        key: "followup",
+        name: t("columns.followup"),
+        header: t("columns.followup"),
+        cell: (row) => (
+          <span className="flex flex-col items-start gap-1">
+            {row.paused_until ? (
+              <Badge tone="warning">
+                {tfu("pausedShort", { date: formatDate(row.paused_until) ?? "" })}
+              </Badge>
+            ) : null}
+            {row.promise_status ? (
+              <Badge tone={promiseTone(row.promise_status)}>
+                {tfu(`promiseShort.${row.promise_status}`, {
+                  date: formatDate(row.promised_by) ?? "",
+                })}
+              </Badge>
+            ) : null}
+            <span className="text-xs whitespace-nowrap text-ink-muted">
+              {row.last_contact_on
+                ? tfu("contacted", { date: formatDate(row.last_contact_on) ?? "" })
+                : tfu("noContact")}
+            </span>
+          </span>
+        ),
+      },
+      ...(canRemind || canFollowUp
         ? [
             {
               key: "actions",
@@ -560,13 +599,27 @@ export function DuesScreen() {
                 // An earlier-year row: a reminder with the explicit option only (FR-FEE-035),
                 // never a payment link (earlier years are paid at the office, FR-FEE-039).
                 const entries: MenuEntry[] = [
-                  {
-                    id: "remind",
-                    label: t("sendReminder"),
-                    icon: "megaphone",
-                    onSelect: () => one("reminder"),
-                  },
-                  ...(row.earlier_year
+                  ...(canFollowUp
+                    ? [
+                        {
+                          id: "followup",
+                          label: tfu("log"),
+                          icon: "file" as const,
+                          onSelect: () => openFollowup(row),
+                        },
+                      ]
+                    : []),
+                  ...(canRemind
+                    ? [
+                        {
+                          id: "remind",
+                          label: t("sendReminder"),
+                          icon: "megaphone" as const,
+                          onSelect: () => one("reminder"),
+                        },
+                      ]
+                    : []),
+                  ...(row.earlier_year || !canRemind
                     ? []
                     : [
                         {
@@ -587,7 +640,7 @@ export function DuesScreen() {
           ]
         : []),
     ],
-    [t, canRemind, openReminders],
+    [t, tfu, canRemind, canFollowUp, openReminders, openFollowup],
   );
   const moreEntries: MenuEntry[] = [];
   if (allowed && can(REPORT)) {
@@ -696,6 +749,30 @@ export function DuesScreen() {
               />
             </dl>
           ) : null}
+          {dues.status === "ready" && dues.data.followups ? (
+            <section
+              aria-label={tfu("countsLabel")}
+              className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3"
+            >
+              <span>{tfu("countPaused", { count: dues.data.followups.paused })}</span>
+              <span>
+                {tfu("countDue", {
+                  count: dues.data.followups.promises_due,
+                  soon: dues.data.followups.promises_due_soon,
+                })}
+              </span>
+              <span>{tfu("countBroken", { count: dues.data.followups.promises_broken })}</span>
+              <span>
+                {tfu("countNoContact", {
+                  count: dues.data.followups.no_contact,
+                  days: dues.data.followups.no_contact_days,
+                })}
+              </span>
+              <ButtonLink href="/fees/promises" variant="secondary" size="sm">
+                {tfu("openPromises")}
+              </ButtonLink>
+            </section>
+          ) : null}
           <DataTableV2
             id="fees-dues"
             caption={t("listTitle")}
@@ -780,6 +857,15 @@ export function DuesScreen() {
           />
           {canRemind ? (
             <FeeRemindersDialog selection={remind} open={remindOpen} onOpenChange={setRemindOpen} />
+          ) : null}
+          {canFollowUp && followRow ? (
+            <FollowupDialog
+              key={followRow.account_id}
+              accountId={followRow.account_id}
+              studentName={followRow.display_name}
+              open={followOpen}
+              onOpenChange={setFollowOpen}
+            />
           ) : null}
         </>
       )}

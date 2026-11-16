@@ -2597,6 +2597,33 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             y=ids["year2"],
             s=ids["student"],
         )
+        # --- FM-09 fee follow-up log (0136_fee_followups): an entry and its correction -------
+        fu = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO fin.fee_followups (id, tenant_id, account_id, student_id, entry_on, "
+            "action, outcome, promised_by, pause_until, pause_reason, note_ciphertext, "
+            "key_version, recorded_by) VALUES (:i, :t, :a, :s, current_date, 'spoke_to_guardian', "
+            "'promised_to_pay', current_date + 5, current_date + 5, 'promise_agreed', "
+            "convert_to('opaque', 'UTF8'), 1, :m)",
+            i=fu,
+            t=t,
+            a=f["acct"],
+            s=ids["student"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.fee_followups (id, tenant_id, account_id, student_id, entry_on, "
+            "action, outcome, corrects_id, recorded_by) VALUES (:i, :t, :a, :s, current_date, "
+            "'record_only', 'other', :c, :m)",
+            i=uuid.uuid4(),
+            t=t,
+            a=f["acct"],
+            s=ids["student"],
+            c=fu,
+            m=ids["m1"],
+        )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------
         pr = uuid.uuid4()
         notice_id = uuid.uuid4()

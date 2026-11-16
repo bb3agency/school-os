@@ -17,6 +17,8 @@
   amount due this year, the child's first name and today's date, and the words "It is not a
   condition for the exam, and your child will sit the exam as usual". Quiet hours, the daily
   cap, the account pause and D31 apply as for every message (the sender).
+- **Fee reminder pauses (FR-FEE-252; FM-09).** A student with a fee account whose reminders are
+  paused today (the follow-up log) is left out and counted as ``reminders_paused``.
 - **Information only (FR-FEE-148).** No score, rank or prediction about a family (invariant
   14); the wave never touches hall tickets, marks, report cards or TCs.
 - **Audit (FR-FEE-156).** ``messaging.exam_fee_reminders.sent`` with counts and the exam kind;
@@ -141,12 +143,17 @@ def _plan(session: Session, ctx: UserContext, data: ExamWaveIn) -> _Plan:
     done |= {f for f, gs in family_guardians.items() if gs & done_guardians}
     names = students.first_names(session, student_ids)
     current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
+    # FM-09 (FR-FEE-252): a student with any fee account paused today is left out.
+    paused = fees.reminders_paused_on(session, plan.day)
     for s in owing:
         if not s.live:
             plan.skipped_students["left_school"] += 1
             continue
         if s.overdue < audience.minimum:
             plan.skipped_students["below_minimum"] += 1
+            continue
+        if s.student_id in paused.student_ids or s.account_id in paused.account_ids:
+            plan.skipped_students[fees.FOLLOWUP_PAUSED_REASON] += 1
             continue
         if s.family in done:
             plan.skipped_students["family_already_reminded"] += 1
