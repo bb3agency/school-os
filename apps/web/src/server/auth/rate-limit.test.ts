@@ -4,7 +4,14 @@ import { createHarness, type Harness } from "@/test/bff-harness";
 import { callApi } from "@/server/bff/upstream";
 import { MemoryKeyValue, type KeyValue } from "@/server/session/kv";
 import { handleCallback, handleLogin, handleStepUp } from "./handlers";
-import { AUTH_RATE_LIMITS, AuthLimiter, clientIp, ipHash } from "./rate-limit";
+import {
+  AUTH_RATE_LIMITS,
+  AuthLimiter,
+  accountHash,
+  clientIp,
+  ipHash,
+  retryMinutes,
+} from "./rate-limit";
 
 /** Sign-in rate limits and failure backoff in the BFF (P2-07; ASVS 2.2.1). Synthetic only. */
 
@@ -54,6 +61,31 @@ describe("AuthLimiter", () => {
     expect(await limiter.check("aaaa")).toBe(0);
     await limiter.clear("aaaa");
     expect(await limiter.fail("aaaa")).toBe(0);
+  });
+
+  it("backs off one identity on its own key and clears it on success (FR-IAM-015)", async () => {
+    let now = 1_000_000;
+    const limiter = new AuthLimiter(new MemoryKeyValue(() => now), () => now);
+    const { free, baseDelayS } = AUTH_RATE_LIMITS.accountFailures;
+    for (let i = 0; i < free; i += 1) expect(await limiter.failAccount("acct")).toBe(0);
+    expect(await limiter.failAccount("acct")).toBe(baseDelayS);
+    expect(await limiter.checkAccount("acct")).toBe(baseDelayS);
+    expect(await limiter.check("acct")).toBe(0); // the per-IP key space is separate
+    now += baseDelayS * 1000;
+    expect(await limiter.checkAccount("acct")).toBe(0);
+    await limiter.clearAccount("acct");
+    expect(await limiter.failAccount("acct")).toBe(0);
+  });
+
+  it("hashes identities and turns seconds into whole minutes", () => {
+    const key = new TextEncoder().encode("synthetic-service-token-key-for-tests-0123");
+    const one = accountHash(key, "https://idp.example/pool", "sub-1");
+    expect(one).toMatch(/^[0-9a-f]{32}$/);
+    expect(accountHash(key, "https://idp.example/pool", "sub-2")).not.toBe(one);
+    expect(accountHash(key, "https://idp.example/other", "sub-1")).not.toBe(one);
+    expect([retryMinutes(1), retryMinutes(60), retryMinutes(61), retryMinutes(900)]).toEqual([
+      1, 1, 2, 15,
+    ]);
   });
 
   it("fails closed to a per-process limiter while Valkey is down", async () => {
@@ -119,6 +151,30 @@ describe("sign-in routes", () => {
       "staff",
     );
     expect(other.headers.get("location")).toContain("idp.example");
+  });
+
+  it("locks one identity across addresses after refused callbacks, with the wait in minutes (FR-IAM-015)", async () => {
+    const { free, baseDelayS } = AUTH_RATE_LIMITS.accountFailures;
+    const unknownIp = ipHash(h.runtime.config.serviceTokenKey, "unknown");
+    for (let i = 0; i <= free; i += 1) {
+      const refused = await h.signIn("operator", { sub: "op-locked", mfa: false });
+      expect(refused.headers.get("location")).toContain("error=mfa_required");
+      await h.runtime.authLimiter.clear(unknownIp); // as if each attempt came from a new address
+    }
+    const failed = events("signin_failed");
+    expect(failed.at(-1)?.account_hash).toMatch(/^[0-9a-f]{32}$/);
+    expect(failed.at(-1)?.retry_after_s).toBe(baseDelayS);
+    expect(JSON.stringify(failed)).not.toContain("op-locked");
+
+    // Now even a correct sign-in (MFA used) gets no session until the wait is over.
+    const locked = await h.signIn("operator", { sub: "op-locked", mfa: true });
+    expect(locked.headers.get("location")).toContain("error=too_many_attempts&retry=1");
+    expect(h.jar.has("__Host-sos_platform_session")).toBe(false);
+    expect(events("auth_account_locked")).toHaveLength(1);
+    // Someone else from the same address is not affected.
+    const other = await h.signIn("operator", { sub: "op-other", mfa: true });
+    expect(h.jar.has("__Host-sos_platform_session")).toBe(true);
+    expect(other.headers.get("location")).not.toContain("error=");
   });
 
   it("limits step-up starts per IP too", async () => {

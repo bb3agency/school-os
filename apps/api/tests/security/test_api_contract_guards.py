@@ -617,6 +617,8 @@ ACTION_SEGMENTS = {
     "login-event", "sensitive-reveal", "export", "revert", "validate", "commit",
     "emergency-confirm", "extend-trial", "change-plan", "render", "draft", "invitation-email",
     "support-session", "ask", "key-rotation", "heartbeat",
+    # FR-IAM-017 (ADR-0075): clears a sign-in lockout; nothing is created.
+    "sign-in-unlock",
 }  # fmt: skip
 
 # Creating POSTs that do not take Idempotency-Key, with the reason.

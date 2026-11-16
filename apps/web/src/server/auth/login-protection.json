@@ -1,0 +1,7 @@
+{
+  "$comment": "BFF sign-in limits (P2-07; FR-IAM-005, FR-IAM-015; ADR-0075; SEC-054). Versioned configuration, never inline (invariant 13). perIp equals the WAF waf_auth_rate_limit_per_5min. failures: refused callbacks per client IP. accountFailures: refused callbacks of one signed-in identity (after the IdP accepted the credentials) from any address; equal to auth_failures.subject in apps/api/app/core/rate_limits.yaml (a test keeps them equal).",
+  "version": 1,
+  "perIp": { "limit": 300, "windowS": 300 },
+  "failures": { "free": 5, "baseDelayS": 1, "maxDelayS": 900, "resetAfterS": 3600 },
+  "accountFailures": { "free": 10, "baseDelayS": 60, "maxDelayS": 1800, "resetAfterS": 3600 }
+}

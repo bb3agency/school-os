@@ -141,6 +141,12 @@ variable "rate_limited_per_5min" {
   default     = 200
 }
 
+variable "sign_in_lockouts_per_5min" {
+  description = "Sign-in lockouts started (API security.auth.locked) or locked identities refused (BFF auth_account_locked) in 5 minutes that alarm (FR-IAM-016, ADR-0075)."
+  type        = number
+  default     = 3
+}
+
 variable "auth_failures_per_5min" {
   description = "Rejected tokens or refused sign-ins counted by the API backoff in 5 minutes that alarm (ASVS 2.2.1)."
   type        = number

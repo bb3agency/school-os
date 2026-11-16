@@ -6,7 +6,16 @@ import "server-only";
  * request ids. Never names, subjects, tokens, cookies or request bodies.
  */
 export type LogField =
-  "kind" | "code" | "status" | "request_id" | "reason" | "method" | "ip_hash" | "retry_after_s";
+  | "kind"
+  | "code"
+  | "status"
+  | "request_id"
+  | "reason"
+  | "method"
+  | "ip_hash"
+  | "retry_after_s"
+  // FR-IAM-015: keyed hash of issuer + subject (rate-limit.ts accountHash), never the subject.
+  | "account_hash";
 
 export function logEvent(
   event: string,

@@ -342,6 +342,13 @@ class LoginEventOut(_Out):
     tenant_id: uuid.UUID
 
 
+class SignInUnlockOut(_Out):
+    """``POST /users/{user_id}/sign-in-unlock`` (FR-IAM-017): whether a lockout was active."""
+
+    user_id: uuid.UUID
+    was_locked: bool
+
+
 # --- internal transfer objects (authz resolver) ---------------------------------------------
 
 

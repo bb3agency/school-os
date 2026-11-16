@@ -41,11 +41,13 @@ from app.authz.catalog import (
 )
 from app.authz.context import UserContext
 from app.core import purge as purging
+from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.db import context_free_session, tenant_session
 from app.core.errors import Conflict, Forbidden, NotFound, PreconditionFailed, ValidationFailed
 from app.core.languages import output_language, telugu_text
 from app.core.logging import get_context
+from app.core.ratelimit import SignInFailure
 from app.identity import repository as repo
 from app.identity.models import Membership, Role
 from app.identity.schemas import (
@@ -65,6 +67,7 @@ from app.identity.schemas import (
     ScopeIn,
     ScopeOut,
     SessionSettingsOut,
+    SignInUnlockOut,
     StaffMemberOut,
     UserOut,
     UserUpdateIn,
@@ -428,10 +431,13 @@ def record_login_event(
     request_id: str | None = None,
     session_id_present: bool = False,
     issuer_kind: str | None = None,
+    lockout: SignInFailure | None = None,
 ) -> None:
     """Audit ``auth.login.succeeded`` / ``auth.login.denied`` in the school's own chain.
 
-    ``issuer_kind`` = ``operator_support`` for SchoolOS support sign-ins (ADR-0023)."""
+    ``issuer_kind`` = ``operator_support`` for SchoolOS support sign-ins (ADR-0023). A refusal
+    that starts a sign-in lockout (``lockout.locked``) also writes ``auth.login.locked`` in the
+    same transaction (FR-IAM-016, ADR-0075): codes and counts only."""
     with tenant_session(tenant_id, user_id) as session:
         summary: dict[str, Any] = {"membership_id": membership_id, "session": session_id_present}
         if reason:
@@ -448,6 +454,23 @@ def record_login_event(
             actor_id=user_id,
             request_id=request_id or _request_id(),
         )
+        if lockout is not None and lockout.locked is not None and not succeeded:
+            audit.record(
+                session,
+                action="auth.login.locked",
+                resource_type="membership",
+                resource_id=membership_id,
+                summary={
+                    "membership_id": membership_id,
+                    "scope": lockout.locked,
+                    "failures": lockout.failures,
+                    "retry_after_s": lockout.delay_s,
+                    "reason": reason or "refused",
+                },
+                actor_type="user",
+                actor_id=user_id,
+                request_id=request_id or _request_id(),
+            )
         if succeeded:
             repo.record_login(session, user_id)
 
@@ -699,6 +722,40 @@ def user_id_for_membership(session: Session, membership_id: uuid.UUID) -> uuid.U
 
 def get_user(session: Session, user_id: uuid.UUID) -> UserOut:
     return _user_out(session, _membership_for_user(session, user_id))
+
+
+def unlock_sign_in(
+    session: Session,
+    ctx: UserContext,
+    user_id: uuid.UUID,
+    *,
+    clear: Callable[[str], bool],
+) -> SignInUnlockOut:
+    """FR-IAM-017 (ADR-0075): an office admin clears a colleague's SchoolOS sign-in lockout.
+
+    The member must belong to this school (RLS; another school's member is 404). ``clear``
+    takes the person's rate-limit partition (:func:`app.core.ratelimit.principal_key`, a hash
+    of the identity, never the subject itself) and returns whether a lockout was active.
+    Audit ``auth.login.unlocked`` in the same transaction, IDs only. Cognito's own password
+    lockout is not touched (it expires on its own; ADR-0075)."""
+    membership = _membership_for_user(session, user_id)
+    user = repo.get_user(session, membership.user_id)
+    if user is None:  # pragma: no cover - RLS shows users with a membership here
+        raise NotFound("User not found")
+    issuer = user.idp_issuer or staff_issuer()
+    kind = "support" if issuer != staff_issuer() and issuer == operator_issuer() else "user"
+    was_locked = clear(ratelimit.principal_key(kind, issuer, user.idp_subject))
+    audit.record(
+        session,
+        action="auth.login.unlocked",
+        resource_type="membership",
+        resource_id=membership.id,
+        summary={"membership_id": membership.id, "was_locked": was_locked, "by": "office_admin"},
+        actor_type="user",
+        actor_id=ctx.user_id,
+        request_id=_request_id(ctx),
+    )
+    return SignInUnlockOut(user_id=user.id, was_locked=was_locked)
 
 
 def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
