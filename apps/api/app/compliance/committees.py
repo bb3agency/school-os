@@ -1467,13 +1467,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     kinds; FR-CMT-028). Wave F9 (FR-STF-044): a staff register subject (kind ``staff``) sees
     the seats of the login linked to their entry; staff seats always name a login, so a person
     without one holds no staff seat."""
-    if subject.kind == "member":
-        membership_id: uuid.UUID | None = subject.id
-    elif subject.kind == "staff":
-        entry = staff_register.subject_entry(session, subject.id)
-        membership_id = entry.membership_id if entry is not None else None
-    else:
-        return []
+    membership_id = staff_register.subject_login(session, subject)
     if membership_id is None:
         return []
     seats = repo.seats_of_membership(session, membership_id)

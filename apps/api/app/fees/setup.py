@@ -22,7 +22,7 @@ from app.authz.context import UserContext
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.fees import _common as c
-from app.fees import ledger, tax_config
+from app.fees import ledger, siblings, tax_config
 from app.fees import repository as repo
 from app.fees.models import (
     FeeHead,
@@ -833,6 +833,10 @@ def apply_plan(
                 "include_past_instalments": data.include_past_instalments,
             },
         )
+        # FR-FEE-266: families that now qualify under the sibling rule (a notice, never a
+        # request).
+        if created or posted:
+            siblings.notify_new_suggestions(session, plan.academic_year_id, trigger="plan_applied")
     return PlanApplyOut(
         dry_run=data.dry_run,
         students=len(by_student),

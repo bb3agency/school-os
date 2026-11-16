@@ -24272,6 +24272,12 @@ export interface components {
         CheckRow: {
             /** Difference */
             difference: string;
+            /**
+             * Kind
+             * @description What the ledger stands for: a student's (or family's) own party, the receivable ledger, or a sponsor's ledger (wave F10, FR-TALLY-038)
+             * @enum {string}
+             */
+            kind: "student" | "receivable" | "sponsor";
             /** Ledger Name */
             ledger_name: string;
             /** Schoolos Balance */
@@ -24283,7 +24289,7 @@ export interface components {
             state: "matches" | "differs" | "missing_in_tally" | "not_in_schoolos";
             /**
              * Students
-             * @description Students the ledger stands for
+             * @description Students the ledger stands for (a sponsor's: the students its receipts were for)
              */
             students: number;
             /** Tally Balance */
@@ -27454,6 +27460,12 @@ export interface components {
          * @description A value filled from SchoolOS records as it is now (school settings or derived).
          */
         DerivedValueOut: {
+            /**
+             * From Staff Register
+             * @description Filled from the staff register now (the teacher counts and the staff by category while the register is chosen and on; FR-DISC-025). Counts only.
+             * @default false
+             */
+            from_staff_register: boolean;
             table: components["schemas"]["TableOut"] | null;
             /** Value */
             value: string | null;
@@ -34677,6 +34689,22 @@ export interface components {
             rows: components["schemas"]["CheckRow"][];
             /** Schoolos Total */
             schoolos_total: string;
+            /**
+             * Sponsor Ledgers
+             * @description Sponsor ledgers compared (FR-TALLY-038)
+             */
+            sponsor_ledgers: number;
+            /**
+             * Sponsor Party
+             * @description ``sponsor``: sponsor receipts are compared on the sponsors' ledgers and left out of the students' side (FR-TALLY-036..038); ``student``: on the family's party
+             * @enum {string}
+             */
+            sponsor_party: "sponsor" | "student";
+            /**
+             * Sponsor Share
+             * @description What sponsor receipts paid (net of cancellations and refunds) up to the as-of date: left out of the students' side and compared on the sponsors' ledgers; 0 with ``sponsor_party`` ``student`` (FR-TALLY-037)
+             */
+            sponsor_share: string;
             /** Tally Total */
             tally_total: string;
         };

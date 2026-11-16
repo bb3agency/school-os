@@ -203,16 +203,20 @@ describe("Tally voucher export (FM-03)", () => {
     signedIn([FINANCE_READ]);
     const check: LedgerCheck = {
       party_mode: "student",
+      sponsor_party: "sponsor",
       as_of: "2026-11-04",
       compared: 3,
       matching: 2,
       differing: 1,
       tally_total: "17000.00",
       schoolos_total: "16500.00",
+      sponsor_ledgers: 0,
+      sponsor_share: "0.00",
       not_exported: 0,
       rows: [
         {
           ledger_name: "Synthetic Family Ledger 9A",
+          kind: "student",
           state: "differs",
           tally_balance: "8500.00",
           schoolos_balance: "8000.00",
@@ -228,6 +232,41 @@ describe("Tally voucher export (FM-03)", () => {
     expect(await screen.findByText("Synthetic Family Ledger 9A")).toBeInTheDocument();
     expect(screen.getByText(en.check.states.differs)).toBeInTheDocument();
     await waitFor(() => expect(stub.callsTo(`GET ${BASE}/check`)).toHaveLength(1));
+  });
+
+  it("compares sponsor ledgers and says what sponsors paid (FR-TALLY-036..038)", async () => {
+    signedIn([FINANCE_READ]);
+    const check: LedgerCheck = {
+      party_mode: "student",
+      sponsor_party: "sponsor",
+      as_of: "2026-11-04",
+      compared: 2,
+      matching: 1,
+      differing: 1,
+      tally_total: "7700.00",
+      schoolos_total: "7800.00",
+      sponsor_ledgers: 1,
+      sponsor_share: "1000.00",
+      not_exported: 0,
+      rows: [
+        {
+          ledger_name: "Synthetic Seva Trust",
+          kind: "sponsor",
+          state: "differs",
+          tally_balance: "-900.00",
+          schoolos_balance: "-1000.00",
+          difference: "100.00",
+          students: 1,
+        },
+      ],
+    };
+    stub.routes[`GET ${BASE}/check`] = () => Response.json(check);
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me([FINANCE_READ, REPORT], { roles: ["auditor_readonly"] }));
+    renderWithIntl(<TallyVouchersScreen />);
+    expect(await screen.findByText("Synthetic Seva Trust")).toBeInTheDocument();
+    expect(screen.getByText(en.check.kinds.sponsor)).toBeInTheDocument();
+    expect(screen.getByTestId("check-sponsor-share")).toHaveTextContent("1,000");
   });
 
   it("maps a sponsor's ledger and sends the sponsor choice (FR-TALLY-031..033)", async () => {

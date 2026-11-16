@@ -9195,11 +9195,18 @@
         "schoolos": "SchoolOS",
         "difference": "Difference",
         "allMatch": "Every compared ledger matches.",
+        "sponsorShare": "Sponsors paid {amount} up to that day. It is compared on {count, plural, =0 {the sponsors' ledgers (none found)} one {# sponsor's ledger} other {# sponsors' ledgers}}, not on the families' ledgers, because the voucher file posts it there.",
+        "sponsorOnFamily": "Sponsor receipts are posted to the family's party, so they are compared on the families' ledgers.",
         "states": {
           "matches": "Matches",
           "differs": "Differs",
           "missing_in_tally": "Not in the last Tally sync",
           "not_in_schoolos": "Not in SchoolOS"
+        },
+        "kinds": {
+          "student": "Student's ledger",
+          "receivable": "Receivable ledger",
+          "sponsor": "Sponsor's ledger"
         }
       },
       "sponsors": {
@@ -13731,17 +13738,18 @@
       "expiredWarningBody": "Record the renewed certificate in the compliance register, or publish knowing the page shows an expired certificate."
     },
     "teacherSource": {
-      "title": "Teacher counts",
-      "description": "Where the number of teachers and the teacher-section ratio come from. Only counts are published, never names.",
+      "title": "Teacher and staff counts",
+      "description": "Where the number of teachers, the teacher-section ratio and the staff strength by category come from. Only counts are published, never names.",
       "label": "Count teachers from",
       "memberships": "People who sign in with a teacher role",
       "staffRegister": "Teaching staff in the staff register",
       "registerOff": "The staff register is off. Turn it on in school settings to count from it.",
       "registerOffError": "The staff register is off. Turn it on in school settings, or count from sign-ins.",
       "usingMemberships": "The counts below use people who sign in with a teacher role.",
-      "usingRegister": "The counts below use working teaching staff in the staff register.",
+      "usingRegister": "The teacher counts and the staff strength by category below use working staff in the staff register.",
       "fallbackTitle": "Counting from sign-ins for now",
-      "fallbackBody": "You chose the staff register, but it is off. Turn it on in school settings to count from it again."
+      "fallbackBody": "You chose the staff register, but it is off. Turn it on in school settings to count from it again.",
+      "fromRegister": "From the staff register"
     }
   },
   "privacy": {

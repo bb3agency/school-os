@@ -273,6 +273,8 @@ sibling_suggestions = siblings.suggestions
 request_sibling_concessions = siblings.request_concessions
 request_sibling_concession_ends = siblings.request_ends
 sibling_concession_report = siblings.report
+# Wave F10 (FR-FEE-266..275): tell concession requesters about new suggestions (counts).
+notify_new_sibling_suggestions = siblings.notify_new_suggestions
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -645,6 +647,8 @@ _PURGE = purging.PurgeTables(
         # links reference concessions, accounts, students and the rule
         "fin.sibling_concession_ends",
         "fin.sibling_concession_links",
+        # 0135_f9_followups: notices reference the rule, the year and a student
+        "fin.sibling_suggestion_notices",
         "fin.sibling_rules",
         # FM-11 (0125_fee_sponsors): payment links reference receipts, payments and
         # sponsorships; payments and sponsorships reference sponsors; sponsorships accounts
@@ -745,6 +749,9 @@ TallyFeedSponsor = tally_feed.FeedSponsor
 tally_feed_sponsors = tally_feed.sponsors
 tally_feed_for = tally_feed.tally_feed
 balances_as_of = tally_feed.balances_as_of
+# Wave F10 (FR-TALLY-036..045): what sponsor receipts moved, for the ledger-vs-Tally check.
+sponsor_shares_as_of = tally_feed.sponsor_shares_as_of
+SponsorShare = tally_feed.SponsorShare
 
 
 # --- FM-02 add-on fees (FR-FEE-081..100; app.fees.api_addons) -----------------------------------
@@ -894,6 +901,7 @@ __all__ = [
     "ReminderAccount",
     "ReminderDue",
     "SelfApprovalForbidden",
+    "SponsorShare",
     "TallyFeed",
     "TallyFeedCash",
     "TallyFeedDemand",
@@ -956,6 +964,7 @@ __all__ = [
     "list_tax_certificates",
     "mark_tax_certificate_pdf_failed",
     "match_financing_line",
+    "notify_new_sibling_suggestions",
     "parent_account_student",
     "parent_autopay",
     "parent_autopay_start",
@@ -989,6 +998,7 @@ __all__ = [
     "setup_counts",
     "sibling_concession_report",
     "sibling_suggestions",
+    "sponsor_shares_as_of",
     "sponsor_statement",
     "sponsor_statement_page",
     "sponsor_utilisation",

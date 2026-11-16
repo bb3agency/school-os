@@ -216,6 +216,7 @@ def _from_schoolos(
 ) -> dict[str, DerivedValueOut]:
     _name, school = derive.school_values(session)
     found = derive.derived_values(session, teacher_source=teacher_source)
+    register = derive.teacher_source_used(session, teacher_source) == "staff_register"
     out: dict[str, DerivedValueOut] = {}
     for item in fmt.items():
         if item.fill == "school":
@@ -223,7 +224,12 @@ def _from_schoolos(
         elif item.fill == "derived":
             d = found.get(item.source or "", values.Derived())
             out[item.key] = DerivedValueOut.model_validate(
-                {"value": d.value, "table": d.table.as_dict() if d.table else None}
+                {
+                    "value": d.value,
+                    "table": d.table.as_dict() if d.table else None,
+                    "from_staff_register": register
+                    and (item.source or "") in derive.REGISTER_SOURCES,
+                }
             )
     return out
 
@@ -652,6 +658,14 @@ def publish(session: Session, ctx: UserContext, body: PublishIn) -> SnapshotOut:
             "handle_id": draft.link_handle_id,
             "expired_certificates": expired,
             "teacher_count_source": teacher_source,
+            # FR-DISC-027: the items the register filled in this snapshot (keys only).
+            "register_items": sorted(
+                item.key
+                for item in fmt.items()
+                if teacher_source == "staff_register"
+                and item.fill == "derived"
+                and (item.source or "") in derive.REGISTER_SOURCES
+            ),
         },
     )
     return _snapshot_out(session, snapshot, snapshot.id)

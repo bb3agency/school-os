@@ -628,7 +628,7 @@ Staff assign every slot; parents never book (ADR-0046: no parent writes). A pare
 | GET | `/tally/vouchers/preview` (`period_from`, `period_to`, `include_exported`) | `fee.report` (school); counts per kind (new / exported before), money in and out, `open_days`, `missing` ledgers, `students_on_receivable`, `ready`; records nothing; rate limit `search` (FR-TALLY-021) |
 | POST | `/tally/vouchers/export` (`period_from`, `period_to`, `include_exported`) → `application/xml` attachment | `fee.report` (school, **step-up**); period ≤ 366 days, not after today (422); 409 `not_configured` / `days_not_closed` / `nothing_to_export`; 422 `mapping_incomplete` (one error per missing ledger) / `too_many_vouchers`; records the vouchers it carried first; audit `fee.report.downloaded` (`report: tally_vouchers`); rate limit `exports`; no Idempotency-Key (a repeat adds nothing new) (FR-TALLY-016..023) |
 | GET | `/tally/vouchers/exports` | `fee.report` or `finance.read`; the last 50 files (period, `vouchers`, `new_vouchers`, `cash_total`, `created_by_name`, `created_at`) (FR-TALLY-024) |
-| GET | `/tally/vouchers/check` | `finance.read` (school); Tally's last-snapshot balance per linked ledger (and the receivable ledger) against SchoolOS's balance of the same students on Tally's `as_of`; ledgers that differ, largest first; `not_exported` vouchers up to that date (FR-TALLY-025..027) |
+| GET | `/tally/vouchers/check` | `finance.read` (school); Tally's last-snapshot balance per linked ledger (and the receivable ledger) against SchoolOS's balance of the same students on Tally's `as_of`; ledgers that differ, largest first; `not_exported` vouchers up to that date (FR-TALLY-025..027). Wave F10 (FR-TALLY-036..042): with `sponsor_party` `sponsor` each sponsor ledger is compared too (rows carry `kind` `student` / `receivable` / `sponsor`) and students' balances leave out the sponsor-paid share; the answer adds `sponsor_party`, `sponsor_ledgers` and `sponsor_share` |
 
 Vouchers: Receipt (Dr mode ledger, Cr party; number = SchoolOS receipt number); Payment for an approved cancellation (`<receipt>-C`) or a processed refund (its voucher number): Dr party, Cr mode ledger; with `include_demand` (default off, D85) one Journal per student and day: Dr party, Cr each head's income ledger (late fees and head-less adjustments: `other_income_ledger`). Party (D85): `student` uses the one present ledger linked to the student (connector on), else the receivable ledger; `receivable` always the receivable ledger. Repeated vouchers are marked "[Exported before]" in the narration.
 
@@ -871,6 +871,8 @@ Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_cl
 | POST | `/fees/sibling-concessions/requests` (`{"academic_year_id", "account_ids", "reason"?}`, `Idempotency-Key`) → **201** `{requested: [ConcessionOut], skipped: [{id, code}]}`; 422 `too_many`, `duplicate`, `no_sibling_rule` | `fee.concession.request` |
 | POST | `/fees/sibling-concessions/end-requests` (`{"academic_year_id", "concession_ids", "reason"?}`, `Idempotency-Key`) → **201** `{adjustments: [AdjustmentOut], skipped}` | `fee.manage` |
 | GET | `/fees/reports/sibling-concessions` (`?academic_year_id=`) → per position requests, pending, approved, amounts, net cost; hand-entered for comparison (audited) | `finance.read` or `fee.manage` |
+
+*Wave F10 (FR-FEE-266..275):* no new route. An admission at the admissions desk or a fee plan apply sends the in-app notification `fee.sibling_suggestions.new` (params `families`, `children`; resource type `fee_sibling_suggestions`, opening `/fees/siblings`) to `fee.concession.request` holders when a family newly qualifies; once per family and rule version; never a request.
 
 #### Online payments (R2.2; FR-PAY-*)
 
@@ -1199,7 +1201,7 @@ Module `app/compliance` (`app/compliance/committees_api.py`). Reads need `commit
 
 The disclosure draft (`GET /disclosure/draft`) carries `committees` (item key → active committees backing `smc_list` / `pta_list` with their list document; FR-CMT-024). The inspection pack item `committees` has source `committees` (FR-CMT-025).
 
-**Teacher counts source (wave F9; FR-DISC-020..023).** `PUT /disclosure/draft` takes optional `teacher_count_source` (`memberships` | `staff_register`; left out keeps the choice; 422 `staff_register_off` while the staff register is off). `DisclosureDraftOut` gains `teacher_count_source`, `teacher_count_source_used` and `staff_register_on`.
+**Teacher counts source (wave F9; FR-DISC-020..023).** `PUT /disclosure/draft` takes optional `teacher_count_source` (`memberships` | `staff_register`; left out keeps the choice; 422 `staff_register_off` while the staff register is off). `DisclosureDraftOut` gains `teacher_count_source`, `teacher_count_source_used` and `staff_register_on`. Wave F10 (FR-DISC-024..028): the same choice fills `staff_by_category` from the register's categories, and each `DerivedValueOut` says `from_staff_register`; `disclosure.published` records `register_items`.
 
 ### Student wellbeing guidelines (wave F6; docs/03 §3.44 FR-WEL-001..030; built 2026-11-15)
 

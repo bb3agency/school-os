@@ -332,6 +332,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0132_followups",  # F9 follow-ups (disclosure teachers, PTM cancellation, Tally, staff)
         "0133_attendance_letters",  # FT-07 attendance-shortage parent letters (FR-ATT-061)
         "0134_exam_seating",  # F10 exam schedule, seating plans and hall tickets (ADR-0074)
+        "0135_f9_followups",  # F10 follow-ups (sibling suggestion notices)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

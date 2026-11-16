@@ -669,10 +669,14 @@ def send_reminders(tenant_id: uuid.UUID, *, day: dt.date | None = None) -> int:
 
 
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """A staff member's own acknowledgements: which policy, when ([] for other kinds)."""
-    if subject.kind != "member":
+    """A staff member's own acknowledgements: which policy, when ([] for other kinds). Wave F10
+    (FR-STF-047): a staff register subject (kind ``staff``) sees the acknowledgements of the
+    login linked to their entry; without a login there are none (a paper briefing is a
+    training the register reports itself)."""
+    membership_id = staff_register.subject_login(session, subject)
+    if membership_id is None:
         return []
-    acks = repo.acks_of_member(session, subject.id)
+    acks = repo.acks_of_member(session, membership_id)
     if not acks:
         return []
     titles = {p.id: p.title for p in repo.policies(session)}

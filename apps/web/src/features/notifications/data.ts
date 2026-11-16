@@ -102,6 +102,8 @@ const LIST_LINKS: Record<string, string> = {
   privacy_request_list: "/privacy/requests",
   // ADR-0061 (FR-ENQ-018): admission follow-ups due today or overdue (counts only).
   admissions_desk: "/admissions/today",
+  // Wave F10 (FR-FEE-266..275): families that now qualify under the sibling rule (counts only).
+  fee_sibling_suggestions: "/fees/siblings",
 };
 
 type LinkSource = Pick<Notification, "resource_type" | "resource_id"> &

@@ -14,6 +14,13 @@ ratio) come from active memberships with a teacher role (``memberships``, the de
 the school chose ``staff_register`` and its staff register is on, from the register's working
 ``teaching`` people (``staff.service.staff_counts()``, counts only; ADR-0067). A school that chose
 the register while it is off keeps the memberships count, and the draft says so.
+
+Wave F10 (FR-DISC-024..030): the same choice drives the staff strength by category
+(``staff_by_category``): with the register chosen and on, the register's working people per
+register category (``staff.service.staff_counts().by_category``, in the register's category
+order and labels, with a total; counts only). The principal is not a register category: a
+principal recorded in the register is counted in the category recorded for them (lead default,
+PO to confirm). The same fallback applies: memberships while the register is off.
 """
 
 from __future__ import annotations
@@ -42,6 +49,11 @@ CATEGORIES: Final = (
 )
 OTHER_STAFF: Final = "Other staff"
 TeacherSource = Literal["memberships", "staff_register"]
+# Derived sources that follow the school's teacher source (FR-DISC-022, FR-DISC-024): filled
+# from the staff register while it is chosen and on.
+REGISTER_SOURCES: Final = frozenset(
+    {"teachers_total", "teacher_section_ratio", "staff_by_category"}
+)
 TEACHER_SOURCES: Final[tuple[TeacherSource, ...]] = ("memberships", "staff_register")
 STAFF_TEACHING: Final = "teaching"
 
@@ -76,8 +88,13 @@ def derived_values(session: Session, *, teacher_source: str = "memberships") -> 
     choice for the teacher counts (FR-DISC-020)."""
     members = identity.active_members(session)
     roles = Counter(role for m in members for role in m.roles)
-    if teacher_source_used(session, teacher_source) == "staff_register":
-        teachers = staff.staff_counts(session).by_category.get(STAFF_TEACHING, 0)
+    register = (
+        staff.staff_counts(session)
+        if teacher_source_used(session, teacher_source) == "staff_register"
+        else None
+    )
+    if register is not None:
+        teachers = register.by_category.get(STAFF_TEACHING, 0)
     else:
         teachers = sum(1 for m in members if TEACHER_ROLES & set(m.roles))
     principals = sorted(m.display_name for m in members if PRINCIPAL_ROLE in m.roles)
@@ -110,7 +127,11 @@ def derived_values(session: Session, *, teacher_source: str = "memberships") -> 
                 else None
             )
         ),
-        "staff_by_category": _staff_by_category([set(m.roles) for m in members]),
+        "staff_by_category": (
+            _register_by_category(register.by_category)
+            if register is not None
+            else _staff_by_category([set(m.roles) for m in members])
+        ),
         "registered_students": _registered_students(session, year.id if year else None),
         "fee_structure": _fee_structure(session, year.id if year is not None else None),
     }
@@ -127,6 +148,20 @@ def _staff_by_category(member_roles: list[set[str]]) -> Derived:
     if not rows:
         return Derived()
     total = sum(counts.values())
+    return Derived(table=Table(columns=("Category", "Number"), rows=(*rows, ("Total", str(total)))))
+
+
+def _register_by_category(counts: Mapping[str, int]) -> Derived:
+    """Staff strength by category from the staff register (FR-DISC-024): working people per
+    register category, in the register's order and labels, categories with nobody left out,
+    and the total. Counts only, never names."""
+    labels = staff.category_labels()
+    rows = tuple(
+        (label, str(counts.get(key, 0))) for key, label in labels.items() if counts.get(key, 0) > 0
+    )
+    if not rows:
+        return Derived()
+    total = sum(counts.get(key, 0) for key in labels)
     return Derived(table=Table(columns=("Category", "Number"), rows=(*rows, ("Total", str(total)))))
 
 
@@ -194,6 +229,7 @@ def _fee_structure(session: Session, year_id: uuid.UUID | None) -> Derived:
 
 
 __all__ = [
+    "REGISTER_SOURCES",
     "TEACHER_SOURCES",
     "TeacherSource",
     "derived_values",

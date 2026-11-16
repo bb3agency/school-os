@@ -60,6 +60,10 @@ describe("bell polling (FR-NOT-001)", () => {
     expect(notificationHref({ resource_type: "extraction_batch", resource_id: id })).toBe(
       `/register-photos/${id}`,
     );
+    // Wave F10 (FR-FEE-266): new sibling suggestions open the suggestions list.
+    expect(notificationHref({ resource_type: "fee_sibling_suggestions", resource_id: id })).toBe(
+      "/fees/siblings",
+    );
     // document.quarantined opens the document screen (FR-DOC-002).
     expect(notificationHref({ resource_type: "document", resource_id: id })).toBe(
       `/documents/${id}`,

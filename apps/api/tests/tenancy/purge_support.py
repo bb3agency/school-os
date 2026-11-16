@@ -2585,6 +2585,18 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             a=f["adj"],
             m=ids["m1"],
         )
+        # 0135_f9_followups: a family told about its new sibling suggestion (FR-FEE-266).
+        _run(
+            c,
+            "INSERT INTO fin.sibling_suggestion_notices (id, tenant_id, rule_id, rule_version, "
+            "academic_year_id, family_key, children, trigger) VALUES "
+            "(:i, :t, :r, 1, :y, :s, 1, 'plan_applied')",
+            i=uuid.uuid4(),
+            t=t,
+            r=sib["rule"],
+            y=ids["year2"],
+            s=ids["student"],
+        )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------
         pr = uuid.uuid4()
         notice_id = uuid.uuid4()
