@@ -141,14 +141,27 @@ def hpc_entries(
 
 @router.put("/sections/{section_id}/hpc/entries", response_model=HpcEntriesWriteOut)
 def save_hpc_entries(
-    ctx: EntryWriter, db: TenantDB, section_id: uuid.UUID, body: HpcEntriesWrite
-) -> HpcEntriesWriteOut:
+    ctx: EntryWriter,
+    db: TenantDB,
+    section_id: uuid.UUID,
+    body: HpcEntriesWrite,
+    idem: IdempotencyDep,
+) -> Response:
     """Save cells, all or nothing (``hpc.record`` in scope; FR-HPC-008..FR-HPC-014): a level on
     the part's scale or a short text (422 ``level_out_of_scale``, ``text_too_long``,
     ``aadhaar_full_number_rejected``, ``not_in_section``, ``unknown_item``); an empty cell
     clears it. 412 ``hpc_entries_changed``; 409 ``hpc_cards_approved``. Audited with counts
-    only."""
-    return service.save_entries(db, ctx, section_id, body)
+    only. Accepts ``Idempotency-Key`` (ADR-0078, FR-HPC-041..FR-HPC-044): a retry after a lost
+    answer with the same key and body replays the first answer (``Idempotent-Replayed:
+    true``) and saves and audits nothing again; the same key with another body answers 422
+    ``idempotency_key_reused``; a failed save is not kept, so its retry meets the same checks.
+    The kept answer holds counts and versions only, never the cells' text."""
+    return idem.run(
+        db,
+        body,
+        lambda: service.save_entries(db, ctx, section_id, body),
+        status_code=200,
+    )
 
 
 @router.get("/sections/{section_id}/hpc/progress", response_model=HpcProgressOut)
