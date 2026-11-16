@@ -2931,9 +2931,7 @@ def optin_share(session: Session) -> OptinShare:
     guardian_ids = students.live_guardians_with_phone(session)
     current = repo.current_optins(session, guardian_ids)
     # Opted in on the guardian's current mobile number (a new number needs a new opt-in).
-    opted = {
-        g for (g, _category), row in current.items() if _for_current_number(session, g, row)
-    }
+    opted = {g for (g, _category), row in current.items() if _for_current_number(session, g, row)}
     return OptinShare(
         available=True,
         connected=repo.live_account(session) is not None,
