@@ -13,6 +13,7 @@ import { Alert } from "./Alert";
 export type ErrorNamespace =
   | "findings"
   | "attendanceEligibility"
+  | "examSchedule"
   | "changeRequests"
   | "certificates"
   | "breakGlass"

@@ -553,6 +553,17 @@ function CheckCard() {
               {t("check.notExported", { count: check.data.not_exported })}
             </p>
           ) : null}
+          {check.data.sponsor_party === "sponsor" && Number(check.data.sponsor_share) !== 0 ? (
+            <p className="text-sm text-ink-muted" data-testid="check-sponsor-share">
+              {t("check.sponsorShare", {
+                amount: formatInr(check.data.sponsor_share, locale) ?? check.data.sponsor_share,
+                count: check.data.sponsor_ledgers,
+              })}
+            </p>
+          ) : null}
+          {check.data.sponsor_party === "student" ? (
+            <p className="text-sm text-ink-muted">{t("check.sponsorOnFamily")}</p>
+          ) : null}
           {check.data.rows.length > 0 ? (
             <TableScroll label={t("check.title")}>
               <Table>
@@ -566,9 +577,12 @@ function CheckCard() {
                 </THead>
                 <TBody>
                   {check.data.rows.map((r) => (
-                    <Tr key={r.ledger_name}>
+                    <Tr key={`${r.kind}:${r.ledger_name}`}>
                       <Td>
                         {r.ledger_name}
+                        <span className="block text-xs text-ink-muted">
+                          {t(`check.kinds.${r.kind}`)}
+                        </span>
                         <span className="block text-xs text-ink-muted">
                           {t(`check.states.${r.state}`)}
                         </span>

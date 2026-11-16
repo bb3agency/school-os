@@ -319,6 +319,18 @@ permissions:
     description: "Tick which families came to a parent-teacher meeting (class teachers: their sections)"
     sensitivity: sensitive
     step_up: false
+  # Wave F10 internal exam schedule, seating plans, hall tickets and invigilation (ADR-0074;
+  # 0134_exam_seating; FR-EXM-*): read follows the membership's scopes for papers and hall
+  # tickets (class teachers: their sections); seating plans, door lists and the duty chart are
+  # school-wide reads; manage is school-wide only. Hall tickets never check fees (D16).
+  exam.schedule.read:
+    description: "See the exam schedule, your invigilation duties and print hall tickets (class teachers: their sections); seating plans, door lists and the duty chart school-wide"
+    sensitivity: sensitive
+    step_up: false
+  exam.schedule.manage:
+    description: Plan the exam schedule, rooms, seating plans and invigilation duties, and unlock a printed seating plan with a reason
+    sensitivity: sensitive
+    step_up: false
   # FT-08 year-end progression pack (D85; 0090_year_end; FR-YRE-*): school-wide only.
   year_result.read:
     description: See annual results, held-back decisions and the UDISE+ progression sheet
@@ -486,6 +498,12 @@ permissions:
   # only (FR-FEE-024); amounts stay hidden unless finance.read or fee.manage.
   fee.addon.read:
     description: See which students are on each add-on fee (transport band, hostel, activity), without amounts
+    sensitivity: sensitive
+    step_up: false
+  # --- FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; D93-A). Migration 0136_fee_followups
+  # upserts it. School-wide only (FR-FEE-024); reading the log needs finance.read as well.
+  fee.followup.record:
+    description: Log fee follow-ups on a student's dues (calls, visits, promises to pay) and pause fee reminders until a date, and read the short notes
     sensitivity: sensitive
     step_up: false
   # --- R2-2D online payments (ADR-0042 decisions 2, 6; docs/07 §6.2; FR-PAY-002..004,

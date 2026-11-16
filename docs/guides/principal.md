@@ -180,6 +180,10 @@ facts SchoolOS gives you.
 - **Support access**: approve or deny a SchoolOS support request; you can revoke it at any time.
 - **Audit log**: every important action, with who did it and when.
 - **Plan and billing**: your plan, AI answers used this month and invoices.
+- **Go-live checklist**: while the school is being set up, what is left (structure, students,
+  register checks, staff, class teachers, WhatsApp, fees, certificates, DPDP readiness, the portal
+  calendar, documents for Ask), counted from your records, with a button to each fixing screen.
+  The home page shows the progress until every step that applies is done.
 
 ## 12. Safety checks and school policies
 

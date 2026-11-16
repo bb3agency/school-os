@@ -205,6 +205,12 @@ def _parent_checks_item(session: Session, today: dt.date) -> tuple[str, dict[str
 def readiness(session: Session, ctx: UserContext) -> ReadinessOut:
     """The DPDP readiness checklist (FR-DPDP-053; ``privacy.read``). Not legal advice."""
     del ctx
+    return checklist(session)
+
+
+def checklist(session: Session) -> ReadinessOut:
+    """The checklist of the school of ``session`` (no permission check; the caller decides:
+    ``GET /privacy/readiness`` and the go-live checklist's progress, FR-ONB-011)."""
     config = load_config()
     today = privacy.today(session)
     marks = repo.latest_marks(session)

@@ -2911,11 +2911,41 @@ def office_phone(session: Session) -> str | None:
     return row.office_phone if row is not None else None
 
 
+@dataclass(frozen=True, slots=True)
+class OptinShare:
+    """School-level WhatsApp readiness for the go-live checklist (FR-ONB-008): counts only."""
+
+    available: bool
+    connected: bool
+    guardians_with_phone: int
+    opted_in: int
+
+
+def optin_share(session: Session) -> OptinShare:
+    """Whether WhatsApp is offered here and connected, how many guardians of live students
+    have a mobile number, and how many of them are opted in to at least one category on that
+    number now.
+    System read of counts only (no names, no numbers)."""
+    if not available():
+        return OptinShare(available=False, connected=False, guardians_with_phone=0, opted_in=0)
+    guardian_ids = students.live_guardians_with_phone(session)
+    current = repo.current_optins(session, guardian_ids)
+    # Opted in on the guardian's current mobile number (a new number needs a new opt-in).
+    opted = {g for (g, _category), row in current.items() if _for_current_number(session, g, row)}
+    return OptinShare(
+        available=True,
+        connected=repo.live_account(session) is not None,
+        guardians_with_phone=len(guardian_ids),
+        opted_in=len(opted),
+    )
+
+
 __all__ = [
     "CONFIGURE",
     "READ",
     "RECORD",
     "ClosurePage",
+    "OptinShare",
     "ParentCategoryState",
     "QueuedMessage",
     "available",
@@ -2936,6 +2966,7 @@ __all__ = [
     "live_tenant_ids",
     "message_statuses",
     "office_phone",
+    "optin_share",
     "optin_states",
     "parent_optin_state",
     "process_inbox",

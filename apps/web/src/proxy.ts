@@ -86,8 +86,16 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   // FT-07 (FR-ATT-043, FR-ATT-055): the attendance eligibility sheet and the condonation register.
   /^\/bff\/api\/v1\/sections\/[0-9a-f-]{36}\/attendance-eligibility\/print$/i,
   /^\/bff\/api\/v1\/attendance-condonations\/print$/i,
+  // FT-07 (FR-ATT-064, FR-ATT-065): one attendance letter and an issue's batch of letters.
+  /^\/bff\/api\/v1\/attendance-letters\/[0-9a-f-]{36}\/print$/i,
+  /^\/bff\/api\/v1\/attendance-letter-batches\/[0-9a-f-]{36}\/print$/i,
   // FR-WEL-018..020: the wellbeing checklist, the helpline notice and the policy template.
   /^\/bff\/api\/v1\/compliance\/wellbeing\/(print|helplines\/print|policy-template)$/i,
+  // Wave F10 (ADR-0074; FR-EXM-025, FR-EXM-037, FR-EXM-038): hall tickets, door lists and the
+  // invigilation duty chart (hashed style only).
+  /^\/bff\/api\/v1\/exams\/[0-9a-f-]{36}\/sections\/[0-9a-f-]{36}\/hall-tickets\/print$/i,
+  /^\/bff\/api\/v1\/seating-plans\/[0-9a-f-]{36}\/door-lists\/print$/i,
+  /^\/bff\/api\/v1\/exams\/[0-9a-f-]{36}\/duty-chart\/print$/i,
 ];
 
 function isNonLocalised(pathname: string): boolean {

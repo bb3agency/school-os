@@ -469,6 +469,55 @@ function saveReceipt(body: Body): [number, unknown] {
   return [201, receipt];
 }
 
+/** FA-11 school side (FR-ONB-001..020): a school part of the way through its go-live steps. */
+export function goLiveChecklist(): unknown {
+  const step = (
+    key: string,
+    status: string,
+    counts: Record<string, number>,
+    href: string,
+    threshold: number | null = null,
+  ) => ({ key, status, counts, threshold, href });
+  const steps = [
+    step(
+      "structure",
+      "done",
+      { current_year: 1, classes: 12, sections: 24 },
+      "/settings/structure",
+    ),
+    step("students", "done", { students: 642 }, "/imports", 1),
+    step("register", "todo", { checked: 1, blockers: 3, warnings: 41 }, "/findings"),
+    step("staff", "done", { active: 18, invited: 0, without_role: 0 }, "/settings/users", 2),
+    step("class_teachers", "todo", { sections: 24, with_class_teacher: 19 }, "/settings/structure"),
+    step(
+      "whatsapp",
+      "todo",
+      { connected: 1, guardians_with_phone: 610, opted_in: 212, share_percent: 34 },
+      "/settings/whatsapp",
+      50,
+    ),
+    step("fees", "not_applicable", {}, "/fees/setup"),
+    step(
+      "certificates",
+      "done",
+      { letterhead_filled: 3, letterhead_fields: 3, current_year: 1, issued_this_year: 27 },
+      "/settings/school",
+    ),
+    step("dpdp", "todo", { done: 4, applicable: 9 }, "/privacy/readiness"),
+    step("calendar", "done", { upcoming: 2, confirmed: 2 }, "/findings/calendar", 60),
+    step("documents", "todo", { indexed: 1 }, "/documents/new", 3),
+  ];
+  return {
+    version: 1,
+    steps,
+    done: 5,
+    todo: 5,
+    not_applicable: 1,
+    restricted: 0,
+    complete: false,
+  };
+}
+
 /**
  * The R2 answer to a request, or undefined when this module does not own the path (the stand-in
  * then answers as before). `publicToken` is the `X-SOS-Public-Token` header, if any.
@@ -483,6 +532,9 @@ export function r2Answer(
   const path = url.pathname;
   const get = method === "GET";
   const post = method === "POST";
+
+  // FA-11 school side: the go-live checklist (counts only; the same for every school subject).
+  if (path === "/api/v1/go-live" && get) return [200, goLiveChecklist()];
 
   // Public parent links (no user; the BFF's service token and the link token only).
   if (path === "/api/v1/public/links/exchange" && post) {
@@ -524,6 +576,17 @@ export function r2Answer(
       return [200, optin()];
     }
     return notFound;
+  }
+
+  // Wave F10 (ADR-0074; FR-EXM-009, FR-EXM-036): the exam schedule pages load the rooms and
+  // the caller's own invigilation duties; none yet in the stand-in school.
+  if (path === "/api/v1/exam-rooms" && get) {
+    const empty: Schemas["RoomsOut"] = { items: [] };
+    return [200, empty];
+  }
+  if (path === "/api/v1/invigilation-duties/mine" && get) {
+    const empty: Schemas["MyDutiesOut"] = { items: [] };
+    return [200, empty];
   }
 
   if (subject !== CASHIER) return undefined;
@@ -682,6 +745,36 @@ export function r2Answer(
         by_hand_approved: 0,
         by_hand_amount: "0.00",
       } satisfies Schemas["SiblingReportOut"],
+    ];
+  }
+  // FM-09 (FR-FEE-250, FR-FEE-255): nothing logged yet in the stand-in school.
+  const followups = /^\/api\/v1\/fees\/accounts\/([^/]+)\/followups$/.exec(path);
+  if (followups && get) {
+    return [
+      200,
+      {
+        account_id: followups[1] ?? "",
+        student_id: "00000000-0000-7000-8000-000000000001",
+        state: { as_of: "2026-11-16", paused: null, promise: null, last_contact_on: null },
+        entries: [],
+        total: 0,
+        can_record: true,
+      } satisfies Schemas["FeeFollowupLogOut"],
+    ];
+  }
+  if (path === "/api/v1/fees/followups/promises" && get) {
+    return [
+      200,
+      {
+        as_of: "2026-11-16",
+        status: "open",
+        rows: [],
+        due: 0,
+        due_soon: 0,
+        due_soon_days: 7,
+        broken: 0,
+        kept: 0,
+      } satisfies Schemas["FeePromisesOut"],
     ];
   }
   if (path.startsWith("/api/v1/fees/")) return [200, page([])];

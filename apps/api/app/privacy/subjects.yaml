@@ -37,7 +37,7 @@ contributors:
     eraser: false
   fees:
     subjects: [student, guardian]
-    classes: [financial_records, bank_statements, provider_inboxes, autopay_mandates]
+    classes: [financial_records, bank_statements, provider_inboxes, autopay_mandates, fee_followups]
     eraser: false
   messaging:
     subjects: [student, guardian]
@@ -45,7 +45,7 @@ contributors:
     eraser: true
   academics:
     subjects: [student]
-    classes: [attendance_and_marks, report_cards]
+    classes: [attendance_and_marks, report_cards, exam_seating]
     eraser: false
   insights:
     subjects: [student]
@@ -123,7 +123,8 @@ contributors:
   # wellbeing training sessions they attended (date, topic). The certificate register, the
   # safety check log, the policies and the wellbeing records hold nothing about one person.
   # Wave F9 (FR-STF-044): a staff register subject sees the committee seats of the login
-  # linked to their entry (staff seats always name a login).
+  # linked to their entry (staff seats always name a login). Wave F10 (FR-STF-047..053): the
+  # policy acknowledgements and wellbeing training of that login too (staff.subject_login).
   compliance:
     subjects: [member, staff]
     classes: [policy_acknowledgements, wellbeing_training_attendance, committee_members]

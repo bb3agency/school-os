@@ -31,7 +31,10 @@ export) and imports it into Tally by hand. Nothing is posted by the edge agent.
   in their narration and keep their SchoolOS number as voucher number, so a second import shows.
 - **Check (FR-TALLY-025..030).** The balances of the linked ledgers (and the receivable ledger)
   in Tally's last snapshot against what SchoolOS says the same students owed on Tally's as-of
-  date. Read-only; nothing is corrected.
+  date. Read-only; nothing is corrected. Wave F10 (FR-TALLY-036..045; lead default, PO to
+  confirm): with ``sponsor_party`` ``sponsor`` the students' side leaves out what sponsor
+  receipts moved (the export posted them to the sponsor), and each sponsor's ledger is compared
+  with those receipts (a credit balance in Tally, since SchoolOS never bills a sponsor).
 
 Logs carry ids and counts only, never ledger names, student names or amounts (invariant 5).
 """
@@ -72,6 +75,7 @@ from app.tally.models import ExportSettings, VoucherExport
 from app.tally.service import CONFIGURE, READ, connector_enabled
 from app.tally.vouchers_schemas import (
     CheckRow,
+    CheckRowKind,
     HeadMappingOut,
     KindCount,
     LedgerCheckOut,
@@ -673,8 +677,11 @@ def _sum(values: Iterable[Decimal]) -> Decimal:
 
 def check(session: Session, ctx: UserContext) -> LedgerCheckOut:
     """Tally's balances (last snapshot) against SchoolOS's on Tally's as-of date
-    (``finance.read`` school-wide; the connector and fees on, else 404). Only ledgers linked to
-    students and the receivable ledger are compared."""
+    (``finance.read`` school-wide; the connector and fees on, else 404). Ledgers linked to
+    students, the receivable ledger and, with ``sponsor_party`` ``sponsor``, each sponsor's
+    ledger are compared (FR-TALLY-036..045): the export posts a sponsor's receipts to the
+    sponsor's ledger, so the students' side leaves out what sponsors paid and each sponsor's
+    ledger is compared with what its receipts moved."""
     _fees_on(session, ctx)
     if not connector_enabled(session, ctx.tenant_id):
         raise NotFound()
@@ -682,19 +689,27 @@ def check(session: Session, ctx: UserContext) -> LedgerCheckOut:
     m = _mapping(vrepo.get_settings(session))
     as_of = repo.party_counts(session).as_of
     mode = "receivable" if m.party_mode == "receivable" else "student"
+    to_sponsor = m.sponsor_party == "sponsor"
     if as_of is None:
         return LedgerCheckOut(
             party_mode=mode,
+            sponsor_party="sponsor" if to_sponsor else "student",
             as_of=None,
             compared=0,
             matching=0,
             differing=0,
             tally_total=ZERO,
             schoolos_total=ZERO,
+            sponsor_ledgers=0,
+            sponsor_share=ZERO,
             not_exported=0,
             rows=[],
         )
     owed = fees.balances_as_of(session, as_of)
+    shares = fees.sponsor_shares_as_of(session, as_of) if to_sponsor else []
+    for s in shares:
+        # FR-TALLY-037: the family's party never carried the sponsor's receipts.
+        owed[s.student_id] = owed.get(s.student_id, ZERO) - s.amount
     parties = _parties(session, m)
     present = [b for b in repo.linked_balances(session, None) if b.present]
     rows: list[CheckRow] = []
@@ -709,7 +724,7 @@ def check(session: Session, ctx: UserContext) -> LedgerCheckOut:
             ids.add(b.student_id)
         for name, tally_balance, ids in by_party.values():
             ours = _sum(owed.get(sid, ZERO) for sid in ids)
-            rows.append(_row(name, tally_balance, ours, len(ids)))
+            rows.append(_row(name, tally_balance, ours, len(ids), kind="student"))
         rest = [sid for sid in owed if sid not in parties]
     else:
         rest = list(owed)
@@ -722,8 +737,11 @@ def check(session: Session, ctx: UserContext) -> LedgerCheckOut:
                 receivable.closing_balance if receivable is not None else None,
                 ours,
                 sum(1 for sid in rest if owed[sid] != ZERO),
+                kind="receivable",
             )
         )
+    sponsor_rows = _sponsor_rows(session, m, shares, taken={r.ledger_name.lower() for r in rows})
+    rows += sponsor_rows
     for r in rows:
         tally_total += r.tally_balance or ZERO
         schoolos_total += r.schoolos_balance or ZERO
@@ -739,18 +757,63 @@ def check(session: Session, ctx: UserContext) -> LedgerCheckOut:
     differing.sort(key=lambda r: (-abs(r.difference), r.ledger_name))
     return LedgerCheckOut(
         party_mode=mode,
+        sponsor_party="sponsor" if to_sponsor else "student",
         as_of=as_of,
         compared=len(rows),
         matching=len(rows) - len(differing),
         differing=len(differing),
         tally_total=tally_total,
         schoolos_total=schoolos_total,
+        sponsor_ledgers=len(sponsor_rows),
+        sponsor_share=-_sum(s.amount for s in shares),
         not_exported=not_exported,
         rows=differing[:500],
     )
 
 
-def _row(name: str, tally: Decimal | None, ours: Decimal, students_count: int) -> CheckRow:
+def _sponsor_rows(
+    session: Session, m: _Mapping, shares: Sequence[fees.SponsorShare], *, taken: set[str]
+) -> list[CheckRow]:
+    """One row per sponsor ledger the export posts to (FR-TALLY-038): the mapped ledger, else
+    the ledger named as the sponsor on its receipts (the export's own rule, FR-TALLY-033), with
+    what those receipts moved (a credit: negative). A ledger missing from the snapshot while
+    SchoolOS shows a balance is ``missing_in_tally``. A sponsor ledger named like a student's
+    ledger or the receivable ledger already compared is left out (FR-TALLY-039)."""
+    grouped: dict[str, tuple[str, Decimal, set[uuid.UUID]]] = {}
+    for s in shares:
+        name = m.sponsor_ledgers.get(str(s.sponsor_id)) or sponsor_ledger_name(s.sponsor_name)
+        if not name:
+            continue
+        shown, moved, students = grouped.get(name.lower(), (name, ZERO, set()))
+        students.add(s.student_id)
+        grouped[name.lower()] = (shown, moved + s.amount, students)
+    out: list[CheckRow] = []
+    for key, (name, ours, students) in sorted(grouped.items()):
+        if key in taken:
+            continue
+        party = vrepo.party_by_name(session, name)
+        if party is None and ours == ZERO:
+            continue
+        out.append(
+            _row(
+                party.ledger_name if party is not None else name,
+                party.closing_balance if party is not None else None,
+                ours,
+                len(students),
+                kind="sponsor",
+            )
+        )
+    return out
+
+
+def _row(
+    name: str,
+    tally: Decimal | None,
+    ours: Decimal,
+    students_count: int,
+    *,
+    kind: CheckRowKind,
+) -> CheckRow:
     if tally is None:
         state = "missing_in_tally"
         difference = -ours
@@ -759,6 +822,7 @@ def _row(name: str, tally: Decimal | None, ours: Decimal, students_count: int) -
         state = "matches" if difference == ZERO else "differs"
     return CheckRow(
         ledger_name=name,
+        kind=kind,
         state=state,
         tally_balance=tally,
         schoolos_balance=ours,

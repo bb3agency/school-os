@@ -5,7 +5,9 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from app.academics.api import router as academics_router
+from app.academics.attendance_letters_api import router as attendance_letters_router
 from app.academics.eligibility_api import router as attendance_eligibility_router
+from app.academics.exam_api import router as exam_schedule_router
 from app.academics.report_card_api import router as report_cards_router
 from app.academics.report_card_share_api import router as report_card_share_router
 from app.admin.api import router as admin_router
@@ -42,6 +44,7 @@ from app.dq.followup_api import router as dq_followup_router
 from app.dq.udise_api import router as udise_router
 from app.exports.api import router as exports_router
 from app.exports.board_marks_api import router as board_marks_sheets_router
+from app.exports.hall_tickets_api import router as hall_tickets_router
 from app.exports.pack_api import router as export_packs_router
 from app.extraction.api import router as extraction_router
 from app.fees import webhook as payments_webhook
@@ -53,6 +56,7 @@ from app.fees.api_bank_matching import router as fees_bank_matching_router
 from app.fees.api_exam_dues import router as fees_exam_dues_router
 from app.fees.api_family import router as fees_family_router
 from app.fees.api_financing import router as fees_financing_router
+from app.fees.api_followups import router as fees_followups_router
 from app.fees.api_online import router as payments_router
 from app.fees.api_online import webhook_router as payments_webhook_router
 from app.fees.api_reports import router as fees_reports_router
@@ -60,6 +64,7 @@ from app.fees.api_siblings import router as fees_siblings_router
 from app.fees.api_sponsors import router as fees_sponsors_router
 from app.fees.api_tax import router as fees_tax_router
 from app.fees.api_upi import router as fees_upi_router
+from app.golive.api import router as golive_router
 from app.hpc.api import router as hpc_router
 from app.identity.api import router as identity_router
 from app.imports.api import router as imports_router
@@ -173,6 +178,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(report_cards_router)
     app.include_router(report_card_share_router)  # FR-PUB-017..030 report card parent links
     app.include_router(attendance_eligibility_router)  # FT-07 board attendance eligibility
+    app.include_router(attendance_letters_router)  # FT-07 attendance-shortage parent letters
+    # Wave F10 exam schedule, seating plans, hall tickets and invigilation (ADR-0074).
+    app.include_router(exam_schedule_router)
+    app.include_router(hall_tickets_router)  # FR-EXM-030: the hall-ticket PDF
     # Wave F7 parent-teacher meetings and the section PTM pack (FR-PTM-001..030).
     app.include_router(ptm_router)
     app.include_router(insights_router)
@@ -184,6 +193,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(holds_router)
     # FA-05 weekly management brief (FR-BRF-001..015).
     app.include_router(brief_router)
+    # FA-11 school side: the go-live checklist (FR-ONB-001..020).
+    app.include_router(golive_router)
     # FC-01 school compliance certificate register.
     app.include_router(compliance_router)
     # FC-09 safety drills and checks, FC-10 policy library with staff acknowledgement.
@@ -218,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(fees_financing_router)  # ADR-0063 fee financing settlements
     app.include_router(fees_sponsors_router)  # FM-11 sponsor and scheme payers
     app.include_router(fees_siblings_router)  # FR-FEE-226..245 sibling concessions
+    app.include_router(fees_followups_router)  # FR-FEE-246..265 fee follow-up log (ADR-0073)
     # R2-2D online payments (ADR-0042): the school's Razorpay account, payment links, the
     # Razorpay webhook (require_webhook_signature("razorpay")) and online reconciliation.
     app.include_router(payments_router)

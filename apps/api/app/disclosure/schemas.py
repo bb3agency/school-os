@@ -133,6 +133,11 @@ class DerivedValueOut(_Out):
 
     value: str | None
     table: TableOut | None
+    from_staff_register: bool = Field(
+        default=False,
+        description="Filled from the staff register now (the teacher counts and the staff by "
+        "category while the register is chosen and on; FR-DISC-025). Counts only.",
+    )
 
 
 class DraftDocumentOut(_Out):

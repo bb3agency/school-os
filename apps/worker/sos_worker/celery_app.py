@@ -57,6 +57,9 @@ import app.identity.service  # isort: skip
 # Offboarding (FR-PLT-005, ADR-0029): every module that owns school data registers its purge with
 # app.tenancy at import; the purge refuses to run unless all of them are registered.
 import app.academics.service  # isort: skip
+
+# ADR-0074 (FR-EXM-030): hall tickets build their one-PDF module document (exports registry).
+import app.exports.hall_tickets  # isort: skip
 import app.admin.service  # isort: skip
 import app.admissions.service  # isort: skip
 import app.hpc.service  # isort: skip
@@ -250,6 +253,7 @@ def create_celery() -> Celery:
             "fees.render_receipt": {"queue": "pdf"},
             "fees.render_tax_certificate": {"queue": "pdf"},  # FM-06 (FR-FEE-053)
             "fees.post_late_fees": {"queue": "maintenance"},
+            "fees.purge_followups": {"queue": "maintenance"},  # FR-FEE-260
             "fees.upi_morning": {"queue": "maintenance"},
             # FR-PAY-008..012 (R2-2D): inbox, refunds, link cancels and the daily jobs.
             "fees.process_payment_events": {"queue": "maintenance"},

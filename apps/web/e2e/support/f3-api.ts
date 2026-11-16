@@ -61,6 +61,7 @@ export const F3_TEXT = {
   policy: "Child protection policy",
   sibling: "Synthetica Lakshmi Sai Teja",
   closureReason: "weather",
+  letterStudent: "Synthetica Anil Varma",
 } as const;
 
 /** The synthetic print pages' own policy: no scripts, hashed styles only (like the API's). */
@@ -96,6 +97,8 @@ const PERMISSIONS = [
   "insights.counts_read",
   "message.read",
   "message.closure.send",
+  // FA-11 (FR-ONB-018): the office admin sets the school up and reads the go-live checklist.
+  "tenant.structure.manage",
 ];
 
 const page = <T>(data: T[]) => ({ data, next_cursor: null });
@@ -550,6 +553,59 @@ function eligibilitySettings(): Schemas["EligibilitySettingsOut"] {
     },
     reasons: [{ code: "medical", label: "Medical (illness, hospitalisation)", sensitive: true }],
     version: 0,
+  };
+}
+
+/** FT-07 (FR-ATT-067): the attendance letter register, read-only here. */
+function attendanceLetters(): Schemas["AttendanceLettersOut"] {
+  return {
+    academic_year_id: F3_ELIGIBILITY_YEAR,
+    items: [
+      {
+        id: id(0x7a1),
+        batch_id: id(0x7a2),
+        academic_year_id: F3_ELIGIBILITY_YEAR,
+        student: {
+          student_id: id(0x7a3),
+          full_name: F3_TEXT.letterStudent,
+          admission_no: "SYN-0711",
+          roll_no: "7",
+        },
+        section: {
+          id: "0192f3a4-0000-7000-8000-0000000ft072",
+          class_id: "0192f3a4-0000-7000-8000-0000000ft073",
+          academic_year_id: F3_ELIGIBILITY_YEAR,
+          label: "X-A",
+        },
+        board: "CBSE",
+        kind: "below_threshold",
+        kind_label: "Attendance below the board's threshold",
+        delivery: "handed",
+        as_of: today(),
+        percent: 68.4,
+        attended_days: 61,
+        counted_days: 89,
+        threshold_percent: 75,
+        window_starts_on: "2026-06-01",
+        cutoff_on: "2027-01-01",
+        status: "at_risk",
+        rule_version: 1,
+        text_version: 1,
+        issued_by_name: "Synthetica Office Admin",
+        issued_at: new Date().toISOString(),
+      },
+    ],
+    total: 1,
+    truncated: false,
+    kinds: [
+      {
+        code: "below_threshold",
+        label: "Attendance below the board's threshold",
+        statuses: ["at_risk", "short"],
+        before_cutoff_only: false,
+      },
+    ],
+    deliveries: [{ code: "handed", label: "Handed to the parent or sent home with the student" }],
   };
 }
 
@@ -1364,6 +1420,7 @@ export function f3Answer(
   ) {
     return [200, eligibilitySettings()];
   }
+  if (path === "/api/v1/attendance-letters" && get) return [200, attendanceLetters()];
   if (path === "/api/v1/compliance/checks/entries" && post) {
     const entry: Schemas["ComplianceCheckOut"] = {
       ...checkEntry(),

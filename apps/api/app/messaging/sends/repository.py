@@ -184,6 +184,22 @@ def ptm_cancellations(
     return [(g, st, q) for g, st, q in session.execute(stmt)]
 
 
+def student_guardian_pairs(
+    session: Session, purpose: str, student_ids: Collection[uuid.UUID], dedupe_key: str
+) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """(student, guardian) pairs that already have a message of ``purpose`` with ``dedupe_key``
+    about any source (FT-07, FR-ATT-073: one attendance letter message per student, guardian and
+    as-of date, however many letters were issued)."""
+    if not student_ids:
+        return set()
+    stmt = select(Message.student_id, Message.guardian_id).where(
+        Message.purpose == purpose,
+        Message.student_id.in_(list(student_ids)),
+        Message.dedupe_key == dedupe_key,
+    )
+    return {(s, g) for s, g in session.execute(stmt) if s is not None and g is not None}
+
+
 def source_messages(session: Session, purpose: str, source_id: uuid.UUID) -> list[Message]:
     """The messages of one purpose about one source (a receipt), oldest first."""
     stmt = (

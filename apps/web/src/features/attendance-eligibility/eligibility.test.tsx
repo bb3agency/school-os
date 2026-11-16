@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
@@ -232,6 +233,57 @@ describe("FR-ATT-060 eligibility screen", () => {
       `/bff/api/v1/sections/${SECTION}/attendance-eligibility/print`,
     );
     expect(screen.getByRole("button", { name: t.settings.open })).toBeInTheDocument();
+  });
+
+  it("FR-ATT-061: a manager chooses students and issues letters of a fitting kind", async () => {
+    signIn([...READ, "attendance_eligibility.manage"]);
+    stub.routes["GET /bff/api/v1/attendance-eligibility"] = () => Response.json(overview());
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/attendance-eligibility/settings`] = () =>
+      Response.json(settings());
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance-eligibility`] = () =>
+      Response.json(section());
+    stub.routes[`POST /bff/api/v1/sections/${SECTION}/attendance-letters`] = () =>
+      Response.json(
+        {
+          batch_id: "0192f3a4-0000-7000-8000-0000000ft702",
+          section: sectionRef,
+          kind: "below_threshold",
+          delivery: "posted",
+          as_of: "2026-11-13",
+          letters: [],
+        },
+        { status: 201 },
+      );
+    renderWithIntl(<EligibilityScreen sectionId={SECTION} belowOnly={false} />);
+    const user = userEvent.setup();
+    await screen.findByRole("table", { name: "Students of X-A" });
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Choose Synthetica Lakshmi Venkata Naga Sai Durga for a letter",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Issue a letter" }));
+    const dialog = await screen.findByRole("dialog");
+    // A short student fits the below-threshold and final letters, never the watch letter.
+    const kind = within(dialog).getByRole("combobox", { name: /Letter/ });
+    expect(within(kind).queryByRole("option", { name: t.letters.kind.watch })).toBeNull();
+    await user.selectOptions(
+      within(dialog).getByRole("combobox", { name: /How the school delivers them/ }),
+      "posted",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Issue the letter" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance-letters`)).toHaveLength(
+        1,
+      ),
+    );
+    const [sent] = stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance-letters`);
+    expect(JSON.parse(String(sent?.body))).toEqual({
+      student_ids: [STUDENT],
+      kind: "below_threshold",
+      delivery: "posted",
+    });
+    expect(sent?.headers.get("idempotency-key")).toBeTruthy();
   });
 
   it("says when no class follows the rule and hides manager actions from readers", async () => {

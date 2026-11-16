@@ -812,6 +812,25 @@ class DuesRow(_Out):
     academic_year_id: uuid.UUID
     academic_year_label: str | None
     earlier_year: bool
+    # FM-09 (FR-FEE-257): the follow-up log's status of the row (dates and a code only).
+    paused_until: dt.date | None = None
+    promised_by: dt.date | None = None
+    promise_status: Literal["due", "kept", "broken"] | None = None
+    last_contact_on: dt.date | None = None
+
+
+# FM-09 (FR-FEE-257): the dues list's follow-up counts (app.fees.followups; ADR-0073).
+class FeeFollowupCounts(_Out):
+    """Counts only (dues list, management brief): no names, no amounts per family."""
+
+    paused: int = Field(description="Accounts whose fee reminders are paused today.")
+    promises_due: int = Field(description="Promises not yet kept whose date is today or later.")
+    promises_due_soon: int
+    promises_broken: int = Field(description="Promises whose date passed without payment.")
+    no_contact: int = Field(
+        description="Accounts with dues and no contact logged in the queue window (30 days)."
+    )
+    no_contact_days: int
 
 
 class DuesOut(_Out):
@@ -825,6 +844,9 @@ class DuesOut(_Out):
     total_overdue: Money
     arrears_students: int
     arrears_total: Money
+    followups: FeeFollowupCounts | None = Field(
+        default=None, description="Follow-up log counts over every owing account of the list."
+    )
 
 
 # --- other modules' data contract (fees.service) -------------------------------------------------

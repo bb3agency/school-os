@@ -4911,6 +4911,510 @@
         "title": "AttendanceIndicatorOut",
         "type": "object"
       },
+      "AttendanceLetterBatchOut": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "delivery": {
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "letters": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterOut"
+            },
+            "title": "Letters",
+            "type": "array"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          }
+        },
+        "required": [
+          "batch_id",
+          "section",
+          "kind",
+          "delivery",
+          "as_of",
+          "letters"
+        ],
+        "title": "AttendanceLetterBatchOut",
+        "type": "object"
+      },
+      "AttendanceLetterDeliveryOut": {
+        "properties": {
+          "code": {
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "AttendanceLetterDeliveryOut",
+        "type": "object"
+      },
+      "AttendanceLetterKindOut": {
+        "properties": {
+          "before_cutoff_only": {
+            "description": "Refused after the counting window's cut-off",
+            "title": "Before Cutoff Only",
+            "type": "boolean"
+          },
+          "code": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "statuses": {
+            "description": "Eligibility statuses this kind may be issued for",
+            "items": {
+              "enum": [
+                "watch",
+                "at_risk",
+                "short"
+              ],
+              "type": "string"
+            },
+            "title": "Statuses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "statuses",
+          "before_cutoff_only"
+        ],
+        "title": "AttendanceLetterKindOut",
+        "type": "object"
+      },
+      "AttendanceLetterMessagesConfirmIn": {
+        "additionalProperties": false,
+        "description": "Confirm a preview (``Idempotency-Key``): the preview token pins who gets a message (409\n``preview_stale`` when that changed).",
+        "properties": {
+          "preview_token": {
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Preview Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "title": "AttendanceLetterMessagesConfirmIn",
+        "type": "object"
+      },
+      "AttendanceLetterMessagesOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "students",
+          "recipients",
+          "queued",
+          "skipped_students",
+          "skipped_guardians"
+        ],
+        "title": "AttendanceLetterMessagesOut",
+        "type": "object"
+      },
+      "AttendanceLetterMessagesPreviewOut": {
+        "properties": {
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why nothing can be sent now (messaging_not_connected, messaging_paused, template_not_approved, template_paused, messaging_currency_not_inr); null when it can.",
+            "title": "Blocked Reason"
+          },
+          "estimated_cost_inr": {
+            "description": "Rupees incl. GST, paid by the school to Meta.",
+            "title": "Estimated Cost Inr",
+            "type": "string"
+          },
+          "example_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The English message as a parent would read it, with the first letter's % and date; null when there is no letter to send.",
+            "title": "Example Text"
+          },
+          "gst_percent": {
+            "title": "Gst Percent",
+            "type": "string"
+          },
+          "letters": {
+            "description": "Letters of the issue recorded as delivered by WhatsApp.",
+            "title": "Letters",
+            "type": "integer"
+          },
+          "other_letters": {
+            "description": "Letters of the issue handed or posted: no message goes for these.",
+            "title": "Other Letters",
+            "type": "integer"
+          },
+          "preview_token": {
+            "title": "Preview Token",
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Messages to queue (one per letter and guardian).",
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "skipped_guardians": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Guardians left out by reason (no_optin, opted_out, optin_for_other_number, no_mobile_number, already_sent: this student's message for the same date was queued already).",
+            "title": "Skipped Guardians",
+            "type": "object"
+          },
+          "skipped_students": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Letters left out by reason (no_guardian).",
+            "title": "Skipped Students",
+            "type": "object"
+          },
+          "students": {
+            "description": "Different students who would get a message.",
+            "title": "Students",
+            "type": "integer"
+          },
+          "utility_rate_inr": {
+            "title": "Utility Rate Inr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token",
+          "letters",
+          "other_letters",
+          "students",
+          "recipients",
+          "skipped_students",
+          "skipped_guardians",
+          "example_text",
+          "estimated_cost_inr",
+          "utility_rate_inr",
+          "gst_percent",
+          "blocked_reason"
+        ],
+        "title": "AttendanceLetterMessagesPreviewOut",
+        "type": "object"
+      },
+      "AttendanceLetterOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "as_of": {
+            "description": "The date the figures are counted to",
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "attended_days": {
+            "title": "Attended Days",
+            "type": "integer"
+          },
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "counted_days": {
+            "title": "Counted Days",
+            "type": "integer"
+          },
+          "cutoff_on": {
+            "format": "date",
+            "title": "Cutoff On",
+            "type": "string"
+          },
+          "delivery": {
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "issued_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued By Name"
+          },
+          "kind": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "number"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/RecordSectionOut"
+          },
+          "status": {
+            "description": "The eligibility status when issued",
+            "enum": [
+              "watch",
+              "at_risk",
+              "short"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "text_version": {
+            "title": "Text Version",
+            "type": "integer"
+          },
+          "threshold_percent": {
+            "title": "Threshold Percent",
+            "type": "integer"
+          },
+          "window_starts_on": {
+            "format": "date",
+            "title": "Window Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "batch_id",
+          "academic_year_id",
+          "student",
+          "section",
+          "board",
+          "kind",
+          "kind_label",
+          "delivery",
+          "as_of",
+          "percent",
+          "attended_days",
+          "counted_days",
+          "threshold_percent",
+          "window_starts_on",
+          "cutoff_on",
+          "status",
+          "rule_version",
+          "text_version",
+          "issued_by_name",
+          "issued_at"
+        ],
+        "title": "AttendanceLetterOut",
+        "type": "object"
+      },
+      "AttendanceLettersIn": {
+        "additionalProperties": false,
+        "description": "Issue one letter per chosen student of the section (``Idempotency-Key``).",
+        "properties": {
+          "delivery": {
+            "description": "How the school delivers the letters: handed (or sent home), posted, or whatsapp (the optional WhatsApp message goes out for these)",
+            "enum": [
+              "handed",
+              "posted",
+              "whatsapp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "watch",
+              "below_threshold",
+              "final_notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "student_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Student Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "student_ids",
+          "kind",
+          "delivery"
+        ],
+        "title": "AttendanceLettersIn",
+        "type": "object"
+      },
+      "AttendanceLettersOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterDeliveryOut"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "items": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceLetterKindOut"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "items",
+          "total",
+          "truncated",
+          "kinds",
+          "deliveries"
+        ],
+        "title": "AttendanceLettersOut",
+        "type": "object"
+      },
       "AttendanceMonthEvent": {
         "properties": {
           "absent": {
@@ -13197,6 +13701,16 @@
             "title": "Difference",
             "type": "string"
           },
+          "kind": {
+            "description": "What the ledger stands for: a student's (or family's) own party, the receivable ledger, or a sponsor's ledger (wave F10, FR-TALLY-038)",
+            "enum": [
+              "student",
+              "receivable",
+              "sponsor"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "ledger_name": {
             "title": "Ledger Name",
             "type": "string"
@@ -13224,7 +13738,7 @@
             "type": "string"
           },
           "students": {
-            "description": "Students the ledger stands for",
+            "description": "Students the ledger stands for (a sponsor's: the students its receipts were for)",
             "title": "Students",
             "type": "integer"
           },
@@ -13243,6 +13757,7 @@
         },
         "required": [
           "ledger_name",
+          "kind",
           "state",
           "tally_balance",
           "schoolos_balance",
@@ -21453,6 +21968,12 @@
       "DerivedValueOut": {
         "description": "A value filled from SchoolOS records as it is now (school settings or derived).",
         "properties": {
+          "from_staff_register": {
+            "default": false,
+            "description": "Filled from the staff register now (the teacher counts and the staff by category while the register is chosen and on; FR-DISC-025). Counts only.",
+            "title": "From Staff Register",
+            "type": "boolean"
+          },
           "table": {
             "anyOf": [
               {
@@ -22986,6 +23507,17 @@
             "title": "As Of",
             "type": "string"
           },
+          "followups": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeFollowupCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Follow-up log counts over every owing account of the list."
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/DuesRow"
@@ -23111,6 +23643,18 @@
             "title": "Earlier Year",
             "type": "boolean"
           },
+          "last_contact_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact On"
+          },
           "last_payment_on": {
             "anyOf": [
               {
@@ -23139,6 +23683,46 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
             "title": "Overdue",
             "type": "string"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Until"
+          },
+          "promise_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "due",
+                  "kept",
+                  "broken"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise Status"
+          },
+          "promised_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised By"
           },
           "sponsored": {
             "default": "0.00",
@@ -23412,6 +23996,24 @@
           "reason"
         ],
         "title": "DuplicateRequest",
+        "type": "object"
+      },
+      "DutiesWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomDutyIn"
+            },
+            "maxItems": 60,
+            "title": "Rooms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rooms"
+        ],
+        "title": "DutiesWrite",
         "type": "object"
       },
       "DutyCountsOut": {
@@ -26313,6 +26915,42 @@
         "title": "ExamChoicesOut",
         "type": "object"
       },
+      "ExamClassOut": {
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The class's sections whose hall tickets you can print.",
+            "items": {
+              "$ref": "#/components/schemas/ExamSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/ExamSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_label",
+          "subjects",
+          "sections"
+        ],
+        "title": "ExamClassOut",
+        "type": "object"
+      },
       "ExamCreate": {
         "additionalProperties": false,
         "properties": {
@@ -26720,6 +27358,120 @@
         "title": "ExamOut",
         "type": "object"
       },
+      "ExamScheduleOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "classes": {
+            "description": "The classes you reach with their catalogue subjects (for the grid).",
+            "items": {
+              "$ref": "#/components/schemas/ExamClassOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "entries": {
+            "description": "Papers of the classes you reach.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "session_rules": {
+            "items": {
+              "$ref": "#/components/schemas/SessionRuleOut"
+            },
+            "title": "Session Rules",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "warnings": {
+            "description": "Papers with at least one warning.",
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "exam_name",
+          "academic_year_id",
+          "entries",
+          "sessions",
+          "classes",
+          "session_rules",
+          "warnings",
+          "can_manage"
+        ],
+        "title": "ExamScheduleOut",
+        "type": "object"
+      },
+      "ExamSectionOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "e.g. Class IX A.",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ExamSectionOut",
+        "type": "object"
+      },
+      "ExamSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "ExamSubjectOut",
+        "type": "object"
+      },
       "ExamUnlockIn": {
         "additionalProperties": false,
         "description": "Unlocking a locked exam (``exam.unlock``, principal, step-up; FR-MRK-010).",
@@ -26961,7 +27713,7 @@
             "additionalProperties": {
               "type": "integer"
             },
-            "description": "Students with dues left out by reason (left_school, below_minimum, family_already_reminded: a wave for this exam reached the family already, no_guardian).",
+            "description": "Students with dues left out by reason (left_school, below_minimum, reminders_paused: the follow-up log paused fee reminders for the student today, family_already_reminded: a wave for this exam reached the family already, no_guardian).",
             "title": "Skipped Students",
             "type": "object"
           },
@@ -27744,6 +28496,547 @@
         "title": "FamilyPaymentPart",
         "type": "object"
       },
+      "FeeFollowupCounts": {
+        "description": "Counts only (dues list, management brief): no names, no amounts per family.",
+        "properties": {
+          "no_contact": {
+            "description": "Accounts with dues and no contact logged in the queue window (30 days).",
+            "title": "No Contact",
+            "type": "integer"
+          },
+          "no_contact_days": {
+            "title": "No Contact Days",
+            "type": "integer"
+          },
+          "paused": {
+            "description": "Accounts whose fee reminders are paused today.",
+            "title": "Paused",
+            "type": "integer"
+          },
+          "promises_broken": {
+            "description": "Promises whose date passed without payment.",
+            "title": "Promises Broken",
+            "type": "integer"
+          },
+          "promises_due": {
+            "description": "Promises not yet kept whose date is today or later.",
+            "title": "Promises Due",
+            "type": "integer"
+          },
+          "promises_due_soon": {
+            "title": "Promises Due Soon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paused",
+          "promises_due",
+          "promises_due_soon",
+          "promises_broken",
+          "no_contact",
+          "no_contact_days"
+        ],
+        "title": "FeeFollowupCounts",
+        "type": "object"
+      },
+      "FeeFollowupEntryOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "call_made",
+              "call_no_answer",
+              "spoke_to_guardian",
+              "visited_office",
+              "record_only"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "corrected": {
+            "description": "A later entry corrects this one (it no longer counts).",
+            "title": "Corrected",
+            "type": "boolean"
+          },
+          "corrects_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entry_on": {
+            "format": "date",
+            "title": "Entry On",
+            "type": "string"
+          },
+          "has_note": {
+            "title": "Has Note",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The note, only for holders of fee.followup.record; null otherwise.",
+            "title": "Note"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promised_to_pay",
+                  "hardship",
+                  "disputes_amount",
+                  "call_back_later",
+                  "wrong_number",
+                  "paid_elsewhere",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "pause_lifted": {
+            "title": "Pause Lifted",
+            "type": "boolean"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promise_agreed",
+                  "hardship",
+                  "dispute_under_review",
+                  "management_instruction",
+                  "family_emergency"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "pause_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Until"
+          },
+          "promised_amount": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Amount"
+          },
+          "promised_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised By"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "entry_on",
+          "action",
+          "outcome",
+          "promised_by",
+          "promised_amount",
+          "pause_until",
+          "pause_reason",
+          "pause_lifted",
+          "corrects_id",
+          "corrected",
+          "has_note",
+          "note",
+          "recorded_by_name",
+          "created_at"
+        ],
+        "title": "FeeFollowupEntryOut",
+        "type": "object"
+      },
+      "FeeFollowupIn": {
+        "additionalProperties": false,
+        "description": "One entry (``fee.followup.record``; ``Idempotency-Key``). A correction names the entry it\nreplaces in ``corrects_id`` and carries the right values (nothing is edited).",
+        "properties": {
+          "action": {
+            "enum": [
+              "call_made",
+              "call_no_answer",
+              "spoke_to_guardian",
+              "visited_office",
+              "record_only"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "corrects_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects Id"
+          },
+          "entry_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day it happened (default today; up to 14 days back).",
+            "title": "Entry On"
+          },
+          "lift_pause": {
+            "default": false,
+            "description": "End the account's pause now.",
+            "title": "Lift Pause",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional short factual note (C2, encrypted; no Aadhaar numbers).",
+            "title": "Note"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promised_to_pay",
+                  "hardship",
+                  "disputes_amount",
+                  "call_back_later",
+                  "wrong_number",
+                  "paid_elsewhere",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promise_agreed",
+                  "hardship",
+                  "dispute_under_review",
+                  "management_instruction",
+                  "family_emergency"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "pause_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fee reminders (automatic, bulk and before exams) skip this account up to and including this day.",
+            "title": "Pause Until"
+          },
+          "promised_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Amount"
+          },
+          "promised_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Needed with outcome promised_to_pay; refused otherwise.",
+            "title": "Promised By"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "FeeFollowupIn",
+        "type": "object"
+      },
+      "FeeFollowupLogOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "can_record": {
+            "description": "Whether the caller may add entries.",
+            "title": "Can Record",
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/FeeFollowupEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FeeFollowupStateOut"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id",
+          "student_id",
+          "state",
+          "entries",
+          "total",
+          "can_record"
+        ],
+        "title": "FeeFollowupLogOut",
+        "type": "object"
+      },
+      "FeeFollowupStateOut": {
+        "description": "The account's follow-up state on ``as_of``: the pause in force, the latest promise and\nthe last contact.",
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "last_contact_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact On"
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeePauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeePromiseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "as_of",
+          "paused",
+          "promise",
+          "last_contact_on"
+        ],
+        "title": "FeeFollowupStateOut",
+        "type": "object"
+      },
+      "FeeFollowupsOut": {
+        "description": "Fee follow-up log counts (FM-09, FR-FEE-258): entries logged in the week and, on the day\nthe brief was taken, owing accounts with reminders paused, promises due within a week and\nbroken promises. Account counts below the small-cell minimum are hidden (null).",
+        "properties": {
+          "logged": {
+            "title": "Logged",
+            "type": "integer"
+          },
+          "paused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused"
+          },
+          "promises_broken": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promises Broken"
+          },
+          "promises_due_soon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promises Due Soon"
+          }
+        },
+        "required": [
+          "logged",
+          "paused",
+          "promises_due_soon",
+          "promises_broken"
+        ],
+        "title": "FeeFollowupsOut",
+        "type": "object"
+      },
+      "FeePauseOut": {
+        "properties": {
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "promise_agreed",
+              "hardship",
+              "dispute_under_review",
+              "management_instruction",
+              "family_emergency"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "until",
+          "reason",
+          "entry_id"
+        ],
+        "title": "FeePauseOut",
+        "type": "object"
+      },
       "FeePlanCreate": {
         "additionalProperties": false,
         "properties": {
@@ -27980,6 +29273,231 @@
         "title": "FeePlanPatch",
         "type": "object"
       },
+      "FeePromiseOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "paid_since": {
+            "description": "Receipts dated from the promise day on.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Paid Since",
+            "type": "string"
+          },
+          "promised_by": {
+            "format": "date",
+            "title": "Promised By",
+            "type": "string"
+          },
+          "promised_on": {
+            "format": "date",
+            "title": "Promised On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "due",
+              "kept",
+              "broken"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_id",
+          "promised_on",
+          "promised_by",
+          "amount",
+          "paid_since",
+          "status"
+        ],
+        "title": "FeePromiseOut",
+        "type": "object"
+      },
+      "FeePromiseRow": {
+        "properties": {
+          "academic_year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Label"
+          },
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "earlier_year": {
+            "title": "Earlier Year",
+            "type": "boolean"
+          },
+          "last_contact_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact On"
+          },
+          "overdue": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Overdue",
+            "type": "string"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Until"
+          },
+          "promise": {
+            "$ref": "#/components/schemas/FeePromiseOut"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "student_id",
+          "display_name",
+          "admission_no",
+          "class_section",
+          "academic_year_label",
+          "earlier_year",
+          "promise",
+          "overdue",
+          "paused_until",
+          "last_contact_on"
+        ],
+        "title": "FeePromiseRow",
+        "type": "object"
+      },
+      "FeePromisesOut": {
+        "description": "Promises to pay (latest per account), soonest first (``finance.read``).",
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "broken": {
+            "title": "Broken",
+            "type": "integer"
+          },
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "due_soon": {
+            "description": "Not kept, due from today to the end of the window.",
+            "title": "Due Soon",
+            "type": "integer"
+          },
+          "due_soon_days": {
+            "title": "Due Soon Days",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/FeePromiseRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "due",
+              "broken",
+              "kept",
+              "open"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "status",
+          "rows",
+          "due",
+          "due_soon",
+          "due_soon_days",
+          "broken",
+          "kept"
+        ],
+        "title": "FeePromisesOut",
+        "type": "object"
+      },
       "FeeReminderPreviewOut": {
         "properties": {
           "accounts": {
@@ -28031,7 +29549,7 @@
             "additionalProperties": {
               "type": "integer"
             },
-            "description": "Accounts left out by reason code (nothing_due, below_minimum, no_guardian).",
+            "description": "Accounts left out by reason code (nothing_due, below_minimum, reminders_paused: the follow-up log paused fee reminders for the account today, no_guardian).",
             "title": "Skipped Accounts",
             "type": "object"
           },
@@ -28890,6 +30408,17 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Collected",
             "type": "string"
+          },
+          "followups": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeFollowupsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fee follow-up log counts (FM-09); null in older briefs."
           },
           "overdue": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -31182,6 +32711,110 @@
         "title": "GenerateIn",
         "type": "object"
       },
+      "GoLiveOut": {
+        "description": "The school's go-live checklist for this reader.",
+        "properties": {
+          "complete": {
+            "description": "Every step that applies is done (none to do and none restricted).",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "not_applicable": {
+            "title": "Not Applicable",
+            "type": "integer"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/GoLiveStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "todo": {
+            "title": "Todo",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Version of steps.yaml.",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "steps",
+          "done",
+          "todo",
+          "not_applicable",
+          "restricted",
+          "complete"
+        ],
+        "title": "GoLiveOut",
+        "type": "object"
+      },
+      "GoLiveStepOut": {
+        "description": "One step of the checklist, derived live from the school's records.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The counts behind the status (school-level numbers only; empty when ``restricted`` or ``not_applicable``). Keys per step are listed in docs/09.",
+            "title": "Counts",
+            "type": "object"
+          },
+          "href": {
+            "description": "The web screen that fixes the step.",
+            "title": "Href",
+            "type": "string"
+          },
+          "key": {
+            "description": "Stable step code (steps.yaml), e.g. ``students``.",
+            "title": "Key",
+            "type": "string"
+          },
+          "status": {
+            "description": "``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).",
+            "enum": [
+              "done",
+              "todo",
+              "not_applicable",
+              "restricted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step's threshold from steps.yaml (e.g. the opt-in share in percent), or null when it has none.",
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "key",
+          "status",
+          "counts",
+          "threshold",
+          "href"
+        ],
+        "title": "GoLiveStepOut",
+        "type": "object"
+      },
       "GradeBandOut": {
         "properties": {
           "grade": {
@@ -32146,6 +33779,105 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HallTicketDownloadOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename",
+          "content_type"
+        ],
+        "title": "HallTicketDownloadOut",
+        "type": "object"
+      },
+      "HallTicketFileOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "export_id": {
+            "format": "uuid",
+            "title": "Export Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "export_id",
+          "status",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "expires_at"
+        ],
+        "title": "HallTicketFileOut",
         "type": "object"
       },
       "HbAiAllowance": {
@@ -37490,6 +39222,41 @@
         "title": "InstalmentOut",
         "type": "object"
       },
+      "InvigilatorOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name"
+        ],
+        "title": "InvigilatorOut",
+        "type": "object"
+      },
+      "InvigilatorsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvigilatorOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "InvigilatorsOut",
+        "type": "object"
+      },
       "InvitationAnswerOut": {
         "description": "The answer to an invitation: ``active`` (accepted) or ``removed`` (declined).",
         "properties": {
@@ -39678,6 +41445,26 @@
             "title": "Schoolos Total",
             "type": "string"
           },
+          "sponsor_ledgers": {
+            "description": "Sponsor ledgers compared (FR-TALLY-038)",
+            "title": "Sponsor Ledgers",
+            "type": "integer"
+          },
+          "sponsor_party": {
+            "description": "``sponsor``: sponsor receipts are compared on the sponsors' ledgers and left out of the students' side (FR-TALLY-036..038); ``student``: on the family's party",
+            "enum": [
+              "sponsor",
+              "student"
+            ],
+            "title": "Sponsor Party",
+            "type": "string"
+          },
+          "sponsor_share": {
+            "description": "What sponsor receipts paid (net of cancellations and refunds) up to the as-of date: left out of the students' side and compared on the sponsors' ledgers; 0 with ``sponsor_party`` ``student`` (FR-TALLY-037)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Sponsor Share",
+            "type": "string"
+          },
           "tally_total": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Tally Total",
@@ -39686,12 +41473,15 @@
         },
         "required": [
           "party_mode",
+          "sponsor_party",
           "as_of",
           "compared",
           "matching",
           "differing",
           "tally_total",
           "schoolos_total",
+          "sponsor_ledgers",
+          "sponsor_share",
           "not_exported",
           "rows"
         ],
@@ -41965,7 +43755,8 @@
               "admission_appointment",
               "report_card",
               "ptm_invitation",
-              "ptm_cancelled"
+              "ptm_cancelled",
+              "attendance_letter"
             ],
             "title": "Purpose",
             "type": "string"
@@ -42173,7 +43964,8 @@
                   "admission_appointment",
                   "report_card",
                   "ptm_invitation",
-                  "ptm_cancelled"
+                  "ptm_cancelled",
+                  "attendance_letter"
                 ],
                 "type": "string"
               },
@@ -43128,6 +44920,73 @@
           "allocations"
         ],
         "title": "MyAllocationsOut",
+        "type": "object"
+      },
+      "MyDutiesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyDutyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MyDutiesOut",
+        "type": "object"
+      },
+      "MyDutyOut": {
+        "properties": {
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "room_name": {
+            "title": "Room Name",
+            "type": "string"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_id",
+          "exam_name",
+          "plan_id",
+          "sits_on",
+          "session",
+          "room_id",
+          "room_name"
+        ],
+        "title": "MyDutyOut",
         "type": "object"
       },
       "MyPoliciesOut": {
@@ -50385,6 +52244,83 @@
           }
         },
         "title": "PlanPatch",
+        "type": "object"
+      },
+      "PlanRoomOut": {
+        "properties": {
+          "bench_columns": {
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "invigilators": {
+            "items": {
+              "$ref": "#/components/schemas/InvigilatorOut"
+            },
+            "title": "Invigilators",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/SeatOut"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "seats_per_bench": {
+            "title": "Seats Per Bench",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "room_id",
+          "name",
+          "position",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench",
+          "capacity",
+          "seats",
+          "invigilators"
+        ],
+        "title": "PlanRoomOut",
+        "type": "object"
+      },
+      "PlanUnlockIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "Why the printed plan must change. No Aadhaar numbers.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PlanUnlockIn",
         "type": "object"
       },
       "PlatformAuditEventOut": {
@@ -62462,6 +64398,179 @@
         "title": "RolesIn",
         "type": "object"
       },
+      "RoomDutyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "membership_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Membership Ids",
+            "type": "array"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "room_id",
+          "membership_ids"
+        ],
+        "title": "RoomDutyIn",
+        "type": "object"
+      },
+      "RoomIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bench_columns": {
+            "description": "Benches in a row, left to right.",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "description": "Rows of benches, front to back.",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "seats_per_bench": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Seats Per Bench",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench"
+        ],
+        "title": "RoomIn",
+        "type": "object"
+      },
+      "RoomOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "bench_columns": {
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seats_per_bench": {
+            "title": "Seats Per Bench",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench",
+          "capacity",
+          "active",
+          "version"
+        ],
+        "title": "RoomOut",
+        "type": "object"
+      },
+      "RoomUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "bench_columns": {
+            "description": "Benches in a row, left to right.",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "description": "Rows of benches, front to back.",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "seats_per_bench": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Seats Per Bench",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench"
+        ],
+        "title": "RoomUpdate",
+        "type": "object"
+      },
+      "RoomsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoomOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RoomsOut",
+        "type": "object"
+      },
       "RosterStudentOut": {
         "description": "A student of the section's roster (current-year active enrolment).",
         "properties": {
@@ -62980,6 +65089,213 @@
           }
         },
         "title": "RunScopeIn",
+        "type": "object"
+      },
+      "ScheduleEntryIn": {
+        "additionalProperties": false,
+        "description": "One paper: a class, a subject of the class's catalogue, a date, a session and the IST\nwindow. ``id`` and ``expected_version`` for a paper already saved (412 when it changed).",
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IST, HH:MM; default the session's usual end.",
+            "title": "Ends At"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IST, HH:MM; default the session's usual start.",
+            "title": "Starts At"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "subject_id",
+          "sits_on",
+          "session"
+        ],
+        "title": "ScheduleEntryIn",
+        "type": "object"
+      },
+      "ScheduleEntryOut": {
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_name": {
+            "title": "Subject Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWarningOut"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "class_id",
+          "class_label",
+          "subject_id",
+          "subject_name",
+          "sits_on",
+          "session",
+          "starts_at",
+          "ends_at",
+          "warnings",
+          "version"
+        ],
+        "title": "ScheduleEntryOut",
+        "type": "object"
+      },
+      "ScheduleWarningOut": {
+        "properties": {
+          "code": {
+            "enum": [
+              "clash",
+              "holiday",
+              "outside_year",
+              "not_working_day"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "description": "Plain words, e.g. the holiday's name.",
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "ScheduleWarningOut",
+        "type": "object"
+      },
+      "ScheduleWrite": {
+        "additionalProperties": false,
+        "description": "The whole schedule of the exam: papers left out are removed.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleEntryIn"
+            },
+            "maxItems": 400,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "ScheduleWrite",
         "type": "object"
       },
       "SchemeAttendanceListOut": {
@@ -64375,6 +66691,307 @@
           "score"
         ],
         "title": "SearchResultOut",
+        "type": "object"
+      },
+      "SeatMoveIn": {
+        "additionalProperties": false,
+        "description": "Move a student to a seat of the plan; a student already there takes the first one's\nseat (a swap).",
+        "properties": {
+          "bench_column": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Bench Column",
+            "type": "integer"
+          },
+          "bench_row": {
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Bench Row",
+            "type": "integer"
+          },
+          "bench_seat": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Bench Seat",
+            "type": "integer"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "room_id",
+          "bench_row",
+          "bench_column",
+          "bench_seat"
+        ],
+        "title": "SeatMoveIn",
+        "type": "object"
+      },
+      "SeatOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "bench_column": {
+            "title": "Bench Column",
+            "type": "integer"
+          },
+          "bench_row": {
+            "title": "Bench Row",
+            "type": "integer"
+          },
+          "bench_seat": {
+            "title": "Bench Seat",
+            "type": "integer"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "label": {
+            "description": "e.g. R2-B3-A (row 2, bench 3, seat A).",
+            "title": "Label",
+            "type": "string"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "section_label": {
+            "title": "Section Label",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "full_name",
+          "roll_no",
+          "admission_no",
+          "class_id",
+          "section_id",
+          "section_label",
+          "bench_row",
+          "bench_column",
+          "bench_seat",
+          "label",
+          "version"
+        ],
+        "title": "SeatOut",
+        "type": "object"
+      },
+      "SeatingPlanCreate": {
+        "additionalProperties": false,
+        "description": "Make (or remake, while it is a draft) the plan of one session of the exam.",
+        "properties": {
+          "room_ids": {
+            "description": "Rooms in the order they fill.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Room Ids",
+            "type": "array"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sits_on",
+          "session",
+          "room_ids"
+        ],
+        "title": "SeatingPlanCreate",
+        "type": "object"
+      },
+      "SeatingPlanOut": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked At"
+          },
+          "not_seated": {
+            "description": "Students who sit now but have no seat (remake the plan to seat them).",
+            "title": "Not Seated",
+            "type": "integer"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRoomOut"
+            },
+            "title": "Rooms",
+            "type": "array"
+          },
+          "same_class_neighbours": {
+            "description": "Pairs of neighbouring seats with two students of the same class.",
+            "title": "Same Class Neighbours",
+            "type": "integer"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          },
+          "sitting_now": {
+            "description": "Students who sit this session today.",
+            "title": "Sitting Now",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "locked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "unlock_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Reason"
+          },
+          "unlocked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlocked At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "exam_name",
+          "sits_on",
+          "session",
+          "status",
+          "algorithm",
+          "students",
+          "same_class_neighbours",
+          "sitting_now",
+          "not_seated",
+          "locked_at",
+          "unlocked_at",
+          "unlock_reason",
+          "rooms",
+          "version"
+        ],
+        "title": "SeatingPlanOut",
         "type": "object"
       },
       "SecondExamEntryIn": {
@@ -66277,6 +68894,104 @@
           "trainer"
         ],
         "title": "SessionCreate",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "classes": {
+            "description": "Classes sitting a paper in this session.",
+            "title": "Classes",
+            "type": "integer"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "plan_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "locked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Status"
+          },
+          "seated": {
+            "description": "Students seated in the plan (0 without one).",
+            "title": "Seated",
+            "type": "integer"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sits_on",
+          "session",
+          "classes",
+          "plan_id",
+          "plan_status",
+          "seated"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionRuleOut": {
+        "properties": {
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "label",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "SessionRuleOut",
         "type": "object"
       },
       "SessionSettingsOut": {
@@ -87788,6 +90503,496 @@
         ]
       }
     },
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/print": {
+      "get": {
+        "description": "Every letter of one issue (one section), one A4 page each in roll order\n(``attendance_eligibility.read``). Audited.",
+        "operationId": "print_attendance_letter_batch_api_v1_attendance_letter_batches__letter_batch_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Attendance Letter Batch",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp": {
+      "post": {
+        "description": "Send the previewed messages (``message.send`` and ``attendance_eligibility.read``;\n``Idempotency-Key``): the ``attendance_letter`` utility template (school, attendance %,\nas-of date) to each opted-in guardian, once per student and date, outside quiet hours within\nthe daily cap. Errors: 409 ``preview_stale``, ``messaging_not_connected``,\n``messaging_paused``, ``template_not_approved``, ``template_paused``,\n``messaging_currency_not_inr``. Audited.",
+        "operationId": "send_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceLetterMessagesConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterMessagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send Attendance Letter Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview": {
+      "post": {
+        "description": "Before sending the WhatsApp message for an issue of attendance letters: letters delivered\nby WhatsApp, students, messages (one per letter and guardian), who is left out by reason (no\nattendance opt-in, STOP, already sent for the date), the estimated Meta cost incl. GST and\nthe English text (``message.send`` school-wide and ``attendance_eligibility.read``). Counts\nonly; nothing is sent. Errors: 404 issue outside your reach.",
+        "operationId": "preview_attendance_letter_messages_api_v1_attendance_letter_batches__letter_batch_id__whatsapp_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_batch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterMessagesPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "``module_unavailable`` on a dedicated host or with messaging off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview Attendance Letter Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/attendance-letters": {
+      "get": {
+        "description": "The letter register, newest first: student, kind, %, days and as-of date, delivery, who\nissued it and when (``attendance_eligibility.read``; class teachers: their sections). 409\n``no_current_year``.",
+        "operationId": "list_attendance_letters_api_v1_attendance_letters_get",
+        "parameters": [
+          {
+            "description": "Academic year; default the current one",
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Academic year; default the current one",
+              "title": "Academic Year Id"
+            }
+          },
+          {
+            "description": "Only this section",
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this section",
+              "title": "Section Id"
+            }
+          },
+          {
+            "description": "Only this student",
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this student",
+              "title": "Student Id"
+            }
+          },
+          {
+            "description": "Only the letters of one issue",
+            "in": "query",
+            "name": "batch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the letters of one issue",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLettersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Attendance Letters",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letters/{letter_id}": {
+      "get": {
+        "description": "One letter of the register (``attendance_eligibility.read``).",
+        "operationId": "get_attendance_letter_api_v1_attendance_letters__letter_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Attendance Letter",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance-letters/{letter_id}/print": {
+      "get": {
+        "description": "One letter as an A4 page with the school letterhead (``attendance_eligibility.read``).\nAudited.",
+        "operationId": "print_attendance_letter_api_v1_attendance_letters__letter_id__print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Attendance Letter",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
     "/api/v1/attributes": {
       "get": {
         "description": "Student attributes with classification (C2/C3), identity flag, allowed sources and\nEnglish labels (``label_te`` empty while Telugu is hidden, ADR-0036; permission\n``student.read_basic``).",
@@ -101693,9 +104898,243 @@
         ]
       }
     },
+    "/api/v1/exam-invigilators": {
+      "get": {
+        "description": "Staff who can be put on invigilation duty (``exam.schedule.manage``).",
+        "operationId": "invigilators_api_v1_exam_invigilators_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvigilatorsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invigilators",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exam-rooms": {
+      "get": {
+        "description": "The school's exam rooms with their bench grid and seats (``exam.schedule.read``).",
+        "operationId": "list_rooms_api_v1_exam_rooms_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Rooms",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      },
+      "post": {
+        "description": "Add a room: name, bench rows, benches per row, seats per bench\n(``exam.schedule.manage``; ``Idempotency-Key``). Errors: 409 ``room_name_taken``; 422\n``too_many``. Audited.",
+        "operationId": "create_room_api_v1_exam_rooms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Room",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exam-rooms/{room_id}": {
+      "put": {
+        "description": "Change or archive a room (``exam.schedule.manage``; ``If-Match``). Plans already made\nkeep their grid. Errors: 409 ``room_name_taken``; 412. Audited.",
+        "operationId": "update_room_api_v1_exam_rooms__room_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Room Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Room",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
     "/api/v1/exams": {
       "get": {
-        "description": "Exams of an academic year by date (``marks.read``, ``marks.record`` or\n``exam.manage``).",
+        "description": "Exams of an academic year by date (``marks.read``, ``marks.record``, ``exam.manage`` or\n``exam.schedule.read``).",
         "operationId": "list_exams_api_v1_exams_get",
         "parameters": [
           {
@@ -101916,6 +105355,74 @@
         ]
       }
     },
+    "/api/v1/exams/{exam_id}/duty-chart/print": {
+      "get": {
+        "description": "The exam's invigilation duty chart (``exam.schedule.read``, school-wide). Audited.",
+        "operationId": "duty_chart_api_v1_exams__exam_id__duty_chart_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Duty Chart",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
     "/api/v1/exams/{exam_id}/lock": {
       "post": {
         "description": "Lock an exam's marks (``exam.manage``; FR-MRK-008): marks writes and marks-sheet\npreviews then answer 409 ``exam_locked``. 409 ``exam_already_locked``; 404 for an exam of\nanother school. Audited ``exam.locked``.",
@@ -101981,6 +105488,384 @@
         "summary": "Lock Exam",
         "tags": [
           "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/schedule": {
+      "get": {
+        "description": "The exam's papers (date, session, window per class and subject) of the classes you\nreach, with clash and holiday warnings, the sessions and their seating plans\n(``exam.schedule.read``). 404 for another school's exam.",
+        "operationId": "get_schedule_api_v1_exams__exam_id__schedule_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Schedule",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      },
+      "put": {
+        "description": "Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated\n(their ``expected_version``), new ones added, those left out removed. Clashes and holidays\nare warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422\n``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,\n``entry_not_found``, ``class_changed``, ``too_many``. Audited.",
+        "operationId": "save_schedule_api_v1_exams__exam_id__schedule_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Schedule",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/seating-plans": {
+      "post": {
+        "description": "Make (or remake, while a draft) a session's seating plan: every student of the classes\nwith a paper in the session, classes interleaved so neighbours differ where possible\n(``interleave-v1``, ADR-0074; ``exam.schedule.manage``). Errors: 409\n``seating_plan_locked``; 422 ``session_not_scheduled``, ``room_not_found``,\n``room_archived``, ``duplicate_room``, ``no_students``, ``too_many_students``,\n``not_enough_seats``. Accepts ``Idempotency-Key``. Audited.",
+        "operationId": "create_plan_api_v1_exams__exam_id__seating_plans_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatingPlanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf": {
+      "post": {
+        "description": "Make the section's hall tickets as one PDF on the print workers (``exam.schedule.read``\nin the section's scope; ``Idempotency-Key``). Errors: 422 ``no_students``,\n``too_many_students``. Audited ``export.requested``.",
+        "operationId": "request_hall_tickets_pdf_api_v1_exams__exam_id__sections__section_id__hall_tickets_pdf_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallTicketFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Hall Tickets Pdf",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print": {
+      "get": {
+        "description": "The section's hall tickets, one A4 page per student (``exam.schedule.read`` in the\nsection's scope). Never checks fees (D16). 422 ``too_many_students``. Audited.",
+        "operationId": "hall_tickets_api_v1_exams__exam_id__sections__section_id__hall_tickets_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hall Tickets",
+        "tags": [
+          "exam schedule and seating"
         ]
       }
     },
@@ -104291,6 +108176,150 @@
           }
         },
         "summary": "Create Fee Financed Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/accounts/{account_id}/followups": {
+      "get": {
+        "description": "The account's follow-up state (pause in force, latest promise and its status, last\ncontact) and its entries, newest first (``finance.read``). The note text is returned only to\nholders of ``fee.followup.record``. 404 for an account that is not this school's.",
+        "operationId": "get_fee_account_followups_api_v1_fees_accounts__account_id__followups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeFollowupLogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Fee Account Followups",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Add one follow-up entry (``fee.followup.record`` and ``finance.read``; send\n``Idempotency-Key``): what staff did, an optional coded outcome, a promise to pay, a pause of\nfee reminders until a day with a coded reason (or ``lift_pause``), an optional short note.\nA correction names the entry it replaces in ``corrects_id``. Errors (422): see the field\ncodes in docs/09; 409 ``already_corrected``. Audited without the note.",
+        "operationId": "record_fee_account_followup_api_v1_fees_accounts__account_id__followups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeeFollowupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeFollowupEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Fee Account Followup",
         "tags": [
           "fees"
         ]
@@ -109187,6 +113216,114 @@
           }
         },
         "summary": "Get Fee Financing Settlement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/followups/promises": {
+      "get": {
+        "description": "Promises to pay of the dues list's accounts, the latest per account (``finance.read``):\n``due`` (soonest first), ``broken`` (highest overdue first), ``kept`` or ``open`` (due and\nbroken, the default), with the count of each. Nothing is written.",
+        "operationId": "list_fee_promises_api_v1_fees_followups_promises_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "due",
+                "broken",
+                "kept",
+                "open"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeePromisesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Fee Promises",
         "tags": [
           "fees"
         ]
@@ -116420,6 +120557,52 @@
         ]
       }
     },
+    "/api/v1/go-live": {
+      "get": {
+        "description": "The school's go-live checklist (permission ``tenant.structure.manage``): one line per\nstep with ``done`` / ``todo`` / ``not_applicable`` (the module is switched off) /\n``restricted`` (the reader cannot open the screen behind it), the counts behind it and the\nscreen that fixes it. Derived live from the school's records; nothing is stored.",
+        "operationId": "go_live_checklist_api_v1_go_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoLiveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Go Live Checklist",
+        "tags": [
+          "go-live"
+        ]
+      }
+    },
     "/api/v1/guardians/{guardian_id}/contact-change-slip": {
       "get": {
         "description": "Print a \"change of number\" slip for one guardian: a new single-use code (valid 14 days)\nthe parent sends as ``JOIN <code>`` from the new WhatsApp number, the last four digits of\nthe number the school has now, a QR code for the school's WhatsApp number (FR-MSG-077,\nFR-MSG-078; ``messaging.optin.record``, the guardian's student in scope). The guardian's\nolder unused slip stops working. Errors: 404; 409 ``contact_changes_off``,\n``messaging_not_connected``. Audited.",
@@ -116660,6 +120843,142 @@
         "summary": "Record Optin",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/v1/hall-ticket-files/{export_id}": {
+      "get": {
+        "description": "The hall-ticket PDF's state (``exam.schedule.read`` for its section).",
+        "operationId": "hall_tickets_file_api_v1_hall_ticket_files__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallTicketFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hall Tickets File",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/hall-ticket-files/{export_id}/download-url": {
+      "get": {
+        "description": "A link (5 minutes) to the ready PDF (``exam.schedule.read`` for its section). Errors:\n409 ``export_not_ready``, ``export_failed``, ``export_expired``. Audited.",
+        "operationId": "hall_tickets_download_api_v1_hall_ticket_files__export_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallTicketDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hall Tickets Download",
+        "tags": [
+          "exam schedule and seating"
         ]
       }
     },
@@ -119474,6 +123793,52 @@
         "summary": "Summary",
         "tags": [
           "student insights"
+        ]
+      }
+    },
+    "/api/v1/invigilation-duties/mine": {
+      "get": {
+        "description": "Your own invigilation duties (``exam.schedule.read``).",
+        "operationId": "my_duties_api_v1_invigilation_duties_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDutiesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My Duties",
+        "tags": [
+          "exam schedule and seating"
         ]
       }
     },
@@ -141687,6 +146052,444 @@
         ]
       }
     },
+    "/api/v1/seating-plans/{seating_plan_id}": {
+      "get": {
+        "description": "A seating plan with its rooms, seats and invigilators (``exam.schedule.read``,\nschool-wide). ``ETag`` for ``If-Match``.",
+        "operationId": "get_plan_api_v1_seating_plans__seating_plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/door-lists/print": {
+      "get": {
+        "description": "Per-room door lists with the seat map (``exam.schedule.read``, school-wide). 409\n``seating_plan_not_locked``. Audited.",
+        "operationId": "door_lists_api_v1_seating_plans__seating_plan_id__door_lists_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Door Lists",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/invigilators": {
+      "put": {
+        "description": "Put staff on duty per room (``exam.schedule.manage``; ``If-Match``); one room per person\nper session. Errors: 412; 422 ``room_not_in_plan``, ``invigilator_not_eligible``,\n``invigilator_twice``, ``too_many``. Audited.",
+        "operationId": "set_duties_api_v1_seating_plans__seating_plan_id__invigilators_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DutiesWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Duties",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/lock": {
+      "post": {
+        "description": "Lock the plan for printing (``exam.schedule.manage``; ``If-Match``); a locked plan is\nanswered as it is. Audited.",
+        "operationId": "lock_plan_api_v1_seating_plans__seating_plan_id__lock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lock Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/seat-moves": {
+      "post": {
+        "description": "Move a student to another seat; a student already there swaps\n(``exam.schedule.manage``; ``If-Match``). Errors: 409 ``seating_plan_locked``; 412; 422\n``student_not_seated``, ``seat_not_in_room``. Audited.",
+        "operationId": "move_seat_api_v1_seating_plans__seating_plan_id__seat_moves_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move Seat",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/unlock": {
+      "post": {
+        "description": "Unlock a printed plan with a reason (``exam.schedule.manage``; ``If-Match``). Errors:\n409 ``seating_plan_not_locked``; 412; 422 ``reason_too_short``. Audited (reason length).",
+        "operationId": "unlock_plan_api_v1_seating_plans__seating_plan_id__unlock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanUnlockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlock Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
     "/api/v1/sections": {
       "get": {
         "description": "Sections, optionally for one year and/or class; archived sections only with\n``include_archived=true`` (permission ``student.read_basic``; class teachers see only\ntheir sections).",
@@ -142683,6 +147486,84 @@
           }
         },
         "summary": "Section Eligibility Print",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/attendance-letters": {
+      "post": {
+        "description": "Issue a parent letter per chosen student of the section with today's figures\n(``attendance_eligibility.manage``; ``Idempotency-Key``): ``watch`` (close to the\nthreshold), ``below_threshold`` or ``final_notice`` (below it, before the cut-off), and how\nthe school delivers them (handed, posted, whatsapp). Nothing is sent. 404 section outside\nyour reach; 422 ``eligibility_not_applied``, ``student_not_found``,\n``letter_not_applicable``, ``after_cutoff``, ``duplicate_student``. Audited.",
+        "operationId": "issue_attendance_letters_api_v1_sections__section_id__attendance_letters_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceLettersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceLetterBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue Attendance Letters",
         "tags": [
           "attendance and marks"
         ]

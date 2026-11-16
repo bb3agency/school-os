@@ -515,6 +515,8 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FA-05 weekly brief: readiness profile and portal calendar event codes, not secrets.
     "app.brief.schemas.ReadinessLineOut.profile_key": "DQ profile code",
     "app.brief.schemas.DeadlineOut.event_key": "portal calendar event code",
+    # FA-11 school side: the go-live step code from steps.yaml, not a secret.
+    "app.golive.schemas.GoLiveStepOut.key": "go-live step code",
     "app.exports.schemas.ExportProfileOut.key": "export profile code",
     "app.exports.schemas.ExportOut.profile_key": "export profile code",
     "app.imports.schemas.Issue.message_key": "i18n message key",
@@ -556,6 +558,9 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.messaging.sends.ptm_cancellations_schemas.PtmCancellationPreviewOut.preview_token": (
         "PTM cancellation preview digest"
     ),
+    # FT-07 (FR-ATT-075): the attendance letter message preview's digest of who gets a message.
+    "app.messaging.sends.attendance_letters_schemas.AttendanceLetterMessagesPreviewOut"
+    ".preview_token": "attendance letter message preview digest",
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -715,6 +720,10 @@ IDEMPOTENCY_EXEMPT = {
     "stores and sends nothing",
     ("POST", "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview"): "computes counts "
     "(FR-PTM-036); stores and sends nothing",
+    (
+        "POST",
+        "/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview",
+    ): "computes counts (FR-ATT-075); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "

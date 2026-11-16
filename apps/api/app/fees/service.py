@@ -45,6 +45,7 @@ from app.fees import (
     financing,
     financing_reports,
     financing_settlements,
+    followups,
     ledger,
     online,
     parent_pages,
@@ -76,6 +77,7 @@ from app.fees._common import (
     COLLECT,
     CONCESSION_APPROVE,
     CONCESSION_REQUEST,
+    FOLLOWUP,
     MANAGE,
     READ,
     RECEIPT_CANCEL,
@@ -273,6 +275,22 @@ sibling_suggestions = siblings.suggestions
 request_sibling_concessions = siblings.request_concessions
 request_sibling_concession_ends = siblings.request_ends
 sibling_concession_report = siblings.report
+# Wave F10 (FR-FEE-266..275): tell concession requesters about new suggestions (counts).
+notify_new_sibling_suggestions = siblings.notify_new_suggestions
+
+# FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; app.fees.api_followups)
+followup_log = followups.account_log
+record_followup = followups.record
+fee_promises = followups.promises
+FOLLOWUP_PAUSED_REASON = followups.PAUSED_REASON
+PausedReminders = followups.PausedReminders
+# Reminder sends skip accounts paused on the send day (FR-FEE-251; messaging.sends).
+reminders_paused_on = followups.paused_on
+# The weekly management brief's follow-up counts (FR-FEE-258; app.brief).
+followup_counts_between = followups.school_counts
+# Retention (FR-FEE-260; beat fees.purge_followups, catalogued in app/privacy/holds.yaml).
+FOLLOWUP_PURGE_JOB = followups.PURGE_JOB
+purge_followups = followups.purge_expired
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -454,6 +472,12 @@ def payment_link(session: Session, intent_id: uuid.UUID) -> PaymentLinkInfo | No
     return online.link_info(session, intent_id)
 
 
+def setup_counts(session: Session) -> tuple[int, int]:
+    """``(fee heads, active fee plans)`` of the school, for the go-live checklist (FR-ONB-009).
+    Counts only; no permission check (the caller decides who sees them)."""
+    return repo.count_heads(session), len(repo.list_plans(session, status="active"))
+
+
 def payments_connected(session: Session) -> bool:
     """Whether the school can take online payments now (the parent page's "Pay online")."""
     return refund_hooks.can_refund_online(session)
@@ -620,6 +644,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *fin_repo.export_tables(session),
         *sponsor_repo.export_tables(session),
         *sibling_repo.export_tables(session),
+        *followups.export_tables(session),
     ]
 
 
@@ -635,10 +660,15 @@ _PURGE = purging.PurgeTables(
         "fin.autopay_mandates",
         "fin.autopay_plans",
         "fin.autopay_settings",
+        # FM-09 (0136_fee_followups): entries reference accounts, students, members and
+        # (corrections) each other; deleted in one statement
+        "fin.fee_followups",
         # Sibling concessions (0131_sibling_concessions): ends reference links and adjustments;
         # links reference concessions, accounts, students and the rule
         "fin.sibling_concession_ends",
         "fin.sibling_concession_links",
+        # 0135_f9_followups: notices reference the rule, the year and a student
+        "fin.sibling_suggestion_notices",
         "fin.sibling_rules",
         # FM-11 (0125_fee_sponsors): payment links reference receipts, payments and
         # sponsorships; payments and sponsorships reference sponsors; sponsorships accounts
@@ -739,6 +769,9 @@ TallyFeedSponsor = tally_feed.FeedSponsor
 tally_feed_sponsors = tally_feed.sponsors
 tally_feed_for = tally_feed.tally_feed
 balances_as_of = tally_feed.balances_as_of
+# Wave F10 (FR-TALLY-036..045): what sponsor receipts moved, for the ledger-vs-Tally check.
+sponsor_shares_as_of = tally_feed.sponsor_shares_as_of
+SponsorShare = tally_feed.SponsorShare
 
 
 # --- FM-02 add-on fees (FR-FEE-081..100; app.fees.api_addons) -----------------------------------
@@ -851,6 +884,9 @@ __all__ = [
     "COLLECT",
     "CONCESSION_APPROVE",
     "CONCESSION_REQUEST",
+    "FOLLOWUP",
+    "FOLLOWUP_PAUSED_REASON",
+    "FOLLOWUP_PURGE_JOB",
     "MANAGE",
     "MESSAGE_EVENT",
     "READ",
@@ -883,11 +919,13 @@ __all__ = [
     "ParentPaymentStatus",
     "ParentReceipt",
     "ParentTaxCertificate",
+    "PausedReminders",
     "PaymentsNotConnected",
     "ReceiptForMessage",
     "ReminderAccount",
     "ReminderDue",
     "SelfApprovalForbidden",
+    "SponsorShare",
     "TallyFeed",
     "TallyFeedCash",
     "TallyFeedDemand",
@@ -919,11 +957,14 @@ __all__ = [
     "exam_dues_view",
     "exam_wave_students",
     "export_records",
+    "fee_promises",
     "fee_structure",
     "fee_targets_of_student",
     "financing_report",
     "financing_report_csv",
     "financing_review_queue",
+    "followup_counts_between",
+    "followup_log",
     "get_financed_payment",
     "get_financing_settings",
     "get_financing_settlement",
@@ -950,6 +991,7 @@ __all__ = [
     "list_tax_certificates",
     "mark_tax_certificate_pdf_failed",
     "match_financing_line",
+    "notify_new_sibling_suggestions",
     "parent_account_student",
     "parent_autopay",
     "parent_autopay_start",
@@ -965,14 +1007,17 @@ __all__ = [
     "payment_link",
     "payments_connected",
     "public_handle_ids_in_use",
+    "purge_followups",
     "purge_tenant_data",
     "put_financing_settings",
     "receipt_for_message",
     "receipt_message_event",
+    "record_followup",
     "record_sponsor_payment",
     "reject_sponsorship",
     "reminder_accounts",
     "reminder_dues",
+    "reminders_paused_on",
     "render_tax_certificate_pdf",
     "request_sibling_concession_ends",
     "request_sibling_concessions",
@@ -980,8 +1025,10 @@ __all__ = [
     "retry_tax_certificate_render",
     "save_sibling_rule",
     "settle_financed_payment",
+    "setup_counts",
     "sibling_concession_report",
     "sibling_suggestions",
+    "sponsor_shares_as_of",
     "sponsor_statement",
     "sponsor_statement_page",
     "sponsor_utilisation",

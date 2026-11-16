@@ -1,6 +1,6 @@
 """Attendance, exams, marks, school calendar and report-card tables (migrations
 0035_student_insights, 0084_exam_lock_enrol, 0089_school_calendar, 0106_subject_catalogue,
-0114_report_cards; docs/05 §6.4).
+0114_report_cards, 0129_attendance_eligibility, 0133_attendance_letters; docs/05 §6.4).
 
 Typed mappings for queries only; DDL (RLS, CHECKs, composite FKs, column grants, the offboarding
 purge policy) lives in the migration.
@@ -395,7 +395,38 @@ class CondonationRow(Base):
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
 
+class AttendanceLetterRow(Base):
+    """FT-07 (0133_attendance_letters): one parent letter of the school's append-only letter
+    register (FR-ATT-061..FR-ATT-080). The figures are those printed on the letter."""
+
+    __tablename__ = "attendance_letters"
+    __table_args__ = {"schema": "sis"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    tenant_id: Mapped[uuid.UUID]
+    academic_year_id: Mapped[uuid.UUID]
+    batch_id: Mapped[uuid.UUID]
+    student_id: Mapped[uuid.UUID]
+    section_id: Mapped[uuid.UUID]
+    board: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    delivery: Mapped[str] = mapped_column(Text)
+    as_of: Mapped[dt.date] = mapped_column(Date)
+    percent: Mapped[Decimal] = mapped_column(Numeric(4, 1))
+    attended_days: Mapped[int] = mapped_column(SmallInteger)
+    counted_days: Mapped[int] = mapped_column(SmallInteger)
+    threshold_percent: Mapped[int] = mapped_column(SmallInteger)
+    window_starts_on: Mapped[dt.date] = mapped_column(Date)
+    cutoff_on: Mapped[dt.date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(Text)
+    rule_version: Mapped[int] = mapped_column(Integer)
+    text_version: Mapped[int] = mapped_column(Integer)
+    issued_by: Mapped[uuid.UUID]
+    issued_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+
+
 __all__ = [
+    "AttendanceLetterRow",
     "AttendanceMark",
     "CalendarEntry",
     "ClassScheme",

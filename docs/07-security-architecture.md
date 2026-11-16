@@ -179,7 +179,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | Permission | owner | principal | office_admin | office_staff | accountant | exam_coordinator | class_teacher | teacher | auditor_readonly |
 |---|---|---|---|---|---|---|---|---|---|
 | tenant.settings.manage | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
-| tenant.structure.manage (academic years, classes, sections) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| tenant.structure.manage (academic years, classes, sections; also reads the go-live checklist, FA-11 school side, counts only, FR-ONB-018) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | tenant.billing.read (Plan & billing page) | ✓ | ✓ | — | — | ✓ | — | — | — | — |
 | support.ticket.create (open support tickets; read and reply on the ones you opened; no student data) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | support.manage (read and reply on every support ticket of the school; audit 2026-10-06 R-17) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
@@ -227,8 +227,8 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | subject.allocate (FT-02: choose which teacher teaches which subject in which section; not a timetable; ADR-0060) | — | ✓ | — | — | — | ✓ | — | — | — |
 | year_result.read (FT-08: annual results, held-back suggestions, UDISE+ progression sheet; school-wide only) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | year_result.confirm (FT-08: confirm each student's annual result; detained needs a reason) | — | ✓ | — | — | — | — | — | — | — |
-| attendance_eligibility.read (FT-07: board attendance % against the threshold, below-threshold list and A4 sheet, condonation register; information only, never blocks an admit card or exam) | — | ✓ | ✓ | — | — | ✓ | S | — | — |
-| attendance_eligibility.manage (FT-07: counting window and classes; condonation register: reason category, supporting document, sent / accepted / rejected as recorded by staff) | — | ✓ | — | — | — | ✓ | — | — | — |
+| attendance_eligibility.read (FT-07: board attendance % against the threshold, below-threshold list and A4 sheet, condonation register; the attendance letter register and its A4 letters, wave F10; information only, never blocks an admit card or exam) | — | ✓ | ✓ | — | — | ✓ | S | — | — |
+| attendance_eligibility.manage (FT-07: counting window and classes; condonation register: reason category, supporting document, sent / accepted / rejected as recorded by staff; issuing attendance letters to parents, wave F10) | — | ✓ | — | — | — | ✓ | — | — | — |
 | attendance_eligibility.recommend (FT-07: the principal's recommendation on a condonation request) | — | ✓ | — | — | — | — | — | — | — |
 | report_card.read (FT-04: report-card batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D89) | — | ✓ | — | — | — | ✓ | S | — | — |
 | report_card.remark (FT-04: the class teacher's typed remark per student and term; length-limited, Aadhaar-checked, never derived from flags or behaviour notes; D89) | — | ✓ | — | — | — | — | S | — | — |
@@ -243,6 +243,8 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | ptm.read (F7: parent-teacher meetings, slots, who came and the section's PTM pack PDF; S = the class teacher's sections; FR-PTM-001) | — | ✓ | ✓ | — | — | — | S | — | — |
 | ptm.manage (F7: plan a parent-teacher meeting, its sections and the families' slots; staff assign slots, parents never book; school-wide; FR-PTM-001) | — | ✓ | ✓ | — | — | — | — | — | — |
 | ptm.attendance (F7: tick which families came to a parent-teacher meeting, from the meeting day; FR-PTM-001) | — | ✓ | ✓ | — | — | — | S | — | — |
+| exam.schedule.read (F10: the internal exam schedule of the classes in reach, your own invigilation duties, a section's hall tickets (print and PDF; never a fee check, D16); seating plans, door lists and the duty chart school-wide only; S = the class teacher's sections or the teacher's classes; ADR-0074, FR-EXM-001) | — | ✓ | ✓ | — | — | ✓ | S | S | — |
+| exam.schedule.manage (F10: plan the exam schedule, rooms, seating plans and invigilation duties; swap seats; unlock a printed plan with a reason; school-wide; ADR-0074, FR-EXM-001) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | completeness.read (FT-14: attendance and marks entry completeness per section, counts and the class teacher it waits on; never a teacher score or ranking; D86) | — | ✓ | — | — | — | ✓ | — | — | — |
 | completeness.remind (FT-14: in-app reminder to a section's class teacher; refused while reminders are off, the default; D86) | — | ✓ | — | — | — | — | — | — | — |
 | tally.device.manage (M6: enrol the Tally edge agent with a one-time code, revoke it; ADR-0032 Proposed, behind a flag) | ✓ᴿ | — | — | — | — | — | — | — | — |
@@ -276,6 +278,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | fee.report (R2-1B: download the day book and dues lists, bulk personal financial data) | ✓ᴿ | ✓ᴿ | — | — | ✓ᴿ | — | — | — | ✓ᴿ |
 | fee.reconcile (R2-2E: import bank statements, confirm UPI receipts seen in the bank, work through UPI exceptions; school-wide only) | — | ✓ | — | — | ✓ | — | — | — | — |
 | fee.addon.read (FM-02: who is on each add-on fee, such as a transport band, hostel or activity, without amounts; for a transport in-charge; school-wide only) | — | ✓ | ✓ | — | ✓ | — | — | — | — |
+| fee.followup.record (FM-09: log fee follow-ups on a student's dues, promises to pay and reminder pauses, and read the short notes; reading the log needs finance.read; school-wide only; ADR-0073, D93-A) | — | ✓ | — | — | ✓ | — | — | — | — |
 | payments.configure (R2-2D: connect, test, rotate the webhook secret of, or disconnect the school's own Razorpay account; ADR-0042) | ✓ᴿ | — | — | — | — | — | — | — | — |
 | consent.read (R3-1B: optional-purpose consents, the consent view with APAAR and WhatsApp opt-ins, section counts, print consent forms; ADR-0049) | ✓ | ✓ | ✓ | ✓ | — | ✓ | S | — | ✓ |
 | consent.record (R3-1B: record a family's decision with the signed form, print forms; ADR-0049) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
@@ -376,6 +379,8 @@ Platform roles belong to SchoolOS staff (operators), not to schools (ADR-0013). 
 | Dedicated hosts | `SOS_DEPLOYMENT_MODE=dedicated` removes control-plane routes; the control plane never connects into a host |
 | Verified by | Catalog tests (12 §4.8–4.9), platform authz matrix (12 §4.12), alert on any `permission denied` from the platform path (11 §12) |
 
+**Go-live checklist (FA-11 school side, wave F10; FR-ONB-001..020).** `GET /go-live` is read with `tenant.structure.manage` and stays inside the school's tenant: every count is taken in the caller's own `tenant_session` through each module's `service.py`, nothing is stored and nothing reaches `app.platform` (import-linter `golive-is-a-leaf`, `golive-counts-only`; `tests/golive/test_config.py`; `tests/platform/test_boundaries.py` unchanged). A step whose screen the reader cannot open is `restricted` and carries no counts, so the checklist never widens what a person sees. The operator onboarding board (the other half of FA-11) needs an ADR-0020 amendment first (owner decision).
+
 ### 6.7 R2 permissions (planned 2026-10-14; all in the catalog since R2-2E)
 
 **Status: built (R2-1B, R2-1C, R2-2D, R2-2E, R2-3G; 2026-10-17..18).** Every key below is now in `app/authz/permissions.yaml`, `roles.yaml` and the §6.2 matrix (which `tests/authz/test_catalog.py` compares with `roles.yaml` exactly); the table is kept as the record of the plan, and the wave notes after it say where each key landed. Originally: each R2 wave adds its keys to the catalog, `roles.yaml` and the §6.2 table in the same change, and the release runs the system-role sync (ADR-0022). Same legend as §6.2. Fee permissions are school-wide only (never section-scoped): a class teacher sees no fee data (FR-FEE-024).
@@ -406,6 +411,10 @@ Unchanged keys used by R2: `certificate.approve`ᴿ (add or withdraw a verificat
 **Machine and public guards (R2; not permissions; built in R2-0, 2026-10-17, `app/public/guards.py`).** Routes without a member use only these dependencies, each pinned to its paths in `app/public/public_routes.yaml` by the route-enumeration test (invariant 2; ADR-0047): `require_public_handle(kind)` (parent and verification pages through the BFF's service token), `require_webhook_signature("razorpay")`, `require_webhook_signature("meta")`, `require_meta_verify_token()`. They join `require_fleet_signature()` and the Tally agent guards as the only non-member guards.
 
 **FM-11 sponsor payers (wave F8, 2026-11-15; lead default, PO to confirm):** no new permission. Sponsors are kept with `fee.manage`; sponsorships are requested with `fee.concession.request` and decided (and ended) with `fee.concession.approve`ᴿ by a second person (DB CHECK); sponsor payments are recorded with `fee.collect`; statements and the utilisation report are read with `finance.read` or `fee.manage`. The sponsor's contact is DEK ciphertext shown to `fee.manage` / `finance.read` holders only.
+
+**Sibling concessions (wave F9, 2026-11-16; lead default D92-C, PO to confirm):** no new permission. The school's rule is kept with `fee.manage`; suggestions are turned into ordinary `sibling` concession requests with `fee.concession.request` and decided one by one with `fee.concession.approve`ᴿ by a second person (DB CHECK, step-up); ending is an ordinary `concession_reversal` adjustment requested with `fee.manage` and approved by a second person; the report is read with `finance.read` or `fee.manage`. Ids in request bodies are re-read under RLS: another school's ids are skipped, never revealed. Wave F10 (FR-FEE-266..275): the notice of new suggestions goes to `fee.concession.request` holders only, with counts (no names or ids); `fin.sibling_suggestion_notices` is append-only (`sos_app` SELECT and INSERT), RLS forced; a notice never creates a request.
+
+**Fee follow-up log (wave F10, 2026-11-16; ADR-0073; lead default D93-A, PO to confirm):** new permission `fee.followup.record` (sensitive, no step-up) for the principal and the accountant; writing also needs `finance.read`; the log's codes are read with `finance.read`, the note text only with `fee.followup.record`. The table is append-only for `sos_app` (UPDATE only on the note ciphertext for key rotation, DELETE only for the retention job); the note is ciphertext under the school's DEK (SEC-012) and never logged or audited. Another school's account is 404 like a random id (BOLA suite). Import contract `fee-followups-purpose` keeps insights, Ask, parent pages, DQ and exports away from it (invariant 14).
 
 **Sibling concessions (wave F9, 2026-11-16; lead default D92-C, PO to confirm):** no new permission. The school's rule is kept with `fee.manage`; suggestions are turned into ordinary `sibling` concession requests with `fee.concession.request` and decided one by one with `fee.concession.approve`ᴿ by a second person (DB CHECK, step-up); ending is an ordinary `concession_reversal` adjustment requested with `fee.manage` and approved by a second person; the report is read with `finance.read` or `fee.manage`. Ids in request bodies are re-read under RLS: another school's ids are skipped, never revealed.
 

@@ -38,6 +38,8 @@ EXPECTED_UPDATE: dict[str, set[str]] = {
         "updated_at",
     },
     "audit.chain_heads": {"last_seq", "last_hash", "updated_at"},
+    # FM-09 (0136_fee_followups): append-only; only key rotation rewrites the note ciphertext.
+    "fin.fee_followups": {"note_ciphertext", "key_version"},
     # FO-09 (0102_tc_requests): the TC request log's workflow columns.
     "sis.tc_requests": {
         "status",

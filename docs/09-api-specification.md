@@ -505,6 +505,13 @@ All **built** (modules `app/academics` and `app/insights`, docs/05 §5.8, purpos
 | PUT | `/attendance-condonations/{condonation_id}` | `attendance_eligibility.manage`; `If-Match`; a draft's `{reason, document_id?, note?, days_requested?}`; 409 `condonation_not_draft`; 412 `condonation_changed` (FR-ATT-048) |
 | POST | `/attendance-condonations/{condonation_id}/recommendation` | `attendance_eligibility.recommend` (principal); `If-Match`; `{recommendation: recommended|not_recommended}`; 409 `condonation_not_draft` (FR-ATT-049) |
 | POST | `/attendance-condonations/{condonation_id}/status` | `attendance_eligibility.manage`; `If-Match`; `{status: sent|accepted|rejected|withdrawn, on?, board_reference?}`; 409 `invalid_transition`, `recommendation_missing`; 422 `future_date`, `decided_before_sent` (FR-ATT-050) |
+| POST | `/sections/{section_id}/attendance-letters` | `attendance_eligibility.manage` (school); `Idempotency-Key`; `{student_ids[1..200], kind: watch|below_threshold|final_notice, delivery: handed|posted|whatsapp}` → 201 the issue (`batch_id`, letters with today's figures); 404 section outside reach; 422 `eligibility_not_applied`, `student_not_found`, `letter_not_applicable`, `after_cutoff`, `duplicate_student` (FR-ATT-061, FR-ATT-062) |
+| GET | `/attendance-letters?academic_year_id=&section_id=&student_id=&batch_id=` | `attendance_eligibility.read` (class teachers: their sections); the append-only letter register newest first (≤ 500, `total`, `truncated`), kinds and deliveries; 409 `no_current_year` (FR-ATT-067) |
+| GET | `/attendance-letters/{letter_id}` | `attendance_eligibility.read`; one letter (FR-ATT-067) |
+| GET | `/attendance-letters/{letter_id}/print` | `attendance_eligibility.read`; one A4 letter with the letterhead, its own CSP; audited `attendance_letter.printed`; rate limit `render` (FR-ATT-064) |
+| GET | `/attendance-letter-batches/{letter_batch_id}/print` | `attendance_eligibility.read`; every letter of one issue, one page each in roll order; audited `attendance_letters.batch_printed`; rate limit `render` (FR-ATT-065) |
+| POST | `/attendance-letter-batches/{letter_batch_id}/whatsapp/preview` | `message.send` (school) and `attendance_eligibility.read` in the section; counts of letters by WhatsApp, other letters, students, messages, `skipped_students`, `skipped_guardians`, `example_text`, cost, `blocked_reason`, `preview_token`; stores nothing; rate limit `search` (FR-ATT-071..075) |
+| POST | `/attendance-letter-batches/{letter_batch_id}/whatsapp` | as the preview; `Idempotency-Key`; `{preview_token}` → 202 `{students, recipients, queued, skipped_*}`; 409 `preview_stale` and the messaging blocks; audited `messaging.attendance_letters.sent` (FR-ATT-071..075) |
 | GET | `/academic-years/{year_id}/udise-progression` | `year_result.read`; UDISE+ progression check sheet: per student admission number, name, PEN, class, section, confirmed result, %, days attended, working days, blanks; blank counts (FR-YRE-010..012) |
 | GET | `/academic-years/{year_id}/udise-progression/csv` | `export.portal` + step-up, and `year_result.read` school-wide (403); CSV with BOM, `safe_cell`; audited `year_end.progression_exported` (FR-YRE-013) |
 | POST | `/sections/{section_id}/exams/{exam_id}/marks` (`entries[]` of `student_id`, `subject`, optional `subject_id`, `max_marks`, `marks` or `absent`; ≤ 2500) | `marks.record`, or `marks.subject.record` for the caller's allocated subjects (other sections 404; ADR-0060); all or nothing; 422 `not_in_section`, `marks_over_max`, `absent_has_no_marks`, `exam_other_year`, `duplicate_entry`, `aadhaar_full_number_rejected`, `subject_not_allocated`, `unknown_subject` (a new paper in a class with a catalogue; FR-MRK-032); 409 `exam_locked`; optional `reason` (≤ 500) kept in the marks history (FR-MRK-002, FR-MRK-009, FR-MRK-012) |
@@ -621,7 +628,7 @@ Staff assign every slot; parents never book (ADR-0046: no parent writes). A pare
 | GET | `/tally/vouchers/preview` (`period_from`, `period_to`, `include_exported`) | `fee.report` (school); counts per kind (new / exported before), money in and out, `open_days`, `missing` ledgers, `students_on_receivable`, `ready`; records nothing; rate limit `search` (FR-TALLY-021) |
 | POST | `/tally/vouchers/export` (`period_from`, `period_to`, `include_exported`) → `application/xml` attachment | `fee.report` (school, **step-up**); period ≤ 366 days, not after today (422); 409 `not_configured` / `days_not_closed` / `nothing_to_export`; 422 `mapping_incomplete` (one error per missing ledger) / `too_many_vouchers`; records the vouchers it carried first; audit `fee.report.downloaded` (`report: tally_vouchers`); rate limit `exports`; no Idempotency-Key (a repeat adds nothing new) (FR-TALLY-016..023) |
 | GET | `/tally/vouchers/exports` | `fee.report` or `finance.read`; the last 50 files (period, `vouchers`, `new_vouchers`, `cash_total`, `created_by_name`, `created_at`) (FR-TALLY-024) |
-| GET | `/tally/vouchers/check` | `finance.read` (school); Tally's last-snapshot balance per linked ledger (and the receivable ledger) against SchoolOS's balance of the same students on Tally's `as_of`; ledgers that differ, largest first; `not_exported` vouchers up to that date (FR-TALLY-025..027) |
+| GET | `/tally/vouchers/check` | `finance.read` (school); Tally's last-snapshot balance per linked ledger (and the receivable ledger) against SchoolOS's balance of the same students on Tally's `as_of`; ledgers that differ, largest first; `not_exported` vouchers up to that date (FR-TALLY-025..027). Wave F10 (FR-TALLY-036..042): with `sponsor_party` `sponsor` each sponsor ledger is compared too (rows carry `kind` `student` / `receivable` / `sponsor`) and students' balances leave out the sponsor-paid share; the answer adds `sponsor_party`, `sponsor_ledgers` and `sponsor_share` |
 
 Vouchers: Receipt (Dr mode ledger, Cr party; number = SchoolOS receipt number); Payment for an approved cancellation (`<receipt>-C`) or a processed refund (its voucher number): Dr party, Cr mode ledger; with `include_demand` (default off, D85) one Journal per student and day: Dr party, Cr each head's income ledger (late fees and head-less adjustments: `other_income_ledger`). Party (D85): `student` uses the one present ledger linked to the student (connector on), else the receivable ledger; `receivable` always the receivable ledger. Repeated vouchers are marked "[Exported before]" in the narration.
 
@@ -864,6 +871,18 @@ Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_cl
 | POST | `/fees/sibling-concessions/requests` (`{"academic_year_id", "account_ids", "reason"?}`, `Idempotency-Key`) → **201** `{requested: [ConcessionOut], skipped: [{id, code}]}`; 422 `too_many`, `duplicate`, `no_sibling_rule` | `fee.concession.request` |
 | POST | `/fees/sibling-concessions/end-requests` (`{"academic_year_id", "concession_ids", "reason"?}`, `Idempotency-Key`) → **201** `{adjustments: [AdjustmentOut], skipped}` | `fee.manage` |
 | GET | `/fees/reports/sibling-concessions` (`?academic_year_id=`) → per position requests, pending, approved, amounts, net cost; hand-entered for comparison (audited) | `finance.read` or `fee.manage` |
+
+*Wave F10 (FR-FEE-266..275):* no new route. An admission at the admissions desk or a fee plan apply sends the in-app notification `fee.sibling_suggestions.new` (params `families`, `children`; resource type `fee_sibling_suggestions`, opening `/fees/siblings`) to `fee.concession.request` holders when a family newly qualifies; once per family and rule version; never a request.
+
+**Fee follow-up log as built (wave F10, 2026-11-16; `app/fees/api_followups.py`; ADR-0073; FR-FEE-246..265, lead defaults D93-A, PO to confirm).** Coded, append-only entries per fee account; corrections are new entries. While fees are off every route answers 404 `module_hidden`; another school's account is 404.
+
+| Method | Path | Guard |
+|---|---|---|
+| GET | `/fees/accounts/{account_id}/followups` → `{account_id, student_id, state: {as_of, paused: {until, reason, entry_id}?, promise: {entry_id, promised_on, promised_by, amount, paid_since, status: due/kept/broken}?, last_contact_on}, entries: [{id, entry_on, action, outcome, promised_by, promised_amount, pause_until, pause_reason, pause_lifted, corrects_id, corrected, has_note, note (only for fee.followup.record), recorded_by_name, created_at}], total, can_record}` | `finance.read` |
+| POST | `/fees/accounts/{account_id}/followups` (`{"entry_on"?, "action", "outcome"?, "promised_by"?, "promised_amount"?, "pause_until"?, "pause_reason"?, "lift_pause"?, "corrects_id"?, "note"?}`, `Idempotency-Key`) → **201** the entry; 422 `entry_on` `in_future` / `too_old`, `promised_by` `missing` / `needs_promised_outcome` / `before_entry` / `too_far`, `promised_amount` `too_large`, `pause_until` / `pause_reason` `missing`, `pause_until` `in_past` / `too_far`, `lift_pause` `with_pause` / `not_paused`, `corrects_id` `invalid`, `note` `too_long` / `aadhaar_full_number_rejected`, `action` `nothing_to_record`; 409 `already_corrected`; audited `fee.followup.recorded` (never the note) | `fee.followup.record` (and `finance.read` in the service) |
+| GET | `/fees/followups/promises` (`?status=open|due|broken|kept`, `section_id`, `class_id`) → `{as_of, status, rows: [{account_id, student_id, display_name, admission_no, class_section, academic_year_label, earlier_year, promise, overdue, paused_until, last_contact_on}], due, due_soon, due_soon_days, broken, kept}` | `finance.read` |
+
+Also: `GET /fees/dues` rows gain `paused_until`, `promised_by`, `promise_status`, `last_contact_on` and the answer `followups: {paused, promises_due, promises_due_soon, promises_broken, no_contact, no_contact_days}`; the fee reminder previews and sends count `reminders_paused` in `skipped_accounts` (bulk reminders, payment links) and `skipped_students` (the wave before an exam); the weekly brief's `fees` gains `followups: {logged, paused, promises_due_soon, promises_broken}` (small cells hidden).
 
 #### Online payments (R2.2; FR-PAY-*)
 
@@ -1123,6 +1142,16 @@ All routes need `brief.read` (school-wide: owner, principal). Counts only; a stu
 | GET | `/brief/preferences` | The caller's own choice (`in_app`, `email`, `email_available`, `version`; `ETag`) |
 | PUT | `/brief/preferences` | Change it (`If-Match` honoured, `W/"0"` before the first save; 412 `version_mismatch`); audited |
 
+### Go-live checklist (FA-11 school side; FR-ONB-001..020; wave F10)
+
+Module `app/golive` (`app/golive/api.py`, steps in `app/golive/steps.yaml`). Stateless: nothing is stored, every count is taken live in the caller's own school (RLS). Counts only; no names, no student ids, no early-warning data. The control plane never reads it (ADR-0020).
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/go-live` | `tenant.structure.manage` (school: owner, principal, office admin) | 200 `{version, steps[{key, status, counts, threshold, href}], done, todo, not_applicable, restricted, complete}`. `status`: `done` / `todo`; `not_applicable` when the step's module is off (fees off, WhatsApp not offered on the deployment, AI features off); `restricted` when the reader holds none of the step's screen permissions (`see` in steps.yaml); both carry `counts: {}`. `complete` = no step to do and none restricted |
+
+Counts per step (keys of `counts`): `structure` `current_year` (0/1), `classes`, `sections` (current year); `students` `students` (live); `register` `checked` (0/1: a finished manual check run), `blockers`, `warnings` (unresolved, whole school); `staff` `active`, `invited`, `without_role`; `class_teachers` `sections`, `with_class_teacher`; `whatsapp` `connected` (0/1), `guardians_with_phone`, `opted_in` (on the current number, any category), `share_percent`; `fees` `heads`, `active_plans`; `certificates` `letterhead_filled`, `letterhead_fields`, `current_year`, `issued_this_year`; `dpdp` `done`, `applicable`; `calendar` `upcoming`, `confirmed` (board and portal windows opening within `threshold` days, not closed); `documents` `indexed`. No new error codes, no rate-limit policy, no audit event (a read of counts).
+
 ### Compliance certificates (FC-01, wave F2; docs/03 §3.37; built 2026-11-09)
 
 Module `app/compliance` (`app/compliance/api.py`). The school's own certificates; no personal data. Reads `compliance.read` (owner, principal, office admin, auditor), writes `compliance.manage` (owner, principal, office admin), school-wide, no step-up.
@@ -1182,7 +1211,7 @@ Module `app/compliance` (`app/compliance/committees_api.py`). Reads need `commit
 
 The disclosure draft (`GET /disclosure/draft`) carries `committees` (item key → active committees backing `smc_list` / `pta_list` with their list document; FR-CMT-024). The inspection pack item `committees` has source `committees` (FR-CMT-025).
 
-**Teacher counts source (wave F9; FR-DISC-020..023).** `PUT /disclosure/draft` takes optional `teacher_count_source` (`memberships` | `staff_register`; left out keeps the choice; 422 `staff_register_off` while the staff register is off). `DisclosureDraftOut` gains `teacher_count_source`, `teacher_count_source_used` and `staff_register_on`.
+**Teacher counts source (wave F9; FR-DISC-020..023).** `PUT /disclosure/draft` takes optional `teacher_count_source` (`memberships` | `staff_register`; left out keeps the choice; 422 `staff_register_off` while the staff register is off). `DisclosureDraftOut` gains `teacher_count_source`, `teacher_count_source_used` and `staff_register_on`. Wave F10 (FR-DISC-024..028): the same choice fills `staff_by_category` from the register's categories, and each `DerivedValueOut` says `from_staff_register`; `disclosure.published` records `register_items`.
 
 ### Student wellbeing guidelines (wave F6; docs/03 §3.44 FR-WEL-001..030; built 2026-11-15)
 
@@ -1301,6 +1330,34 @@ Module `app/staff` (`app/staff/api.py`). Every route answers 404 `module_hidden`
 | POST | `/api/v1/staff-register/trainings/{training_id}/remove` | `staff.manage` | Kept as removed; `If-Match` |
 
 School setting `staff_register_enabled` (`PATCH /tenant`, `tenant.settings.manage`, audited with its value). The compliance policy item gains `briefed_offline` (FR-STF-033). **New error codes:** `left_before_joining`, `date_of_birth_out_of_range`, `date_too_far_ahead`, `unknown_code`, `login_not_active`, `login_already_linked`, `received_on_required`, `received_before_requested`, `valid_until_before_received`, `issuer_too_short`, `policy_required`, `policy_not_allowed`, `staff_not_found`, `training_removed`.
+
+### Exam schedule and seating (ADR-0074, wave F10; docs/03 §3.60; built 2026-11-16)
+
+Module `app/academics` (`exam_api.py`). The school's own exams only; not a class timetable. Hall tickets never check fees (D16). Print views are A4 HTML with their own CSP (one hashed style block) and `render` budgets.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/exams/{exam_id}/schedule` | `exam.schedule.read` | Papers of the classes in reach, warnings (`clash`, `holiday`, `not_working_day`, `outside_year`), sessions and plans, catalogue subjects per class |
+| PUT | `/api/v1/exams/{exam_id}/schedule` | `exam.schedule.manage` (school) | The whole schedule; entries with `id` + `expected_version` updated, others added, omitted removed; 409 `seating_plan_locked`; 412 `schedule_changed` |
+| GET | `/api/v1/exam-rooms` | `exam.schedule.read` | Rooms with capacity |
+| POST | `/api/v1/exam-rooms` | `exam.schedule.manage` (school) | `Idempotency-Key`; 201; 409 `room_name_taken` |
+| PUT | `/api/v1/exam-rooms/{room_id}` | `exam.schedule.manage` (school) | Change or archive; `If-Match` |
+| POST | `/api/v1/exams/{exam_id}/seating-plans` | `exam.schedule.manage` (school) | Make or remake (draft) a session's plan; `interleave-v1`; 201; 422 `not_enough_seats` |
+| GET | `/api/v1/seating-plans/{seating_plan_id}` | `exam.schedule.read` (school) | Rooms, seats, invigilators; `ETag` |
+| POST | `/api/v1/seating-plans/{seating_plan_id}/seat-moves` | `exam.schedule.manage` (school) | Move or swap; `If-Match`; 409 `seating_plan_locked` |
+| POST | `/api/v1/seating-plans/{seating_plan_id}/lock` | `exam.schedule.manage` (school) | Idempotent; `If-Match` |
+| POST | `/api/v1/seating-plans/{seating_plan_id}/unlock` | `exam.schedule.manage` (school) | `{reason}` (at least 10 characters); `If-Match`; 409 `seating_plan_not_locked` |
+| PUT | `/api/v1/seating-plans/{seating_plan_id}/invigilators` | `exam.schedule.manage` (school) | `{rooms: [{room_id, membership_ids}]}`; `If-Match` |
+| GET | `/api/v1/exam-invigilators` | `exam.schedule.manage` (school) | Members who can be on duty |
+| GET | `/api/v1/invigilation-duties/mine` | `exam.schedule.read` | The caller's duties |
+| GET | `/api/v1/seating-plans/{seating_plan_id}/door-lists/print` | `exam.schedule.read` (school) | HTML; locked plans only (409 `seating_plan_not_locked`) |
+| GET | `/api/v1/exams/{exam_id}/duty-chart/print` | `exam.schedule.read` (school) | HTML |
+| GET | `/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print` | `exam.schedule.read` (section scope) | HTML, one A4 page per student |
+| POST | `/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf` | `exam.schedule.read` (section scope) | `Idempotency-Key`; 202; module document `hall_tickets` |
+| GET | `/api/v1/hall-ticket-files/{export_id}` | `exam.schedule.read` | State |
+| GET | `/api/v1/hall-ticket-files/{export_id}/download-url` | `exam.schedule.read` | 5-minute link; 409 `export_not_ready` |
+
+**New error codes:** `subject_not_in_catalogue`, `duplicate_paper`, `class_changed`, `entry_not_found`, `schedule_changed`, `room_name_taken`, `room_archived`, `duplicate_room`, `session_not_scheduled`, `not_enough_seats`, `seating_plan_locked`, `seating_plan_not_locked`, `student_not_seated`, `seat_not_in_room`, `reason_too_short`, `room_not_in_plan`, `invigilator_not_eligible`, `invigilator_twice`.
 
 ## 5. Examples
 

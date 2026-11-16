@@ -61,6 +61,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.academics import (
+    attendance_letters,
     board_marks,
     remark_facts,
     remark_phrases,
@@ -68,8 +69,10 @@ from app.academics import (
     report_cards,
     sheets,
 )
+from app.academics import attendance_letters_repository as lrepo
 from app.academics import calendar_service as cal_service
 from app.academics import eligibility_repository as erepo
+from app.academics import exam_repository as xrepo
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
 from app.academics import scheme_service as scheme_svc
@@ -1698,6 +1701,8 @@ def export_records(session: Session) -> list[RecordTable]:
         *srepo.export_tables(session),
         *rrepo.export_tables(session),
         *erepo.export_tables(session),
+        *lrepo.export_tables(session),
+        *xrepo.export_tables(session),
     ]
 
 
@@ -1705,6 +1710,16 @@ _PURGE = purging.PurgeTables(
     deleted=(
         # FT-04 (0110): cards reference batches, documents and students; results reference
         # subjects and students; all go before the tables they point at.
+        # FT-07 (0133): parent letters reference students and sections.
+        "sis.attendance_letters",
+        # F10 (0134, ADR-0074): duties and seats reference plan rooms, memberships, students and
+        # sections; plans and papers reference exams and subjects.
+        "sis.invigilation_duties",
+        "sis.seat_assignments",
+        "sis.seating_plan_rooms",
+        "sis.seating_plans",
+        "sis.exam_rooms",
+        "sis.exam_schedule_entries",
         # FT-07 (0129): condonation requests reference students, sections and documents.
         "sis.attendance_condonations",
         "sis.attendance_eligibility_settings",
@@ -1763,10 +1778,38 @@ parent_report_card_pdf = report_card_share.parent_report_card_pdf
 report_card_ids_of_student = report_card_share.report_card_ids_of_student
 report_card_share_audience = report_card_share.share_audience
 report_card_shareable = report_card_share.card_shareable
+# FT-07 (FR-ATT-071): the attendance letters a WhatsApp message goes out for
+# (app.messaging.sends.attendance_letters).
+AttendanceLetterAudience = attendance_letters.LetterAudience
+AttendanceLetterMessage = attendance_letters.LetterMessage
+attendance_letter_audience = attendance_letters.letter_message_audience
+ATTENDANCE_LETTERS_READ = attendance_letters.READ
 # FR-PTM-016: a section's approved cards for the PTM pack (None without reach or approval).
 approved_report_cards_page = report_cards.approved_cards_page
+# ADR-0074 (FR-EXM-030): the hall-ticket PDF print job (app.exports.hall_tickets) reads these.
+EXAM_SCHEDULE_READ = "exam.schedule.read"
+
+
+def hall_ticket_students(
+    session: Session, ctx: UserContext, exam_id: uuid.UUID, section_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """The students on a section's hall tickets (caller's reach checked; 404 / 422)."""
+    from app.academics import exam_schedule  # noqa: PLC0415 - loaded on use
+
+    return exam_schedule.hall_ticket_students(session, ctx, exam_id, section_id)
+
+
+def hall_tickets_document(
+    session: Session, ctx: UserContext, exam_id: uuid.UUID, section_id: uuid.UUID
+) -> tuple[str, str]:
+    """A section's hall tickets as an escaped A4 page and a PDF file name (reach checked)."""
+    from app.academics import exam_schedule  # noqa: PLC0415 - loaded on use
+
+    return exam_schedule.hall_tickets_document(session, ctx, exam_id, section_id)
+
 
 __all__ = [
+    "ATTENDANCE_LETTERS_READ",
     "ATTENDANCE_READ",
     "ATTENDANCE_RECORD",
     "BEFORE_ENROLMENT_CODE",
@@ -1776,6 +1819,7 @@ __all__ = [
     "COMPLETENESS_REMIND",
     "EXAM_LOCKED_CODE",
     "EXAM_MANAGE",
+    "EXAM_SCHEDULE_READ",
     "EXAM_UNLOCK",
     "HOLIDAY_CODE",
     "MARKS_READ",
@@ -1785,6 +1829,8 @@ __all__ = [
     "REPORT_CARD_SHARE",
     "YEAR_RESULT_CONFIRM",
     "YEAR_RESULT_READ",
+    "AttendanceLetterAudience",
+    "AttendanceLetterMessage",
     "AttendanceRates",
     "AttendanceSummary",
     "BoardMark",
@@ -1806,6 +1852,7 @@ __all__ = [
     "attendance_completeness",
     "attendance_day",
     "attendance_history",
+    "attendance_letter_audience",
     "attendance_month",
     "attendance_period",
     "attendance_rates_for_ask",
@@ -1820,6 +1867,8 @@ __all__ = [
     "export_records",
     "fill_remark_name",
     "get_calendar",
+    "hall_ticket_students",
+    "hall_tickets_document",
     "held_back",
     "late_students",
     "list_exams",

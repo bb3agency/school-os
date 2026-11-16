@@ -52,7 +52,11 @@ from app.authz.catalog import system_roles
 # + F9 FT-07 board attendance eligibility (attendance_eligibility.read: principal, office admin,
 #   exam coordinator, class teacher scoped; attendance_eligibility.manage: principal, exam
 #   coordinator; attendance_eligibility.recommend: principal; FR-ATT-036)
-PINNED = "a1f5ec15625ec67e92aa6e27729ec8f8c5065700194cbe204f8fff758d291a42"
+# + F10 exam schedule and seating (exam.schedule.read: principal, office admin, exam coordinator,
+#   class teacher and teacher scoped; exam.schedule.manage: principal, office admin, exam
+#   coordinator; ADR-0074, FR-EXM-001)
+# + F10 FM-09 fee follow-up log (fee.followup.record: principal, accountant; ADR-0073)
+PINNED = "d948cc660180e85255783275a306e19da75033050ed441c3b0943d43d03f60d9"
 
 
 def fingerprint() -> str:

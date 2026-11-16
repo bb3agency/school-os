@@ -272,6 +272,8 @@ routes:
   POST /api/v1/ptm-events/{ptm_id}/invitations/preview: [search]
   # Wave F9 (FR-PTM-036): the PTM cancellation preview reads the meeting's invited guardians
   POST /api/v1/ptm-events/{ptm_id}/cancellation-message/preview: [search]
+  # FT-07 (FR-ATT-075): the attendance letter message preview reads the letters' guardians
+  POST /api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
@@ -324,6 +326,9 @@ routes:
   # FT-07 (FR-ATT-043, FR-ATT-055): the attendance eligibility sheet and the condonation register
   GET /api/v1/sections/{section_id}/attendance-eligibility/print: [render]
   GET /api/v1/attendance-condonations/print: [render]
+  # FT-07 (FR-ATT-064, FR-ATT-065): one attendance letter and a section's batch of letters
+  GET /api/v1/attendance-letters/{letter_id}/print: [render]
+  GET /api/v1/attendance-letter-batches/{letter_batch_id}/print: [render]
   # FM-10 fee structure notice: the print view (one page per class)
   GET /api/v1/fees/structure-notice/print: [render]
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views
@@ -335,6 +340,13 @@ routes:
   # Wave F7 (FR-PTM-013): a section's PTM pack PDF; the invitation preview.
   POST /api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack: [exports, render]
   GET /api/v1/ptm-pack-files/{export_id}/download-url: [exports]
+  # Wave F10 (ADR-0074; FR-EXM-025..040): hall tickets (print view and PDF), door lists and the
+  # duty chart print views.
+  GET /api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print: [render]
+  POST /api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf: [exports, render]
+  GET /api/v1/hall-ticket-files/{export_id}/download-url: [exports]
+  GET /api/v1/seating-plans/{seating_plan_id}/door-lists/print: [render]
+  GET /api/v1/exams/{exam_id}/duty-chart/print: [render]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
   # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
   GET /api/v1/compliance/wellbeing/print: [render]

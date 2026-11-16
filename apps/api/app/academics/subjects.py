@@ -3,10 +3,11 @@ ADR-0048 decision 6, PRV-031).
 
 A student's attendance as monthly counts per status, their marks per exam and subject (or
 "Absent"), their confirmed annual results (FT-08), their board attendance condonation requests
-(FT-07), and (FT-03, FT-04) the computed term and
-annual results with their grade, the class teacher's report-card remarks and the report cards
-generated for them. Attendance registers, marks, results and report cards are school records
-(``refused_official_record``): this module never erases.
+(FT-07) and the attendance letters the school issued to their parents (FT-07, FR-ATT-077), and
+(FT-03, FT-04) the computed term and annual results with their grade, the class teacher's
+report-card remarks and the report cards generated for them. Attendance registers, marks,
+results and report cards are school records (``refused_official_record``): this module never
+erases.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import Final
 
 from sqlalchemy.orm import Session
 
+from app.academics import attendance_letters_repository as lrepo
 from app.academics import eligibility_repository as erepo
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
@@ -28,6 +30,8 @@ from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 
 CLASS_KEY: Final = "attendance_and_marks"
 REPORT_CLASS_KEY: Final = "report_cards"
+SEATING_CLASS_KEY: Final = "exam_seating"
+SEAT_COLUMNS: Final = ("Exam", "Date", "Session", "Room", "Seat")
 COMPUTED_COLUMNS: Final = ("Period", "Subject", "Result %", "Grade")
 REMARK_COLUMNS: Final = ("Period", "Remark", "Written on")
 CARD_COLUMNS: Final = ("Period", "Generated on", "Status")
@@ -43,6 +47,13 @@ CONDONATION_STATUS: Final = {
     "rejected": "Rejected by the board",
     "withdrawn": "Withdrawn",
 }
+LETTER_COLUMNS: Final = ("Issued on", "Letter", "Attendance %", "As of", "Delivered")
+LETTER_KINDS: Final = {
+    "watch": "Close to the board's threshold",
+    "below_threshold": "Below the board's threshold",
+    "final_notice": "Final letter before the cut-off",
+}
+LETTER_DELIVERY: Final = {"handed": "Handed", "posted": "Posted", "whatsapp": "WhatsApp"}
 RESULT_LABELS: Final = {
     "passed": "Passed",
     "promoted": "Promoted",
@@ -158,6 +169,31 @@ def _condonations(session: Session, subject: Subject) -> ReportSection | None:
     )
 
 
+def _letters(session: Session, subject: Subject) -> ReportSection | None:
+    """FT-07 (FR-ATT-077): the attendance letters the school issued about the student."""
+    found = lrepo.letters_of_student(session, subject.id, limit=MAX_SECTION_ROWS)
+    if not found:
+        return None
+    rows = [
+        (
+            fmt_date(row.issued_at.date()),
+            LETTER_KINDS.get(row.kind, row.kind),
+            _number(row.percent),
+            fmt_date(row.as_of),
+            LETTER_DELIVERY.get(row.delivery, row.delivery),
+        )
+        for row in found
+    ]
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=CLASS_KEY,
+        title="Attendance letters to parents",
+        columns=LETTER_COLUMNS,
+        rows=tuple(kept),
+        note=note,
+    )
+
+
 def _computed(session: Session, subject: Subject) -> list[ReportSection]:
     results = rrepo.results_of_student(session, subject.id)
     found = srepo.subjects_by_id(session, {r.subject_id for r in results})
@@ -226,6 +262,27 @@ def _computed(session: Session, subject: Subject) -> list[ReportSection]:
     return out
 
 
+def _exam_seats(session: Session, subject: Subject) -> ReportSection | None:
+    """ADR-0074 (FR-EXM-045): where the student sat each internal exam session."""
+    from app.academics.exam_schedule import seats_of_student  # noqa: PLC0415 - avoids a cycle
+
+    found = seats_of_student(session, subject.id)
+    if not found:
+        return None
+    rows = [
+        (fmt_text(s.exam_name), fmt_date(s.sits_on), s.session_label, fmt_text(s.room_name), s.seat)
+        for s in found
+    ]
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=SEATING_CLASS_KEY,
+        title="Exam seats",
+        columns=SEAT_COLUMNS,
+        rows=tuple(kept),
+        note=note,
+    )
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """The student's monthly attendance and exam marks, newest first; [] for other subject
     kinds or when nothing is recorded."""
@@ -236,6 +293,8 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _marks(session, subject),
         _year_results(session, subject),
         _condonations(session, subject),
+        _letters(session, subject),
+        _exam_seats(session, subject),
     ]
     return [s for s in sections if s is not None] + _computed(session, subject)
 

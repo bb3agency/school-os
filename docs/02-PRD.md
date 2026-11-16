@@ -1146,7 +1146,7 @@ CBSE refuses board-exam entry below 75% attendance unless the board condones the
 
 **US-4205** · As a principal, I want reminders before the board's shortage deadline in the portal calendar, so that the cases go in on time. [FR-ATT-056]
 
-*As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are not built yet.
+*As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are built in wave F10 (C47).
 
 #### C43 · Sibling concessions suggested by the school's rule (wave F9; lead defaults D92-C, PO to confirm)
 
@@ -1191,6 +1191,86 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 **US-4504** · As the school's privacy contact, I want to log an access request for a driver, ayah or cook who is in the staff register but never signs in, and give them their own access report, so that every staff member can use their DPDP right of access, not only those with a login. [FR-STF-041..FR-STF-046]
 
 *As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
+
+#### C46 · Fee follow-up log: calls, promises to pay and reminder pauses (FM-09; ADR-0073; wave F10; lead defaults D93-A, PO to confirm)
+
+Collecting dues is mostly phone calls and visits that are recorded nowhere, while reminders keep going to a family that has agreed a date or is in hardship. SchoolOS keeps a private follow-up log per fee account, as codes and a short note, and fee reminders skip an account the office paused. The log is only for collecting the school's own fees: no public lists, no naming children in class, never withholding a TC, an exam or results (D16).
+
+**US-4601** · As the accountant, I want to log what I did about a family's dues (call made, no answer, spoke to the guardian, visited the office) with an outcome and a short note, so that the next person knows where things stand without a paper register. [FR-FEE-246, FR-FEE-247, FR-FEE-249, FR-FEE-250, FR-FEE-263, FR-FEE-264]
+
+**US-4602** · As the principal, I want to pause fee reminders for an account until a date with a reason (a promise agreed, hardship, a dispute), so that the school does not keep messaging a family it has an understanding with. [FR-FEE-251, FR-FEE-252, FR-FEE-253]
+
+**US-4603** · As the accountant, I want a list of promises to pay that are due and that were broken, so that I call the right families first. [FR-FEE-254, FR-FEE-255, FR-FEE-256, FR-FEE-265]
+
+**US-4604** · As the owner, I want to see how many accounts are paused and how many promises are due or broken, as counts in the dues list and the weekly brief, so that I know how follow-up is going without reading notes about families. [FR-FEE-257, FR-FEE-258]
+
+**US-4605** · As the accountant, I want to correct a wrong entry by adding a new one, so that the log stays an honest history. [FR-FEE-248, FR-FEE-259..FR-FEE-262]
+
+*As built (wave F10, 2026-11-16):* US-4601..US-4605 are built (`app/fees/followups.py`, migration `0136_fee_followups`, web panel on the fee account and the dues list, `/fees/promises`). Lead defaults (PO to confirm): pauses are per account (a message about a student's total skips the student when any account is paused); principal and accountant record (new permission `fee.followup.record`), `finance.read` reads codes only; notes up to 200 characters; pauses up to 60 days, promises up to 120 days ahead; entries deleted 3 years after their date once the account's year ended.
+
+#### C47 · Attendance-shortage parent letters (FT-07; wave F10; lead defaults, PO to confirm)
+
+CBSE asks schools to tell parents in writing when a board-class student's attendance is short and to keep a record of it. From the eligibility list (C42) the school issues a plain, factual A4 letter per student (the attendance %, the board's rule as the school understands it and an invitation to meet the class teacher; never a threat), keeps an append-only register of every letter with how it was delivered, and may send a short WhatsApp message to parents who agreed to attendance messages. Nothing is sent automatically: a person issues every letter.
+
+**US-4701** · As an exam coordinator, I want to choose students on the eligibility list and issue a letter to each (close to the threshold, below it, or a final letter before the cut-off), so that every family hears about it in writing while it can still be recovered. [FR-ATT-061, FR-ATT-062]
+
+**US-4702** · As a principal, I want a register of every attendance letter (student, %, days and the date they are counted to, the kind, how it was delivered, who issued it and when) that nobody can change afterwards, so that we can show the board and an inspector that parents were told. [FR-ATT-063, FR-ATT-067, FR-ATT-068]
+
+**US-4703** · As an office clerk, I want one letter or a whole section's batch as A4 pages with the school letterhead, so that I can print, sign and hand or post them. [FR-ATT-064..FR-ATT-066]
+
+**US-4704** · As a principal, I want to send the letter's message on WhatsApp to the parents who agreed to attendance messages, with a preview of who gets it and the text, so that families who rarely open a school bag still hear about it. [FR-ATT-071..FR-ATT-075]
+
+**US-4705** · As a class teacher of Class X, I want to see and print the letters of my own section, so that I am ready when the parent comes to meet me. [FR-ATT-067, FR-ATT-080]
+
+*As built (wave F10, 2026-11-16):* US-4701..US-4705 are built (`app/academics/attendance_letters*.py` + `attendance_letters.yaml`, `app/messaging/sends/attendance_letters*.py`, migration `0133_attendance_letters`, web `/[locale]/attendance-eligibility` (choose students, "Issue letters") and `/[locale]/attendance-eligibility/letters`). Lead defaults (PO to confirm): issuing needs `attendance_eligibility.manage` (principal, exam coordinator; the office prints but does not issue); the WhatsApp message goes only for letters recorded as delivered by WhatsApp, to attendance opt-ins, once per student, guardian and as-of date; the letter wording in `attendance_letters.yaml`.
+
+#### C48 · Follow-ups of wave F9 (wave F10)
+
+Four small items wave F9 left open. Lead defaults, PO to confirm.
+
+**US-4801** · As the school's accountant, I want the "Compare with Tally" check to compare each sponsor's ledger and to leave what sponsors paid out of the families' balances, so that sponsored students do not show differences that are not there. [FR-TALLY-036..FR-TALLY-042]
+
+**US-4802** · As a CBSE school's principal, I want the disclosure's staff strength by category to come from the staff register when we count teachers from it, so that drivers, ayahs and office staff who never sign in are counted too. [FR-DISC-024..FR-DISC-028]
+
+**US-4803** · As the school's privacy contact, I want a staff register person's access report to include the school policies they acknowledged and the wellbeing training they attended through their login, so that their report is as complete as a member's. [FR-STF-047..FR-STF-053]
+
+**US-4804** · As the office admin, I want to be told when an admission or a fee plan makes a family qualify for a sibling concession, so that I ask for it in time instead of finding it at the year's end; nothing is asked or applied by itself. [FR-FEE-266..FR-FEE-274]
+
+*As built (wave F10, 2026-11-16):* US-4801..US-4804 are built (migration `0135_f9_followups` for US-4804), API and web.
+
+#### C49 · In-school go-live checklist (FA-11 school side; wave F10; lead defaults D93-D, PO to confirm)
+
+The people who set a school up (owner, principal, office admin) see one checklist of what is left before SchoolOS is in daily use: each step is counted live from the school's own records, shows done, to do or not needed (its module is off), the number behind it and the screen that fixes it. The home page shows the progress until every step is done. Counts only; nothing goes to SchoolOS's operators (the operator onboarding board waits for an ADR-0020 amendment).
+
+**US-4901** · As the office admin setting up the school, I want one list of what is left (academic year and structure, students imported, admission register reconciled, staff invited with roles, class teachers, WhatsApp and parents' opt-ins, fees, certificate letterhead, DPDP readiness, the portal calendar, documents for Ask), each with the count behind it, so that I know what to do next without asking anyone. [FR-ONB-001, FR-ONB-004..FR-ONB-013]
+
+**US-4902** · As the principal, I want each step to open the screen that fixes it, and a step for a module we switched off to say "Not needed", so that the list is about our school and not a generic one. [FR-ONB-002, FR-ONB-003, FR-ONB-015]
+
+**US-4903** · As the principal, I want the home page to show how many go-live steps are done and the next one, until all are done, so that setting up does not stall after the first import. [FR-ONB-019]
+
+**US-4904** · As the school's owner, I want the checklist to show only counts from our own records, never names, and never to be sent to SchoolOS, so that it is not a way of watching staff or children. [FR-ONB-016..FR-ONB-018, FR-ONB-020]
+
+*As built (wave F10, 2026-11-16):* US-4901..US-4904 are built (module `app/golive`, `GET /api/v1/go-live`, web `/go-live` and the home card). No migration: the checklist is stateless. Lead defaults (PO to confirm): read with `tenant.structure.manage`; thresholds in `app/golive/steps.yaml` (at least 2 active members, 50% opt-in share, calendar windows within 60 days, 3 documents for Ask); a school-chosen "not needed" with a coded reason is not built (owner question).
+
+#### C50 · Internal exam schedule, seating plans, hall tickets and invigilation (ADR-0074; wave F10; lead defaults, PO to confirm)
+
+The school's own exams (half-yearly, annual, unit tests) need a date sheet, rooms, a seating plan that keeps classmates apart, hall tickets and an invigilation duty chart. Offices draw these by hand every term. SchoolOS plans them from the exams and subject catalogue it already has. The class timetable stays out of scope (docs/01 §7.3). A hall ticket is never withheld for fees (owner decision D16): this feature never reads fees.
+
+**US-5001** · As an exam coordinator, I want to give each class's subjects a date, a session (forenoon or afternoon) and a time, with a warning when a class has two papers in one session or a paper falls on a holiday, so that the date sheet is right before it goes to parents. [FR-EXM-002..FR-EXM-008]
+
+**US-5002** · As the office admin, I want to keep our rooms with their benches (rows, benches per row, seats per bench), so that a seating plan knows how many students fit. [FR-EXM-009, FR-EXM-010]
+
+**US-5003** · As an exam coordinator, I want SchoolOS to seat every student of a session in the rooms I choose, mixing classes so that neighbours are from different classes, and to swap two students by hand, so that the plan is fair and quick to make. [FR-EXM-011..FR-EXM-018]
+
+**US-5004** · As a principal, I want a seating plan to lock once it is printed and to change only after an unlock with a reason that is kept, so that the plan on the door is the plan in the system. [FR-EXM-019, FR-EXM-020]
+
+**US-5005** · As a class teacher, I want to print my section's hall tickets (name, class, roll and admission numbers, the papers with room and seat) on A4, one per student, so that each child carries one. [FR-EXM-025..FR-EXM-032]
+
+**US-5006** · As an exam coordinator, I want to put staff on duty per room and session and print the duty chart and per-room door lists with the seat map, so that invigilators know where to go and who sits where. [FR-EXM-033..FR-EXM-040]
+
+**US-5007** · As a teacher, I want to see my own invigilation duties. [FR-EXM-036]
+
+*As built (wave F10, 2026-11-16):* US-5001..US-5007 are built (`app/academics/exam_*.py`, migration `0137_exam_seating`, web `/[locale]/exam-schedule`).
 
 ## 5. Data-quality rules catalog (initial)
 

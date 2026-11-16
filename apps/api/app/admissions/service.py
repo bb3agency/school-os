@@ -1382,6 +1382,9 @@ def admit(
     )
     if updated is None:
         raise PreconditionFailed("The enquiry was changed by someone else. Reload it.")
+    # FR-FEE-266 (wave F10): a new child can make a family qualify under the school's sibling
+    # rule; the concession requesters are told (counts only; nothing is requested).
+    fees.notify_new_sibling_suggestions(session, row.academic_year_id, trigger="admission")
     _event(
         session, updated, "admitted", actor=ctx.user_id, from_stage=previous, to_stage="admitted"
     )

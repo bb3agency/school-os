@@ -135,6 +135,17 @@ function MoneyAndAsk({ brief }: { brief: WeeklyBrief }) {
               students: show(brief.fees.students_owing),
             })}
           </p>
+          {brief.fees.followups ? (
+            // FM-09 (FR-FEE-258): follow-up log counts only.
+            <p className="num text-sm text-ink-muted">
+              {t("fees.followupCounts", {
+                logged: brief.fees.followups.logged,
+                paused: show(brief.fees.followups.paused),
+                due: show(brief.fees.followups.promises_due_soon),
+                broken: show(brief.fees.followups.promises_broken),
+              })}
+            </p>
+          ) : null}
         </Card>
       ) : null}
       {brief.ask ? (

@@ -57,6 +57,7 @@ Purpose = Literal[
     "report_card",
     "ptm_invitation",
     "ptm_cancelled",
+    "attendance_letter",
 ]
 TemplatePurpose = Literal[
     "optin_confirm",
@@ -72,6 +73,7 @@ TemplatePurpose = Literal[
     "report_card",
     "ptm_invitation",
     "ptm_cancelled",
+    "attendance_letter",
 ]
 Button = Literal["url"]
 TextKey = Literal[
@@ -304,6 +306,7 @@ def _example(var: Variable) -> str:
         "due_date": "20/10/2026",
         "amount": "2,500.00",
         "receipt_number": "RCT/2026-27/000123",
+        "attendance_percent": "68.4",
     }.get(var.name, "Example")
 
 

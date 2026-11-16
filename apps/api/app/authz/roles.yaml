@@ -154,6 +154,8 @@ roles:
       ptm.read: school  # F7 PTM pack (FR-PTM-001)
       ptm.manage: school  # F7 PTM pack (FR-PTM-001)
       ptm.attendance: school  # F7 PTM pack (FR-PTM-001)
+      exam.schedule.read: school  # F10 exam schedule and seating (ADR-0074)
+      exam.schedule.manage: school  # F10 exam schedule and seating (ADR-0074)
       year_result.read: school  # FT-08 (D85)
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
@@ -193,6 +195,8 @@ roles:
       fee.reconcile: school
       # FM-02 add-on fees (FR-FEE-095)
       fee.addon.read: school
+      # FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; D93-A, PO to confirm)
+      fee.followup.record: school
       # R3-1B consents and breaches (ADR-0049, ADR-0050; docs/07 §6.2)
       consent.read: school
       consent.record: school
@@ -277,6 +281,8 @@ roles:
       ptm.read: school  # F7 PTM pack (FR-PTM-001)
       ptm.manage: school  # F7 PTM pack (FR-PTM-001)
       ptm.attendance: school  # F7 PTM pack (FR-PTM-001)
+      exam.schedule.read: school  # F10 (ADR-0074): the office prints hall tickets and door lists
+      exam.schedule.manage: school  # F10 (ADR-0074)
       apaar.consent.read: school
       apaar.consent.record: school
       # R2-1C messaging (ADR-0043)
@@ -380,6 +386,8 @@ roles:
       fee.reconcile: school
       # FM-02 add-on fees (FR-FEE-095)
       fee.addon.read: school
+      # FM-09 fee follow-up log (FR-FEE-246..265; ADR-0073; D93-A, PO to confirm)
+      fee.followup.record: school
 
   exam_coordinator:
     name_en: Exam coordinator
@@ -417,6 +425,8 @@ roles:
       hpc.record: school  # FT-05 (ADR-0066)
       hpc.setup: school  # FT-05 (ADR-0066)
       hpc.generate: school  # FT-05 (ADR-0066)
+      exam.schedule.read: school  # F10 exam schedule and seating (ADR-0074)
+      exam.schedule.manage: school  # F10 exam schedule and seating (ADR-0074)
       apaar.consent.read: school
       # R3-1B consents (ADR-0049; docs/07 §6.2)
       consent.read: school
@@ -449,6 +459,7 @@ roles:
       hpc.record: scoped  # FT-05 (ADR-0066): keys in their sections' sheets
       ptm.read: scoped  # F7 PTM pack (FR-PTM-001): their sections
       ptm.attendance: scoped  # F7 PTM pack (FR-PTM-001): tick who came in their sections
+      exam.schedule.read: scoped  # F10 (ADR-0074): their classes' papers, their hall tickets
       support.ticket.create: school
       apaar.consent.read: scoped
       # R2-1C messaging (ADR-0043)
@@ -470,6 +481,8 @@ roles:
       # FT-02 (ADR-0060): marks for the allocated (section, subject) pairs only; no attendance.
       marks.subject.record: scoped
       marks.subject.read: scoped
+      # F10 (ADR-0074): their own invigilation duties; papers and hall tickets of their scopes.
+      exam.schedule.read: scoped
 
   auditor_readonly:
     name_en: Auditor (read-only)

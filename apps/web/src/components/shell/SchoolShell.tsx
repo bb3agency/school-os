@@ -93,6 +93,13 @@ export function SchoolShell({
         // FA-05 (FR-BRF-001): the weekly management brief, owner and principal only.
         { href: "/brief", label: t("brief.nav"), permission: "brief.read", icon: "chart" },
         {
+          // FA-11 school side (FR-ONB-001): the go-live checklist for those who set the school up.
+          href: "/go-live",
+          label: t("goLive.nav"),
+          permission: "tenant.structure.manage",
+          icon: "checkCircle",
+        },
+        {
           // FT-13 (FR-EW-026): early-warning follow-up counts for management, no names.
           href: "/follow-up-counts",
           label: t("followUpCounts.nav"),
@@ -233,6 +240,13 @@ export function SchoolShell({
           label: t("yearEnd.nav"),
           permission: "year_result.read",
           icon: "clipboard",
+        },
+        {
+          // Wave F10 (ADR-0074): the internal exam schedule, seating plans and hall tickets.
+          href: "/exam-schedule",
+          label: t("examSchedule.nav"),
+          permission: "exam.schedule.read",
+          icon: "calendar",
         },
         {
           // FT-07 (FR-ATT-060): CBSE attendance eligibility and the condonation register.
@@ -519,6 +533,14 @@ export function SchoolShell({
           permission: "finance.read",
           feature: "fees",
           icon: "chart",
+        },
+        {
+          // FM-09 (FR-FEE-265): promises to pay that are due or broken (fee follow-up log).
+          href: "/fees/promises",
+          label: t("fees.nav.promises"),
+          permission: "finance.read",
+          feature: "fees",
+          icon: "calendar",
         },
         {
           // FM-02 (FR-FEE-095): add-on fees; a transport in-charge reads who is on them.

@@ -1,0 +1,33 @@
+# Internal exam schedule, seating and hall-ticket rules (wave F10; ADR-0074; FR-EXM-001..050;
+# lead defaults, PO to confirm). Versioned configuration read by app/academics/exam_config.py;
+# a bad file stops the API. The school's own exams only: never a class timetable (docs/01 §7.3).
+version: 1
+# The two exam sessions of a day and the window a new paper of each starts with (IST, HH:MM;
+# the office changes the times per paper).
+sessions:
+  FN:
+    label: Forenoon
+    starts_at: "09:30"
+    ends_at: "12:30"
+  AN:
+    label: Afternoon
+    starts_at: "14:00"
+    ends_at: "17:00"
+limits:
+  # Papers in one exam's schedule (classes x subjects).
+  max_entries: 400
+  # Rooms a school keeps, and rooms in one seating plan.
+  max_rooms: 200
+  max_plan_rooms: 60
+  # Students seated in one session (all rooms of the plan).
+  max_plan_students: 3000
+  # Invigilators in one room of one session.
+  max_invigilators_per_room: 4
+  # Students on one section's hall tickets (one print, one PDF).
+  max_hall_tickets: 400
+# A printed plan changes only after an unlock with a reason of at least this many characters.
+min_unlock_reason_chars: 10
+# Printed on every hall ticket. Owner decision D16: a hall ticket is never withheld for fees,
+# so nothing about fees is ever printed or checked.
+hall_ticket_note: >-
+  Bring this hall ticket to every paper. Reach the room 15 minutes before the paper starts.

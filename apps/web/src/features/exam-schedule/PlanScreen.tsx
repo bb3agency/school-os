@@ -1,0 +1,337 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { ActionDialog } from "@/components/ui/ActionDialog";
+import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Pill } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { TextAreaField } from "@/components/ui/Input";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { useApiMutation, useBffClient } from "@/lib/bff/query";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import {
+  EXAM_KEYS,
+  UNLOCK_MIN,
+  doorListsHref,
+  examApi,
+  lockPlan,
+  moveSeat,
+  roomGrid,
+  setInvigilators,
+  unlockFormSchema,
+  unlockPlan,
+  type PlanRoom,
+  type SeatTarget,
+  type SeatingPlan,
+} from "./data";
+
+function SeatMap({
+  room,
+  locked,
+  picked,
+  onPick,
+}: {
+  room: PlanRoom;
+  locked: boolean;
+  picked: string | null;
+  onPick: (target: SeatTarget, studentId: string | null) => void;
+}) {
+  const t = useTranslations("examSchedule.planView");
+  const rows = roomGrid(room);
+  return (
+    <div className="overflow-x-auto">
+      <p className="mb-1 text-center text-xs font-semibold text-ink-muted">{t("front")}</p>
+      <table className="mx-auto border-separate border-spacing-1 text-xs">
+        <caption className="sr-only">{t("mapCaption", { room: room.name })}</caption>
+        <tbody>
+          {rows.map((row, r) => (
+            <tr key={r}>
+              {row.map((cell) => {
+                const sid = cell.seat?.student_id ?? null;
+                const pressed = sid !== null && sid === picked;
+                const name = cell.seat
+                  ? t("seatWith", {
+                      seat: cell.label,
+                      name: cell.seat.full_name ?? "-",
+                      section: cell.seat.section_label,
+                    })
+                  : t("seatEmpty", { seat: cell.label });
+                return (
+                  <td key={cell.label} className={cn(cell.benchStart && "pl-3")}>
+                    <button
+                      type="button"
+                      disabled={locked || (picked === null && sid === null)}
+                      aria-pressed={sid !== null ? pressed : undefined}
+                      aria-label={name}
+                      onClick={() => onPick(cell.target, sid)}
+                      className={cn(
+                        "flex h-12 w-16 flex-col items-center justify-center rounded border text-center",
+                        cell.seat
+                          ? "border-border bg-surface"
+                          : "border-dashed border-border text-ink-muted",
+                        pressed && "border-primary bg-primary-soft ring-2 ring-primary",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default",
+                      )}
+                    >
+                      <span className="font-mono">{cell.seat ? cell.seat.section_label : "-"}</span>
+                      <span className="num">{cell.seat?.roll_no ?? ""}</span>
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Duties({ plan }: { plan: SeatingPlan }) {
+  const t = useTranslations("examSchedule.duties");
+  const api = useBffClient("staff");
+  const queryClient = useQueryClient();
+  const people = useQuery({
+    queryKey: EXAM_KEYS.invigilators,
+    queryFn: () => examApi.invigilators(api),
+  });
+  const initial = () =>
+    Object.fromEntries(
+      plan.rooms.map((r) => [r.room_id, r.invigilators.map((i) => i.membership_id)]),
+    );
+  const [chosen, setChosen] = useState<Record<string, string[]>>(initial);
+  const save = useApiMutation(
+    () =>
+      setInvigilators(
+        api,
+        plan,
+        Object.entries(chosen).map(([room_id, membership_ids]) => ({ room_id, membership_ids })),
+      ),
+    { onSuccess: (out) => queryClient.setQueryData(EXAM_KEYS.plan(plan.id), out) },
+  );
+  const items = people.data?.items ?? [];
+  return (
+    <Card title={t("title")} description={t("description")}>
+      <div className="grid gap-4 md:grid-cols-2">
+        {plan.rooms.map((room) => (
+          <fieldset key={room.room_id} className="space-y-1 rounded-md border border-border p-3">
+            <legend className="px-1 text-sm font-semibold">{room.name}</legend>
+            <div className="max-h-40 space-y-1 overflow-y-auto">
+              {items.map((p) => (
+                <label key={p.membership_id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={(chosen[room.room_id] ?? []).includes(p.membership_id)}
+                    onChange={(e) =>
+                      setChosen((now) => {
+                        const list = now[room.room_id] ?? [];
+                        return {
+                          ...now,
+                          [room.room_id]: e.target.checked
+                            ? [...list, p.membership_id]
+                            : list.filter((x) => x !== p.membership_id),
+                        };
+                      })
+                    }
+                  />
+                  <span>{p.display_name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      <div className="mt-3 space-y-2">
+        <ApiErrorAlert error={save.error} namespace="examSchedule" />
+        <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate(undefined)}>
+          {t("save")}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * One session's seating plan (FR-EXM-017..FR-EXM-020, FR-EXM-034, FR-EXM-037): the seat map of
+ * each room, moving and swapping students (pick a student, then a seat; Escape cancels),
+ * invigilators per room, locking before printing the door lists, and unlocking with a reason.
+ */
+export function PlanScreen({ planId }: { planId: string }) {
+  const t = useTranslations("examSchedule");
+  const tp = useTranslations("examSchedule.planView");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const queryClient = useQueryClient();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
+  const plan = useQuery({
+    queryKey: EXAM_KEYS.plan(planId),
+    queryFn: () => examApi.plan(api, planId),
+    retry: false,
+  });
+  const store = (out: SeatingPlan) => queryClient.setQueryData(EXAM_KEYS.plan(planId), out);
+  const move = useApiMutation(
+    (input: { student: string; to: SeatTarget }) =>
+      plan.data
+        ? moveSeat(api, plan.data, input.student, input.to)
+        : Promise.reject(new Error("no plan")),
+    {
+      onSuccess: (out) => {
+        store(out);
+        setPicked(null);
+      },
+    },
+  );
+  const lock = useApiMutation(
+    () => (plan.data ? lockPlan(api, plan.data) : Promise.reject(new Error("no plan"))),
+    {
+      onSuccess: (out) => {
+        store(out);
+        window.open(doorListsHref(out.id), "_blank", "noopener,noreferrer");
+      },
+    },
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPicked(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const data = plan.data;
+  const header = (
+    <PageHeader
+      title={data ? tp("title", { exam: data.exam_name }) : tp("titleLoading")}
+      description={data ? `${formatDate(data.sits_on)} ${t(`session.${data.session}`)}` : undefined}
+      breadcrumb={[
+        { label: t("crumbHome"), href: "/" },
+        { label: t("title"), href: "/exam-schedule" },
+        ...(data ? [{ label: data.exam_name, href: `/exam-schedule/${data.exam_id}` }] : []),
+        { label: tp("crumb") },
+      ]}
+    />
+  );
+  if (plan.isError) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <ApiErrorAlert error={plan.error} namespace="examSchedule" />
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <LoadingState label={tc("loading")} />
+      </div>
+    );
+  }
+  const locked = data.status === "locked";
+  const onPick = (target: SeatTarget, studentId: string | null) => {
+    if (picked === null) {
+      if (studentId) setPicked(studentId);
+      return;
+    }
+    if (studentId === picked) {
+      setPicked(null);
+      return;
+    }
+    move.mutate({ student: picked, to: target });
+  };
+  return (
+    <div className="space-y-5">
+      {header}
+      <div className="flex flex-wrap items-center gap-3">
+        <Pill variant={locked ? "progress" : "tag"}>{t(`planStatus.${data.status}`)}</Pill>
+        <span className="text-sm text-ink-muted">
+          {tp("counts", {
+            students: data.students,
+            neighbours: data.same_class_neighbours,
+          })}
+        </span>
+        {locked ? (
+          <>
+            <a
+              href={doorListsHref(data.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
+            >
+              {tp("printDoorLists")}
+            </a>
+            <Button variant="secondary" onClick={() => setUnlocking(true)}>
+              {tp("unlock")}
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="primary"
+            disabled={lock.isPending}
+            onClick={() => lock.mutate(undefined)}
+          >
+            {tp("lockAndPrint")}
+          </Button>
+        )}
+      </div>
+      {data.not_seated > 0 ? (
+        <Alert tone="warning" title={tp("notSeatedTitle", { count: data.not_seated })}>
+          {tp("notSeatedBody")}
+        </Alert>
+      ) : null}
+      {data.unlock_reason ? (
+        <p className="text-sm text-ink-muted">{tp("lastUnlock", { reason: data.unlock_reason })}</p>
+      ) : null}
+      <ApiErrorAlert error={move.error ?? lock.error} namespace="examSchedule" />
+      <p className="text-sm text-ink-muted" role="status">
+        {locked ? tp("lockedHint") : picked ? tp("pickedHint") : tp("pickHint")}
+      </p>
+      {data.rooms.map((room) => (
+        <Card
+          key={room.room_id}
+          title={room.name}
+          description={tp("roomCounts", { seated: room.seats.length, capacity: room.capacity })}
+        >
+          <SeatMap room={room} locked={locked || move.isPending} picked={picked} onPick={onPick} />
+        </Card>
+      ))}
+      <Duties key={data.version} plan={data} />
+      {unlocking ? (
+        <ActionDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setUnlocking(false);
+          }}
+          title={tp("unlockTitle")}
+          description={tp("unlockDescription", { min: UNLOCK_MIN })}
+          confirmLabel={tp("unlockConfirm")}
+          schema={unlockFormSchema}
+          errorNamespace="examSchedule"
+          submit={(input) => unlockPlan(api, data, input.reason)}
+          onSuccess={(out) => {
+            store(out);
+            setUnlocking(false);
+          }}
+        >
+          {(errors) => (
+            <TextAreaField
+              label={tp("reason")}
+              hint={tp("reasonHint")}
+              name="reason"
+              maxLength={500}
+              error={errors.reason}
+              required
+            />
+          )}
+        </ActionDialog>
+      ) : null}
+    </div>
+  );
+}

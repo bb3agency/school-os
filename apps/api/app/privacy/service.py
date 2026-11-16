@@ -1842,6 +1842,16 @@ tenancy.register_data_owner(
 )
 
 
+def readiness_progress(session: Session) -> tuple[int, int]:
+    """``(done, applicable)`` items of the school's DPDP readiness checklist (FC-03), the same
+    numbers as ``GET /privacy/readiness``, for the go-live checklist (FR-ONB-011). Counts only;
+    no permission check (the caller decides who sees them). Not legal advice."""
+    from app.privacy import readiness_service  # noqa: PLC0415 - it imports this module
+
+    out = readiness_service.checklist(session)
+    return out.done, out.applicable
+
+
 __all__ = [
     "DECIDE",
     "MANAGE",
@@ -1863,6 +1873,7 @@ __all__ = [
     "list_templates",
     "notify_due",
     "preview_template",
+    "readiness_progress",
     "record_classes",
     "record_notice",
     "record_withdrawal_from_request",

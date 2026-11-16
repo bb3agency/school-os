@@ -2520,7 +2520,17 @@
       "window_end_before_start": "The last day must be on or after the first day.",
       "class_not_allowed": "Choose only the classes offered.",
       "board_class_required": "The board's own classes are always counted.",
-      "decided_before_sent": "The board cannot decide before the request was sent."
+      "decided_before_sent": "The board cannot decide before the request was sent.",
+      "letter_not_applicable": "This letter does not fit the student's attendance now. Reload the list and choose again.",
+      "eligibility_not_applied": "The board's attendance rule is not shown for this class.",
+      "after_cutoff": "The board's cut-off has passed: a final letter can no longer be issued.",
+      "duplicate_student": "Each student can be chosen once.",
+      "needs_promised_outcome": "A promise date needs the outcome 'Promised to pay'.",
+      "before_entry": "The promise date cannot be before the date of the entry.",
+      "in_past": "The date cannot be before today. Choose today or a later date.",
+      "with_pause": "Choose either a new pause or lifting the pause, not both.",
+      "not_paused": "Reminders for this account are not paused.",
+      "nothing_to_record": "Choose what you did, an outcome, a promise or a pause."
     },
     "api": {
       "year_result_changed": {
@@ -9191,11 +9201,18 @@
         "schoolos": "SchoolOS",
         "difference": "Difference",
         "allMatch": "Every compared ledger matches.",
+        "sponsorShare": "Sponsors paid {amount} up to that day. It is compared on {count, plural, =0 {the sponsors' ledgers (none found)} one {# sponsor's ledger} other {# sponsors' ledgers}}, not on the families' ledgers, because the voucher file posts it there.",
+        "sponsorOnFamily": "Sponsor receipts are posted to the family's party, so they are compared on the families' ledgers.",
         "states": {
           "matches": "Matches",
           "differs": "Differs",
           "missing_in_tally": "Not in the last Tally sync",
           "not_in_schoolos": "Not in SchoolOS"
+        },
+        "kinds": {
+          "student": "Student's ledger",
+          "receivable": "Receivable ledger",
+          "sponsor": "Sponsor's ledger"
         }
       },
       "sponsors": {
@@ -9720,7 +9737,8 @@
         "admission_appointment": "Admission appointment confirmation",
         "report_card": "Report card ready",
         "ptm_invitation": "Parent-teacher meeting invitation",
-        "ptm_cancelled": "Parent-teacher meeting cancelled"
+        "ptm_cancelled": "Parent-teacher meeting cancelled",
+        "attendance_letter": "Attendance letter"
       },
       "languages": {
         "en": "English",
@@ -9987,7 +10005,8 @@
       "accountReasons": {
         "nothing_due": "Nothing overdue now",
         "below_minimum": "Less than the school's smallest reminder amount",
-        "no_guardian": "No guardian on record"
+        "no_guardian": "No guardian on record",
+        "reminders_paused": "Fee reminders paused by the follow-up log"
       },
       "alreadySent": "Already reminded today",
       "consequence": "Messages go out from the school's WhatsApp number outside quiet hours and cannot be called back. A guardian gets at most one reminder a day for each student.",
@@ -10279,7 +10298,8 @@
         "family_already_reminded": "Family already reminded for this exam",
         "below_minimum": "Less than the school's smallest reminder amount",
         "left_school": "Left the school",
-        "no_guardian": "No guardian on record"
+        "no_guardian": "No guardian on record",
+        "reminders_paused": "Fee reminders paused by the follow-up log"
       },
       "skippedGuardians": "Guardians left out",
       "wordingTitle": "What parents read",
@@ -10410,7 +10430,8 @@
       "financing": "Fee financing",
       "financingSettings": "Fee financing",
       "sponsors": "Sponsors",
-      "siblings": "Sibling concessions"
+      "siblings": "Sibling concessions",
+      "promises": "Promises to pay"
     },
     "modes": {
       "cash": "Cash",
@@ -10752,7 +10773,8 @@
       "sendPaymentLink": "Send payment link on WhatsApp",
       "tabMessages": "Messages",
       "writeOffNote": "Written off by management: a negative amount on a fee line, never more than what is still due. Another principal or accountant approves it.",
-      "tabSponsors": "Sponsors"
+      "tabSponsors": "Sponsors",
+      "tabFollowups": "Follow-ups"
     },
     "approvals": {
       "title": "Fee approvals",
@@ -10848,7 +10870,8 @@
         "overdue": "Overdue",
         "overdueInr": "Overdue (₹)",
         "actions": "Actions",
-        "year": "Year"
+        "year": "Year",
+        "followup": "Follow-up"
       },
       "earlierYear": "Earlier year",
       "years": "Years",
@@ -11218,6 +11241,10 @@
       "no_sibling_rule": {
         "title": "No sibling rule is switched on",
         "body": "Set and switch on the rule in Fees > Sibling concessions > Rule first."
+      },
+      "already_corrected": {
+        "title": "This entry was already corrected",
+        "body": "Reload the follow-ups and correct the newer entry instead."
       }
     },
     "upi": {
@@ -12284,6 +12311,138 @@
       "approvedCount": "Approved",
       "reversedAmount": "Ended",
       "childN": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child"
+    },
+    "followups": {
+      "limitsTitle": "Private to the office",
+      "limitsBody": "Use this log only to collect the school's fees. Write facts, not opinions about the family. Never share it as a list, never name a child in class, and never hold back a TC, an exam, a hall ticket or results because of dues.",
+      "action": "What you did",
+      "actions": {
+        "call_made": "Call made",
+        "call_no_answer": "Called, no answer",
+        "spoke_to_guardian": "Spoke to the guardian",
+        "visited_office": "Guardian visited the office",
+        "record_only": "No contact (record only)"
+      },
+      "entryOn": "Date",
+      "entryOnHint": "Today or up to {days} days back.",
+      "outcome": "Outcome",
+      "noOutcome": "No outcome",
+      "outcomes": {
+        "promised_to_pay": "Promised to pay",
+        "hardship": "Hardship",
+        "disputes_amount": "Disputes the amount",
+        "call_back_later": "Asked to call back later",
+        "wrong_number": "Wrong number",
+        "paid_elsewhere": "Says it is already paid",
+        "other": "Other"
+      },
+      "hardshipHint": "If the family needs help, ask for a concession from the account's More actions. It is approved by another person; nothing is waived here.",
+      "promise": "Promise to pay",
+      "promisedBy": "Will pay by",
+      "promisedByHint": "Up to {days} days ahead.",
+      "promisedAmount": "Amount promised (₹, optional)",
+      "promisedAmountHint": "Leave empty if no amount was agreed.",
+      "pause": "Pause fee reminders",
+      "pauseHint": "Automatic reminders, reminders from the dues list and the reminder before exams skip this account until the date.",
+      "pauseUntil": "Pause until",
+      "pauseUntilHint": "Up to {days} days ahead. Leave empty for no pause.",
+      "pauseReason": "Reason for the pause",
+      "choosePauseReason": "Choose a reason",
+      "pauseReasons": {
+        "promise_agreed": "A payment date is agreed",
+        "hardship": "Hardship",
+        "dispute_under_review": "Dispute being checked",
+        "management_instruction": "Management's instruction",
+        "family_emergency": "Family emergency"
+      },
+      "note": "Note (optional)",
+      "noteHint": "A short fact, at most {max} characters. No Aadhaar numbers.",
+      "log": "Log follow-up",
+      "logTitle": "Log a fee follow-up",
+      "logBody": "Record what was done about this account's dues.",
+      "logFor": "Record what was done about the dues of {name}.",
+      "save": "Save entry",
+      "correct": "Correct",
+      "correctTitle": "Correct this entry",
+      "correctingBody": "You are correcting the entry of {date}. The old entry stays in the history, marked as corrected.",
+      "lift": "Lift pause",
+      "liftTitle": "Lift the reminder pause",
+      "liftBody": "Fee reminders for this account start again from today.",
+      "reminders": "Fee reminders",
+      "pausedUntil": "Paused until {date} ({reason})",
+      "notPaused": "Not paused",
+      "promiseBy": "By {date}",
+      "noPromise": "No promise",
+      "promiseStatus": {
+        "due": "Due",
+        "kept": "Kept",
+        "broken": "Broken"
+      },
+      "lastContact": "Last contact",
+      "noContact": "No contact logged",
+      "history": "History ({count})",
+      "historyCaption": "Follow-up entries, newest first",
+      "empty": "Nothing logged yet.",
+      "corrected": "Corrected",
+      "isCorrection": "Correction",
+      "pauseLifted": "Pause lifted",
+      "noteHidden": "Note kept (only the accountant and principal see it)",
+      "columns": {
+        "date": "Date",
+        "action": "What was done",
+        "outcome": "Outcome",
+        "promise": "Promise",
+        "pause": "Reminder pause",
+        "note": "Note",
+        "by": "Recorded by",
+        "actions": "Actions"
+      },
+      "pausedShort": "Paused until {date}",
+      "promiseShort": {
+        "due": "Promise by {date}",
+        "kept": "Promise kept",
+        "broken": "Promise broken ({date})"
+      },
+      "contacted": "Contacted {date}",
+      "countsLabel": "Follow-up counts",
+      "countPaused": "{count, plural, one {# account paused} other {# accounts paused}}",
+      "countDue": "{count, plural, one {# promise due} other {# promises due}} ({soon} this week)",
+      "countBroken": "{count, plural, one {# promise broken} other {# promises broken}}",
+      "countNoContact": "{count, plural, one {# account} other {# accounts}} with no contact in {days} days",
+      "openPromises": "Promises to pay"
+    },
+    "promises": {
+      "title": "Promises to pay",
+      "description": "Promises families made to pay their dues by a date, due ones first. Private to the office.",
+      "dues": "Fee dues",
+      "countsLabel": "Promise counts",
+      "due": "Due",
+      "dueSoon": "{count} due in the next {days} days",
+      "broken": "Broken",
+      "kept": "Kept",
+      "filterLabel": "Filter promises",
+      "show": "Show",
+      "filters": {
+        "open": "Due and broken",
+        "due": "Due",
+        "broken": "Broken",
+        "kept": "Kept"
+      },
+      "empty": "No promises to show.",
+      "caption": "Promises to pay",
+      "noName": "Student",
+      "earlierYear": "Earlier year {year}",
+      "pausedUntil": "Reminders paused until {date}",
+      "columns": {
+        "student": "Student",
+        "class": "Class",
+        "promisedBy": "Will pay by",
+        "amount": "Amount promised (₹)",
+        "paidSince": "Paid since (₹)",
+        "overdue": "Overdue (₹)",
+        "status": "Status",
+        "lastContact": "Last contact"
+      }
     }
   },
   "payments": {
@@ -13062,7 +13221,8 @@
     "fees": {
       "title": "Fees",
       "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
-      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}"
+      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
+      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
     },
     "ask": {
       "title": "AI answers this month",
@@ -13726,17 +13886,18 @@
       "expiredWarningBody": "Record the renewed certificate in the compliance register, or publish knowing the page shows an expired certificate."
     },
     "teacherSource": {
-      "title": "Teacher counts",
-      "description": "Where the number of teachers and the teacher-section ratio come from. Only counts are published, never names.",
+      "title": "Teacher and staff counts",
+      "description": "Where the number of teachers, the teacher-section ratio and the staff strength by category come from. Only counts are published, never names.",
       "label": "Count teachers from",
       "memberships": "People who sign in with a teacher role",
       "staffRegister": "Teaching staff in the staff register",
       "registerOff": "The staff register is off. Turn it on in school settings to count from it.",
       "registerOffError": "The staff register is off. Turn it on in school settings, or count from sign-ins.",
       "usingMemberships": "The counts below use people who sign in with a teacher role.",
-      "usingRegister": "The counts below use working teaching staff in the staff register.",
+      "usingRegister": "The teacher counts and the staff strength by category below use working staff in the staff register.",
       "fallbackTitle": "Counting from sign-ins for now",
-      "fallbackBody": "You chose the staff register, but it is off. Turn it on in school settings to count from it again."
+      "fallbackBody": "You chose the staff register, but it is off. Turn it on in school settings to count from it again.",
+      "fromRegister": "From the staff register"
     }
   },
   "privacy": {
@@ -17724,6 +17885,387 @@
       "no_current_year": {
         "title": "No current academic year",
         "body": "Set the current academic year in the school structure first."
+      },
+      "preview_stale": {
+        "title": "Who would get a message has changed",
+        "body": "Close this window and open it again to see the new count, then send."
+      },
+      "messaging_not_connected": {
+        "title": "WhatsApp is not connected",
+        "body": "Connect WhatsApp in the school settings first."
+      }
+    },
+    "letters": {
+      "registerLink": "Letters to parents",
+      "selectStudent": "Choose {name} for a letter",
+      "title": "Attendance letters to parents",
+      "description": "The letters the school issued about board attendance, newest first. A letter once issued is never changed; issue a new one instead.",
+      "backLink": "Back to eligibility",
+      "infoTitle": "Plain letters, issued by a person",
+      "infoBody": "Each letter gives the student's attendance %, the board's rule as the school understands it and invites the parent to meet the class teacher. SchoolOS never sends a letter on its own.",
+      "batchTitle": "Letters just issued for {section}",
+      "batchHint": "{count, plural, one {# letter} other {# letters}}, figures as of {date}",
+      "printBatch": "Print these letters",
+      "sendWhatsapp": "Send on WhatsApp",
+      "showAll": "Show every letter",
+      "count": "{count, plural, one {# letter} other {# letters}}",
+      "truncated": "Only the newest letters are listed here.",
+      "colStudent": "Student",
+      "colLetter": "Letter",
+      "colAttendance": "Attendance",
+      "colAsOf": "As of",
+      "colDelivery": "Delivered",
+      "colIssued": "Issued",
+      "attendance": "{percent}% ({attended} of {counted} days)",
+      "issuedBy": "{date} by {name}",
+      "print": "Print",
+      "empty": "No letter has been issued yet",
+      "emptyBody": "Choose students on the eligibility list, then issue letters.",
+      "kind": {
+        "watch": "Close to the board's threshold",
+        "below_threshold": "Below the board's threshold",
+        "final_notice": "Final letter before the cut-off"
+      },
+      "delivery": {
+        "handed": "Handed or sent home",
+        "posted": "Posted",
+        "whatsapp": "WhatsApp message"
+      },
+      "issue": {
+        "open": "{count, plural, one {Issue a letter} other {Issue # letters}}",
+        "title": "Issue attendance letters",
+        "description": "{count, plural, one {# student} other {# students}} of {section}. Today's figures are printed on each letter and kept in the register.",
+        "kind": "Letter",
+        "kindHint": "Only the letters that fit every chosen student are offered.",
+        "delivery": "How the school delivers them",
+        "deliveryHint": "Choose WhatsApp only when you will send the message; parents who did not agree to attendance messages are left out, so hand or post their letters.",
+        "consequence": "The letters are added to the register and cannot be changed later.",
+        "confirm": "{count, plural, one {Issue the letter} other {Issue # letters}}",
+        "noKindTitle": "No letter fits all the students chosen",
+        "noKindBody": "Choose students of the same kind: close to the threshold, or below it. Students at or above it get no letter."
+      },
+      "messages": {
+        "title": "Send the letters on WhatsApp",
+        "description": "Parents who agreed to attendance messages get the school's name, the attendance % and the date. Nothing else is in the message.",
+        "counting": "Counting who would get a message",
+        "blockedTitle": "Nothing can be sent now",
+        "blocked": {
+          "messaging_not_connected": "Connect WhatsApp in the school settings first.",
+          "messaging_paused": "WhatsApp messages are paused for the school.",
+          "template_not_approved": "Meta has not approved this message yet. Try again later.",
+          "template_paused": "This message is paused. Try again later.",
+          "messaging_currency_not_inr": "The WhatsApp account must bill in rupees.",
+          "other": "Messages cannot be sent now. Try again later."
+        },
+        "summary": "{recipients, plural, one {# message} other {# messages}} to the guardians of {students, plural, one {# student} other {# students}}.",
+        "otherLetters": "{count, plural, one {# letter was} other {# letters were}} handed or posted: no message goes for these.",
+        "leftOut": "Left out",
+        "reasons": {
+          "no_guardian": "{count, plural, one {# student has} other {# students have}} no guardian recorded",
+          "no_optin": "{count, plural, one {# parent has} other {# parents have}} not agreed to attendance messages",
+          "opted_out": "{count, plural, one {# parent} other {# parents}} stopped WhatsApp messages",
+          "optin_for_other_number": "{count, plural, one {# parent} other {# parents}} agreed on another number",
+          "no_mobile_number": "{count, plural, one {# parent has} other {# parents have}} no mobile number",
+          "already_sent": "{count, plural, one {# parent was} other {# parents were}} already sent this message for the date",
+          "other": "{count, plural, one {# parent} other {# parents}} for another reason"
+        },
+        "exampleTitle": "The message parents get",
+        "cost": "Estimated cost: ₹{cost} including GST, paid by the school to Meta.",
+        "consequence": "The messages go out outside quiet hours. Each parent gets one per student and date.",
+        "confirm": "{count, plural, one {Send # message} other {Send # messages}}"
+      }
+    }
+  },
+  "goLive": {
+    "nav": "Go-live checklist",
+    "title": "Go-live checklist",
+    "description": "What is left before the school runs on SchoolOS. Every line is counted from your school's records right now.",
+    "loading": "Counting your school's records…",
+    "loadErrorTitle": "The checklist could not be loaded.",
+    "retry": "Try again",
+    "noPermissionTitle": "You cannot open the go-live checklist",
+    "noPermissionBody": "The owner, the principal and the office admin see it. Ask one of them how setting up the school is going.",
+    "progressLabel": "Go-live steps done",
+    "progress": "{done} of {total} steps done",
+    "progressBody": "Finish the steps marked “To do”. Each one opens the screen that fixes it.",
+    "completeBody": "Every step that applies to your school is done.",
+    "notApplicableBody": "This part of SchoolOS is switched off for your school, so the step does not apply.",
+    "restrictedBody": "You cannot open the screen behind this step. Ask the principal or the owner to check it.",
+    "view": "View",
+    "status": {
+      "done": "Done",
+      "todo": "To do",
+      "not_applicable": "Not needed",
+      "restricted": "Not visible to you"
+    },
+    "home": {
+      "title": "Go-live checklist",
+      "body": "{done} of {total} steps done. Finish the rest to bring SchoolOS into daily use.",
+      "next": "Next: {step}",
+      "action": "Open the checklist"
+    },
+    "steps": {
+      "structure": {
+        "title": "Academic year and structure",
+        "help": "Set the current academic year, then the classes and this year's sections.",
+        "counts": "Current year {year, select, yes {set} other {not set}} · {classes, plural, one {# class} other {# classes}} · {sections, plural, one {# section} other {# sections}} this year",
+        "action": "Set up the structure"
+      },
+      "students": {
+        "title": "Students imported",
+        "help": "Import the admission register or add students one by one.",
+        "counts": "{students, plural, =0 {No students yet} one {# student on the register} other {# students on the register}}",
+        "action": "Import students"
+      },
+      "register": {
+        "title": "Admission register reconciled",
+        "help": "Run the data checks and fix every blocker against the admission register.",
+        "counts": "{checked, select, yes {Checked} other {Not checked yet}} · {blockers, plural, =0 {no open blockers} one {# open blocker} other {# open blockers}} · {warnings, plural, one {# warning} other {# warnings}}",
+        "action": "Open the findings"
+      },
+      "staff": {
+        "title": "Staff invited and roles given",
+        "help": "Invite your colleagues and give each of them a role.",
+        "counts": "{active, plural, one {# active member} other {# active members}} · {invited, plural, one {# invitation} other {# invitations}} not accepted · {withoutRole, plural, =0 {everyone has a role} one {# without a role} other {# without a role}}",
+        "action": "Invite staff"
+      },
+      "class_teachers": {
+        "title": "Class teachers appointed",
+        "help": "Give every section of this year a class teacher.",
+        "counts": "{withTeacher} of {sections, plural, one {# section} other {# sections}} have a class teacher",
+        "action": "Appoint class teachers"
+      },
+      "whatsapp": {
+        "title": "WhatsApp connected and parents opted in",
+        "help": "Connect the school's WhatsApp number and collect parents' opt-ins.",
+        "counts": "{connected, select, yes {Connected} other {Not connected}} · {optedIn} of {phones} guardians with a mobile number opted in ({percent}%, target {target}%)",
+        "action": "Set up WhatsApp"
+      },
+      "fees": {
+        "title": "Fee heads and plans",
+        "help": "Add the fee heads and activate a fee plan for the year.",
+        "counts": "{heads, plural, one {# fee head} other {# fee heads}} · {plans, plural, one {# active plan} other {# active plans}}",
+        "action": "Set up fees"
+      },
+      "certificates": {
+        "title": "Certificate letterhead and serial numbers",
+        "help": "Fill in the address, affiliation and place lines; serial numbers run per academic year.",
+        "counts": "Letterhead {filled} of {fields} lines filled · {issued, plural, one {# certificate} other {# certificates}} issued this year",
+        "action": "Fill in the letterhead"
+      },
+      "dpdp": {
+        "title": "DPDP readiness",
+        "help": "Work through the DPDP readiness checklist (not legal advice).",
+        "counts": "{done} of {applicable} items done",
+        "action": "Open DPDP readiness"
+      },
+      "calendar": {
+        "title": "Portal calendar reviewed",
+        "help": "Confirm the dates of the board and portal windows that open soon.",
+        "counts": "{confirmed} of {upcoming} windows in the next {days} days have confirmed dates",
+        "action": "Review the calendar"
+      },
+      "documents": {
+        "title": "Documents uploaded for Ask",
+        "help": "Upload circulars and policies so Ask can answer from them.",
+        "counts": "{indexed, plural, one {# document} other {# documents}} Ask can search (target {target})",
+        "action": "Upload documents"
+      }
+    }
+  },
+  "examSchedule": {
+    "nav": "Exam schedule",
+    "title": "Exam schedule and seating",
+    "description": "The school's own exams: the date sheet, rooms, seating plans, hall tickets and invigilation duties.",
+    "crumbHome": "Home",
+    "roomsLink": "Rooms",
+    "noPermissionTitle": "You can't see the exam schedule",
+    "noPermissionBody": "Ask the principal or the exam coordinator if you need it.",
+    "colExam": "Exam",
+    "colHeldOn": "Starts",
+    "scopeTitle": "Exams only, not the timetable",
+    "scopeBody": "Plan the papers of each exam here. The weekly class timetable is not part of SchoolOS.",
+    "examsTitle": "Exams this year",
+    "examsEmpty": "No exams yet. Add one on the marks page first.",
+    "myDutiesTitle": "Your invigilation duties",
+    "myDutiesDescription": "Rooms you watch in each session.",
+    "myDutiesEmpty": "You have no invigilation duty yet.",
+    "session": {
+      "FN": "Forenoon",
+      "AN": "Afternoon"
+    },
+    "scheduleMeta": "Exam date sheet",
+    "scheduleTitle": "{exam}: date sheet",
+    "scheduleDescription": "Give each subject a date and session. Clashes and holidays are shown as warnings.",
+    "printDutyChart": "Print duty chart",
+    "feesTitle": "Hall tickets are never held back for fees",
+    "feesBody": "Every enrolled student gets a hall ticket. Nothing about fees is checked or printed.",
+    "sessionsTitle": "Sessions and seating plans",
+    "sessionsDescription": "One seating plan for each session. Classes are mixed so that neighbours are from different classes.",
+    "sessionsEmpty": "Save the date sheet to see its sessions.",
+    "sessionClasses": "{count, plural, one {# class} other {# classes}}",
+    "planStatus": {
+      "draft": "Draft plan",
+      "locked": "Locked (printed)"
+    },
+    "openPlan": "Open plan ({seated} seated)",
+    "warning": {
+      "clash": "Two papers in one session",
+      "holiday": "Holiday",
+      "outside_year": "Outside the year",
+      "not_working_day": "Not a working day"
+    },
+    "grid": {
+      "title": "Date sheet",
+      "description": "The papers of your classes.",
+      "descriptionManage": "Leave the date empty for a subject with no paper. Times default to the session.",
+      "noClasses": "No class with a section this year.",
+      "noSubjects": "No subjects in this class's catalogue.",
+      "subject": "Subject",
+      "date": "Date",
+      "session": "Session",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "warnings": "Warnings",
+      "dateOf": "Date of {paper}",
+      "sessionOf": "Session of {paper}",
+      "startsOf": "Start time of {paper}",
+      "endsOf": "End time of {paper}",
+      "save": "Save date sheet",
+      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}"
+    },
+    "rooms": {
+      "title": "Exam rooms",
+      "description": "Each room's benches: rows from the front, benches in a row and seats on a bench.",
+      "add": "Add room",
+      "addTitle": "Add a room",
+      "editTitle": "Change {name}",
+      "dialogDescription": "Plans already made keep the benches they were made with.",
+      "save": "Save room",
+      "name": "Room name",
+      "nameHint": "For example Room 12 or Science lab.",
+      "rows": "Rows of benches",
+      "columns": "Benches in a row",
+      "seats": "Seats on a bench",
+      "activeLabel": "In use (untick to archive)",
+      "colName": "Room",
+      "colGrid": "Benches",
+      "gridValue": "{rows} rows × {columns} benches, {seats} a bench",
+      "colCapacity": "Seats",
+      "colState": "State",
+      "active": "In use",
+      "archived": "Archived",
+      "edit": "Change",
+      "empty": "No rooms yet. Add the rooms you use for exams."
+    },
+    "plan": {
+      "make": "Make seating plan",
+      "remake": "Make again",
+      "roomsLegend": "Rooms, in the order they fill",
+      "noRooms": "Add rooms first.",
+      "seatsCount": "{count, plural, one {# seat} other {# seats}}",
+      "orderHint": "Rooms fill in the order you tick them. Seats chosen: {seats}."
+    },
+    "planView": {
+      "crumb": "Seating plan",
+      "title": "{exam}: seating plan",
+      "titleLoading": "Seating plan",
+      "counts": "{students} seated · {neighbours} pairs of neighbours from the same class",
+      "lockAndPrint": "Lock and print door lists",
+      "printDoorLists": "Print door lists",
+      "unlock": "Unlock to change",
+      "unlockTitle": "Unlock this seating plan",
+      "unlockDescription": "The plan was printed. Say why it must change (at least {min} characters). The reason is kept.",
+      "unlockConfirm": "Unlock",
+      "reason": "Reason",
+      "reasonHint": "For example: a student needs a front seat.",
+      "lastUnlock": "Last unlocked because: {reason}",
+      "notSeatedTitle": "{count, plural, one {# student has no seat} other {# students have no seat}}",
+      "notSeatedBody": "They joined a class after the plan was made. Make the plan again to seat them.",
+      "pickHint": "Choose a student's seat, then the seat to move them to.",
+      "pickedHint": "Now choose the new seat. A student there swaps seats. Press Escape to cancel.",
+      "lockedHint": "The plan is locked. Unlock it with a reason to change seats.",
+      "roomCounts": "{seated} of {capacity} seats used",
+      "front": "Front of the room (board)",
+      "mapCaption": "Seats in {room}",
+      "seatWith": "Seat {seat}: {name}, {section}",
+      "seatEmpty": "Seat {seat}: empty"
+    },
+    "duties": {
+      "title": "Invigilators",
+      "description": "One room per person in a session.",
+      "save": "Save invigilators"
+    },
+    "tickets": {
+      "title": "Hall tickets",
+      "description": "One A4 page per student. Rooms and seats show once the session's plan is locked.",
+      "noSections": "No section to print for.",
+      "print": "Print",
+      "makePdf": "Make PDF",
+      "making": "Making the PDF…",
+      "download": "Download PDF",
+      "failed": "The PDF could not be made. Try again."
+    },
+    "errors": {
+      "seating_plan_locked": {
+        "title": "This seating plan is locked",
+        "body": "It was printed. Unlock it with a reason first, then change it."
+      },
+      "seating_plan_not_locked": {
+        "title": "Lock the plan first",
+        "body": "Door lists print only for a locked plan. Choose Lock and print."
+      },
+      "not_enough_seats": {
+        "title": "Not enough seats",
+        "body": "More students sit this session than the rooms hold. Tick more rooms."
+      },
+      "subject_not_in_catalogue": {
+        "title": "A subject is not in the class's list",
+        "body": "Reload the page and choose subjects from the class's catalogue."
+      },
+      "invalid_window": {
+        "title": "A paper ends before it starts",
+        "body": "Check the start and end times of each paper."
+      },
+      "schedule_changed": {
+        "title": "Someone else changed the date sheet",
+        "body": "Reload the page to see their changes, then save yours again."
+      },
+      "room_name_taken": {
+        "title": "Another room has this name",
+        "body": "Give this room a different name."
+      },
+      "room_archived": {
+        "title": "An archived room was chosen",
+        "body": "Untick it, or put it back in use on the rooms page."
+      },
+      "session_not_scheduled": {
+        "title": "No paper in this session",
+        "body": "Save the date sheet first."
+      },
+      "no_students": {
+        "title": "No students to seat",
+        "body": "No student is enrolled in the classes of this session."
+      },
+      "seat_not_in_room": {
+        "title": "That seat is not in the room",
+        "body": "Choose a seat on the map."
+      },
+      "reason_too_short": {
+        "title": "Say a little more",
+        "body": "Write the reason in at least 10 characters."
+      },
+      "invigilator_twice": {
+        "title": "One person is in two rooms",
+        "body": "Keep each invigilator in one room of the session."
+      },
+      "invigilator_not_eligible": {
+        "title": "This person can't be on duty",
+        "body": "Reload the page and choose from the list."
+      },
+      "too_many_students": {
+        "title": "Too many students",
+        "body": "Print a smaller group, or ask SchoolOS support."
       }
     }
   }

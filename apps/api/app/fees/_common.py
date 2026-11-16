@@ -45,6 +45,7 @@ REFUND_REQUEST: Final = "fee.refund.request"
 REFUND_APPROVE: Final = "fee.refund.approve"
 REPORT: Final = "fee.report"
 RECONCILE: Final = "fee.reconcile"  # R2-2E: bank statements and UPI confirmations
+FOLLOWUP: Final = "fee.followup.record"  # FM-09 follow-up log (ADR-0073)
 ALL_PERMISSIONS: Final = (
     READ,
     COLLECT,

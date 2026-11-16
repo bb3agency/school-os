@@ -2396,7 +2396,7 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-TALLY-032 | The mapping (`PUT /tally/vouchers/settings`) MUST take `sponsor_ledgers` (sponsor id → Tally ledger name, the same ledger-name rules as every mapping) and `GET` MUST list every sponsor of the school with its mapped ledger and the default; another school's or an unknown sponsor id answers 422 `unknown_sponsor`. | T |
 | FR-TALLY-033 | A sponsor without a mapped ledger MUST use a ledger named exactly as the sponsor on the receipt (`payer.name`, cut to `ledger_name_max_length`): Tally refuses the voucher until the accountant creates or maps that ledger, which is safer than crediting the family. `sponsor_party` `student` MUST keep the family's party (the behaviour before wave F9). | T |
 | FR-TALLY-034 | The voucher narration MUST say who paid and for whom ("paid by <sponsor> for <student> (<class>)"); the preview MUST count the vouchers posted to a sponsor's ledger (`sponsor_vouchers`). | T |
-| FR-TALLY-035 | The settings change MUST be audited `tally.export_settings.updated` with `sponsor_party` and the number of sponsors mapped (never names or ledgers); migration `0128_followups` adds `sponsor_party` and `sponsor_ledgers` to `ops.tally_export_settings` (`sos_app` UPDATE on both). *(The ledger-vs-Tally check still compares students' balances; a sponsor's ledger is not checked: owner question.)* | T |
+| FR-TALLY-035 | The settings change MUST be audited `tally.export_settings.updated` with `sponsor_party` and the number of sponsors mapped (never names or ledgers); migration `0128_followups` adds `sponsor_party` and `sponsor_ledgers` to `ops.tally_export_settings` (`sos_app` UPDATE on both). *(Wave F10 answers the open question: the ledger-vs-Tally check compares sponsor ledgers too and leaves the sponsor-paid share out of the students' side, FR-TALLY-036..042, §3.58.)* | T |
 
 **A `staff` subject kind for people in the staff register (US-4504; ADR-0048..0050, ADR-0067; docs/08 §24).**
 
@@ -2406,7 +2406,7 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-STF-042 | A `staff` subject MUST NOT be verified by `staff_sign_in` (no login to check) or `guardian_phone_on_record`; nominations are allowed (adults). Requests about staff subjects are visible to every `privacy.read` holder (as for members) and are found by `subject.staff_member_id` in the search; the label is the register name. | T |
 | FR-STF-043 | The access report of a `staff` subject MUST show the register entry (phone as its last four digits), verification status and trainings attended (`staff.service.subject_report`, record classes `staff_register`, `staff_safety_records`, `staff_training_attendance`), released with the same maker-checker as every report. | T |
 | FR-STF-044 | Committee seats (FC-05, `committee_members`) MUST be reported for a `staff` subject through the login linked to the entry, if any (staff seats always name a login). | T |
-| FR-STF-045 | Every other contributor MUST return nothing for a `staff` subject (the breach register lists members by login only; no `None` id may match other people's rows); `app/privacy/subjects.yaml` lists `staff` for `staff`, `compliance` and `privacy`. | T |
+| FR-STF-045 | Every other contributor MUST return nothing for a `staff` subject (the breach register lists members by login only; no `None` id may match other people's rows); `app/privacy/subjects.yaml` lists `staff` for `staff`, `compliance` and `privacy`. *(Wave F10: policy acknowledgements and wellbeing training of the linked login are reported too, FR-STF-047..053, §3.58.)* | T |
 | FR-STF-046 | Migration `0128_followups` MUST add `ops.privacy_requests.staff_member_id` (composite FK to `ops.staff_members`, `ON DELETE SET NULL`) and rebuild the subject CHECKs from 0066's definitions; its downgrade refuses while staff-subject requests exist. The web "Log a request" form MUST offer "A person in the staff register" (needs `staff.read`); English strings. | T |
 
 *As built (wave F9, 2026-11-16):* FR-DISC-020..023, FR-PTM-031..038, FR-TALLY-031..035 and FR-STF-041..046 are built and tested (`tests/disclosure/test_teacher_source.py`, `tests/messaging/test_ptm_cancellations.py`, `tests/messaging/test_purpose_check.py`, `tests/tally/test_sponsor_party.py`, `tests/privacy/test_staff_subject.py`, `tests/migrations/test_0128_followups.py`, the security registries and the web suites).
@@ -2414,7 +2414,213 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 
 
 
+### 3.56 Fee follow-up log: calls, promises to pay and reminder pauses (FR-FEE-246..265) (FM-09; ADR-0073; wave F10; lead defaults D93-A, PO to confirm)
+
+What the office did about a fee account's dues, as coded entries with an optional short note, so that follow-up is recorded where the dues are and fee reminders stop for an account the office paused. Only for collecting the school's own fees (invariant 14; ADR-0042 decision 14; D16). Module `app/fees` (`followups.py`, `followup_repository.py`, `followup_models.py`, `followup_schemas.py`, `api_followups.py`, `followups.yaml`); migration `0136_fee_followups`; docs/05 §15.1g; docs/08 §26.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-FEE-246 | `POST /fees/accounts/{account_id}/followups` (`fee.followup.record` and `finance.read`, school-wide; `Idempotency-Key`; 201) MUST record one entry: the day (default today), what staff did (`call_made`, `call_no_answer`, `spoke_to_guardian`, `visited_office`, `record_only`), an optional coded outcome, an optional promise (`promised_by`, `promised_amount` optional), an optional pause (`pause_until` with a coded `pause_reason`) or `lift_pause`, an optional `corrects_id` and an optional note. The codes are versioned in `followups.yaml` and equal the API's. | T |
+| FR-FEE-247 | Field rules (422 with field codes): `entry_on` not in the future and at most 14 days back; `promised_by` required with outcome `promised_to_pay` and refused otherwise, not before the entry day, at most 120 days ahead; `promised_amount` > 0 and at most the configured maximum; `pause_until` and `pause_reason` together, the pause from today to at most 60 days ahead; `lift_pause` only while paused and never with a new pause; a `record_only` entry must carry something; a note of at most 200 characters, never a full Aadhaar number (invariant 4). | T |
+| FR-FEE-248 | A correction MUST be a new entry naming the corrected one in `corrects_id` (same account, 422 `corrects_id` `invalid` otherwise); an entry MUST be corrected at most once (409 `already_corrected`, UNIQUE). A corrected entry stays listed with `corrected = true` and no longer counts for the pause or the promise. | T |
+| FR-FEE-249 | `fin.fee_followups` MUST be append-only for the app: `sos_app` SELECT and INSERT, UPDATE only `note_ciphertext` and `key_version` (key rotation), DELETE only by the retention job; RLS ENABLE + FORCE, composite FKs, nothing for `sos_platform` or `sos_readonly`. | T |
+| FR-FEE-250 | `GET /fees/accounts/{account_id}/followups` (`finance.read`) MUST return the state (the pause in force, the latest promise with its status and what was paid since, the last contact) and the entries newest first; the note text only to holders of `fee.followup.record` (others get `has_note`); 404 for another school's account. `fee.followup.record` is granted to the principal and the accountant (lead default). | T |
+| FR-FEE-251 | The automatic fee reminders and the bulk reminders and payment links from the dues list MUST skip an account whose reminders are paused on the send day (`reminders_paused` in `skipped_accounts`; a per-student message with earlier years skips the student when any of its accounts is paused). | T |
+| FR-FEE-252 | The fee wave before an exam MUST skip a student with a fee account paused on the send day (`reminders_paused` in `skipped_students`). | T |
+| FR-FEE-253 | Each send MUST say how many it skipped for a pause: the preview counts (the preview token changes with them) and the automatic run's audit summary (`skipped.reminders_paused`). | T |
+| FR-FEE-254 | The latest promise that counts per account MUST be `kept` when issued receipts dated from the promise day to the promised day reach the amount (any receipt without an amount) or nothing is overdue, `due` until the promised day, `broken` after it. | T |
+| FR-FEE-255 | `GET /fees/followups/promises` (`finance.read`; `?status=due|broken|kept|open`, default `open`; `section_id`, `class_id`) MUST list the dues list's accounts with a promise: student (only those the caller may read are named), class, year, promise, overdue, pause and last contact. Nothing is written. | T |
+| FR-FEE-256 | The promises list MUST give the count of due, due within 7 days, broken and kept promises, and order due promises soonest first, then broken ones with the highest overdue first. | T |
+| FR-FEE-257 | The dues list (`GET /fees/dues`) MUST give each owing row's `paused_until`, `promised_by`, `promise_status` and `last_contact_on`, and `followups` counts for the list (paused, promises due, due soon, broken, no contact in 30 days); counts only, no notes. | T |
+| FR-FEE-258 | The weekly management brief MUST carry counts only: entries logged in the week and, on the day, owing accounts paused, promises due within a week and broken; account counts below the small-cell minimum are hidden. | T |
+| FR-FEE-259 | Purpose limit: insights, Ask, parent pages, DQ and exports MUST NOT import the follow-up modules (import-linter); nothing is shared with lenders, financing partners or sponsors; nothing is printed on a TC, hall ticket or result. | R |
+| FR-FEE-260 | `fees.purge_followups` (daily 03:20 IST, `maintenance`) MUST delete entries older than 3 years once the account's academic year has ended (with their corrections), keeping students under a legal hold (`holds.check`, record class `fee_followups`, scope `student`); audited `fee.followups.retention_purged` (counts). | T |
+| FR-FEE-261 | The access report (subject kind student) MUST list each entry's date, action, outcome, promise and pause under `fee_followups`, never the note or who recorded it. | T |
+| FR-FEE-262 | The note MUST be AES-256-GCM ciphertext under the school's DEK (AAD bound to the row; `CIPHERTEXT_COLUMNS`, re-encryptor `fees_followups`); the full data export (`fees_fee_followups`) has the note in clear and no ciphertext; the offboarding purge deletes the table. | T |
+| FR-FEE-263 | Each entry MUST be audited `fee.followup.recorded` in the same transaction with codes, dates, the amount and flags (`has_note`), never the note text; logs carry ids only (invariant 5). | T |
+| FR-FEE-264 | The web MUST offer a follow-up panel on the student's fee account (log an entry, promise, pause, lift, correct; the history) and on the dues list (each row's status, a "Log follow-up" dialog, the counts), with the limits written in the screen help (no public lists, no naming children, never withholding a TC, exams or results). English strings; usable at 1366×768 and by keyboard. | T |
+| FR-FEE-265 | The web MUST offer Fees > Promises to pay (due, broken, kept, all open) with the counts. | T |
+
+*As built (wave F10, 2026-11-16):* FR-FEE-246..265 are built and tested (`apps/api/tests/fees/test_followups.py`, `test_followups_migration.py`, `apps/api/tests/messaging/test_followup_pauses.py`, the authz matrix and BOLA through `tests/fees/followups_security_support.py`, web `features/fees/followups.test.tsx`). Lead defaults D93-A, PO to confirm: per-account pauses; principal and accountant record; notes 200 characters; pauses 60 days, promises 120 days; retention 3 years after the entry once the year ended.
+
+### 3.57 Attendance-shortage parent letters (FR-ATT-061..080) (FT-07; wave F10; lead defaults, PO to confirm)
+
+From the board attendance eligibility list (§3.52) the school issues a printable parent letter per student and keeps an append-only register of every letter; an optional utility WhatsApp message carries the school's name, the attendance % and the as-of date only. Information only (D16): a letter never blocks anything and never says what the board will do. US-4701..US-4705; migration `0133_attendance_letters`; privacy docs/08 §27.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-ATT-061 | `POST /sections/{id}/attendance-letters` (`attendance_eligibility.manage`, school-wide; `Idempotency-Key`) MUST issue one letter per chosen student (1..200, each once: 422 `duplicate_student`) with the figures of the eligibility list as of today (§3.52: %, attended and counted days, the counting window and its cut-off, the threshold, the status), the kind and the delivery; nothing is sent. 404 for a section the caller does not reach. | T |
+| FR-ATT-062 | The kind MUST fit the student's status: `watch` for `watch`, `below_threshold` and `final_notice` for `at_risk` or `short`; `final_notice` only on or before the cut-off (422 `after_cutoff`); a student of another status or without counted days 422 `letter_not_applicable`, outside the section 422 `student_not_found`, a section outside the rule 422 `eligibility_not_applied`. | T |
+| FR-ATT-063 | The register `sis.attendance_letters` MUST be append-only: one row per letter (student, section, batch, kind, delivery `handed`, `posted` or `whatsapp`, as-of date, %, days, threshold, window start, cut-off, status, rule and text versions, issued by and at); `sos_app` SELECT and INSERT only and a row trigger refuses every UPDATE (`attendance_letters_append_only`); only the offboarding purge deletes. | T |
+| FR-ATT-064 | `GET /attendance-letters/{id}/print` (`attendance_eligibility.read`) MUST answer one A4 letter: the letterhead fields the school filled in (name, address, affiliation, place), reference and date, "to the parent or guardian of" the student, the kind's title and paragraphs from `app/academics/attendance_letters.yaml` (`text_version` kept on each letter), a figures table, the invitation to meet the class teacher, where the figures come from and the signature lines; escaped, Aadhaar-masked, its own CSP with one hashed style block, no scripts; audited `attendance_letter.printed`. | T |
+| FR-ATT-065 | `GET /attendance-letter-batches/{id}/print` (`attendance_eligibility.read`) MUST answer every letter of one issue (one section) as one page each in roll order; audited `attendance_letters.batch_printed` (ids and counts). | T |
+| FR-ATT-066 | The letter text MUST be plain and factual: the percentage, the board's rule and the invitation; the loader MUST refuse threatening words ("barred", "not allowed", "detained", "penalty" and the like) and unknown placeholders. | T |
+| FR-ATT-067 | `GET /attendance-letters?academic_year_id=&section_id=&student_id=&batch_id=` (`attendance_eligibility.read`; class teachers: their sections, 404 for a section filter outside them) MUST list the year's letters newest first (at most 500, `total`, `truncated`) with the kinds and deliveries offered; `GET /attendance-letters/{id}` one of them. 409 `no_current_year`. | T |
+| FR-ATT-068 | Every letter issued MUST be audited in its transaction (`attendance_letter.issued`: batch, student, section, kind, delivery, status, as-of, text version; no names). | T |
+| FR-ATT-069 | The register MUST be in the full data export (`attendance_letters`), the offboarding purge (academics, before the students it points at) and the record class `attendance_and_marks` (C2, `refused_official_record`). | T |
+| FR-ATT-070 | Migration `0133_attendance_letters` MUST be expand-only (the table with RLS ENABLE + FORCE, composite FKs, the offboarding purge policy, the trigger; the message purpose) with a lossy downgrade. | T |
+| FR-ATT-071 | `POST /attendance-letter-batches/{id}/whatsapp/preview` and `POST …/whatsapp` (`message.send` school-wide; the service also needs `attendance_eligibility.read` in the issue's section, else 404) MUST cover only the issue's letters recorded as delivered by WhatsApp; handed and posted letters get no message (`other_letters`). | T |
+| FR-ATT-072 | A guardian MUST be opted in for **attendance** messages on their current number; STOP, quiet hours, the daily cap, the account pause and D31 apply as for every message (`no_optin`, `opted_out`, `optin_for_other_number`, `no_mobile_number`). | T |
+| FR-ATT-073 | One message per letter and guardian, and per student, guardian and as-of date (dedupe key `al:<as-of>`): a second letter of the same date sends nothing again (`already_sent`). | T |
+| FR-ATT-074 | The utility template `attendance_letter` (attendance opt-ins, no button) MUST carry the school's name, the attendance % and the as-of date only (PRV-026: no name, days or rule); Telugu `reviewed: false` with its hash in `app/core/parent_text_hashes.json`. | T |
+| FR-ATT-075 | The preview MUST count letters, students, messages and who is left out by reason, show the English text with the first letter's % and date and the estimated Meta cost, and stores and sends nothing (rate limit `search`); the send recomputes the token (409 `preview_stale`) and is audited `messaging.attendance_letters.sent` with counts. | T |
+| FR-ATT-076 | `msg.messages.purpose` MUST allow `attendance_letter`, rebuilt from the list `0132_followups` left (a test compares both). | T |
+| FR-ATT-077 | The academics access report MUST list a student's letters (issued on, kind, %, as of, delivered). | T |
+| FR-ATT-078 | Logs MUST carry ids and counts only (no names, admission numbers or percentages); nothing reaches an AI provider. | T |
+| FR-ATT-079 | Nothing outside `app.academics` reads the register except the messaging send through `academics.service.attendance_letter_audience` (the letters by WhatsApp with % and date only). | T |
+| FR-ATT-080 | Web: on the eligibility list a manager chooses students (row selection) and issues letters of a fitting kind and delivery; the letter register page lists the letters with print links, prints an issue's batch and, for `message.send` holders, sends the WhatsApp message after a preview; English strings, keyboard and 1366x768; the print routes keep their own CSP through the BFF (`proxy.ts` OWN_CSP_PATHS) with a `render` rate budget. | T |
+
+*As built (wave F10, 2026-11-16):* FR-ATT-061..080 are built and tested (`tests/academics/test_attendance_letters.py`, `tests/messaging/test_attendance_letter_messages.py`, `tests/migrations/test_0133_attendance_letters.py`, `tests/messaging/test_purpose_check.py`, the security suites through `tests/academics/attendance_letters_security_support.py`, `apps/web/src/features/attendance-eligibility/letters.test.tsx`). The prints are HTML pages printed from the browser (like the eligibility sheet), not worker PDFs.
+
+### 3.58 Follow-ups of wave F9 (FR-TALLY-036..045, FR-DISC-024..030, FR-STF-047..055, FR-FEE-266..275) (wave F10)
+
+Four small items left open by wave F9 (US-4801..US-4804; migration `0135_f9_followups`, only for item 4). All *(lead default, PO to confirm)*.
+
+**Sponsor ledgers in the ledger-vs-Tally check (US-4801; FR-TALLY-031..035 follow-up; ADR-0032 unchanged: read-only).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-TALLY-036 | With `sponsor_party` `sponsor` (the default), `GET /tally/vouchers/check` MUST compare each sponsor ledger the voucher export posts to, next to the students' and the receivable ledger; with `student` it MUST compare as before wave F10 (sponsor receipts stay on the family's party). | T |
+| FR-TALLY-037 | With `sponsor_party` `sponsor`, what SchoolOS says a student owed MUST leave out the sponsor-paid share: the `payment`, `payment_reversal` and `refund` ledger entries of the student's sponsor receipts (FM-11, `fin.sponsor_payment_receipts`) up to Tally's as-of date (`fees.service.sponsor_shares_as_of`), in party mode `student` and `receivable` alike. | T |
+| FR-TALLY-038 | Each sponsor ledger MUST be the export's own: the ledger mapped in `sponsor_ledgers`, else the payer name printed on the receipt (cut as the export cuts it, FR-TALLY-033); SchoolOS's balance is what those receipts moved (net of cancellations and refunds; a credit, negative); the row says `kind` `sponsor` and how many students the receipts were for. Rows carry `kind` `student`, `receivable` or `sponsor`. | T |
+| FR-TALLY-039 | A sponsor ledger missing from the last snapshot while SchoolOS shows a balance MUST be listed `missing_in_tally`; a sponsor ledger named like a student's or the receivable ledger already compared is compared once (no second row). | T |
+| FR-TALLY-040 | The answer MUST say `sponsor_party`, `sponsor_ledgers` (sponsor ledgers compared) and `sponsor_share` (what sponsors paid up to the as-of date, 0 with `student`); totals include the sponsor rows. | T |
+| FR-TALLY-041 | Nothing is corrected in SchoolOS or Tally; the check keeps `finance.read` school-wide, the connector and fees gates (404) and RLS (another school's sponsors are never read). Logs carry counts only. | T |
+| FR-TALLY-042 | The web "Compare with Tally" card MUST show each row's kind, what sponsors paid and where it is compared; English strings (Telugu `reviewed: false`). | T |
+| FR-TALLY-043..045 | Reserved. | |
+
+**Staff strength by category from the staff register (US-4802; FR-DISC-020..023 follow-up; ADR-0051, ADR-0067).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-DISC-024 | The draft's `teacher_count_source` MUST also drive `staff_by_category`: with `staff_register` chosen and the register on, the table MUST be the register's working people per register category (`staff.service.staff_counts().by_category`, labels and order of `app/staff/config.yaml`: Teaching, Office and other non-teaching, Transport, Support), categories with nobody left out, and a total; counts only, never names. Lead default: the principal is counted in the category recorded for them in the register (no separate row). | T |
+| FR-DISC-025 | Each derived value of the draft MUST say `from_staff_register` (true for `teachers_total`, `teacher_section_ratio` and `staff_by_category` while the register is used); the web MUST mark those items "From the staff register". | T |
+| FR-DISC-026 | When the register is switched off after it was chosen, `staff_by_category` MUST fall back to memberships (principal, teachers, other staff), as `teachers_total` does (FR-DISC-023); the choice is kept and the draft says so. | T |
+| FR-DISC-027 | `disclosure.published` MUST record `register_items` (the item keys the register filled in that snapshot; empty when memberships were used). An empty register publishes no category table. | T |
+| FR-DISC-028 | No new route, permission or column; another school's register is never counted (RLS). | T |
+| FR-DISC-029..030 | Reserved. | |
+
+**Policy acknowledgements and wellbeing training in a staff subject's access report (US-4803; FR-STF-041..046 follow-up; ADR-0048, ADR-0067; docs/08 §24).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-STF-047 | The access report of a `staff` subject MUST include the policy acknowledgements (FC-10, `compliance.policies.subject_report`) of the login linked to the register entry, if any. | T |
+| FR-STF-048 | It MUST include the wellbeing training sessions (FR-WEL-029, `compliance.wellbeing.subject_report`) attended by that login. | T |
+| FR-STF-049 | Contributors holding staff data by login MUST resolve the login through `staff.service.subject_login()` (a `member` subject's membership, a `staff` subject's linked login, else none), so the sections are the same as the member's own; committees (FR-STF-044) use it too. | T |
+| FR-STF-050 | An entry without a login, an unknown or another school's entry, and other subject kinds MUST get nothing from these contributors (no `None` login may match anyone's rows). | T |
+| FR-STF-051 | Another login's acknowledgements or sessions MUST never appear. | T |
+| FR-STF-052 | Paper briefings of register staff without a login stay where they are: trainings attended, reported by the staff register itself (FR-STF-043). | T |
+| FR-STF-053 | No new route, permission, column or record class; released with the same maker-checker as every report; `subjects.yaml` already lists `staff` for `compliance`. | T |
+| FR-STF-054..055 | Reserved. | |
+
+**Telling the office about new sibling concession suggestions (US-4804; FR-FEE-226..245 follow-up; ADR-0042).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-FEE-266 | After a student is admitted at the admissions desk (ADR-0061) or a fee plan is applied (not a dry run; something created or charged), SchoolOS MUST look for families of that year with a child now `suggested` under the school's sibling rule (FR-FEE-235) and tell the holders of `fee.concession.request` with one in-app notification (`fee.sibling_suggestions.new`), in the same transaction. | T |
+| FR-FEE-267 | A family MUST be told at most once per rule version and year (`fin.sibling_suggestion_notices`, `UNIQUE (tenant_id, rule_id, rule_version, academic_year_id, family_key)`, `ON CONFLICT DO NOTHING`): a later admission or plan apply under the same rule version does not tell it again, even for a further child; saving the rule (a new version) may tell it again. The family key is its first student id (FM-07's family; no family identity is stored). | T |
+| FR-FEE-268 | With fees off, no rule or the rule off, or no new family, nothing is sent. | T |
+| FR-FEE-269 | A child with a pending or approved sibling concession is not `suggested` (FR-FEE-234) and never makes a notice. | T |
+| FR-FEE-270 | A dry run of a plan apply MUST NOT notify. | T |
+| FR-FEE-271 | A notice MUST NEVER create a concession request or change the ledger: the office still asks for each one (`POST /fees/sibling-concessions/requests`) and another person approves it. | T |
+| FR-FEE-272 | The notification MUST carry counts only (`families`, `children`), never names, student ids or amounts, and open `/fees/siblings` (resource type `fee_sibling_suggestions`, resource id the academic year). Logs carry counts and the trigger only. | T |
+| FR-FEE-273 | Another school's families are never counted (RLS). | T |
+| FR-FEE-274 | The table MUST have RLS ENABLE + FORCE, composite FKs (rule, year, student), `sos_app` SELECT and INSERT only (append-only trigger), record class `financial_records`, the full data export (`fees_sibling_suggestion_notices`) and the offboarding purge; migration `0135_f9_followups` downgrades by dropping it. | T |
+| FR-FEE-275 | Reserved. | |
+
+*As built (wave F10, 2026-11-16):* FR-TALLY-036..042, FR-DISC-024..028, FR-STF-047..053 and FR-FEE-266..274 are built and tested (`tests/tally/test_sponsor_ledger_check.py`, `tests/disclosure/test_staff_categories.py`, `tests/compliance/test_staff_subject_reports.py`, `tests/fees/test_sibling_notices.py`, `tests/admissions/test_sibling_notice.py`, `tests/migrations/test_0135_f9_followups.py`, the web suites).
+
+
 ---
+
+### 3.59 In-school go-live checklist (FR-ONB-001..030) (FA-11 school side; wave F10; lead defaults D93-D, PO to confirm)
+
+The school side of FA-11 "time to first value": a checklist for the people who set the school up, each step derived live from the school's own records through the owning module's `service.py` and shown as counts only. Module `app/golive` (`api.py`, `service.py`, `schemas.py`, `config.py`, `steps.yaml`); no migration. The operator half (milestones on the control plane, the onboarding board) is held for an owner decision on an ADR-0020 amendment.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-ONB-001 | `GET /go-live` MUST return one entry per step of `app/golive/steps.yaml`, in its order, with `key`, `status`, `counts`, `threshold` and `href`, and the totals `done`, `todo`, `not_applicable`, `restricted` and `complete` (no step to do, none restricted). Steps are versioned configuration (invariant 13). | T |
+| FR-ONB-002 | A step MUST be `restricted` with no counts when the reader holds none of its `see` permissions, so the checklist never shows more than the screens behind it. | T |
+| FR-ONB-003 | A step whose module is off MUST be `not_applicable` with no counts: fees (the school's fee switch and flag), WhatsApp (not offered on the deployment), Ask documents (AI features off). | T |
+| FR-ONB-004 | Structure: done with a current academic year, at least one live class and one live section of the current year (`tenancy.service`). | T |
+| FR-ONB-005 | Students: done with at least `min` (1) live students, active or provisional (`students.live_student_count`). | T |
+| FR-ONB-006 | Staff: done with at least `min` (2) active members, the owner included, and no active or invited member without a role; break-glass and expired memberships are not counted (`identity.staff_counts`). | T |
+| FR-ONB-007 | Admission register: done when a manual check run has finished and no blocker finding is open (`dq.check_progress`, the counts of `GET /dq/summary` for a school-wide reader). Class teachers: done when every live section of the current year has a class teacher. | T |
+| FR-ONB-008 | WhatsApp: done when the school's account is connected and at least `min` (50) percent of the guardians of live students with a mobile number are opted in to any category on their current number (`messaging.optin_share`). | T |
+| FR-ONB-009 | Fees: done with at least one fee head and one active fee plan (`fees.setup_counts`). | T |
+| FR-ONB-010 | Certificates: done when the letterhead's address, affiliation and place lines are filled and a current academic year exists (serial numbers run per type and year, FR-CERT-006); the certificates issued this year are counted (`certificates.issued_count`). | T |
+| FR-ONB-011 | DPDP: done when every applicable item of the DPDP readiness checklist is done (`privacy.readiness_progress`, the numbers of `GET /privacy/readiness`). Not legal advice. | T |
+| FR-ONB-012 | Portal calendar: done when every board or portal window of the calendar file that is not closed and opens within `min` (60) days carries the school's confirmed dates (`dq.calendar_review`). | T |
+| FR-ONB-013 | Documents: done with at least `min` (3) documents Ask can search (indexed passages; `knowledge.indexed_document_count`). | T |
+| FR-ONB-014 | Every `see` permission MUST exist in the tenant permission catalog; the route MUST declare `require("tenant.structure.manage", scope="school")` (no step-up). | T |
+| FR-ONB-015 | Every `href` MUST be an existing web screen; the web MUST link `todo` steps to it. | T |
+| FR-ONB-016 | The checklist MUST be stateless (no table of its own) and MUST NOT write or audit anything (a read of counts). | T |
+| FR-ONB-017 | `app/golive` MUST NOT import `app.platform`, `app.insights`, `app.knowledge.gateway`, `app.hpc` or `app.staff`; nothing but `app.main` imports it; the control plane gains no tenant read (`tests/platform/test_boundaries.py` unchanged; ADR-0020). | T |
+| FR-ONB-018 | Owner, principal and office admin MUST get 200; other roles 403; every count MUST come from the caller's own school (RLS); another school's records MUST NOT change it. | T |
+| FR-ONB-019 | The school home MUST show the go-live progress (done of the steps that apply, the next step, a link to `/go-live`) in place of the getting-started steps for readers of the checklist on the office and principal homes, until `complete`. | T |
+| FR-ONB-020 | Counts only: no name, student id, phone or early-warning value MAY appear in the answer, the logs or the web (invariants 5, 14). English strings; usable at 1366×768 and by keyboard. | T |
+| FR-ONB-021..030 | Reserved (operator milestones after the ADR-0020 amendment; a school-chosen "not needed" with a coded reason). | |
+
+*As built (wave F10, 2026-11-16):* FR-ONB-001..020 are built and tested (`apps/api/tests/golive/`: `test_sources.py` per step source, `test_api.py` over HTTP, `test_config.py`; the authz matrix; web `src/features/golive/golive.test.tsx`; e2e `f3.spec.ts`). Lead defaults D93-D, PO to confirm: the permission `tenant.structure.manage` is reused (no new permission, no role change); the thresholds above; stateless (no "not needed" marks).
+
+### 3.60 Internal exam schedule, seating plans, hall tickets and invigilation (FR-EXM-001..050) (ADR-0074; wave F10; lead defaults, PO to confirm)
+
+The school's own exams (`sis.exams`) get a date sheet, rooms, a seating plan per session, hall tickets and invigilation duties. Not a class timetable (docs/01 §7.3). Hall tickets never check fees (D16). Rules and limits in `app/academics/exam_schedule.yaml`. US-5001..US-5007; migration `0137_exam_seating`.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-EXM-001 | Permissions `exam.schedule.read` (principal, office admin, exam coordinator school-wide; class teacher and teacher scoped) and `exam.schedule.manage` (principal, office admin, exam coordinator; school-wide only) MUST guard every route; seating plans, door lists and the duty chart are school-wide reads (`scope="school"`). | T |
+| FR-EXM-002 | `GET /exams/{id}/schedule` MUST answer the exam's papers of the classes the caller reaches (all for school-wide holders), the classes with their catalogue subjects, the sessions (date, `FN`/`AN`, classes, plan id, status, seated count), the session defaults from `exam_schedule.yaml`, the count of papers with warnings and `can_manage`; 404 for another school's exam. | T |
+| FR-EXM-003 | `PUT /exams/{id}/schedule` (`exam.schedule.manage`) MUST replace the schedule: entries with `id` are updated (optional `expected_version`, 412 `schedule_changed`), new ones added, saved ones left out removed; omitted times take the session's default window; audited `exam.schedule.saved` with counts. | T |
+| FR-EXM-004 | A paper's subject MUST be an active subject of the class's catalogue for the exam's year (422 `subject_not_in_catalogue`); one paper per class and subject (422 `duplicate_paper`; DB unique); the class needs a section in the year (422 `class_not_found`); `ends_at` after `starts_at` (422 `invalid_window`); a saved paper's class cannot change (422 `class_changed`); at most `limits.max_entries` papers (422 `too_many`). | T |
+| FR-EXM-005 | The same class twice in one session MUST be a warning `clash` on both papers, never a refusal. | T |
+| FR-EXM-006 | A date the school calendar (FT-06) keeps as a holiday or vacation for the class MUST warn `holiday` (with the entry's name); a weekly or Saturday off `not_working_day`; a date outside the academic year `outside_year`. Without a calendar only `outside_year` is checked. | T |
+| FR-EXM-007 | Changing, adding or removing a paper of a session whose seating plan is locked MUST be refused (409 `seating_plan_locked`). | T |
+| FR-EXM-008 | The schedule is the school's internal date sheet only: no weekly periods, teachers per period or class timetable (docs/01 §7.3). | T |
+| FR-EXM-009 | `GET /exam-rooms` (`exam.schedule.read`) and `POST /exam-rooms` (`exam.schedule.manage`, `Idempotency-Key`) MUST list and add rooms: name (1..60, unique per school ignoring case, 409 `room_name_taken`), bench rows 1..40, benches per row 1..12, seats per bench 1..3, `capacity` = rows x benches x seats; at most `limits.max_rooms` (422 `too_many`); audited. | T |
+| FR-EXM-010 | `PUT /exam-rooms/{id}` (`If-Match`) MUST change or archive (`active` false) a room; rooms are never deleted; plans keep the grid they were made with (snapshot in `sis.seating_plan_rooms`). | T |
+| FR-EXM-011 | `POST /exams/{id}/seating-plans` (`exam.schedule.manage`) MUST make the plan of one session (date, session, rooms in fill order) or remake it while a draft; 422 `session_not_scheduled`, `room_not_found`, `room_archived`, `duplicate_room`, `too_many` (rooms > `max_plan_rooms`), `no_students`, `too_many_students` (> `max_plan_students`), `not_enough_seats` (with the counts); 409 `seating_plan_locked`. | T |
+| FR-EXM-012 | The students sitting a session MUST be those actively enrolled (this year) in a section of a class with a paper in that session, ordered by class order, section name, roll number, name and id. | T |
+| FR-EXM-013 | Seats MUST be assigned by `interleave-v1` (`app/academics/exam_seating.py`, ADR-0074): seats in room order, front row first, left to right by seat column; each seat takes the class with the most students left that differs from its left and front neighbours (ties: class order, then id); when none differs, the largest class anyway, counted in `same_class_neighbours`. Capacity is never exceeded and no seat holds two students (DB unique). | T |
+| FR-EXM-014 | The algorithm MUST be deterministic: the same students and rooms give the same plan. | T |
+| FR-EXM-015 | Two classes of equal size MUST sit with no two neighbours (left, right, front, behind; across the gap between benches too) from the same class. | T |
+| FR-EXM-016 | Seats MUST be labelled `R{row}-B{bench}` with `-A`/`-B`/`-C` for the seat on a bench of two or three. | T |
+| FR-EXM-017 | `GET /seating-plans/{id}` (`exam.schedule.read` school-wide) MUST answer the rooms with their grid, seats (student, roll, admission number, class and section, label, version), invigilators, `students`, `sitting_now`, `not_seated` and `ETag`. | T |
+| FR-EXM-018 | `POST /seating-plans/{id}/seat-moves` (`exam.schedule.manage`, `If-Match`) MUST move a seated student to a seat of a plan room; a student already there takes the first one's seat (swap, one transaction with the seat constraint deferred); 409 `seating_plan_locked`; 422 `student_not_seated`, `seat_not_in_room`; `same_class_neighbours` recomputed; audited. | T |
+| FR-EXM-019 | `POST /seating-plans/{id}/lock` (`If-Match`) MUST lock a plan (idempotent); the web locks before opening the door lists, so a printed plan is a locked plan; audited `exam.seating_plan.locked`. | T |
+| FR-EXM-020 | `POST /seating-plans/{id}/unlock` (`If-Match`) MUST require a reason of at least `min_unlock_reason_chars` (422 `reason_too_short`; no Aadhaar numbers), keep it on the plan with who and when, and audit `exam.seating_plan.unlocked` with the reason's length (not its text); 409 `seating_plan_not_locked`. | T |
+| FR-EXM-021 | Remaking a draft plan MUST keep the invigilators of rooms that stay in it. | T |
+| FR-EXM-022 | Every plan write MUST bump the plan's `version`; a stale `If-Match` answers 412. | T |
+| FR-EXM-023 | Reserved. | - |
+| FR-EXM-024 | Reserved. | - |
+| FR-EXM-025 | `GET /exams/{id}/sections/{sid}/hall-tickets/print` (`exam.schedule.read` in the section's scope; 404 outside it or for another year's section) MUST answer one A4 page per student: school name, exam, student name, class and section, roll and admission numbers, the papers of the class (date, session, time, subject) and the room and seat of each session whose plan is locked (else "To be announced"), the note from `exam_schedule.yaml` and signature lines; audited `exam.hall_tickets.printed` with counts. | T |
+| FR-EXM-026 | Hall tickets MUST never carry a photo (SchoolOS keeps none), an Aadhaar digit (escaped and masked) or anything about fees. | T |
+| FR-EXM-027 | Owner decision D16: hall tickets MUST NOT be withheld, marked or delayed for unpaid fees; the feature never imports `app.fees`. | T |
+| FR-EXM-028 | At most `limits.max_hall_tickets` students per section print (422 `too_many_students`). | T |
+| FR-EXM-029 | Print views MUST be self-contained (one hashed style block in their own CSP, no scripts or images) and listed in the web proxy's `OWN_CSP_PATHS`, with `render` rate budgets. | T |
+| FR-EXM-030 | `POST .../hall-tickets/pdf` (`Idempotency-Key`, 202) MUST queue the section's tickets as one PDF (`app.exports` module document, kind `hall_tickets`); 422 `no_students`; audited `export.requested`. | T |
+| FR-EXM-031 | `GET /hall-ticket-files/{id}` and `/download-url` MUST answer the file's state and a 5-minute link only to callers who still reach its section (404 otherwise); 409 `export_not_ready`, `export_failed`, `export_expired`. | T |
+| FR-EXM-032 | Reserved. | - |
+| FR-EXM-033 | `GET /exam-invigilators` (`exam.schedule.manage`) MUST list active members whose roles grant `exam.schedule.read`, by name. | T |
+| FR-EXM-034 | `PUT /seating-plans/{id}/invigilators` (`If-Match`) MUST replace the plan's duties per room (at most `max_invigilators_per_room`); one room per person per session (422 `invigilator_twice`, DB unique); only eligible members (422 `invigilator_not_eligible`) and plan rooms (422 `room_not_in_plan`); allowed on a locked plan; audited with counts. | T |
+| FR-EXM-035 | Reserved. | - |
+| FR-EXM-036 | `GET /invigilation-duties/mine` (`exam.schedule.read`) MUST list the caller's own duties (exam, date, session, room). | T |
+| FR-EXM-037 | `GET /seating-plans/{id}/door-lists/print` (school-wide) MUST answer one page per room of a locked plan (409 `seating_plan_not_locked`): invigilators, papers, the seat map (front at the top, class-section and roll per seat) and the students by seat; audited `exam.seating_plan.printed`. | T |
+| FR-EXM-038 | `GET /exams/{id}/duty-chart/print` (school-wide) MUST answer every session and room with students, invigilators and the plan's status; audited `exam.duty_chart.printed`. | T |
+| FR-EXM-039 | Reserved. | - |
+| FR-EXM-040 | Reserved. | - |
+| FR-EXM-041 | Every write and print MUST be audited in its transaction with ids and counts; logs carry ids and counts only (no names); nothing reaches an AI provider. | T |
+| FR-EXM-042 | Migration `0137_exam_seating` MUST be expand-only: six `sis` tables with RLS ENABLE + FORCE, composite FKs, the offboarding purge policy, column grants (no TRUNCATE; DELETE only for papers, plan rooms, seats and duties), the `hall_tickets` export kind and the two permissions; downgrade drops them and the kind's print jobs. | T |
+| FR-EXM-043 | The tables MUST be in the full data export, the academics offboarding purge and the record class `exam_seating` (C2, `refused_official_record`). | T |
+| FR-EXM-044 | Reserved. | - |
+| FR-EXM-045 | The academics access report MUST list a student's exam seats (exam, date, session, room, seat). | T |
+| FR-EXM-046 | Web: `/exam-schedule` (exams of the year), the exam's schedule grid (class x subject: date, session, times, warnings), rooms, a session's seating plan with the seat map and keyboard swap, lock/unlock with reason, invigilators, and the prints (hall tickets per section, PDF, door lists, duty chart); English strings; usable at 1366x768 and with the keyboard. | T |
+| FR-EXM-047 | Reserved. | - |
+| FR-EXM-048 | Reserved. | - |
+| FR-EXM-049 | Reserved. | - |
+| FR-EXM-050 | Reserved. | - |
+
+*As built (wave F10, 2026-11-16):* FR-EXM-001..046 are built and tested (`tests/academics/test_exam_schedule.py`, `test_exam_seating_algorithm.py`, `test_exam_seating_migration.py`, the security suites, `apps/web/src/features/exam-schedule`). Lead defaults (PO to confirm): two sessions a day (FN 09:30-12:30, AN 14:00-17:00); every enrolled student of a class sits each of its papers (no optional-subject choice per student); rooms fill one after another (fewest rooms); unlock by `exam.schedule.manage` (not principal-only) with a 10-character reason; duties may change on a locked plan; invigilators are members holding `exam.schedule.read`; no photo on hall tickets.
 
 ## 4. Non-functional requirements
 

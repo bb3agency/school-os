@@ -1,0 +1,87 @@
+# In-school go-live checklist (FA-11 school side; FR-ONB-001..FR-ONB-020; lead decision D93-D).
+# Versioned configuration shipped inside the package (app/golive/config.py reads it; invariant 13).
+#
+# Every step is derived live from the school's own records, in the school's own tenant_session,
+# through the owning module's service.py (CLAUDE.md §4). Only counts leave a source: no names,
+# no student ids, no child-level values, no early-warning (insights) data. Nothing here is sent
+# to the control plane (ADR-0020: the operator half of FA-11 waits for an owner decision).
+#
+# Fields per step
+#   key        stable code (web i18n `goLive.steps.<key>`); order here is the order on the page
+#   source     the function in app/golive/service.py SOURCES that takes the counts (each once)
+#   module     null (always applies) or the switch that makes the step "not applicable":
+#              fees (the school's fee switch), messaging (WhatsApp offered on this deployment),
+#              ask (the school's AI features setting)
+#   see        permissions of the screen behind the step (any one); a reader without them gets
+#              the step as "restricted" with no counts, so the checklist never widens what a
+#              person can see (as the home page and the weekly brief do)
+#   href       the web screen that fixes the step
+#   min        the lead-default threshold the step uses (PO to confirm), when it has one
+version: 1
+
+steps:
+  - key: structure
+    source: structure
+    module: null
+    see: [tenant.structure.manage]
+    href: /settings/structure
+  - key: students
+    source: students
+    module: null
+    see: [student.read_basic]
+    href: /imports
+    # At least this many live students (active or provisional).
+    min: 1
+  - key: register
+    source: register
+    module: null
+    see: [dq.findings.read]
+    href: /findings
+  - key: staff
+    source: staff
+    module: null
+    see: [user.manage, role.assign]
+    href: /settings/users
+    # Active members including the owner: 2 means at least one colleague accepted.
+    min: 2
+  - key: class_teachers
+    source: class_teachers
+    module: null
+    see: [tenant.structure.manage]
+    href: /settings/structure
+  - key: whatsapp
+    source: whatsapp
+    module: messaging
+    see: [messaging.configure, message.read]
+    href: /settings/whatsapp
+    # Opt-in share (percent of guardians with a mobile number) that counts as done.
+    min: 50
+  - key: fees
+    source: fees
+    module: fees
+    see: [fee.manage, finance.read]
+    href: /fees/setup
+  - key: certificates
+    source: certificates
+    module: null
+    see: [certificate.read]
+    href: /settings/school
+  - key: dpdp
+    source: dpdp
+    module: null
+    see: [privacy.read]
+    href: /privacy/readiness
+  - key: calendar
+    source: calendar
+    module: null
+    see: [dq.readiness.read]
+    href: /findings/calendar
+    # Board and portal windows opening within this many days must carry confirmed dates.
+    min: 60
+  - key: documents
+    source: documents
+    module: ask
+    see: [document.read]
+    href: /documents/new
+    # Documents Ask can search (indexed passages).
+    min: 3

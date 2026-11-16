@@ -101,7 +101,11 @@ def test_FR_DISC_015_registered_students_per_class_with_small_counts_suppressed(
 
 def test_FR_DISC_015_no_students_means_not_recorded(api: Any, school: Any) -> None:
     res = api.call(school.people["principal"], "GET", f"{BASE}/draft")
-    assert res.json()["from_schoolos"]["registered_students"] == {"value": None, "table": None}
+    assert res.json()["from_schoolos"]["registered_students"] == {
+        "value": None,
+        "table": None,
+        "from_staff_register": False,
+    }
 
 
 def test_FR_DISC_016_staff_strength_by_category_is_counts(api: Any, school: Any) -> None:

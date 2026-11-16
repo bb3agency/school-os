@@ -2069,6 +2069,12 @@ def billable_answers_this_month(session: Session, now: dt.datetime) -> tuple[int
     return used, tenancy.ai_answer_allowance(session)
 
 
+def indexed_document_count(session: Session) -> int:
+    """How many of the school's documents Ask can search now (they have indexed passages), for
+    the go-live checklist (FR-ONB-013). A count only; no title or text."""
+    return len(repo.indexed_document_ids(session))
+
+
 __all__ = [
     "ASK",
     "BRIEF_SOURCE",
@@ -2134,6 +2140,7 @@ __all__ = [
     "export_records",
     "get_service",
     "has_personal_numbers",
+    "indexed_document_count",
     "purge_memories",
     "purge_old_queries",
     "purge_orphan_vectors",

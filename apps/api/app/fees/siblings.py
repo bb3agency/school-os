@@ -33,6 +33,13 @@ modules use ``app.fees.service``).
 - **Report (FR-FEE-238..240).** Rule concessions by position: requests, approved amount,
   reversed amount and the net cost to the school; hand-entered sibling concessions for
   comparison.
+- **Notice of new suggestions (wave F10, FR-FEE-266..275; lead default, PO to confirm).** When
+  a student is admitted at the admissions desk or a fee plan is applied, families of that year
+  with a child now ``suggested`` that were not told before under the rule's current version get
+  one in-app notification to the holders of ``fee.concession.request`` (counts only, opening
+  ``/fees/siblings``). A family is told once per rule version and year
+  (``fin.sibling_suggestion_notices``); saving the rule again (a new version) may tell it again.
+  Nothing is requested or applied: the office still asks for each concession itself.
 
 Answers carry ids, names, class and admission number only; never a date of birth or an
 admission date (the order is shown as a position). Audit summaries carry ids, codes, counts and
@@ -87,6 +94,7 @@ from app.fees.sibling_schemas import (
     SiblingTierOut,
 )
 from app.identity import service as identity
+from app.notifications import service as notifications
 from app.students import service as students
 from app.tenancy import service as tenancy
 
@@ -737,6 +745,71 @@ def suggestions(
         suggestions=rows[:limit],
         ends=end_rows[:limit],
     )
+
+
+# --- notice of new suggestions (FR-FEE-266..275) ------------------------------------------------
+
+NOTICE_TEMPLATE: Final = "fee.sibling_suggestions.new"
+NOTICE_TRIGGERS: Final = frozenset({"admission", "plan_applied"})
+
+
+def notify_new_suggestions(
+    session: Session, academic_year_id: uuid.UUID | None, *, trigger: str
+) -> int:
+    """Tell the holders of ``fee.concession.request`` about families of the year (default:
+    current) that now have a child ``suggested`` under the rule and were not told before for
+    the rule's version (FR-FEE-266..270). One notification per call, counts only (families and
+    children), linking to the suggestions list; returns the families told. Nothing is requested
+    or applied (FR-FEE-271). Runs in the caller's transaction (an admission or a plan apply);
+    with fees off, no rule, the rule off or no new family it does nothing. Logs counts only."""
+    if trigger not in NOTICE_TRIGGERS:
+        raise ValueError(trigger)
+    if not c.fees_on(session, repo.current_tenant_id(session)):
+        return 0
+    rule = srepo.get_rule(session)
+    if rule is None or not rule.enabled:
+        return 0
+    pic = _picture(session, academic_year_id)
+    if pic.rule is None or pic.year_id is None:
+        return 0
+    by_family: dict[uuid.UUID, int] = defaultdict(int)
+    for x in pic.candidates:
+        if x.status != "suggested":
+            continue
+        family = pic.families.family_of.get(x.account.student_id)
+        if family is None:
+            continue
+        by_family[min(pic.families.members[family])] += 1
+    if not by_family:
+        return 0
+    told = srepo.record_notices(
+        session,
+        [
+            {
+                "id": new_id(),
+                "rule_id": pic.rule.id,
+                "rule_version": pic.rule.version,
+                "academic_year_id": pic.year_id,
+                "family_key": key,
+                "children": min(count, 50),
+                "trigger": trigger,
+            }
+            for key, count in sorted(by_family.items(), key=lambda kv: str(kv[0]))
+        ],
+    )
+    if not told:
+        return 0
+    children = sum(by_family[k] for k in told)
+    notifications.notify(
+        session,
+        tenant_id=repo.current_tenant_id(session),
+        recipients=notifications.PermissionSelector(c.CONCESSION_REQUEST),
+        template_key=NOTICE_TEMPLATE,
+        params={"families": len(told), "children": children},
+        resource_id=pic.year_id,  # a list notice: opens the sibling suggestions
+    )
+    log.info("fees.sibling_suggestions.notified", count=len(told), trigger=trigger)
+    return len(told)
 
 
 _POSITION_WORDS: Final = {2: "2nd", 3: "3rd"}
