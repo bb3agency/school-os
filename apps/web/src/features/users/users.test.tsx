@@ -833,3 +833,64 @@ describe("helpers", () => {
     expect(screen.getByLabelText("Librarian")).toBeEnabled();
   });
 });
+
+describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
+  const UNLOCK = `POST /bff/api/v1/users/${USER}/sign-in-unlock`;
+  const copy = detailCopy.unlock;
+  const dialogName = copy.dialogTitle.replace("{name}", "Lakshmi Sample");
+
+  async function unlock() {
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    await userEvent.click(await screen.findByRole("button", { name: copy.button }));
+    const dialog = screen.getByRole("dialog", { name: dialogName });
+    await userEvent.click(within(dialog).getByRole("button", { name: copy.button }));
+    return dialog;
+  }
+
+  it("unlocks after the global step-up and says 'Sign-in unlocked' when a lockout was active", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    const prompt = vi.fn(async () => true);
+    unregisterStepUp = registerStepUpHandler("staff", prompt);
+    let attempts = 0;
+    stub.routes[UNLOCK] = () => {
+      attempts += 1;
+      return attempts === 1
+        ? problem(428, "step_up_required", { step_up_url: "/bff/auth/step-up?next=%2F" })
+        : Response.json({ user_id: USER, was_locked: true });
+    };
+    const dialog = await unlock();
+    expect(await within(dialog).findByText(copy.unlockedTitle)).toBeInTheDocument();
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(stub.callsTo(UNLOCK)).toHaveLength(2);
+    expect(stub.callsTo(UNLOCK)[1]?.body ?? "").toBe("");
+  });
+
+  it("says 'This person was not locked out' when nothing was locked", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    stub.routes[UNLOCK] = () => Response.json({ user_id: USER, was_locked: false });
+    const dialog = await unlock();
+    expect(await within(dialog).findByText(copy.notLockedTitle)).toBeInTheDocument();
+    expect(within(dialog).queryByText(copy.unlockedTitle)).toBeNull();
+  });
+
+  it("is not offered without user.manage, on your own account or for a removed person", async () => {
+    setMe([READ_BASIC]);
+    serveUser(user());
+    const first = renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Lakshmi Sample" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: copy.button })).toBeNull();
+    first.unmount();
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user({ id: ME_USER }));
+    const second = renderWithIntl(<UserDetailScreen userId={ME_USER} />);
+    expect(await screen.findByText("This is you")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.button })).toBeNull();
+    second.unmount();
+    serveUser(user({ status: "removed" }));
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByText("This person has been removed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.button })).toBeNull();
+  });
+});
