@@ -109,7 +109,7 @@ apps/api/app/
                  staff_register_enabled; counts-only provider (ADR-0067)
   devtools/      synthetic data generator (make seed-synthetic; local/ci only)
 apps/api/migrations/  Alembic revisions 0001_baseline … 0138_invoice_reminders (linear chain; `alembic heads` shows the current head)
-apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
+apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/ large-school budgets)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
 apps/web/        Next.js app (app router, BFF route handlers, i18n; operator UI under /[locale]/platform/*)
