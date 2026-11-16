@@ -151,6 +151,8 @@ export async function chooseSchool(tenantId: string): Promise<string | null> {
   }
   if (response.ok) {
     forgetSessionInfo("staff");
+    // ADR-0078 (FR-ATT-082): another school is another session; no draft of this one stays.
+    clearDeviceDrafts();
     return null;
   }
   const problem = (await response.json().catch(() => ({}))) as { code?: string };

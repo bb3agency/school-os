@@ -1,0 +1,80 @@
+# ADR-0078: Unsaved entry drafts in the browser on shared office PCs
+
+| Field | Value |
+|---|---|
+| Status | **Accepted (lead, 2026-11-17; wave F12, lead decision D95, PO to confirm)** |
+| Date | 2026-11-17 |
+| Deciders | Lead engineer (wave F12, agent E) |
+| Amends / supersedes | Extends the FT-11 attendance drafts (lead decision D87; FR-ATT-026..035) to the marks grid with one shared library. Related: docs/07 §5.2 (BFF session, nothing secret in browser storage), docs/08 (privacy), docs/17 §4.1 (sheet grid, unsaved work) |
+
+## Context
+
+Clerks and teachers enter attendance and marks on shared office PCs with patchy internet. When
+the connection drops or the tab closes, typed marks are lost; a save whose answer was lost and
+is pressed again meets the version check (412 `marks_changed`) as if someone else had changed
+the marks. Attendance already keeps an unsent day on the device (FT-11, D87); the marks grid kept
+nothing and its save took no `Idempotency-Key`.
+
+Keeping work in the browser on a shared PC is a privacy question first: the next person at the
+PC must never see the previous person's data, and nothing personal may sit in storage that
+outlives the session. A service worker, an offline student list or Background Sync would solve
+more, but they keep personal data on the device and are not Baseline Widely Available.
+
+## Decision
+
+1. **What a draft holds.** Ids and codes only: student ids, marks numbers or `AB`, status codes,
+   the subject (a catalogue subject's name or the typed subject, letters, digits and `.&()/-`
+   only), the maximum marks, the section and exam ids. Never a student's name, admission or roll
+   number, date of birth, phone or free text about a child. Each screen passes a zod schema; a
+   value that does not pass is not written (and a stored draft that does not pass is removed
+   unread).
+2. **Where and how long.** `localStorage` (a closed tab must not lose the work, so not
+   `sessionStorage`), one key per screen, school, member and scope:
+   `sos.draft.entry.<screen>.<tenant id>.<membership id>.<scope ids>`; key segments are ids only.
+   Kept for 12 hours (`ENTRY_DRAFT_KEEP_HOURS`), then removed unread. Attendance keeps its D87
+   key and its `draft_keep_hours` (default 24, from the API).
+3. **Who sees it.** When an entry screen opens, every entry draft of another school or member,
+   expired or unreadable, is removed unread (a session or member change on the PC). Every draft
+   under `sos.draft.` is removed on sign-out, "Sign out everywhere", Lock now, the idle timeout,
+   on the signed-out page and when the person switches school (`lib/device-drafts`). The BFF
+   sign-out route sends no `Clear-Site-Data` (it would also clear the per-PC display settings);
+   the client clears drafts before it leaves the page, and the signed-out page clears again in
+   case it could not.
+4. **Never sent on its own.** A kept draft is offered when the screen opens: "You have unsaved
+   entries from 10:42" with Restore and Discard. Nothing is put back into the form, and nothing
+   is sent, until the person presses Restore and then Save. (Attendance keeps D87: a day whose
+   Save the teacher pressed and that did not reach the school is a pending save, not a draft,
+   and is retried with the same key; a day never saved is only shown and sent on Save.)
+5. **A failed save.** The entries stay. A failure that did not reach the school (no network,
+   timeout, 5xx, 429, 409 `idempotency_in_progress`) shows "Not saved" in plain language with
+   Retry; a refusal with a reason is shown as before. Retry sends the same body with the same
+   `Idempotency-Key`; any edit makes a new key. `POST /sections/{id}/exams/{id}/marks` now
+   accepts `Idempotency-Key` like the attendance save (replay of the first answer, no second
+   save or audit event; a failure is not kept, so the retry meets the same checks).
+6. **Leaving and offline.** Unsaved entries ask before the tab closes (`beforeunload`) and
+   before links and Back inside SchoolOS (the existing `useUnsavedChangesWarning`). A "You are
+   offline" line follows `navigator.onLine` and the `online` and `offline` events. All Baseline
+   Widely Available; no Navigation API, no service worker, no Background Sync.
+7. **Storage failures.** Every storage access is wrapped in try/catch; a private window or
+   blocked or full storage keeps the entries for the page only and the failed-save message says
+   so.
+8. **HPC.** The holistic progress card grid gets the leave warning and the offline line but no
+   device draft: its text cells may describe the child, which the rule in 1 forbids.
+
+## Consequences
+
+- One library (`lib/entry-drafts.ts`, `lib/use-entry-draft.ts`, `lib/use-online.ts`,
+  `features/sheets/EntryRecovery.tsx`) for any later entry grid.
+- A marks save is repeat-safe; the committed OpenAPI document and the TypeScript client gain the
+  optional `Idempotency-Key` header on the marks save (regenerated by the lead).
+- A person who switches school loses their unsent drafts of the first school (warned by the
+  leave prompt on the entry screens). Accepted for the least data on the device.
+- The marks draft holds the subject name as typed when the class has no subject catalogue.
+  Subject names are not personal data; the character set keeps out anything else.
+
+## Alternatives considered
+
+- **`sessionStorage` only.** Clears on tab close, which is the loss this ADR is about.
+- **Service worker with an offline queue.** Keeps personal data on the device, sends on its own,
+  not needed for the failure seen in pilots (short drops), and adds a moving part to the CSP.
+- **Server-side drafts.** Needs network, which is what is missing.
