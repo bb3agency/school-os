@@ -156,3 +156,37 @@ run "support_client_needs_the_operator_pool" {
 
   expect_failures = [var.create_support_client]
 }
+
+# ADR-0077 (FR-IAM-019, SEC-055): the auth-events Lambda and the reset triggers exist only when
+# auth_events_url is set, and only on the staff pool.
+run "auth_events_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_lambda_function.auth_events) == 0 && output.auth_events_secret_arn == null
+    error_message = "No auth-events Lambda or secret unless auth_events_url is set."
+  }
+}
+
+run "auth_events_on_the_staff_pool_only" {
+  command = apply
+
+  variables {
+    auth_events_url = "https://api.example.test/api/v1/webhooks/cognito-auth-events"
+  }
+
+  assert {
+    condition     = length(aws_lambda_function.auth_events) == 1 && length(aws_lambda_permission.auth_events_cognito) == 1
+    error_message = "One auth-events Lambda, invocable by the staff pool."
+  }
+
+  assert {
+    condition     = aws_lambda_permission.auth_events_cognito[0].source_arn == aws_cognito_user_pool.this["tenant"].arn
+    error_message = "Only the staff pool may invoke the auth-events Lambda."
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_log_subscription_filter.auth_events) == 0
+    error_message = "No lockout log subscription without a PLUS log group."
+  }
+}

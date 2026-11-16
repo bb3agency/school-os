@@ -149,3 +149,26 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "auth_events_url" {
+  description = "ADR-0077: https URL of POST /api/v1/webhooks/cognito-auth-events. null (default) = no auth-events Lambda and no reset triggers."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.auth_events_url == null || startswith(coalesce(var.auth_events_url, "x"), "https://")
+    error_message = "auth_events_url must be an https URL."
+  }
+}
+
+variable "lockout_log_group_name" {
+  description = "ADR-0077, PLUS plan only: log group of the staff pool's exported user auth events to subscribe for lockouts. null = none."
+  type        = string
+  default     = null
+}
+
+variable "lockout_log_rule" {
+  description = "ADR-0077: JSON {\"match\": {field: value}, \"sub_field\": field} selecting lockout records, written from real AUDIT-mode records. null = lockout path off."
+  type        = string
+  default     = null
+}
