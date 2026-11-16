@@ -109,7 +109,11 @@ def test_US_2901_AC1_derived_values_come_from_schoolos(api: Any, school: Any) ->
     categories = dict(map(tuple, derived["staff_by_category"]["table"]["rows"]))
     assert categories["Principal"] == "1"
     assert "staff_by_role" not in derived  # version 1 only; version 2 has staff by category
-    assert derived["fee_structure"] == {"value": None, "table": None}  # fees are off
+    assert derived["fee_structure"] == {
+        "value": None,
+        "table": None,
+        "from_staff_register": False,
+    }  # fees are off
     assert body["missing"] == [
         "affiliation_no",
         "school_code",

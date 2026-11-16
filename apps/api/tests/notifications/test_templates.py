@@ -60,6 +60,9 @@ NUMERIC = {
     "credits",
     # FO-03 (FR-UDI-038): UDISE+ to-do items waiting too long in the portal reminder.
     "todo",
+    # Wave F10 (FR-FEE-266): families and children newly suggested under the sibling rule.
+    "families",
+    "children",
 }
 
 
