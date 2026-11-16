@@ -11,7 +11,7 @@ import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { istLocalInput } from "@/features/breaches/schema";
-import { useApiQuery } from "@/lib/bff/query";
+import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDateTime } from "@/lib/format";
 import { useCan, useOperatorMe } from "../data";
 import {
@@ -24,11 +24,11 @@ import {
   RESTORE_CHECKS,
   RESULTS,
   contactSchema,
-  contactState,
-  restoreDrill,
-  restoreDrillPage,
+  designateCertInContact,
+  fetchCertInContact,
+  fetchRestoreDrills,
+  recordRestoreDrill,
   restoreDrillSchema,
-  useDrillsCall,
   type RestoreDrill,
 } from "./data";
 
@@ -72,10 +72,8 @@ export function DrillsScreen() {
 
 function ContactCard({ designate }: { designate: boolean }) {
   const t = useTranslations("platform.drills");
-  const call = useDrillsCall();
-  const state = useApiQuery(DRILL_KEYS.contact, () =>
-    call("GET", "/settings/cert-in-contact", contactState),
-  );
+  const api = useBffClient("operator");
+  const state = useApiQuery(DRILL_KEYS.contact, () => fetchCertInContact(api));
   const current = state.status === "ready" ? state.data.current : null;
   return (
     <Card
@@ -93,9 +91,7 @@ function ContactCard({ designate }: { designate: boolean }) {
             schema={contactSchema}
             invalidate={[DRILL_KEYS.contact]}
             errorNamespace="platform.drills"
-            submit={(data) =>
-              call("PUT", "/settings/cert-in-contact", contactState, { body: data })
-            }
+            submit={(data) => designateCertInContact(api, data)}
           >
             {(errors) => (
               <>
@@ -157,11 +153,9 @@ function MetPill({ met, minutes, target }: { met: boolean; minutes: number; targ
 function RestoreDrills({ manage }: { manage: boolean }) {
   const t = useTranslations("platform.drills");
   const tc = useTranslations("common");
-  const call = useDrillsCall();
+  const api = useBffClient("operator");
   const [now] = useState(() => istLocalInput());
-  const list = useApiQuery(DRILL_KEYS.restore, () =>
-    call("GET", "/restore-drills?limit=50", restoreDrillPage),
-  );
+  const list = useApiQuery(DRILL_KEYS.restore, () => fetchRestoreDrills(api));
   const columns: ColumnV2<RestoreDrill>[] = [
     {
       key: "when",
@@ -235,12 +229,7 @@ function RestoreDrills({ manage }: { manage: boolean }) {
             schema={restoreDrillSchema}
             invalidate={[DRILL_KEYS.restore]}
             errorNamespace="platform.drills"
-            submit={(data, idempotencyKey) =>
-              call("POST", "/restore-drills", restoreDrill, {
-                body: data,
-                headers: { "Idempotency-Key": idempotencyKey },
-              })
-            }
+            submit={(data, idempotencyKey) => recordRestoreDrill(api, data, idempotencyKey)}
           >
             {(errors) => (
               <>

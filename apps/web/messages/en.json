@@ -566,6 +566,18 @@
           "sentTitle": "Invitation email on its way",
           "sentBody": "It should arrive in a few minutes. The invitation works until {date}.",
           "noEmail": "There is no email address for this person, so the invitation can't be emailed. Add one with Edit details, or give them their sign-in ID yourself."
+        },
+        "unlock": {
+          "title": "Sign-in lockout",
+          "body": "After too many failed sign-ins, SchoolOS makes a person wait before trying again. If {name} is locked out and has confirmed who they are, you can unlock them here.",
+          "button": "Unlock sign-in",
+          "dialogTitle": "Unlock sign-in for {name}?",
+          "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
+          "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
+          "unlockedTitle": "Sign-in unlocked",
+          "unlockedBody": "{name} can sign in again now. If the sign-in page still refuses their password, the sign-in service's own lock ends on its own after a short while.",
+          "notLockedTitle": "This person was not locked out",
+          "notLockedBody": "Nothing needed unlocking. If {name} still cannot sign in, check their e-mail address and that they have set up their sign-in code."
         }
       },
       "errors": {
@@ -1474,7 +1486,68 @@
         }
       },
       "pagesLabel": "Pages of invoices",
-      "groupInvoice": "Group invoice"
+      "groupInvoice": "Group invoice",
+      "reminders": {
+        "title": "Payment reminders",
+        "description": "E-mails to the school's billing contact about this invoice. Each step is sent once, on its day; the address and the text are not kept.",
+        "colStep": "Step",
+        "colDay": "Day",
+        "colStatus": "Status",
+        "colLink": "Payment link",
+        "noDay": "Set when the invoice is issued",
+        "step": {
+          "issued": "Invoice issued",
+          "due_soon": "3 days before the due date",
+          "due_today": "On the due date",
+          "overdue_7": "7 days overdue",
+          "overdue_14": "14 days overdue"
+        },
+        "status": {
+          "sent": "Sent",
+          "outcome_unknown": "Outcome unknown",
+          "rejected": "Rejected",
+          "scheduled": "Scheduled",
+          "not_sent": "Not sent"
+        },
+        "statusNote": {
+          "outcome_unknown": "The e-mail service may have sent it. It is not sent again.",
+          "rejected": "The e-mail service refused the address. Check the billing contact's e-mail on the school's billing account."
+        },
+        "linkYes": "Included",
+        "linkNo": "Not included",
+        "emptyTitle": "No reminder steps",
+        "emptyBody": "This invoice has no reminder steps.",
+        "emailOffTitle": "E-mail is not set up",
+        "emailOffBody": "No e-mail service is configured, so no reminders are sent. Steps whose day passes now are not sent later.",
+        "pausedTitle": "Reminders are paused",
+        "pausedBy": "Paused by {name} on {date}.",
+        "pauseReason": "Reason: {reason}",
+        "pausedNote": "No reminder is sent while paused. After you resume, a step whose day passed more than 2 days ago is not sent.",
+        "unknownOperator": "an operator",
+        "pause": "Pause reminders",
+        "pauseTitle": "Pause the payment reminders?",
+        "pauseBody": "Use this when the school has agreed to pay later or the invoice is in dispute. The pause and its reason are kept on record.",
+        "pauseConsequence": "No reminder e-mails go to the billing contact for this invoice until you resume them.",
+        "reason": "Why are you pausing them?",
+        "resume": "Resume reminders",
+        "resumeTitle": "Resume the payment reminders?",
+        "resumeBody": "Reminders start again from the next step that is due.",
+        "resumeConsequence": "Steps whose day passed more than 2 days ago are not sent late.",
+        "errors": {
+          "invalid_state": {
+            "title": "Reminders cannot be changed",
+            "body": "Only an issued invoice that is not yet paid has reminders to pause. The card now shows the invoice's current state."
+          },
+          "already_paused": {
+            "title": "Already paused",
+            "body": "Someone else paused these reminders already. The card now shows who and why."
+          },
+          "not_paused": {
+            "title": "Not paused",
+            "body": "These reminders were resumed already, perhaps by someone else. The card now shows their current state."
+          }
+        }
+      }
     },
     "usage": {
       "title": "Usage and quotas",

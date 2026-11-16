@@ -1,9 +1,7 @@
 "use client";
 
-import { useLocale } from "next-intl";
-import { useMemo } from "react";
+import type { ApiClient, components } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
-import { createBffFetch } from "@/lib/bff/fetch";
 import { unwrap } from "@/lib/bff/query";
 import { localDateTimeToUtc } from "@/lib/validation";
 
@@ -12,12 +10,8 @@ import { localDateTimeToUtc } from "@/lib/validation";
  * docs/10 §9.2, docs/runbooks/drills.md). Control-plane data only: step codes, times, a name and
  * a role, host labels and check codes; never school data.
  *
- * The routes are new in this wave and not in the generated client yet, so this module calls the
- * BFF with the same fetch wrapper the typed client uses and checks each answer with the local
- * zod schemas below. Lead follow-up: after `make openapi`, switch these calls to
- * `api.GET/POST/PUT` and the types to `components["schemas"][...]` (DrillStepIn,
- * IncidentDrillReportOut, CertInContactIn, CertInContactStateOut, RestoreDrillIn,
- * RestoreDrillOut), and read `is_drill` from `IncidentOut` directly.
+ * The calls go through the generated operator client (`useBffClient("operator")`) with its
+ * types; zod checks form input only (FR-PLT-100).
  */
 
 export const DRILLS_READ = "platform.drills.read";
@@ -55,81 +49,15 @@ export const ENVIRONMENTS = ["local", "staging", "dedicated"] as const;
 export const CHECK_RESULTS = ["pass", "fail", "skipped"] as const;
 export const RESULTS = ["passed", "failed"] as const;
 
-// --- answers ---------------------------------------------------------------------------------
+// --- answers (generated types) -------------------------------------------------------------
 
-const drillStep = z.object({
-  step: z.string(),
-  at: z.string(),
-  source: z.enum(["auto", "operator"]),
-  recorded_by: z.string().nullable(),
-  minutes_from_t0: z.number(),
-});
+type Schemas = components["schemas"];
 
-const drillTarget = z.object({
-  step: z.string(),
-  from_clock: z.enum(["t0", "confirmed"]),
-  target_minutes: z.number(),
-  due_at: z.string().nullable(),
-  achieved_minutes: z.number().nullable(),
-  met: z.boolean().nullable(),
-});
-
-export const drillReport = z.object({
-  incident_id: z.string(),
-  status: z.string(),
-  severity: z.string(),
-  opened_at: z.string(),
-  confirmed_at: z.string().nullable(),
-  cert_in_due_at: z.string(),
-  cert_in_reported_at: z.string().nullable(),
-  cert_in_contact_designated: z.boolean(),
-  steps: z.array(drillStep),
-  targets: z.array(drillTarget),
-  targets_met: z.number(),
-  targets_total: z.number(),
-  passed: z.boolean(),
-});
-export type DrillReport = z.infer<typeof drillReport>;
-export type DrillTarget = z.infer<typeof drillTarget>;
-
-export const contactState = z.object({
-  current: z
-    .object({
-      id: z.string(),
-      name: z.string(),
-      role_title: z.string(),
-      designated_by: z.string(),
-      designated_at: z.string(),
-    })
-    .nullable(),
-});
-export type ContactState = z.infer<typeof contactState>;
-
-export const restoreDrill = z.object({
-  id: z.string(),
-  environment: z.enum(ENVIRONMENTS),
-  host_label: z.string().nullable(),
-  backup_point_at: z.string(),
-  failure_at: z.string(),
-  restore_started_at: z.string(),
-  restore_finished_at: z.string(),
-  checks: z.record(z.string(), z.enum(CHECK_RESULTS)),
-  result: z.enum(RESULTS),
-  rpo_minutes: z.number(),
-  rto_minutes: z.number(),
-  rpo_target_minutes: z.number(),
-  rto_target_minutes: z.number(),
-  rpo_met: z.boolean(),
-  rto_met: z.boolean(),
-  recorded_by: z.string(),
-  created_at: z.string().nullable(),
-});
-export type RestoreDrill = z.infer<typeof restoreDrill>;
-
-export const restoreDrillPage = z.object({
-  data: z.array(restoreDrill),
-  next_cursor: z.string().nullable().optional(),
-});
+export type DrillReport = Schemas["IncidentDrillReportOut"];
+export type DrillTarget = Schemas["DrillTargetOut"];
+export type ContactState = Schemas["CertInContactStateOut"];
+export type RestoreDrill = Schemas["RestoreDrillOut"];
+export type RestoreDrillPage = Schemas["Page_RestoreDrillOut_"];
 
 // --- forms -----------------------------------------------------------------------------------
 
@@ -234,50 +162,59 @@ export const restoreDrillSchema = z
   }));
 export type RestoreDrillBody = z.output<typeof restoreDrillSchema>;
 
-// --- calls -----------------------------------------------------------------------------------
+// --- calls (generated operator client) ------------------------------------------------------
 
-type Method = "GET" | "POST" | "PUT";
-
-export type DrillsCall = <T>(
-  method: Method,
-  path: string,
-  schema: z.ZodType<T>,
-  options?: { body?: unknown; headers?: Record<string, string> },
-) => Promise<T>;
-
-function bffBase(): string {
-  return typeof window === "undefined" ? "http://localhost/bff" : `${window.location.origin}/bff`;
+/** The last 50 restore drills, newest first (`platform.drills.read`). */
+export function fetchRestoreDrills(api: ApiClient): Promise<RestoreDrillPage> {
+  return unwrap(api.GET("/api/v1/platform/restore-drills", { params: { query: { limit: 50 } } }));
 }
 
-/**
- * Call a drill route through the operator BFF (CSRF, step-up and sign-in redirects as the typed
- * client) and check the answer with `schema`; a problem answer throws the usual `ApiError`.
- */
-export function useDrillsCall(): DrillsCall {
-  const locale = useLocale();
-  const send = useMemo(() => createBffFetch({ kind: "operator", locale }), [locale]);
-  return useMemo<DrillsCall>(
-    () =>
-      async (method, path, schema, options = {}) =>
-        unwrap(
-          (async () => {
-            const headers = new Headers({ Accept: "application/json", ...options.headers });
-            if (options.body !== undefined) headers.set("Content-Type", "application/json");
-            const response = await send(
-              new Request(`${bffBase()}/api/v1/platform${path}`, {
-                method,
-                headers,
-                ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
-              }),
-            );
-            const json: unknown = await response
-              .clone()
-              .json()
-              .catch(() => undefined);
-            if (!response.ok) return { error: json ?? {}, response };
-            return { data: schema.parse(json), response };
-          })(),
-        ),
-    [send],
+/** Record one restore drill as run (`platform.drills.manage`, step-up, idempotent). */
+export function recordRestoreDrill(
+  api: ApiClient,
+  body: RestoreDrillBody,
+  idempotencyKey: string,
+): Promise<RestoreDrill> {
+  return unwrap(
+    api.POST("/api/v1/platform/restore-drills", {
+      params: { header: { "Idempotency-Key": idempotencyKey } },
+      body,
+    }),
+  );
+}
+
+/** SchoolOS's CERT-In point of contact, or none (`platform.drills.read`). */
+export function fetchCertInContact(api: ApiClient): Promise<ContactState> {
+  return unwrap(api.GET("/api/v1/platform/settings/cert-in-contact"));
+}
+
+/** Designate the CERT-In point of contact (`platform.incidents.contact`, step-up). */
+export function designateCertInContact(
+  api: ApiClient,
+  body: z.output<typeof contactSchema>,
+): Promise<ContactState> {
+  return unwrap(api.PUT("/api/v1/platform/settings/cert-in-contact", { body }));
+}
+
+/** A drill incident's report: steps, targets and whether it passed. */
+export function fetchDrillReport(api: ApiClient, incidentId: string): Promise<DrillReport> {
+  return unwrap(
+    api.GET("/api/v1/platform/incidents/{incident_id}/drill-report", {
+      params: { path: { incident_id: incidentId } },
+    }),
+  );
+}
+
+/** Record a hand-kept drill step; answers the updated report. */
+export function recordDrillStep(
+  api: ApiClient,
+  incidentId: string,
+  body: z.output<typeof drillStepSchema>,
+): Promise<DrillReport> {
+  return unwrap(
+    api.POST("/api/v1/platform/incidents/{incident_id}/drill-steps", {
+      params: { path: { incident_id: incidentId } },
+      body,
+    }),
   );
 }
