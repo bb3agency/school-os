@@ -66,6 +66,7 @@ from app.fees.api_tax import router as fees_tax_router
 from app.fees.api_upi import router as fees_upi_router
 from app.golive.api import router as golive_router
 from app.hpc.api import router as hpc_router
+from app.identity import auth_events as identity_auth_events
 from app.identity.api import router as identity_router
 from app.imports.api import router as imports_router
 from app.insights.api import router as insights_router
@@ -139,6 +140,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(health_router)
     # Tenant (school-side) routes stay mounted in both shared and dedicated deployments.
     app.include_router(identity_router)
+    # F12 (ADR-0077): Cognito sign-in events (require_webhook_signature("cognito"), pinned in
+    # app/public/public_routes.yaml); 404 until SOS_COGNITO_AUTH_EVENTS_SECRET is set.
+    app.include_router(identity_auth_events.router)
+    identity_auth_events.install()
     app.include_router(tenancy_router)
     app.include_router(students_router)
     app.include_router(board_candidate_router)  # FO-10 board candidate choices

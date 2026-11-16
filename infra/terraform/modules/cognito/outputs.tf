@@ -93,3 +93,8 @@ output "posture" {
     }
   }
 }
+
+output "auth_events_secret_arn" {
+  description = "ADR-0077: Secrets Manager ARN of the auth-events HMAC key (SOS_COGNITO_AUTH_EVENTS_SECRET); null while off."
+  value       = local.auth_events_on ? aws_secretsmanager_secret.auth_events[0].arn : null
+}

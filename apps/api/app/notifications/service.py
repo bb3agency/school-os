@@ -194,8 +194,28 @@ def _create(
     return created
 
 
-def _out(row: Mapping[Any, Any], language: templates.Language) -> NotificationOut:
-    message = templates.render(row["template_key"], row["params"], language)
+def _member_names(session: Session, rows: Sequence[Mapping[Any, Any]]) -> dict[uuid.UUID, str]:
+    """Display names of the staff members that notifications name at read time (templates with
+    ``member_name``; resource id = user id), resolved in the reader's school (RLS)."""
+    ids = {
+        row["resource_id"]
+        for row in rows
+        if row["resource_id"] is not None
+        and (t := templates.catalog().get(row["template_key"])) is not None
+        and t.member_name is not None
+    }
+    if not ids:
+        return {}
+    return {uid: name for uid, (_m, name) in identity.members_for_users(session, ids).items()}
+
+
+def _out(
+    row: Mapping[Any, Any],
+    language: templates.Language,
+    names: Mapping[uuid.UUID, str] | None = None,
+) -> NotificationOut:
+    member = (names or {}).get(row["resource_id"]) if row["resource_id"] is not None else None
+    message = templates.render(row["template_key"], row["params"], language, member_name=member)
     return NotificationOut(
         id=row["id"],
         template_key=row["template_key"],
@@ -248,7 +268,10 @@ def list_for_me(
     if len(rows) > limit and page:
         last = page[-1]
         next_cursor = encode_cursor({"t": last["created_at"].isoformat(), "i": str(last["id"])})
-    return Page[NotificationOut](data=[_out(r, language) for r in page], next_cursor=next_cursor)
+    names = _member_names(session, page)
+    return Page[NotificationOut](
+        data=[_out(r, language, names) for r in page], next_cursor=next_cursor
+    )
 
 
 def unread_count(session: Session, ctx: UserContext) -> int:
@@ -262,7 +285,7 @@ def mark_read(
     row = repo.mark_read(session, ctx.membership_id, notification_id)
     if row is None:
         raise NotFound("Notification not found")
-    return _out(row, language)
+    return _out(row, language, _member_names(session, [row]))
 
 
 def mark_all_read(session: Session, ctx: UserContext) -> int:
@@ -800,3 +823,7 @@ def purge_tenant_data(session: Session) -> dict[str, int]:
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="notifications", count=tenant_data_counts, purge=purge_tenant_data)
 )
+
+# F12 (ADR-0077): the lockout notices live in their own producer module (it registers
+# identity.LOCKED_HOOKS on import and calls notify() above).
+from app.notifications import lockouts as _lockouts  # noqa: E402, F401

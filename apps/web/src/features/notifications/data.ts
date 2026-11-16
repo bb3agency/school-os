@@ -89,6 +89,9 @@ const LINKS: Record<string, (id: string, item: LinkSource) => string> = {
   portal_calendar: () => "/findings/calendar",
   // FT-14 (FR-ATT-023, FR-MRK-023): a reminder to finish a section's attendance or marks.
   section: (_id, item) => (item.params?.["kind"] === "attendance" ? "/attendance" : "/marks"),
+  // F12 (ADR-0077, FR-IAM-028): a colleague's sign-in was paused; their staff account screen
+  // offers "Unlock sign-in" (the resource id is the staff member's user id).
+  staff_account: (id) => `/settings/users/${id}`,
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

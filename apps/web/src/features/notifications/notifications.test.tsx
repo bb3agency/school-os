@@ -54,6 +54,10 @@ describe("bell polling (FR-NOT-001)", () => {
     // export.ready / export.failed, import.validated / import.committed and
     // extraction.batch.ready / .failed (app/notifications/templates.yaml resource_type).
     expect(notificationHref({ resource_type: "export", resource_id: id })).toBe(`/exports/${id}`);
+    // auth.member_sign_in_locked (F12, ADR-0077): the colleague's staff account screen.
+    expect(notificationHref({ resource_type: "staff_account", resource_id: id })).toBe(
+      `/settings/users/${id}`,
+    );
     expect(notificationHref({ resource_type: "import_batch", resource_id: id })).toBe(
       `/imports/${id}`,
     );
