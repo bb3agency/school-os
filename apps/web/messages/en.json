@@ -2487,6 +2487,8 @@
     "notFoundTitle": "Page not found",
     "notFoundBody": "Check the address, or go back to the home page.",
     "goHome": "Go to home",
+    "crashTitle": "This page could not be shown",
+    "crashBody": "Something went wrong while opening it. Try again. If it keeps happening, go to the home page and contact support.",
     "load": {
       "forbidden": "You don't have access to this. Ask your school's office admin if you need it.",
       "active_tenant_required": "You work in more than one school. Choose the school first, then open this page again.",
