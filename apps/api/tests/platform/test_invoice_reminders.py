@@ -1,5 +1,6 @@
 """Payment reminder e-mails of SchoolOS invoices and usage-threshold e-mails to the school's
-billing contact (FR-PLT-019, FR-PLT-021; FR-PLT-061..069, FR-PLT-080..082; docs/16 §5.8b; lead decision D94).
+billing contact (FR-PLT-019, FR-PLT-021; FR-PLT-061..069, FR-PLT-080..082; docs/16 §5.8b;
+lead decision D94).
 
 The daily job ``billing.send_emails`` e-mails the billing account's address through the
 invitation e-mail provider (here the in-memory fake): at issue, 3 days before due, on the due

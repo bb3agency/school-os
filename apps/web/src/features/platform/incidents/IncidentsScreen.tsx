@@ -24,7 +24,6 @@ import {
   INCIDENT_KEYS,
   SEVERITIES,
   clockFor,
-  isDrill,
   newIncidentSchema,
   type Clock,
   type Incident,
@@ -167,7 +166,7 @@ export function IncidentsScreen() {
       key: "kind",
       header: t("colKind"),
       cell: (row) =>
-        isDrill(row) ? (
+        row.is_drill ? (
           <Pill variant="tag" size="sm" icon={null}>
             {t("drill")}
           </Pill>

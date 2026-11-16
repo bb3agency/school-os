@@ -67,6 +67,7 @@ function detail(mode: string, extra: Partial<IncidentDetail> = {}): IncidentDeta
   return {
     id: INC,
     opened_at: "2026-10-20T04:00:00Z",
+    is_drill: false,
     severity: "P2",
     status: "open",
     summary: "Contact details of about 300 parents in 1 school",

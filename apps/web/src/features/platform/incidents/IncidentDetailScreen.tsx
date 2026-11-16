@@ -31,7 +31,6 @@ import {
   addSchoolSchema,
   clockFor,
   confirmationOf,
-  isDrill,
   reopenOf,
   reopenSchema,
   reopenTellPending,
@@ -94,7 +93,7 @@ export function IncidentDetailScreen({ incidentId }: { incidentId: string }) {
         badge={
           <span className="flex flex-wrap gap-2">
             <IncidentStatusPill status={data.status} />
-            {isDrill(data) ? (
+            {data.is_drill ? (
               <Pill variant="tag" icon={null}>
                 {t("drill")}
               </Pill>
@@ -104,7 +103,7 @@ export function IncidentDetailScreen({ incidentId }: { incidentId: string }) {
         description={data.summary}
         actions={manage ? <StatusDialog incident={data} /> : undefined}
       />
-      {isDrill(data) ? (
+      {data.is_drill ? (
         <Alert tone="info" title={t("drillTitle")}>
           {t("drillBody")}
         </Alert>
@@ -120,7 +119,7 @@ export function IncidentDetailScreen({ incidentId }: { incidentId: string }) {
       </Card>
       <ConfirmationCard incident={data} manage={manage} />
       <Schools incident={data} manage={manage} />
-      {isDrill(data) ? (
+      {data.is_drill ? (
         <DrillReportCard incidentId={data.id} manage={can(INCIDENTS_MANAGE)} />
       ) : null}
     </div>
