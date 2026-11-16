@@ -489,6 +489,12 @@ variable "expose_tally_edge" {
   default     = true
 }
 
+variable "expose_webhooks" {
+  description = "Route the provider webhooks /api/v1/webhooks/* (Razorpay, Meta, the WhatsApp relay for dedicated schools, SchoolOS billing) to the API (ADR-0047, ADR-0070, ADR-0072; WAF rate-limit-webhook in front). Each route stays 404 until its own switch is on."
+  type        = bool
+  default     = true
+}
+
 # --- Operations -------------------------------------------------------------------------
 
 variable "alarm_emails" {

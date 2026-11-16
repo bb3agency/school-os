@@ -35,6 +35,8 @@ class FakeState:
     sent: list[dict[str, Any]] = field(default_factory=list)
     registered: list[str] = field(default_factory=list)
     subscribed: list[str] = field(default_factory=list)
+    # ADR-0070: the callback override a relay host subscribed with, per WABA.
+    overrides: dict[str, str] = field(default_factory=dict)
     quality: dict[str, str] = field(default_factory=dict)
     limit: dict[str, str] = field(default_factory=dict)
     currency: dict[str, str] = field(default_factory=dict)
@@ -50,6 +52,7 @@ class FakeState:
             self.sent.clear()
             self.registered.clear()
             self.subscribed.clear()
+            self.overrides.clear()
             self.quality.clear()
             self.limit.clear()
             self.currency.clear()
@@ -86,10 +89,14 @@ class FakeMessagingProvider:
         with self.state.lock:
             self.state.registered.append(phone_number_id)
 
-    def subscribe_app(self, token: str, waba_id: str) -> None:
+    def subscribe_app(
+        self, token: str, waba_id: str, *, override: tuple[str, str] | None = None
+    ) -> None:
         _check(token)
         with self.state.lock:
             self.state.subscribed.append(waba_id)
+            if override is not None:
+                self.state.overrides[waba_id] = override[0]
 
     def phone_number(self, token: str, phone_number_id: str) -> PhoneNumberInfo:
         _check(token)

@@ -103,6 +103,7 @@ from app.privacy.schemas import (
     PrivacySubjectIn,
     PrivacyTemplateOut,
 )
+from app.staff import service as staff
 from app.students import crypto
 from app.students import rotation as key_rotation
 from app.students import service as students
@@ -547,6 +548,8 @@ def _subject(row: PrivacyRequest) -> Subject | None:
         return Subject("guardian", row.guardian_id)
     if row.subject_kind == "member" and row.membership_id is not None:
         return Subject("member", row.membership_id)
+    if row.subject_kind == "staff" and row.staff_member_id is not None:
+        return Subject("staff", row.staff_member_id)
     return None
 
 
@@ -577,7 +580,7 @@ def _guardian_reachable(session: Session, ctx: UserContext, guardian_id: uuid.UU
 
 
 def _can_see(session: Session, ctx: UserContext, row: PrivacyRequest) -> bool:
-    if row.subject_kind == "member":
+    if row.subject_kind in ("member", "staff"):
         return True
     if row.subject_kind == "student" and row.student_id is not None:
         try:
@@ -605,8 +608,10 @@ def _labels(
 ) -> dict[uuid.UUID, str]:
     student_ids = {r.student_id for r in rows if r.student_id is not None}
     member_ids = {r.membership_id for r in rows if r.membership_id is not None}
+    staff_ids = {r.staff_member_id for r in rows if r.staff_member_id is not None}
     summaries = students.summaries(session, ctx, student_ids) if student_ids else {}
     members = identity.member_display_names(session, member_ids) if member_ids else {}
+    register = staff.subject_names(session, staff_ids) if staff_ids else {}
     out: dict[uuid.UUID, str] = {}
     for r in rows:
         if r.student_id is not None:
@@ -616,6 +621,10 @@ def _labels(
             out[r.id] = f"{name}{adm}"
         elif r.membership_id is not None:
             out[r.id] = members.get(r.membership_id, "Staff member")
+        elif r.staff_member_id is not None:
+            out[r.id] = register.get(r.staff_member_id, "Staff member")
+        elif r.subject_kind == "staff":
+            out[r.id] = "Former staff member"
         elif r.guardian_id is not None:
             out[r.id] = _guardian_label(session, r.guardian_id)
         else:
@@ -647,6 +656,7 @@ def _check_subject(session: Session, ctx: UserContext, subject: PrivacySubjectIn
         ("student", subject.student_id),
         ("guardian", subject.guardian_id),
         ("member", subject.membership_id),
+        ("staff", subject.staff_member_id),
     ]
     chosen = [(k, v) for k, v in given if v is not None]
     if len(chosen) != 1:
@@ -664,6 +674,11 @@ def _check_subject(session: Session, ctx: UserContext, subject: PrivacySubjectIn
         ):
             raise _invalid("subject.guardian_id", "not_found")
         return Subject("guardian", value)
+    if kind == "staff":
+        # Wave F9 (FR-STF-041): a person in the staff register, with or without a login.
+        if staff.subject_entry(session, value) is None:
+            raise _invalid("subject.staff_member_id", "not_found")
+        return Subject("staff", value)
     if value not in identity.member_display_names(session, {value}):
         raise _invalid("subject.membership_id", "not_found")
     return Subject("member", value)
@@ -690,7 +705,10 @@ def create_request(
         raise _invalid("kind", "nomination_adults_only")
     if data.verification_method == "staff_sign_in" and subject.kind != "member":
         raise _invalid("verification_method", "staff_sign_in_staff_only")
-    if data.verification_method == "guardian_phone_on_record" and subject.kind == "member":
+    if data.verification_method == "guardian_phone_on_record" and subject.kind in (
+        "member",
+        "staff",
+    ):
         raise _invalid("verification_method", "guardian_phone_guardians_only")
     for field, value in (
         ("request_text", data.request_text),
@@ -725,6 +743,7 @@ def create_request(
             "student_id": subject.id if subject.kind == "student" else None,
             "guardian_id": subject.id if subject.kind == "guardian" else None,
             "membership_id": subject.id if subject.kind == "member" else None,
+            "staff_member_id": subject.id if subject.kind == "staff" else None,
             "requester_relationship": data.requester_relationship,
             "verification_method": data.verification_method,
             "verified_at": now if data.verification_method else None,
@@ -781,11 +800,12 @@ def search_requests(
     today = _today(session)
     subject = data.subject
     student_ids = guardian_ids = None
-    membership_id = None
+    membership_id = staff_member_id = None
     if subject is not None:
         student_ids = [subject.student_id] if subject.student_id else None
         guardian_ids = [subject.guardian_id] if subject.guardian_id else None
         membership_id = subject.membership_id
+        staff_member_id = subject.staff_member_id
     rows = repo.search_requests(
         session,
         kinds=data.kind,
@@ -794,6 +814,7 @@ def search_requests(
         student_ids=student_ids,
         guardian_ids=guardian_ids,
         membership_id=membership_id,
+        staff_member_id=staff_member_id,
         reach_students=reach.students,
         reach_guardians=reach.guardians,
         after=_cursor(data.cursor),
@@ -875,6 +896,7 @@ def _out(session: Session, ctx: UserContext, row: PrivacyRequest) -> PrivacyRequ
         student_id=row.student_id,
         guardian_id=row.guardian_id,
         membership_id=row.membership_id,
+        staff_member_id=row.staff_member_id,
         subject_label=_subject_name(session, ctx, row),
         requester_relationship=cast(Any, row.requester_relationship),
         requester_name=_decrypt(session, row, "requester_name_ciphertext"),
@@ -997,7 +1019,10 @@ def update_request(  # noqa: PLR0912, PLR0915 - one branch per optional field of
     ):
         if data.verification_method == "staff_sign_in" and row.subject_kind != "member":
             raise _invalid("verification_method", "staff_sign_in_staff_only")
-        if data.verification_method == "guardian_phone_on_record" and row.subject_kind == "member":
+        if data.verification_method == "guardian_phone_on_record" and row.subject_kind in (
+            "member",
+            "staff",
+        ):
             raise _invalid("verification_method", "guardian_phone_guardians_only")
         values["verification_method"] = data.verification_method
         values["verified_at"] = repo.now(session)
@@ -1249,6 +1274,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         student_id=subject.id if subject.kind == "student" else None,
         guardian_id=subject.id if subject.kind == "guardian" else None,
         membership_id=subject.id if subject.kind == "member" else None,
+        staff_member_id=subject.id if subject.kind == "staff" else None,
     )
     if subject.kind == "student":
         given = readiness_repo.admission_notices_of(session, subject.id)

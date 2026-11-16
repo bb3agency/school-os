@@ -85,6 +85,8 @@ def tuition_lines(
             Receipt.receipt_date >= start,
             Receipt.receipt_date <= end,
             ReceiptAllocation.head_id.in_(list(head_ids)),
+            # FM-11 (FR-FEE-221): fees a sponsor paid are not the parent's payment.
+            ~Receipt.mode_details.has_key("sponsor_id"),
         )
         # Grouped by the receipt's primary key: its other columns may be selected (PostgreSQL).
         .group_by(StudentFeeAccount.student_id, Receipt.id)

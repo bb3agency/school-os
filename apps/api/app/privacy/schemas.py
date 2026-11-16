@@ -23,7 +23,7 @@ RequestKind = Literal[
 RequestStatus = Literal[
     "received", "in_progress", "waiting_for_requester", "decided", "closed", "withdrawn"
 ]
-SubjectKindIn = Literal["student", "guardian", "member"]
+SubjectKindIn = Literal["student", "guardian", "member", "staff"]
 Relationship = Literal["self", "father", "mother", "guardian", "nominee", "other"]
 Verification = Literal["in_person_document", "guardian_phone_on_record", "staff_sign_in"]
 Audience = Literal["parents", "staff"]
@@ -165,11 +165,16 @@ class PrivacyRecordClassesOut(_Out):
 
 
 class PrivacySubjectIn(_In):
-    """Exactly one of the three ids."""
+    """Exactly one of the four ids."""
 
     student_id: uuid.UUID | None = None
     guardian_id: uuid.UUID | None = None
     membership_id: uuid.UUID | None = None
+    staff_member_id: uuid.UUID | None = Field(
+        default=None,
+        description="A person in the staff register (``ops.staff_members.id``), with or without "
+        "a login (wave F9, FR-STF-041); 422 ``not_found`` for an unknown id.",
+    )
 
 
 class PrivacyRequestSearchIn(_In):
@@ -266,6 +271,7 @@ class PrivacyRequestOut(_Out):
     student_id: uuid.UUID | None
     guardian_id: uuid.UUID | None
     membership_id: uuid.UUID | None
+    staff_member_id: uuid.UUID | None = None
     subject_label: str
     requester_relationship: Relationship
     requester_name: str | None

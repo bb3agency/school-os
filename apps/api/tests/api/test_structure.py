@@ -243,6 +243,8 @@ def test_FR_TEN_012_settings_read_and_update(school: Any, api: Any, admin_engine
         "admissions_enabled": False,
         "admission_seats": {},
         "hpc_enabled": False,
+        # ADR-0067 staff register: off by default.
+        "staff_register_enabled": False,
         # ADR-0065 (FR-RC-031): remark drafts off until the school chooses.
         "remark_drafts": "off",
         # R3-1A (ADR-0048, FR-DPDP-004, FR-DPDP-006): no contact yet, 7-day target.

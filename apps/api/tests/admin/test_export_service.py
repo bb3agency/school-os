@@ -156,6 +156,10 @@ EXPECTED_TABLES = {
     "student_guardians",
     "promotion_runs",
     "promotion_items",
+    # ADR-0071 (0128_senior_secondary): Class XI-XII streams and the students' streams.
+    "senior_streams",
+    "senior_stream_subjects",
+    "senior_student_streams",
     "change_requests",
     "dq_runs",
     "dq_findings",
@@ -200,6 +204,9 @@ EXPECTED_TABLES = {
     "report_card_remarks",
     "report_card_batches",
     "report_cards",
+    # FT-07 (0129_attendance_eligibility): counting windows and the condonation register.
+    "attendance_eligibility_settings",
+    "attendance_condonations",
     # ADR-0066 (0121_hpc_cards): holistic progress card formats, entries, batches and cards.
     "hpc_class_formats",
     "hpc_entries",
@@ -209,6 +216,11 @@ EXPECTED_TABLES = {
     "ptm_events",  # Wave F7 (0122_ptm_pack): parent-teacher meetings and slots
     "ptm_sections",
     "ptm_slots",
+    # ADR-0067 (0124_staff_register): the staff register, verifications and trainings.
+    "staff_members",
+    "staff_verifications",
+    "staff_trainings",
+    "staff_training_attendees",
     "behaviour_notes",
     "insight_flags",
     "flag_actions",
@@ -285,6 +297,10 @@ EXPECTED_TABLES = {
     "compliance_policy_acks",
     # FC-07 (0101_inspection_packs): the inspection pack log.
     "inspection_packs",
+    # FC-05 (0123_committees): the committees register (phones and minutes masked by default).
+    "committees",
+    "committee_members",
+    "committee_meetings",
     # FR-WEL (0116_wellbeing): the wellbeing guidelines records and the referral register
     # (ADR-0062: the full export is the only export it is in; notes masked by default).
     "wellbeing_profile",
@@ -314,6 +330,15 @@ EXPECTED_TABLES = {
     "fees_financing_settlement_imports",
     "fees_financing_settlement_lines",
     "fees_financing_cost_entries",
+    # FM-11 (0125_fee_sponsors): sponsors (no contact ciphertext), sponsorships and payments.
+    "fees_fee_sponsors",
+    "fees_fee_sponsorships",
+    "fees_sponsor_payments",
+    "fees_sponsor_payment_receipts",
+    # Sibling concessions (0131_sibling_concessions): the rule, rule requests and their ends.
+    "fees_sibling_rules",
+    "fees_sibling_concession_links",
+    "fees_sibling_concession_ends",
     # R2-2D online payments (the webhook inbox is not exported; no secret columns).
     "fees_payment_connections",
     "fees_payment_intents",

@@ -290,6 +290,34 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             s=ids["student"],
             e=ids["enrol"],
         )
+        # ADR-0071 (0128_senior_secondary): a Class XI-XII stream, its subject, the student's.
+        senior = {k: uuid.uuid4() for k in ("stream", "subject", "link")}
+        _run(
+            c,
+            "INSERT INTO sis.senior_streams (id, tenant_id, name, created_by, updated_by) "
+            "VALUES (:i, :t, 'Science', :u, :u)",
+            i=senior["stream"],
+            t=t,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.senior_stream_subjects (id, tenant_id, stream_id, code, required) "
+            "VALUES (:i, :t, :st, '042', true)",
+            i=senior["subject"],
+            t=t,
+            st=senior["stream"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.senior_student_streams (id, tenant_id, student_id, stream_id, "
+            "recorded_by, updated_by) VALUES (:i, :t, :s, :st, :u, :u)",
+            i=senior["link"],
+            t=t,
+            s=ids["student"],
+            st=senior["stream"],
+            u=u["user"],
+        )
         # --- documents (kb) -----------------------------------------------------------------
         _run(
             c,
@@ -1534,6 +1562,96 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             s=ids["student"],
             u=u["user"],
         )
+        # FC-05 (0123_committees): a committee, a staff and a typed member, one meeting.
+        committee = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.committees (id, tenant_id, kind, term_start, list_document_id, "
+            "created_by) VALUES (:i, :t, 'school_safety_committee', '2026-06-01', :d, :u)",
+            i=committee,
+            t=t,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        staff_seat = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.committee_members (id, tenant_id, committee_id, category, "
+            "membership_id, role, from_on, created_by) VALUES (:i, :t, :c, 'staff', :m, "
+            "'chairperson', '2026-06-01', :u)",
+            i=staff_seat,
+            t=t,
+            c=committee,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.committee_members (id, tenant_id, committee_id, category, name, "
+            "role, from_on, created_by) VALUES (:i, :t, :c, 'parent', 'Synthetic Parent', "
+            "'parent_member', '2026-06-01', :u)",
+            i=uuid.uuid4(),
+            t=t,
+            c=committee,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.committee_meetings (id, tenant_id, committee_id, held_on, "
+            "attendee_ids, minutes_document_id, recorded_by) VALUES (:i, :t, :c, '2026-07-01', "
+            "ARRAY[CAST(:a AS uuid)], :d, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            c=committee,
+            a=staff_seat,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        # --- ADR-0067 (0123_staff_register): a register person linked to m1, a verification
+        # with evidence, a policy briefing and its attendance ------------------------------------
+        staff_person = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.staff_members (id, tenant_id, full_name, designation, category, "
+            "membership_id, created_by, updated_by) VALUES (:i, :t, 'Synthetic Driver Ravi', "
+            "'Bus driver', 'transport', :m, :u, :u)",
+            i=staff_person,
+            t=t,
+            m=ids["m1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.staff_verifications (id, tenant_id, staff_id, kind, received_on, "
+            "result, valid_until, document_id, recorded_by, updated_by) VALUES (:i, :t, :s, "
+            "'police', current_date - 10, 'clear', current_date + 1000, :d, :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            s=staff_person,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        staff_training = uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO ops.staff_trainings (id, tenant_id, held_on, topic, provider, policy_id, "
+            "document_id, recorded_by) VALUES (:i, :t, current_date - 4, 'policy_briefing', "
+            "'Synthetic principal', :p, :d, :u)",
+            i=staff_training,
+            t=t,
+            p=policy_id,
+            d=ids["doc"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO ops.staff_training_attendees (id, tenant_id, training_id, staff_id) "
+            "VALUES (:i, :t, :tr, :s)",
+            i=uuid.uuid4(),
+            t=t,
+            tr=staff_training,
+            s=staff_person,
+        )
         # FT-01 (0084_exam_lock_enrol): one change of that mark.
         _run(
             c,
@@ -1547,6 +1665,33 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             m=mark,
             s=ids["student"],
             sec=ids["section"],
+            u=u["user"],
+        )
+        # FT-07 (0129_attendance_eligibility): a counting window and a condonation request with
+        # its supporting document.
+        _run(
+            c,
+            "INSERT INTO sis.attendance_eligibility_settings (id, tenant_id, academic_year_id, "
+            "board, starts_on, ends_on, class_codes, updated_by) VALUES (:i, :t, :y, 'CBSE', "
+            "'2026-06-01', '2027-01-01', ARRAY['X','XII'], :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.attendance_condonations (id, tenant_id, academic_year_id, student_id, "
+            "section_id, board, reason, document_id, rule_version, recommendation, "
+            "recommended_by, recommended_at, status, sent_on, created_by, updated_by) VALUES "
+            "(:i, :t, :y, :s, :sec, 'CBSE', 'medical', :d, 1, 'recommended', :u, now(), 'sent', "
+            "'2026-12-20', :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            y=ids["year1"],
+            s=ids["student"],
+            sec=ids["section"],
+            d=ids["doc"],
             u=u["user"],
         )
         # FT-08 (0090_year_end): the student's confirmed annual result.
@@ -2242,6 +2387,118 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             l=fin_ids["line"],
             r=fin_ids["rcpt"],
             p=fin_ids["partner"],
+            m=ids["m1"],
+        )
+        # --- FM-11 (0125_fee_sponsors): a sponsor, its approved sponsorship and one payment ---
+        sp_ids = {k: uuid.uuid4() for k in ("sponsor", "ship", "pay", "rcpt")}
+        _run(
+            c,
+            "INSERT INTO fin.fee_sponsors (id, tenant_id, name, sponsor_type, created_by) "
+            "VALUES (:i, :t, 'Synthetic Purge Trust', 'trust', :m)",
+            i=sp_ids["sponsor"],
+            t=t,
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.fee_sponsorships (id, tenant_id, sponsor_id, account_id, basis, "
+            "value, reason, status, targets, total_amount, requested_by, decided_by, decided_at) "
+            "VALUES (:i, :t, :s, :a, 'amount', 30, 'Synthetic purge sponsorship', 'approved', "
+            "CAST(:tg AS jsonb), 30, :m1, :m2, now())",
+            i=sp_ids["ship"],
+            t=t,
+            s=sp_ids["sponsor"],
+            a=f["acct"],
+            tg='[{"instalment_no": 1, "head_id": "' + str(f["head"]) + '", "amount": "30.00"}]',
+            m1=ids["m1"],
+            m2=ids["m2"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sponsor_payments (id, tenant_id, sponsor_id, payment_date, amount, "
+            "mode, receipt_count, recorded_by) VALUES (:i, :t, :s, '2026-09-01', 30, 'cash', 1, "
+            ":m)",
+            i=sp_ids["pay"],
+            t=t,
+            s=sp_ids["sponsor"],
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipts (id, tenant_id, account_id, financial_year, receipt_no, "
+            "receipt_number, receipt_date, amount, mode, mode_details, collected_by, content, "
+            "content_sha256) VALUES (:i, :t, :a, '2026-27', 5, 'RCT/2026-27/000005', "
+            "'2026-09-01', 30, 'cash', CAST(:md AS jsonb), :m, '{}'::jsonb, :h)",
+            i=sp_ids["rcpt"],
+            t=t,
+            a=f["acct"],
+            md='{"payer": "sponsor", "sponsor_id": "' + str(sp_ids["sponsor"]) + '"}',
+            m=ids["m1"],
+            h=b"\x00" * 32,
+        )
+        _run(
+            c,
+            "INSERT INTO fin.receipt_allocations (id, tenant_id, receipt_id, instalment_no, "
+            "head_id, amount) VALUES (:i, :t, :r, 1, :h, 30)",
+            i=uuid.uuid4(),
+            t=t,
+            r=sp_ids["rcpt"],
+            h=f["head"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.ledger_entries (id, tenant_id, account_id, entry_kind, amount, "
+            "instalment_no, head_id, entry_date, receipt_id) VALUES (:i, :t, :a, 'payment', -30, "
+            "1, :h, '2026-09-01', :r)",
+            i=uuid.uuid4(),
+            t=t,
+            a=f["acct"],
+            h=f["head"],
+            r=sp_ids["rcpt"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sponsor_payment_receipts (id, tenant_id, payment_id, "
+            "sponsorship_id, receipt_id, amount) VALUES (:i, :t, :p, :s, :r, 30)",
+            i=uuid.uuid4(),
+            t=t,
+            p=sp_ids["pay"],
+            s=sp_ids["ship"],
+            r=sp_ids["rcpt"],
+        )
+        # --- sibling concessions (0131_sibling_concessions): rule, one link, one end ---------
+        sib = {k: uuid.uuid4() for k in ("rule", "link")}
+        _run(
+            c,
+            "INSERT INTO fin.sibling_rules (id, tenant_id, enabled, order_by, head_ids, tiers, "
+            "updated_by) VALUES (:i, :t, true, 'date_of_birth', ARRAY[CAST(:h AS uuid)], "
+            "CAST(:tg AS jsonb), :m)",
+            i=sib["rule"],
+            t=t,
+            h=str(f["head"]),
+            tg='[{"from_position": 2, "basis": "percent", "value": "10.00"}]',
+            m=ids["m1"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sibling_concession_links (id, tenant_id, concession_id, account_id, "
+            "student_id, rule_id, rule_version, position, family_size, order_by) VALUES "
+            "(:i, :t, :c, :a, :s, :r, 1, 2, 2, 'date_of_birth')",
+            i=sib["link"],
+            t=t,
+            c=f["conc"],
+            a=f["acct"],
+            s=ids["student"],
+            r=sib["rule"],
+        )
+        _run(
+            c,
+            "INSERT INTO fin.sibling_concession_ends (id, tenant_id, link_id, adjustment_id, "
+            "reason_code, requested_by) VALUES (:i, :t, :l, :a, 'no_longer_qualifies', :m)",
+            i=uuid.uuid4(),
+            t=t,
+            l=sib["link"],
+            a=f["adj"],
             m=ids["m1"],
         )
         # --- R3-1A privacy requests (0066_privacy_requests; ADR-0048) -------------------------

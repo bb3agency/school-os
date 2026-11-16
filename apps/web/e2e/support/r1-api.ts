@@ -652,6 +652,10 @@ export function r1Answer(
     const empty: Schemas["PtmEventsOut"] = { items: [] };
     return [200, empty];
   }
+  // ADR-0067 (FR-STF-001): the staff register loads on its page; switched off by default.
+  if (path === "/api/v1/staff-register" && get) {
+    return [404, { status: 404, code: "module_hidden", title: "Not found" }];
+  }
   if (subject !== OFFICE) return undefined;
 
   if (path === "/api/v1/me" && get) return [200, me()];

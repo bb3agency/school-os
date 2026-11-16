@@ -12,6 +12,7 @@ import { Alert } from "./Alert";
  */
 export type ErrorNamespace =
   | "findings"
+  | "attendanceEligibility"
   | "changeRequests"
   | "certificates"
   | "breakGlass"
@@ -35,6 +36,8 @@ export type ErrorNamespace =
   | "apaar"
   | "messaging"
   | "platform.announcements"
+  | "platform.groups"
+  | "platform.whatsappRelay"
   | "payments"
   | "platform.invoices.payments"
   | "invoicePayments"
@@ -52,6 +55,7 @@ export type ErrorNamespace =
   | "fixLetters"
   | "compliance"
   | "complianceChecks"
+  | "committees"
   | "compliancePolicies"
   | "myPolicies"
   | "admissions"
@@ -60,7 +64,8 @@ export type ErrorNamespace =
   | "wellbeing"
   | "wellbeingReferrals"
   | "reportCards.share"
-  | "ptm";
+  | "ptm"
+  | "staffRegister";
 
 type LooseTranslator = ((key: string) => string) & { has: (key: string) => boolean };
 

@@ -270,6 +270,8 @@ routes:
   POST /api/v1/fees/before-exams/reminders/preview: [search]
   # Wave F7 (FR-PTM-022): the PTM invitation preview reads every guardian of the meeting
   POST /api/v1/ptm-events/{ptm_id}/invitations/preview: [search]
+  # Wave F9 (FR-PTM-036): the PTM cancellation preview reads the meeting's invited guardians
+  POST /api/v1/ptm-events/{ptm_id}/cancellation-message/preview: [search]
   # FP-02: a closure preview reads every guardian of the school
   POST /api/v1/messaging/closures/preview: [search]
   # FP-02 follow-up: a reopening preview reads the closure's guardians the same way
@@ -309,6 +311,8 @@ routes:
   GET /api/v1/fees/reports/collections/print: [render]
   # FM-08 (FR-FEE-136): the cheque deposit list print view.
   GET /api/v1/fees/cheques/deposit-slip/print: [render]
+  # FM-11 (FR-FEE-215): the sponsor statement print view.
+  GET /api/v1/fees/sponsors/{sponsor_id}/statement/print: [render]
   GET /api/v1/fees/reports/collections/download: [exports]
   GET /api/v1/fees/reports/dcb/download: [exports]
   GET /api/v1/fees/reports/registers/download: [exports]
@@ -317,6 +321,9 @@ routes:
   # FR-FEE-150/151 (D89): the "before exams" list and count summary print views
   GET /api/v1/fees/before-exams/print: [render]
   GET /api/v1/fees/before-exams/summary/print: [render]
+  # FT-07 (FR-ATT-043, FR-ATT-055): the attendance eligibility sheet and the condonation register
+  GET /api/v1/sections/{section_id}/attendance-eligibility/print: [render]
+  GET /api/v1/attendance-condonations/print: [render]
   # FM-10 fee structure notice: the print view (one page per class)
   GET /api/v1/fees/structure-notice/print: [render]
   # FO-07/FO-08 (FR-UDI-03x): enrolment statistics and scheme pack print views

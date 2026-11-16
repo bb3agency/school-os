@@ -341,6 +341,27 @@ describe("US-2602 log a request", () => {
     });
   });
 
+  it("a person in the staff register is a subject of their own (FR-STF-041, FR-STF-046)", () => {
+    const schema = buildRequestSchema("2026-10-21");
+    const base = {
+      kind: "access",
+      subject_kind: "staff",
+      staff_member_id: ID.student,
+      requester_relationship: "self",
+      received_on: "20/10/2026",
+    };
+    expect(toCreateBody(schema.parse({ ...base, verification_method: "not_checked" }))).toEqual({
+      kind: "access",
+      subject: { staff_member_id: ID.student },
+      requester_relationship: "self",
+      received_on: "2026-10-20",
+    });
+    for (const method of ["staff_sign_in", "guardian_phone_on_record"]) {
+      expect(schema.safeParse({ ...base, verification_method: method }).success).toBe(false);
+    }
+    expect(schema.safeParse({ ...base, staff_member_id: "" }).success).toBe(false);
+  });
+
   it("logs a request found by a student search and offers the acknowledgement", async () => {
     staff(MANAGE);
     stub.routes["POST /bff/api/v1/students/search"] = () =>

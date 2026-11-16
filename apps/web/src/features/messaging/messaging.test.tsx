@@ -94,6 +94,7 @@ function connected(overrides: Partial<Account> = {}): Account {
         reviewed: true,
         usable: true,
         last_synced_at: null,
+        origin_changed: false,
       },
       {
         template_key: "absence_alert",
@@ -107,6 +108,7 @@ function connected(overrides: Partial<Account> = {}): Account {
         reviewed: false,
         usable: false,
         last_synced_at: null,
+        origin_changed: false,
       },
     ],
     version: 3,

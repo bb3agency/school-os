@@ -88,7 +88,8 @@ apps/api/app/
                  sanitation): register with renewals, expiry reminders, the items it backs on the CBSE disclosure
                  (catalogue.yaml, verified: false; FC-01); safety drills and periodic checks log (checks.py,
                  checks.yaml; FC-09); policy library with review dates and staff acknowledgement (policies.py,
-                 policies.yaml; FC-10)
+                 policies.yaml; FC-10); committees register with members, meetings and composition
+                 hints (committees.py, committees.yaml; FC-05, ADR-0068)
   admissions/    admissions desk (ADR-0061): staff-entered enquiry register of prospective families (encrypted
                  guardian name and phone), follow-ups, stages, duplicate and sibling checks, one utility WhatsApp
                  confirmation, admit through students.service and fees.service, counts; switch admissions_enabled
@@ -101,8 +102,11 @@ apps/api/app/
                  payments (billing), usage, fleet + heartbeat, feature flags, announcements,
                  support tickets, SchoolOS incidents (incidents.py; ADR-0050), platform audit (DB role
                  sos_platform; routes /api/v1/platform/*)
+  staff/         staff register (people with and without a login, UDISE+ teacher fields, encrypted phone),
+                 verification status (C3, never content), trainings with ticks; switch
+                 staff_register_enabled; counts-only provider (ADR-0067)
   devtools/      synthetic data generator (make seed-synthetic; local/ci only)
-apps/api/migrations/  Alembic revisions 0001_baseline … 0122_ptm_pack (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0132_followups (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)

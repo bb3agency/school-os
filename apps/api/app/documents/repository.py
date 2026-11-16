@@ -483,6 +483,7 @@ def ready_versions(session: Session) -> list[tuple[DocumentVersion, Document]]:
 STUDENT_DOCUMENT_LINKS: tuple[tuple[str, str, str], ...] = (
     ("fin.tax_certificates", "document_id", "student_id"),
     ("sis.apaar_consents", "evidence_document_id", "student_id"),
+    ("sis.attendance_condonations", "document_id", "student_id"),
     ("sis.attribute_values", "evidence_document_id", "student_id"),
     ("sis.certificates", "document_id", "student_id"),
     ("sis.change_requests", "evidence_document_id", "student_id"),

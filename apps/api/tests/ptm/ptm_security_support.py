@@ -42,6 +42,9 @@ PACK_FILE = "/api/v1/ptm-pack-files/{export_id}"
 PACK_DOWNLOAD = PACK_FILE + "/download-url"
 INVITE_PREVIEW = EVENT + "/invitations/preview"
 INVITES = EVENT + "/invitations"
+# Wave F9 (FR-PTM-031..038): telling invited families the meeting is cancelled.
+CANCEL_PREVIEW = EVENT + "/cancellation-message/preview"
+CANCEL_SEND = EVENT + "/cancellation-message"
 
 
 def _sw() -> Any:
@@ -188,6 +191,8 @@ BOLA_BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     ("PUT", EVENT): {**_event_body(uuid.UUID(int=7)), "status": "planned"},
     ("POST", INVITE_PREVIEW): {},
     ("POST", INVITES): {"preview_token": "pi_" + "0" * 40},
+    ("POST", CANCEL_PREVIEW): None,
+    ("POST", CANCEL_SEND): {"preview_token": "pc_" + "0" * 40},
 }
 # Not owner permissions (docs/07 §6.2): probe as the principal.
 BOLA_ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
@@ -204,6 +209,8 @@ BOLA_ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
         ("POST", INVITE_PREVIEW),
         ("POST", INVITES),
         ("GET", INVITES),
+        ("POST", CANCEL_PREVIEW),
+        ("POST", CANCEL_SEND),
     ),
     "principal",
 )
@@ -286,6 +293,16 @@ def matrix_specs(student: Callable[[Any], uuid.UUID]) -> dict[tuple[str, str], B
             {"Idempotency-Key": uuid.uuid4().hex},
         ),
         ("GET", INVITES): lambda w, r, a: (event(w, "/invitations"), None, {}),
+        ("POST", CANCEL_PREVIEW): lambda w, r, a: (
+            event(w, "/cancellation-message/preview"),
+            None,
+            {},
+        ),
+        ("POST", CANCEL_SEND): lambda w, r, a: (
+            event(w, "/cancellation-message"),
+            {"preview_token": "pc_" + "0" * 40},
+            {"Idempotency-Key": uuid.uuid4().hex},
+        ),
     }
 
 
@@ -298,4 +315,5 @@ MATRIX_STATUS: dict[tuple[str, str], int] = {
     ("POST", PACK): 202,
     ("GET", PACK_DOWNLOAD): 409,
     ("POST", INVITES): 409,
+    ("POST", CANCEL_SEND): 409,
 }

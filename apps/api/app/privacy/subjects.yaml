@@ -9,7 +9,8 @@
 #   erase_for_subject(session, subject, class_keys, *, dry_run) -> list[ErasureOutcome]
 #     (only when `eraser: true`; the module's record classes must allow erasure)
 # `subjects` lists the subject kinds the module may hold data about (student, guardian,
-# member); the privacy service calls the contributor for every kind (it returns [] when it holds
+# member, staff: a person in the staff register with or without a login, wave F9 FR-STF-041);
+# the privacy service calls the contributor for every kind (it returns [] when it holds
 # nothing), the list documents intent and is checked against the record classes' owners.
 # `classes` are the record-class keys (record_classes.yaml) the module reports under.
 #
@@ -100,7 +101,7 @@ contributors:
     eraser: false
   # FC-12 (ADR-0059): `legal_holds` shows "Held: yes" for a held student (never the reason).
   privacy:
-    subjects: [student, guardian, member]
+    subjects: [student, guardian, member, staff]
     classes: [privacy_requests, privacy_admission_notices, legal_holds]
     eraser: false
   # R3-1B (ADR-0049): a student's decisions on the school's optional purposes.
@@ -121,9 +122,11 @@ contributors:
   # FC-10: a staff member's own policy acknowledgements (which policy, when); FR-WEL-029: the
   # wellbeing training sessions they attended (date, topic). The certificate register, the
   # safety check log, the policies and the wellbeing records hold nothing about one person.
+  # Wave F9 (FR-STF-044): a staff register subject sees the committee seats of the login
+  # linked to their entry (staff seats always name a login).
   compliance:
-    subjects: [member]
-    classes: [policy_acknowledgements, wellbeing_training_attendance]
+    subjects: [member, staff]
+    classes: [policy_acknowledgements, wellbeing_training_attendance, committee_members]
     eraser: false
   # ADR-0062 (FR-WEL-037): a student's wellbeing referrals (dates, kind of service, status;
   # never the note, the service's name or the staff). Kept until their retention ends.
@@ -146,6 +149,14 @@ contributors:
   hpc:
     subjects: [student]
     classes: [hpc_records]
+    eraser: false
+  # ADR-0067 (FR-STF-036): a staff member's own register entry, verification status and
+  # trainings attended (the entry linked to their login). School records; verifications end
+  # with their retention. Wave F9 (FR-STF-041..045): subject kind `staff` (the register entry)
+  # answers people without a login too, staff-initiated by the privacy contact.
+  staff:
+    subjects: [member, staff]
+    classes: [staff_register, staff_safety_records, staff_training_attendance]
     eraser: false
 no_personal_data:
   ops: Background job runs, the outbox and idempotency keys hold ids and counts only.

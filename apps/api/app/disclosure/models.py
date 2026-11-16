@@ -34,6 +34,8 @@ class DisclosureDraft(Base):
     link_handle_id: Mapped[uuid.UUID | None]
     link_key: Mapped[str | None] = mapped_column(Text)
     link_created_at: Mapped[dt.datetime | None]
+    # Wave F9 (0132_followups; FR-DISC-020): memberships | staff_register.
+    teacher_count_source: Mapped[str] = mapped_column(Text, server_default=text("'memberships'"))
     updated_by: Mapped[uuid.UUID | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())

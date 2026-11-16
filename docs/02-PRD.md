@@ -1030,6 +1030,168 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 
 *As built (wave F7, 2026-11-15):* US-3501..US-3505 are built (module `app/hpc`, migration `0119_hpc_cards`, web `/hpc` and `/hpc/setup`). Off by default; the privacy review of ADR-0066 is the release gate.
 
+#### C36 · Staff register and staff safety register (ADR-0067; wave F8; lead defaults, PO to confirm)
+
+Everyone who works at the school, including drivers, attendants, ayahs, cooks and security who never sign in: the fields the UDISE+ teacher module asks for, police verification and psychometric evaluation status, and staff trainings. Not payroll or HR. Behind a per-school switch, off until the privacy review.
+
+**US-3601** · As the office admin, I want to keep one register of everyone who works at the school, with or without a SchoolOS login, so that drivers and ayahs exist in our records and teacher counts are complete. [FR-STF-001..FR-STF-009, FR-STF-012]
+
+**US-3602** · As the office admin, I want each teacher's UDISE+ teacher-module fields in one place with a "fields missing" mark, so that the yearly portal entry is copying, not hunting. [FR-STF-010, FR-STF-011]
+
+**US-3603** · As the principal, I want to record each person's police verification and psychometric evaluation (status and dates only) and be reminded before they lapse, so that I can show that everyone working with children was verified. [FR-STF-013..FR-STF-020]
+
+**US-3604** · As the office admin, I want to log child protection, POCSO, first aid, fire safety, policy briefings and wellbeing trainings with ticks for who attended, so that inspectors and the wellbeing checklist see that staff without a login were trained too. [FR-STF-021..FR-STF-026, FR-STF-032, FR-STF-033]
+
+**US-3605** · As the school's privacy contact, I want the register in the access report, the full export and offboarding, verification records deleted three years after a person leaves, and only counts leaving the module, so that staff data is used for what it was collected for. [FR-STF-027..FR-STF-031, FR-STF-034..FR-STF-040]
+
+*As built (wave F8, 2026-11-15):* US-3601..US-3605 are built (module `app/staff`, migration `0124_staff_register`, web `/staff-register`, `/staff-register/safety`, `/staff-register/trainings`). Off by default; the privacy review of ADR-0067 is the release gate.
+
+#### C37 · Committees register (FC-05; ADR-0068; wave F8, PO to confirm)
+
+Personas: the principal, Lakshmi (office admin), the correspondent (owner), an inspector looking at the papers. Source: docs/research/2026-11-features/compliance-safety.md FC-05. Every committee kind is `verified: false` with its own source.
+
+**US-3701** · As principal, I want one list of the committees the school must have (safety, child protection, POSH Internal Committee, School Managing or Management Committee, PTA, anti-bullying, grievance) with chips for "composition complete", "meeting due" and "term ending", and the kinds we have not set up yet, so that I know what an inspector will find missing. [FR-CMT-001..FR-CMT-006, FR-CMT-017]
+- AC1: Each kind shows its source and "unverified"; CBSE-only kinds do not appear for a state-board school.
+- AC2: A kind that applies with no committee is listed as "not set up".
+
+**US-3702** · As office admin, I want to set up a committee with its term and add its members (staff from our members list; parents and external members by name and role, a phone only if needed), so that the register matches the constitution order. [FR-CMT-007..FR-CMT-014]
+- AC1: Only adults; staff need no typed name or phone; a phone is stored encrypted, shown only to those who manage committees and erased when the member leaves.
+- AC2: "Is a woman" is asked only on committees with a women rule (POSH, RTE SMC, child protection).
+- AC3: A member who leaves stays on the record as a past member with the date they left.
+
+**US-3703** · As principal, I want the composition checked against the hints (for example "POSH IC needs an external member", "the presiding officer must be a woman", "at least half the members women", "three quarters parents"), so that I can fix it before an inspection. [FR-CMT-015..FR-CMT-016]
+- AC1: Gaps are shown, never enforced.
+
+**US-3704** · As office admin, I want to record each meeting (date, who attended, minutes typed or as a signed document, action points with an owner and a date) and print the composition and a meeting's minutes on A4, so that I can show them to an inspector. [FR-CMT-019..FR-CMT-023, FR-CMT-030]
+- AC1: The form warns never to type a student's name; a full Aadhaar number typed by mistake is masked before it is stored and the screen says so.
+- AC2: POSH, child protection, anti-bullying and grievance committees take the minutes only as a document (its own access list applies).
+
+**US-3705** · As office admin, I want a reminder before a committee's term ends and when its next meeting is due, so that no committee lapses. [FR-CMT-018]
+
+**US-3706** · As principal, I want the SMC and PTA items of the Appendix IX disclosure and the inspection packs to show the committee behind them, so that the disclosure and the pack use the same register. [FR-CMT-024..FR-CMT-025]
+
+*As built (wave F8, 2026-11-15):* US-3701..US-3706 are built (`app/compliance/committees*.py`, migration `0123_committees`, web `/compliance/committees`). No switch (like the rest of compliance); the privacy review of ADR-0068 is the release gate.
+
+#### C39 · Sponsor and scheme payers: management scholarships, trusts, CSR and alumni (FM-11; wave F8; lead defaults, PO to confirm)
+
+Some fees are paid not by the family but by a sponsor: a management scholarship paid from another account, a church or trust scholarship, a company's CSR, an alumni fund. SchoolOS records **who pays each fee line**; the money still reaches the school's own counter or bank (the school is always the merchant, ADR-0042) and every rupee is receipted from the one gap-free series.
+
+**US-3901** · As the accountant, I want a list of the school's sponsors (name, type, an optional contact and PAN/GSTIN for their receipts), so that sponsor money is never booked as an anonymous receipt or hidden as a concession. [FR-FEE-200..FR-FEE-202]
+
+**US-3902** · As the office admin, I want to ask for a sponsorship of a student's fees for the year (heads, dates, a fixed amount or a percentage with a cap), and as the principal or accountant approve it as a second person, so that sponsorships follow the same maker-checker as concessions. [FR-FEE-203..FR-FEE-205, FR-FEE-209]
+
+**US-3903** · As the accountant, I want the sponsored share to leave the family's dues (no reminders, payment links or late fees for it) and show apart on the fee account and the dues list, so that the family is asked only for its own part. [FR-FEE-206, FR-FEE-207, FR-FEE-219, FR-FEE-222]
+
+**US-3904** · As the cashier, I want to record one payment from a sponsor (bank transfer, cheque, UPI or cash) covering several students, so that each student gets a receipt in the sponsor's name from the normal receipt series. [FR-FEE-210..FR-FEE-214]
+
+**US-3905** · As the accountant, I want a sponsor statement on A4 (students by name and class only, expected, received, outstanding, payments) and a utilisation report per sponsor, so that I can send the sponsor what it needs and see what it still owes. [FR-FEE-215..FR-FEE-218, FR-FEE-220]
+
+**US-3906** · As the principal, I want to end a sponsorship when a sponsor stops, so that what the sponsor did not pay goes back to the family openly and every receipt already issued stays. [FR-FEE-208, FR-FEE-221, FR-FEE-223..FR-FEE-225]
+
+*As built (wave F8, 2026-11-15):* US-3901..US-3906 are built (`app/fees/sponsors.py`, migration `0125_fee_sponsors`, web `/fees/sponsors`, `/fees/sponsors/[sponsorId]`, `/fees/sponsorships`, `/fees/sponsor-payments/new`). Lead defaults (PO to confirm): no new permission; one receipt per student account (not one receipt across students); statement as an A4 print page.
+
+#### C38 · School groups: trusts and societies running several schools (ADR-0069; wave F8; FA-09; PO to confirm the discount rule)
+
+A trust, society or company that runs several schools pays for them together: SchoolOS's billing admin records the group, attaches its schools, adds the group's billing account and sends one GST invoice a month with a block of lines per school and a group discount. Operator console only; school staff never see another school (FR-PLT-035..051).
+
+**US-3801** · As SchoolOS's billing admin, I want to record a trust or society with its legal name, GSTIN and PAN and attach the schools it runs (each school in one group only), so that the console knows which schools pay together. *(FR-PLT-035..039, FR-PLT-041)*
+
+**US-3802** · As SchoolOS's billing admin, I want to give the group its own billing account (legal name, GSTIN, billing address), so that its invoice is made out to the trust and not to each school. *(FR-PLT-040)*
+
+**US-3803** · As SchoolOS's billing admin, I want to preview and then make one draft invoice for the month from the schools' drafts, with a block of lines per school, the group discount and GST on the whole, so that the trust's accountant pays one invoice and can see what each school costs. *(FR-PLT-045..047)*
+
+**US-3804** · As SchoolOS's billing admin, I want to issue, collect, send a payment link for and void the group invoice like any other invoice, with the schools' own drafts kept out of the way until then and freed again on a void, so that nothing is billed twice or lost. *(FR-PLT-044, FR-PLT-046, FR-PLT-048..050)*
+
+**US-3805** · As a school's owner, I want my school's billing page to show only my school, never the group invoice that names the other schools. *(FR-PLT-043)*
+
+*As built (wave F8, 2026-11-15):* US-3801..US-3805 are built (control plane `app/platform/groups.py`, migration `0126_school_groups`, operator screens `/platform/groups` and `/platform/groups/{id}`). The group discount is a lead default (`billing.yaml` `groups.discount`, `verified: false`). The group overview for the trust's own people, group circulars and a group dedicated host are not built (FA-09 parts 2-4).
+
+#### C40 · WhatsApp for dedicated-tier schools through a signed relay (ADR-0070; FP-12; wave F8)
+
+A dedicated school gets the same WhatsApp parent messages as a shared one. Meta's events reach its host through a relay on the shared deployment that keeps them only sealed to the host's key; the host sends straight to Meta. Off by default; the privacy and security reviews are the release gates.
+
+**US-4001** · As the owner of a dedicated-tier school, I want WhatsApp parent messages (notices, absence alerts, fee messages, opt-ins and STOP) on my own host, so that the premium tier has every feature of the shared one. [FR-MSG-089, FR-MSG-091, FR-MSG-099, FR-MSG-101, FR-MSG-102]
+
+**US-4002** · As a SchoolOS operator, I want to switch the relay on for one dedicated deployment with its school's WhatsApp Business Account id, see whether its host is pulling and how many events wait, and switch it off, so that I can run the relay school by school. [FR-MSG-094, FR-MSG-095, FR-MSG-105]
+
+**US-4003** · As the school's privacy contact, I want parents' numbers and messages that pass through SchoolOS's shared deployment to be unreadable there, kept for at most 72 hours and deleted once my host has them, so that the control plane never holds my families' data. [FR-MSG-092, FR-MSG-093, FR-MSG-096..FR-MSG-098, FR-MSG-100, FR-MSG-103, FR-MSG-104]
+
+*As built (wave F8, 2026-11-15):* US-4001..US-4003 are built in the API (`app/platform/whatsapp_relay*.py`, `app/messaging/relay_sync.py`, `app/core/sealed.py`, migration `0127_whatsapp_relay`); there is no operator screen yet (the routes exist). Off by default. *Wave F9 (C44):* the operator screen `/platform/whatsapp-relay` is built.
+
+#### C41 · CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (ADR-0071; wave F9; lead defaults, PO to confirm)
+
+A CBSE school sets up its Class XI-XII streams with the CBSE subject codes, records each student's stream and subjects in the order the board's form takes them, and checks them against the CBSE scheme of studies before the Class XI registration and the Class XII list of candidates. Nothing changes for schools whose Class XI and XII do not follow CBSE.
+
+**US-4101** · As the principal of a CBSE school, I want to set up our Class XI and XII streams (Science, Commerce, Humanities as we offer them) with the CBSE subjects each offers and the ones every student of the stream takes, starting from a suggestion if I like, so that the office records choices within what we teach. [FR-SNR-011..FR-SNR-017]
+
+**US-4102** · As an office clerk, I want to type each Class XI student's stream and subject codes in order, section by section, from the keyboard, and see at once what breaks a CBSE rule or the stream, so that the registration goes in right the first time. [FR-SNR-018..FR-SNR-023]
+
+**US-4103** · As the exam coordinator, I want a Class XI registration and a Class XII list-of-candidates pre-check showing every student's main and additional subjects, the CBSE mark split and what to fix, and the same issues as data-quality findings, so that I can clear them before the Pariksha Sangam window. [FR-SNR-021, FR-SNR-022, FR-SNR-031..FR-SNR-035]
+
+**US-4104** · As the exam coordinator, I want the Class XII practical and internal marks pre-check to use each student's own subjects, so that it neither misses an elective nor asks for one the student does not take. [FR-SNR-036..FR-SNR-038]
+
+*As built (wave F9, 2026-11-16):* US-4101..US-4104 are built (`app/students/senior*.py`, `senior_secondary.yaml`, migration `0128_senior_secondary`; screens `/students/senior-streams`, `/students/senior-subjects`, `/students/senior-precheck`). The CBSE list is `verified: false`.
+
+#### C42 · Board attendance eligibility (CBSE 75%) and the condonation register (FT-07; wave F9; lead defaults, PO to confirm)
+
+CBSE refuses board-exam entry below 75% attendance unless the board condones the shortage for listed reasons with documents, sent by the school by a fixed date. A school that finds shortages in January is too late. SchoolOS shows who is below or close to the line early, prints the sheet and keeps the school's condonation register. Information only: it never blocks an admit card or an exam (D16). The rule and dates are unverified (D3).
+
+**US-4201** · As an exam coordinator of a CBSE school, I want each Class X and XII section's students with their attendance % against 75%, the best % still possible by the cut-off and the days still needed, so that I can warn families while it can still be recovered. [FR-ATT-036..FR-ATT-042]
+
+**US-4202** · As a principal, I want to set the counting window (the board's cut-off) and add Classes IX and XI to the same rule if we choose, so that the list matches the circular we received. [FR-ATT-037, FR-ATT-038]
+
+**US-4203** · As a class teacher of Class X, I want the below-threshold list of my section as an A4 sheet, so that I can discuss it with parents and keep it with the register. [FR-ATT-042, FR-ATT-043]
+
+**US-4204** · As an exam coordinator, I want a register of condonation requests (reason category, supporting document, the principal's recommendation, sent, accepted or rejected by the board), so that we can show what we sent and when. [FR-ATT-045..FR-ATT-055]
+
+**US-4205** · As a principal, I want reminders before the board's shortage deadline in the portal calendar, so that the cases go in on time. [FR-ATT-056]
+
+*As built (wave F9, 2026-11-16):* US-4201..US-4205 are built (`app/academics/eligibility*.py`, migration `0128_attendance_eligibility`, web `/[locale]/attendance-eligibility` and `/[locale]/attendance-eligibility/condonations`). Parent warning letters (FT-07's printable letter per student) are not built yet.
+
+#### C43 · Sibling concessions suggested by the school's rule (wave F9; lead defaults D92-C, PO to confirm)
+
+Schools often give the second and later child of a family a percentage or a fixed amount off tuition. SchoolOS keeps the school's own rule and suggests who qualifies; every suggestion is an ordinary concession request that another person approves (ADR-0042). Nothing is applied or ended by itself.
+
+**US-4301** · As the accountant, I want to set the school's sibling rule (which heads, from which child, percent or amount, a cap, and the order by date of birth or admission date), starting from an example, so that the office applies the same rule to every family. [FR-FEE-226, FR-FEE-227, FR-FEE-239]
+
+**US-4302** · As the office admin, I want a list of the children who qualify ("23 students qualify under your rule") with the concession each would get, so that I can ask for them in one go instead of one family at a time. [FR-FEE-228..FR-FEE-232, FR-FEE-234, FR-FEE-235]
+
+**US-4303** · As the principal, I want each sibling concession to reach my fee approvals inbox like any concession, so that I approve each one myself with step-up. [FR-FEE-233]
+
+**US-4304** · As the accountant, I want to see the rule concessions to end when a sibling leaves, and ask for them to end for the coming instalments, so that the school stops giving a concession the family no longer qualifies for, openly and with a second person's approval. [FR-FEE-236, FR-FEE-237]
+
+**US-4305** · As the owner, I want to see what sibling concessions cost the school this year, by child position, so that I can decide whether the rule is affordable. [FR-FEE-238]
+
+*As built (wave F9, 2026-11-16):* US-4301..US-4305 are built (`app/fees/siblings.py`, migration `0131_sibling_concessions`, web `/fees/siblings`). Lead defaults (PO to confirm): the concession comes off the family's share before a sponsor's percentage; only live students count; a missing date stops the family's suggestions; ending covers instalments not yet due.
+
+#### C44 · Parent pages and WhatsApp follow-ups on dedicated hosts (ADR-0072; wave F9)
+
+A dedicated school's parents open the same notice, receipt, dues, opt-in, closure, Autopay and report card pages as on the shared tier, served by the school's own host on a parent host name of its own; the school's WhatsApp templates with a "Read notice" button work there. Operators run the relay from a screen and are alarmed when a host stops collecting.
+
+**US-4401** · As the owner of a dedicated-tier school, I want parents to open notices, receipts, dues and report cards from WhatsApp on my own server, so that the premium tier has the parent pages of the shared one and none of my data passes through SchoolOS's shared servers. [FR-DED-001..FR-DED-012]
+
+**US-4402** · As the office admin of a dedicated school that connected WhatsApp before its parent pages were set up, I want the messages with a button to become usable by themselves once the parent address exists, and never to send a parent to an old address, so that nobody has to re-connect WhatsApp. [FR-DED-018..FR-DED-022]
+
+**US-4403** · As a SchoolOS operator, I want one screen listing every dedicated school with its WhatsApp relay state, account, host key and last collection, where I can switch the relay on or off with a fresh sign-in, so that I can run the relay school by school. [FR-DED-023..FR-DED-027]
+
+**US-4404** · As SchoolOS on-call, I want an alarm when a school's server stops collecting its WhatsApp events, when events expire unread, or when relay requests are refused, and the shared tier's webhooks routed to the API behind their limits, so that parents' replies are not lost silently. [FR-DED-013..FR-DED-017, FR-DED-028..FR-DED-030]
+
+*As built (wave F9, 2026-11-16):* US-4401..US-4404 are built (deploy files, API guards, migration `0130_dedicated_public`, `GET /api/v1/platform/whatsapp-relay`, the operator screen `/platform/whatsapp-relay`, Terraform in `alb_waf`, `dedicated_host`, `observability`, `shared_platform`). Parent pages stay off on a host until its `parent_host` is set; the security review is the release gate.
+
+#### C45 · Follow-ups of waves F7 and F8 (wave F9)
+
+Four small items the earlier waves left open. Lead defaults, PO to confirm.
+
+**US-4501** · As a CBSE school's principal, I want the disclosure's teacher counts to come from the staff register when we keep it, so that teachers who never sign in to SchoolOS are counted too. [FR-DISC-020..FR-DISC-023]
+
+**US-4502** · As the office admin, I want to tell the families we already invited to a parent-teacher meeting that it is cancelled, with one WhatsApp message each after I see who gets it, so that no parent comes to school for a meeting that will not happen. [FR-PTM-031..FR-PTM-038]
+
+**US-4503** · As the school's accountant, I want receipts that a sponsor paid to name the sponsor as the party in the Tally voucher file, so that the trust's or company's ledger in Tally shows what it paid and the family's ledger is not credited for money it did not pay. [FR-TALLY-031..FR-TALLY-035]
+
+**US-4504** · As the school's privacy contact, I want to log an access request for a driver, ayah or cook who is in the staff register but never signs in, and give them their own access report, so that every staff member can use their DPDP right of access, not only those with a login. [FR-STF-041..FR-STF-046]
+
+*As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |
@@ -1049,7 +1211,7 @@ NEP-ready cards from PARAKH-shaped formats for the foundational (I-II), preparat
 | DQ-021 | APAAR ID not 12 digits, or one APAAR ID on two students of the school (FR-DQ-021; the second case reads "Same APAAR ID as {student}. One of them is wrong.") | blocker | "The APAAR ID is not 12 digits." |
 | DQ-022 | UDISE+ name, date of birth or gender differs from Aadhaar-as-printed, for a student without a verified APAAR ID (FR-DQ-022) | high | "UDISE+ details differ from Aadhaar. APAAR generation will fail until these match." |
 | DQ-030 | Office records (source `manual_entry`, including a refresh from the school's current ERP) differ from the register for name, date of birth, gender or a parent's name (FR-DQ-033, ADR-0041) | medium | "Office records (or your other school system) differ from the admission register." |
-| DQ-032 | Board candidate profiles only (`bseap-ssc-2027`, `cbse-loc-2027`): the medium, a language, the subject choice or the photo and signature tick is missing, or a code is not in the board's list, repeated, or the subject combination is incomplete, for students of the board scheme's classes (FR-STU-030..033, FO-10) | high | "For {profile}: {field} is not recorded." |
+| DQ-032 | Board candidate profiles only (`bseap-ssc-2027`, `cbse-loc-2027`): the medium, a language, the subject choice or the photo and signature tick is missing, or a code is not in the board's list, repeated, or the subject combination is incomplete, for students of the board scheme's classes (FR-STU-030..033, FO-10); for Class XI (`cbse-registration-2027`) and XII (`cbse-loc-2027`) also fewer than five subjects or two subjects CBSE does not allow together (FR-SNR-021, FR-SNR-022, ADR-0071) | high | "For {profile}: {field} is not recorded." |
 | DQ-033 | Board marks profiles only (`cbse-ia-x-2027`, `cbse-ia-xii-2027`, `cisce-internal-2027`, `bseap-ssc-internal-2027`; unverified): a candidate's internal-assessment, practical or project mark for a board subject is missing, absent, above the maximum, on a paper out of another maximum, without a chosen exam or without a catalogue subject carrying the board code (FR-EXP-031..035, FT-10) | high | "For {profile}: the {component} mark for {subject} is missing." |
 | DQ-034 | Second-exam profile only (`cbse-second-exam-2027`; unverified): a CBSE Class X student registered for the second exam without a subject, with a subject not offered or not taken, with too many subjects, or absent from too many subjects in the first exam (FR-EXP-041..044, FT-10) | high | "For {profile}: the student is registered but no subject is chosen." |
 | DQ-031 | Readiness profiles only (`bseap-ssc-2027`, `apaar`): name, date of birth, gender or a parent's name differs exactly (letter for letter, spaces count) between the register, Aadhaar-as-printed, UDISE+ and the board record; each difference names who fixes it, which sets its severity and text (FR-DQ-040..046, ADR-0040) | blocker | "Records must match exactly for {profile}." |

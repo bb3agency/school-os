@@ -762,6 +762,8 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
     ];
   if (path === "/api/v1/tenant/billing/invoices") return [200, page([])];
   if (path === "/api/v1/tenant") return [200, TENANT];
+  // ADR-0071: the school layout asks whether Class XI or XII is CBSE (not for this school).
+  if (path === "/api/v1/senior-secondary/streams") return [200, { applies: false, streams: [] }];
   if (path === "/api/v1/academic-years") return [200, page(STRUCTURE.years)];
   if (path === "/api/v1/classes") return [200, page(STRUCTURE.classes)];
   if (path === "/api/v1/sections") return [200, page(STRUCTURE.sections)];

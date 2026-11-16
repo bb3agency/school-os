@@ -30,7 +30,9 @@ export function IssueList({
   const t = useTranslations("boardCandidates");
   const field = (key: string) => labelOr(looseT(t), "field", key);
   const group = (key: string | null | undefined) =>
-    scheme.subjects.find((g) => g.key === key)?.label_en ?? t("field.board_subjects");
+    scheme.subjects.find((g) => g.key === key)?.label_en ??
+    scheme.exclusive.find((e) => e.key === key)?.label_en ??
+    t("field.board_subjects");
   return (
     <ul className="space-y-0.5 text-sm text-warning-ink">
       {issues.map((issue, index) => (

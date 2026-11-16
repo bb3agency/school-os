@@ -125,17 +125,18 @@ def test_FR_COMP_026_readiness_states_per_source(
     assert deo["admission_register"]["state"] == "ready"
     assert deo["admission_register"]["included"] is None
     assert deo["privacy_notice"]["state"] == "missing"
-    assert deo["committees"]["state"] == "not_tracked"
-    assert deo["committees"]["feature"] == "FC-05"
+    assert deo["committees"]["state"] == "incomplete"  # FC-05: no committee constituted yet
+    assert deo["committees"]["applicable"] >= 5
     apsermc = _items(_pack(out, "apsermc_inspection"))
     assert "cbse_affiliation" not in apsermc
     assert apsermc["dpdp_readiness"]["state"] == "incomplete"
     assert apsermc["dpdp_readiness"]["applicable"] >= 1
     counts = _pack(out, "deo_inspection")["counts"]
     assert counts["missing"] >= 2  # expired fire NOC + missing papers
-    assert counts["attention"] == 3  # no copy + expiring + the wellbeing checklist (FR-WEL-023)
+    # no copy + expiring + the wellbeing checklist (FR-WEL-023) + committees (FC-05)
+    assert counts["attention"] == 4
     assert deo["student_wellbeing"]["state"] == "incomplete"
-    assert counts["not_tracked"] == 2
+    assert counts["not_tracked"] == 1
 
 
 def test_FR_COMP_025_cbse_school_gets_the_cbse_pack(

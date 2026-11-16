@@ -227,6 +227,9 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | subject.allocate (FT-02: choose which teacher teaches which subject in which section; not a timetable; ADR-0060) | — | ✓ | — | — | — | ✓ | — | — | — |
 | year_result.read (FT-08: annual results, held-back suggestions, UDISE+ progression sheet; school-wide only) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | year_result.confirm (FT-08: confirm each student's annual result; detained needs a reason) | — | ✓ | — | — | — | — | — | — | — |
+| attendance_eligibility.read (FT-07: board attendance % against the threshold, below-threshold list and A4 sheet, condonation register; information only, never blocks an admit card or exam) | — | ✓ | ✓ | — | — | ✓ | S | — | — |
+| attendance_eligibility.manage (FT-07: counting window and classes; condonation register: reason category, supporting document, sent / accepted / rejected as recorded by staff) | — | ✓ | — | — | — | ✓ | — | — | — |
+| attendance_eligibility.recommend (FT-07: the principal's recommendation on a condonation request) | — | ✓ | — | — | — | — | — | — | — |
 | report_card.read (FT-04: report-card batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D89) | — | ✓ | — | — | — | ✓ | S | — | — |
 | report_card.remark (FT-04: the class teacher's typed remark per student and term; length-limited, Aadhaar-checked, never derived from flags or behaviour notes; D89) | — | ✓ | — | — | — | — | S | — | — |
 | report_card.generate (FT-04: generate and regenerate a section's report cards from locked exams only; school-wide; D89) | — | ✓ | — | — | — | ✓ | — | — | — |
@@ -284,7 +287,13 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | disclosure.publish (R3-1C: publish the disclosure, withdraw it, change its public link; ADR-0051) | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
 | compliance.read (FC-01: the school's compliance certificate register, states, renewal history and dashboard counts; school-level facts, no personal data; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
 | compliance.manage (FC-01: record, renew, correct and remove the school's certificates, choose who renews them; D85) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| committees.read (FC-05, ADR-0068: the committees register, members' names and roles, terms, meeting dates, composition hints and typed minutes of committees that are not confidential; no phones) | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
+| committees.manage (FC-05, ADR-0068: set up and dissolve committees, add and remove members with their encrypted phones, record meetings, minutes and action points) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | wellbeing.referral.manage (ADR-0062: the student wellbeing referral register, only while the school has switched it on; the service also requires the principal role or being the designated counsellor, who gets the key through a custom role; C3, every view audited; D89) | — | ✓ | — | — | — | — | — | — | — |
+| staff.read (ADR-0067: the staff register, people with and without a login, their designations, dates and UDISE+ teacher fields (phone: last four digits), and the staff training log; only while the school has switched the register on; FR-STF-002) | — | ✓ | ✓ | — | — | — | — | — | — |
+| staff.manage (ADR-0067: add and correct register people, see one person's full phone (audited), record trainings and tick who attended; FR-STF-002) | — | ✓ | ✓ | — | — | — | — | — | — |
+| staff.safety.read (ADR-0067: police and character verification, psychometric evaluation and reference status and dates (C3, never the report's content), who works with children without a current clear check; every view audited; FR-STF-002) | — | ✓ | ✓ | — | — | — | — | — | — |
+| staff.safety.manage (ADR-0067: record and correct verification status, dates, issuer and evidence; FR-STF-002) | — | ✓ | ✓ | — | — | — | — | — | — |
 | admissions.read (ADR-0061: the admission enquiry register, prospective families' names and phones, stages, follow-ups and timeline; admission follow-up only; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
 | admissions.manage (ADR-0061: record and edit enquiries, assign them, log calls, move stages, mark duplicates, send the WhatsApp appointment confirmation; D89) | — | ✓ | ✓ | ✓ | — | — | — | — | — |
 | admissions.admit (ADR-0061: admit an enquiry, creating the student, guardian, admission number and admission fee receipt; also needs student.create and, for the fee, fee.collect; D89) | — | ✓ | ✓ | — | — | — | — | — | — |
@@ -349,6 +358,8 @@ Platform roles belong to SchoolOS staff (operators), not to schools (ADR-0013). 
 | platform.audit.read | ✓ | ✓ | — | — | ✓ |
 | platform.incidents.read (R3-1B; ADR-0050) | ✓ | ✓ | ✓ | — | ✓ |
 | platform.incidents.manage ᴿ 2P (R3-1B: incident records; two operators confirm the affected schools) | ✓ | ✓ | — | — | — |
+| platform.groups.read (FA-09, ADR-0069: school groups and their schools) | ✓ | — | — | ✓ | ✓ |
+| platform.groups.manage ᴿ (create groups, attach and detach schools, the group billing account) | ✓ | — | — | ✓ | — |
 
 `platform_support` is unrelated: it is the tenant-side temporary role granted by break-glass (§6.4).
 
@@ -393,6 +404,10 @@ Platform roles belong to SchoolOS staff (operators), not to schools (ADR-0013). 
 Unchanged keys used by R2: `certificate.approve`ᴿ (add or withdraw a verification code), `tenant.settings.manage`ᴿ (parent language, TC format), `student.update_nonidentity` (guardian language), `tenant.billing.read` (AI answer usage numbers).
 
 **Machine and public guards (R2; not permissions; built in R2-0, 2026-10-17, `app/public/guards.py`).** Routes without a member use only these dependencies, each pinned to its paths in `app/public/public_routes.yaml` by the route-enumeration test (invariant 2; ADR-0047): `require_public_handle(kind)` (parent and verification pages through the BFF's service token), `require_webhook_signature("razorpay")`, `require_webhook_signature("meta")`, `require_meta_verify_token()`. They join `require_fleet_signature()` and the Tally agent guards as the only non-member guards.
+
+**FM-11 sponsor payers (wave F8, 2026-11-15; lead default, PO to confirm):** no new permission. Sponsors are kept with `fee.manage`; sponsorships are requested with `fee.concession.request` and decided (and ended) with `fee.concession.approve`ᴿ by a second person (DB CHECK); sponsor payments are recorded with `fee.collect`; statements and the utilisation report are read with `finance.read` or `fee.manage`. The sponsor's contact is DEK ciphertext shown to `fee.manage` / `finance.read` holders only.
+
+**Sibling concessions (wave F9, 2026-11-16; lead default D92-C, PO to confirm):** no new permission. The school's rule is kept with `fee.manage`; suggestions are turned into ordinary `sibling` concession requests with `fee.concession.request` and decided one by one with `fee.concession.approve`ᴿ by a second person (DB CHECK, step-up); ending is an ordinary `concession_reversal` adjustment requested with `fee.manage` and approved by a second person; the report is read with `finance.read` or `fee.manage`. Ids in request bodies are re-read under RLS: another school's ids are skipped, never revealed.
 
 ### 6.8 R3 permissions (built 2026-10-21 in R3-1A..D; all in the catalog)
 
@@ -661,3 +676,4 @@ Tests (built in R3-1C): the route in the public-surface suite (`tests/public/tes
 | SEC-050 | (R3; ADR-0051; **built R3-1C**; in the pen-test scope since R3-2F, test not yet run) Public disclosure: frozen snapshots only, field allowlist, no student items, counts below 10 suppressed, opaque handle, uniform 404, `noindex`, rate limits; route in the public-surface suite and the penetration-test scope (§11.3, NFR-SEC-008) | R3 wave 1 |
 | SEC-051 | (R3, planned; ADR-0052; not scheduled while D10 stands) RTE register as C3: `rte.read` only, never section-scoped, allotment references encrypted, no Aadhaar or income values, import-linter contracts keeping it out of Ask, messages, public pages and certificates | R3 wave 2 (gated) |
 | SEC-052 | (R3; ADR-0050; **built R3-1B**, migration `0067`; D48 closed-incident lock and two-operator reopen built R3-2F, migration `0068_incident_reopen`, ADR-0054; D49 close gate, clock alarms and reopen pulled to schools built R3-2G, migration `0069_incident_reopen_notice`) Breach handling: control-plane incident records without personal data (validated summary, category codes, counts), two-operator confirmation, pull to schools as break-glass (no control-plane write to tenant tables), breach descriptions encrypted, clocks and reminders tested | R3 wave 1 |
+| SEC-053 | (F8, FP-12; ADR-0070; **built 2026-11-15, off by default**, migration `0127_whatsapp_relay`) WhatsApp relay for dedicated hosts: the Meta app secret stays on the shared deployment; relay deliveries are verified (`X-Hub-Signature-256`, constant time, replay by body hash, entries of other WABAs dropped) and stored only sealed to the host's X25519 public key (`app.core.sealed`, AES-256-GCM, AAD bound to deployment and envelope; the control plane holds no private key), deleted on acknowledgement, switch-off or after 72 h; the host pulls outbound only, signed with its heartbeat key under the relay's own direction labels (`rlq`/`rla`, v2 only, ±300 s, nonce once, ids matched), and refuses an answer not signed for its nonce; the host never holds the app secret. Tests: `tests/core/test_sealed.py`, `tests/platform/test_whatsapp_relay.py`, `tests/messaging/test_relay_host.py`. Release gate: a security review of this design before production use (FR-MSG-110) | F8 |

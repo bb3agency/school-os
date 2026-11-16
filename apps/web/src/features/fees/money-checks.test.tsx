@@ -190,6 +190,8 @@ describe("receipt requests the API would refuse are not offered (XF-01, FR-FEE-0
 describe("day close confirms the totals it closes (XF-02, FR-FEE-019)", () => {
   function report(overrides: Partial<DailyReport> = {}): DailyReport {
     return {
+      sponsor_count: 0,
+      sponsor_total: "0.00",
       date: "2026-10-17",
       by_mode: [],
       by_collector: [],
@@ -247,6 +249,7 @@ describe("day close confirms the totals it closes (XF-02, FR-FEE-019)", () => {
 describe("own allocation at the counter stays within each line (XF-04, FR-FEE-010)", () => {
   function line(overrides: Partial<DueLine>): DueLine {
     return {
+      sponsored: "0.00",
       instalment_no: 1,
       label: "Term 1",
       due_on: "2026-09-17",
@@ -277,6 +280,7 @@ describe("own allocation at the counter stays within each line (XF-04, FR-FEE-01
     status: "open",
     lines: [line({}), line({ instalment_no: 2, label: "Term 2", overdue: false })],
     totals: {
+      sponsored: "0.00",
       charged: "6000.00",
       concessions: "0.00",
       late_fees: "0.00",

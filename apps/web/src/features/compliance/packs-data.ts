@@ -102,6 +102,8 @@ export function itemHref(item: PackItem): string | null {
       return "/privacy/readiness";
     case "wellbeing":
       return "/compliance/wellbeing";
+    case "committees":
+      return "/compliance/committees";
     default:
       return null;
   }

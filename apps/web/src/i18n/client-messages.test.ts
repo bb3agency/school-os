@@ -56,6 +56,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   apaar: 0.16, // 0.128
   ask: 0.19, // 0.158
   attendance: 0.15, // 0.116
+  "attendance-eligibility": 0.1, // 0.074 (FT-07, 2026-11-16)
   audit: 0.09, // 0.055
   "break-glass": 0.1, // 0.064
   brief: 0.06, // 0.023
@@ -79,6 +80,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   privacy: 0.17, // 0.136
   "register-photos": 0.15, // 0.114
   ptm: 0.1, // F7 (FR-PTM-030)
+  "staff-register": 0.1, // ADR-0067 (FR-STF-039)
   "report-cards": 0.13, // FT-04 (D89): insights for the section picker, as marks
   hpc: 0.13, // ADR-0066 (D90): insights for the section picker, as report cards
   registers: 0.09, // 0.055

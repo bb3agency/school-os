@@ -3272,6 +3272,40 @@ def _financing() -> ModuleType:
 SPECS.update(_financing().matrix_specs())
 
 
+def _sponsors() -> ModuleType:
+    """tests/fees/sponsors_security_support.py (FM-11 sponsor and scheme payers)."""
+    name = "sos_test_fees_sponsors_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "sponsors_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_sponsors().matrix_specs())
+
+
+def _siblings() -> ModuleType:
+    """tests/fees/siblings_security_support.py (FR-FEE-226..245 sibling concessions)."""
+    name = "sos_test_fees_siblings_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "siblings_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_siblings().matrix_specs())
+
+
 def _disclosure() -> ModuleType:
     """tests/disclosure/security_support.py (R3-1C: CBSE on per call, snapshots of a school)."""
     name = "sos_test_disclosure_security_support"
@@ -3501,6 +3535,40 @@ SPECS.update(_hpc().matrix_specs(_m5_s9a))  # ADR-0066 (D90)
 SPECS.update(_ptm().matrix_specs(_m5_s9a))  # Wave F7 (FR-PTM-001, FR-PTM-020)
 
 
+def _staff() -> ModuleType:
+    """tests/staff/support.py (ADR-0067 staff register)."""
+    name = "sos_test_staff_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "staff" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_staff().matrix_specs())  # ADR-0067 (FR-STF-002)
+
+
+def _senior() -> ModuleType:
+    """tests/students/senior_security_support.py (ADR-0071 CBSE Classes XI and XII)."""
+    name = "sos_test_senior_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "senior_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_senior().matrix_specs())  # ADR-0071 (FR-SNR-040)
+
+
 def _udise_match(w: Any, r: str, a: Engine) -> Request:
     """FO-04 (FR-UDI-014): skip the unmatched row of a fresh UDISE+ list of school A."""
     data = IM.xlsx_bytes(
@@ -3639,6 +3707,40 @@ def _wellbeing() -> ModuleType:
 SPECS.update(_wellbeing().matrix_specs())
 
 
+def _committees() -> ModuleType:
+    """tests/compliance/committees_support.py (FC-05, ADR-0068: committees of school A)."""
+    name = "sos_test_compliance_committees_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "committees_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_committees().matrix_specs())
+
+
+def _eligibility() -> ModuleType:
+    """tests/academics/eligibility_security_support.py (FT-07 board attendance eligibility)."""
+    name = "sos_test_eligibility_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "eligibility_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_eligibility().matrix_specs())
+
+
 def _admissions() -> ModuleType:
     """tests/admissions/support.py (ADR-0061 admission enquiries of school A)."""
     name = "sos_test_admissions_support"
@@ -3743,6 +3845,12 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_hpc().MATRIX_STATUS[(method, path)])  # ADR-0066: guard passed
     if (method, path) in _ptm().MATRIX_STATUS:
         return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
+    if (method, path) in _eligibility().MATRIX_STATUS:
+        return int(_eligibility().MATRIX_STATUS[(method, path)])  # FT-07: no board class in A
+    if (method, path) in _staff().MATRIX_STATUS:
+        return int(_staff().MATRIX_STATUS[(method, path)])  # ADR-0067: creates
+    if (method, path) in _senior().MATRIX_STATUS:
+        return int(_senior().MATRIX_STATUS[(method, path)])  # ADR-0071: a stream is created
     if method == "POST" and path in _fix_letters().MATRIX_CREATES:
         return 201
     if (method, path) in _disclosure().MATRIX_STATUS:
@@ -3761,6 +3869,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _safety().MATRIX_CREATES
         | _subjects().MATRIX_CREATES
         | _wellbeing().MATRIX_CREATES
+        | _committees().MATRIX_CREATES
         | _admissions().MATRIX_CREATES
     ):
         return 201
@@ -3773,6 +3882,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         | _addons().MATRIX_CREATES
         | _family().MATRIX_CREATES
         | _financing().MATRIX_CREATES
+        | _sponsors().MATRIX_CREATES
+        | _siblings().MATRIX_CREATES
     ):
         return 201
     if (method, path) in _fees().ONLINE_REFUSED:
@@ -3827,13 +3938,15 @@ def _call(api: Any, w: Any, admin: Engine, role: str, key: tuple[str, str], **kw
                 with _tally().flag_on(admin, w.a.tenant_id):
                     return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
             return api.call(w.person(role), key[0], path, json=body, headers=headers, **kw)
-    # ADR-0061: the admissions desk, ADR-0066: holistic progress cards; each is on for school A
-    # only while the request is built and sent.
+    # ADR-0061: the admissions desk, ADR-0066: holistic progress cards, ADR-0067: the staff
+    # register; each is on for school A only while the request is built and sent.
     switch = (
         _admissions()
         if _admissions().is_admissions_path(key[1])
         else _hpc()
         if _hpc().is_hpc_path(key[1])
+        else _staff()
+        if _staff().is_staff_path(key[1])
         else None
     )
     if switch is not None:

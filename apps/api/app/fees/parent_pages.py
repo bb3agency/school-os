@@ -104,6 +104,8 @@ class ParentDues:
     late_fee_total: Decimal
     as_of: dt.date
     earlier_years: tuple[EarlierYearDue, ...] = ()
+    # FM-11 (FR-FEE-222): what a sponsor pays on this year's fees (not asked of the family).
+    sponsored_total: Decimal = ZERO
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +227,7 @@ def dues(session: Session, account_id: uuid.UUID) -> ParentDues | None:
         late_fee_total=sum((i.late_fee for i in out), ZERO),
         as_of=today,
         earlier_years=_earlier_years(session, account, today),
+        sponsored_total=found.sponsored,
     )
 
 

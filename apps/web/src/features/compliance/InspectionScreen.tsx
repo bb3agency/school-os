@@ -100,6 +100,7 @@ export function ItemDetails({ item }: { item: PackItem }) {
         : t("noNotice");
       break;
     case "dpdp_readiness":
+    case "committees":
       text = t("dpdp", { done: item.done ?? 0, applicable: item.applicable ?? 0 });
       break;
     default:

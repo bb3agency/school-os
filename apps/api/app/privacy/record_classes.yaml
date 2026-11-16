@@ -20,8 +20,9 @@ classes:
   student_identity:
     label: Admission record and student details
     owner: students
+    # ADR-0071: sis.senior_student_streams is the stream a student studies in (Classes XI-XII).
     tables: [sis.students, sis.enrollments, sis.student_profiles, sis.attribute_values,
-             sis.promotion_runs, sis.promotion_items]
+             sis.promotion_runs, sis.promotion_items, sis.senior_student_streams]
     classification: C3
     docs_row: Student records (active/left)
     retention: Per school policy; admission-register-equivalent data kept long-term
@@ -51,14 +52,25 @@ classes:
     erasure: no_personal_data
     source: SchoolOS defaults and the school's settings
 
-  school_calendar:
-    label: School calendar (working days and holidays)
-    owner: academics
-    tables: [sis.school_calendars, sis.calendar_entries]
+  senior_streams:
+    label: Class XI and XII streams
+    owner: students
+    tables: [sis.senior_streams, sis.senior_stream_subjects]
     classification: C1
     docs_row: School structure, settings and keys
     retention: Life of the school
-    basis: Which days the school works; nothing about one person.
+    basis: The streams the school offers and the CBSE subjects of each; nothing about one person (ADR-0071).
+    erasure: no_personal_data
+    source: Set up by the school from the CBSE scheme of studies
+
+  school_calendar:
+    label: School calendar (working days and holidays)
+    owner: academics
+    tables: [sis.school_calendars, sis.calendar_entries, sis.attendance_eligibility_settings]
+    classification: C1
+    docs_row: School structure, settings and keys
+    retention: Life of the school
+    basis: Which days the school works and which it counts for board attendance (FT-07); nothing about one person.
     erasure: no_personal_data
     source: Set up by the school
 
@@ -212,7 +224,9 @@ classes:
              fin.fee_addons, fin.fee_addon_assignments, fin.cheque_status_events,
              fin.financing_settings, fin.financing_partners, fin.financed_payments,
              fin.financing_settlement_imports, fin.financing_settlement_lines,
-             fin.financing_cost_entries]
+             fin.financing_cost_entries, fin.fee_sponsors, fin.fee_sponsorships,
+             fin.sponsor_payments, fin.sponsor_payment_receipts, fin.sibling_rules,
+             fin.sibling_concession_links, fin.sibling_concession_ends]
     classification: C2
     docs_row: Receipts, refunds, cancellations, ledger entries
     retention: 8 years after the end of the financial year (owner decision D21, 2026-10-14; a CA confirms when available)
@@ -256,11 +270,12 @@ classes:
   attendance_and_marks:
     label: Attendance, exams and marks
     owner: academics
-    tables: [sis.attendance_marks, sis.exams, sis.exam_marks, sis.exam_mark_history, sis.year_results]
+    tables: [sis.attendance_marks, sis.exams, sis.exam_marks, sis.exam_mark_history, sis.year_results,
+             sis.attendance_condonations]
     classification: C2
     docs_row: Attendance, exams and marks
     retention: Life of the school (school records)
-    basis: Attendance registers and marks are school records.
+    basis: Attendance registers and marks are school records; board attendance condonation requests (FT-07; reason category only, documents under the document ACL) are the school's record of what it sent to the board.
     erasure: refused_official_record
     source: Recorded by teachers
 
@@ -396,6 +411,26 @@ classes:
     basis: Shows inspectors that staff read the school's child-protection and safety policies; kept as the school's record of which version each member read and when.
     erasure: refused_official_record
     source: Confirmed by each staff member in SchoolOS
+  committees:
+    label: School committees and their meetings
+    owner: compliance
+    tables: [ops.committees, ops.committee_meetings]
+    classification: C2
+    docs_row: School committees and meetings
+    retention: Life of the school
+    basis: The school's statutory and board-required committees, their terms and meetings (attendance, minutes typed by staff, encrypted, or a minutes document, and action points); inspectors and the law ask the school to show them.
+    erasure: refused_official_record
+    source: Recorded by the school office from the committee's own papers
+  committee_members:
+    label: Committee members
+    owner: compliance
+    tables: [ops.committee_members]
+    classification: C2
+    docs_row: Committee members
+    retention: Life of the school; a typed member's phone is erased when they leave
+    basis: Who sat on which committee and when (staff from the school's members; parents and external members by name and role) is the school's record of how the committee was constituted; a phone is kept only while the member serves.
+    erasure: refused_official_record
+    source: Recorded by the school office from the committee's constitution papers
   wellbeing_guidelines:
     label: Student wellbeing guidelines records
     owner: compliance
@@ -447,6 +482,37 @@ classes:
     basis: The meetings the school held, the slot staff gave each family and whether the family came are part of the school's record of meeting parents.
     erasure: refused_official_record
     source: Planned by the office; slots assigned and attendance ticked by staff
+  # ADR-0067 (0124_staff_register): the staff register, verifications and trainings.
+  staff_register:
+    label: Staff register
+    owner: staff
+    tables: [ops.staff_members]
+    classification: C2
+    docs_row: Staff register
+    retention: Life of the school (school records)
+    basis: The school's record of the people who work there, with or without a login, and the fields the UDISE+ teacher module and CBSE ask for; the phone is restricted and encrypted.
+    erasure: refused_official_record
+    source: Entered by the school office from the staff file
+  staff_safety_records:
+    label: Staff verification status
+    owner: staff
+    tables: [ops.staff_verifications]
+    classification: C3
+    docs_row: Staff verification status
+    retention: While the person works at the school, then 3 years
+    basis: Shows that people working with children were police-verified and psychometrically evaluated (CBSE 19/2017; child safety); status and dates only, never the report's content.
+    erasure: allowed_after_retention
+    source: Recorded by the school office from the police, the agency or the previous employer
+  staff_training_attendance:
+    label: Staff trainings attended
+    owner: staff
+    tables: [ops.staff_trainings, ops.staff_training_attendees]
+    classification: C1
+    docs_row: Staff trainings
+    retention: Life of the school
+    basis: Shows inspectors that staff, including those without a login, were trained in child protection, POCSO, first aid, fire safety, school policies and student wellbeing.
+    erasure: refused_official_record
+    source: Recorded by the school office from the attendance sheet
   inspection_packs:
     label: Inspection packs made
     owner: compliance

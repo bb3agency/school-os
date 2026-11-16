@@ -120,6 +120,8 @@ module "host" {
   kms_key_arn            = module.kms.key_arns["data"]
   public_host            = var.domain
   custom_domain          = var.custom_domain
+  parent_host            = var.parent_host
+  parent_host_in_zone    = var.parent_host_in_zone
   acme_email             = var.acme_email
   release_version        = var.release_version
   ecr_registry           = "${local.ecr_account}.dkr.ecr.${local.ecr_region}.amazonaws.com"

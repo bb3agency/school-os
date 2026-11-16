@@ -65,7 +65,7 @@ RefundStatus = Literal[
 EntryKind = Literal[
     "charge", "concession", "late_fee", "adjustment", "payment", "payment_reversal", "refund"
 ]
-ApprovalKind = Literal["concession", "adjustment", "cancellation", "refund"]
+ApprovalKind = Literal["concession", "adjustment", "cancellation", "refund", "sponsorship"]
 PaperSize = Literal["A5", "A4"]
 
 
@@ -366,7 +366,9 @@ class AccountSummary(_Out):
 
 class DueLine(_Out):
     """One (instalment, head) line of a fee account; ``head_id`` null = the late-fee line of that
-    instalment. ``due`` = charged - concessions + late fee + adjustments - paid + refunded."""
+    instalment. ``due`` = charged - concessions + late fee + adjustments - paid + refunded, less
+    ``sponsored`` (what an approved sponsorship still owes on the line, FM-11): ``due`` is the
+    family's part."""
 
     instalment_no: int
     label: str
@@ -382,6 +384,10 @@ class DueLine(_Out):
     paid: Money
     due: Money
     overdue: bool
+    sponsored: Money = Field(
+        default=Decimal("0.00"),
+        description="FM-11: expected from a sponsor on this line (not the family's)",
+    )
 
 
 class AccountTotals(_Out):
@@ -395,6 +401,10 @@ class AccountTotals(_Out):
     overdue: Money
     collectable: Money = Field(
         description="What a receipt can take now: positive dues of collectable heads"
+    )
+    sponsored: Money = Field(
+        default=Decimal("0.00"),
+        description="FM-11: what sponsors still owe (in the balance, not the family's dues)",
     )
 
 
@@ -728,6 +738,8 @@ class DayReceipt(_Out):
     student_name: str
     class_section: str
     collected_by_name: str | None
+    # FM-11 (FR-FEE-218): the sponsor who paid (sponsor receipts only).
+    sponsor_name: str | None = None
 
 
 class DayCancellation(_Out):
@@ -779,6 +791,9 @@ class DailyReportOut(_Out):
     cash_to_hand_over: Money
     cheque_to_hand_over: Money
     closed: DayCloseOut | None
+    # FM-11 (FR-FEE-218): receipts paid by sponsors (included in the totals above).
+    sponsor_count: int = 0
+    sponsor_total: Money = Decimal("0.00")
 
 
 class DuesRow(_Out):
@@ -791,6 +806,8 @@ class DuesRow(_Out):
     oldest_due_on: dt.date | None
     balance: Money
     last_payment_on: dt.date | None
+    # FM-11 (FR-FEE-219): expected from sponsors (in ``balance``; never in ``overdue``).
+    sponsored: Money = Decimal("0.00")
     # FM-01 (FR-FEE-031): one row per open account; earlier-year accounts are arrears.
     academic_year_id: uuid.UUID
     academic_year_label: str | None

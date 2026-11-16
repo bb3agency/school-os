@@ -26,6 +26,7 @@ from app.platform import (
     support,
     tenant_audit,
     usage,
+    whatsapp_relay,
 )
 from app.platform.common import today_ist
 
@@ -60,6 +61,13 @@ def collect_usage(day: str | None = None) -> dict[str, int]:
 @shared_task(name="fleet.check_staleness", acks_late=True)
 def check_staleness() -> dict[str, int]:
     return {"unreachable": fleet.check_staleness()}
+
+
+@shared_task(name="fleet.whatsapp_relay_purge", acks_late=True)
+def whatsapp_relay_purge() -> dict[str, int]:
+    """FR-MSG-100 (ADR-0070): sealed relay deliveries past their TTL are deleted unread; routes
+    whose host stopped pulling are logged for the stale-pull alarm (FR-DED-028)."""
+    return {"deleted": whatsapp_relay.purge_expired(), "stale": whatsapp_relay.report_stale()}
 
 
 @shared_task(name="announcements.publish", acks_late=True, ignore_result=True)
@@ -178,6 +186,12 @@ def beat_schedule(settings: Settings | None = None) -> dict[str, dict[str, Any]]
             "schedule": crontab(minute=0, hour=20),  # 01:30 IST
         },
         "fleet-check-staleness": {"task": "fleet.check_staleness", "schedule": 300.0},
+        # FP-12 (ADR-0070): relay envelopes past their TTL (runs even with the server off, so
+        # switching it off never leaves sealed rows behind).
+        "fleet-whatsapp-relay-purge": {
+            "task": "fleet.whatsapp_relay_purge",
+            "schedule": float(whatsapp_relay.relay_cfg()["purge_interval_seconds"]),
+        },
         "announcements-publish": {"task": "announcements.publish", "schedule": 60.0},
         "offboarding-process": {
             "task": "offboarding.process",

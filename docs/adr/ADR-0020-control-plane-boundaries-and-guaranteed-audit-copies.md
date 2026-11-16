@@ -208,3 +208,16 @@ only, through `app.core.holds.active_count`, which `app.privacy.service` registe
 the two-person override) and `platform/tenants.py` (the count in the request and approval audit
 summaries). No `SECURITY DEFINER` function or `definer_access` policy, no new `tenant_session`
 file, tenant relation in SQL or tenant-side import. Pinned in `tests/platform/test_boundaries.py`.
+
+## Amendments (2026-11-15, FP-12; ADR-0070)
+
+The WhatsApp relay for dedicated schools (ADR-0070) is control-plane code that touches the
+public surface only: `app.public.guards.require_meta_verify_token` joins the pinned names (Meta's
+subscription challenge for the WABA callback override, next to the FA-13 webhook guard). The
+relay resolves no school handle, opens no `tenant_session`, names no tenant relation and stores
+Meta's deliveries only sealed to the dedicated host's public key (`platform.whatsapp_relay_*`,
+migration `0127_whatsapp_relay`); the control plane holds no key to open them. The host side
+(`app.messaging.relay_sync`) is a sanctioned bridge like `app.privacy.breach_sync`: it pulls
+through `app.platform.service.pull_whatsapp_relay` and stores in the school's own inbox. Pinned
+in `tests/platform/test_boundaries.py` and the import-linter contract
+`tenant-side-without-control-plane`.

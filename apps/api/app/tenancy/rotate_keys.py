@@ -109,7 +109,9 @@ def _parser() -> argparse.ArgumentParser:
 # would move only the ``sis`` columns, report the rest as remaining and never finish.
 REENCRYPTOR_MODULES: Final = (
     "app.admissions.service",
+    "app.compliance.committees",
     "app.fees.online",
+    "app.fees.sponsors",
     "app.fees.statements",
     "app.imports.service",
     "app.insights.service",
@@ -117,6 +119,7 @@ REENCRYPTOR_MODULES: Final = (
     "app.messaging.service",
     "app.privacy.breach_service",
     "app.privacy.service",
+    "app.staff.service",
     "app.wellbeing.service",
 )
 

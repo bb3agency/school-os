@@ -3,8 +3,9 @@ FR-COMP-056..FR-COMP-070; docs/05 §16.10).
 
 A policy is a document in Documents (purpose ``policy``, a clean PDF) with a next review date
 and the roles whose members must acknowledge it (child protection, anti-bullying, safety,
-privacy, code of conduct). Signed-in staff only: no paper acknowledgement, no staff without a
-login (that needs the staff register, FC-04, a new data class).
+privacy, code of conduct). Signed-in staff acknowledge in SchoolOS; people in the staff register
+without a login (FC-04, ADR-0067) are briefed on paper: a staff register training of topic
+``policy_briefing`` on the policy counts them (``briefed_offline``, FR-STF-033).
 
 - **Library (FR-COMP-056..FR-COMP-059).** ``compliance.manage`` adds, corrects and retires
   policies; ``compliance.read`` sees the list with review state and acknowledgement counts.
@@ -30,6 +31,7 @@ import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -72,9 +74,11 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.identity.schemas import StaffMemberOut
 from app.notifications import service as notifications
+from app.staff import service as staff_register
 from app.tenancy import service as tenancy
 
 MANAGE: Final = "compliance.manage"
+IST: Final = ZoneInfo("Asia/Kolkata")
 RESOURCE: Final = "compliance_policy"
 ACK_TEMPLATE: Final = "compliance.policy.acknowledge"
 REVIEW_TEMPLATE: Final = "compliance.policy.review_due"
@@ -170,6 +174,12 @@ def _out(
         )
         document = DocumentRefOut(id=row.document_id, title=title)
     rules = cfg.policies()
+    since = row.last_reviewed_on or row.created_at.astimezone(IST).date()
+    briefed = (
+        staff_register.policy_briefed_counts(session, {row.id: since})[row.id]
+        if row.status == repo.ACTIVE
+        else 0
+    )
     return CompliancePolicyOut(
         id=row.id,
         title=row.title,
@@ -183,6 +193,7 @@ def _out(
         status="retired" if row.status == "retired" else "active",
         targeted=len(targets),
         acknowledged=done,
+        briefed_offline=briefed,
         ack_requested_at=row.ack_requested_at,
         created_at=row.created_at,
         updated_at=row.updated_at,

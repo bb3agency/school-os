@@ -79,6 +79,21 @@ x-app-env: &app-env
   SOS_HEARTBEAT_KEY_ID: ${SOS_HEARTBEAT_KEY_ID:?}
   SOS_HEARTBEAT_KEY: ${SOS_HEARTBEAT_KEY:?}
   SOS_HOST_STATE_DIR: /run/schoolos-state
+  # WhatsApp through the signed relay (FP-12, ADR-0070; docs/10 §11): off unless host.env sets
+  # SOS_MESSAGING_ENABLED=true and SOS_WHATSAPP_RELAY_ENABLED=true with the callback URL the
+  # operator was shown; the relay private key and Meta's verify token come from the operator
+  # secret. The Meta app secret is never set here. Empty = unset.
+  SOS_MESSAGING_ENABLED: ${SOS_MESSAGING_ENABLED:-false}
+  SOS_MESSAGING_MANUAL_TOKEN_ALLOWED: ${SOS_MESSAGING_MANUAL_TOKEN_ALLOWED:-false}
+  SOS_WHATSAPP_RELAY_ENABLED: ${SOS_WHATSAPP_RELAY_ENABLED:-false}
+  SOS_WHATSAPP_RELAY_CALLBACK_URL: ${SOS_WHATSAPP_RELAY_CALLBACK_URL:-}
+  SOS_WHATSAPP_RELAY_PRIVATE_KEY: ${SOS_WHATSAPP_RELAY_PRIVATE_KEY:-}
+  SOS_META_WEBHOOK_VERIFY_TOKEN: ${SOS_META_WEBHOOK_VERIFY_TOKEN:-}
+  # Parent link pages, certificate checks and the disclosure page (ADR-0072; FR-DED-001..012): one
+  # origin, the school's parent host. scripts/lib.sh derives SOS_PARENT_BASE_URL
+  # (https://$SOS_PARENT_HOST) from host.env; empty = no parent pages, no verification links.
+  SOS_PUBLIC_BASE_URL: ${SOS_PARENT_BASE_URL:-}
+  SOS_VERIFY_BASE_URL: ${SOS_PARENT_BASE_URL:-}
   SOS_LOG_LEVEL: ${SOS_LOG_LEVEL:-INFO}
   # Rate limits (P2-07): X-Forwarded-For is trusted only from the internal container network
   # (Caddy -> web -> api); the api is not published.
@@ -105,6 +120,8 @@ services:
     environment:
       SOS_PUBLIC_HOST: ${SOS_PUBLIC_HOST:?}
       SOS_CUSTOM_DOMAIN: ${SOS_CUSTOM_DOMAIN:-}
+      # ADR-0072: the parent host (empty = none); the Caddyfile serves only the public pages on it.
+      SOS_PARENT_HOST: ${SOS_PARENT_HOST:-}
       SOS_ACME_EMAIL: ${SOS_ACME_EMAIL:?}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -136,6 +153,9 @@ services:
       SOS_DEPLOYMENT_MODE: dedicated
       APP_BASE_URL: https://${SOS_PUBLIC_HOST:?}
       SOS_CUSTOM_DOMAIN: ${SOS_CUSTOM_DOMAIN:-}
+      # ADR-0072: the (public) route group answers only on the parent host; empty = /p, /v, /d 404.
+      PUBLIC_BASE_URL: ${SOS_PARENT_BASE_URL:-}
+      VERIFY_BASE_URL: ${SOS_PARENT_BASE_URL:-}
       API_INTERNAL_URL: http://api:8000
       # Caddy appends the client address to X-Forwarded-For (P2-07 sign-in rate limits).
       TRUSTED_PROXY_HOPS: "1"

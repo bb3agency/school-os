@@ -66,8 +66,12 @@ const LINKS: Record<string, (id: string, item: LinkSource) => string> = {
   compliance_certificate: () => "/compliance",
   // FC-09 (FR-COMP-051): a safety check falls due soon or is overdue.
   compliance_check: () => "/compliance/checks",
+  // FC-05 (FR-CMT-018): a committee term ends or its next meeting is due.
+  committee: (id) => `/compliance/committees/${id}`,
   // FR-WEL-013: the staff wellbeing training reminder.
   wellbeing_session: () => "/compliance/wellbeing",
+  // ADR-0067 (FR-STF-018): a staff verification is due for re-verification; the person's page.
+  staff_member: (id) => `/staff-register/${id}`,
   // FC-10 (FR-COMP-061): a policy review is due; (FR-COMP-064) a member is asked to read one.
   compliance_policy: (id) => `/compliance/policies/${id}`,
   compliance_policy_ack: () => "/compliance/acknowledge",

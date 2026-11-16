@@ -48,6 +48,7 @@ function account(): Account {
     status: "open",
     lines: [
       {
+        sponsored: "0.00",
         instalment_no: 1,
         label: "Term 1",
         due_on: "2025-07-15",
@@ -64,6 +65,7 @@ function account(): Account {
         overdue: true,
       },
       {
+        sponsored: "0.00",
         instalment_no: 1,
         label: "Term 1",
         due_on: "2025-07-15",
@@ -81,6 +83,7 @@ function account(): Account {
       },
     ],
     totals: {
+      sponsored: "0.00",
       charged: "3000.00",
       concessions: "0.00",
       late_fees: "100.00",

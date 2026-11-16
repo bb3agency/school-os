@@ -31,6 +31,10 @@ export interface SchoolFeatures {
   admissions?: boolean;
   /** ADR-0066 holistic progress cards: the school's own switch `hpc_enabled` (default off). */
   hpc?: boolean;
+  /** ADR-0067 staff register: the school's own switch `staff_register_enabled` (default off). */
+  staff?: boolean;
+  /** ADR-0071 CBSE Classes XI and XII: Class XI or XII of the school follows CBSE. */
+  senior?: boolean;
 }
 
 interface SchoolNavSection {
@@ -209,6 +213,14 @@ export function SchoolShell({
           icon: "settings",
         },
         {
+          // ADR-0067 (FR-STF-039): the staff register, while the school's switch is on.
+          href: "/staff-register",
+          label: t("staffRegister.nav"),
+          permission: ["staff.read", "staff.safety.read"],
+          feature: "staff",
+          icon: "users",
+        },
+        {
           // Wave F7 (FR-PTM-030): parent-teacher meetings, slots, who came and the PTM pack.
           href: "/ptm",
           label: t("ptm.nav"),
@@ -221,6 +233,13 @@ export function SchoolShell({
           label: t("yearEnd.nav"),
           permission: "year_result.read",
           icon: "clipboard",
+        },
+        {
+          // FT-07 (FR-ATT-060): CBSE attendance eligibility and the condonation register.
+          href: "/attendance-eligibility",
+          label: t("attendanceEligibility.nav"),
+          permission: "attendance_eligibility.read",
+          icon: "calendar",
         },
         { href: "/flags", label: t("insights.nav"), permission: "insights.read", icon: "flag" },
       ],
@@ -247,6 +266,30 @@ export function SchoolShell({
           label: t("boardCandidates.nav"),
           permission: ["student.update_nonidentity", "dq.readiness.read"],
           icon: "clipboard",
+        },
+        {
+          // ADR-0071 (FR-SNR-018): Class XI and XII streams and subjects in order (CBSE).
+          href: "/students/senior-subjects",
+          feature: "senior",
+          label: t("seniorSecondary.nav.subjects"),
+          permission: ["student.update_nonidentity", "dq.readiness.read"],
+          icon: "clipboard",
+        },
+        {
+          // ADR-0071 (FR-SNR-031): the Class XI registration and Class XII LOC pre-check.
+          href: "/students/senior-precheck",
+          feature: "senior",
+          label: t("seniorSecondary.nav.precheck"),
+          permission: ["student.update_nonidentity", "dq.readiness.read"],
+          icon: "checkCircle",
+        },
+        {
+          // ADR-0071 (FR-SNR-012): the school's Class XI and XII streams.
+          href: "/students/senior-streams",
+          feature: "senior",
+          label: t("seniorSecondary.nav.streams"),
+          permission: "tenant.structure.manage",
+          icon: "settings",
         },
         {
           // FT-10 (FR-EXP-031..040): board internal-assessment pre-check and check sheets.
@@ -528,6 +571,33 @@ export function SchoolShell({
           icon: "layers",
         },
         {
+          // FM-11 (FR-FEE-200..220): sponsors and scheme payers.
+          href: "/fees/sponsors",
+          label: t("fees.nav.sponsors"),
+          permission: [
+            "finance.read",
+            "fee.manage",
+            "fee.collect",
+            "fee.concession.request",
+            "fee.concession.approve",
+          ],
+          feature: "fees",
+          icon: "users",
+        },
+        {
+          // FR-FEE-226..245: sibling concessions suggested by the school's rule.
+          href: "/fees/siblings",
+          label: t("fees.nav.siblings"),
+          permission: [
+            "fee.manage",
+            "fee.concession.request",
+            "fee.concession.approve",
+            "finance.read",
+          ],
+          feature: "fees",
+          icon: "users",
+        },
+        {
           // FM-08 (FR-FEE-131..141): cheques received, deposited, cleared or returned.
           href: "/fees/cheques",
           label: t("fees.nav.cheques"),
@@ -702,6 +772,13 @@ export function SchoolShell({
           label: t("compliancePolicies.nav"),
           permission: "compliance.read",
           icon: "file",
+        },
+        {
+          // FC-05 (ADR-0068): the school's committees (safety, POSH, SMC, PTA, ...).
+          href: "/compliance/committees",
+          label: t("committees.nav"),
+          permission: "committees.read",
+          icon: "users",
         },
         {
           // FR-WEL-002: the Supreme Court's student mental-health guidelines checklist.

@@ -37,6 +37,7 @@ from app.imports.tasks import beat_schedule as imports_beat_schedule
 from app.insights.tasks import beat_schedule as insights_beat_schedule
 from app.knowledge.service import check_provider_agreements
 from app.knowledge.tasks import beat_schedule as knowledge_beat_schedule
+from app.messaging.relay_sync import beat_schedule as messaging_relay_beat_schedule
 from app.messaging.tasks import beat_schedule as messaging_beat_schedule
 from app.notifications.quota_sync import beat_schedule as ai_quota_beat_schedule
 from app.notifications.tasks import beat_schedule as notifications_beat_schedule
@@ -45,6 +46,7 @@ from app.platform.tasks import beat_schedule as platform_beat_schedule
 from app.privacy.breach_tasks import beat_schedule as breach_beat_schedule
 from app.privacy.tasks import beat_schedule as privacy_beat_schedule
 from app.public.tasks import beat_schedule as public_beat_schedule
+from app.staff.tasks import beat_schedule as staff_beat_schedule
 from app.tally.tasks import beat_schedule as tally_beat_schedule
 from app.wellbeing.tasks import beat_schedule as wellbeing_beat_schedule
 
@@ -137,6 +139,8 @@ TASK_MODULES: list[str] = [
     "app.public.tasks",
     # R2-1C WhatsApp messaging (ADR-0043): inbox, template provisioning, sync, retention.
     "app.messaging.tasks",
+    # FP-12 (ADR-0070): dedicated hosts pull Meta events through the signed relay.
+    "app.messaging.relay_sync",
     # R2-1B fees: receipt PDFs (queue pdf) and nightly late fees.
     "app.fees.tasks",
     # R2-2E UPI: narration erasure and the morning exceptions notification.
@@ -160,6 +164,8 @@ TASK_MODULES: list[str] = [
     "app.academics.tasks",
     # ADR-0062 (FR-WEL-036): the referral register's retention.
     "app.wellbeing.tasks",
+    # ADR-0067 (FR-STF-018, FR-STF-035): verification reminders and retention.
+    "app.staff.tasks",
     # ADR-0061 admissions desk: follow-up reminders, retention, WhatsApp confirmations.
     "app.admissions.tasks",
     # ADR-0066 holistic progress cards: one approved card's A4 PDF (queue pdf).
@@ -345,6 +351,7 @@ def create_celery() -> Celery:
             # FR-COMP-011 (FC-01): certificate expiry reminders to staff (daily, 07:10 IST).
             **compliance_beat_schedule(),
             **wellbeing_beat_schedule(),
+            **staff_beat_schedule(),
             # FR-ENQ-018, FR-ENQ-036 (ADR-0061): follow-up reminders (08:00 IST) and retention.
             **admissions_beat_schedule(),
             # FR-CERT-045 (FO-09): overdue TC request count to principal and office, 07:15 IST.
@@ -354,6 +361,8 @@ def create_celery() -> Celery:
             # FR-MSG-006, FR-MSG-020, FR-MSG-021, FR-MSG-023: webhook inbox sweep (1 min),
             # account and template sync (hourly), retention (daily). Off while messaging is off.
             **messaging_beat_schedule(),
+            # FR-MSG-099 (ADR-0070): the relay pull, every 30 s on a dedicated relay host only.
+            **messaging_relay_beat_schedule(settings),
             # FR-FEE-009 (R2-1B): late fees posted once each, nightly at 00:30 IST.
             **fees_beat_schedule(),
             # FR-FEE-017/026 (R2-2E): UPI exceptions notified and old narrations erased, 07:00 IST.

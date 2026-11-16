@@ -39,6 +39,8 @@ FILE_EVENTS_2026 = {
     "cbse_second_exam_loc_2027",
     # FT-10 (FR-EXP-040): internal-assessment marks uploads (classes X and XII).
     "cbse_internal_marks_2027",
+    # FT-07 (FR-ATT-056): CBSE attendance shortage cases (classes X and XII).
+    "cbse_attendance_shortage_2027",
     "cisce_internal_marks_2027",
     "bseap_ssc_internal_marks_2027",
     "cbse_oasis_update_2027",

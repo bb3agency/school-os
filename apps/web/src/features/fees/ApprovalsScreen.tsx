@@ -36,6 +36,8 @@ const PLURAL = {
   adjustment: "adjustments",
   cancellation: "cancellations",
   refund: "refunds",
+  // FM-11 (FR-FEE-205): sponsorships are decided like concessions.
+  sponsorship: "sponsorships",
 } as const;
 
 function Item({ item }: { item: ApprovalItem }) {
@@ -78,6 +80,17 @@ function Item({ item }: { item: ApprovalItem }) {
         tf.has(`adjustmentReasons.${item.summary_code}` as "adjustmentReasons.write_off") ? (
           <p className="text-sm font-semibold">
             {tf(`adjustmentReasons.${item.summary_code}` as "adjustmentReasons.write_off")}
+          </p>
+        ) : null}
+        {/* FR-FEE-233: a sibling concession (by the school's rule or by hand). */}
+        {item.kind === "concession" && item.summary_code.startsWith("sibling:") ? (
+          <p className="text-sm">
+            <Link
+              href="/fees/siblings"
+              className="font-semibold text-primary underline underline-offset-4"
+            >
+              {t("siblingRule")}
+            </Link>
           </p>
         ) : null}
         <p className="break-words">{item.reason}</p>

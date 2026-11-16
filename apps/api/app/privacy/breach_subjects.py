@@ -21,7 +21,10 @@ CLASS_KEY = "breach_records"
 
 
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """Breaches that list the student, guardian or staff member as affected ([] if none)."""
+    """Breaches that list the student, guardian or staff member as affected ([] if none;
+    [] for a staff register subject: the breach register lists members by login only)."""
+    if subject.kind not in ("student", "guardian", "member"):
+        return []
     rows_db = repo.breaches_affecting(
         session,
         student_id=subject.id if subject.kind == "student" else None,

@@ -73,6 +73,8 @@ class VoucherTypes(_Model):
 class VoucherDefaults(_Model):
     party_mode: Literal["student", "receivable"]
     include_demand: bool
+    # Wave F9 (FR-TALLY-031): whose party a sponsor's receipt is posted to.
+    sponsor_party: Literal["sponsor", "student"]
     receivable_ledger: str = Field(min_length=1, max_length=100)
     mode_ledgers: dict[str, str]
 

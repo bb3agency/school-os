@@ -59,6 +59,9 @@ const DRAFT: DisclosureDraft = {
   from_schoolos: {},
   missing: [],
   expired_policy: "warn",
+  teacher_count_source: "memberships",
+  teacher_count_source_used: "memberships",
+  staff_register_on: false,
   version: 3,
   updated_at: null,
   updated_by_name: null,
@@ -167,5 +170,31 @@ describe("format version 2 in the editor (FR-DISC-014, FR-DISC-016)", () => {
       affiliation_no: "1130001",
       staff_qualifications: { pgt: { doctorate: 2 } },
     });
+  });
+});
+
+describe("teacher counts from the staff register (FR-DISC-020..023)", () => {
+  it("sends the chosen source with the draft", async () => {
+    stub.routes["GET /bff/api/v1/disclosure/draft"] = () =>
+      Response.json({ ...DRAFT, staff_register_on: true });
+    stub.routes["PUT /bff/api/v1/disclosure/draft"] = () =>
+      Response.json({ ...DRAFT, version: 4, teacher_count_source: "staff_register" });
+    const user = userEvent.setup();
+    renderWithIntl(<DisclosureScreen />);
+    const select = await screen.findByLabelText(dm.teacherSource.label);
+    expect(screen.getByText(dm.teacherSource.usingMemberships)).toBeInTheDocument();
+    await user.selectOptions(select, "staff_register");
+    await user.click(screen.getByRole("button", { name: dm.save }));
+    await waitFor(() => expect(stub.callsTo("PUT /bff/api/v1/disclosure/draft")).toHaveLength(1));
+    const [call] = stub.callsTo("PUT /bff/api/v1/disclosure/draft");
+    expect(JSON.parse(call!.body).teacher_count_source).toBe("staff_register");
+  });
+
+  it("says when the register was chosen but is off", async () => {
+    stub.routes["GET /bff/api/v1/disclosure/draft"] = () =>
+      Response.json({ ...DRAFT, teacher_count_source: "staff_register" });
+    renderWithIntl(<DisclosureScreen />);
+    expect(await screen.findByText(dm.teacherSource.fallbackTitle)).toBeInTheDocument();
+    expect(screen.getByText(dm.teacherSource.registerOff)).toBeInTheDocument();
   });
 });

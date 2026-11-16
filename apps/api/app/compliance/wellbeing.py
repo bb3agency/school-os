@@ -19,6 +19,8 @@ module (``app.wellbeing``, ADR-0062) and never feeds this checklist.
   members who attended; parent sessions only a head count. At least ``per_year`` staff sessions
   in 12 months and the latest within ``every_months``; daily in-app reminders to the holders of
   ``compliance.manage`` before and after the next session is due (the safety-check rules).
+  Trainings on a wellbeing topic logged in the staff register (ADR-0067, FR-STF-032; staff
+  without a login too) count as staff sessions for the training and topic duties.
 - **Confirmations (FR-WEL-016, FR-WEL-017).** Duties SchoolOS cannot see are confirmed with a
   date (and optionally a document and a short note); a confirmation counts for
   ``confirm_valid_months``. Append-only.
@@ -84,6 +86,7 @@ from app.core.subjects import ReportSection, Subject
 from app.documents import service as documents
 from app.identity import service as identity
 from app.notifications import service as notifications
+from app.staff import service as staff_register
 from app.students import service as students
 from app.tenancy import service as tenancy
 
@@ -266,6 +269,19 @@ def _confirmation_out(
 # --- evaluation (FR-WEL-002..FR-WEL-004) --------------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class _SessionFact:
+    """A recorded session for the checklist: audience, date and topic (no names)."""
+
+    audience: str
+    held_on: dt.date
+    topic: str
+
+
+def _fact(row: SessionRow) -> _SessionFact:
+    return _SessionFact(audience=row.audience, held_on=row.held_on, topic=row.topic)
+
+
 @dataclass(slots=True)
 class _Facts:
     """What SchoolOS holds today for the checklist (school-level, read once per request)."""
@@ -274,8 +290,10 @@ class _Facts:
     profile: WellbeingProfile | None
     policy: CompliancePolicy | None
     services: list[ServiceRow]
-    sessions: list[SessionRow]  # recorded, in the last 12 months, newest first
-    latest_staff: SessionRow | None
+    # Recorded, in the last 12 months, newest first; staff register trainings on a wellbeing
+    # topic included (FR-STF-032).
+    sessions: list[_SessionFact]
+    latest_staff: _SessionFact | None
     confirmations: dict[str, WellbeingConfirmation]
     student_count: int
     grievance_active: bool
@@ -294,13 +312,26 @@ def _facts(session: Session) -> _Facts:
         else None
     )
     grievance = profile.grievance_membership_id if profile is not None else None
+    year_ago = _year_ago(day)
+    register = [
+        _SessionFact(audience="staff", held_on=t.held_on, topic=t.topic)
+        for t in staff_register.wellbeing_trainings_since(session, safety_cfg.add_months(day, -36))
+    ]
+    sessions = sorted(
+        [_fact(r) for r in repo.sessions_since(session, year_ago)]
+        + [t for t in register if t.held_on >= year_ago],
+        key=lambda f: f.held_on,
+        reverse=True,
+    )
+    latest = repo.latest_staff_session(session)
+    candidates = ([_fact(latest)] if latest is not None else []) + register[:1]
     return _Facts(
         day=day,
         profile=profile,
         policy=policy,
         services=repo.services(session),
-        sessions=repo.sessions_since(session, _year_ago(day)),
-        latest_staff=repo.latest_staff_session(session),
+        sessions=sessions,
+        latest_staff=max(candidates, key=lambda f: f.held_on) if candidates else None,
         confirmations=repo.latest_confirmations(session),
         student_count=students.live_student_count(session),
         grievance_active=grievance is not None and identity.is_active_member(session, grievance),

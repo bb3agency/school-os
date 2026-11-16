@@ -265,7 +265,9 @@ export function InvoiceTable({
             key: "school",
             header: t("colSchool"),
             cell: (row: Invoice) => (
-              <span className="block min-w-44">{schoolName(row.tenant_id)}</span>
+              <span className="block min-w-44">
+                {row.tenant_id ? schoolName(row.tenant_id) : t("groupInvoice")}
+              </span>
             ),
           },
         ]

@@ -72,6 +72,28 @@ variable "custom_domain" {
   default     = ""
 }
 
+variable "parent_host" {
+  description = "Optional host name of the school's parent link pages, certificate checks and disclosure page (ADR-0072; SOS_PARENT_HOST), e.g. parents.svhs-guntur.schoolos.in or parents.svhs.edu.in. Served by the host's Caddy on its own origin (no staff cookies); empty = no parent pages."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.parent_host == "" || can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$", var.parent_host))
+    error_message = "parent_host must be a lower-case host name (no scheme, port or path)."
+  }
+
+  validation {
+    condition     = var.parent_host == "" || (var.parent_host != lower(var.public_host) && var.parent_host != lower(var.custom_domain))
+    error_message = "parent_host must differ from public_host and custom_domain: the staff app's origins carry staff cookies (ADR-0072)."
+  }
+}
+
+variable "parent_host_in_zone" {
+  description = "Create the parent_host A record in route53_zone_id (true when parent_host is a name under that zone; false when the school creates it at its own DNS provider)."
+  type        = bool
+  default     = false
+}
+
 variable "acme_email" {
   description = "Contact email for Let's Encrypt/ACME account."
   type        = string

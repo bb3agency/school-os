@@ -79,6 +79,9 @@ roles:
       # FC-01 compliance certificates (D85)
       compliance.read: school
       compliance.manage: school
+      # FC-05 committees register (ADR-0068)
+      committees.read: school
+      committees.manage: school
       # R3-1A privacy requests (ADR-0048; docs/07 §6.2)
       privacy.read: school
       privacy.request.manage: school
@@ -155,6 +158,9 @@ roles:
       year_result.confirm: school  # FT-08 (D85): only the principal confirms results
       completeness.read: school  # FT-14 (D86)
       completeness.remind: school  # FT-14 (D86): only while reminders are switched on
+      attendance_eligibility.read: school  # FT-07
+      attendance_eligibility.manage: school  # FT-07: window and condonation register
+      attendance_eligibility.recommend: school  # FT-07: only the principal recommends
       marks.record: school
       marks.read: school
       subject.allocate: school  # FT-02 (ADR-0060)
@@ -202,6 +208,9 @@ roles:
       # FC-01 compliance certificates (D85)
       compliance.read: school
       compliance.manage: school
+      # FC-05 committees register (ADR-0068)
+      committees.read: school
+      committees.manage: school
       # R3-1A privacy requests (ADR-0048; docs/07 §6.2)
       privacy.read: school
       privacy.request.manage: school
@@ -214,6 +223,11 @@ roles:
       admissions.manage: school
       admissions.admit: school
       admissions.reports: school
+      # ADR-0067 staff register and staff safety register (FR-STF-001)
+      staff.read: school
+      staff.manage: school
+      staff.safety.read: school
+      staff.safety.manage: school
 
   office_admin:
     name_en: Office admin
@@ -258,6 +272,7 @@ roles:
       attendance.record: school
       attendance.read: school
       year_result.read: school  # FT-08 (D85): the UDISE+ progression sheet
+      attendance_eligibility.read: school  # FT-07: the office prepares the shortage pack
       report_card.share: school  # FR-PUB-017: the office sends report card links
       ptm.read: school  # F7 PTM pack (FR-PTM-001)
       ptm.manage: school  # F7 PTM pack (FR-PTM-001)
@@ -282,6 +297,9 @@ roles:
       # FC-01 compliance certificates (D85): the office keeps the files
       compliance.read: school
       compliance.manage: school
+      # FC-05 committees register (ADR-0068): the office keeps the register
+      committees.read: school
+      committees.manage: school
       # R3-1A privacy requests (ADR-0048; docs/07 §6.2)
       privacy.read: school
       privacy.request.manage: school
@@ -289,6 +307,12 @@ roles:
       admissions.read: school
       admissions.manage: school
       admissions.admit: school
+      # ADR-0067 staff register and staff safety register (FR-STF-001): the office keeps the
+      # files
+      staff.read: school
+      staff.manage: school
+      staff.safety.read: school
+      staff.safety.manage: school
 
   office_staff:
     name_en: Office staff
@@ -385,6 +409,8 @@ roles:
       subject.allocate: school  # FT-02 (ADR-0060)
       year_result.read: school  # FT-08 (D85)
       completeness.read: school  # FT-14 (D86)
+      attendance_eligibility.read: school  # FT-07
+      attendance_eligibility.manage: school  # FT-07: window and condonation register
       report_card.read: school  # FT-04 (D89)
       report_card.generate: school  # FT-04 (D89)
       hpc.read: school  # FT-05 (ADR-0066)
@@ -413,6 +439,7 @@ roles:
       insights.act: scoped
       attendance.record: scoped
       attendance.read: scoped
+      attendance_eligibility.read: scoped  # FT-07: their sections
       marks.record: scoped
       marks.read: scoped
       report_card.read: scoped  # FT-04 (D89): their sections
@@ -470,6 +497,8 @@ roles:
       privacy.read: school
       # FC-01 compliance certificates (D85)
       compliance.read: school
+      # FC-05 committees register (ADR-0068)
+      committees.read: school
 
 # Break-glass support access (docs/07 §6.4, US-103, FR-OPS-004). NOT a system role: it is not
 # cloned at provisioning, not listed for assignment and never assignable by staff. It is created

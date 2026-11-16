@@ -1,0 +1,122 @@
+# Staff register and staff safety register (ADR-0067; FR-STF-001..FR-STF-040; wave F8 lead
+# defaults, PO to confirm; status Accepted (lead), the privacy review is the release gate).
+# Versioned configuration read by app/staff/config.py (invariant 13). A bad file stops the API.
+#
+# verified           false: the UDISE+ teacher-module code lists below follow secondary guides of
+#                    the UDISE+ 2025-26 data capture format (EFA India guide and FAQ, read for
+#                    docs/research/2026-11-features/office-portals.md FO-07) and CBSE circular
+#                    19/2017 as summarised there; neither the DCF nor the circular text was
+#                    checked. Not legal advice.
+# categories         who the person is at the school (teaching, office, transport, support).
+# appointment_types  nature of appointment (UDISE+ asks regular / contract / part-time).
+# genders            as UDISE+ asks; optional.
+# academic_qualifications / professional_qualifications / teaching_levels
+#                    UDISE+ teacher module code lists (labels only; the portal's numeric codes are
+#                    not stored). Asked of teaching staff only.
+# udise_fields       the fields a teaching row needs before it is "ready to enter" on UDISE+.
+# verification_kinds kinds of check; revalidate_months is the default re-verification period
+#                    (school policy; null: no re-verification). required: every person who works
+#                    with children needs a clear one (CBSE 19/2017: police verification and
+#                    psychometric evaluation of all staff, drivers and support staff included).
+# due_soon_days      a verification lapses "soon" within this many days.
+# reminders          in-app reminders to the holders of staff.safety.manage: lead days before the
+#                    re-verification date, then every overdue_every_days days while lapsed.
+# verification_retention_years
+#                    verification records of a person who left are deleted this many years after
+#                    the leaving date (daily staff.purge_verifications; legal holds respected).
+# training_topics    staff training topics. wellbeing: true topics count as staff wellbeing
+#                    training for the Supreme Court guidelines checklist (their keys are the
+#                    wellbeing.yaml topic keys); policy_briefing needs a policy from the library
+#                    and counts as a paper acknowledgement for register staff without a login.
+# list_limit         register rows listed at most.
+version: 1
+verified: false
+source: "UDISE+ 2025-26 teacher module (EFA India data entry guide and FAQ, secondary); CBSE circular 19/2017 (safety of children in schools) as summarised in docs/research/2026-11-features/compliance-safety.md FC-04; not checked against the DCF or the circular"
+
+categories:
+  teaching: Teaching
+  non_teaching: Office and other non-teaching
+  transport: Transport (driver, conductor, attendant)
+  support: Support (ayah, cook, security, cleaning)
+
+appointment_types:
+  regular: Regular
+  contract: Contract
+  part_time: Part-time or guest
+  outsourced: Through an agency
+
+genders:
+  female: Female
+  male: Male
+  transgender: Transgender
+
+academic_qualifications:
+  below_secondary: Below secondary
+  secondary: Secondary
+  higher_secondary: Higher secondary
+  graduate: Graduate
+  post_graduate: Post graduate
+  mphil: M.Phil.
+  phd: Ph.D.
+  post_doctoral: Post-doctoral
+
+professional_qualifications:
+  none: None
+  d_el_ed: Diploma in elementary education (D.El.Ed.) or basic teacher training
+  b_el_ed: B.El.Ed.
+  b_ed: B.Ed. or equivalent
+  m_ed: M.Ed. or equivalent
+  special_education: Diploma or degree in special education
+  nursery_training: Nursery or pre-primary teacher training
+  pursuing: Pursuing a professional course
+  other: Other
+
+teaching_levels:
+  pre_primary: Pre-primary
+  primary: Primary (I-V)
+  upper_primary: Upper primary (VI-VIII)
+  secondary: Secondary (IX-X)
+  higher_secondary: Higher secondary (XI-XII)
+
+udise_fields: [gender, date_of_birth, joined_on, appointment_type, academic_qualification,
+               professional_qualification, teaching_levels]
+
+verification_kinds:
+  police:
+    label: Police verification
+    revalidate_months: 36
+    required: true
+  psychometric:
+    label: Psychometric evaluation
+    revalidate_months: 36
+    required: true
+  character:
+    label: Character certificate
+    revalidate_months: 36
+    required: false
+  previous_employer:
+    label: Previous employer reference
+    revalidate_months: null
+    required: false
+
+due_soon_days: 30
+reminders:
+  lead_days: [30, 7, 0]
+  overdue_every_days: 30
+verification_retention_years: 3
+
+training_topics:
+  child_protection: {label: Child protection and safeguarding}
+  pocso_awareness: {label: POCSO Act awareness}
+  first_aid: {label: First aid}
+  fire_safety: {label: Fire safety and evacuation}
+  policy_briefing: {label: Briefing on a school policy}
+  psychological_first_aid: {label: Psychological first aid, wellbeing: true}
+  warning_signs: {label: Recognising warning signs, wellbeing: true}
+  self_harm_response: {label: Responding to self-harm, wellbeing: true}
+  referral_mechanisms: {label: Referral to mental health services, wellbeing: true}
+  inclusive_engagement: {label: Supporting vulnerable students without discrimination, wellbeing: true}
+  life_skills: {label: Life skills and emotional regulation, wellbeing: true}
+  other: {label: Other topic}
+
+list_limit: 1000

@@ -62,6 +62,7 @@ const STATUS: FeeStatus = {
 
 function line(overrides: Partial<DueLine>): DueLine {
   return {
+    sponsored: "0.00",
     instalment_no: 1,
     label: "Term 1",
     due_on: "2026-09-17",
@@ -112,6 +113,7 @@ function account(): Account {
     status: "open",
     lines,
     totals: {
+      sponsored: "0.00",
       charged: "6000.00",
       concessions: "0.00",
       late_fees: "100.00",

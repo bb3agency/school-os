@@ -46,6 +46,11 @@ needs_apaar: true
 # parent check names, date of birth and subjects (secondary sources above).
 parent_verification_slip: true
 
+# ADR-0071 (FR-SNR-021): Class XI subject choices (at least five, subject 1 Hindi or English,
+# the combinations CBSE disallows) from the CBSE senior secondary scheme (verified: false).
+# Class IX choices are not checked here (FO-10 checks them on the Class X list of candidates).
+senior_scheme: cbse-senior-secondary
+
 # The Pariksha Sangam registration columns as far as public sources show them.
 board_fields:
   - {name: "Candidate's name", attribute: full_name,
@@ -60,12 +65,17 @@ board_fields:
   - {name: "APAAR ID", attribute: apaar_id,
      note: "12 digits; REFUSED where the parent refused consent in writing; NOGEN where generation failed."}
   - {name: "Admission number", attribute: admission_no}
-  - {name: "Subjects (codes)", attribute: null,
-     note: "SchoolOS does not hold subject choices yet; enter the CBSE subject codes on the portal."}
+  # ADR-0071: Class XI subject 1 and subjects 2 onwards in the order of filling (the first five
+  # are the main subjects); empty for Class IX (enter on the portal).
+  - {name: "Subject 1 (code)", attribute: first_language,
+     note: "Class XI: Hindi or English (core or elective). Class IX: enter on the portal."}
+  - {name: "Subjects 2 onwards (codes)", attribute: board_subjects,
+     note: "Class XI: in the order to fill; the first five subjects in all are the main subjects."}
+  - {name: "Photograph and signature", attribute: photo_signature_ready,
+     note: "Uploaded on the portal; SchoolOS does not hold them, only whether they were collected."}
   - {name: "Person with disability (PwD/CWSN)", attribute: disability, required: false,
      note: "Restricted value; shown masked in the pre-check sheet."}
   - {name: "Minority status", attribute: null, required: false,
      note: "Not held by SchoolOS yet; enter on the portal."}
   - {name: "Single girl child", attribute: null, required: false,
      note: "Not held by SchoolOS yet; enter on the portal."}
-  - {name: "Photograph", attribute: null, note: "Uploaded on the portal; SchoolOS does not hold photographs."}

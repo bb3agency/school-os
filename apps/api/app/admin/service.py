@@ -121,6 +121,7 @@ from app.privacy import breach_service as breaches
 from app.privacy import consents_service as consents
 from app.privacy import service as privacy
 from app.ptm import service as ptm
+from app.staff import service as staff
 from app.students import service as students
 from app.tally import service as tally
 from app.tenancy import service as tenancy
@@ -585,7 +586,7 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         # R3-1C (FR-DISC-012): the disclosure draft, snapshots and published document versions.
         *disclosure.export_records(session),
         # FC-01 (FR-COMP-016): the school's compliance certificate register.
-        *compliance.export_records(session),
+        *compliance.export_records(session, include_sensitive=snap.include_sensitive),
         # ADR-0062 (FR-WEL-035): the wellbeing referral register, the only export it is in;
         # follow-up notes only with include_sensitive.
         *wellbeing.export_records(session, include_sensitive=snap.include_sensitive),
@@ -596,6 +597,9 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         *hpc.export_records(session),
         # Wave F7 (FR-PTM-029): parent-teacher meetings, their sections and slots.
         *ptm.export_records(session),
+        # ADR-0067 (FR-STF-037): the staff register, verifications, trainings and attendance;
+        # phones only with include_sensitive.
+        *staff.export_records(session, include_sensitive=snap.include_sensitive),
         # ADR-0034: each person's Ask memory items and switch (their own work context; the
         # query log and conversations are not in the archive, docs/05 §12). Item texts only
         # with include_sensitive (D56).

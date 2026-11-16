@@ -112,6 +112,7 @@ export const SCHOOL_AREAS = {
     "common",
     "compliance",
     "complianceChecks",
+    "committees",
     "compliancePolicies",
     "errors",
     "findings",
@@ -282,6 +283,8 @@ export const SCHOOL_AREAS = {
   hpc: ["common", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   // Wave F7 (FR-PTM-030): parent-teacher meetings.
   ptm: ["common", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
+  // ADR-0067 (FR-STF-039): the staff register; trainings pick a policy from the library.
+  "staff-register": ["common", "errors", "school.nav", "staffRegister", "ui", "validation"],
   "register-photos": [
     "common",
     "errors",
@@ -395,6 +398,7 @@ export const SCHOOL_AREAS = {
     "insights",
     "messaging",
     "school.nav",
+    "seniorSecondary",
     "sheets.errors",
     "status",
     "students",
@@ -421,6 +425,14 @@ export const SCHOOL_AREAS = {
     "portalCalendar",
     "students.list",
     "tasks",
+    "ui",
+    "validation",
+  ],
+  "attendance-eligibility": [
+    "attendanceEligibility",
+    "common",
+    "errors",
+    "findings",
     "ui",
     "validation",
   ],

@@ -53,6 +53,12 @@ vouchers:
   defaults:                   # lead decision D85 (PO to confirm): the research report's choice
     party_mode: student       # one Tally party per student (its linked ledger), else receivable
     include_demand: false     # the school raises fee demand in Tally itself; receipts only
+    # Wave F9 (FR-TALLY-031..035; lead default, PO to confirm): a receipt written for a sponsor's
+    # payment (FM-11) names the sponsor as the party: the ledger mapped for that sponsor, else a
+    # ledger named exactly as the sponsor on the receipt (Tally refuses the voucher until the
+    # accountant creates or maps it, which is safer than crediting the family's party).
+    # `student`: the family's party, as before wave F9.
+    sponsor_party: sponsor
     receivable_ledger: Fee receivable
     mode_ledgers:
       cash: Cash

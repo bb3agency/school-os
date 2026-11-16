@@ -57,6 +57,7 @@ const dues: LinkEnvelope = {
   ...frame,
   kind: "parent_dues",
   dues: {
+    sponsored_total: "0.00",
     child_first_name: "Venkata",
     class_name: "Class IX",
     as_of: "2026-10-18",

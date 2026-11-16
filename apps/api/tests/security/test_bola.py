@@ -939,6 +939,25 @@ def _b_financing(w: Any, key: str) -> uuid.UUID:
     return value
 
 
+def _sponsors() -> ModuleType:
+    """tests/fees/sponsors_security_support.py (FM-11 sponsor and scheme payers)."""
+    name = "sos_test_fees_sponsors_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "fees" / "sponsors_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def _b_sponsor(w: Any, key: str) -> uuid.UUID:
+    value: uuid.UUID = _sponsors().b_objects(_ADMIN[0], w)[key]
+    return value
+
+
 def _udise() -> ModuleType:
     """tests/dq/udise_security_support.py (FO-02 UDISE+ correction requests)."""
     name = "sos_test_dq_udise_security_support"
@@ -1012,6 +1031,11 @@ def _module_on(path: str, w: Any) -> contextlib.AbstractContextManager[None]:
     if _hpc().is_hpc_path(path):
         hpc: contextlib.AbstractContextManager[None] = _hpc().switched_on(_ADMIN[0], w.a.tenant_id)
         return hpc
+    if _staff().is_staff_path(path):
+        staff: contextlib.AbstractContextManager[None] = _staff().switched_on(
+            _ADMIN[0], w.a.tenant_id
+        )
+        return staff
     if _admissions().is_admissions_path(path):
         desk: contextlib.AbstractContextManager[None] = _admissions().switched_on(
             _ADMIN[0], w.a.tenant_id
@@ -1108,6 +1132,10 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
     "financed_payment_id": lambda w: _b_financing(w, "financed_payment_id"),
     "settlement_import_id": lambda w: _b_financing(w, "settlement_import_id"),
     "settlement_line_id": lambda w: _b_financing(w, "settlement_line_id"),
+    # FM-11: school B's sponsor, sponsorship and sponsor payment.
+    "sponsor_id": lambda w: _b_sponsor(w, "sponsor_id"),
+    "sponsorship_id": lambda w: _b_sponsor(w, "sponsorship_id"),
+    "sponsor_payment_id": lambda w: _b_sponsor(w, "sponsor_payment_id"),
     # FM-06: a tuition fee certificate of school B.
     "tax_certificate_id": lambda w: _tax().b_certificate(_ADMIN[0], w),
     # FM-02: an add-on fee of school B.
@@ -1144,6 +1172,14 @@ PARAM_TO_B: dict[str, Callable[[Any], uuid.UUID]] = {
         _ADMIN[0], w, "/api/v1/compliance/wellbeing/sessions/"
     ),
     "referral_id": lambda w: _wellbeing().b_id(_ADMIN[0], w, "/api/v1/wellbeing/referrals/"),
+    # FC-05 (ADR-0068): school B's committee, member and meeting (_committees, below).
+    "committee_id": lambda w: _committees().b_id(_ADMIN[0], w, "/api/v1/compliance/committees/"),
+    "member_id": lambda w: _committees().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/committee-members/"
+    ),
+    "meeting_id": lambda w: _committees().b_id(
+        _ADMIN[0], w, "/api/v1/compliance/committee-meetings/"
+    ),
     # FP-02 follow-up (FR-MSG-060): an urgent closure message of school B.
     "closure_id": lambda w: _b_closure(_ADMIN[0], w),
     # FP-06 (FR-MSG-081): a change-of-number slip of school B.
@@ -1273,6 +1309,7 @@ BODIES.update(_fees().BOLA_BODIES)
 BODIES.update(_upi().BOLA_BODIES)
 BODIES.update(_autopay().BOLA_BODIES)
 BODIES.update(_financing().BOLA_BODIES)
+BODIES.update(_sponsors().BOLA_BODIES)
 BODIES.update(_tax().BOLA_BODIES)
 BODIES.update(_addons().BOLA_BODIES)
 BODIES.update(_udise().BOLA_BODIES)
@@ -1379,6 +1416,45 @@ def _wellbeing() -> ModuleType:
 # switched on first, so the 404 comes from the lookup).
 BODIES.update(_wellbeing().BOLA_BODIES)
 ACTOR.update(dict.fromkeys(_wellbeing().BOLA_PRINCIPAL, "principal"))
+
+
+def _committees() -> ModuleType:
+    """tests/compliance/committees_support.py (FC-05, ADR-0068: a committee, member and meeting
+    of school B)."""
+    name = "sos_test_compliance_committees_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "compliance" / "committees_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+BODIES.update(_committees().BOLA_BODIES)
+
+
+def _eligibility() -> ModuleType:
+    """tests/academics/eligibility_security_support.py (FT-07: a condonation request of
+    school B)."""
+    name = "sos_test_eligibility_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "eligibility_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# FT-07: school B's condonation request; the eligibility routes are the principal's.
+PARAM_TO_B["condonation_id"] = lambda w: _eligibility().b_condonation(_ADMIN[0], w)
+BODIES.update(_eligibility().BOLA_BODIES)
+ACTOR.update(dict.fromkeys(_eligibility().BOLA_PRINCIPAL, "principal"))
 
 
 def _gaps() -> ModuleType:
@@ -1538,6 +1614,49 @@ BODIES.update(_ptm().BOLA_BODIES)
 ACTOR.update(_ptm().BOLA_ACTOR)
 
 
+def _staff() -> ModuleType:
+    """tests/staff/support.py (ADR-0067 staff register)."""
+    name = "sos_test_staff_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "staff" / "support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# ADR-0067: school B's register person, verification and training (school A's register is
+# switched on for the request, so the 404 comes from the lookup).
+PARAM_TO_B["staff_id"] = lambda w: _staff().b_ids(_ADMIN[0], w)["staff_id"]
+PARAM_TO_B["verification_id"] = lambda w: _staff().b_ids(_ADMIN[0], w)["verification_id"]
+PARAM_TO_B["training_id"] = lambda w: _staff().b_ids(_ADMIN[0], w)["training_id"]
+BODIES.update(_staff().BOLA_BODIES)
+ACTOR.update(_staff().BOLA_ACTOR)
+
+
+def _senior() -> ModuleType:
+    """tests/students/senior_security_support.py (ADR-0071 CBSE Classes XI and XII)."""
+    name = "sos_test_senior_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "students" / "senior_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# ADR-0071: school B's Class XI-XII stream; the subject grid names school B's section.
+PARAM_TO_B["stream_id"] = lambda w: _senior().b_stream(_ADMIN[0], w)
+BODIES.update(_senior().BOLA_BODIES)
+ACTOR.update(_senior().BOLA_ACTOR)
+
+
 def _b_id(template: str, w: Any) -> uuid.UUID:
     """School B's object for ``template``: ``request_id`` is a privacy request on the privacy
     routes (R3-1A) and a break-glass request elsewhere."""
@@ -1547,6 +1666,10 @@ def _b_id(template: str, w: Any) -> uuid.UUID:
     if template.startswith(_wellbeing().BOLA_PREFIXES):
         wb: uuid.UUID = _wellbeing().b_id(_ADMIN[0], w, template)
         return wb
+    if template.startswith(_committees().BOLA_PREFIXES):
+        # FC-05: a committee, committee member or committee meeting of school B.
+        cmt: uuid.UUID = _committees().b_id(_ADMIN[0], w, template)
+        return cmt
     if template.startswith(_safety().BOLA_PREFIXES):
         # FC-09/FC-10: ``check_id`` is a check entry, ``policy_id`` a policy of school B.
         found: uuid.UUID = _safety().b_id(_ADMIN[0], w, template)

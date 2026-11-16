@@ -4,6 +4,10 @@ FR-FEE-021; internal: other modules use ``app.fees.service``).
 A line is one (instalment, head) of an account; ``head_id`` None is the late-fee line of an
 instalment. Its due is the plain sum of its ledger entries (charges and amounts owed positive,
 credits negative), so the balance of an account is ``sum(amount)`` of its entries.
+
+FM-11 (FR-FEE-206): an approved sponsorship's outstanding share of a line is "expected from the
+sponsor" (``DueLine.sponsored``); ``DueLine.due`` is the family's part. Collectable, overdue,
+reminders, links and the counter therefore see the family's part only; the balance is the whole.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from app.core.errors import NotFound
 from app.fees import _common as c
 from app.fees import arrears_repository as arepo
 from app.fees import repository as repo
+from app.fees import sponsor_shares
 from app.fees.models import FeeHead, FeePlan, FeePlanInstalment, StudentFeeAccount
 from app.fees.money import ZERO
 from app.fees.schemas import (
@@ -98,6 +103,8 @@ class Dues:
     account: StudentFeeAccount
     plan: FeePlan
     lines: list[tuple[Bucket, DueLine]] = field(default_factory=list)
+    # FM-11: per line, each approved sponsorship's outstanding share (FR-FEE-206).
+    sponsor_parts: dict[sponsor_shares.Key, dict[uuid.UUID, Decimal]] = field(default_factory=dict)
 
     def line(self, instalment_no: int, head_id: uuid.UUID | None) -> tuple[Bucket, DueLine] | None:
         for bucket, out in self.lines:
@@ -108,6 +115,11 @@ class Dues:
     @property
     def balance(self) -> Decimal:
         return sum((b.due for b, _ in self.lines), ZERO)
+
+    @property
+    def sponsored(self) -> Decimal:
+        """What sponsors still owe on this account (FM-11; not the family's)."""
+        return sum((o.sponsored for _, o in self.lines), ZERO)
 
     @property
     def collectable(self) -> Decimal:
@@ -139,6 +151,7 @@ class Dues:
             balance=self.balance,
             overdue=self.overdue,
             collectable=self.collectable,
+            sponsored=self.sponsored,
         )
 
 
@@ -180,13 +193,23 @@ class Context:
 
 
 def _describe(
-    ctx: Context, account: StudentFeeAccount, buckets: Iterable[Bucket], today: dt.date
+    ctx: Context,
+    account: StudentFeeAccount,
+    buckets: Iterable[Bucket],
+    today: dt.date,
+    claims: dict[sponsor_shares.Key, list[sponsor_shares.Claim]] | None = None,
 ) -> Dues:
     plan = ctx.plans[account.plan_id]
     order = ctx.head_order.get(plan.id, {})
     out = Dues(account=account, plan=plan)
     rows: list[tuple[tuple[object, ...], Bucket, DueLine]] = []
     for b in buckets:
+        sponsored = ZERO
+        if claims and (b.instalment_no, b.head_id) in claims:
+            parts = sponsor_shares.split_line(claims[(b.instalment_no, b.head_id)], b.due)
+            out.sponsor_parts[(b.instalment_no, b.head_id)] = parts
+            sponsored = sum(parts.values(), ZERO)
+        family = b.due - sponsored
         inst = ctx.instalment(plan, b.instalment_no)
         head = ctx.heads.get(b.head_id) if b.head_id else None
         due_on = inst.due_on if inst else None
@@ -204,8 +227,9 @@ def _describe(
             late_fee=b.late_fee,
             adjustment=b.adjustment,
             paid=b.paid,
-            due=b.due,
-            overdue=b.due > 0 and due_on is not None and due_on < today,
+            due=family,
+            overdue=family > 0 and due_on is not None and due_on < today,
+            sponsored=sponsored,
         )
         key = (
             due_on or dt.date.max,
@@ -240,7 +264,10 @@ def dues_of(
         return {}
     ctx = Context.load(session, {a.plan_id for a in accounts})
     buckets = buckets_by_account(session, [a.id for a in accounts])
-    return {a.id: _describe(ctx, a, buckets.get(a.id, []), today) for a in accounts}
+    claims = sponsor_shares.claims_by_account(session, [a.id for a in accounts])
+    return {
+        a.id: _describe(ctx, a, buckets.get(a.id, []), today, claims.get(a.id)) for a in accounts
+    }
 
 
 def dues_for(session: Session, account: StudentFeeAccount, today: dt.date) -> Dues:

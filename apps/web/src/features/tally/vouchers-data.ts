@@ -15,6 +15,8 @@ export const FINANCE_READ = "finance.read";
 
 type S = components["schemas"];
 export type PartyMode = S["VoucherSettingsOut"]["party_mode"];
+/** Wave F9 (FR-TALLY-031..035): whose party a receipt paid by a sponsor is posted to. */
+export type SponsorParty = S["VoucherSettingsOut"]["sponsor_party"];
 export type ReceiptMode = S["ModeMappingOut"]["mode"];
 export type VoucherKind = S["KindCount"]["kind"];
 export type VoucherSettings = S["VoucherSettingsOut"];

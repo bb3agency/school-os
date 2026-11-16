@@ -16,6 +16,8 @@ const OTHER = "0192f3a4-0000-7000-8000-00000000f012";
 
 const SCHEME: BoardScheme = {
   key: "cbse-secondary",
+  entry: "groups",
+  exclusive: [],
   version: 1,
   label_en: "CBSE secondary (Classes IX and X)",
   board: "CBSE",

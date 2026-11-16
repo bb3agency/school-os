@@ -12,6 +12,9 @@ rupees; ids and display fields only, never logged.
   owes other than by money (``charge``, ``late_fee``, ``concession``, ``adjustment``).
 - **Open days**: days of the period that have cash vouchers but no day close (FR-FEE-019); the
   export refuses them so a file never covers a day that can still change.
+- **Sponsor receipts** (wave F9, FR-TALLY-031): a receipt written for a sponsor's payment (FM-11)
+  carries the sponsor's id and the payer name frozen on the receipt, and so do its cancellation
+  and refunds, so the export can name the sponsor as the party instead of the family.
 - **Balances as of a date**: the sum of every ledger entry of each student up to and including
   that date, all years (the ledger-vs-Tally check compares it with Tally's party balance).
 """
@@ -29,6 +32,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.fees import financing_repository as frepo
+from app.fees import sponsor_repository as srepo
 from app.fees.models import (
     DayClose,
     FeeHead,
@@ -84,6 +88,19 @@ class FeedCash:
     # or subvention kept back: the bank got ``amount - deduction``, the rest is the school's
     # financing cost.
     deduction: Decimal = ZERO
+    # FM-11 (wave F9, FR-TALLY-031): the sponsor who paid the receipt and its name as printed
+    # on the receipt (``payer.name``); ``None`` / "" for the family's own payments.
+    sponsor_id: uuid.UUID | None = None
+    sponsor_name: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class FeedSponsor:
+    """A sponsor of the school, for the Tally ledger mapping (FR-TALLY-032)."""
+
+    id: uuid.UUID
+    name: str
+    active: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +131,36 @@ def heads(session: Session) -> list[FeedHead]:
         )
     )
     return [FeedHead(id=r.id, code=r.code, name=r.name, active=r.active) for r in rows]
+
+
+def sponsors(session: Session) -> list[FeedSponsor]:
+    """Every sponsor of the school (inactive ones too: old receipts may name them)."""
+    return [
+        FeedSponsor(id=r.id, name=r.name, active=r.active) for r in srepo.list_sponsors(session)
+    ]
+
+
+def _sponsors_of(
+    session: Session, receipts: Collection[Receipt]
+) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
+    """Receipt -> (sponsor id, payer name as printed) for the sponsor receipts among them."""
+    links = srepo.links_of_receipts(session, [r.id for r in receipts])
+    if not links:
+        return {}
+    rows = srepo.sponsorships_by_id(session, {x.sponsorship_id for x in links.values()})
+    current = srepo.sponsors_by_id(session, {r.sponsor_id for r in rows.values()})
+    by_id = {r.id: r for r in receipts}
+    out: dict[uuid.UUID, tuple[uuid.UUID, str]] = {}
+    for receipt_id, link in links.items():
+        row = rows.get(link.sponsorship_id)
+        if row is None:
+            continue
+        payer = (by_id[receipt_id].content or {}).get("payer") or {}
+        name = str(payer.get("name") or "").strip()
+        if not name and row.sponsor_id in current:
+            name = current[row.sponsor_id].name
+        out[receipt_id] = (row.sponsor_id, name)
+    return out
 
 
 def _student(receipt: Receipt, student_id: uuid.UUID) -> FeedStudent:
@@ -262,6 +309,17 @@ def tally_feed(session: Session, start: dt.date, end: dt.date, *, demand: bool) 
             else v
             for v in cash
         ]
+    sponsored = _sponsors_of(session, list(by_id.values()))
+    if sponsored:
+        refund_of = {f.id: f.receipt_id for f in refunds}
+
+        def with_sponsor(v: FeedCash) -> FeedCash:
+            found = sponsored.get(receipt_of.get(v.id) or refund_of.get(v.id) or v.id)
+            if found is None:
+                return v
+            return dataclasses.replace(v, sponsor_id=found[0], sponsor_name=found[1])
+
+        cash = [with_sponsor(v) for v in cash]
     order = {"receipt": 0, "cancellation": 1, "refund": 2}
     cash.sort(key=lambda v: (v.on, order[v.kind], v.number))
 
@@ -333,9 +391,11 @@ __all__ = [
     "FeedCash",
     "FeedDemand",
     "FeedHead",
+    "FeedSponsor",
     "FeedStudent",
     "TallyFeed",
     "balances_as_of",
     "heads",
+    "sponsors",
     "tally_feed",
 ]

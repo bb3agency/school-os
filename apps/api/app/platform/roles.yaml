@@ -57,6 +57,9 @@ roles:
     - platform.invoices.read
     - platform.invoices.manage
     - platform.usage.read
+    # FA-09 (ADR-0069): school groups and their consolidated invoices
+    - platform.groups.read
+    - platform.groups.manage
   # every *.read permission
   platform_viewer:
     - platform.tenants.read
@@ -69,3 +72,5 @@ roles:
     - platform.audit.read
     # R3-1B (ADR-0050)
     - platform.incidents.read
+    # FA-09 (ADR-0069)
+    - platform.groups.read

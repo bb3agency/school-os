@@ -221,7 +221,7 @@ class BoardField(BaseModel):
 
 BOARD_CODE_RE: Final = re.compile(r"^[A-Z0-9][A-Z0-9_]{1,15}$")
 COMPONENT_KEY_RE: Final = re.compile(r"^[a-z][a-z0-9_]{1,31}$")
-MarksSubjectSource = Literal["candidate", "catalogue"]
+MarksSubjectSource = Literal["candidate", "catalogue", "candidate_or_catalogue"]
 
 
 class MarksComponent(BaseModel):
@@ -271,8 +271,10 @@ class MarksSpec(BaseModel):
     """A board marks pre-check (FT-10, FR-EXP-031..035, DQ-033): every candidate x subject has
     each component mark within its maximum. ``subjects_from``: ``candidate`` reads the board
     codes recorded for the candidate (FO-10 languages and subjects); ``catalogue`` takes the
-    class's catalogue subjects carrying a listed board code (boards whose subjects are fixed).
-    ``unlisted``: a candidate code the profile does not list is a finding, or skipped."""
+    class's catalogue subjects carrying a listed board code (boards whose subjects are fixed);
+    ``candidate_or_catalogue`` the recorded codes when there are any, else the catalogue (CBSE
+    Class XII, ADR-0071). ``unlisted``: a candidate code the profile does not list is a
+    finding, or skipped."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -360,6 +362,10 @@ class Profile(BaseModel):
     # FO-10 (FR-STU-030): the board candidate scheme of app/students/board_catalogue.yaml whose
     # medium, language, subject and photo choices DQ-032 checks for this profile.
     candidate_scheme: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{1,39}$")
+    # ADR-0071 (FR-SNR-021): the CBSE senior secondary scheme (Classes XI and XII) DQ-032 also
+    # checks for this profile's XI or XII candidates (the scheme built from
+    # app/students/senior_secondary.yaml).
+    senior_scheme: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{1,39}$")
     # FT-10 (FR-EXP-031..035, DQ-033): the board marks upload this profile pre-checks.
     marks: MarksSpec | None = None
     # FT-10 (FR-EXP-041..044, DQ-034): the second-exam rules of app/students/second_exam.yaml
@@ -399,6 +405,11 @@ class Profile(BaseModel):
 
     def label(self, language: str) -> str:
         return self.label_te if language == "te" else self.label_en
+
+    @property
+    def candidate_schemes(self) -> tuple[str, ...]:
+        """The board candidate schemes DQ-032 checks for this profile (FO-10 and ADR-0071)."""
+        return tuple(k for k in (self.candidate_scheme, self.senior_scheme) if k)
 
 
 def _read(path: str) -> Any:

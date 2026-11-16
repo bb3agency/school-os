@@ -343,6 +343,13 @@ def _valid_keys(dep: Mapping[Any, Any], at: dt.datetime) -> dict[str, bytes]:
     return keys
 
 
+def deployment_keys(dep: Mapping[Any, Any], at: dt.datetime) -> dict[str, bytes]:
+    """The wrapped heartbeat keys a deployment may sign with now (key id -> wrapped key): the
+    current key (until the rotation overlap ends) and the next key. Other signed host channels
+    (the WhatsApp relay pull, ADR-0070) authenticate with the same keys."""
+    return _valid_keys(dep, at)
+
+
 def verify_heartbeat(
     headers: Mapping[str, str],
     body: bytes,

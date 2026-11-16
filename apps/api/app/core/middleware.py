@@ -242,13 +242,17 @@ class BodySizeLimitMiddleware:
         self.app = app
         self.max_body_bytes = max_body_bytes
         self.max_multipart_bytes = max_multipart_bytes
-        # Exact paths with their own limit (provider webhooks whose guard checks the provider's
-        # size, e.g. Meta's 3 MB deliveries; R2-1C).
+        # Paths with their own limit (provider webhooks whose guard checks the provider's size,
+        # e.g. Meta's 3 MB deliveries; R2-1C). A key ending in "/" is a prefix (the relay's
+        # /api/v1/webhooks/meta-relay/{route}, ADR-0070); any other key is an exact path.
         self.path_limits = dict(path_limits or {})
 
     def _limit_for(self, headers: Headers, path: str = "") -> int:
         if path in self.path_limits:
             return self.path_limits[path]
+        for prefix, limit in self.path_limits.items():
+            if prefix.endswith("/") and path.startswith(prefix):
+                return limit
         content_type = headers.get("content-type", "").lower()
         if content_type.startswith("multipart/form-data"):
             return self.max_multipart_bytes

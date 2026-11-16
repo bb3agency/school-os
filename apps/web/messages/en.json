@@ -857,7 +857,9 @@
         "operations": "Operations",
         "access": "Access and audit"
       },
-      "incidents": "Incidents"
+      "incidents": "Incidents",
+      "groups": "School groups",
+      "whatsappRelay": "WhatsApp relay"
     },
     "noStudentData": "Student records are never shown in the platform admin panel.",
     "dashboard": {
@@ -1470,7 +1472,8 @@
           }
         }
       },
-      "pagesLabel": "Pages of invoices"
+      "pagesLabel": "Pages of invoices",
+      "groupInvoice": "Group invoice"
     },
     "usage": {
       "title": "Usage and quotas",
@@ -2061,6 +2064,205 @@
         "email": "By e-mail",
         "in_person": "In person"
       }
+    },
+    "groups": {
+      "title": "School groups",
+      "detailTitle": "School group",
+      "description": "Trusts, societies and companies that run several schools. A group with its own billing account gets one invoice a month for all its schools.",
+      "noPermissionTitle": "You can't see school groups",
+      "noPermissionBody": "Ask a platform owner for the billing admin or viewer role.",
+      "create": "Create group",
+      "createTitle": "Create a school group",
+      "createBody": "Add the trust or society that runs the schools. You attach its schools next.",
+      "editTitle": "Edit the group",
+      "name": "Group name",
+      "nameHint": "The name operators know it by, for example the trust's short name.",
+      "legalName": "Legal name",
+      "legalNameHint": "As registered (trust deed, society or company registration).",
+      "kind": "Kind of body",
+      "kinds": {
+        "trust": "Trust",
+        "society": "Society",
+        "company": "Company",
+        "other": "Other"
+      },
+      "gstin": "GSTIN",
+      "gstinHint": "Only if the group is registered for GST. The invoice uses the billing account's GSTIN.",
+      "pan": "PAN",
+      "notes": "Notes",
+      "notesHint": "For operators only. No student or staff details.",
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "colName": "Group",
+      "colLegalName": "Legal name",
+      "colKind": "Kind",
+      "colSchools": "Schools",
+      "colBilling": "Invoicing",
+      "colStatus": "Status",
+      "billingTogether": "One invoice for the group",
+      "billingEach": "Each school separately",
+      "emptyTitle": "No school groups yet",
+      "emptyBody": "Create a group when a trust or society runs more than one school.",
+      "archive": "Archive group",
+      "archiveTitle": "Archive this group?",
+      "archiveBody": "Detach every school first. An archived group keeps its invoices.",
+      "archiveConsequence": "No school can be attached and no new group invoice can be made.",
+      "schoolsTitle": "Schools",
+      "schoolsBody": "Listed in the order they were attached. The group discount follows this order.",
+      "schoolsEmptyTitle": "No schools in this group",
+      "schoolsEmptyBody": "Attach the schools this trust or society runs.",
+      "colSchool": "School",
+      "colCode": "Code",
+      "colTier": "Tier",
+      "colSchoolStatus": "School status",
+      "colSubscription": "Subscription",
+      "colAttached": "Attached",
+      "colActions": "Actions",
+      "attach": "Attach school",
+      "attachTitle": "Attach a school to this group",
+      "attachBody": "A school can be in one group only. Its subscription and plan do not change.",
+      "school": "School",
+      "schoolHint": "Schools already in this group are not listed.",
+      "detach": "Detach",
+      "detachFor": "Detach {school}",
+      "detachTitle": "Detach {school}?",
+      "detachBody": "The school's next invoices go to its own billing account again.",
+      "detachConsequence": "Invoices already issued to the group stay as they are.",
+      "billingTitle": "Group billing account",
+      "billingBody": "Who receives the group's consolidated invoice. Without it, each school is invoiced on its own.",
+      "billingNone": "No billing account yet. Each school is invoiced on its own.",
+      "addBilling": "Add billing account",
+      "invoiceTitle": "Consolidated invoice",
+      "invoiceBody": "One tax invoice for the month's school invoices: a block of lines for each school, the group discount and GST on the whole.",
+      "month": "Month",
+      "monthHint": "The month in which the schools' billing periods start.",
+      "monthInvalid": "Choose a month.",
+      "needsBillingTitle": "Add the group billing account first",
+      "needsBillingBody": "The consolidated invoice is made out to the group's billing account.",
+      "discountUnverifiedTitle": "Group discount not confirmed yet",
+      "discountUnverifiedBody": "The discount rule is a default waiting for the product owner. Check the amounts before you issue the invoice.",
+      "nothingToBill": "No school of this group has a draft invoice starting in this month.",
+      "schoolDiscount": "Group discount {percent}%",
+      "schoolNoDiscount": "No group discount",
+      "schoolSubtotal": "Subtotal before GST",
+      "skippedTitle": "Not on this invoice",
+      "skippedLine": "{school}: {reason}",
+      "skipped": {
+        "no_draft": "no draft invoice this month",
+        "already_billed": "already on another group invoice",
+        "closing": "the school is leaving SchoolOS"
+      },
+      "recipient": "Billed to",
+      "placeOfSupply": "Place of supply",
+      "taxable": "Taxable value",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "total": "Total",
+      "createInvoice": "Make draft invoice",
+      "createInvoiceTitle": "Make the group's draft invoice?",
+      "createInvoiceBody": "A draft for {total} including GST. You issue it from the invoice page.",
+      "createInvoiceConsequence": "The schools' own drafts for this month are then billed through the group and cannot be issued on their own.",
+      "invoicesTitle": "Group invoices",
+      "errors": {
+        "duplicate": {
+          "title": "Already exists",
+          "body": "A group with this name already exists. Use another name."
+        },
+        "already_in_group": {
+          "title": "Already in a group",
+          "body": "Detach the school from its group first."
+        },
+        "group_archived": {
+          "title": "Group archived",
+          "body": "An archived group cannot change. Create a new group."
+        },
+        "school_closing": {
+          "title": "School is leaving",
+          "body": "A school that is leaving SchoolOS cannot join a group."
+        },
+        "group_full": {
+          "title": "Too many schools",
+          "body": "The group has the most schools allowed. Ask an engineer to raise the limit."
+        },
+        "group_has_schools": {
+          "title": "Schools still attached",
+          "body": "Detach every school before archiving the group."
+        },
+        "group_draft_open": {
+          "title": "Group draft open",
+          "body": "A group draft bills this school. Discard or issue it first."
+        },
+        "no_group_billing_account": {
+          "title": "No billing account",
+          "body": "Add the group billing account first."
+        },
+        "nothing_to_consolidate": {
+          "title": "Nothing to invoice",
+          "body": "No school of this group has a draft invoice starting in this month."
+        },
+        "empty_invoice": {
+          "title": "Nothing to charge",
+          "body": "The invoice total must be more than zero. Check the school drafts."
+        },
+        "gstin_pan_mismatch": {
+          "title": "GSTIN and PAN differ",
+          "body": "Characters 3 to 12 of the GSTIN must be the PAN."
+        }
+      }
+    },
+    "whatsappRelay": {
+      "title": "WhatsApp relay",
+      "description": "Dedicated schools get their parents' WhatsApp replies and delivery updates through this relay. The relay keeps them sealed for the school's own server and cannot read them.",
+      "noPermissionTitle": "You cannot see the relay",
+      "noPermissionBody": "Ask a platform owner for the fleet viewer role.",
+      "colSchool": "School",
+      "colState": "Relay",
+      "colWaba": "WhatsApp Business Account",
+      "colKey": "Host key",
+      "colLastPull": "Last pull",
+      "colPending": "Waiting",
+      "colActions": "Actions",
+      "none": "Not set",
+      "never": "Never",
+      "keyNotRegistered": "Not registered yet",
+      "states": {
+        "off": "Off",
+        "waiting": "On, host not connected yet",
+        "stale": "Host stopped pulling",
+        "on": "On"
+      },
+      "activate": "Switch on",
+      "changeWaba": "Change account",
+      "activateTitle": "Switch the relay on for {school}",
+      "activateBody": "Enter the school's WhatsApp Business Account id from Meta Business Manager. Each account can route to one school only.",
+      "activateConsequence": "Meta's events for this account will wait here, sealed, until the school's server collects them.",
+      "wabaId": "WhatsApp Business Account id",
+      "wabaIdHint": "Digits only, for example 102938475610293.",
+      "callbackIntro": "The relay is on. Put this address in the school server's settings as SOS_WHATSAPP_RELAY_CALLBACK_URL:",
+      "callbackNext": "Then switch on WhatsApp on the school's server and connect the school's number there. The host key appears here after its first pull.",
+      "deactivate": "Switch off",
+      "deactivateTitle": "Switch the relay off for {school}",
+      "deactivateBody": "Meta's events for this school are refused and its server's pulls stop.",
+      "deactivateConsequence": "{count, plural, =0 {Nothing is waiting.} one {# waiting event is deleted unread.} other {# waiting events are deleted unread.}}",
+      "serverOffTitle": "The relay server is off",
+      "serverOffBody": "This deployment does not accept relay traffic yet (SOS_WHATSAPP_RELAY_SERVER_ENABLED). You can switch schools on, but nothing reaches them until an engineer turns the server on after the privacy and security reviews.",
+      "staleTitle": "{count, plural, one {# school server stopped collecting} other {# school servers stopped collecting}}",
+      "staleBody": "Their events wait for at most 72 hours and are then deleted. Check the server on the Fleet page and restart its workers.",
+      "emptyTitle": "No dedicated schools",
+      "emptyBody": "The relay is only for schools on their own server. Shared schools get WhatsApp directly.",
+      "errors": {
+        "not_dedicated": {
+          "title": "Not a dedicated school",
+          "body": "Only schools on their own server use the relay."
+        },
+        "waba_in_use": {
+          "title": "Account already routed",
+          "body": "This WhatsApp Business Account is routed to another school. Switch it off there first."
+        }
+      }
     }
   },
   "errors": {
@@ -2276,7 +2478,49 @@
       "no_sibling": "Link a sibling's parent on the enquiry first.",
       "same_enquiry": "Choose another enquiry.",
       "duplicate_loop": "That enquiry is already marked as a duplicate of this one.",
-      "invalid_phone": "Enter a 10-digit mobile number."
+      "invalid_phone": "Enter a 10-digit mobile number.",
+      "unknown_committee_kind": "Choose a committee from the list.",
+      "committee_name_required": "Type the committee's name (at least 3 characters).",
+      "committee_name_too_short": "Type at least 3 characters, or leave the name empty.",
+      "term_end_before_start": "The term cannot end before the committee was constituted.",
+      "unknown_committee_role": "Choose a role from the list.",
+      "membership_required": "Choose a staff member.",
+      "member_not_active": "This person is no longer an active member. Choose someone else.",
+      "membership_not_allowed": "Only staff are chosen from the members list.",
+      "member_name_required": "Type the member's full name (at least 2 characters).",
+      "name_not_for_staff": "Staff are chosen from the members list; leave the name empty.",
+      "phone_not_for_staff": "Staff members' phone numbers are not kept here. Leave it empty.",
+      "gender_not_asked": "This committee has no rule about women members. Leave it empty.",
+      "joined_in_future": "The date cannot be in the future.",
+      "left_before_joined": "The leaving date cannot be before they joined.",
+      "left_in_future": "The leaving date cannot be in the future.",
+      "held_before_term": "The meeting cannot be before the committee was constituted.",
+      "attendee_repeated": "Each member can be ticked once.",
+      "attendee_not_member": "Choose attendees from this committee's members. Reload the page.",
+      "minutes_text_confidential": "This committee is confidential: attach the minutes as a document instead.",
+      "action_points_confidential": "This committee is confidential: keep action points in the minutes document.",
+      "action_owner_not_member": "Choose who will do it from this committee's members.",
+      "left_before_joining": "The leaving date can't be before the joining date.",
+      "date_of_birth_out_of_range": "Check the date of birth: the person must be at least 14.",
+      "date_too_far_ahead": "Choose a date within the next year.",
+      "unknown_code": "Choose a value from the list.",
+      "login_not_active": "Choose an active SchoolOS login of this school.",
+      "login_already_linked": "This login is already linked to another person in the register.",
+      "received_on_required": "Enter the date the result came back.",
+      "received_before_requested": "The result can't come back before it was requested.",
+      "valid_until_before_received": "The re-verification date must be after the date received.",
+      "issuer_too_short": "Write the station or agency name in full.",
+      "policy_required": "Choose the policy the briefing was about.",
+      "policy_not_allowed": "Only a policy briefing names a policy.",
+      "staff_not_found": "Tick people from this school's staff register only.",
+      "note_not_allowed": "Do not type a note for a medical reason. Attach the document instead.",
+      "unknown_reason": "Choose one of the reasons offered.",
+      "student_not_found": "This student is not in a board class this year.",
+      "window_outside_year": "Keep the dates inside the academic year.",
+      "window_end_before_start": "The last day must be on or after the first day.",
+      "class_not_allowed": "Choose only the classes offered.",
+      "board_class_required": "The board's own classes are always counted.",
+      "decided_before_sent": "The board cannot decide before the request was sent."
     },
     "api": {
       "year_result_changed": {
@@ -2655,7 +2899,9 @@
     "dailyCapRange": "Enter a whole number from 1 to 10,00,000, or leave it empty for the default.",
     "writeOffReducesDue": "A write-off is a negative amount, like -1500.",
     "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less.",
-    "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32)."
+    "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32).",
+    "allocationsDoNotAddUp": "The amounts for each student must add up to the payment.",
+    "invalidWabaId": "Enter the account id: 5 to 32 digits."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -8918,7 +9164,8 @@
         "alreadyExported": "{count, plural, one {# voucher was} other {# vouchers were}} in an earlier file and will be left out.",
         "download": "Download Tally file",
         "importHint": "In Tally: Gateway of Tally > Import > Vouchers, then choose this file.",
-        "done": "File downloaded. Import it in Tally, then check the vouchers there."
+        "done": "File downloaded. Import it in Tally, then check the vouchers there.",
+        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger."
       },
       "history": {
         "title": "Earlier files",
@@ -8950,6 +9197,16 @@
           "missing_in_tally": "Not in the last Tally sync",
           "not_in_schoolos": "Not in SchoolOS"
         }
+      },
+      "sponsors": {
+        "title": "Receipts paid by sponsors",
+        "party": "Party for a sponsor's receipts",
+        "partySponsor": "The sponsor's ledger",
+        "partyStudent": "The family's party, as for other receipts",
+        "sponsorHint": "The sponsor paid, so its ledger is credited. Create each ledger in Tally first, or Tally refuses those vouchers.",
+        "studentHint": "The family's party is credited and the narration names the sponsor.",
+        "ledger": "Tally ledger for {sponsor}",
+        "ledgerHint": "Empty: a ledger named {name}."
       }
     }
   },
@@ -9335,7 +9592,8 @@
         "rejected": "Rejected",
         "paused": "Paused by Meta",
         "disabled": "Disabled by Meta"
-      }
+      },
+      "originChanged": "Link points to an old address"
     },
     "settings": {
       "title": "When messages are sent",
@@ -9461,7 +9719,8 @@
         "exam_fee_reminder": "Fee reminder before an exam",
         "admission_appointment": "Admission appointment confirmation",
         "report_card": "Report card ready",
-        "ptm_invitation": "Parent-teacher meeting invitation"
+        "ptm_invitation": "Parent-teacher meeting invitation",
+        "ptm_cancelled": "Parent-teacher meeting cancelled"
       },
       "languages": {
         "en": "English",
@@ -9503,7 +9762,8 @@
         "media_error": "WhatsApp could not deliver the attachment",
         "unsupported_message": "The parent's WhatsApp cannot show this message",
         "notice_withdrawn": "The notice was withdrawn",
-        "report_card_withdrawn": "The report card was withdrawn"
+        "report_card_withdrawn": "The report card was withdrawn",
+        "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again."
       }
     },
     "slips": {
@@ -10148,7 +10408,9 @@
       "beforeExams": "Before exams",
       "autopay": "UPI Autopay",
       "financing": "Fee financing",
-      "financingSettings": "Fee financing"
+      "financingSettings": "Fee financing",
+      "sponsors": "Sponsors",
+      "siblings": "Sibling concessions"
     },
     "modes": {
       "cash": "Cash",
@@ -10208,7 +10470,8 @@
       "concession": "Concession",
       "adjustment": "Adjustment",
       "cancellation": "Receipt cancellation",
-      "refund": "Refund"
+      "refund": "Refund",
+      "sponsorship": "Sponsorship"
     },
     "entryKinds": {
       "charge": "Fee charged",
@@ -10488,7 +10751,8 @@
       "none": "None yet.",
       "sendPaymentLink": "Send payment link on WhatsApp",
       "tabMessages": "Messages",
-      "writeOffNote": "Written off by management: a negative amount on a fee line, never more than what is still due. Another principal or accountant approves it."
+      "writeOffNote": "Written off by management: a negative amount on a fee line, never more than what is still due. Another principal or accountant approves it.",
+      "tabSponsors": "Sponsors"
     },
     "approvals": {
       "title": "Fee approvals",
@@ -10509,7 +10773,8 @@
         "concession": "The concession is posted to the student's account at once.",
         "adjustment": "The adjustment is posted to the student's account at once.",
         "cancellation": "The receipt is cancelled today and the payment is reversed in the ledger.",
-        "refund": "A refund voucher is written today and the refund is posted."
+        "refund": "A refund voucher is written today and the refund is posted.",
+        "sponsorship": "The sponsor's share leaves the family's dues at once."
       },
       "note": "Note (optional)",
       "reject": "Reject",
@@ -10519,7 +10784,8 @@
       "mine": "You made this request, so someone else decides it.",
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw your request",
-      "withdrawConsequence": "The request is closed and nothing changes."
+      "withdrawConsequence": "The request is closed and nothing changes.",
+      "siblingRule": "Sibling concession: see who qualifies"
     },
     "daily": {
       "title": "Daily collection",
@@ -10924,6 +11190,34 @@
       "not_settled": {
         "title": "Not settled",
         "body": "Only a settled financed payment can be taken back."
+      },
+      "sponsor_exists": {
+        "title": "Sponsor already added",
+        "body": "A sponsor with this name is in the list. Edit it instead."
+      },
+      "sponsor_inactive": {
+        "title": "Sponsor switched off",
+        "body": "Switch the sponsor on in Fees > Sponsors first."
+      },
+      "nothing_to_sponsor": {
+        "title": "Nothing to sponsor",
+        "body": "The family owes nothing on these fee lines. Check the heads and dates."
+      },
+      "sponsorship_exists": {
+        "title": "Sponsorship already there",
+        "body": "This sponsor already has a sponsorship for this student this year."
+      },
+      "amount_exceeds_sponsor_due": {
+        "title": "More than the sponsor owes",
+        "body": "Lower the amount. SchoolOS takes no advances."
+      },
+      "too_many_sponsors": {
+        "title": "Too many sponsors",
+        "body": "Switch off sponsors you no longer use."
+      },
+      "no_sibling_rule": {
+        "title": "No sibling rule is switched on",
+        "body": "Set and switch on the rule in Fees > Sibling concessions > Rule first."
       }
     },
     "upi": {
@@ -11771,6 +12065,225 @@
         "inactive": "Switched off",
         "unverified": "Not yet confirmed with the partner"
       }
+    },
+    "sponsors": {
+      "title": "Sponsors",
+      "detailTitle": "Sponsor",
+      "description": "Scholarships, trusts, CSR and alumni who pay part or all of a student's fees.",
+      "note": "A sponsorship says who pays a fee line. The sponsor's share leaves the family's dues; the sponsor's money is receipted in the sponsor's name from the normal receipt series.",
+      "tabsLabel": "Sponsor sections",
+      "tabSponsors": "Sponsors",
+      "tabSponsorships": "Sponsorships",
+      "tabReport": "Utilisation",
+      "listTitle": "Sponsors",
+      "listBody": "Switch a sponsor off when it stops; its receipts and statements stay.",
+      "empty": "No sponsors yet. Add the trust, company or scholarship that pays fees.",
+      "add": "Add sponsor",
+      "addTitle": "Add a sponsor",
+      "addBody": "The name is printed on the sponsor's receipts and statement.",
+      "edit": "Edit sponsor",
+      "editTitle": "Edit sponsor",
+      "save": "Save",
+      "name": "Sponsor name",
+      "type": "Type",
+      "types": {
+        "management_scholarship": "Management scholarship",
+        "trust": "Trust",
+        "csr": "CSR",
+        "alumni": "Alumni",
+        "other": "Other"
+      },
+      "contact": "Contact",
+      "contactHint": "Optional: contact person, phone or e-mail. Stored encrypted; only finance staff see it.",
+      "pan": "PAN (optional)",
+      "gstin": "GSTIN (optional)",
+      "panShort": "PAN {pan}",
+      "studentsCovered": "Students",
+      "state": "Status",
+      "active": "Active",
+      "inactive": "Switched off",
+      "inactiveNote": "This sponsor is switched off: no new sponsorship or payment can be recorded.",
+      "sponsor": "Sponsor",
+      "student": "Student",
+      "class": "Class",
+      "covers": "Covers",
+      "expected": "Expected",
+      "received": "Received",
+      "outstanding": "Still owed",
+      "actions": "Actions",
+      "percentOf": "{value}% of the fees",
+      "amountOf": "{amount} in all",
+      "capOf": "at most {amount}",
+      "openApprovals": "Waiting in fee approvals",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "ended": "Ended",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "filter": "Show",
+      "allStatuses": "All",
+      "sponsorshipsTitle": "Sponsorships",
+      "sponsorshipsBody": "Each sponsorship covers one student's fees for one year.",
+      "sponsorshipsEmpty": "No sponsorships here.",
+      "end": "End sponsorship",
+      "endTitle": "End this sponsorship",
+      "endBody": "{amount} the sponsor has not paid goes back to the family's dues.",
+      "endConsequence": "The family is then asked for that amount. Receipts already issued stay.",
+      "endReason": "Why it ends",
+      "reportTitle": "Sponsor utilisation, {year}",
+      "reportBody": "What each sponsor is expected to pay this year, what it paid and what it still owes. No student names.",
+      "reportEmpty": "No approved sponsorships this year.",
+      "utilisation": "Paid so far",
+      "percent": "{value}%",
+      "recordPayment": "Record sponsor payment",
+      "recordTitle": "Payment from {name}",
+      "recordBody": "Each student gets a receipt in the sponsor's name, dated today.",
+      "recordConsequence": "Receipts get the next numbers of the receipt series and cannot be edited; a mistake is cancelled with a second person's approval.",
+      "amount": "Amount received (₹)",
+      "amountHint": "No more than the sponsor still owes.",
+      "mode": "Paid by",
+      "modes": {
+        "bank_transfer": "Bank transfer",
+        "cheque": "Cheque",
+        "upi_qr": "UPI (school QR)",
+        "cash": "Cash"
+      },
+      "reference": "Bank reference",
+      "referenceHint": "For a bank transfer: 12 to 22 letters or digits.",
+      "chequeNumber": "Cheque number",
+      "bankName": "Bank",
+      "chequeDate": "Cheque date",
+      "utr": "UPI reference (UTR)",
+      "utrHint": "For UPI only: the 12-digit reference. One UPI payment is one student's receipt.",
+      "perStudent": "Amount for each student (optional)",
+      "perStudentHint": "Leave empty to pay the oldest dues first. If you fill any, they must add up to the amount.",
+      "owes": "Still owes {amount}",
+      "statementTitle": "Statement, {year}",
+      "statementBody": "The statement lists each student's name and class only.",
+      "statementEmpty": "No student is covered this year.",
+      "printStatement": "Print statement",
+      "paymentsTitle": "Payments received",
+      "paymentsEmpty": "No payments yet.",
+      "date": "Date",
+      "receipts": "Receipts",
+      "request": "Ask for a sponsorship",
+      "requestTitle": "Ask for a sponsorship",
+      "requestBody": "A sponsor pays part or all of this student's fees this year. Someone else approves it.",
+      "requestConsequence": "Nothing changes until a second person approves it.",
+      "chooseSponsor": "Choose a sponsor",
+      "heads": "Fee heads",
+      "headsHint": "Tick none to cover every fee head (never late fees).",
+      "basis": "Sponsor pays",
+      "basisPercent": "A percentage",
+      "basisAmount": "A fixed amount",
+      "value": "Percentage or amount",
+      "cap": "Most the sponsor pays (₹, optional)",
+      "capHint": "Leave empty for no limit.",
+      "startsOn": "Instalments due from",
+      "endsOn": "Instalments due until",
+      "windowHint": "Optional. Leave both empty for the whole year.",
+      "reason": "Reason",
+      "accountNote": "Sponsors still owe {amount} on this account. That amount is not asked of the family.",
+      "accountEmpty": "No sponsor pays this student's fees.",
+      "noSponsors": "Add a sponsor in Fees > Sponsors first."
+    },
+    "siblings": {
+      "title": "Sibling concessions",
+      "description": "Who qualifies under the school's sibling rule, concessions to end when a sibling leaves, and what the rule costs.",
+      "note": "The rule only suggests. Each concession is a request that another person approves with a second sign-in in Fee approvals. Nothing changes on an account until then.",
+      "tabsLabel": "Sibling concessions",
+      "tabSuggestions": "Who qualifies",
+      "tabRule": "Rule",
+      "tabReport": "Cost to school",
+      "status": {
+        "suggested": "Can be requested",
+        "requested": "Waiting for approval",
+        "approved": "Approved",
+        "nothing_to_concede": "Nothing left to concede",
+        "order_unknown": "Date missing",
+        "end_requested": "End requested",
+        "nothing_to_reverse": "Nothing left to end"
+      },
+      "percentOf": "{value}% of each fee line",
+      "amountOf": "{amount} a year",
+      "suggestionsTitle": "Children who qualify",
+      "qualify": "{count, plural, one {# student qualifies under your rule} other {# students qualify under your rule}}",
+      "choose": "Choose",
+      "chooseStudent": "Choose {name}",
+      "chooseAll": "Choose all",
+      "clearAll": "Clear choice",
+      "student": "Student",
+      "position": "Child",
+      "positionOf": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child of {size}",
+      "positionUnknown": "Order not known: add the date of birth or admission date",
+      "concession": "Concession",
+      "estimated": "Estimated",
+      "state": "Status",
+      "openApprovals": "Open Fee approvals",
+      "suggestionsEmpty": "No child qualifies under the rule this year.",
+      "noRuleTitle": "No sibling rule is switched on",
+      "noRuleBody": "The accountant or principal sets it in the Rule tab. Until then nothing is suggested.",
+      "requestN": "{count, plural, one {Ask for # concession} other {Ask for # concessions}}",
+      "requestTitle": "{count, plural, one {Ask for # sibling concession} other {Ask for # sibling concessions}}",
+      "requestBody": "Each request is worked out again from today's dues and goes to Fee approvals.",
+      "requestConsequence": "Another person approves each one with a second sign-in. Nothing changes on the accounts until then.",
+      "reason": "Reason (optional)",
+      "reasonHint": "Leave empty to use the rule's wording, for example \"2nd child, 10%\".",
+      "endsTitle": "Concessions to end because a sibling left",
+      "endsBody": "These children no longer qualify, or now fall into another step of the rule. Ending covers only instalments not yet due.",
+      "why": "Why",
+      "whyLeft": "Was the {then, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child; a sibling left and the child no longer qualifies",
+      "whyTier": "Was the {then, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child, now the {now, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "approvedAmount": "Approved",
+      "reversible": "Can be ended",
+      "endN": "{count, plural, one {Ask to end # concession} other {Ask to end # concessions}}",
+      "endTitle": "{count, plural, one {Ask to end # sibling concession} other {Ask to end # sibling concessions}}",
+      "endBody": "One reversal request is made for each instalment not yet due.",
+      "endConsequence": "Another person approves each reversal. Money already conceded on past instalments stays.",
+      "examplesTitle": "Start from an example",
+      "examplesBody": "Examples only. Check the heads, steps and cap before you save.",
+      "useExample": "Use this example",
+      "ruleTitle": "The school's sibling rule",
+      "ruleBody": "Siblings are children who share a parent or guardian on their student records.",
+      "enabled": "Suggest sibling concessions",
+      "enabledHint": "Switching off keeps the rule and the requests already made.",
+      "orderBy": "Who is the first child",
+      "orderDob": "The eldest (date of birth)",
+      "orderAdmission": "The first admitted (admission date)",
+      "heads": "Fee heads it covers",
+      "tiers": "Steps",
+      "fromPosition": "From",
+      "fromChild": "the {position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child",
+      "basis": "Concession",
+      "basisPercent": "Percentage",
+      "basisAmount": "Fixed amount a year",
+      "valuePercent": "Percent",
+      "valueAmount": "Amount (₹)",
+      "addTier": "Add a step",
+      "removeTier": "Remove step",
+      "cap": "Most per child a year (₹, optional)",
+      "capHint": "Leave empty for no limit.",
+      "saveRule": "Save rule",
+      "saved": "Rule saved",
+      "readOnly": "Only the accountant or principal can change the rule.",
+      "errors": {
+        "headsMissing": "Choose at least one fee head.",
+        "valueInvalid": "Enter an amount greater than 0, with at most 2 decimals.",
+        "percentAbove": "A percentage can be at most 100.",
+        "positionRepeated": "Each step needs a different child."
+      },
+      "totalApproved": "Approved by rule",
+      "totalReversed": "Ended (added back)",
+      "netCost": "Net cost to school",
+      "reportTitle": "Sibling concessions by rule, {year}",
+      "reportBody": "{count, plural, one {# sibling concession was also entered by hand ({amount}).} other {# sibling concessions were also entered by hand ({amount}).}}",
+      "requests": "Requests",
+      "pendingCount": "Waiting",
+      "approvedCount": "Approved",
+      "reversedAmount": "Ended",
+      "childN": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child"
     }
   },
   "payments": {
@@ -13211,6 +13724,19 @@
       "registerNotPublishable": "The register's copy can't be published: upload a clean PDF as an 'other' document.",
       "expiredWarningTitle": "A certificate on this page has expired",
       "expiredWarningBody": "Record the renewed certificate in the compliance register, or publish knowing the page shows an expired certificate."
+    },
+    "teacherSource": {
+      "title": "Teacher counts",
+      "description": "Where the number of teachers and the teacher-section ratio come from. Only counts are published, never names.",
+      "label": "Count teachers from",
+      "memberships": "People who sign in with a teacher role",
+      "staffRegister": "Teaching staff in the staff register",
+      "registerOff": "The staff register is off. Turn it on in school settings to count from it.",
+      "registerOffError": "The staff register is off. Turn it on in school settings, or count from sign-ins.",
+      "usingMemberships": "The counts below use people who sign in with a teacher role.",
+      "usingRegister": "The counts below use working teaching staff in the staff register.",
+      "fallbackTitle": "Counting from sign-ins for now",
+      "fallbackBody": "You chose the staff register, but it is off. Turn it on in school settings to count from it again."
     }
   },
   "privacy": {
@@ -13336,7 +13862,8 @@
         "kinds": {
           "student": "A student",
           "guardian": "A parent or guardian",
-          "member": "A staff member"
+          "member": "A staff member",
+          "staff": "A person in the staff register"
         },
         "change": "Choose someone else",
         "guardianFirst": "Find the student first, then choose the parent or guardian.",
@@ -13348,7 +13875,11 @@
         "searchHint": "Type at least 2 letters of the name or the admission number.",
         "searching": "Searching…",
         "noMatches": "No student matches. Check the spelling or try the admission number.",
-        "matches": "Matching students"
+        "matches": "Matching students",
+        "staffEntry": "Person in the staff register",
+        "staffEntryHint": "Also people who never sign in, such as drivers, ayahs and cooks.",
+        "registerNotAllowed": "You cannot see the staff register. Ask the principal or office admin to log this request.",
+        "registerUnavailable": "The staff register is not available. Turn it on in school settings, or choose the staff member by their login."
       }
     },
     "relationships": {
@@ -14226,7 +14757,8 @@
         "privacy_notice": "Privacy notices",
         "dpdp_readiness": "DPDP readiness",
         "not_tracked": "School's own files",
-        "wellbeing": "Student wellbeing guidelines"
+        "wellbeing": "Student wellbeing guidelines",
+        "committees": "Committees register"
       },
       "state": {
         "ready": "Ready",
@@ -14548,6 +15080,249 @@
       }
     }
   },
+  "committees": {
+    "nav": "Committees",
+    "title": "Committees",
+    "description": "Safety, child protection, POSH, SMC, PTA, anti-bullying and grievance committees: who sits on them, their terms and their meetings.",
+    "setUpButton": "Set up a committee",
+    "setUp": "Set up",
+    "setUpAria": "Set up {name}",
+    "noPermissionTitle": "You cannot see the committees register",
+    "noPermissionBody": "Ask the principal or the school owner for access to committees.",
+    "unverifiedTitle": "These rules are not yet checked",
+    "unverifiedBody": "The committee list, members and meeting counts are SchoolOS hints from the acts and circulars as we read them. Check each against the official text; your school decides who sits on its committees.",
+    "unverifiedShort": "Not yet checked against the official text.",
+    "adultsOnly": "Only adults sit on a committee here. Never add a student.",
+    "counts": {
+      "committees": "Committees",
+      "incomplete": "Composition incomplete",
+      "meetingsDue": "Meetings due",
+      "termsEnding": "Terms ending"
+    },
+    "missingTitle": "Not set up yet",
+    "missingBody": "These committees usually apply to a school like yours.",
+    "colCommittee": "Committee",
+    "colStatus": "Status",
+    "colMembers": "Members",
+    "colLastMeeting": "Last meeting",
+    "colTerm": "Term",
+    "noMeeting": "None yet",
+    "emptyTitle": "No committees yet",
+    "emptyBody": "Set up the committees your school has, then add their members.",
+    "dissolvedTitle": "Dissolved committees",
+    "chips": {
+      "composition": {
+        "ok": "Composition complete",
+        "incomplete": "{count, plural, one {# gap in composition} other {# gaps in composition}}",
+        "no_hints": "No composition hints"
+      },
+      "meeting": {
+        "overdue": "Meeting overdue since {date}",
+        "due_soon": "Meeting due {date}",
+        "ok": "Next meeting {date}",
+        "none": "No meeting schedule"
+      },
+      "term": {
+        "ended": "Term ended {date}",
+        "ending": "Term ends {date}",
+        "ok": "Term until {date}",
+        "open": "No term end"
+      }
+    },
+    "category": {
+      "staff": "Staff",
+      "parent": "Parent",
+      "external": "External member"
+    },
+    "form": {
+      "title": "Set up a committee",
+      "description": "Choose the committee and the date it was constituted.",
+      "create": "Set up committee",
+      "kind": "Committee",
+      "choose": "Choose a committee",
+      "source": "Source: {source}",
+      "name": "Name (optional)",
+      "nameRequired": "Name",
+      "nameHint": "Leave empty to use the usual name.",
+      "termStart": "Constituted on",
+      "termEnd": "Term ends on",
+      "termEndHint": "The usual term is {months} months. Leave empty if it has no end.",
+      "termEndNone": "Leave empty if it has no end date.",
+      "termEndSuggested": "The usual term ends on {date}.",
+      "listDocument": "Signed list of members",
+      "listDocumentHint": "The constitution order or signed list in Documents (used for the CBSE disclosure).",
+      "noDocument": "No document",
+      "loading": "Loading documents…",
+      "editTitle": "Change term and list",
+      "save": "Save changes"
+    },
+    "memberForm": {
+      "title": "Add a member",
+      "add": "Add member",
+      "category": "Member is",
+      "staff": "Staff member",
+      "chooseStaff": "Choose a staff member",
+      "name": "Full name",
+      "nameHint": "An adult: a parent, an NGO member or another outside member.",
+      "phone": "Mobile number (optional)",
+      "phoneHint": "Stored encrypted and shown only to those who manage committees. Erased when they leave.",
+      "role": "Role on the committee",
+      "chooseRole": "Choose a role",
+      "woman": "Is this member a woman?",
+      "womanHint": "Asked only because this committee has a rule about women members.",
+      "notSaid": "Not recorded",
+      "yes": "Yes",
+      "no": "No",
+      "fromOn": "Member since"
+    },
+    "meetingForm": {
+      "title": "Record a meeting",
+      "record": "Record meeting",
+      "privacyNote": "Never type a student's name in the minutes or action points. A full Aadhaar number typed by mistake is hidden before it is saved.",
+      "confidentialNote": "This committee's proceedings are confidential. Attach the signed minutes as a document; they are not typed here.",
+      "heldOn": "Held on",
+      "attendees": "Who attended",
+      "noMembers": "Add members first to record who attended.",
+      "minutes": "Minutes",
+      "minutesHint": "What was discussed and decided (at most 10,000 characters).",
+      "minutesDocument": "Signed minutes (document)",
+      "minutesDocumentHint": "Optional: the signed minutes in Documents.",
+      "minutesDocumentConfidential": "Upload it to Documents first with a restricted access list.",
+      "noDocument": "No document",
+      "loading": "Loading documents…",
+      "actions": "Action points",
+      "actionsHint": "Leave a row empty if you need fewer.",
+      "actionText": "Action {n}",
+      "actionOwner": "Who will do it",
+      "nobody": "Nobody named",
+      "actionDue": "By"
+    },
+    "issues": {
+      "too_few_members": "Needs at least {needed} members (has {have}).",
+      "role_missing": "Needs {needed} {role} (has {have}).",
+      "role_too_many": "At most {needed} {role} (has {have}).",
+      "role_must_be_woman": "The {role} must be a woman.",
+      "role_wrong_category": "The {role} must be: {category}.",
+      "too_few_women": "Needs at least {needed} women members (has {have}).",
+      "women_share_low": "Needs at least {needed} women members for the required share (has {have}).",
+      "category_share_low": "Needs at least {needed} members who are: {category} (has {have}).",
+      "gender_not_recorded": "Record for each member whether they are a woman, so the rules about women members can be checked.",
+      "category": {
+        "staff": "staff",
+        "parent": "parents",
+        "external": "external members"
+      }
+    },
+    "recordMeeting": "Record a meeting",
+    "printComposition": "Print composition",
+    "notFoundTitle": "Committee not found",
+    "notFoundBody": "It may belong to another school, or the link is wrong. Go back to the committees list.",
+    "colName": "Name",
+    "staffLeftSchool": "No longer an active staff member",
+    "colRole": "Role",
+    "colCategory": "Member is",
+    "colWoman": "Woman",
+    "notRecorded": "Not recorded",
+    "yes": "Yes",
+    "no": "No",
+    "colPhone": "Mobile",
+    "colSince": "Dates",
+    "colActions": "Actions",
+    "leftAria": "Mark {name} as left",
+    "markLeft": "Mark as left",
+    "left": "Left",
+    "colDate": "Date",
+    "colAttendees": "Attended",
+    "colMinutes": "Minutes",
+    "minutesTyped": "Typed minutes",
+    "documentHidden": "A document you cannot open",
+    "noMinutes": "No minutes",
+    "colOpenActions": "Open actions",
+    "term": "Term",
+    "noEnd": "no end date",
+    "activeMembers": "Members now",
+    "listDocument": "Signed list of members",
+    "noListDocument": "None attached",
+    "editTerm": "Change term and list",
+    "dissolve": "Dissolve",
+    "dissolvedNote": "This committee was dissolved. Its record is kept and can no longer be changed.",
+    "issuesTitle": "Composition gaps",
+    "aboutKind": "About this committee",
+    "sourceLine": "Source: {source}",
+    "membersTitle": "Members",
+    "addMember": "Add a member",
+    "printedOn": "Composition as on {date}",
+    "membersEmptyTitle": "No members yet",
+    "membersEmptyBody": "Add the members named in the constitution order.",
+    "meetingsTitle": "Meetings",
+    "meetingsEmptyTitle": "No meetings recorded",
+    "meetingsEmptyBody": "Record each meeting with who attended and the minutes.",
+    "dissolveDialog": {
+      "title": "Dissolve this committee?",
+      "confirm": "Dissolve committee",
+      "consequence": "Every member is marked as left and typed phone numbers are erased. The record stays, read-only."
+    },
+    "leftDialog": {
+      "title": "Mark this member as left?",
+      "confirm": "Mark as left",
+      "consequence": "They stay on the record as a past member; their phone number is erased.",
+      "leftOn": "Left on"
+    },
+    "meeting": {
+      "pageTitle": "Committee meeting",
+      "title": "Meeting on {date}",
+      "loadingTitle": "Meeting",
+      "print": "Print minutes",
+      "remove": "Remove meeting",
+      "notFoundTitle": "Meeting not found",
+      "notFoundBody": "It may belong to another school, or the link is wrong. Go back to the committee.",
+      "removedNote": "This meeting was removed as recorded by mistake. It is kept here for the record.",
+      "maskedNote": "A full Aadhaar number was hidden before the minutes were saved.",
+      "heading": "{committee}: meeting held on {date}",
+      "attendees": "{count, plural, one {# member attended} other {# members attended}}",
+      "noAttendees": "No attendance recorded.",
+      "minutes": "Minutes",
+      "document": "Signed minutes: {title}",
+      "documentHidden": "Signed minutes are attached, but you cannot open that document.",
+      "confidentialNoDocument": "Confidential committee: attach the signed minutes as a document.",
+      "noMinutes": "No minutes recorded.",
+      "actions": "Action points",
+      "noActions": "No action points.",
+      "tickAria": "Done: {text}",
+      "owner": "By {name}",
+      "due": "due {date}",
+      "done": "Done",
+      "open": "Open",
+      "recordedBy": "Recorded by {name}",
+      "removeDialog": {
+        "title": "Remove this meeting?",
+        "confirm": "Remove meeting",
+        "consequence": "Use this only for a meeting recorded by mistake. It stays on the record as removed."
+      }
+    },
+    "errors": {
+      "committee_exists": {
+        "title": "This committee is already set up",
+        "body": "Open it from the list, or dissolve it before setting up a new one."
+      },
+      "committee_dissolved": {
+        "title": "This committee was dissolved",
+        "body": "Reload the page. A dissolved committee cannot be changed."
+      },
+      "already_on_committee": {
+        "title": "Already a member",
+        "body": "This staff member is already on the committee. Choose someone else."
+      },
+      "member_left": {
+        "title": "This member has already left",
+        "body": "Reload the page to see the latest members."
+      },
+      "meeting_removed": {
+        "title": "This meeting was removed",
+        "body": "Reload the page to see the latest meetings."
+      }
+    }
+  },
   "compliancePolicies": {
     "nav": "Policies",
     "title": "School policies",
@@ -14677,7 +15452,8 @@
     "scheme": "Board",
     "schemes": {
       "bseap-ssc": "AP SSC (BSEAP)",
-      "cbse-secondary": "CBSE secondary"
+      "cbse-secondary": "CBSE secondary",
+      "cbse-senior-secondary": "CBSE senior secondary"
     },
     "pickTitle": "Choose a section",
     "pickBody": "Board classes only: Class IX and X.",
@@ -14740,7 +15516,9 @@
       "repeated": "{field}: {code} is chosen twice",
       "group_missing": "Choose {group}",
       "too_many": "{field}: too many",
-      "photo": "Photo and signature not collected"
+      "photo": "Photo and signature not collected",
+      "too_few": "{field}: fewer subjects than the board needs",
+      "exclusive": "{field}: {group} cannot be taken together ({code})"
     },
     "profileTitle": "Board candidate",
     "profileDescription": "{scheme}. Photos and signatures are uploaded on the board portal; SchoolOS records only whether they were collected.",
@@ -15391,6 +16169,38 @@
       "export_failed": "The pack could not be made. Make it again.",
       "export_expired": "This pack file was deleted. Make it again.",
       "not_in_meeting": "A chosen section is not part of this meeting."
+    },
+    "cancellationMessage": {
+      "panelTitle": "Tell invited families",
+      "panelBody": "Families who got the WhatsApp invitation can get one message that the meeting is cancelled. You see who gets it before anything is sent.",
+      "open": "Tell invited families",
+      "title": "Tell invited families the meeting is cancelled",
+      "counting": "Counting the families who were invited…",
+      "summary": "{recipients} messages to the {invited} families who were invited.",
+      "leftOut": "Left out",
+      "reasons": {
+        "left_section": "{count} parents whose child left the section",
+        "no_optin": "{count} parents have not agreed to WhatsApp notices",
+        "opted_out": "{count} parents stopped WhatsApp messages",
+        "optin_for_other_number": "{count} parents agreed with another mobile number",
+        "no_mobile_number": "{count} parents have no mobile number",
+        "already_told": "{count} parents were already told",
+        "other": "{count} others"
+      },
+      "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
+      "blockedTitle": "Nothing can be sent now",
+      "blocked": {
+        "ptm_not_cancelled": "The meeting is not cancelled.",
+        "ptm_passed": "The meeting day has passed.",
+        "messaging_not_connected": "WhatsApp is not connected. Connect it in Messages settings.",
+        "messaging_paused": "WhatsApp messages are paused for the school.",
+        "template_not_approved": "Meta has not approved the cancellation message yet. Try again later.",
+        "template_paused": "Meta paused the cancellation message. Try again later.",
+        "messaging_currency_not_inr": "The WhatsApp account does not bill in rupees.",
+        "other": "WhatsApp cannot send this now."
+      },
+      "confirm": "{count, plural, one {Send # message} other {Send # messages}}",
+      "consequence": "Each family gets one message now or after quiet hours. Sent messages cannot be taken back."
     }
   },
   "reportCards": {
@@ -16420,6 +17230,500 @@
       "pdf_not_ready": {
         "title": "The PDF is not ready yet",
         "body": "Try again in a moment."
+      }
+    }
+  },
+  "staffRegister": {
+    "nav": "Staff register",
+    "title": "Staff register",
+    "description": "Everyone who works at the school, with or without a SchoolOS login: teachers, office, drivers, ayahs, cooks and security.",
+    "addButton": "Add a person",
+    "noPermissionTitle": "You cannot see the staff register",
+    "noPermissionBody": "Ask the principal for access if your work needs it.",
+    "colName": "Name",
+    "colDesignation": "Designation",
+    "colLogin": "SchoolOS login",
+    "colJoined": "Joined",
+    "colUdise": "UDISE+ fields",
+    "colSafety": "Safety checks",
+    "hasLogin": "Linked",
+    "noLogin": "No login",
+    "leftValue": "Left {date}",
+    "udiseNotAsked": "Not asked",
+    "udiseReady": "Ready to enter",
+    "udiseMissing": "{count, plural, one {# field missing} other {# fields missing}}",
+    "counts": {
+      "working": "Working now",
+      "teaching": "Teaching staff",
+      "withoutLogin": "Without a login",
+      "udiseIncomplete": "UDISE+ fields to fill"
+    },
+    "unverifiedTitle": "Code lists not yet checked",
+    "unverifiedBody": "The qualification and appointment lists follow guides to the UDISE+ teacher module. Check them against the portal before you enter data there.",
+    "emptyTitle": "No one in the register yet",
+    "emptyBody": "The office adds the school's staff here.",
+    "emptyBodyManage": "Add everyone who works at the school, including drivers, ayahs and security staff who never sign in.",
+    "tabs": {
+      "label": "Staff register sections",
+      "people": "People",
+      "safety": "Safety checks",
+      "trainings": "Trainings"
+    },
+    "state": {
+      "clear": "Clear",
+      "due_soon": "Due soon",
+      "lapsed": "Lapsed",
+      "pending": "Waiting for result",
+      "adverse": "Adverse result",
+      "missing": "Not on file"
+    },
+    "category": {
+      "teaching": "Teaching",
+      "non_teaching": "Office and other non-teaching",
+      "transport": "Transport",
+      "support": "Support"
+    },
+    "kind": {
+      "police": "Police verification",
+      "psychometric": "Psychometric evaluation",
+      "character": "Character certificate",
+      "previous_employer": "Previous employer reference"
+    },
+    "result": {
+      "pending": "Waiting for result",
+      "clear": "Clear",
+      "adverse": "Adverse"
+    },
+    "hidden": {
+      "title": "The staff register is switched off",
+      "body": "Your school has not switched the staff register on. Ask the person who manages the school's settings.",
+      "switch": "Keep the staff register in SchoolOS",
+      "switchHint": "Turning it off hides the register; what was recorded is kept.",
+      "privacyTitle": "Staff personal data",
+      "privacyBody": "The register holds staff details and verification status. Tell your staff in the staff privacy notice before you switch it on."
+    },
+    "form": {
+      "addTitle": "Add a person",
+      "editTitle": "Correct the details",
+      "description": "Only the details portals and inspections ask for. No salary, bank or Aadhaar details.",
+      "save": "Save changes",
+      "add": "Add to the register",
+      "name": "Full name",
+      "designation": "Designation",
+      "designationHint": "As the school calls it, for example PGT Mathematics or Bus driver.",
+      "category": "Category",
+      "appointment": "Nature of appointment",
+      "notRecorded": "Not recorded",
+      "joinedOn": "Joined on",
+      "leftOn": "Left on",
+      "leftOnHint": "Set it when the person leaves; they stay in the register.",
+      "phone": "Mobile number",
+      "phoneHint": "10 digits. Stored encrypted.",
+      "phoneKeep": "Ends in {last4}. Leave empty to keep it.",
+      "login": "SchoolOS login",
+      "loginHint": "Link the person's login if they have one.",
+      "noLogin": "No login",
+      "loginUnknown": "Linked login",
+      "removePhone": "Remove the stored mobile number",
+      "withChildren": "Works with or near children",
+      "withChildrenHint": "Teachers, drivers, attendants and ayahs need a police verification and a psychometric evaluation.",
+      "udiseTitle": "UDISE+ teacher details",
+      "udiseHint": "Asked for teaching staff in the UDISE+ teacher module. Leave empty what you do not know.",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "academic": "Academic qualification",
+      "professional": "Professional qualification",
+      "levels": "Classes taught",
+      "subjects": "Subjects taught",
+      "subjectsHint": "Separate with commas, at most 10.",
+      "notPayroll": "This register is not payroll: it never holds salary, bank or provident fund details."
+    },
+    "person": {
+      "title": "Staff member",
+      "edit": "Correct details",
+      "leftTitle": "No longer working here",
+      "leftBody": "Left on {date}. The record is kept.",
+      "detailsTitle": "Details",
+      "joinedOn": "Joined on",
+      "phone": "Mobile number",
+      "phoneEnds": "Ends in {last4}",
+      "login": "SchoolOS login",
+      "loginLinked": "Linked",
+      "noLogin": "No login",
+      "withChildren": "Works with children",
+      "yes": "Yes",
+      "no": "No",
+      "appointment": "Nature of appointment",
+      "dateOfBirth": "Date of birth",
+      "academic": "Academic qualification",
+      "professional": "Professional qualification",
+      "subjects": "Subjects taught"
+    },
+    "checks": {
+      "title": "Verifications",
+      "description": "Police verification, psychometric evaluation and references, newest first. Restricted: every view is recorded.",
+      "record": "Record a verification",
+      "empty": "No verification recorded yet.",
+      "colKind": "Check",
+      "colReceived": "Result received",
+      "colState": "State",
+      "colValidUntil": "Re-verify by",
+      "colActions": "Actions",
+      "update": "Update",
+      "updateFor": "Update {kind}",
+      "contentNote": "Record the status and dates only, never what the report says. Keep the certificate itself in Documents as restricted.",
+      "updateTitle": "Update the verification",
+      "recordTitle": "Record a verification",
+      "dialogDescription": "A clear result gets the school's re-verification date unless you set one.",
+      "save": "Save",
+      "kind": "Check",
+      "result": "Result",
+      "resultHint": "Choose Waiting for result until it comes back.",
+      "requestedOn": "Requested on",
+      "receivedOn": "Received on",
+      "issuer": "Police station or agency",
+      "issuerHint": "Who issued it.",
+      "validUntil": "Re-verify by",
+      "validUntilHint": "Leave empty for the default period."
+    },
+    "safety": {
+      "title": "Staff safety checks",
+      "description": "Police verification and psychometric evaluation of everyone working at the school, the worst first.",
+      "colName": "Name",
+      "colDesignation": "Designation",
+      "withChildren": "works with children",
+      "until": "until {date}",
+      "gapTitle": "{count, plural, one {# person works with children without a clear check} other {# people work with children without a clear check}}",
+      "gapBody": "Ask for the missing verification, or record the result when it arrives.",
+      "allClearTitle": "Everyone working with children is checked",
+      "allClearBody": "Each has a current clear result for every required check.",
+      "counts": {
+        "dueSoon": "Due soon",
+        "lapsed": "Lapsed",
+        "pending": "Waiting for result",
+        "adverse": "Adverse"
+      },
+      "emptyTitle": "No one working now",
+      "emptyBody": "Add people to the staff register first.",
+      "policyNote": "Due soon means within {days} days. The re-verification period is the school's choice."
+    },
+    "trainings": {
+      "title": "Staff trainings",
+      "description": "Child protection, POCSO awareness, first aid, fire safety, policy briefings and student wellbeing, with who attended.",
+      "record": "Log a training",
+      "recordTitle": "Log a training",
+      "recordDescription": "Tick who attended from the register. People without a login count too.",
+      "topic": "Topic",
+      "heldOn": "Held on",
+      "label": "Name the topic",
+      "policy": "Policy",
+      "policyHint": "Attending a briefing counts as reading the policy for people without a login.",
+      "choosePolicy": "Choose a policy",
+      "provider": "Given by",
+      "providerHint": "The trainer or the organisation.",
+      "attendees": "Who attended",
+      "loadingPeople": "Loading the register…",
+      "attendeesHint": "You can also tick them later on the training's page.",
+      "colTopic": "Topic",
+      "colHeldOn": "Held on",
+      "colProvider": "Given by",
+      "colAttendees": "Attended",
+      "colStatus": "Note",
+      "removed": "Removed",
+      "wellbeing": "Counts for wellbeing",
+      "emptyTitle": "No training logged yet",
+      "emptyBody": "Log each staff training with the people who attended."
+    },
+    "training": {
+      "title": "Staff training",
+      "meta": "{date} · given by {provider}",
+      "remove": "Remove this training",
+      "removedTitle": "This training was removed",
+      "removedBody": "It no longer counts anywhere. The record is kept.",
+      "wellbeingNote": "This topic counts as staff wellbeing training for the Supreme Court guidelines checklist.",
+      "attendanceTitle": "{count, plural, one {# person attended} other {# people attended}}",
+      "attendanceHint": "Tick everyone who attended, then save.",
+      "nobody": "No one attended.",
+      "save": "Save attendance",
+      "notSaved": "Changes not saved",
+      "noChanges": "No changes"
+    },
+    "errors": {
+      "training_removed": {
+        "title": "This training was removed",
+        "body": "Reload the page to see it as it is now."
+      }
+    }
+  },
+  "seniorSecondary": {
+    "nav": {
+      "subjects": "Class XI-XII subjects",
+      "precheck": "XI-XII board pre-check",
+      "streams": "Class XI-XII streams"
+    },
+    "noPermissionTitle": "You can't open Class XI and XII subjects",
+    "noPermissionBody": "Ask the school's admin for access to student records.",
+    "notCbseTitle": "Class XI and XII are not CBSE classes here",
+    "notCbseBody": "Streams and subject combinations are for schools whose Class XI or XII follows CBSE. Your school's board settings say otherwise.",
+    "unverifiedTitle": "CBSE list not yet confirmed",
+    "unverifiedBody": "Subject codes and rules are copied from the CBSE curriculum 2026-27 and not yet checked against the Pariksha Sangam screen. Check the portal before you submit.",
+    "section": "Section",
+    "chooseSection": "Choose a section",
+    "choose": "Choose",
+    "cancel": "Cancel",
+    "discard": "Discard changes",
+    "colStudent": "Student",
+    "colStatus": "What to fix",
+    "unnamed": "Name not recorded",
+    "roll": "Roll {roll}",
+    "ready": "Ready",
+    "main": "Main",
+    "additional": "Additional",
+    "streamIssue": {
+      "not_offered": "{subject} is not offered in this stream",
+      "stream_required": "Every student of the stream takes {subject}",
+      "no_stream": "Choose a stream"
+    },
+    "streams": {
+      "title": "Class XI and XII streams",
+      "description": "The streams your school offers and the CBSE subjects of each. Students then choose their subjects within their stream.",
+      "add": "Add a stream",
+      "addTitle": "Add a stream",
+      "editTitle": "Change the stream",
+      "name": "Stream name",
+      "template": "Start from",
+      "templateHint": "A starting list you can change. CBSE has no streams; these are suggestions.",
+      "noTemplate": "An empty list",
+      "chosen": "{count, plural, =0 {No subjects chosen: students may take any CBSE subject.} one {# subject chosen.} other {# subjects chosen.}}",
+      "requiredHint": "Tick \"Every student\" for subjects the whole stream takes.",
+      "filter": "Find a subject by name or code",
+      "everyone": "Every student",
+      "everyoneShort": "everyone",
+      "create": "Add the stream",
+      "saveChanges": "Save the stream",
+      "edit": "Change",
+      "retire": "Retire",
+      "revive": "Use again",
+      "retired": "Retired",
+      "retiredHint": "Students keep this stream. It is no longer offered for new choices.",
+      "anySubject": "No subjects listed: any CBSE subject is allowed.",
+      "students": "{count, plural, =0 {No students yet} one {{shown} student} other {{shown} students}}",
+      "emptyTitle": "No streams yet",
+      "emptyBody": "Add the streams your school offers, for example Science, Commerce and Humanities."
+    },
+    "grid": {
+      "pageTitle": "Class XI and XII subjects",
+      "description": "Record each student's stream and subjects in the order the board's form takes them. The first five are the main subjects.",
+      "pickTitle": "Choose a section",
+      "pickBody": "Class XI and XII sections only.",
+      "notSeniorTitle": "This is not a Class XI or XII section",
+      "notSeniorBody": "Choose a Class XI or XII section. Class IX and X choices are on the board candidates screen.",
+      "title": "Subjects of {section}",
+      "readyCount": "{ready} of {total} ready for the board",
+      "formLabel": "Class XI and XII subjects",
+      "tableLabel": "Students of the section with their stream and subjects",
+      "noStreamsTitle": "No streams yet",
+      "noStreamsBody": "Add the school's streams first (Class XI-XII streams), then choose one for each student.",
+      "noStudentsTitle": "No students in this section",
+      "noStudentsBody": "Students appear here once they are enrolled in the section.",
+      "fillTitle": "Same stream for the whole section",
+      "fillButton": "Fill empty streams",
+      "fillHint": "Fills only students without a stream. Nothing is saved until you press Save.",
+      "subjectsHint": "Type the CBSE codes in order, separated by spaces: subject 1 is English or Hindi (core or elective), then the other subjects. The first five are the main subjects; a sixth is additional.",
+      "colStream": "Stream",
+      "colSubjects": "Subjects in order (CBSE codes)",
+      "colPhoto": "Photo and signature",
+      "photoCollected": "Collected",
+      "unknownCodes": "Not in the CBSE list: {codes}. Check the code.",
+      "addRequired": "Add the stream's subjects",
+      "sourceLabel": "Taken from",
+      "source": {
+        "parent_form": "Parent's form",
+        "manual_entry": "Office records"
+      },
+      "save": "{count, plural, =0 {Save} one {Save # student} other {Save # students}}",
+      "saved": "{count, plural, =0 {No subject changed} one {Saved # value} other {Saved # values}}; {streams, plural, =0 {no stream changed.} one {# stream recorded.} other {# streams recorded.}}"
+    },
+    "precheck": {
+      "pageTitle": "Class XI and XII board pre-check",
+      "description": "Before the CBSE registration (Class XI) or the list of candidates (Class XII): each student's stream and subjects, and what to fix first.",
+      "classLegend": "Class",
+      "classXi": "Class XI registration",
+      "classXii": "Class XII list of candidates",
+      "titleXi": "Class XI registration: subjects",
+      "titleXii": "Class XII list of candidates: subjects",
+      "counts": "{ready} of {total} ready · {noStream} without a stream",
+      "print": "Print",
+      "findingsHint": "To list these as data-quality findings, run the checks for {profile} on the findings screen. Nothing is corrected automatically.",
+      "tableLabel": "Students with their stream and subjects",
+      "colStream": "Stream",
+      "colSubjects": "Subjects (in order)",
+      "noStream": "No stream",
+      "noSubjects": "No subjects recorded",
+      "unknownCode": "Not in the CBSE list",
+      "split": "theory {theory}, practical {practical}, internal {ia}",
+      "emptyTitle": "No students in this class",
+      "emptyBody": "Students of the class you can see appear here once they are enrolled."
+    }
+  },
+  "attendanceEligibility": {
+    "nav": "Board attendance",
+    "title": "Board attendance eligibility",
+    "description": "Class X and XII attendance against the board's 75% rule, the students below it and the school's condonation requests.",
+    "crumbHome": "Home",
+    "registerLink": "Condonation register",
+    "infoTitle": "Information only",
+    "infoBody": "This list never stops a student from getting an admit card or sitting an exam. The school and the board decide.",
+    "unverifiedTitle": "Check the board's circular",
+    "unverifiedBody": "SchoolOS could not read the board's own pages. The {threshold}% rule, the relaxation of up to {relaxation} points for listed reasons and the dates come from other sources. Confirm them with the circular you received.",
+    "sources": "Where this comes from",
+    "notAppliedTitle": "No class follows the board's rule",
+    "notAppliedBody": "The rule is shown for CBSE classes X and XII (and IX or XI if the school adds them). Set the school's boards in the school settings.",
+    "summaryTitle": "Summary",
+    "window": "Counted from {start} to {end} (the cut-off), so far up to {counted}. Threshold {threshold}%.",
+    "noCalendar": "No school calendar is set up for this year: the days the register was marked are counted and the best % at the cut-off cannot be worked out.",
+    "noSectionsTitle": "No section to show",
+    "noSectionsBody": "None of the board-class sections is in your reach.",
+    "sectionsTitle": "Sections",
+    "colSection": "Section",
+    "colStudents": "Students",
+    "colRequests": "Requests",
+    "openSection": "Open",
+    "status": {
+      "short": "Cannot reach by cut-off",
+      "at_risk": "Below now",
+      "watch": "Close to the line",
+      "no_data": "No days counted",
+      "eligible": "At or above"
+    },
+    "studentsTitle": "Students of {section}",
+    "section": "the section",
+    "belowHint": "Only students below the threshold.",
+    "allHint": "Every student of the section, in roll order.",
+    "showAll": "Show every student",
+    "showBelow": "Show only those below the threshold",
+    "printBelow": "Print the below-threshold sheet",
+    "printAll": "Print the sheet",
+    "sectionNotAppliedTitle": "This class does not follow the board's rule",
+    "sectionNotAppliedBody": "Choose a Class X or XII section, or add this class in the settings.",
+    "noneBelow": "No student of this section is below the threshold.",
+    "noStudents": "No student is enrolled in this section.",
+    "colStudent": "Student",
+    "roll": "Roll {roll}",
+    "colDays": "Attended",
+    "attendedOf": "{attended} of {counted}",
+    "colPercent": "%",
+    "colBest": "Best at cut-off",
+    "colNeeded": "Days needed",
+    "colStatus": "Status",
+    "beyondRelaxation": "Below what the board is reported to condone",
+    "colCondonation": "Condonation",
+    "condonationStatus": {
+      "draft": "Being prepared",
+      "sent": "Sent to the board",
+      "accepted": "Accepted by the board",
+      "rejected": "Rejected by the board",
+      "withdrawn": "Withdrawn"
+    },
+    "recordRequest": "Record request",
+    "noRequest": "None",
+    "settings": {
+      "open": "Counting window",
+      "title": "Counting window and classes",
+      "description": "Use the dates of the board's circular. Classes {classes} are always counted.",
+      "save": "Save window",
+      "startsOn": "First day counted",
+      "endsOn": "Last day counted (cut-off)",
+      "endsOnHint": "The board's attendance cut-off, about 1 January last year.",
+      "optionalClasses": "Also show these classes",
+      "optionalHint": "The board does not ask for them; use them for an early warning.",
+      "classLabel": "Class {code}"
+    },
+    "record": {
+      "title": "Condonation request for {name}",
+      "description": "Record what the school will send to the board. Nothing is sent from SchoolOS.",
+      "save": "Record request",
+      "consequence": "The request is kept as being prepared until the principal recommends it.",
+      "reason": "Reason",
+      "choose": "Choose a reason",
+      "sensitiveTitle": "No note for medical reasons",
+      "sensitiveBody": "Only the reason and the supporting document are kept. Do not type any illness or treatment details.",
+      "note": "Note (optional)",
+      "noteHint": "For example the event and its dates. No Aadhaar numbers.",
+      "document": "Supporting document (optional)",
+      "documentHint": "Upload it first in Documents as evidence, for example a medical certificate.",
+      "noDocument": "No document",
+      "loading": "Loading documents",
+      "days": "Days asked to condone (optional)",
+      "daysHint": "A whole number."
+    },
+    "recommend": {
+      "title": "Principal's recommendation for {name}",
+      "description": "The board's proforma asks for the principal's recommendation.",
+      "save": "Save recommendation",
+      "label": "Recommendation",
+      "choose": "Choose",
+      "recommended": "Recommended",
+      "not_recommended": "Not recommended"
+    },
+    "statusDialog": {
+      "title": "What happened to the request for {name}",
+      "description": "Record what the school did or what the board decided.",
+      "save": "Save",
+      "consequence": "Only the register changes; nothing is sent.",
+      "status": "New status",
+      "choose": "Choose a status",
+      "on": "Date",
+      "onHint": "Leave empty for today.",
+      "reference": "Board's reference (optional)",
+      "referenceHint": "The letter or portal number, if any."
+    },
+    "registerTitle": "Condonation register",
+    "registerDescription": "The attendance condonation requests of this year: reason, supporting document, the principal's recommendation and what the board decided.",
+    "printRegister": "Print the register",
+    "registerInfoTitle": "Kept by the school",
+    "registerInfoBody": "SchoolOS sends nothing to the board. Staff record when a request was sent and what the board decided.",
+    "registerCount": "{count} requests this year.",
+    "registerTruncated": "Only the newest are shown.",
+    "registerEmpty": "No condonation request is recorded this year.",
+    "colReason": "Reason",
+    "documentKept": "Document: {title}",
+    "documentHidden": "kept (not visible to you)",
+    "colPercentShown": "% when recorded",
+    "colRecommendation": "Principal",
+    "awaitingPrincipal": "Not yet recommended",
+    "sentOn": "Sent {date}",
+    "decidedOn": "Decided {date}",
+    "recommendAction": "Recommend",
+    "statusAction": "Record status",
+    "errors": {
+      "condonation_exists": {
+        "title": "This student already has a request",
+        "body": "Open it in the condonation register, or withdraw it before recording a new one."
+      },
+      "condonation_not_draft": {
+        "title": "The request was already sent",
+        "body": "Only a request being prepared can be changed. Reload the register."
+      },
+      "condonation_changed": {
+        "title": "Someone else changed this request",
+        "body": "Reload the register, then try again."
+      },
+      "recommendation_missing": {
+        "title": "The principal has not recommended it",
+        "body": "Ask the principal to recommend the request before you record it as sent."
+      },
+      "invalid_transition": {
+        "title": "That status cannot follow",
+        "body": "Reload the register and choose one of the statuses offered."
+      },
+      "eligibility_settings_changed": {
+        "title": "Someone else changed the window",
+        "body": "Reload the page, then save again."
+      },
+      "no_current_year": {
+        "title": "No current academic year",
+        "body": "Set the current academic year in the school structure first."
       }
     }
   }

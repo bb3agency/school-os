@@ -171,6 +171,19 @@ def ptm_invitations(
     return [(s, g, k, st, q) for s, g, k, st, q in session.execute(stmt)]
 
 
+def ptm_cancellations(
+    session: Session, ptm_id: uuid.UUID
+) -> list[tuple[uuid.UUID | None, str, dt.datetime]]:
+    """(guardian, status, queued at) of every cancellation message about one parent-teacher
+    meeting (wave F9; FR-PTM-033, FR-PTM-036)."""
+    stmt = select(Message.guardian_id, Message.status, Message.queued_at).where(
+        Message.purpose == "ptm_cancelled",
+        Message.source_type == "ptm_event",
+        Message.source_id == ptm_id,
+    )
+    return [(g, st, q) for g, st, q in session.execute(stmt)]
+
+
 def source_messages(session: Session, purpose: str, source_id: uuid.UUID) -> list[Message]:
     """The messages of one purpose about one source (a receipt), oldest first."""
     stmt = (

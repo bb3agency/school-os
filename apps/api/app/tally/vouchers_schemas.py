@@ -22,6 +22,8 @@ from app.core.textnorm import nfc
 from app.tally.config import rules
 
 PartyMode = Literal["student", "receivable"]
+# Wave F9 (FR-TALLY-031): a sponsor receipt's party: the sponsor's ledger or the family's party.
+SponsorParty = Literal["sponsor", "student"]
 ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"]
 # FR-FEE-178: the mode ledgers plus the expense ledger of the school's fee financing cost.
 LedgerKey = Literal[
@@ -86,6 +88,27 @@ class VoucherSettingsIn(_In):
     company: LedgerName | None = Field(
         default=None, description="The Tally company the file is for (optional)"
     )
+    sponsor_party: SponsorParty = Field(
+        default="sponsor",
+        description="Party of a receipt paid by a sponsor (FM-11), and of its cancellation and "
+        "refunds: ``sponsor`` (default) the sponsor's ledger; ``student`` the family's party",
+    )
+    sponsor_ledgers: dict[uuid.UUID, LedgerName] = Field(
+        default_factory=dict,
+        max_length=500,
+        description="Tally ledger per sponsor id; a sponsor not listed uses a ledger named as the "
+        "sponsor on the receipt (422 ``unknown_sponsor`` for another school's or unknown id)",
+    )
+
+
+class SponsorMappingOut(_Out):
+    """A sponsor's ledger in the export (wave F9; FR-TALLY-032)."""
+
+    sponsor_id: uuid.UUID
+    name: str
+    active: bool
+    ledger: str | None = Field(description="The mapped ledger; null uses default_ledger")
+    default_ledger: str = Field(description="The ledger name used when none is mapped")
 
 
 class HeadMappingOut(_Out):
@@ -110,6 +133,10 @@ class VoucherSettingsOut(_Out):
     other_income_ledger: str | None
     include_demand: bool
     company: str | None
+    sponsor_party: SponsorParty
+    sponsors: list[SponsorMappingOut] = Field(
+        description="Every sponsor of the school with its ledger"
+    )
     links_available: bool = Field(
         description="Whether the Tally connector is on, so students' linked ledgers can be used"
     )
@@ -153,6 +180,10 @@ class VoucherPreviewOut(_Out):
     missing: list[MissingLedger]
     students_on_receivable: int = Field(
         description="Students posted to the receivable ledger (party mode student, no link)"
+    )
+    sponsor_vouchers: int = Field(
+        description="Vouchers whose party is a sponsor's ledger (sponsor receipts, their "
+        "cancellations and refunds; wave F9)",
     )
     ready: bool
 
@@ -207,6 +238,8 @@ __all__ = [
     "MissingLedger",
     "ModeMappingOut",
     "PartyMode",
+    "SponsorMappingOut",
+    "SponsorParty",
     "VoucherExportIn",
     "VoucherExportOut",
     "VoucherPreviewOut",

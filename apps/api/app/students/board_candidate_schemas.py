@@ -31,6 +31,14 @@ class BoardSubjectGroupOut(BaseModel):
     options: list[BoardCodeOut]
 
 
+class BoardExclusiveOut(BaseModel):
+    """At most one code of the set may be chosen (combinations the board disallows)."""
+
+    key: str
+    label_en: str
+    codes: list[str]
+
+
 class BoardSchemeOut(BaseModel):
     """One board scheme of ``board_catalogue.yaml`` (``verified: false`` until confirmed)."""
 
@@ -49,11 +57,25 @@ class BoardSchemeOut(BaseModel):
     max_subjects: int
     photo_required: bool
     keys: list[str] = Field(description="Attribute keys this scheme asks for (grid columns).")
+    entry: Literal["groups", "ordered"] = Field(
+        description="groups: one code per subject group (board candidates screen); ordered: an "
+        "ordered subject list (senior secondary subjects screen, ADR-0071)."
+    )
+    exclusive: list[BoardExclusiveOut]
 
 
 class BoardCandidateIssueOut(BaseModel):
     field: str
-    reason: Literal["missing", "not_in_list", "repeated", "group_missing", "too_many", "photo"]
+    reason: Literal[
+        "missing",
+        "not_in_list",
+        "repeated",
+        "group_missing",
+        "too_many",
+        "photo",
+        "too_few",
+        "exclusive",
+    ]
     code: str | None = None
     group: str | None = None
 

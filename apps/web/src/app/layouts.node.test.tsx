@@ -195,6 +195,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
     connector = 200;
     const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
@@ -205,6 +207,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
   });
 
@@ -231,6 +235,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
     fees = 200;
     const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
@@ -241,6 +247,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/tally/status")).toBe(false);
   });
@@ -268,6 +276,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
     settings = 200;
     const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
@@ -278,6 +288,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
   });
 
@@ -303,6 +315,24 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
     expect(on.props.features.disclosure).toBe(true);
   });
 
+  it("shows the Class XI and XII items only where XI or XII follows CBSE (ADR-0071)", async () => {
+    await signInDirect("staff", HARNESS_TENANT);
+    const office = { ...HARNESS_ME, permissions: ["student.update_nonidentity"] };
+    let applies = false;
+    h.setApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/me") return json(office);
+      if (path === "/api/v1/senior-secondary/streams") return json({ applies, streams: [] });
+      return defaultApi(request);
+    });
+    type Features = ShellProps & { features: { senior?: boolean } };
+    const off = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
+    expect(off.props.features.senior).toBe(false);
+    applies = true;
+    const on = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
+    expect(on.props.features.senior).toBe(true);
+  });
+
   it("does not ask for the Tally status for people without a Tally permission", async () => {
     await signInDirect("staff", HARNESS_TENANT);
     const element = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<
@@ -315,6 +345,8 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
       disclosure: false,
       admissions: false,
       hpc: false,
+      staff: false,
+      senior: false,
     });
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/tally/status")).toBe(false);
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/messaging/settings")).toBe(

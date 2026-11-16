@@ -1,0 +1,52 @@
+# Sibling concessions (FR-FEE-226..245; lead decisions D92-C, PO to confirm). Versioned
+# configuration shipped inside the package (invariant 13). Read by app/fees/siblings.py.
+#
+# A school has no sibling rule until fee.manage sets one (fin.sibling_rules; off by default).
+# The rule only SUGGESTS concessions: every suggestion becomes an ordinary maker-checker
+# concession request (type "sibling"), approved by another person with step-up (ADR-0042,
+# FR-FEE-008). Nothing is applied or ended automatically.
+version: 1
+
+limits:
+  max_tiers: 6               # "from the 2nd child", "from the 3rd child", ...
+  max_from_position: 10      # a tier may start from the 2nd to the 10th child
+  max_heads: 40
+  max_percent: "100.00"
+  bulk_max: 200              # suggestions turned into requests in one call (one transaction)
+  list_max: 2000             # suggestion rows returned (a school's whole roll fits)
+
+# Siblings are FM-07's family: children who share a guardian on their student records
+# (sis.student_guardians). Only live students (active or provisional) count; a child who left or
+# graduated no longer counts, which is what makes an approved concession worth ending.
+family:
+  counted_statuses: [active, provisional]
+
+# Examples shown in the settings screen as a starting point. They are EXAMPLES only (common
+# practice in Andhra Pradesh private schools as reported to us; not legal or tax advice), never
+# applied by themselves: the school picks its own heads, percentages and cap.
+examples:
+  - key: percent_tiers
+    example: true
+    label: "2nd child 10% and 3rd child onwards 15% of tuition, by date of birth"
+    order_by: date_of_birth
+    head_kinds: [tuition]
+    tiers:
+      - {from_position: 2, basis: percent, value: "10.00"}
+      - {from_position: 3, basis: percent, value: "15.00"}
+    cap: null
+  - key: fixed_amount
+    example: true
+    label: "₹2,000 off tuition for every child after the first, by admission date"
+    order_by: admission_date
+    head_kinds: [tuition]
+    tiers:
+      - {from_position: 2, basis: amount, value: "2000.00"}
+    cap: null
+  - key: percent_capped
+    example: true
+    label: "2nd child onwards 20% of tuition, at most ₹5,000 a year, by date of birth"
+    order_by: date_of_birth
+    head_kinds: [tuition]
+    tiers:
+      - {from_position: 2, basis: percent, value: "20.00"}
+    cap: "5000.00"

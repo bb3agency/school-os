@@ -86,7 +86,16 @@ TENANT_SIDE_IMPORTS: dict[str, frozenset[str] | None] = {
     # public surface (ADR-0047) for the Razorpay webhook of SchoolOS's own account. No tenant
     # data: the verifier resolves no school handle and the route reads platform rows only.
     "app.public.config": frozenset({"WebhookProvider"}),
-    "app.public.guards": frozenset({"WebhookCaller", "forget_event", "require_webhook_signature"}),
+    # FP-12 (ADR-0070, ADR-0020 amendment of 2026-11-15): the relay adds Meta's subscription
+    # challenge for the WABA callback override; no tenant data, no school handle resolved.
+    "app.public.guards": frozenset(
+        {
+            "WebhookCaller",
+            "forget_event",
+            "require_meta_verify_token",
+            "require_webhook_signature",
+        }
+    ),
     "app.public.webhooks": frozenset(
         {
             "VerifiedWebhook",

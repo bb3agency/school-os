@@ -44,6 +44,13 @@ export function PlatformShell({
           icon: "building",
         },
         {
+          // FA-09 (ADR-0069): trusts and societies running several schools.
+          href: "/platform/groups",
+          label: t("platform.nav.groups"),
+          anyOf: ["platform.groups.read"],
+          icon: "users",
+        },
+        {
           href: "/platform/provision",
           label: t("platform.nav.provision"),
           anyOf: ["platform.tenants.provision"],
@@ -89,6 +96,13 @@ export function PlatformShell({
           label: t("platform.nav.fleet"),
           anyOf: ["platform.fleet.read"],
           icon: "server",
+        },
+        {
+          // ADR-0070, ADR-0072: WhatsApp for dedicated schools through the sealed relay.
+          href: "/platform/whatsapp-relay",
+          label: t("platform.nav.whatsappRelay"),
+          anyOf: ["platform.fleet.read"],
+          icon: "message",
         },
         {
           href: "/platform/announcements",

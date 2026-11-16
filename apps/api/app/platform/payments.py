@@ -54,6 +54,7 @@ class ManualProvider:
                 "id": new_id(),
                 "invoice_id": invoice["id"],
                 "tenant_id": invoice["tenant_id"],
+                "group_id": invoice["group_id"],
                 "provider": self.name,
                 "method": data.method,
                 "amount_inr": data.amount_inr,

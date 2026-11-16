@@ -83,6 +83,8 @@ const PERMISSIONS = [
   "dq.readiness.manage",
   "compliance.read",
   "compliance.manage",
+  "committees.read",
+  "attendance_eligibility.read",
   "finance.read",
   "fee.collect",
   "fee.reconcile",
@@ -415,6 +417,142 @@ function checkEntry(): Schemas["ComplianceCheckOut"] {
   };
 }
 
+/** FC-05 (ADR-0068): the committees register, read-only for the office in the stand-in. */
+function committeesOverview(): Schemas["CommitteesOverviewOut"] {
+  const composition = {
+    min_members: 3,
+    women_min: null,
+    women_share_min: null,
+    category_share_min: {},
+    roles: [],
+    asks_gender: false,
+  };
+  return {
+    items: [
+      {
+        id: "0192f3a4-0000-7000-8000-0000000fc005",
+        kind: "school_safety_committee",
+        kind_label: "School Safety Committee",
+        name: null,
+        display_name: "School Safety Committee",
+        confidential: false,
+        status: "active",
+        term_start: "2026-06-01",
+        term_end: "2027-05-31",
+        term_state: "ok",
+        active_members: 2,
+        composition_state: "incomplete",
+        issues_count: 1,
+        last_meeting_on: null,
+        next_meeting_due: "2026-09-01",
+        meeting_state: "overdue",
+        version: 1,
+      },
+    ],
+    dissolved: [],
+    counts: {
+      committees: 1,
+      composition_incomplete: 1,
+      meetings_due: 1,
+      terms_ending: 0,
+      missing_kinds: 1,
+    },
+    missing_kinds: ["parent_teacher_association"],
+    kinds: [
+      {
+        kind: "parent_teacher_association",
+        label: "Parent Teacher Association (PTA)",
+        boards: [],
+        confidential: false,
+        term_months: 12,
+        meetings_per_year: 4,
+        composition,
+        note: "Synthetic note.",
+        applies_note: null,
+        source: "Synthetic source to confirm",
+        verified: false,
+        applies: true,
+        disclosure_items: ["pta_list"],
+      },
+    ],
+    roles: [{ key: "member", label: "Member" }],
+    staff: [],
+    term_due_soon_days: 30,
+    meeting_due_soon_days: 7,
+    verified: false,
+    today: today(),
+  };
+}
+
+/** FT-07 (FR-ATT-060): board attendance eligibility, read-only for the office here. */
+const F3_ELIGIBILITY_YEAR = "0192f3a4-0000-7000-8000-0000000ft071";
+function eligibilityCounts(): Schemas["EligibilityCountsOut"] {
+  return {
+    students: 42,
+    eligible: 33,
+    watch: 4,
+    at_risk: 3,
+    short: 2,
+    no_data: 0,
+    condonations_open: 1,
+  };
+}
+
+function eligibilityOverview(): Schemas["EligibilityOverviewOut"] {
+  return {
+    academic_year_id: F3_ELIGIBILITY_YEAR,
+    applies: true,
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    counted_to: today(),
+    calendar_set_up: true,
+    threshold_percent: 75,
+    verified: false,
+    sections: [
+      {
+        section: {
+          id: "0192f3a4-0000-7000-8000-0000000ft072",
+          class_id: "0192f3a4-0000-7000-8000-0000000ft073",
+          academic_year_id: F3_ELIGIBILITY_YEAR,
+          label: "X-A",
+        },
+        class_code: "X",
+        counts: eligibilityCounts(),
+      },
+    ],
+    totals: eligibilityCounts(),
+    information_only: true,
+  };
+}
+
+function eligibilitySettings(): Schemas["EligibilitySettingsOut"] {
+  return {
+    academic_year_id: F3_ELIGIBILITY_YEAR,
+    board: "CBSE",
+    starts_on: "2026-06-01",
+    ends_on: "2027-01-01",
+    class_codes: ["X", "XII"],
+    set_up: false,
+    calendar_set_up: true,
+    rule: {
+      board: "CBSE",
+      label: "CBSE",
+      threshold_percent: 75,
+      relaxation_points: 25,
+      classes: ["X", "XII"],
+      optional_classes: ["IX", "XI"],
+      verified: false,
+      sources: ["https://example.invalid/synthetic-cbse-source"],
+      source_note: "Synthetic source note for the stand-in.",
+      rule_version: 1,
+      attended_statuses: ["present", "late"],
+      watch_margin_points: 5,
+    },
+    reasons: [{ code: "medical", label: "Medical (illness, hospitalisation)", sensitive: true }],
+    version: 0,
+  };
+}
+
 function checksOverview(state: F3State): Schemas["ChecksOverviewOut"] {
   return {
     today: today(),
@@ -528,6 +666,7 @@ function policy(): Schemas["CompliancePolicyOut"] {
     ack_requested_at: at(20),
     targeted: 3,
     acknowledged: 1,
+    briefed_offline: 0,
     created_at: at(400),
     updated_at: at(20),
     version: 2,
@@ -1215,6 +1354,16 @@ export function f3Answer(
 
   // FC-09: drills and checks.
   if (path === "/api/v1/compliance/checks" && get) return [200, checksOverview(state)];
+  // FC-05: the committees register (read-only here).
+  if (path === "/api/v1/compliance/committees" && get) return [200, committeesOverview()];
+  // FT-07: board attendance eligibility (read-only here).
+  if (path === "/api/v1/attendance-eligibility" && get) return [200, eligibilityOverview()];
+  if (
+    path === `/api/v1/academic-years/${F3_ELIGIBILITY_YEAR}/attendance-eligibility/settings` &&
+    get
+  ) {
+    return [200, eligibilitySettings()];
+  }
   if (path === "/api/v1/compliance/checks/entries" && post) {
     const entry: Schemas["ComplianceCheckOut"] = {
       ...checkEntry(),

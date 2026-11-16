@@ -47,6 +47,8 @@ webhook_providers:
   meta: {max_body_bytes: 3145728}
   # FA-13: Razorpay events of SchoolOS's own account (payment links of SchoolOS invoices).
   razorpay_schoolos: {max_body_bytes: 262144}
+  # FP-12 (ADR-0070): Meta events of dedicated-tier schools, relayed sealed to their hosts.
+  meta_relay: {max_body_bytes: 3145728}
 replay_window_hours: 72
 
 # Where "Pay online" may send a parent (R2-3H; FR-PUB-010: Razorpay's hosted page is the only

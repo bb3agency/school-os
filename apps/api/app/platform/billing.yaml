@@ -42,12 +42,34 @@ billing:
     - {key: bseap_ssc_2027_exam_fee_late, name: "AP SSC March 2027 exam fee with late fee (Rs 50, Rs 100, Rs 200 stages)", boards: [BSEAP], start: "2026-11-26", end: "2026-12-15", verified: false}
     - {key: cbse_second_exam_loc_2027, name: "CBSE Class X second board exam 2027, list of candidates (LOC)", boards: [CBSE], start: "2027-04-15", end: "2027-04-22", verified: false}
     - {key: cbse_internal_marks_2027, name: "CBSE Class X and XII internal assessment, practical and project marks upload 2027", boards: [CBSE], start: "2027-01-01", end: "2027-02-14", verified: false}
+    - {key: cbse_attendance_shortage_2027, name: "CBSE Class X and XII attendance shortage cases to the regional office 2027", boards: [CBSE], start: "2026-12-01", end: "2027-01-07", verified: false}
     - {key: cisce_internal_marks_2027, name: "CISCE ICSE internal assessment marks upload 2027", boards: [CISCE], start: "2027-01-15", end: "2027-02-20", verified: false}
     - {key: bseap_ssc_internal_marks_2027, name: "AP SSC internal marks 2027 (unverified; may not apply)", boards: [BSEAP], start: "2027-02-01", end: "2027-02-28", verified: false}
     - {key: cbse_registration_2028, name: "CBSE registration, Class IX and XI (2027-28)", boards: [CBSE], start: "2027-09-01", end: "2027-10-31", verified: false}
     - {key: cbse_loc_2028, name: "CBSE list of candidates (LOC), Class X and XII, 2028 exams", boards: [CBSE], start: "2027-09-01", end: "2027-10-31", verified: false}
     - {key: cisce_registration_2028, name: "CISCE ICSE and ISC candidate registration 2027-28", boards: [CISCE], start: "2027-10-01", end: "2027-11-30", verified: false}
     - {key: bseap_ssc_2028_nominal_roll, name: "AP SSC March 2028 nominal roll corrections", boards: [BSEAP], start: "2028-02-01", end: "2028-02-05", verified: false}
+# School groups: trusts and societies running several schools (FA-09; ADR-0069; FR-PLT-035..060).
+# A group with its own billing account gets ONE consolidated tax invoice per month: the month's
+# drafts of its schools (generated per subscription as usual) become one block of lines per
+# school, GST on the whole, numbered in the same gapless series. Control-plane data only.
+groups:
+  # PENDING PRODUCT OWNER (FA-09 owner question "percentage per extra school or a flat band?").
+  # Lead default: a percentage off the recurring lines of the 2nd and later schools on the
+  # invoice, in the order the schools were attached; the highest band whose from_school the
+  # school's position reaches applies. Discount before GST (on the taxable value).
+  discount:
+    verified: false
+    applies_to: [subscription, per_student]
+    bands:
+      - {from_school: 2, percent: "5.00"}
+      - {from_school: 5, percent: "10.00"}
+    # {percent} and {school} are filled in; the line is cut to 200 characters.
+    description: "Group discount {percent}% for {school}"
+  # The school's name in front of each copied line ("<school>: <line>"), cut to this length.
+  school_label_max: 60
+  # At most this many schools in one group (one consolidated invoice holds at most 400 lines).
+  max_schools: 50
 # Billable "AI answers" (docs/16 §11, ADR-0038): the usage collector (shared tier) and each
 # dedicated host count, per school and IST day, the kb.queries rows with one of these statuses in
 # the school's own session; only the count leaves it. 'answered' = an AI answer with citations;
@@ -256,3 +278,36 @@ payment_links:
   # Events acted on; every other event is acknowledged and ignored.
   events: [payment_link.paid]
   event_id_pattern: "^[A-Za-z0-9_:.-]{1,100}$"
+# FP-12 WhatsApp relay for dedicated hosts (ADR-0070; FR-MSG-089..110; lead defaults, owner may
+# revisit). Meta posts a dedicated school's events to the shared relay (WABA callback override);
+# the relay seals each delivery to the host's public key and the host pulls it, signed with its
+# heartbeat key (direction labels below, never valid as a heartbeat or its answer).
+whatsapp_relay:
+  # A sealed delivery waits at most this long for its host, then it is deleted unread. Meta
+  # was answered 200, so it does not resend: a host offline longer loses those events (the
+  # fleet marks it unreachable after 20 minutes; the runbook restores it well inside this).
+  ttl_hours: 72
+  # Pending deliveries per host; above it the relay answers 503 and Meta retries (up to 7 days).
+  max_pending: 5000
+  # One pull answer: at most this many envelopes and about this many bytes (one envelope is
+  # always sent, even when larger).
+  max_items: 20
+  max_answer_bytes: 6291456
+  max_pull_bytes: 8192
+  # Fleet protocol limits, as for the heartbeat: clock skew and nonce memory (the per-IP
+  # machine rate limit of rate_limits.yaml applies too).
+  skew_seconds: 300
+  nonce_ttl_seconds: 600
+  # The host's beat pulls every pull_interval_seconds and keeps pulling (acknowledging what it
+  # stored) for at most max_rounds requests per run.
+  pull_interval_seconds: 30
+  max_rounds: 10
+  purge_interval_seconds: 600
+  # ADR-0072 (FR-DED-024, FR-DED-028): an enabled route whose host has not pulled for this long
+  # is "stale" in the operator list and logged fleet.whatsapp_relay.stale by the purge job (the
+  # CloudWatch alarm on stale pulls). 30 pulls missed; the fleet marks a host unreachable after
+  # 20 minutes, so this fires first and points at the relay.
+  stale_after_seconds: 900
+  # HMAC direction labels (ADR-0058 amendment, CP-03): request and answer of a relay pull.
+  request_label: rlq
+  answer_label: rla

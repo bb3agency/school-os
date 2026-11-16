@@ -98,8 +98,15 @@ class MetaCloudProvider:
             json={"messaging_product": "whatsapp", "pin": pin},
         )
 
-    def subscribe_app(self, token: str, waba_id: str) -> None:
-        self._call("POST", f"{waba_id}/subscribed_apps", token=token)
+    def subscribe_app(
+        self, token: str, waba_id: str, *, override: tuple[str, str] | None = None
+    ) -> None:
+        body = None
+        if override is not None:
+            # Meta's per-WABA callback override (ADR-0070 decision 2): Meta checks the URL with
+            # a GET challenge carrying this verify token before it accepts the override.
+            body = {"override_callback_uri": override[0], "verify_token": override[1]}
+        self._call("POST", f"{waba_id}/subscribed_apps", token=token, json=body)
 
     def phone_number(self, token: str, phone_number_id: str) -> PhoneNumberInfo:
         body = self._call(

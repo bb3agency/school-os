@@ -55,6 +55,9 @@ DOC_MATRIX: dict[str, tuple[str, bool]] = {
     # R3-1B (ADR-0050): SchoolOS incident records; two operators confirm affected schools.
     "platform.incidents.read": ("11101", False),
     "platform.incidents.manage": ("11000", True),
+    # FA-09 (ADR-0069): school groups.
+    "platform.groups.read": ("10011", False),
+    "platform.groups.manage": ("10010", True),
 }
 
 

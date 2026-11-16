@@ -165,6 +165,13 @@ sources:
     reviewer: null
     reviewed_hash: null
     reviewed_on: null
+  # Wave F9 (FR-PTM-031): the cancellation of a meeting the family was invited to.
+  messaging.template.ptm_cancelled:
+    files: [{path: apps/api/app/messaging/templates.yaml, select: templates.ptm_cancelled.te}]
+    reviewed: false
+    reviewer: null
+    reviewed_hash: null
+    reviewed_on: null
   messaging.text.absence_reply_thanks:
     files: [{path: apps/api/app/messaging/templates.yaml, select: texts.absence_reply_thanks.te}]
     reviewed: false

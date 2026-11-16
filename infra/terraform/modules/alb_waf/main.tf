@@ -1,12 +1,21 @@
 # Public edge (TB1): ALB with TLS 1.2+/1.3 (ACM), HTTP->HTTPS redirect, access logs, and WAFv2 with AWS
 # managed rule groups + per-IP rate rules (SEC-022; public surface SEC-036). Only the web/BFF is
-# routed; the API is internal, except two machine-authenticated paths, each behind its own switch:
-# the HMAC fleet heartbeat (expose_fleet_heartbeat) and the signed Tally edge-agent routes
-# /api/v1/edge/tally/* (expose_tally_edge; ADR-0032, D61).
+# routed; the API is internal, except three machine-authenticated path groups, each behind its own
+# switch: the HMAC fleet heartbeat and relay pull (expose_fleet_heartbeat), the signed Tally
+# edge-agent routes /api/v1/edge/tally/* (expose_tally_edge; ADR-0032, D61) and the provider
+# webhooks /api/v1/webhooks/* (expose_webhooks; ADR-0047, ADR-0070, ADR-0072; FR-DED-013..017).
 
 locals {
   # The API target group exists only while at least one machine path is routed to it.
-  api_routed = var.expose_fleet_heartbeat || var.expose_tally_edge
+  api_routed = var.expose_fleet_heartbeat || var.expose_tally_edge || var.expose_webhooks
+
+  # Provider webhooks carry free text (a parent's WhatsApp reply, a payment note): the body rules of
+  # the Common and SQLi groups would block a reply that merely looks like markup or SQL, and Meta
+  # would retry it for 7 days and then drop it. Those two groups therefore skip the webhook prefix
+  # while it is routed to the API, where the provider's signature over the raw body is the authority
+  # (require_webhook_signature) and the body is parsed strictly, never rendered. The IP reputation,
+  # known-bad-inputs and Linux groups and the per-IP webhook rate rule still apply.
+  webhook_body_rule_groups = ["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"]
 }
 
 # --- Certificate ------------------------------------------------------------------
@@ -91,7 +100,7 @@ resource "aws_vpc_security_group_egress_rule" "api" {
   count = local.api_routed ? 1 : 0
 
   security_group_id = aws_security_group.alb.id
-  description       = "To API tasks (fleet heartbeat and Tally edge routes only)"
+  description       = "To API tasks (fleet heartbeat, Tally edge and webhook routes only)"
   ip_protocol       = "tcp"
   from_port         = var.api_port
   to_port           = var.api_port
@@ -193,7 +202,9 @@ resource "aws_lb_listener" "https" {
   }
 }
 
-# Only the exact heartbeat path + POST reaches the API; everything else under /api/v1 is internal.
+# Only the exact heartbeat and relay-pull paths + POST reach the API; everything else under
+# /api/v1 is internal. The relay pull (FP-12, ADR-0070) is the dedicated hosts' second signed call,
+# same key and switch.
 resource "aws_lb_listener_rule" "fleet_heartbeat" {
   count = var.expose_fleet_heartbeat ? 1 : 0
 
@@ -202,7 +213,7 @@ resource "aws_lb_listener_rule" "fleet_heartbeat" {
 
   condition {
     path_pattern {
-      values = ["/api/v1/fleet/heartbeat"]
+      values = ["/api/v1/fleet/heartbeat", "/api/v1/fleet/whatsapp-relay/pull"]
     }
   }
 
@@ -251,6 +262,43 @@ resource "aws_lb_listener_rule" "tally_edge" {
     precondition {
       condition     = anytrue([for p in var.waf_machine_path_prefixes : startswith("/api/v1/edge/tally/", lower(p))])
       error_message = "expose_tally_edge needs a waf_machine_path_prefixes entry covering /api/v1/edge/tally/ (per-IP rate limit)."
+    }
+  }
+}
+
+# Provider webhooks (ADR-0047 decision 4; ADR-0070; ADR-0072; FR-DED-013..017): Razorpay and Meta
+# call /api/v1/webhooks/* on the API directly (the BFF refuses that prefix). Each route has its own
+# guard (require_webhook_signature / require_meta_verify_token, pinned in
+# app/public/public_routes.yaml); Meta's subscription challenge is a GET, deliveries are POSTs. The
+# per-IP rate rule rate-limit-webhook runs in front; bodies up to Meta's 3 MB are JSON, so the
+# oversized non-JSON rule does not refuse them, and the API's own limits (core.middleware) apply.
+resource "aws_lb_listener_rule" "webhooks" {
+  count = var.expose_webhooks ? 1 : 0
+
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 30
+
+  condition {
+    path_pattern {
+      values = ["/api/v1/webhooks/*"]
+    }
+  }
+
+  condition {
+    http_request_method {
+      values = ["GET", "POST"]
+    }
+  }
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.api[0].arn
+  }
+
+  lifecycle {
+    precondition {
+      condition     = startswith("/api/v1/webhooks/", lower(var.waf_webhook_path_prefix))
+      error_message = "expose_webhooks needs waf_webhook_path_prefix to cover /api/v1/webhooks/ (per-IP rate limit)."
     }
   }
 }
@@ -574,6 +622,28 @@ resource "aws_wafv2_web_acl" "this" {
         managed_rule_group_statement {
           vendor_name = "AWS"
           name        = rule.value.name
+
+          # Webhook bodies skip the body-inspecting groups while webhooks are routed (see locals).
+          dynamic "scope_down_statement" {
+            for_each = var.expose_webhooks && contains(local.webhook_body_rule_groups, rule.value.name) ? [1] : []
+            content {
+              not_statement {
+                statement {
+                  byte_match_statement {
+                    search_string         = var.waf_webhook_path_prefix
+                    positional_constraint = "STARTS_WITH"
+                    field_to_match {
+                      uri_path {}
+                    }
+                    text_transformation {
+                      priority = 0
+                      type     = "LOWERCASE"
+                    }
+                  }
+                }
+              }
+            }
+          }
 
           dynamic "rule_action_override" {
             for_each = rule.value.count_rules

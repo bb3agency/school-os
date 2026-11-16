@@ -8,6 +8,12 @@ active enrolments per section of the current academic year, summed per class; FR
 ``fees`` (the active general fee plans per class: heads and annual amounts, only when fees are
 on). School-level facts and aggregates only: no student is named or listed, and a count of
 students below 10 is published as "fewer than 10" (NFR-PRV-006, D42).
+
+Wave F9 (FR-DISC-020..023): the teacher counts (``teachers_total`` and the teacher-section
+ratio) come from active memberships with a teacher role (``memberships``, the default) or, when
+the school chose ``staff_register`` and its staff register is on, from the register's working
+``teaching`` people (``staff.service.staff_counts()``, counts only; ADR-0067). A school that chose
+the register while it is off keeps the memberships count, and the draft says so.
 """
 
 from __future__ import annotations
@@ -15,13 +21,14 @@ from __future__ import annotations
 import uuid
 from collections import Counter
 from collections.abc import Mapping
-from typing import Final
+from typing import Final, Literal
 
 from sqlalchemy.orm import Session
 
 from app.disclosure.values import Derived, Table, count_text, format_date, rupees
 from app.fees import service as fees
 from app.identity import service as identity
+from app.staff import service as staff
 from app.students import service as students
 from app.tenancy import service as tenancy
 
@@ -34,6 +41,9 @@ CATEGORIES: Final = (
     ("Teachers", TEACHER_ROLES),
 )
 OTHER_STAFF: Final = "Other staff"
+TeacherSource = Literal["memberships", "staff_register"]
+TEACHER_SOURCES: Final[tuple[TeacherSource, ...]] = ("memberships", "staff_register")
+STAFF_TEACHING: Final = "teaching"
 
 
 def school_values(session: Session) -> tuple[str, dict[str, str | None]]:
@@ -49,11 +59,27 @@ def is_cbse(session: Session) -> bool:
     return "CBSE" in boards
 
 
-def derived_values(session: Session) -> dict[str, Derived]:
-    """Every derived source as it is now (FR-DISC-003)."""
+def staff_register_on(session: Session) -> bool:
+    """Whether the school's staff register is on (ADR-0067), so it can be the teacher source."""
+    return staff.enabled(session)
+
+
+def teacher_source_used(session: Session, chosen: str) -> TeacherSource:
+    """The source the teacher counts come from now: the register only when chosen and on."""
+    if chosen == "staff_register" and staff_register_on(session):
+        return "staff_register"
+    return "memberships"
+
+
+def derived_values(session: Session, *, teacher_source: str = "memberships") -> dict[str, Derived]:
+    """Every derived source as it is now (FR-DISC-003); ``teacher_source`` is the school's
+    choice for the teacher counts (FR-DISC-020)."""
     members = identity.active_members(session)
     roles = Counter(role for m in members for role in m.roles)
-    teachers = sum(1 for m in members if TEACHER_ROLES & set(m.roles))
+    if teacher_source_used(session, teacher_source) == "staff_register":
+        teachers = staff.staff_counts(session).by_category.get(STAFF_TEACHING, 0)
+    else:
+        teachers = sum(1 for m in members if TEACHER_ROLES & set(m.roles))
     principals = sorted(m.display_name for m in members if PRINCIPAL_ROLE in m.roles)
     names = {r.key: r.name_en for r in identity.list_roles(session)}
     staff_rows = tuple(
@@ -167,4 +193,12 @@ def _fee_structure(session: Session, year_id: uuid.UUID | None) -> Derived:
     )
 
 
-__all__ = ["derived_values", "is_cbse", "school_values"]
+__all__ = [
+    "TEACHER_SOURCES",
+    "TeacherSource",
+    "derived_values",
+    "is_cbse",
+    "school_values",
+    "staff_register_on",
+    "teacher_source_used",
+]

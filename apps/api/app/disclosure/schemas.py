@@ -18,6 +18,7 @@ FileStatus = Literal["queued", "ready", "failed"]
 FileFormat = Literal["html", "pdf"]
 ItemKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
 DocumentIds = Annotated[list[uuid.UUID], Field(max_length=10)]
+TeacherCountSource = Literal["memberships", "staff_register"]
 
 
 class _In(BaseModel):
@@ -157,6 +158,25 @@ class RegisterCertificateOut(_Out):
     )
 
 
+class RegisterCommitteeOut(_Out):
+    """An active committee whose list backs an item (FC-05, FR-CMT-024): counts and its own
+    list document only, never member names."""
+
+    committee_id: uuid.UUID
+    kind: str
+    kind_label: str
+    display_name: str
+    active_members: int
+    composition_ok: bool = Field(description="No gap against the catalogue's hints.")
+    term_end: dt.date | None
+    term_state: Literal["ok", "ending", "ended", "open"]
+    last_meeting_on: dt.date | None
+    document_id: uuid.UUID | None = Field(description="The committee's signed list, if any.")
+    publishable: bool = Field(
+        description="The list can be published (a clean PDF school document)."
+    )
+
+
 class DisclosureDraftOut(_Out):
     format_key: str
     format_version: int = Field(description="The format version the draft is edited in (current).")
@@ -182,8 +202,27 @@ class DisclosureDraftOut(_Out):
         "certificates by item key. An expired one warns before publishing (or refuses, by "
         "configuration; 422 certificate_expired).",
     )
+    committees: dict[str, list[RegisterCommitteeOut]] = Field(
+        default_factory=dict,
+        description="Document items backed by the committees register (FC-05: the SMC and PTA "
+        "lists): the active committees by item key, with their list document.",
+    )
     expired_policy: Literal["warn", "refuse"] = Field(
         default="warn", description="What publishing does when a register certificate expired."
+    )
+    teacher_count_source: TeacherCountSource = Field(
+        default="memberships",
+        description="The school's choice for the teacher counts (FR-DISC-020): ``memberships`` "
+        "(people who sign in with a teacher role) or ``staff_register`` (working teaching staff "
+        "in the staff register, counts only).",
+    )
+    teacher_count_source_used: TeacherCountSource = Field(
+        default="memberships",
+        description="Where the teacher counts shown (and published) come from now: the staff "
+        "register only while it is chosen and switched on (FR-DISC-021).",
+    )
+    staff_register_on: bool = Field(
+        default=False, description="The school's staff register is on (it can be chosen)."
     )
     version: int = Field(description="0 until the draft is first saved; send it in If-Match.")
     updated_at: dt.datetime | None
@@ -195,6 +234,12 @@ class DisclosureDraftIn(_In):
 
     inputs: dict[ItemKey, Any] = Field(default_factory=dict, max_length=100)
     documents: dict[ItemKey, DocumentIds] = Field(default_factory=dict, max_length=100)
+    teacher_count_source: TeacherCountSource | None = Field(
+        default=None,
+        description="Where the teacher counts come from (FR-DISC-020); left out keeps the "
+        "current choice. ``staff_register`` needs the staff register on (422 "
+        "``staff_register_off``).",
+    )
 
 
 # --- publish, snapshots, link --------------------------------------------------------------------
@@ -267,5 +312,6 @@ __all__ = [
     "SnapshotDetailOut",
     "SnapshotOut",
     "TableOut",
+    "TeacherCountSource",
     "WithdrawIn",
 ]

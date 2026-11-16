@@ -87,6 +87,7 @@ function dues(): Dues {
     arrears_total: "0.00",
     rows: [
       {
+        sponsored: "0.00",
         account_id: ACCOUNT_A,
         student_id: STUDENT_A,
         display_name: "Synthetica Dues A",

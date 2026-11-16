@@ -13,7 +13,9 @@ own screens (certificate copies, register print views, the Appendix IX page, the
   (they print from SchoolOS records); the Appendix IX item is ``ready`` while a snapshot is
   live; the privacy notice ``ready`` once a parents' notice was recorded; the DPDP checklist
   ``ready`` when every applicable item is done, else ``incomplete``; evidence SchoolOS does not
-  hold yet (FC-04, FC-05, FC-09) is ``not_tracked``, never a failure.
+  hold yet (FC-04) is ``not_tracked``, never a failure; the committees item (FC-05,
+  FR-CMT-025) is ``ready`` when every applicable committee is constituted with no composition
+  gap, else ``incomplete``.
 - **Making a pack (FR-COMP-032..FR-COMP-037).** ``compliance.manage``: the items' states are
   frozen in ``ops.inspection_packs`` with the academic year, visit date and the registers the
   office chose (student lists: only when chosen, and only by holders of ``register.read``;
@@ -47,11 +49,11 @@ from sqlalchemy.orm import Session
 from app.audit import service as audit
 from app.authz.context import UserContext
 from app.certificates import service as certificates
+from app.compliance import committees, wellbeing
 from app.compliance import config as cfg
 from app.compliance import packs_page as page
 from app.compliance import packs_repository as packs_repo
 from app.compliance import repository as repo
-from app.compliance import wellbeing
 from app.compliance.models import ComplianceCertificate
 from app.compliance.packs_config import Pack, PackItem, pack_catalogue
 from app.compliance.packs_models import InspectionPack
@@ -140,6 +142,11 @@ class _Sources:
         out = wellbeing.summary(self.session, self.ctx)
         return out.met, out.applicable
 
+    @cached_property
+    def committees(self) -> tuple[int, int]:
+        out = committees.readiness(self.session)
+        return out.ready, out.applicable
+
 
 def _certificate_item(item: PackItem, src: _Sources) -> InspectionPackItemOut:
     kind = item.kind or ""
@@ -211,6 +218,11 @@ def _item(  # noqa: PLR0911 - one answer per source reads best
     if item.source == "wellbeing":
         # FR-WEL-023: the student wellbeing guidelines checklist (school-level, no student data).
         done, applicable = src.wellbeing
+        state = "ready" if done >= applicable else "incomplete"
+        return base.model_copy(update={"state": state, "done": done, "applicable": applicable})
+    if item.source == "committees":
+        # FC-05 (FR-CMT-025): applicable committees constituted with no composition gap.
+        done, applicable = src.committees
         state = "ready" if done >= applicable else "incomplete"
         return base.model_copy(update={"state": state, "done": done, "applicable": applicable})
     return base.model_copy(update={"state": "not_tracked"})

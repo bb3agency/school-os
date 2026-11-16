@@ -35,6 +35,7 @@ from app.platform import (
     dashboard,
     flags,
     fleet,
+    groups,
     incident_alerts,
     incidents,
     invoice_files,
@@ -73,6 +74,8 @@ from app.platform.schemas import (
     FlagOut,
     FlagOverrideIn,
     FleetVersionOut,
+    GroupInvoiceIn,
+    GroupInvoicePreviewOut,
     HeartbeatKeyOut,
     HeartbeatOut,
     HoldOverrideIn,
@@ -104,6 +107,11 @@ from app.platform.schemas import (
     ProvisionIn,
     ProvisionOut,
     Reasoned,
+    SchoolGroupAttachIn,
+    SchoolGroupDetailOut,
+    SchoolGroupIn,
+    SchoolGroupOut,
+    SchoolGroupPatch,
     SubscriptionOut,
     SuspendSubscriptionIn,
     TenantAiAnswersOut,
@@ -902,11 +910,18 @@ def list_invoices(
     status: Filter = None,
     financial_year: Annotated[str | None, Query(pattern=r"^[0-9]{4}-[0-9]{2}$")] = None,
     tenant_id: uuid.UUID | None = None,
+    group_id: uuid.UUID | None = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[InvoiceOut]:
+    """Invoices, newest first. ``group_id``: a school group's consolidated invoices only."""
     items, nxt = billing.list_invoices(
-        status=status, fy=financial_year, tenant_id=tenant_id, limit=limit, cursor=cursor
+        status=status,
+        fy=financial_year,
+        tenant_id=tenant_id,
+        group_id=group_id,
+        limit=limit,
+        cursor=cursor,
     )
     return Page[InvoiceOut](data=items, next_cursor=nxt)
 
@@ -1798,6 +1813,178 @@ def get_job(
 ) -> JobOut:
     return audit_view.get_job(
         job_id, operator_id=ctx.operator_id, can_read_all=ctx.has("platform.audit.read")
+    )
+
+
+# --- school groups (FA-09; ADR-0069; FR-PLT-035..060) -----------------------------------------
+
+GroupRead = Depends(require_platform("platform.groups.read"))
+GroupManage = Depends(require_platform("platform.groups.manage"))
+GroupMonth = Annotated[str, Query(pattern=r"^2[0-9]{3}-(0[1-9]|1[0-2])$")]
+
+
+@router.get("/groups", response_model=Page[SchoolGroupOut])
+def list_groups(
+    *,
+    ctx: Annotated[Ctx, GroupRead],
+    status: Filter = None,
+    limit: Limit = 50,
+    cursor: Cursor = None,
+) -> Page[SchoolGroupOut]:
+    """Trusts, societies and companies that run several schools (FR-PLT-035), newest first."""
+    items, nxt = groups.list_groups(status=status, limit=limit, cursor=cursor)
+    return Page[SchoolGroupOut](data=items, next_cursor=nxt)
+
+
+@router.post("/groups", response_model=SchoolGroupDetailOut, status_code=201)
+def create_group(
+    *,
+    request: Request,
+    response: Response,
+    data: SchoolGroupIn,
+    ctx: Annotated[Ctx, GroupManage],
+    store: Store,
+    idempotency_key: IdemKey = None,
+) -> Any:
+    """Create a school group (FR-PLT-036). 409 ``duplicate`` when the name is taken."""
+
+    def run() -> tuple[uuid.UUID, BaseModel]:
+        out = groups.create_group(_actor(ctx), data)
+        return out.id, out
+
+    return _idempotent(
+        ctx=ctx,
+        request=request,
+        response=response,
+        store=store,
+        key=idempotency_key,
+        body=data,
+        run=run,
+        replay=groups.get_group,
+        resource_type="school_group",
+        location=lambda i: f"/api/v1/platform/groups/{i}",
+    )
+
+
+@router.get("/groups/{group_id}", response_model=SchoolGroupDetailOut)
+def get_group(
+    *, group_id: uuid.UUID, response: Response, ctx: Annotated[Ctx, GroupRead]
+) -> SchoolGroupDetailOut:
+    """The group and its schools in attach order (platform rows only: the school's
+    deployment and live subscription status; FR-PLT-037)."""
+    out = groups.get_group(group_id)
+    _etag(response, out.version)
+    return out
+
+
+@router.patch("/groups/{group_id}", response_model=SchoolGroupDetailOut)
+def update_group(
+    *,
+    group_id: uuid.UUID,
+    data: SchoolGroupPatch,
+    response: Response,
+    ctx: Annotated[Ctx, GroupManage],
+    if_match: IfMatch = None,
+) -> SchoolGroupDetailOut:
+    """Edit or archive the group. ``If-Match`` required (400 ``if_match_required``; 412 when
+    stale); 409 ``group_has_schools`` when archiving a group that still has schools."""
+    out = groups.update_group(_actor(ctx), group_id, data, expected_version=_version(if_match))
+    _etag(response, out.version)
+    return out
+
+
+@router.get("/groups/{group_id}/billing-account", response_model=BillingAccountOut)
+def get_group_billing_account(
+    *,
+    group_id: uuid.UUID,
+    response: Response,
+    ctx: Annotated[
+        Ctx, Depends(require_platform("platform.groups.read", any_of=("platform.invoices.read",)))
+    ],
+) -> BillingAccountOut:
+    out = groups.get_group_billing_account(group_id)
+    _etag(response, out.version)
+    return out
+
+
+@router.put("/groups/{group_id}/billing-account", response_model=BillingAccountOut)
+def put_group_billing_account(
+    *,
+    group_id: uuid.UUID,
+    data: BillingAccountIn,
+    response: Response,
+    ctx: Annotated[Ctx, GroupManage],
+    if_match: IfMatch = None,
+) -> BillingAccountOut:
+    """Create the group's billing account (201) or replace it (``If-Match`` required once it
+    exists: 400 ``if_match_required``; 412 when stale). The recipient of its consolidated
+    invoices (FR-PLT-040); issued invoices keep their snapshot."""
+    out, created = groups.put_group_billing_account(
+        _actor(ctx), group_id, data, expected_version=_optional_version(if_match)
+    )
+    response.status_code = 201 if created else 200
+    _etag(response, out.version)
+    return out
+
+
+@router.post("/groups/{group_id}/schools", response_model=SchoolGroupDetailOut)
+def attach_group_school(
+    *, group_id: uuid.UUID, data: SchoolGroupAttachIn, ctx: Annotated[Ctx, GroupManage]
+) -> SchoolGroupDetailOut:
+    """Attach a school (FR-PLT-038). 404 unknown school; 409 ``already_in_group``,
+    ``group_archived``, ``school_closing`` or ``group_full``."""
+    return groups.attach_school(_actor(ctx), group_id, data.tenant_id)
+
+
+@router.delete("/groups/{group_id}/schools/{tenant_id}", response_model=SchoolGroupDetailOut)
+def detach_group_school(
+    *, group_id: uuid.UUID, tenant_id: uuid.UUID, ctx: Annotated[Ctx, GroupManage]
+) -> SchoolGroupDetailOut:
+    """Detach a school (FR-PLT-039). 409 ``group_draft_open`` while a consolidated draft bills
+    one of its drafts."""
+    return groups.detach_school(_actor(ctx), group_id, tenant_id)
+
+
+@router.get("/groups/{group_id}/invoice-preview", response_model=GroupInvoicePreviewOut)
+def preview_group_invoice(
+    *, group_id: uuid.UUID, month: GroupMonth, ctx: Annotated[Ctx, InvRead]
+) -> GroupInvoicePreviewOut:
+    """The consolidated invoice ``month`` (YYYY-MM) would get now: one block of lines per
+    school, the group discount and GST on the whole (FR-PLT-045). Writes nothing. 409
+    ``no_group_billing_account``."""
+    return groups.preview_invoice(group_id, month)
+
+
+@router.post("/groups/{group_id}/invoices", response_model=InvoiceOut, status_code=201)
+def create_group_invoice(
+    *,
+    group_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    data: GroupInvoiceIn,
+    ctx: Annotated[Ctx, InvManage],
+    store: Store,
+    idempotency_key: IdemKey = None,
+) -> Any:
+    """One consolidated draft for the month's school drafts (FR-PLT-046); issue it with
+    ``POST /invoices/{id}/issue``. 409 ``no_group_billing_account``, ``group_archived``,
+    ``nothing_to_consolidate`` or ``empty_invoice``."""
+
+    def run() -> tuple[uuid.UUID, BaseModel]:
+        out = groups.create_group_invoice(_actor(ctx), group_id, data.month)
+        return out.id, out
+
+    return _idempotent(
+        ctx=ctx,
+        request=request,
+        response=response,
+        store=store,
+        key=idempotency_key,
+        body=data,
+        run=run,
+        replay=billing.get_invoice,
+        resource_type="invoice",
+        location=lambda i: f"/api/v1/platform/invoices/{i}",
     )
 
 

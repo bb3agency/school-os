@@ -59,6 +59,8 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/fees\/cheques\/deposit-slip\/print$/i,
   // FR-FEE-150/151 (D89): fees due before an exam, the accountant's list and the count summary.
   /^\/bff\/api\/v1\/fees\/before-exams\/(summary\/)?print$/i,
+  // FM-11 (FR-FEE-215): a sponsor's statement print view (D91).
+  /^\/bff\/api\/v1\/fees\/sponsors\/[0-9a-f-]{36}\/statement\/print$/i,
   /^\/bff\/api\/v1\/students\/[0-9a-f-]{36}\/apaar-consent\/form$/i,
   /^\/bff\/api\/v1\/sections\/[0-9a-f-]{36}\/(apaar-consent-forms|join-slips)$/i,
   // FP-06 (FR-MSG-077): the change-of-number slip for one guardian.
@@ -81,6 +83,9 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/(report-card-batches|report-cards)\/[0-9a-f-]{36}\/print$/i,
   // ADR-0066 (FR-HPC-024): holistic progress card print views (hashed style only).
   /^\/bff\/api\/v1\/(hpc-batches|hpc-cards)\/[0-9a-f-]{36}\/print$/i,
+  // FT-07 (FR-ATT-043, FR-ATT-055): the attendance eligibility sheet and the condonation register.
+  /^\/bff\/api\/v1\/sections\/[0-9a-f-]{36}\/attendance-eligibility\/print$/i,
+  /^\/bff\/api\/v1\/attendance-condonations\/print$/i,
   // FR-WEL-018..020: the wellbeing checklist, the helpline notice and the policy template.
   /^\/bff\/api\/v1\/compliance\/wellbeing\/(print|helplines\/print|policy-template)$/i,
 ];

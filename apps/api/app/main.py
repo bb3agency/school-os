@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from app.academics.api import router as academics_router
+from app.academics.eligibility_api import router as attendance_eligibility_router
 from app.academics.report_card_api import router as report_cards_router
 from app.academics.report_card_share_api import router as report_card_share_router
 from app.admin.api import router as admin_router
@@ -18,6 +19,7 @@ from app.certificates.api import router as certificates_router
 from app.changes.api import router as changes_router
 from app.circulars.api import router as circulars_router
 from app.compliance.api import router as compliance_router
+from app.compliance.committees_api import router as compliance_committees_router
 from app.compliance.packs_api import router as compliance_packs_router
 from app.compliance.safety_api import router as compliance_safety_router
 from app.compliance.wellbeing_api import router as compliance_wellbeing_router
@@ -54,6 +56,8 @@ from app.fees.api_financing import router as fees_financing_router
 from app.fees.api_online import router as payments_router
 from app.fees.api_online import webhook_router as payments_webhook_router
 from app.fees.api_reports import router as fees_reports_router
+from app.fees.api_siblings import router as fees_siblings_router
+from app.fees.api_sponsors import router as fees_sponsors_router
 from app.fees.api_tax import router as fees_tax_router
 from app.fees.api_upi import router as fees_upi_router
 from app.hpc.api import router as hpc_router
@@ -70,6 +74,8 @@ from app.messaging.api import webhook_router as messaging_webhook_router
 from app.notifications.api import invitations_router
 from app.notifications.api import router as notifications_router
 from app.platform import payment_webhook as platform_payment_webhook
+from app.platform import whatsapp_relay as platform_whatsapp_relay
+from app.platform import whatsapp_relay_api as platform_whatsapp_relay_api
 from app.platform.api import fleet_router
 from app.platform.api import router as platform_router
 from app.platform.tenant_api import router as platform_tenant_router
@@ -81,9 +87,11 @@ from app.privacy.readiness_api import router as readiness_router
 from app.ptm.api import router as ptm_router
 from app.public.api import router as public_router
 from app.public.config import rules as public_rules
+from app.staff.api import router as staff_router
 from app.students.api import router as students_router
 from app.students.board_candidate_api import router as board_candidate_router
 from app.students.second_exam_api import router as second_exam_router
+from app.students.senior_api import router as senior_router
 from app.tally.api import agent_router as tally_agent_router
 from app.tally.api import router as tally_router
 from app.tally.api_vouchers import router as tally_vouchers_router
@@ -113,13 +121,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # R2-1C (ADR-0043): Meta's webhook deliveries may be up to 3 MB (app/public/config.yaml); the
     # signature guard enforces the provider's limit itself.
     meta_limit = public_rules().webhook_providers["meta"].max_body_bytes
-    install_middleware(app, settings, path_body_limits={"/api/v1/webhooks/meta": meta_limit})
+    relay_limit = public_rules().webhook_providers["meta_relay"].max_body_bytes
+    install_middleware(
+        app,
+        settings,
+        path_body_limits={
+            "/api/v1/webhooks/meta": meta_limit,
+            # FP-12 (ADR-0070): the relay takes the same Meta deliveries for dedicated schools.
+            "/api/v1/webhooks/meta-relay/": relay_limit,
+        },
+    )
     app.include_router(health_router)
     # Tenant (school-side) routes stay mounted in both shared and dedicated deployments.
     app.include_router(identity_router)
     app.include_router(tenancy_router)
     app.include_router(students_router)
     app.include_router(board_candidate_router)  # FO-10 board candidate choices
+    app.include_router(senior_router)  # ADR-0071 CBSE Classes XI and XII
     app.include_router(second_exam_router)  # FT-10 CBSE Class X second exam list
     app.include_router(audit_router)
     app.include_router(documents_router)
@@ -154,6 +172,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(academics_router)
     app.include_router(report_cards_router)
     app.include_router(report_card_share_router)  # FR-PUB-017..030 report card parent links
+    app.include_router(attendance_eligibility_router)  # FT-07 board attendance eligibility
     # Wave F7 parent-teacher meetings and the section PTM pack (FR-PTM-001..030).
     app.include_router(ptm_router)
     app.include_router(insights_router)
@@ -171,6 +190,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(compliance_safety_router)
     # FC-07 / FO-12 inspection readiness packs.
     app.include_router(compliance_packs_router)
+    # FC-05 committees register (ADR-0068, FR-CMT-001..030).
+    app.include_router(compliance_committees_router)
     # Student wellbeing guidelines (Sukdeb Saha, FR-WEL-001..030) and the referral register
     # behind its per-school switch (ADR-0062, FR-WEL-031..040).
     app.include_router(compliance_wellbeing_router)
@@ -179,6 +200,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(admissions_router)
     # ADR-0066 holistic progress cards: 404 module_hidden while the school's switch is off.
     app.include_router(hpc_router)
+    # ADR-0067 staff register and staff safety register: 404 module_hidden while the school's
+    # switch is off.
+    app.include_router(staff_router)
     # R2-1B fees (ADR-0042): every route answers 404 module_hidden while fees are off.
     app.include_router(fees_router)
     # R2-2E UPI and bank statements (ADR-0042 decision 9).
@@ -192,6 +216,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(fees_exam_dues_router)  # FR-FEE-143..151 dues before exams (D89)
     app.include_router(fees_autopay_router)  # ADR-0064 UPI Autopay
     app.include_router(fees_financing_router)  # ADR-0063 fee financing settlements
+    app.include_router(fees_sponsors_router)  # FM-11 sponsor and scheme payers
+    app.include_router(fees_siblings_router)  # FR-FEE-226..245 sibling concessions
     # R2-2D online payments (ADR-0042): the school's Razorpay account, payment links, the
     # Razorpay webhook (require_webhook_signature("razorpay")) and online reconciliation.
     app.include_router(payments_router)
@@ -226,6 +252,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         # public_routes.yaml; 404 until SOS_PLATFORM_PAYMENTS_ENABLED.
         app.include_router(platform_payment_webhook.router)
         platform_payment_webhook.install()
+        # FP-12 (ADR-0070): the WhatsApp relay for dedicated schools (operator routes, the
+        # host's signed pull, Meta's callback override), 404 until
+        # SOS_WHATSAPP_RELAY_SERVER_ENABLED; the webhook routes are pinned in public_routes.yaml.
+        app.include_router(platform_whatsapp_relay_api.operator_router)
+        app.include_router(platform_whatsapp_relay_api.fleet_router)
+        app.include_router(platform_whatsapp_relay_api.webhook_router)
+        platform_whatsapp_relay.install()
     setup_telemetry(app, settings)
     return app
 

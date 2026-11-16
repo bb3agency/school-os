@@ -118,7 +118,7 @@ from app.messaging.schemas import (
 )
 from app.messaging.sends import repository as sends_repo
 from app.messaging.subjects import erase_for_subject, subject_report
-from app.messaging.webhook import ParsedEvent
+from app.messaging.webhook import ParsedEvent, parse_entries
 from app.notifications import service as notifications
 from app.ops import service as ops
 from app.public import service as public
@@ -210,9 +210,26 @@ class ProviderFailed(DomainError):
 
 
 def available(settings: Settings | None = None) -> bool:
-    """FR-MSG-024: shared tier with ``SOS_MESSAGING_ENABLED`` only (owner decision D24)."""
+    """FR-MSG-024: ``SOS_MESSAGING_ENABLED`` on the shared tier (owner decision D24), or on a
+    dedicated host whose Meta events come through the signed relay (``SOS_WHATSAPP_RELAY_
+    ENABLED``; ADR-0070, FR-MSG-089)."""
     s = settings or messaging_settings()
-    return s.messaging_enabled and s.deployment_mode is DeploymentMode.SHARED
+    if not s.messaging_enabled:
+        return False
+    return s.deployment_mode is DeploymentMode.SHARED or s.whatsapp_relay_enabled
+
+
+def relay_callback(settings: Settings | None = None) -> tuple[str, str] | None:
+    """On a dedicated relay host: the relay URL and the verify token the school's WABA is
+    subscribed with, so Meta posts this school's events to the shared relay instead of the
+    app's one callback (ADR-0070 decision 2, FR-MSG-091). ``None`` on the shared tier."""
+    s = settings or messaging_settings()
+    if s.deployment_mode is DeploymentMode.SHARED or not s.whatsapp_relay_enabled:
+        return None
+    token = s.meta_webhook_verify_token
+    if s.whatsapp_relay_callback_url is None or token is None:
+        return None
+    return s.whatsapp_relay_callback_url, token.get_secret_value()
 
 
 def ensure_available() -> None:
@@ -332,6 +349,10 @@ def _template_out(row: MessageTemplate) -> MessagingTemplateOut:
     except KeyError:
         reviewed = False
     state = rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
+    try:
+        origin_changed = _stale_url_origin(row, row.template_key, row.template_version)
+    except KeyError:
+        origin_changed = False
     return MessagingTemplateOut(
         template_key=row.template_key,
         template_version=row.template_version,
@@ -342,8 +363,9 @@ def _template_out(row: MessageTemplate) -> MessagingTemplateOut:
         paused_by_sos=row.paused_by_sos,
         rejected_reason=row.rejected_reason,
         reviewed=reviewed,
-        usable=rules.template_usable(state),
+        usable=rules.template_usable(state) and not origin_changed,
         last_synced_at=row.last_synced_at,
+        origin_changed=origin_changed,
     )
 
 
@@ -476,7 +498,7 @@ def _connect(
     try:
         if pin is not None:
             provider.register_number(token, phone_number_id, pin)
-        provider.subscribe_app(token, waba_id)
+        provider.subscribe_app(token, waba_id, override=relay_callback())
         values = _apply_info(session, account, provider, token)
     except ProviderError as exc:
         raise _provider_failed(exc, "connect") from None
@@ -704,9 +726,12 @@ def _ensure_template_rows(session: Session, account_id: uuid.UUID) -> None:
 def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str, int]:
     """Create the catalogue's templates (both languages) in the school's WABA (FR-MSG-006).
     Already created ones are left alone; a failure is kept on the row (``error_code``) and the
-    next sync or provisioning retries. Audit ``messaging.template.created`` (counts)."""
+    next sync or provisioning retries. A template with a URL button records the parent origin
+    it points at (``url_origin``, ADR-0072; FR-DED-018). Audit ``messaging.template.created``
+    (counts)."""
     counts: Counter[str] = Counter()
     base_url = messaging_settings().public_base_url
+    origin = cat.url_origin(base_url)
     with tenant_session(tenant_id) as session:
         account = repo.get_account(session, account_id, lock=True)
         if account is None or account.status == "disconnected":
@@ -749,6 +774,11 @@ def provision_templates(tenant_id: uuid.UUID, account_id: uuid.UUID) -> dict[str
                     "provider_category": (info.category or "UTILITY").upper()[:40],
                     "error_code": None,
                     "last_synced_at": repo.now(session),
+                    "url_origin": (
+                        origin
+                        if cat.has_url_button(row.template_key, row.template_version)
+                        else None
+                    ),
                 },
             )
             counts["created"] += 1
@@ -820,8 +850,12 @@ def _apply_template_state(
 
 def sync_templates(tenant_id: uuid.UUID) -> dict[str, int]:
     """Hourly and on request: read every template's status and category from Meta
-    (FR-MSG-006, FR-MSG-007)."""
+    (FR-MSG-006, FR-MSG-007). URL-button templates still waiting for the parent origin
+    (``public_base_url_unset``) are queued for creation once ``SOS_PUBLIC_BASE_URL`` is set, for
+    example when a dedicated host gets its parent host after the school connected (ADR-0072;
+    FR-DED-019)."""
     counts: Counter[str] = Counter()
+    base_url = messaging_settings().public_base_url
     with tenant_session(tenant_id) as session:
         account = repo.live_account(session, lock=True)
         if account is None:
@@ -832,7 +866,14 @@ def sync_templates(tenant_id: uuid.UUID) -> dict[str, int]:
             log.warning("messaging.template_sync_failed", tenant_id=tenant_id, error_code=exc.code)
             return {"failed": 1}
         by_name = {(t.name, t.language): t for t in found}
-        for row in repo.templates_of(session, account.id):
+        rows = repo.templates_of(session, account.id)
+        if base_url and any(
+            row.status == "not_created" and row.error_code == "public_base_url_unset"
+            for row in rows
+        ):
+            ops.enqueue_event(session, PROVISION_EVENT, {"account_id": account.id})
+            counts["provisioning"] += 1
+        for row in rows:
             info = by_name.get((row.provider_name, cat.meta_language(row.language)))  # type: ignore[arg-type]
             if info is None:
                 continue
@@ -1600,6 +1641,16 @@ def _optin_state(
     return rules.OptinState(row.status, _for_current_number(session, guardian_id, row))
 
 
+def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bool:
+    """ADR-0072 (FR-DED-020): a URL-button template created for another parent origin than
+    today's ``SOS_PUBLIC_BASE_URL`` would send the parent to a host that no longer serves the
+    page (a school moved to its own host, a renamed parent host). Rows created before 0130
+    (origin unknown) are accepted as before."""
+    if row.url_origin is None or not cat.has_url_button(key, version):
+        return False
+    return row.url_origin != cat.url_origin(messaging_settings().public_base_url)
+
+
 def _prepare(
     session: Session,
     message: Message,
@@ -1649,6 +1700,10 @@ def _prepare(
     )
     if reason is not None:
         return reason
+    if template_row is not None and message.template_key is not None:
+        stale = _stale_url_origin(template_row, message.template_key, message.template_version)
+        if stale:
+            return "template_origin_changed"
     to = rules.whatsapp_number(phone)
     if account is None or to is None:  # pragma: no cover - skip_reason refused both
         return "messaging_not_connected" if account is None else "no_mobile_number"
@@ -1919,6 +1974,22 @@ def search_messages(
 
 
 # --- webhook intake (API process) -------------------------------------------------------------
+
+
+def ingest_meta_body(body: bytes) -> int:
+    """Route a verified Meta body to the schools of its entries and store their events
+    (FR-MSG-020). The webhook route calls it after ``require_webhook_signature("meta")``; a
+    dedicated relay host calls it for each envelope it opened (ADR-0070, FR-MSG-099): the
+    relay checked Meta's signature, the host checked the relay's. Each entry's WABA id must be
+    a live ``meta_waba`` handle of this deployment, so a host only ever stores its own school's
+    events. Returns how many events were new."""
+    stored = 0
+    for waba_id, events in parse_entries(body).items():
+        handle = public.resolve("meta_waba", waba_id)
+        if handle is None:
+            continue
+        stored += store_events(handle.tenant_id, handle.handle_id, waba_id, events)
+    return stored
 
 
 def store_events(
@@ -2859,6 +2930,7 @@ __all__ = [
     "get_account",
     "get_guardian_optins",
     "get_messaging_settings",
+    "ingest_meta_body",
     "join_slips",
     "list_templates",
     "live_tenant_ids",
@@ -2872,6 +2944,7 @@ __all__ = [
     "purge_tenant_data",
     "queue_message",
     "record_optin",
+    "relay_callback",
     "request_template_sync",
     "resume",
     "search_messages",

@@ -16,6 +16,9 @@ started, ended, limit) and each debit request (instalment, due date, amount, sta
 guardian, the mandates that guardian started from an Autopay link (code, status, started,
 ended). No UPI ID, bank or provider id (none is stored).
 
+FM-11 sponsorships under ``financial_records``: sponsor name and type, the approved share and its
+status (no reasons or notes).
+
 A guardian otherwise: the schema records no payer guardian on receipts or payments, so there is
 no other fee section. Fee records are kept for the school's accounts: this module never erases.
 """
@@ -42,6 +45,7 @@ from app.fees import autopay_repository as autopay_repo
 from app.fees import financing_repository as frepo
 from app.fees import ledger
 from app.fees import repository as repo
+from app.fees import sponsor_repository as srepo
 from app.fees import upi_repository as upi_repo
 from app.fees.models import StudentFeeAccount
 from app.tenancy import service as tenancy
@@ -289,6 +293,36 @@ def _financing_section(session: Session, account_ids: list[uuid.UUID]) -> Report
     )
 
 
+def _sponsorships_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSection | None:
+    """FM-11 (FR-FEE-224): sponsors who pay or paid part of the student's fees: sponsor, type,
+    the approved share and status. Reasons and decision notes are staff free text (left out)."""
+    found = srepo.sponsorships_of_accounts(session, account_ids)
+    if not found:
+        return None
+    sponsors = srepo.sponsors_by_id(session, {f.sponsor_id for f in found})
+    rows = []
+    for f in found:
+        sponsor = sponsors.get(f.sponsor_id)
+        rows.append(
+            (
+                fmt_text(sponsor.name if sponsor else None),
+                humanise(sponsor.sponsor_type if sponsor else None),
+                fmt_money(f.total_amount) if f.total_amount is not None else EMPTY,
+                fmt_date(f.requested_at),
+                humanise(f.status),
+            )
+        )
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=FINANCIAL,
+        title="Fee sponsorships",
+        columns=("Sponsor", "Type", "Sponsored amount", "Requested on", "Status"),
+        rows=tuple(kept),
+        note=note
+        or "The sponsor's statement lists the student's name and class only (docs/08 §22).",
+    )
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """The student's fee records; for a guardian the Autopay mandates they started; [] for a
     member or a student without a fee account."""
@@ -306,6 +340,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _concessions_section(session, account_ids),
         _refunds_section(session, account_ids),
         _financing_section(session, account_ids),
+        _sponsorships_section(session, account_ids),
     ):
         if extra is not None:
             sections.append(extra)

@@ -109,6 +109,7 @@ function line(
   overdue: boolean,
 ): Schemas["DueLine"] {
   return {
+    sponsored: "0.00",
     instalment_no: instalment,
     label,
     due_on: dueOn,
@@ -168,6 +169,7 @@ function freshAccount(): Schemas["AccountOut"] {
       ),
     ],
     totals: {
+      sponsored: "0.00",
       charged: "24000.00",
       concessions: "0.00",
       late_fees: "100.00",
@@ -289,6 +291,7 @@ const NOTICE: Schemas["ParentNoticeOut"] = {
 };
 
 const DUES: Schemas["ParentDuesOut"] = {
+  sponsored_total: "0.00",
   child_first_name: "Lakshmi",
   class_name: "Class VII",
   as_of: "2026-10-21",
@@ -614,6 +617,72 @@ export function r2Answer(
   if (path.startsWith("/api/v1/fees/receipts/") && get) {
     const receipt = state.receipts.get(path.split("/")[5] ?? "");
     return receipt ? [200, receipt] : notFound;
+  }
+  // FM-11 (FR-FEE-200..216): no sponsors yet in the stand-in school (lists are plain arrays).
+  if ((path === "/api/v1/fees/sponsors" || path === "/api/v1/fees/sponsorships") && get) {
+    return [200, []];
+  }
+  if (path === "/api/v1/fees/reports/sponsors" && get) {
+    return [
+      200,
+      {
+        academic_year_id: null,
+        academic_year_label: "2026-27",
+        as_of: "2026-11-15",
+        rows: [],
+        expected: "0.00",
+        received: "0.00",
+        outstanding: "0.00",
+      } satisfies Schemas["UtilisationOut"],
+    ];
+  }
+  // FR-FEE-226..238: no sibling rule in the stand-in school (the default), so nothing qualifies.
+  if (path === "/api/v1/fees/sibling-rule" && get) {
+    return [
+      200,
+      {
+        configured: false,
+        enabled: false,
+        order_by: null,
+        head_ids: [],
+        tiers: [],
+        cap: null,
+        version: null,
+        updated_at: null,
+        updated_by_name: null,
+        examples: [],
+      } satisfies Schemas["SiblingRuleOut"],
+    ];
+  }
+  if (path === "/api/v1/fees/sibling-concessions" && get) {
+    return [
+      200,
+      {
+        academic_year_id: null,
+        as_of: "2026-11-16",
+        rule_enabled: false,
+        rule_version: null,
+        families: 0,
+        suggested: 0,
+        suggestions: [],
+        ends: [],
+      } satisfies Schemas["SiblingSuggestionsOut"],
+    ];
+  }
+  if (path === "/api/v1/fees/reports/sibling-concessions" && get) {
+    return [
+      200,
+      {
+        academic_year_id: null,
+        academic_year_label: "2026-27",
+        rows: [],
+        total_approved: "0.00",
+        total_reversed: "0.00",
+        total_net_cost: "0.00",
+        by_hand_approved: 0,
+        by_hand_amount: "0.00",
+      } satisfies Schemas["SiblingReportOut"],
+    ];
   }
   if (path.startsWith("/api/v1/fees/")) return [200, page([])];
   return undefined;

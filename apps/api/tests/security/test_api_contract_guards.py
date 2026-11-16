@@ -318,6 +318,9 @@ NON_UUID_PATH_PARAMS = {
     ("GET", "/api/v1/public/certificates/{code}", "code"),
     # R2-2D: the Razorpay webhook route value (ADR-0047 decision 3), bounded; the guard resolves.
     ("POST", "/api/v1/webhooks/razorpay/{route}", "route"),
+    # FP-12: the relay route key (ADR-0070), bounded and pattern-checked; the guard resolves it.
+    ("GET", "/api/v1/webhooks/meta-relay/{route}", "route"),
+    ("POST", "/api/v1/webhooks/meta-relay/{route}", "route"),
     # R3-1B: a breach draft's template key (family_notice or board_outline), bounded.
     ("GET", "/api/v1/privacy/breaches/{breach_id}/drafts/{draft}", "draft"),
     # R3-1C: the disclosure link key (ADR-0051), bounded; the guard shape-checks and resolves it;
@@ -387,6 +390,8 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.hpc.schemas.HpcTermOut.key": "term code (T1..T4)",
     # ADR-0061 (FR-ENQ-032): a stage or lost-reason code in the admission counts.
     "app.admissions.schemas.CountOut.key": "stage or lost-reason code",
+    # FC-05 (ADR-0068): a committee role code of the catalogue.
+    "app.compliance.committees_schemas.CommitteeRoleOut.key": "committee role code",
     # FC-07 (FR-COMP-024..045): inspection pack catalogue and item codes.
     "app.compliance.packs_schemas.InspectionPackOut.pack_key": "inspection pack code",
     "app.compliance.packs_schemas.InspectionPackDetailOut.pack_key": "inspection pack code",
@@ -418,6 +423,15 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FO-10: board candidate scheme and subject group codes (board_catalogue.yaml).
     "app.students.board_candidate_schemas.BoardSchemeOut.key": "board scheme code",
     "app.students.board_candidate_schemas.BoardSubjectGroupOut.key": "subject group code",
+    # ADR-0071 (CBSE Classes XI and XII): catalogue and configuration codes, no secrets.
+    "app.students.board_candidate_schemas.BoardExclusiveOut.key": "combination set code",
+    "app.students.senior_schemas.SeniorExclusiveOut.key": "combination set code",
+    "app.students.senior_schemas.SeniorGroupOut.key": "CBSE subject group letter",
+    "app.students.senior_schemas.SeniorTemplateOut.key": "starter stream code",
+    "app.students.senior_schemas.StreamOut.template_key": "starter stream code",
+    "app.students.senior_schemas.SeniorCatalogueOut.scheme_key": "board scheme code",
+    "app.students.senior_schemas.PrecheckOut.profile_key": "DQ pre-check profile code",
+    "app.students.senior_schemas.PrecheckOut.scheme_key": "board scheme code",
     "app.certificates.schemas.CertificateTypeOut.key": "certificate type code",
     "app.certificates.schemas.InputOut.key": "certificate input code",
     "app.certificates.schemas.PrintedField.key": "printed field code",
@@ -524,6 +538,8 @@ RESPONSE_FIELD_ALLOWLIST = {
     # FR-FEE-143/155 (D89): exam choice codes (exam:<uuid>, calendar:<event key>) and the wave
     # preview's digest of who would get a message; neither grants anything.
     "app.fees.exam_dues_schemas.ExamChoiceOut.key": "exam choice code",
+    # FR-FEE-227: the catalogue key of a versioned sibling rule example (siblings.yaml).
+    "app.fees.sibling_schemas.SiblingRuleExample.key": "sibling rule example catalogue key",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.exam_key": "exam choice code",
     "app.messaging.sends.exam_wave_schemas.ExamWavePreviewOut.preview_token": "reminder wave "
     "preview digest",
@@ -536,6 +552,10 @@ RESPONSE_FIELD_ALLOWLIST = {
     # Wave F7 (FR-PTM-022): the PTM invitation preview's digest of who would get a message.
     "app.messaging.sends.ptm_invites_schemas.PtmInvitePreviewOut.preview_token": "PTM "
     "invitation preview digest",
+    # Wave F9 (FR-PTM-036): the PTM cancellation preview's digest of who would be told.
+    "app.messaging.sends.ptm_cancellations_schemas.PtmCancellationPreviewOut.preview_token": (
+        "PTM cancellation preview digest"
+    ),
     "app.identity.schemas.PermissionOut.key": "permission key",
     "app.identity.schemas.RoleOut.key": "role key",
     "app.platform.schemas.FlagOut.key": "feature flag key",
@@ -653,6 +673,9 @@ IDEMPOTENCY_EXEMPT = {
     # R3-2F (D48): the first step of a two-operator reopen on an existing incident.
     ("POST", "/api/v1/platform/incidents/{incident_id}/reopen"): "a state transition: a repeat "
     "answers 409 reopen_requested",
+    # FA-09 (ADR-0069): attaching a school to a group is keyed by the school.
+    ("POST", "/api/v1/platform/groups/{group_id}/schools"): "keyed by the school (one group "
+    "per school): a repeat answers 409 already_in_group",
     ("POST", "/api/v1/edge/tally/enrol"): "machine route; the one-time code is consumed",
     ("POST", "/api/v1/edge/tally/syncs"): "machine route; sync ids are unique per device",
     ("POST", "/api/v1/sections/{section_id}/attendance"): "an upsert keyed by student and day",
@@ -690,6 +713,8 @@ IDEMPOTENCY_EXEMPT = {
     "counts (FR-PUB-024); stores and sends nothing",
     ("POST", "/api/v1/ptm-events/{ptm_id}/invitations/preview"): "computes counts (FR-PTM-022); "
     "stores and sends nothing",
+    ("POST", "/api/v1/ptm-events/{ptm_id}/cancellation-message/preview"): "computes counts "
+    "(FR-PTM-036); stores and sends nothing",
     ("POST", "/api/v1/messaging/closures/preview"): "computes counts (FP-02); stores and sends "
     "nothing",
     ("POST", "/api/v1/messaging/closures/{closure_id}/reopening/preview"): "computes counts "
@@ -761,6 +786,11 @@ IDEMPOTENCY_EXEMPT = {
     # R2-2D online payments (ADR-0042).
     ("POST", "/api/v1/webhooks/razorpay/{route}"): "machine route; signed, and event ids are "
     "unique per school (FR-PAY-007)",
+    # FP-12 (ADR-0070): the WhatsApp relay for dedicated schools.
+    ("POST", "/api/v1/webhooks/meta-relay/{route}"): "machine route; signed by Meta, replayed "
+    "bodies dropped by the guard and envelopes unique per route and body (FR-MSG-092)",
+    ("POST", "/api/v1/fleet/whatsapp-relay/pull"): "machine route; nonce and timestamp make it "
+    "replay-safe, and acknowledging an envelope twice deletes nothing more (FR-MSG-097)",
     # FA-13: the Razorpay webhook of SchoolOS's own account (SchoolOS invoices).
     ("POST", "/api/v1/webhooks/schoolos-billing"): "machine route; signed, event ids replay-"
     "checked and each payment recorded once by (provider, provider_payment_id) (FR-PAY-021)",

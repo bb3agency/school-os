@@ -320,6 +320,16 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0120_parent_report_card_link",  # F7 report card parent links (FR-PUB-017..030)
         "0121_hpc_cards",  # ADR-0066 holistic progress cards (D90)
         "0122_ptm_pack",  # F7 parent-teacher meetings and the PTM pack
+        "0123_committees",  # FC-05 committees register (ADR-0068)
+        "0124_staff_register",  # F8 staff register and staff safety register (ADR-0067)
+        "0125_fee_sponsors",  # FM-11 sponsor and scheme payers
+        "0126_school_groups",  # FA-09 school groups and consolidated invoices
+        "0127_whatsapp_relay",  # FP-12 WhatsApp relay for dedicated schools (ADR-0070)
+        "0128_senior_secondary",  # F9 CBSE Classes XI-XII streams (ADR-0071)
+        "0129_attendance_eligibility",  # FT-07 board attendance eligibility (FR-ATT-036)
+        "0130_dedicated_public",  # ADR-0072 template URL origin for dedicated parent pages
+        "0131_sibling_concessions",  # FR-FEE-226..245 sibling concessions
+        "0132_followups",  # F9 follow-ups (disclosure teachers, PTM cancellation, Tally, staff)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

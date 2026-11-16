@@ -170,7 +170,7 @@ def test_SEC_008_student_search_takes_personal_data_only_in_the_body(
 
 def _caddy_redacted_query_params() -> set[str]:
     text = CADDYFILE.read_text(encoding="utf-8")
-    block = re.search(r"request>uri query \{(?P<body>[^}]*)\}", text)
+    block = re.search(r"(?:request>uri )?query \{(?P<body>[^}]*)\}", text)
     assert block, "Caddy log filter for request>uri query is missing"
     return set(re.findall(r"^\s*replace\s+(\S+)\s+REDACTED\s*$", block["body"], re.MULTILINE))
 

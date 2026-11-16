@@ -53,6 +53,8 @@ from app.fees import (
     refund_hooks,
     reports,
     setup,
+    siblings,
+    sponsors,
     statements,
     structure_notice,
     tally_feed,
@@ -66,6 +68,8 @@ from app.fees import financing_repository as fin_repo
 from app.fees import late_fees as late
 from app.fees import online_repository as orepo
 from app.fees import repository as repo
+from app.fees import sibling_repository as sibling_repo
+from app.fees import sponsor_repository as sponsor_repo
 from app.fees import tax_repository as trepo
 from app.fees import upi_repository as upi_repo
 from app.fees._common import (
@@ -241,6 +245,34 @@ match_financing_line = financing_settlements.match_line
 ignore_financing_line = financing_settlements.ignore_line
 financing_report = financing_reports.report
 financing_report_csv = financing_reports.report_csv
+
+# FM-11 sponsor and scheme payers (FR-FEE-200..225; app.fees.api_sponsors)
+list_sponsors = sponsors.list_sponsors
+get_sponsor = sponsors.get_sponsor
+create_sponsor = sponsors.create_sponsor
+update_sponsor = sponsors.update_sponsor
+list_sponsorships = sponsors.list_sponsorships
+list_account_sponsorships = sponsors.list_for_account
+get_sponsorship = sponsors.get_sponsorship
+request_sponsorship = sponsors.request_sponsorship
+approve_sponsorship = sponsors.approve_sponsorship
+reject_sponsorship = sponsors.reject_sponsorship
+withdraw_sponsorship = sponsors.withdraw_sponsorship
+end_sponsorship = sponsors.end_sponsorship
+record_sponsor_payment = sponsors.record_payment
+list_sponsor_payments = sponsors.list_payments
+get_sponsor_payment = sponsors.get_payment
+sponsor_statement = sponsors.statement
+sponsor_statement_page = sponsors.statement_page
+sponsor_utilisation = sponsors.utilisation
+
+# Sibling concessions (FR-FEE-226..245; app.fees.api_siblings)
+get_sibling_rule = siblings.get_rule
+save_sibling_rule = siblings.save_rule
+sibling_suggestions = siblings.suggestions
+request_sibling_concessions = siblings.request_concessions
+request_sibling_concession_ends = siblings.request_ends
+sibling_concession_report = siblings.report
 
 
 # --- data contract for other modules (R2-2F Ask, R2-3G sending, R2-3H parent pages) -------------
@@ -586,6 +618,8 @@ def export_records(session: Session) -> list[RecordTable]:
         *bm_repo.export_tables(session),
         *autopay_repo.export_tables(session),
         *fin_repo.export_tables(session),
+        *sponsor_repo.export_tables(session),
+        *sibling_repo.export_tables(session),
     ]
 
 
@@ -601,6 +635,17 @@ _PURGE = purging.PurgeTables(
         "fin.autopay_mandates",
         "fin.autopay_plans",
         "fin.autopay_settings",
+        # Sibling concessions (0131_sibling_concessions): ends reference links and adjustments;
+        # links reference concessions, accounts, students and the rule
+        "fin.sibling_concession_ends",
+        "fin.sibling_concession_links",
+        "fin.sibling_rules",
+        # FM-11 (0125_fee_sponsors): payment links reference receipts, payments and
+        # sponsorships; payments and sponsorships reference sponsors; sponsorships accounts
+        "fin.sponsor_payment_receipts",
+        "fin.sponsor_payments",
+        "fin.fee_sponsorships",
+        "fin.fee_sponsors",
         # ADR-0063 (0115_fee_financing): cost entries reference lines, receipts and
         # cancellations; lines reference financed payments and receipts; financed payments
         # reference accounts and partners
@@ -689,6 +734,9 @@ TallyFeedCash = tally_feed.FeedCash
 TallyFeedDemand = tally_feed.FeedDemand
 TallyFeedHead = tally_feed.FeedHead
 tally_feed_heads = tally_feed.heads
+# Wave F9 (FR-TALLY-031..035): sponsors for the ledger mapping of sponsor receipts.
+TallyFeedSponsor = tally_feed.FeedSponsor
+tally_feed_sponsors = tally_feed.sponsors
 tally_feed_for = tally_feed.tally_feed
 balances_as_of = tally_feed.balances_as_of
 
@@ -844,9 +892,11 @@ __all__ = [
     "TallyFeedCash",
     "TallyFeedDemand",
     "TallyFeedHead",
+    "TallyFeedSponsor",
     "account_summary",
     "addon_students",
     "admission_plans",
+    "approve_sponsorship",
     "ask_school_fees",
     "ask_student_fees",
     "assign_addon",
@@ -859,8 +909,10 @@ __all__ = [
     "create_financed_payment",
     "create_financing_partner",
     "create_payment_intent",
+    "create_sponsor",
     "dues_for_student",
     "enabled",
+    "end_sponsorship",
     "exam_choices",
     "exam_dues_list_page",
     "exam_dues_summary_page",
@@ -875,6 +927,10 @@ __all__ = [
     "get_financed_payment",
     "get_financing_settings",
     "get_financing_settlement",
+    "get_sibling_rule",
+    "get_sponsor",
+    "get_sponsor_payment",
+    "get_sponsorship",
     "get_tax_certificate",
     "ignore_financing_line",
     "import_financing_settlements",
@@ -883,10 +939,14 @@ __all__ = [
     "left_with_dues",
     "left_with_dues_csv",
     "list_account_financed_payments",
+    "list_account_sponsorships",
     "list_addons",
     "list_financed_payments",
     "list_financing_partners",
     "list_financing_settlements",
+    "list_sponsor_payments",
+    "list_sponsors",
+    "list_sponsorships",
     "list_tax_certificates",
     "mark_tax_certificate_pdf_failed",
     "match_financing_line",
@@ -909,21 +969,35 @@ __all__ = [
     "put_financing_settings",
     "receipt_for_message",
     "receipt_message_event",
+    "record_sponsor_payment",
+    "reject_sponsorship",
     "reminder_accounts",
     "reminder_dues",
     "render_tax_certificate_pdf",
+    "request_sibling_concession_ends",
+    "request_sibling_concessions",
+    "request_sponsorship",
     "retry_tax_certificate_render",
+    "save_sibling_rule",
     "settle_financed_payment",
+    "sibling_concession_report",
+    "sibling_suggestions",
+    "sponsor_statement",
+    "sponsor_statement_page",
+    "sponsor_utilisation",
     "student_years",
     "subject_report",
     "tally_feed_for",
     "tally_feed_heads",
+    "tally_feed_sponsors",
     "tax_certificate_download_url",
     "tax_certificate_print_page",
     "tenant_data_counts",
     "unassign_addon",
     "update_addon",
     "update_financing_partner",
+    "update_sponsor",
     "upi_payee",
     "withdraw_financed_payment",
+    "withdraw_sponsorship",
 ]
