@@ -237,3 +237,18 @@ and is recorded here. The tenant-side relations raw SQL in `platform` may name a
 The signed heartbeat answer's billing summary carries the same counts against the plan's limits
 for a dedicated school's own page (platform rows of that one school). Pinned in
 `tests/platform/test_boundaries.py` and `tests/platform/test_usage_meters.py`.
+
+## Amendments (2026-11-16, D94; wave F11)
+
+**B10 · Billing e-mails from the control plane (FR-PLT-019, FR-PLT-021; docs/16 §5.8b).** The control
+plane e-mails the school's billing contact (the billing account's `billing_email`, a platform
+row) about SchoolOS's own invoices and plan usage. `platform/billing_emails.py` may import the
+invitation e-mail **transport** from `app.notifications.email` (`get_sender`, `EmailSender`,
+`EmailMessage` and the `EmailError` family) and nothing else of `app.notifications`: no template
+catalog, no outbox, no notice. Its templates are its own (`app/platform/email_templates.yaml`).
+It opens no `tenant_session`, names no tenant relation in SQL and calls no `tenancy.service`
+function; recipients and contents come from platform rows only (invoice snapshot, payment link,
+`deployments.school_name`, the crossing's counts). Pinned in `tests/platform/test_boundaries.py`
+(`TENANT_SIDE_IMPORTS` and `test_D94_billing_emails_use_only_the_email_transport`). The earlier
+statement of D70 that "the control plane sends no e-mail" is superseded for the billing contact
+only; owners and principals keep being told by the school-side pulls.

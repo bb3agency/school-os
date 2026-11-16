@@ -18,6 +18,7 @@ from app.core.config import DeploymentMode, Settings, get_settings
 from app.platform import (
     announcements,
     billing,
+    billing_emails,
     fleet,
     heartbeat_client,
     incident_alerts,
@@ -43,6 +44,14 @@ def generate_invoices(month: str | None = None) -> dict[str, Any]:
 def billing_daily() -> dict[str, int]:
     """06:00 IST: roll ended periods, then mark past-due subscriptions (never suspends)."""
     return {"rolled": billing.roll_periods(), "past_due": billing.mark_past_due()}
+
+
+@shared_task(name="billing.send_emails", acks_late=True)
+def send_billing_emails() -> dict[str, dict[str, int]]:
+    """09:00 IST (shared only): payment reminder e-mails of issued invoices and usage-threshold
+    e-mails to the school's billing contact, each once (FR-PLT-019, FR-PLT-021; D94). Nothing
+    while no e-mail provider is configured. Counts by outcome only."""
+    return billing_emails.send_due()
 
 
 @shared_task(name="billing.render_invoice_pdfs", queue="pdf", acks_late=True, ignore_result=True)
@@ -176,6 +185,11 @@ def beat_schedule(settings: Settings | None = None) -> dict[str, dict[str, Any]]
             "schedule": crontab(minute=30, hour=20),  # 02:00 IST
         },
         "billing-daily": {"task": "billing.daily", "schedule": crontab(minute=30, hour=0)},
+        # FR-PLT-019, FR-PLT-021 (D94): after billing.daily and the usage collector.
+        "billing-send-emails": {
+            "task": "billing.send_emails",
+            "schedule": crontab(minute=30, hour=3),  # 09:00 IST
+        },
         "billing-render-invoice-pdfs": {
             "task": "billing.render_invoice_pdfs",
             "schedule": 60.0,

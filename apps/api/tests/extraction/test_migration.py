@@ -335,6 +335,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0135_f9_followups",  # F10 follow-ups (sibling suggestion notices)
         "0136_fee_followups",  # FM-09 fee follow-up log (ADR-0073)
         "0137_drills",  # F11-E incident and restore drills, CERT-In contact (platform only)
+        "0138_invoice_reminders",  # FR-PLT-019/021 billing e-mails from the control plane (D94)
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")
