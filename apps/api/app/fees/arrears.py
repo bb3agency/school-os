@@ -29,6 +29,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
 from app.authz.context import UserContext
@@ -111,6 +112,44 @@ def dues_accounts(
     if arrears_only:
         accounts = [a for a in accounts if years.earlier(a.academic_year_id)]
     return accounts
+
+
+def dues_selection(
+    session: Session,
+    ctx: UserContext,
+    years: Years,
+    *,
+    section_id: uuid.UUID | None,
+    class_id: uuid.UUID | None,
+    arrears_only: bool,
+) -> tuple[list[arepo.AccountRow], Select[uuid.UUID]]:
+    """:func:`dues_accounts` as plain rows (FR-FEE-278), and the SELECT of their ids, which the
+    dues list's batched reads take as a subquery instead of thousands of ids (NFR-PERF-022,
+    FR-FEE-277). The students of a class or section still come from
+    ``students.list_students_in_scope`` (the caller's scope, inv. 3); the SELECT only repeats
+    the filter that chose the accounts."""
+    student_ids: list[uuid.UUID] | None = None
+    if section_id is not None or class_id is not None:
+        student_ids = students.list_students_in_scope(
+            session,
+            ctx,
+            section_ids=[section_id] if section_id else None,
+            class_ids=[class_id] if class_id else None,
+        )
+    accounts = arepo.account_rows_in_years(
+        session,
+        list(years.labels),
+        current_year_id=years.current_id,
+        student_ids=student_ids,
+        earlier_only=arrears_only,
+    )
+    selected = arepo.account_ids_in_years(
+        list(years.labels),
+        current_year_id=years.current_id,
+        student_ids=student_ids,
+        earlier_only=arrears_only,
+    )
+    return accounts, selected
 
 
 def earlier_years_due(

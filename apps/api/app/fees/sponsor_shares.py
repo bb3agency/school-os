@@ -16,13 +16,14 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.fees import sponsor_repository as srepo
+from app.fees.account_scope import AccountIds
 from app.fees.money import ZERO, amount, percent_of, spread, total
 
 Key = tuple[int, uuid.UUID | None]
@@ -54,7 +55,7 @@ def expected_of(targets: Iterable[Mapping[str, Any]] | None) -> dict[Key, Decima
 
 
 def claims_by_account(
-    session: Session, account_ids: Collection[uuid.UUID]
+    session: Session, account_ids: AccountIds
 ) -> dict[uuid.UUID, dict[Key, list[Claim]]]:
     """Per account and line, the approved sponsorships' claims (expected less net paid), in the
     order they were approved."""
