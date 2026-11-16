@@ -363,6 +363,9 @@ Platform roles belong to SchoolOS staff (operators), not to schools (ADR-0013). 
 | platform.incidents.manage ᴿ 2P (R3-1B: incident records; two operators confirm the affected schools) | ✓ | ✓ | — | — | — |
 | platform.groups.read (FA-09, ADR-0069: school groups and their schools) | ✓ | — | — | ✓ | ✓ |
 | platform.groups.manage ᴿ (create groups, attach and detach schools, the group billing account) | ✓ | — | — | ✓ | — |
+| platform.incidents.contact ᴿ (F11-E: designate SchoolOS's CERT-In point of contact, name and role only) | ✓ | — | — | — | — |
+| platform.drills.read (F11-E: restore drill records, RPO/RTO against targets) | ✓ | ✓ | — | — | ✓ |
+| platform.drills.manage ᴿ (F11-E: record restore drills) | ✓ | ✓ | — | — | — |
 
 `platform_support` is unrelated: it is the tenant-side temporary role granted by break-glass (§6.4).
 
