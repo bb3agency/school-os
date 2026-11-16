@@ -150,10 +150,14 @@ export function saveEntries(
   part: PartKey,
   domain: string,
   entries: readonly EntryIn[],
+  idempotencyKey: string,
 ): Promise<EntriesWriteOut> {
+  // ADR-0078 (FR-HPC-041, FR-HPC-045): one key per version of what was typed, so a retry after
+  // a lost answer is replayed by the school instead of refused as changed (412).
   return unwrap(
     api.PUT("/api/v1/sections/{section_id}/hpc/entries", {
       params: { path: { section_id: sectionId } },
+      headers: { "Idempotency-Key": idempotencyKey },
       body: { term, part, domain, entries: [...entries] },
     }),
   );
