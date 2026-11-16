@@ -8,6 +8,7 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { components } from "@schoolos/api-client";
+import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
@@ -869,7 +870,9 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
   // A plain list in the API (not a page): the paged fallback below made the school settings
   // screen's certificate format card fail (`.find` on an object).
   if (path === "/api/v1/certificates/formats") return [200, []];
-  if (path.startsWith("/api/v1/")) return [200, page([])];
+  // A record or single-object GET that no stand-in knows answers 404 as the API would; the
+  // paged empty list in its place made those pages crash (a11y-api.ts, NFR-A11Y-008).
+  if (path.startsWith("/api/v1/")) return a11yFallback(method, path) ?? [200, page([])];
   return [404, { type: "about:blank", title: "Not found", status: 404, code: "not_found" }];
 }
 
@@ -1009,6 +1012,7 @@ async function startApi(): Promise<Server> {
           body,
         ) ??
         journeyAnswer(method, url, subject, body) ??
+        a11yAnswer(method, url.pathname) ??
         apiAnswer(method, url.pathname, subject),
     );
     if (status === 204) {
