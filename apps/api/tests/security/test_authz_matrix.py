@@ -3535,6 +3535,23 @@ SPECS.update(_hpc().matrix_specs(_m5_s9a))  # ADR-0066 (D90)
 SPECS.update(_ptm().matrix_specs(_m5_s9a))  # Wave F7 (FR-PTM-001, FR-PTM-020)
 
 
+def _exams() -> ModuleType:
+    """tests/academics/exam_security_support.py (wave F10 exam schedule and seating)."""
+    name = "sos_test_exam_security_support"
+    if name not in sys.modules:
+        path = Path(__file__).resolve().parents[1] / "academics" / "exam_security_support.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+SPECS.update(_exams().matrix_specs())  # Wave F10 (ADR-0074, FR-EXM-001)
+
+
 def _staff() -> ModuleType:
     """tests/staff/support.py (ADR-0067 staff register)."""
     name = "sos_test_staff_support"
@@ -3843,6 +3860,8 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         return int(_report_card_links().MATRIX_STATUS[(method, path)])  # FR-PUB-025: links off
     if (method, path) in _hpc().MATRIX_STATUS:
         return int(_hpc().MATRIX_STATUS[(method, path)])  # ADR-0066: guard passed
+    if (method, path) in _exams().MATRIX_STATUS:
+        return int(_exams().MATRIX_STATUS[(method, path)])  # F10: guard passed
     if (method, path) in _ptm().MATRIX_STATUS:
         return int(_ptm().MATRIX_STATUS[(method, path)])  # F7: guard passed
     if (method, path) in _eligibility().MATRIX_STATUS:

@@ -57,6 +57,9 @@ import app.identity.service  # isort: skip
 # Offboarding (FR-PLT-005, ADR-0029): every module that owns school data registers its purge with
 # app.tenancy at import; the purge refuses to run unless all of them are registered.
 import app.academics.service  # isort: skip
+
+# ADR-0074 (FR-EXM-030): hall tickets build their one-PDF module document (exports registry).
+import app.exports.hall_tickets  # isort: skip
 import app.admin.service  # isort: skip
 import app.admissions.service  # isort: skip
 import app.hpc.service  # isort: skip

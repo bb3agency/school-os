@@ -335,6 +335,13 @@ routes:
   # Wave F7 (FR-PTM-013): a section's PTM pack PDF; the invitation preview.
   POST /api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack: [exports, render]
   GET /api/v1/ptm-pack-files/{export_id}/download-url: [exports]
+  # Wave F10 (ADR-0074; FR-EXM-025..040): hall tickets (print view and PDF), door lists and the
+  # duty chart print views.
+  GET /api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print: [render]
+  POST /api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf: [exports, render]
+  GET /api/v1/hall-ticket-files/{export_id}/download-url: [exports]
+  GET /api/v1/seating-plans/{seating_plan_id}/door-lists/print: [render]
+  GET /api/v1/exams/{exam_id}/duty-chart/print: [render]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
   # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
   GET /api/v1/compliance/wellbeing/print: [render]

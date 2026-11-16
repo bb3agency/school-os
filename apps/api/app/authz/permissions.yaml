@@ -319,6 +319,18 @@ permissions:
     description: "Tick which families came to a parent-teacher meeting (class teachers: their sections)"
     sensitivity: sensitive
     step_up: false
+  # Wave F10 internal exam schedule, seating plans, hall tickets and invigilation (ADR-0074;
+  # 0137_exam_seating; FR-EXM-*): read follows the membership's scopes for papers and hall
+  # tickets (class teachers: their sections); seating plans, door lists and the duty chart are
+  # school-wide reads; manage is school-wide only. Hall tickets never check fees (D16).
+  exam.schedule.read:
+    description: "See the exam schedule, your invigilation duties and print hall tickets (class teachers: their sections); seating plans, door lists and the duty chart school-wide"
+    sensitivity: sensitive
+    step_up: false
+  exam.schedule.manage:
+    description: Plan the exam schedule, rooms, seating plans and invigilation duties, and unlock a printed seating plan with a reason
+    sensitivity: sensitive
+    step_up: false
   # FT-08 year-end progression pack (D85; 0090_year_end; FR-YRE-*): school-wide only.
   year_result.read:
     description: See annual results, held-back decisions and the UDISE+ progression sheet

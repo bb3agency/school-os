@@ -279,6 +279,18 @@ classes:
     erasure: refused_official_record
     source: Recorded by teachers
 
+  # ADR-0074 (0137_exam_seating): the internal exam schedule, rooms, seating plans and duties.
+  exam_seating:
+    label: Exam schedule, seating plans and invigilation duties
+    owner: academics
+    tables: [sis.exam_schedule_entries, sis.exam_rooms, sis.seating_plans, sis.seating_plan_rooms,
+             sis.seat_assignments, sis.invigilation_duties]
+    classification: C2
+    docs_row: Exam schedule and seating
+    retention: Life of the school (school records)
+    basis: The school's own exam timetable, where each student sat each paper and who invigilated are part of the school's record of conducting its exams.
+    erasure: refused_official_record
+    source: Planned by the office or the exam coordinator
   report_cards:
     label: Computed results, report-card remarks and printed report cards
     owner: academics
