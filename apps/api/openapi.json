@@ -13197,6 +13197,16 @@
             "title": "Difference",
             "type": "string"
           },
+          "kind": {
+            "description": "What the ledger stands for: a student's (or family's) own party, the receivable ledger, or a sponsor's ledger (wave F10, FR-TALLY-038)",
+            "enum": [
+              "student",
+              "receivable",
+              "sponsor"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "ledger_name": {
             "title": "Ledger Name",
             "type": "string"
@@ -13224,7 +13234,7 @@
             "type": "string"
           },
           "students": {
-            "description": "Students the ledger stands for",
+            "description": "Students the ledger stands for (a sponsor's: the students its receipts were for)",
             "title": "Students",
             "type": "integer"
           },
@@ -13243,6 +13253,7 @@
         },
         "required": [
           "ledger_name",
+          "kind",
           "state",
           "tally_balance",
           "schoolos_balance",
@@ -21453,6 +21464,12 @@
       "DerivedValueOut": {
         "description": "A value filled from SchoolOS records as it is now (school settings or derived).",
         "properties": {
+          "from_staff_register": {
+            "default": false,
+            "description": "Filled from the staff register now (the teacher counts and the staff by category while the register is chosen and on; FR-DISC-025). Counts only.",
+            "title": "From Staff Register",
+            "type": "boolean"
+          },
           "table": {
             "anyOf": [
               {
@@ -39678,6 +39695,26 @@
             "title": "Schoolos Total",
             "type": "string"
           },
+          "sponsor_ledgers": {
+            "description": "Sponsor ledgers compared (FR-TALLY-038)",
+            "title": "Sponsor Ledgers",
+            "type": "integer"
+          },
+          "sponsor_party": {
+            "description": "``sponsor``: sponsor receipts are compared on the sponsors' ledgers and left out of the students' side (FR-TALLY-036..038); ``student``: on the family's party",
+            "enum": [
+              "sponsor",
+              "student"
+            ],
+            "title": "Sponsor Party",
+            "type": "string"
+          },
+          "sponsor_share": {
+            "description": "What sponsor receipts paid (net of cancellations and refunds) up to the as-of date: left out of the students' side and compared on the sponsors' ledgers; 0 with ``sponsor_party`` ``student`` (FR-TALLY-037)",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Sponsor Share",
+            "type": "string"
+          },
           "tally_total": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Tally Total",
@@ -39686,12 +39723,15 @@
         },
         "required": [
           "party_mode",
+          "sponsor_party",
           "as_of",
           "compared",
           "matching",
           "differing",
           "tally_total",
           "schoolos_total",
+          "sponsor_ledgers",
+          "sponsor_share",
           "not_exported",
           "rows"
         ],

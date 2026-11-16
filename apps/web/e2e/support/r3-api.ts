@@ -786,7 +786,9 @@ function draft(): Schemas["DisclosureDraftOut"] {
   return {
     format_key: FORMAT.key,
     format_version: FORMAT.version,
-    from_schoolos: { school_name: { value: DISCLOSURE_SCHOOL, table: null } },
+    from_schoolos: {
+      school_name: { value: DISCLOSURE_SCHOOL, table: null, from_staff_register: false },
+    },
     inputs: { affiliation_no: "SYN0000001" },
     documents: {},
     missing: [],

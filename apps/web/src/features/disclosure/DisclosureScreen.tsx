@@ -96,6 +96,9 @@ function FromSchoolOs({ item, shown }: { item: FormatItem; shown: DerivedValue |
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-semibold text-ink">{item.label}</p>
         <Pill variant="tag">{t("fromSchoolOs")}</Pill>
+        {shown?.from_staff_register ? (
+          <Pill variant="tag">{t("teacherSource.fromRegister")}</Pill>
+        ) : null}
       </div>
       <ShownValue value={shown?.value ?? null} table={shown?.table ?? null} />
       <p className="text-sm text-ink-muted">
