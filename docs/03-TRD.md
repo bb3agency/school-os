@@ -2802,6 +2802,47 @@ Code: `app/platform/host_compat.py` (pinned lenient models, ignored-name logging
 
 *As built (wave F12-H, 2026-11-17):* FR-PLT-106..112 are built and tested (`apps/api/tests/platform/test_host_compat.py`; `test_heartbeat.py::test_SEC_028_fuzzed_unknown_fields_are_ignored_not_kept`; `test_whatsapp_relay.py::test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked`). No schema, migration or OpenAPI change (the heartbeat and relay bodies are read raw, not declared). Not built: a per-deployment count of ignored fields in the fleet view (it would need a column; the log line carries it).
 
+### 3.71 CI tiers and web budgets (NFR-PERF-026..032, NFR-MNT-003..006) (wave F12-J; lead decision D95, PO to confirm)
+
+This section covers:
+
+- the CI tiers: `Makefile`, `.github/workflows/ci.yml` and `nightly.yml`, the pytest markers in
+  `pyproject.toml`, and the guard test `apps/api/tests/deploy/test_ci_tiers.py`;
+- the web budgets: `scripts/check-web-budgets.mjs`, `apps/web/perf-budgets.json` and
+  `docs/perf/web-budgets.md`.
+
+| ID | Requirement | V |
+|---|---|---|
+| NFR-PERF-026 | Every test module in `apps/api/tests/perf` MUST carry the `perf` pytest marker. `make test-api` MUST leave the marker out (`-m "not perf and not fuzz"`). On every pull request the perf tier (statement budgets and hot-path plans) MUST run in its own CI job `perf` (`make test-perf`), in parallel with `test (test-api)`. `ci-ok` MUST need that job. | T |
+| NFR-PERF-027 | Nightly MUST run the perf tier with the latency report on (`SOS_PERF_REPORT=1`) and upload it as the artifact `perf-latency-report`, kept 30 days. The test writes the markdown table to `SOS_PERF_REPORT_FILE`. The report measures and is never asserted (NFR-PERF-021). | T |
+| NFR-PERF-028 | The API fuzz suite (`tests/security/test_api_fuzz.py`) MUST carry the `fuzz` marker and stay out of `make test-api`. On pull requests it MUST run at the default depth (6 examples per operation) inside `make test-security` (job `authz-suite`). No `ci.yml` job may set `SOS_FUZZ_EXAMPLES`. Nightly MUST run `make test-fuzz` with `SOS_FUZZ_EXAMPLES=60` (job `fuzz-deep`). | T |
+| NFR-PERF-029 | The targets `make test-perf` and `make test-fuzz` MUST exist. `make check` MUST run `test`, `test-perf` and `test-fuzz`, so that, as before, it covers the whole Python suite and stays "what CI runs". | T |
+| NFR-PERF-030 | The first-load JavaScript of every web route MUST be measured from the `next build` manifests: the build's `rootMainFiles` plus the route's `entryJSFiles`, in gzip bytes. Each route MUST have a budget in the versioned file `apps/web/perf-budgets.json`, set to the measured value plus 10 % *(Lead decision D95, PO to confirm)*. The shared root JS has its own budget. | T |
+| NFR-PERF-031 | CI MUST check the budgets right after the web build (`make web-budgets` in `e2e (1/2)`). The check fails when a route is over budget, when a page has no budget, or when a budget names a route that is no longer built. A component shared by every console page (the shell) MUST NOT import a feature's heavy client modules. Example: the Ask sidebar list imports `features/ask/events.ts`, not the chat controller and zod. | T |
+| NFR-PERF-032 | A budget MAY be raised only with a note in the PR naming the import that grew. After a reduction, budgets are regenerated (`--update`). A heavy client-only component (chart, data grid, PDF preview, rarely opened dialog) SHOULD be loaded with `next/dynamic` or kept a server component. | I |
+| NFR-MNT-003 | A test suite that adds more than about one minute to `make test-api` MUST get a pytest marker, its own make target and CI job (or a nightly job), and an entry in docs/12 §9.1. A heavy suite is never left out by skipping. | I |
+| NFR-MNT-004 | Every CI tier MUST be runnable locally with the same make target its CI job calls (local == CI). | T |
+| NFR-MNT-005 | The coverage gate (`fail_under`) applies to the `make test-api` run, which now leaves out the perf and fuzz tiers. The lead re-measures it on the next full run and lowers `fail_under` only if that run shows those tiers carried coverage. *(Lead decision D95, PO to confirm.)* | I |
+| NFR-MNT-006 | New CI jobs MUST reuse the existing local actions (`setup-toolchain`) and the third-party actions the workflows already use, each pinned by full commit SHA (W3-04, `tests/deploy/test_workflows.py`). No new third-party action is added for the tiers or the budgets. | T |
+
+*As built (wave F12-J, 2026-11-17):*
+
+- NFR-PERF-026..032 and NFR-MNT-003..006 are built.
+  - Guard tests: `apps/api/tests/deploy/test_ci_tiers.py` pins the markers, the make recipes and
+    the workflow jobs.
+  - Web budgets: `scripts/check-web-budgets.mjs` with `apps/web/perf-budgets.json` (227 routes).
+- `make test-perf` passed locally (42 tests, about 6 minutes on the workstation, with the
+  latency report on).
+- Web reduction: the Ask sidebar list no longer pulls the chat controller and zod into the shell.
+  - 26 routes are 40.6 KB gzip lighter, 166 are lighter by more than 5 KB, and no route grew by
+    more than 0.1 KB.
+  - The mean first-load JS fell from 282.4 KB to 273.8 KB. Measurements and findings are in
+    `docs/perf/web-budgets.md`.
+- Lead decision D95, PO to confirm:
+  - the 10 % budget margin;
+  - gzip as the unit;
+  - the coverage rule of NFR-MNT-005.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

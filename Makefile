@@ -45,7 +45,7 @@ E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles telugu-review test test-api test-web test-security eval-live eval-embeddings eval-embeddings-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi tf-validate
 
 help: ## List targets
@@ -116,8 +116,17 @@ endif
 
 test: test-api test-web ## Run all unit/integration tests
 
-test-api: ## Python tests (real Postgres via testcontainers) with coverage
-	$(UV) run pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
+# CI tiers (docs/12 §9.1, NFR-PERF-026..029): test-api leaves out the heavy perf and fuzz suites
+# (pytest markers in pyproject.toml); they run in their own targets and CI jobs. `make check` runs
+# all three, so it stays everything CI runs.
+test-api: ## Python tests (real Postgres via testcontainers) with coverage; without the perf and fuzz tiers
+	$(UV) run pytest -m "not perf and not fuzz" --cov --cov-report=term-missing:skip-covered --cov-report=xml
+
+test-perf: ## Large-school statement budgets and query plans (marker perf); SOS_PERF_REPORT=1 adds the latency report
+	$(UV) run pytest -m perf apps/api/tests/perf -q
+
+test-fuzz: ## API fuzz suite only (marker fuzz); SOS_FUZZ_EXAMPLES per operation (default 6, nightly 60)
+	SOS_FUZZ_EXAMPLES=$${SOS_FUZZ_EXAMPLES:-6} $(UV) run pytest -m fuzz apps/api/tests/security -q
 
 test-order: ## Python tests in a shuffled order (pytest-random-order); reproduce with ORDER_SEED=<printed seed>
 	$(UV) run pytest -q -p no:cacheprovider --random-order-bucket=$(ORDER_BUCKET) $(if $(ORDER_SEED),--random-order-seed=$(ORDER_SEED),)
@@ -130,6 +139,9 @@ test-security: ## Security suites: RLS catalog, tenant isolation, authz, BOLA
 
 migration-check: ## Upgrade/downgrade round trip on a fresh database
 	$(UV) run pytest apps/api/tests/migrations -q
+
+web-budgets: ## First-load JS per route against apps/web/perf-budgets.json (after `next build`; NFR-PERF-030..032)
+	node scripts/check-web-budgets.mjs --report
 
 test-web: ## Web unit tests (vitest)
 ifneq ($(HAS_WEB),)
@@ -246,4 +258,4 @@ eval-embeddings-live: ## ADR-0006 embeddings comparison against Vertex AI / Voya
 synthetic-check: ## Read-only: synthetic schools and rows left by seed-synthetic (exit 1 in staging/prod)
 	$(UV) run python -m app.devtools.synthetic_check $(ARGS)
 
-check: lint typecheck test security ## Everything CI runs
+check: lint typecheck test test-perf test-fuzz security ## Everything CI runs (test-api + test-perf + test-fuzz = the whole Python suite)

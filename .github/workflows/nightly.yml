@@ -1,5 +1,6 @@
 # Nightly checks (docs/12 §9 release gates, docs/07 §15).
 #   - full test suite incl. security suites and migrations
+#   - the perf tier with the latency report, and the API fuzz suite at 60 examples (docs/12 §9.1)
 #   - the wide responsive e2e sweep (ten viewports; `make e2e` runs on every PR)
 #   - dependency/secret/IaC re-scan (new CVEs appear without code changes)
 #   - OWASP ZAP baseline against staging (placeholder: passive scan, report only)
@@ -44,6 +45,48 @@ jobs:
         run: make test-security
       - name: make migration-check
         run: make migration-check
+
+  perf-report:
+    # The perf tier with the latency report (docs/12 §9.1, NFR-PERF-027): statement budgets and
+    # query plans as on every PR, plus p50/p95 per hot screen on the synthetic large school. The
+    # report measures and does not judge (runner timings vary); it is uploaded as a markdown file.
+    name: perf (with latency report)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOS_PERF_REPORT: "1"
+      SOS_PERF_REPORT_FILE: perf-report/latency.md
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - name: make test-perf (latency report on)
+        run: make test-perf
+      - name: Upload latency report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-latency-report
+          path: perf-report/
+          retention-days: 30
+          if-no-files-found: warn
+
+  fuzz-deep:
+    # The API fuzz suite ten times deeper than on PRs (NFR-PERF-028): 60 derandomized examples per
+    # operation instead of 6.
+    name: api fuzz (60 examples)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SOS_FUZZ_EXAMPLES: "60"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - name: make test-fuzz (SOS_FUZZ_EXAMPLES=60)
+        run: make test-fuzz
 
   test-order:
     # Order dependence (docs/12 §9): the Python suites with modules and the tests inside each

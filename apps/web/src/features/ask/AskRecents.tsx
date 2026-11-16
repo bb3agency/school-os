@@ -5,7 +5,7 @@ import { useId } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { NEW_CHAT_EVENT } from "./chat";
+import { NEW_CHAT_EVENT } from "./events";
 import { RECENT_COUNT, titleOf, useConversationList } from "./conversations";
 
 const row =

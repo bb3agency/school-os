@@ -1,0 +1,920 @@
+{
+  "$comment": "First-load JS per route in gzip bytes (NFR-PERF-030). Budget = measured + margin. Regenerate with `node scripts/check-web-budgets.mjs --update` after `next build`; a raised budget needs a note in the PR (NFR-PERF-032). docs/perf/web-budgets.md.",
+  "unit": "gzip bytes",
+  "margin": 0.1,
+  "measured_on": "2026-11-17",
+  "shared": {
+    "measured": 131867,
+    "budget": 145054
+  },
+  "routes": {
+    "/_global-error": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/_not-found": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/[locale]": {
+      "measured": 309853,
+      "budget": 340839
+    },
+    "/[locale]/[...rest]": {
+      "measured": 161707,
+      "budget": 177878
+    },
+    "/[locale]/about": {
+      "measured": 216406,
+      "budget": 238047
+    },
+    "/[locale]/admissions": {
+      "measured": 299720,
+      "budget": 329692
+    },
+    "/[locale]/admissions/board": {
+      "measured": 288404,
+      "budget": 317245
+    },
+    "/[locale]/admissions/enquiries/[enquiryId]": {
+      "measured": 296444,
+      "budget": 326089
+    },
+    "/[locale]/admissions/reports": {
+      "measured": 296163,
+      "budget": 325780
+    },
+    "/[locale]/admissions/settings": {
+      "measured": 289803,
+      "budget": 318784
+    },
+    "/[locale]/admissions/today": {
+      "measured": 299720,
+      "budget": 329692
+    },
+    "/[locale]/apaar": {
+      "measured": 308228,
+      "budget": 339051
+    },
+    "/[locale]/apaar/students/[studentId]": {
+      "measured": 305428,
+      "budget": 335971
+    },
+    "/[locale]/ask": {
+      "measured": 324812,
+      "budget": 357294
+    },
+    "/[locale]/ask/c/[conversationId]": {
+      "measured": 324812,
+      "budget": 357294
+    },
+    "/[locale]/ask/gaps": {
+      "measured": 305730,
+      "budget": 336303
+    },
+    "/[locale]/ask/history": {
+      "measured": 309048,
+      "budget": 339953
+    },
+    "/[locale]/ask/memory": {
+      "measured": 310200,
+      "budget": 341220
+    },
+    "/[locale]/ask/search": {
+      "measured": 302805,
+      "budget": 333086
+    },
+    "/[locale]/ask/verified": {
+      "measured": 305660,
+      "budget": 336226
+    },
+    "/[locale]/attendance": {
+      "measured": 302925,
+      "budget": 333218
+    },
+    "/[locale]/attendance-eligibility": {
+      "measured": 306802,
+      "budget": 337483
+    },
+    "/[locale]/attendance-eligibility/condonations": {
+      "measured": 296301,
+      "budget": 325932
+    },
+    "/[locale]/attendance-eligibility/letters": {
+      "measured": 296324,
+      "budget": 325957
+    },
+    "/[locale]/audit": {
+      "measured": 257662,
+      "budget": 283429
+    },
+    "/[locale]/audit/verify": {
+      "measured": 250790,
+      "budget": 275869
+    },
+    "/[locale]/break-glass": {
+      "measured": 297833,
+      "budget": 327617
+    },
+    "/[locale]/break-glass/[grantId]": {
+      "measured": 297833,
+      "budget": 327617
+    },
+    "/[locale]/brief": {
+      "measured": 252960,
+      "budget": 278256
+    },
+    "/[locale]/certificates": {
+      "measured": 257804,
+      "budget": 283585
+    },
+    "/[locale]/certificates/[certificateId]": {
+      "measured": 296964,
+      "budget": 326661
+    },
+    "/[locale]/certificates/tc-requests": {
+      "measured": 298712,
+      "budget": 328584
+    },
+    "/[locale]/change-requests": {
+      "measured": 292005,
+      "budget": 321206
+    },
+    "/[locale]/change-requests/[changeRequestId]": {
+      "measured": 301291,
+      "budget": 331421
+    },
+    "/[locale]/change-requests/new": {
+      "measured": 301658,
+      "budget": 331824
+    },
+    "/[locale]/choose-school": {
+      "measured": 180683,
+      "budget": 198752
+    },
+    "/[locale]/circulars": {
+      "measured": 292585,
+      "budget": 321844
+    },
+    "/[locale]/circulars/[documentId]": {
+      "measured": 306033,
+      "budget": 336637
+    },
+    "/[locale]/completeness": {
+      "measured": 291352,
+      "budget": 320488
+    },
+    "/[locale]/compliance": {
+      "measured": 301989,
+      "budget": 332188
+    },
+    "/[locale]/compliance/acknowledge": {
+      "measured": 290538,
+      "budget": 319592
+    },
+    "/[locale]/compliance/checks": {
+      "measured": 302391,
+      "budget": 332631
+    },
+    "/[locale]/compliance/committees": {
+      "measured": 302439,
+      "budget": 332683
+    },
+    "/[locale]/compliance/committees/[committeeId]": {
+      "measured": 306932,
+      "budget": 337626
+    },
+    "/[locale]/compliance/committees/[committeeId]/meetings/[meetingId]": {
+      "measured": 289209,
+      "budget": 318130
+    },
+    "/[locale]/compliance/inspection": {
+      "measured": 302643,
+      "budget": 332908
+    },
+    "/[locale]/compliance/policies": {
+      "measured": 301999,
+      "budget": 332199
+    },
+    "/[locale]/compliance/policies/[policyId]": {
+      "measured": 303842,
+      "budget": 334227
+    },
+    "/[locale]/compliance/policies/templates": {
+      "measured": 284481,
+      "budget": 312930
+    },
+    "/[locale]/compliance/wellbeing": {
+      "measured": 299162,
+      "budget": 329079
+    },
+    "/[locale]/compliance/wellbeing/referrals": {
+      "measured": 300019,
+      "budget": 330021
+    },
+    "/[locale]/consents": {
+      "measured": 308956,
+      "budget": 339852
+    },
+    "/[locale]/dev/sign-in": {
+      "measured": 169663,
+      "budget": 186630
+    },
+    "/[locale]/dev/ui": {
+      "measured": 266226,
+      "budget": 292849
+    },
+    "/[locale]/documents": {
+      "measured": 303143,
+      "budget": 333458
+    },
+    "/[locale]/documents/[documentId]": {
+      "measured": 310854,
+      "budget": 341940
+    },
+    "/[locale]/documents/[documentId]/sheet": {
+      "measured": 304555,
+      "budget": 335011
+    },
+    "/[locale]/documents/new": {
+      "measured": 299763,
+      "budget": 329740
+    },
+    "/[locale]/exam-schedule": {
+      "measured": 296346,
+      "budget": 325981
+    },
+    "/[locale]/exam-schedule/[examId]": {
+      "measured": 288593,
+      "budget": 317453
+    },
+    "/[locale]/exam-schedule/plans/[planId]": {
+      "measured": 291321,
+      "budget": 320454
+    },
+    "/[locale]/exam-schedule/rooms": {
+      "measured": 296346,
+      "budget": 325981
+    },
+    "/[locale]/exports": {
+      "measured": 303350,
+      "budget": 333685
+    },
+    "/[locale]/exports/[exportId]": {
+      "measured": 298279,
+      "budget": 328107
+    },
+    "/[locale]/exports/enrolment-statistics": {
+      "measured": 315118,
+      "budget": 346630
+    },
+    "/[locale]/exports/new/precheck": {
+      "measured": 297028,
+      "budget": 326731
+    },
+    "/[locale]/exports/new/student-list": {
+      "measured": 296776,
+      "budget": 326454
+    },
+    "/[locale]/exports/scheme-packs": {
+      "measured": 315118,
+      "budget": 346630
+    },
+    "/[locale]/features": {
+      "measured": 216406,
+      "budget": 238047
+    },
+    "/[locale]/fees": {
+      "measured": 292149,
+      "budget": 321364
+    },
+    "/[locale]/fees/accounts/[accountId]": {
+      "measured": 355505,
+      "budget": 391056
+    },
+    "/[locale]/fees/addons": {
+      "measured": 258072,
+      "budget": 283880
+    },
+    "/[locale]/fees/approvals": {
+      "measured": 291559,
+      "budget": 320715
+    },
+    "/[locale]/fees/autopay": {
+      "measured": 296796,
+      "budget": 326476
+    },
+    "/[locale]/fees/before-exams": {
+      "measured": 308541,
+      "budget": 339396
+    },
+    "/[locale]/fees/cheques": {
+      "measured": 294593,
+      "budget": 324053
+    },
+    "/[locale]/fees/collect": {
+      "measured": 302912,
+      "budget": 333204
+    },
+    "/[locale]/fees/daily": {
+      "measured": 305152,
+      "budget": 335668
+    },
+    "/[locale]/fees/dues": {
+      "measured": 305152,
+      "budget": 335668
+    },
+    "/[locale]/fees/financing": {
+      "measured": 312293,
+      "budget": 343523
+    },
+    "/[locale]/fees/left-with-dues": {
+      "measured": 306713,
+      "budget": 337385
+    },
+    "/[locale]/fees/promises": {
+      "measured": 296662,
+      "budget": 326329
+    },
+    "/[locale]/fees/receipts": {
+      "measured": 258955,
+      "budget": 284851
+    },
+    "/[locale]/fees/receipts/[receiptId]": {
+      "measured": 301492,
+      "budget": 331642
+    },
+    "/[locale]/fees/reconcile": {
+      "measured": 302151,
+      "budget": 332367
+    },
+    "/[locale]/fees/reconcile/online": {
+      "measured": 298375,
+      "budget": 328213
+    },
+    "/[locale]/fees/reports": {
+      "measured": 301084,
+      "budget": 331193
+    },
+    "/[locale]/fees/reports/[report]": {
+      "measured": 301084,
+      "budget": 331193
+    },
+    "/[locale]/fees/setup": {
+      "measured": 299108,
+      "budget": 329019
+    },
+    "/[locale]/fees/siblings": {
+      "measured": 298617,
+      "budget": 328479
+    },
+    "/[locale]/fees/sponsors": {
+      "measured": 296634,
+      "budget": 326298
+    },
+    "/[locale]/fees/sponsors/[sponsorId]": {
+      "measured": 298548,
+      "budget": 328403
+    },
+    "/[locale]/fees/tax-certificates": {
+      "measured": 303903,
+      "budget": 334294
+    },
+    "/[locale]/findings": {
+      "measured": 301981,
+      "budget": 332180
+    },
+    "/[locale]/findings/[findingId]": {
+      "measured": 293795,
+      "budget": 323175
+    },
+    "/[locale]/findings/calendar": {
+      "measured": 298491,
+      "budget": 328341
+    },
+    "/[locale]/findings/fix-letters": {
+      "measured": 294984,
+      "budget": 324483
+    },
+    "/[locale]/findings/readiness": {
+      "measured": 311921,
+      "budget": 343114
+    },
+    "/[locale]/findings/readiness/[studentId]": {
+      "measured": 297850,
+      "budget": 327635
+    },
+    "/[locale]/findings/readiness/apaar-board": {
+      "measured": 259579,
+      "budget": 285537
+    },
+    "/[locale]/findings/readiness/follow-ups": {
+      "measured": 297762,
+      "budget": 327539
+    },
+    "/[locale]/findings/rules": {
+      "measured": 252214,
+      "budget": 277436
+    },
+    "/[locale]/findings/runs/[runId]": {
+      "measured": 292002,
+      "budget": 321203
+    },
+    "/[locale]/findings/udise-corrections": {
+      "measured": 296452,
+      "budget": 326098
+    },
+    "/[locale]/findings/udise-corrections/[requestId]": {
+      "measured": 296452,
+      "budget": 326098
+    },
+    "/[locale]/findings/udise-todo": {
+      "measured": 292640,
+      "budget": 321904
+    },
+    "/[locale]/flags": {
+      "measured": 298660,
+      "budget": 328526
+    },
+    "/[locale]/flags/[flagId]": {
+      "measured": 297928,
+      "budget": 327721
+    },
+    "/[locale]/follow-up-counts": {
+      "measured": 287897,
+      "budget": 316687
+    },
+    "/[locale]/go-live": {
+      "measured": 251082,
+      "budget": 276191
+    },
+    "/[locale]/hpc": {
+      "measured": 298312,
+      "budget": 328144
+    },
+    "/[locale]/hpc/setup": {
+      "measured": 296742,
+      "budget": 326417
+    },
+    "/[locale]/imports": {
+      "measured": 299737,
+      "budget": 329711
+    },
+    "/[locale]/imports/[importId]": {
+      "measured": 313686,
+      "budget": 345055
+    },
+    "/[locale]/imports/[importId]/sheet": {
+      "measured": 320194,
+      "budget": 352214
+    },
+    "/[locale]/marks": {
+      "measured": 303173,
+      "budget": 333491
+    },
+    "/[locale]/marks/board-marks": {
+      "measured": 256892,
+      "budget": 282582
+    },
+    "/[locale]/marks/second-exam": {
+      "measured": 259063,
+      "budget": 284970
+    },
+    "/[locale]/messages": {
+      "measured": 319579,
+      "budget": 351537
+    },
+    "/[locale]/messages/broadcasts/[broadcastId]": {
+      "measured": 317519,
+      "budget": 349271
+    },
+    "/[locale]/messages/closures": {
+      "measured": 303753,
+      "budget": 334129
+    },
+    "/[locale]/messages/numbers": {
+      "measured": 296865,
+      "budget": 326552
+    },
+    "/[locale]/messages/reach": {
+      "measured": 294276,
+      "budget": 323704
+    },
+    "/[locale]/messages/slips": {
+      "measured": 319579,
+      "budget": 351537
+    },
+    "/[locale]/no-access": {
+      "measured": 179016,
+      "budget": 196918
+    },
+    "/[locale]/notices": {
+      "measured": 295223,
+      "budget": 324746
+    },
+    "/[locale]/notices/[noticeId]": {
+      "measured": 312066,
+      "budget": 343273
+    },
+    "/[locale]/notifications": {
+      "measured": 250099,
+      "budget": 275109
+    },
+    "/[locale]/platform": {
+      "measured": 258782,
+      "budget": 284661
+    },
+    "/[locale]/platform/announcements": {
+      "measured": 256496,
+      "budget": 282146
+    },
+    "/[locale]/platform/audit": {
+      "measured": 265774,
+      "budget": 292352
+    },
+    "/[locale]/platform/break-glass": {
+      "measured": 265774,
+      "budget": 292352
+    },
+    "/[locale]/platform/drills": {
+      "measured": 259548,
+      "budget": 285503
+    },
+    "/[locale]/platform/flags": {
+      "measured": 265774,
+      "budget": 292352
+    },
+    "/[locale]/platform/fleet": {
+      "measured": 265774,
+      "budget": 292352
+    },
+    "/[locale]/platform/groups": {
+      "measured": 257045,
+      "budget": 282750
+    },
+    "/[locale]/platform/groups/[groupId]": {
+      "measured": 269706,
+      "budget": 296677
+    },
+    "/[locale]/platform/incidents": {
+      "measured": 259638,
+      "budget": 285602
+    },
+    "/[locale]/platform/incidents/[incidentId]": {
+      "measured": 264577,
+      "budget": 291035
+    },
+    "/[locale]/platform/invoices": {
+      "measured": 269906,
+      "budget": 296897
+    },
+    "/[locale]/platform/invoices/[invoiceId]": {
+      "measured": 267949,
+      "budget": 294744
+    },
+    "/[locale]/platform/operators": {
+      "measured": 258386,
+      "budget": 284225
+    },
+    "/[locale]/platform/plans": {
+      "measured": 269906,
+      "budget": 296897
+    },
+    "/[locale]/platform/provision": {
+      "measured": 251235,
+      "budget": 276359
+    },
+    "/[locale]/platform/schools": {
+      "measured": 258782,
+      "budget": 284661
+    },
+    "/[locale]/platform/schools/[schoolId]": {
+      "measured": 280561,
+      "budget": 308618
+    },
+    "/[locale]/platform/subscriptions": {
+      "measured": 269906,
+      "budget": 296897
+    },
+    "/[locale]/platform/support": {
+      "measured": 261199,
+      "budget": 287319
+    },
+    "/[locale]/platform/support/[ticketId]": {
+      "measured": 261199,
+      "budget": 287319
+    },
+    "/[locale]/platform/usage": {
+      "measured": 265774,
+      "budget": 292352
+    },
+    "/[locale]/platform/whatsapp-relay": {
+      "measured": 255942,
+      "budget": 281537
+    },
+    "/[locale]/pricing": {
+      "measured": 217197,
+      "budget": 238917
+    },
+    "/[locale]/privacy/breaches": {
+      "measured": 256012,
+      "budget": 281614
+    },
+    "/[locale]/privacy/breaches/[breachId]": {
+      "measured": 308440,
+      "budget": 339284
+    },
+    "/[locale]/privacy/breaches/[breachId]/drafts/[draft]/print": {
+      "measured": 249566,
+      "budget": 274523
+    },
+    "/[locale]/privacy/breaches/new": {
+      "measured": 289192,
+      "budget": 318112
+    },
+    "/[locale]/privacy/holds": {
+      "measured": 297594,
+      "budget": 327354
+    },
+    "/[locale]/privacy/notices": {
+      "measured": 304369,
+      "budget": 334806
+    },
+    "/[locale]/privacy/notices/[noticeId]/delivery": {
+      "measured": 256458,
+      "budget": 282104
+    },
+    "/[locale]/privacy/notices/whatsapp": {
+      "measured": 256458,
+      "budget": 282104
+    },
+    "/[locale]/privacy/readiness": {
+      "measured": 296842,
+      "budget": 326527
+    },
+    "/[locale]/privacy/requests": {
+      "measured": 301643,
+      "budget": 331808
+    },
+    "/[locale]/privacy/requests/[requestId]": {
+      "measured": 306347,
+      "budget": 336982
+    },
+    "/[locale]/privacy/requests/new": {
+      "measured": 291137,
+      "budget": 320251
+    },
+    "/[locale]/ptm": {
+      "measured": 298433,
+      "budget": 328277
+    },
+    "/[locale]/ptm/[ptmId]": {
+      "measured": 305019,
+      "budget": 335521
+    },
+    "/[locale]/register-photos": {
+      "measured": 262131,
+      "budget": 288345
+    },
+    "/[locale]/register-photos/[batchId]": {
+      "measured": 266991,
+      "budget": 293691
+    },
+    "/[locale]/register-photos/[batchId]/next": {
+      "measured": 312930,
+      "budget": 344223
+    },
+    "/[locale]/register-photos/items/[itemId]": {
+      "measured": 312930,
+      "budget": 344223
+    },
+    "/[locale]/registers": {
+      "measured": 251931,
+      "budget": 277125
+    },
+    "/[locale]/report-cards": {
+      "measured": 302962,
+      "budget": 333259
+    },
+    "/[locale]/report-cards/schemes": {
+      "measured": 297472,
+      "budget": 327220
+    },
+    "/[locale]/security": {
+      "measured": 216406,
+      "budget": 238047
+    },
+    "/[locale]/settings/ai-data": {
+      "measured": 250081,
+      "budget": 275090
+    },
+    "/[locale]/settings/billing": {
+      "measured": 257627,
+      "budget": 283390
+    },
+    "/[locale]/settings/consent-purposes": {
+      "measured": 296109,
+      "budget": 325720
+    },
+    "/[locale]/settings/data-export": {
+      "measured": 294623,
+      "budget": 324086
+    },
+    "/[locale]/settings/disclosure": {
+      "measured": 309278,
+      "budget": 340206
+    },
+    "/[locale]/settings/fees": {
+      "measured": 290808,
+      "budget": 319889
+    },
+    "/[locale]/settings/fees/financing": {
+      "measured": 294456,
+      "budget": 323902
+    },
+    "/[locale]/settings/payments": {
+      "measured": 291598,
+      "budget": 320758
+    },
+    "/[locale]/settings/payments/callback": {
+      "measured": 284863,
+      "budget": 313350
+    },
+    "/[locale]/settings/privacy": {
+      "measured": 295545,
+      "budget": 325100
+    },
+    "/[locale]/settings/retention": {
+      "measured": 291170,
+      "budget": 320287
+    },
+    "/[locale]/settings/school": {
+      "measured": 295511,
+      "budget": 325063
+    },
+    "/[locale]/settings/structure": {
+      "measured": 297865,
+      "budget": 327652
+    },
+    "/[locale]/settings/structure/calendar": {
+      "measured": 293809,
+      "budget": 323190
+    },
+    "/[locale]/settings/structure/promotions": {
+      "measured": 289825,
+      "budget": 318808
+    },
+    "/[locale]/settings/structure/subject-teachers": {
+      "measured": 290623,
+      "budget": 319686
+    },
+    "/[locale]/settings/structure/subjects": {
+      "measured": 296519,
+      "budget": 326171
+    },
+    "/[locale]/settings/structure/years/[yearId]/promotions": {
+      "measured": 300523,
+      "budget": 330576
+    },
+    "/[locale]/settings/tally": {
+      "measured": 293825,
+      "budget": 323208
+    },
+    "/[locale]/settings/tally/ledgers": {
+      "measured": 297012,
+      "budget": 326714
+    },
+    "/[locale]/settings/tally/vouchers": {
+      "measured": 292774,
+      "budget": 322052
+    },
+    "/[locale]/settings/upi": {
+      "measured": 254670,
+      "budget": 280137
+    },
+    "/[locale]/settings/users": {
+      "measured": 295986,
+      "budget": 325585
+    },
+    "/[locale]/settings/users/[userId]": {
+      "measured": 296160,
+      "budget": 325776
+    },
+    "/[locale]/settings/users/new": {
+      "measured": 293726,
+      "budget": 323099
+    },
+    "/[locale]/settings/whatsapp": {
+      "measured": 299814,
+      "budget": 329796
+    },
+    "/[locale]/signed-out": {
+      "measured": 167480,
+      "budget": 184229
+    },
+    "/[locale]/staff-register": {
+      "measured": 299387,
+      "budget": 329326
+    },
+    "/[locale]/staff-register/[staffId]": {
+      "measured": 297534,
+      "budget": 327288
+    },
+    "/[locale]/staff-register/safety": {
+      "measured": 293905,
+      "budget": 323296
+    },
+    "/[locale]/staff-register/trainings": {
+      "measured": 298725,
+      "budget": 328598
+    },
+    "/[locale]/staff-register/trainings/[trainingId]": {
+      "measured": 288672,
+      "budget": 317540
+    },
+    "/[locale]/step-up-complete": {
+      "measured": 171796,
+      "budget": 188976
+    },
+    "/[locale]/students": {
+      "measured": 298864,
+      "budget": 328751
+    },
+    "/[locale]/students/[studentId]": {
+      "measured": 333422,
+      "budget": 366765
+    },
+    "/[locale]/students/[studentId]/certificates/new": {
+      "measured": 294328,
+      "budget": 323761
+    },
+    "/[locale]/students/board-candidates": {
+      "measured": 256043,
+      "budget": 281648
+    },
+    "/[locale]/students/new": {
+      "measured": 302793,
+      "budget": 333073
+    },
+    "/[locale]/students/senior-precheck": {
+      "measured": 254190,
+      "budget": 279609
+    },
+    "/[locale]/students/senior-streams": {
+      "measured": 252953,
+      "budget": 278249
+    },
+    "/[locale]/students/senior-subjects": {
+      "measured": 256470,
+      "budget": 282117
+    },
+    "/[locale]/support": {
+      "measured": 296191,
+      "budget": 325811
+    },
+    "/[locale]/support/[ticketId]": {
+      "measured": 296191,
+      "budget": 325811
+    },
+    "/[locale]/tasks": {
+      "measured": 298662,
+      "budget": 328529
+    },
+    "/[locale]/welcome": {
+      "measured": 217197,
+      "budget": 238917
+    },
+    "/[locale]/year-end": {
+      "measured": 294060,
+      "budget": 323466
+    },
+    "/[locale]/year-end/progression": {
+      "measured": 295970,
+      "budget": 325567
+    },
+    "/d/[key]": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/p/expired": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/p/paid": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/p/view": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/v": {
+      "measured": 135404,
+      "budget": 148945
+    },
+    "/v/[code]": {
+      "measured": 135404,
+      "budget": 148945
+    }
+  }
+}

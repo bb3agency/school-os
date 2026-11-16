@@ -7,6 +7,9 @@ after one warm-up call; the p50 and p95 per path are printed as a markdown table
 the report by hand. Synthetic data only.
 
     SOS_PERF_REPORT=1 uv run pytest apps/api/tests/perf/test_latency_report.py -s -p no:logging
+
+``SOS_PERF_REPORT_FILE=<path>`` also writes the table as markdown to that file (the nightly job
+uploads it as an artifact; NFR-PERF-027).
 """
 
 from __future__ import annotations
@@ -15,12 +18,14 @@ import os
 import statistics
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 pytestmark = [
     pytest.mark.db,
+    pytest.mark.perf,
     pytest.mark.timeout(900),
     pytest.mark.skipif(
         os.environ.get("SOS_PERF_REPORT") != "1", reason="latency report: SOS_PERF_REPORT=1"
@@ -52,3 +57,12 @@ def test_NFR_PERF_021_latency_report(large: Any, api: Any) -> None:
         )
     print("\nLATENCY REPORT\n" + "\n".join(lines))  # noqa: T201 (report)
     print("\nFIXTURE " + repr(large.counts))  # noqa: T201 (report)
+    out = os.environ.get("SOS_PERF_REPORT_FILE", "")
+    if out:
+        target = Path(out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        body = "\n".join(lines)
+        target.write_text(
+            f"# Latency report (synthetic large school)\n\n{body}\n\nFixture: {large.counts!r}\n",
+            encoding="utf-8",
+        )
