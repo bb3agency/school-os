@@ -66,7 +66,8 @@ Two ways to count across schools exist:
    - **Stored bytes** (`storage_bytes`): the recorded `size_bytes` of every document version that
      is not `quarantined` (quarantined uploads are discarded, not kept; archived documents'
      versions are still stored, so they count). Certificate PDFs, exports and print jobs are
-     not counted in M0 (follow-up).
+     not counted in M0 (follow-up). *(Superseded by the amendment of 2026-11-16 below: they
+     are counted.)*
    Never a name, ID, admission number, title or file key of a student or document leaves the
    school's session.
 4. **Dedicated tier.** The host runs the same `usage.snapshot` locally (its own
@@ -93,7 +94,52 @@ Two ways to count across schools exist:
   (the school has not marked them left) are counted until the school updates the record; the
   readiness and data-quality checks already prompt for that.
 - Follow-up: count other stored files (certificate PDFs, export files) towards `storage_bytes`
-  when the `storage_gb` limit is first enforced commercially.
+  when the `storage_gb` limit is first enforced commercially. *(Done by the amendment of
+  2026-11-16 below.)*
+
+## Amendment 2026-11-16 (wave F12): generated files in stored bytes
+
+*(Lead decision D95, PO to confirm; FR-PLT-074..079.)*
+
+1. **What is counted.** `storage_bytes` is the sum of sizes recorded when each file was
+   written; S3 is never read (no list, head or inventory call from the meter):
+
+   | Kind | Where the size is recorded | Counted while |
+   |---|---|---|
+   | Documents the school uploaded | `kb.document_versions.size_bytes` | the version is not `quarantined` |
+   | Generated documents: certificate, fee receipt and report card PDFs (also tax certificates and holistic progress cards, stored under those purposes) | `kb.document_versions.size_bytes`, purpose from `kb.documents.purpose` | the version is not `quarantined` (archived or cancelled certificates' PDFs are still stored, so they count) |
+   | Export, board/portal pre-check and print-job files (hall tickets, consent forms, packs, ...) | `ops.export_files.size_bytes` | their export's `files_deleted_at` is null |
+   | The school's full data export archive | `ops.tenant_exports.size_bytes` | its `files_deleted_at` is null |
+
+   Generated documents were already inside `storage_bytes` (they are document versions); export
+   files and data exports are new. Expired or purged exports (`files_deleted_at` set) are not
+   stored and are not counted. The parent notice renders (`ops.parent_notices.pdf_key`,
+   `png_key`) and CBSE disclosure renders (`ops.disclosure_snapshots.pdf_key`, `html_key`) are
+   **not** counted: they are cached copies under the 7-day `export-7d` bucket rule, remade on
+   demand, and their rows cannot show whether the object still exists; recording a size for
+   them would count files the bucket already deleted. Derived page images and upload staging
+   objects are not counted either (no row records them; staging objects live at most an hour).
+2. **Relations.** The pinned list of §2 grows by three, still read only inside the school's own
+   `tenant_session` by `app/platform/usage.py` (no definer function, policy or grant):
+
+   | Relation | What is counted | Columns read |
+   |---|---|---|
+   | `kb.documents` | (also) which versions are generated documents | `tenant_id`, `id`, `purpose` |
+   | `kb.document_versions` | stored bytes | `tenant_id`, `document_id`, `status`, `size_bytes` |
+   | `ops.export_files` | export, pre-check and print-job bytes | `tenant_id`, `export_id`, `size_bytes` |
+   | `ops.exports` | whether the export's files are purged | `tenant_id`, `id`, `files_deleted_at` |
+   | `ops.tenant_exports` | full data export bytes | `tenant_id`, `size_bytes`, `files_deleted_at` |
+
+   `test_boundaries.py` (`SQL_ALLOWED`) and `test_usage_meters.py` pin the relations and the
+   columns per alias; the generated purposes copied into `usage.py` are pinned equal to
+   `documents.service.GENERATED_PURPOSES` by `test_usage_stored_files.py`.
+3. **Breakdown.** `platform.usage_daily.generated_file_bytes` (migration `0141_file_sizes`,
+   nullable, `<= storage_bytes`) keeps the generated part; the heartbeat's `usage` carries it as
+   an optional field (older hosts omit it: unknown). The school's Plan and billing page
+   (`stored_files`: `documents_bytes`, `generated_bytes`) and the operator usage view show the
+   split. Byte counts only: no file name, key, title or student.
+4. **Billing.** The `storage_gb` limit and its 80 % / 100 % crossings use the larger total. No
+   price, plan or `billing.yaml` value changes.
 
 ## Alternatives considered
 
