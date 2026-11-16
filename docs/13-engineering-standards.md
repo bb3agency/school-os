@@ -80,6 +80,7 @@ schoolos/
 - Accessibility: semantic HTML, labels for all inputs, visible focus, keyboard paths, `prefers-reduced-motion` respected.
 - UI: build screens from `components/ui` primitives and the design tokens (docs/17-ui-design-system.md); no one-off colours, no inline styles.
 - Browser support: Baseline Widely Available; check current guidance before adopting newer web platform features.
+- Weight (slow office lines, CLAUDE.md §10; NFR-PERF-030..032): every route has a first-load JS budget in `apps/web/perf-budgets.json` (gzip, measured + 10 %), checked after `next build` by `make web-budgets` in CI. Shared code (the console shell, `components/ui`, `lib/`) imports only what it uses: a constant or type a feature also needs goes in a small module of its own, never in the feature's controller (the Ask sidebar list once pulled the chat and zod into every page). Heavy client-only pieces (charts, grids, PDF previews, rarely opened dialogs) load with `next/dynamic` or stay server components. A new page adds its budget with `node scripts/check-web-budgets.mjs --update`; a raised budget needs a PR note (docs/perf/web-budgets.md).
 - Security: no `dangerouslySetInnerHTML`; CSP nonces; no tokens in `localStorage`/`sessionStorage` (and no personal data: the only records kept there are unsent drafts through `lib/device-drafts`, ids and statuses only, cleared on sign-out; FT-11, FR-ATT-032); no third-party scripts or font CDNs.
 
 ## 6. API design rules
