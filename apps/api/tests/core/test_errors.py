@@ -82,6 +82,18 @@ def test_not_found_is_problem_json() -> None:
     assert body["instance"] == "/missing"
 
 
+def test_NFR_SEC_011_problem_instance_never_echoes_an_aadhaar_number() -> None:
+    """The fuzz suite put an Aadhaar-shaped number in a path segment and saw it come back in
+    ``instance``: the path is redacted (invariant 4)."""
+    from app.core.redaction import verhoeff_check_digit
+
+    number = "23456789012" + verhoeff_check_digit("23456789012")
+    res = TestClient(_app()).get(f"/students/{number}/values")
+    assert res.status_code == 404
+    assert number not in res.text
+    assert res.json()["instance"].startswith("/students/")
+
+
 def test_step_up_is_428() -> None:
     res = TestClient(_app()).get("/stepup")
     assert res.status_code == 428

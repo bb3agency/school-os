@@ -187,7 +187,9 @@ def _route_out(session: Any, dep: Mapping[Any, Any], route: Any) -> RelayRouteOu
         enabled=route["enabled"],
         waba_id=route["waba_id"],
         callback_url=callback_url(route["route_key"]),
-        host_key_fingerprint=route["host_key_fp"],
+        host_key_fingerprint=(
+            sealed.display_fingerprint(route["host_key_fp"]) if route["host_key_fp"] else None
+        ),
         host_key_registered_at=route["host_key_registered_at"],
         last_pull_at=route["last_pull_at"],
         pending=int(pending),
@@ -603,8 +605,12 @@ def pull(verified: VerifiedPull, *, at: dt.datetime | None = None) -> RelayPullO
                 "deployment",
                 dep["id"],
                 {
-                    "key_fingerprint": fp,
-                    "previous": route["host_key_fp"],
+                    "key_fingerprint": sealed.display_fingerprint(fp),
+                    "previous": (
+                        sealed.display_fingerprint(route["host_key_fp"])
+                        if route["host_key_fp"]
+                        else None
+                    ),
                     "discarded": int(discarded),
                 },
                 tenant_id=dep["tenant_id"],
@@ -646,7 +652,7 @@ def pull(verified: VerifiedPull, *, at: dt.datetime | None = None) -> RelayPullO
     return RelayPullOut(
         request_nonce=payload.nonce,
         received_at=current,
-        key_fingerprint=fp,
+        key_fingerprint=sealed.display_fingerprint(fp),
         acknowledged=int(acknowledged),
         envelopes=envelopes,
         more=more,

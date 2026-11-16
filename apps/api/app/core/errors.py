@@ -15,6 +15,7 @@ from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.logging import get_logger
+from app.core.redaction import redact
 
 PROBLEM_JSON = "application/problem+json"
 ERROR_TYPE_BASE = "https://docs.schoolos.example/errors/"
@@ -101,7 +102,9 @@ _KEYED_PREFIXES = ("/api/v1/public/", "/api/v1/webhooks/")
 def _instance(request: Request) -> str:
     path = request.url.path
     if not path.startswith(_KEYED_PREFIXES):
-        return path
+        # The caller's own path, but never with an Aadhaar or mobile number in it (invariant 4;
+        # NFR-SEC-011): the fuzz suite put one in a path segment and saw it come back.
+        return redact(path)
     template = getattr(request.scope.get("route"), "path", None)
     if isinstance(template, str) and template.startswith(_KEYED_PREFIXES):
         return template

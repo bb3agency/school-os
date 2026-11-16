@@ -122,6 +122,8 @@ The shared ALB's WAF adds coarse per-IP rules in front (docs/10 §5); dedicated 
 | 429 | Rate limited (`code: rate_limited`, with `Retry-After` and `retry_after` in seconds, §2.7), AI question limit (`ai_rate_limited`) / budget exhausted (`ai_budget_exhausted`) |
 | 5xx | Server errors, no internals exposed |
 
+`instance` is the request path passed through `core.redaction.redact` (an Aadhaar or mobile number in a path segment is masked; NFR-SEC-011); under `/api/v1/public/` and `/api/v1/webhooks/` it is the route template. No route may answer 5xx to malformed input: `apps/api/tests/security/test_api_fuzz.py` checks every operation of the OpenAPI document (NFR-SEC-009..014).
+
 ## 4. Endpoint catalog (core)
 
 Every endpoint declares its permission; scope rules from 07 §6 apply. Rows marked **(built)** exist in M0 (`apps/api/openapi.json`); the others are the planned M1+ contract.

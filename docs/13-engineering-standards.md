@@ -67,6 +67,8 @@ schoolos/
 - HTTP clients: `httpx` with explicit timeouts, retries with jitter for idempotent calls, circuit breakers for providers.
 - Celery tasks: idempotent, small payloads (IDs), `acks_late=True`, explicit queues, time limits.
 - Config via `pydantic-settings`; no `os.environ` reads scattered in code.
+- Testing notes (robustness, NFR-SEC-009..014): `apps/api/tests/security/test_api_fuzz.py` sends Hypothesis-built hostile requests to every operation of `app.openapi()`, so a new route is fuzzed the day it is mounted. A 500 from bad input is a bug in the owning module: validate in the request model (lengths, ranges, formats; `extra="forbid"`), and leave what only the database can refuse (NUL, lone surrogates, out-of-range numbers, CHECKs) to the central handlers in `app/core/errors.py`, which answer 422 without echoing the value. Never catch a refusal by widening `except Exception`. Keep test data independent of what other suites add to the session-wide synthetic schools (bound loops by the test's own rows, not by "everything in school A"), and never page a list one row per request against a rate-limited route.
+- Identifiers that people see or that go into audit summaries must not look like numbers (the summary check and `core.redaction` refuse digit groups that read as an Aadhaar or mobile number): show hashes and fingerprints in a letter form (`core.sealed.display_fingerprint`).
 
 ## 5. TypeScript/Next.js standards
 
