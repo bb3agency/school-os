@@ -25,13 +25,13 @@ def _shape(url: str) -> tuple[bool, bool]:
     engine = create_engine(url)
     try:
         with engine.connect() as c:
-            table = c.execute(
+            table: Any = c.execute(
                 text(
                     "SELECT count(*) FROM pg_tables WHERE schemaname = 'fin' "
                     "AND tablename = 'fee_followups'"
                 )
             ).scalar_one()
-            permission = c.execute(
+            permission: Any = c.execute(
                 text("SELECT count(*) FROM core.permissions WHERE key = 'fee.followup.record'")
             ).scalar_one()
             return bool(table), bool(permission)

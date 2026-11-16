@@ -2520,7 +2520,13 @@
       "window_end_before_start": "The last day must be on or after the first day.",
       "class_not_allowed": "Choose only the classes offered.",
       "board_class_required": "The board's own classes are always counted.",
-      "decided_before_sent": "The board cannot decide before the request was sent."
+      "decided_before_sent": "The board cannot decide before the request was sent.",
+      "needs_promised_outcome": "A promise date needs the outcome 'Promised to pay'.",
+      "before_entry": "The promise date cannot be before the date of the entry.",
+      "in_past": "The date cannot be before today. Choose today or a later date.",
+      "with_pause": "Choose either a new pause or lifting the pause, not both.",
+      "not_paused": "Reminders for this account are not paused.",
+      "nothing_to_record": "Choose what you did, an outcome, a promise or a pause."
     },
     "api": {
       "year_result_changed": {
@@ -9987,7 +9993,8 @@
       "accountReasons": {
         "nothing_due": "Nothing overdue now",
         "below_minimum": "Less than the school's smallest reminder amount",
-        "no_guardian": "No guardian on record"
+        "no_guardian": "No guardian on record",
+        "reminders_paused": "Fee reminders paused by the follow-up log"
       },
       "alreadySent": "Already reminded today",
       "consequence": "Messages go out from the school's WhatsApp number outside quiet hours and cannot be called back. A guardian gets at most one reminder a day for each student.",
@@ -10279,7 +10286,8 @@
         "family_already_reminded": "Family already reminded for this exam",
         "below_minimum": "Less than the school's smallest reminder amount",
         "left_school": "Left the school",
-        "no_guardian": "No guardian on record"
+        "no_guardian": "No guardian on record",
+        "reminders_paused": "Fee reminders paused by the follow-up log"
       },
       "skippedGuardians": "Guardians left out",
       "wordingTitle": "What parents read",
@@ -10410,7 +10418,8 @@
       "financing": "Fee financing",
       "financingSettings": "Fee financing",
       "sponsors": "Sponsors",
-      "siblings": "Sibling concessions"
+      "siblings": "Sibling concessions",
+      "promises": "Promises to pay"
     },
     "modes": {
       "cash": "Cash",
@@ -10752,7 +10761,8 @@
       "sendPaymentLink": "Send payment link on WhatsApp",
       "tabMessages": "Messages",
       "writeOffNote": "Written off by management: a negative amount on a fee line, never more than what is still due. Another principal or accountant approves it.",
-      "tabSponsors": "Sponsors"
+      "tabSponsors": "Sponsors",
+      "tabFollowups": "Follow-ups"
     },
     "approvals": {
       "title": "Fee approvals",
@@ -10848,7 +10858,8 @@
         "overdue": "Overdue",
         "overdueInr": "Overdue (₹)",
         "actions": "Actions",
-        "year": "Year"
+        "year": "Year",
+        "followup": "Follow-up"
       },
       "earlierYear": "Earlier year",
       "years": "Years",
@@ -11218,6 +11229,10 @@
       "no_sibling_rule": {
         "title": "No sibling rule is switched on",
         "body": "Set and switch on the rule in Fees > Sibling concessions > Rule first."
+      },
+      "already_corrected": {
+        "title": "This entry was already corrected",
+        "body": "Reload the follow-ups and correct the newer entry instead."
       }
     },
     "upi": {
@@ -12284,6 +12299,138 @@
       "approvedCount": "Approved",
       "reversedAmount": "Ended",
       "childN": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} child"
+    },
+    "followups": {
+      "limitsTitle": "Private to the office",
+      "limitsBody": "Use this log only to collect the school's fees. Write facts, not opinions about the family. Never share it as a list, never name a child in class, and never hold back a TC, an exam, a hall ticket or results because of dues.",
+      "action": "What you did",
+      "actions": {
+        "call_made": "Call made",
+        "call_no_answer": "Called, no answer",
+        "spoke_to_guardian": "Spoke to the guardian",
+        "visited_office": "Guardian visited the office",
+        "record_only": "No contact (record only)"
+      },
+      "entryOn": "Date",
+      "entryOnHint": "Today or up to {days} days back.",
+      "outcome": "Outcome",
+      "noOutcome": "No outcome",
+      "outcomes": {
+        "promised_to_pay": "Promised to pay",
+        "hardship": "Hardship",
+        "disputes_amount": "Disputes the amount",
+        "call_back_later": "Asked to call back later",
+        "wrong_number": "Wrong number",
+        "paid_elsewhere": "Says it is already paid",
+        "other": "Other"
+      },
+      "hardshipHint": "If the family needs help, ask for a concession from the account's More actions. It is approved by another person; nothing is waived here.",
+      "promise": "Promise to pay",
+      "promisedBy": "Will pay by",
+      "promisedByHint": "Up to {days} days ahead.",
+      "promisedAmount": "Amount promised (₹, optional)",
+      "promisedAmountHint": "Leave empty if no amount was agreed.",
+      "pause": "Pause fee reminders",
+      "pauseHint": "Automatic reminders, reminders from the dues list and the reminder before exams skip this account until the date.",
+      "pauseUntil": "Pause until",
+      "pauseUntilHint": "Up to {days} days ahead. Leave empty for no pause.",
+      "pauseReason": "Reason for the pause",
+      "choosePauseReason": "Choose a reason",
+      "pauseReasons": {
+        "promise_agreed": "A payment date is agreed",
+        "hardship": "Hardship",
+        "dispute_under_review": "Dispute being checked",
+        "management_instruction": "Management's instruction",
+        "family_emergency": "Family emergency"
+      },
+      "note": "Note (optional)",
+      "noteHint": "A short fact, at most {max} characters. No Aadhaar numbers.",
+      "log": "Log follow-up",
+      "logTitle": "Log a fee follow-up",
+      "logBody": "Record what was done about this account's dues.",
+      "logFor": "Record what was done about the dues of {name}.",
+      "save": "Save entry",
+      "correct": "Correct",
+      "correctTitle": "Correct this entry",
+      "correctingBody": "You are correcting the entry of {date}. The old entry stays in the history, marked as corrected.",
+      "lift": "Lift pause",
+      "liftTitle": "Lift the reminder pause",
+      "liftBody": "Fee reminders for this account start again from today.",
+      "reminders": "Fee reminders",
+      "pausedUntil": "Paused until {date} ({reason})",
+      "notPaused": "Not paused",
+      "promiseBy": "By {date}",
+      "noPromise": "No promise",
+      "promiseStatus": {
+        "due": "Due",
+        "kept": "Kept",
+        "broken": "Broken"
+      },
+      "lastContact": "Last contact",
+      "noContact": "No contact logged",
+      "history": "History ({count})",
+      "historyCaption": "Follow-up entries, newest first",
+      "empty": "Nothing logged yet.",
+      "corrected": "Corrected",
+      "isCorrection": "Correction",
+      "pauseLifted": "Pause lifted",
+      "noteHidden": "Note kept (only the accountant and principal see it)",
+      "columns": {
+        "date": "Date",
+        "action": "What was done",
+        "outcome": "Outcome",
+        "promise": "Promise",
+        "pause": "Reminder pause",
+        "note": "Note",
+        "by": "Recorded by",
+        "actions": "Actions"
+      },
+      "pausedShort": "Paused until {date}",
+      "promiseShort": {
+        "due": "Promise by {date}",
+        "kept": "Promise kept",
+        "broken": "Promise broken ({date})"
+      },
+      "contacted": "Contacted {date}",
+      "countsLabel": "Follow-up counts",
+      "countPaused": "{count, plural, one {# account paused} other {# accounts paused}}",
+      "countDue": "{count, plural, one {# promise due} other {# promises due}} ({soon} this week)",
+      "countBroken": "{count, plural, one {# promise broken} other {# promises broken}}",
+      "countNoContact": "{count, plural, one {# account} other {# accounts}} with no contact in {days} days",
+      "openPromises": "Promises to pay"
+    },
+    "promises": {
+      "title": "Promises to pay",
+      "description": "Promises families made to pay their dues by a date, due ones first. Private to the office.",
+      "dues": "Fee dues",
+      "countsLabel": "Promise counts",
+      "due": "Due",
+      "dueSoon": "{count} due in the next {days} days",
+      "broken": "Broken",
+      "kept": "Kept",
+      "filterLabel": "Filter promises",
+      "show": "Show",
+      "filters": {
+        "open": "Due and broken",
+        "due": "Due",
+        "broken": "Broken",
+        "kept": "Kept"
+      },
+      "empty": "No promises to show.",
+      "caption": "Promises to pay",
+      "noName": "Student",
+      "earlierYear": "Earlier year {year}",
+      "pausedUntil": "Reminders paused until {date}",
+      "columns": {
+        "student": "Student",
+        "class": "Class",
+        "promisedBy": "Will pay by",
+        "amount": "Amount promised (₹)",
+        "paidSince": "Paid since (₹)",
+        "overdue": "Overdue (₹)",
+        "status": "Status",
+        "lastContact": "Last contact"
+      }
     }
   },
   "payments": {
@@ -13062,7 +13209,8 @@
     "fees": {
       "title": "Fees",
       "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
-      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}"
+      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
+      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
     },
     "ask": {
       "title": "AI answers this month",

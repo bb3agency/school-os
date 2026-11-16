@@ -24,7 +24,12 @@ import {
 } from "./data";
 
 /** The reason codes a reminder preview can list, in the order they are shown. */
-const ACCOUNT_REASONS = ["nothing_due", "below_minimum", "no_guardian"] as const;
+const ACCOUNT_REASONS = [
+  "nothing_due",
+  "below_minimum",
+  "reminders_paused",
+  "no_guardian",
+] as const;
 const GUARDIAN_REASONS = [
   "no_optin",
   "opted_out",

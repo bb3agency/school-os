@@ -684,6 +684,36 @@ export function r2Answer(
       } satisfies Schemas["SiblingReportOut"],
     ];
   }
+  // FM-09 (FR-FEE-250, FR-FEE-255): nothing logged yet in the stand-in school.
+  const followups = /^\/api\/v1\/fees\/accounts\/([^/]+)\/followups$/.exec(path);
+  if (followups && get) {
+    return [
+      200,
+      {
+        account_id: followups[1] ?? "",
+        student_id: "00000000-0000-7000-8000-000000000001",
+        state: { as_of: "2026-11-16", paused: null, promise: null, last_contact_on: null },
+        entries: [],
+        total: 0,
+        can_record: true,
+      } satisfies Schemas["FeeFollowupLogOut"],
+    ];
+  }
+  if (path === "/api/v1/fees/followups/promises" && get) {
+    return [
+      200,
+      {
+        as_of: "2026-11-16",
+        status: "open",
+        rows: [],
+        due: 0,
+        due_soon: 0,
+        due_soon_days: 7,
+        broken: 0,
+        kept: 0,
+      } satisfies Schemas["FeePromisesOut"],
+    ];
+  }
   if (path.startsWith("/api/v1/fees/")) return [200, page([])];
   return undefined;
 }

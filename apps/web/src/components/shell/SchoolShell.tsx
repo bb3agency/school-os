@@ -521,6 +521,14 @@ export function SchoolShell({
           icon: "chart",
         },
         {
+          // FM-09 (FR-FEE-265): promises to pay that are due or broken (fee follow-up log).
+          href: "/fees/promises",
+          label: t("fees.nav.promises"),
+          permission: "finance.read",
+          feature: "fees",
+          icon: "calendar",
+        },
+        {
           // FM-02 (FR-FEE-095): add-on fees; a transport in-charge reads who is on them.
           href: "/fees/addons",
           label: t("fees.nav.addons"),

@@ -37,6 +37,8 @@ import { FeeRemindersDialog, useCanSendFeeReminders } from "@/features/messaging
 import { MessageHistory } from "@/features/messaging/MessagesScreen";
 import { AccountAutopayPanel } from "./AutopayScreen";
 import { FinancingPanel } from "./FinancingPanel";
+import { FollowupPanel } from "./FollowupPanel";
+import { FOLLOWUP_READ } from "./followups";
 import { SponsorshipPanel } from "./SponsorshipPanel";
 import { TaxCertificatePanel } from "./TaxCertificates";
 import { READ as MESSAGE_READ, type FeeReminderSelection } from "@/features/messaging/data";
@@ -680,6 +682,16 @@ export function AccountScreen({ accountId }: { accountId: string }) {
               { id: "dues", label: t("tabDues"), panel: <Dues account={a} /> },
               { id: "statement", label: t("tabStatement"), panel: <Statement accountId={a.id} /> },
               { id: "requests", label: t("tabRequests"), panel: <Requests account={a} /> },
+              // FM-09 (FR-FEE-250, FR-FEE-264): calls, promises to pay and reminder pauses.
+              ...(can(FOLLOWUP_READ)
+                ? [
+                    {
+                      id: "followups",
+                      label: t("tabFollowups"),
+                      panel: <FollowupPanel accountId={a.id} />,
+                    },
+                  ]
+                : []),
               { id: "links", label: tp("tab"), panel: <PaymentLinks account={a} /> },
               // ADR-0064 (FR-FEE-182): UPI Autopay for this account.
               {
