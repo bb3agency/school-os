@@ -83,6 +83,22 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: make "$TARGET"
 
+  perf:
+    # The perf tier (docs/12 §9.1, NFR-PERF-026): statement budgets and query plans of the hot
+    # screens on a synthetic large school (apps/api/tests/perf, marker `perf`). It builds the
+    # large school once per session (about two minutes), so it runs beside `test (test-api)`,
+    # which leaves it out, instead of inside it. The latency report runs nightly only.
+    name: perf
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - name: make test-perf
+        run: make test-perf
+
   e2e:
     # Playwright (docs/12 §2, §9): signed-out pages, and through the scripted stand-in IdP and
     # canned API (apps/web/e2e/support/stand-in.ts; synthetic data only) the signed-in school
@@ -116,6 +132,10 @@ jobs:
         run: npm exec -w @schoolos/web -- playwright install --with-deps chromium
       - name: next build
         run: npm run build -w @schoolos/web
+      - name: make web-budgets (first-load JS per route; NFR-PERF-031)
+        # Reads the manifests of the build above; one shard is enough (the build is the same).
+        if: matrix.shard == 1
+        run: make web-budgets
       - name: make e2e (one shard)
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -168,7 +188,9 @@ jobs:
         run: make migration-check
 
   authz-suite:
-    # Route enumeration, authz matrix, BOLA, cross-tenant isolation (docs/12 §4.1-4.7).
+    # Route enumeration, authz matrix, BOLA, cross-tenant isolation (docs/12 §4.1-4.7), and the
+    # API fuzz suite at its default depth (SOS_FUZZ_EXAMPLES=6, marker `fuzz`; NFR-PERF-028), which
+    # `test (test-api)` leaves out. Nightly runs it at 60 examples per operation.
     name: authz-suite
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -395,7 +417,7 @@ jobs:
     # The only check to mark as required in branch protection / rulesets.
     name: ci-ok
     if: always()
-    needs: [lint, typecheck, test, e2e, edge-agent, migrations, authz-suite, security, ci-config, terraform, images]
+    needs: [lint, typecheck, test, perf, e2e, edge-agent, migrations, authz-suite, security, ci-config, terraform, images]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
