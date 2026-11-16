@@ -714,3 +714,46 @@ whatsapp_relay_envelopes = Table(
     Column("received_at", DateTime(timezone=True)),
     Column("expires_at", DateTime(timezone=True), nullable=False),
 )
+
+# Billing e-mails from the control plane (0138; FR-PLT-019, FR-PLT-021; D94). No address,
+# subject or body is stored; no student data.
+invoice_reminders = Table(
+    "invoice_reminders",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("invoice_id", Uuid, nullable=False),
+    Column("reminder_key", Text, nullable=False),
+    Column("offset_days", SmallInteger, nullable=False),
+    Column("send_on", Date, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("template_key", Text, nullable=False),
+    Column("template_version", SmallInteger, nullable=False),
+    Column("with_payment_link", Boolean, nullable=False),
+    Column("error_code", Text),
+    Column("claimed_at", DateTime(timezone=True)),
+    Column("sent_at", DateTime(timezone=True)),
+)
+
+invoice_reminder_pauses = Table(
+    "invoice_reminder_pauses",
+    metadata,
+    Column("invoice_id", Uuid, primary_key=True),
+    Column("paused_by", Uuid, nullable=False),
+    Column("paused_at", DateTime(timezone=True)),
+    Column("reason", Text, nullable=False),
+)
+
+usage_threshold_emails = Table(
+    "usage_threshold_emails",
+    metadata,
+    Column("tenant_id", Uuid, primary_key=True),
+    Column("metric", Text, primary_key=True),
+    Column("threshold", SmallInteger, primary_key=True),
+    Column("period_start", Date, primary_key=True),
+    Column("status", Text, nullable=False),
+    Column("template_key", Text, nullable=False),
+    Column("template_version", SmallInteger, nullable=False),
+    Column("error_code", Text),
+    Column("claimed_at", DateTime(timezone=True)),
+    Column("sent_at", DateTime(timezone=True)),
+)
