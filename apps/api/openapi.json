@@ -31686,6 +31686,110 @@
         "title": "GenerateIn",
         "type": "object"
       },
+      "GoLiveOut": {
+        "description": "The school's go-live checklist for this reader.",
+        "properties": {
+          "complete": {
+            "description": "Every step that applies is done (none to do and none restricted).",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "not_applicable": {
+            "title": "Not Applicable",
+            "type": "integer"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/GoLiveStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "todo": {
+            "title": "Todo",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Version of steps.yaml.",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "steps",
+          "done",
+          "todo",
+          "not_applicable",
+          "restricted",
+          "complete"
+        ],
+        "title": "GoLiveOut",
+        "type": "object"
+      },
+      "GoLiveStepOut": {
+        "description": "One step of the checklist, derived live from the school's records.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The counts behind the status (school-level numbers only; empty when ``restricted`` or ``not_applicable``). Keys per step are listed in docs/09.",
+            "title": "Counts",
+            "type": "object"
+          },
+          "href": {
+            "description": "The web screen that fixes the step.",
+            "title": "Href",
+            "type": "string"
+          },
+          "key": {
+            "description": "Stable step code (steps.yaml), e.g. ``students``.",
+            "title": "Key",
+            "type": "string"
+          },
+          "status": {
+            "description": "``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).",
+            "enum": [
+              "done",
+              "todo",
+              "not_applicable",
+              "restricted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step's threshold from steps.yaml (e.g. the opt-in share in percent), or null when it has none.",
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "key",
+          "status",
+          "counts",
+          "threshold",
+          "href"
+        ],
+        "title": "GoLiveStepOut",
+        "type": "object"
+      },
       "GradeBandOut": {
         "properties": {
           "grade": {
@@ -117413,6 +117517,52 @@
         "summary": "Whatsapp Relay Pull",
         "tags": [
           "fleet"
+        ]
+      }
+    },
+    "/api/v1/go-live": {
+      "get": {
+        "description": "The school's go-live checklist (permission ``tenant.structure.manage``): one line per\nstep with ``done`` / ``todo`` / ``not_applicable`` (the module is switched off) /\n``restricted`` (the reader cannot open the screen behind it), the counts behind it and the\nscreen that fixes it. Derived live from the school's records; nothing is stored.",
+        "operationId": "go_live_checklist_api_v1_go_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoLiveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Go Live Checklist",
+        "tags": [
+          "go-live"
         ]
       }
     },

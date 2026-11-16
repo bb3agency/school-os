@@ -1208,6 +1208,20 @@ CBSE asks schools to tell parents in writing when a board-class student's attend
 
 *As built (wave F10, 2026-11-16):* US-4701..US-4705 are built (`app/academics/attendance_letters*.py` + `attendance_letters.yaml`, `app/messaging/sends/attendance_letters*.py`, migration `0133_attendance_letters`, web `/[locale]/attendance-eligibility` (choose students, "Issue letters") and `/[locale]/attendance-eligibility/letters`). Lead defaults (PO to confirm): issuing needs `attendance_eligibility.manage` (principal, exam coordinator; the office prints but does not issue); the WhatsApp message goes only for letters recorded as delivered by WhatsApp, to attendance opt-ins, once per student, guardian and as-of date; the letter wording in `attendance_letters.yaml`.
 
+#### C49 · In-school go-live checklist (FA-11 school side; wave F10; lead defaults D93-D, PO to confirm)
+
+The people who set a school up (owner, principal, office admin) see one checklist of what is left before SchoolOS is in daily use: each step is counted live from the school's own records, shows done, to do or not needed (its module is off), the number behind it and the screen that fixes it. The home page shows the progress until every step is done. Counts only; nothing goes to SchoolOS's operators (the operator onboarding board waits for an ADR-0020 amendment).
+
+**US-4901** · As the office admin setting up the school, I want one list of what is left (academic year and structure, students imported, admission register reconciled, staff invited with roles, class teachers, WhatsApp and parents' opt-ins, fees, certificate letterhead, DPDP readiness, the portal calendar, documents for Ask), each with the count behind it, so that I know what to do next without asking anyone. [FR-ONB-001, FR-ONB-004..FR-ONB-013]
+
+**US-4902** · As the principal, I want each step to open the screen that fixes it, and a step for a module we switched off to say "Not needed", so that the list is about our school and not a generic one. [FR-ONB-002, FR-ONB-003, FR-ONB-015]
+
+**US-4903** · As the principal, I want the home page to show how many go-live steps are done and the next one, until all are done, so that setting up does not stall after the first import. [FR-ONB-019]
+
+**US-4904** · As the school's owner, I want the checklist to show only counts from our own records, never names, and never to be sent to SchoolOS, so that it is not a way of watching staff or children. [FR-ONB-016..FR-ONB-018, FR-ONB-020]
+
+*As built (wave F10, 2026-11-16):* US-4901..US-4904 are built (module `app/golive`, `GET /api/v1/go-live`, web `/go-live` and the home card). No migration: the checklist is stateless. Lead defaults (PO to confirm): read with `tenant.structure.manage`; thresholds in `app/golive/steps.yaml` (at least 2 active members, 50% opt-in share, calendar windows within 60 days, 3 documents for Ask); a school-chosen "not needed" with a coded reason is not built (owner question).
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

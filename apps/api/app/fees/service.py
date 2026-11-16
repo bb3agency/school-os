@@ -454,6 +454,12 @@ def payment_link(session: Session, intent_id: uuid.UUID) -> PaymentLinkInfo | No
     return online.link_info(session, intent_id)
 
 
+def setup_counts(session: Session) -> tuple[int, int]:
+    """``(fee heads, active fee plans)`` of the school, for the go-live checklist (FR-ONB-009).
+    Counts only; no permission check (the caller decides who sees them)."""
+    return repo.count_heads(session), len(repo.list_plans(session, status="active"))
+
+
 def payments_connected(session: Session) -> bool:
     """Whether the school can take online payments now (the parent page's "Pay online")."""
     return refund_hooks.can_refund_online(session)
@@ -980,6 +986,7 @@ __all__ = [
     "retry_tax_certificate_render",
     "save_sibling_rule",
     "settle_financed_payment",
+    "setup_counts",
     "sibling_concession_report",
     "sibling_suggestions",
     "sponsor_statement",

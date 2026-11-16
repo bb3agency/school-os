@@ -96,6 +96,8 @@ apps/api/app/
   hpc/           holistic progress cards, Classes I-VIII (ADR-0066): PARAKH-shaped format files (formats/,
                  verified: false), entry grid keyed in from paper (self, peer, parent; no peer named),
                  cards and A4 PDFs like report cards, principal approval; switch hpc_enabled; never read by insights
+  golive/        in-school go-live checklist (FA-11 school side): steps.yaml, counts taken live through each
+                 module's service.py, stateless, read with tenant.structure.manage; a leaf nothing imports
   disclosure/    CBSE Appendix IX disclosure (R3-1C; ADR-0051): format file, draft, frozen snapshots,
                  public handle kind school_disclosure, /public/disclosure/{key} routes, HTML/PDF files
   platform/      control plane: operators, school provisioning, plans, subscriptions, invoices,

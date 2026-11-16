@@ -753,6 +753,31 @@ def live_count(session: Session) -> int:
     return int(session.scalar(stmt) or 0)
 
 
+def live_guardian_ids_with_phone(session: Session) -> list[uuid.UUID]:
+    """Guardians with a mobile number linked to a live student of the school (ids only)."""
+    stmt = (
+        select(StudentGuardian.guardian_id)
+        .join(
+            Student,
+            and_(
+                Student.tenant_id == StudentGuardian.tenant_id,
+                Student.id == StudentGuardian.student_id,
+            ),
+        )
+        .join(
+            Guardian,
+            and_(
+                Guardian.tenant_id == StudentGuardian.tenant_id,
+                Guardian.id == StudentGuardian.guardian_id,
+            ),
+        )
+        .where(Student.status.in_(LIVE_STATUSES), Guardian.phone_ciphertext.is_not(None))
+        .distinct()
+        .order_by(StudentGuardian.guardian_id)
+    )
+    return list(session.scalars(stmt))
+
+
 def lock_national_id(session: Session, attribute_key: str, value: str) -> None:
     """Transaction-level advisory lock on (school, attribute, value), so two writes of the same
     PEN or APAAR ID run one after the other and the second sees the first (FR-STU-018)."""

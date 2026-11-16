@@ -2445,6 +2445,36 @@ From the board attendance eligibility list (§3.52) the school issues a printabl
 
 *As built (wave F10, 2026-11-16):* FR-ATT-061..080 are built and tested (`tests/academics/test_attendance_letters.py`, `tests/messaging/test_attendance_letter_messages.py`, `tests/migrations/test_0133_attendance_letters.py`, `tests/messaging/test_purpose_check.py`, the security suites through `tests/academics/attendance_letters_security_support.py`, `apps/web/src/features/attendance-eligibility/letters.test.tsx`). The prints are HTML pages printed from the browser (like the eligibility sheet), not worker PDFs.
 
+### 3.59 In-school go-live checklist (FR-ONB-001..030) (FA-11 school side; wave F10; lead defaults D93-D, PO to confirm)
+
+The school side of FA-11 "time to first value": a checklist for the people who set the school up, each step derived live from the school's own records through the owning module's `service.py` and shown as counts only. Module `app/golive` (`api.py`, `service.py`, `schemas.py`, `config.py`, `steps.yaml`); no migration. The operator half (milestones on the control plane, the onboarding board) is held for an owner decision on an ADR-0020 amendment.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-ONB-001 | `GET /go-live` MUST return one entry per step of `app/golive/steps.yaml`, in its order, with `key`, `status`, `counts`, `threshold` and `href`, and the totals `done`, `todo`, `not_applicable`, `restricted` and `complete` (no step to do, none restricted). Steps are versioned configuration (invariant 13). | T |
+| FR-ONB-002 | A step MUST be `restricted` with no counts when the reader holds none of its `see` permissions, so the checklist never shows more than the screens behind it. | T |
+| FR-ONB-003 | A step whose module is off MUST be `not_applicable` with no counts: fees (the school's fee switch and flag), WhatsApp (not offered on the deployment), Ask documents (AI features off). | T |
+| FR-ONB-004 | Structure: done with a current academic year, at least one live class and one live section of the current year (`tenancy.service`). | T |
+| FR-ONB-005 | Students: done with at least `min` (1) live students, active or provisional (`students.live_student_count`). | T |
+| FR-ONB-006 | Staff: done with at least `min` (2) active members, the owner included, and no active or invited member without a role; break-glass and expired memberships are not counted (`identity.staff_counts`). | T |
+| FR-ONB-007 | Admission register: done when a manual check run has finished and no blocker finding is open (`dq.check_progress`, the counts of `GET /dq/summary` for a school-wide reader). Class teachers: done when every live section of the current year has a class teacher. | T |
+| FR-ONB-008 | WhatsApp: done when the school's account is connected and at least `min` (50) percent of the guardians of live students with a mobile number are opted in to any category on their current number (`messaging.optin_share`). | T |
+| FR-ONB-009 | Fees: done with at least one fee head and one active fee plan (`fees.setup_counts`). | T |
+| FR-ONB-010 | Certificates: done when the letterhead's address, affiliation and place lines are filled and a current academic year exists (serial numbers run per type and year, FR-CERT-006); the certificates issued this year are counted (`certificates.issued_count`). | T |
+| FR-ONB-011 | DPDP: done when every applicable item of the DPDP readiness checklist is done (`privacy.readiness_progress`, the numbers of `GET /privacy/readiness`). Not legal advice. | T |
+| FR-ONB-012 | Portal calendar: done when every board or portal window of the calendar file that is not closed and opens within `min` (60) days carries the school's confirmed dates (`dq.calendar_review`). | T |
+| FR-ONB-013 | Documents: done with at least `min` (3) documents Ask can search (indexed passages; `knowledge.indexed_document_count`). | T |
+| FR-ONB-014 | Every `see` permission MUST exist in the tenant permission catalog; the route MUST declare `require("tenant.structure.manage", scope="school")` (no step-up). | T |
+| FR-ONB-015 | Every `href` MUST be an existing web screen; the web MUST link `todo` steps to it. | T |
+| FR-ONB-016 | The checklist MUST be stateless (no table of its own) and MUST NOT write or audit anything (a read of counts). | T |
+| FR-ONB-017 | `app/golive` MUST NOT import `app.platform`, `app.insights`, `app.knowledge.gateway`, `app.hpc` or `app.staff`; nothing but `app.main` imports it; the control plane gains no tenant read (`tests/platform/test_boundaries.py` unchanged; ADR-0020). | T |
+| FR-ONB-018 | Owner, principal and office admin MUST get 200; other roles 403; every count MUST come from the caller's own school (RLS); another school's records MUST NOT change it. | T |
+| FR-ONB-019 | The school home MUST show the go-live progress (done of the steps that apply, the next step, a link to `/go-live`) in place of the getting-started steps for readers of the checklist on the office and principal homes, until `complete`. | T |
+| FR-ONB-020 | Counts only: no name, student id, phone or early-warning value MAY appear in the answer, the logs or the web (invariants 5, 14). English strings; usable at 1366×768 and by keyboard. | T |
+| FR-ONB-021..030 | Reserved (operator milestones after the ADR-0020 amendment; a school-chosen "not needed" with a coded reason). | |
+
+*As built (wave F10, 2026-11-16):* FR-ONB-001..020 are built and tested (`apps/api/tests/golive/`: `test_sources.py` per step source, `test_api.py` over HTTP, `test_config.py`; the authz matrix; web `src/features/golive/golive.test.tsx`; e2e `f3.spec.ts`). Lead defaults D93-D, PO to confirm: the permission `tenant.structure.manage` is reused (no new permission, no role change); the thresholds above; stateless (no "not needed" marks).
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

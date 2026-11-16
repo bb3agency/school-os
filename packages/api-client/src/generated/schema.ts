@@ -8907,6 +8907,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Go Live Checklist
+         * @description The school's go-live checklist (permission ``tenant.structure.manage``): one line per
+         *     step with ``done`` / ``todo`` / ``not_applicable`` (the module is switched off) /
+         *     ``restricted`` (the reader cannot open the screen behind it), the counts behind it and the
+         *     screen that fixes it. Derived live from the school's records; nothing is stored.
+         */
+        get: operations["go_live_checklist_api_v1_go_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/guardians/{guardian_id}/contact-change-slip": {
         parameters: {
             query?: never;
@@ -30892,6 +30915,66 @@ export interface components {
              * @example annual
              */
             period: string;
+        };
+        /**
+         * GoLiveOut
+         * @description The school's go-live checklist for this reader.
+         */
+        GoLiveOut: {
+            /**
+             * Complete
+             * @description Every step that applies is done (none to do and none restricted).
+             */
+            complete: boolean;
+            /** Done */
+            done: number;
+            /** Not Applicable */
+            not_applicable: number;
+            /** Restricted */
+            restricted: number;
+            /** Steps */
+            steps: components["schemas"]["GoLiveStepOut"][];
+            /** Todo */
+            todo: number;
+            /**
+             * Version
+             * @description Version of steps.yaml.
+             */
+            version: number;
+        };
+        /**
+         * GoLiveStepOut
+         * @description One step of the checklist, derived live from the school's records.
+         */
+        GoLiveStepOut: {
+            /**
+             * Counts
+             * @description The counts behind the status (school-level numbers only; empty when ``restricted`` or ``not_applicable``). Keys per step are listed in docs/09.
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Href
+             * @description The web screen that fixes the step.
+             */
+            href: string;
+            /**
+             * Key
+             * @description Stable step code (steps.yaml), e.g. ``students``.
+             */
+            key: string;
+            /**
+             * Status
+             * @description ``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).
+             * @enum {string}
+             */
+            status: "done" | "todo" | "not_applicable" | "restricted";
+            /**
+             * Threshold
+             * @description The step's threshold from steps.yaml (e.g. the opt-in share in percent), or null when it has none.
+             */
+            threshold: number | null;
         };
         /** GradeBandOut */
         GradeBandOut: {
@@ -70787,6 +70870,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelayPullOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    go_live_checklist_api_v1_go_live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoLiveOut"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */

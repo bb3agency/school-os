@@ -79,6 +79,7 @@ export const CLIENT_NAMESPACES = {
     "findings.nav",
     "fixLetters.nav",
     "followUpCounts.nav",
+    "goLive.nav",
     "holds.nav",
     "hpc.nav",
     "hpc.navSetup",

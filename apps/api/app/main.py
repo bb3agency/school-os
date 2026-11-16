@@ -61,6 +61,7 @@ from app.fees.api_siblings import router as fees_siblings_router
 from app.fees.api_sponsors import router as fees_sponsors_router
 from app.fees.api_tax import router as fees_tax_router
 from app.fees.api_upi import router as fees_upi_router
+from app.golive.api import router as golive_router
 from app.hpc.api import router as hpc_router
 from app.identity.api import router as identity_router
 from app.imports.api import router as imports_router
@@ -186,6 +187,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.include_router(holds_router)
     # FA-05 weekly management brief (FR-BRF-001..015).
     app.include_router(brief_router)
+    # FA-11 school side: the go-live checklist (FR-ONB-001..020).
+    app.include_router(golive_router)
     # FC-01 school compliance certificate register.
     app.include_router(compliance_router)
     # FC-09 safety drills and checks, FC-10 policy library with staff acknowledgement.

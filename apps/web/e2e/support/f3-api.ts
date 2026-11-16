@@ -97,6 +97,8 @@ const PERMISSIONS = [
   "insights.counts_read",
   "message.read",
   "message.closure.send",
+  // FA-11 (FR-ONB-018): the office admin sets the school up and reads the go-live checklist.
+  "tenant.structure.manage",
 ];
 
 const page = <T>(data: T[]) => ({ data, next_cursor: null });

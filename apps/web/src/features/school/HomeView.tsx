@@ -10,6 +10,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { LoadFade } from "@/components/ui/LoadFade";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ProgressRing } from "@/components/ui/ProgressRing";
 import { KpiCard } from "@/components/ui/StatCard";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import {
@@ -18,6 +19,15 @@ import {
   type ComplianceSummary,
 } from "@/features/compliance/data";
 import { KEYS as FEE_KEYS, isFeesOff } from "@/features/fees/data";
+import {
+  GOLIVE_KEYS,
+  GOLIVE_READ,
+  fetchGoLive,
+  isStepKey,
+  nextStep,
+  progressOf,
+  type GoLive,
+} from "@/features/golive/data";
 import { ImportStatusBadge, SourceName } from "@/features/imports/ImportsScreen";
 import { readinessApi } from "@/features/privacy/readiness-api";
 import { READINESS_KEYS } from "@/features/readiness/data";
@@ -48,6 +58,7 @@ export const HOME_PERM = {
   feeRead: "finance.read",
   feeApprove: ["fee.concession.approve", "fee.receipt.cancel", "fee.refund.approve"],
   compliance: "compliance.read",
+  goLive: GOLIVE_READ,
 } as const;
 
 /** Pending change requests are counted from one page; more than this reads "200+". */
@@ -119,6 +130,8 @@ export interface HomeData {
   dpdp?: Loadable<DpdpToday> | null;
   /** FC-01/FC-07: certificate counts (GET /compliance/summary), office and principal homes. */
   compliance?: Loadable<ComplianceSummary> | null;
+  /** FA-11: the go-live checklist (GET /go-live), office and principal homes with its permission. */
+  goLive?: Loadable<GoLive> | null;
 }
 
 /** FC-03: DPDP readiness checklist items done of those that apply (not legal advice). */
@@ -685,8 +698,12 @@ export function HomeView({ data }: { data: HomeData }) {
 
   // Getting started: shown until we know the school has imported records (office staff and
   // principals set the school up; teachers and accountants never get these steps).
+  // FA-11 (FR-ONB-019): those who can read the go-live checklist get its progress instead,
+  // until every step that applies is done.
+  const goLive = data.goLive?.status === "ready" ? data.goLive.data : null;
+  const showGoLive = goLive !== null && !goLive.complete;
   const isNew = !imports || imports.length === 0;
-  const showSetup = isNew && (role === "office" || role === "principal");
+  const showSetup = !data.goLive && isNew && (role === "office" || role === "principal");
   const stepList: ReadonlyArray<{ id: StepId; href: string; perm: string | null }> = [
     // School structure is open to every member (read); editing it is checked on that screen.
     { id: "structure", href: "/settings/structure", perm: null },
@@ -713,7 +730,12 @@ export function HomeView({ data }: { data: HomeData }) {
   }));
 
   const nothing =
-    data.permissions !== null && workItems.length === 0 && tasks.length === 0 && !showSetup;
+    data.permissions !== null &&
+    workItems.length === 0 &&
+    tasks.length === 0 &&
+    !showSetup &&
+    !showGoLive &&
+    data.goLive?.status !== "loading";
 
   return (
     <div className="space-y-5">
@@ -748,6 +770,7 @@ export function HomeView({ data }: { data: HomeData }) {
           <ul className="divide-y divide-border">{workItems}</ul>
         </section>
       ) : null}
+      {showGoLive ? <GoLiveCard goLive={goLive} /> : null}
       {showSetup ? (
         <Card title={t("gettingStartedTitle")} description={t("gettingStartedBody")}>
           <Timeline items={steps} label={t("steps.label")} />
@@ -757,6 +780,34 @@ export function HomeView({ data }: { data: HomeData }) {
         <EmptyState title={t("nothingTitle")} body={t("nothingBody")} icon="checkCircle" />
       ) : null}
     </div>
+  );
+}
+
+/** FA-11 (FR-ONB-019): the go-live progress on the home, with the next step and the link. */
+function GoLiveCard({ goLive }: { goLive: GoLive }) {
+  const t = useTranslations("goLive");
+  const progress = progressOf(goLive);
+  const next = nextStep(goLive);
+  return (
+    <Card
+      title={t("home.title")}
+      description={t("home.body", { done: progress.done, total: progress.total })}
+      actions={
+        <ButtonLink href="/go-live" variant="secondary" size="sm">
+          <Icon name="checkCircle" className="size-4" />
+          {t("home.action")}
+        </ButtonLink>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-4">
+        <ProgressRing value={progress.percent} label={t("home.title")} size="sm" />
+        {next && isStepKey(next.key) ? (
+          <p className="text-sm text-ink">
+            {t("home.next", { step: t(`steps.${next.key}.title`) })}
+          </p>
+        ) : null}
+      </div>
+    </Card>
   );
 }
 
@@ -783,6 +834,8 @@ export function HomeScreen() {
   const canDpdp = has("privacy.read") && role === "principal";
   // FC-01/FC-07: certificate counts on the office and principal homes (compliance.read).
   const canCompliance = has(HOME_PERM.compliance) && (role === "office" || role === "principal");
+  // FA-11: the go-live progress for those who set the school up (tenant.structure.manage).
+  const canGoLive = has(HOME_PERM.goLive) && (role === "office" || role === "principal");
 
   const checks = useApiQuery(
     ["staff", "home", "dq-summary"],
@@ -852,6 +905,10 @@ export function HomeScreen() {
     { enabled: canDpdp },
   );
 
+  const goLive = useApiQuery(GOLIVE_KEYS.checklist, () => fetchGoLive(api), {
+    enabled: canGoLive,
+  });
+
   const complianceSummary = useApiQuery(
     COMPLIANCE_KEYS.summary,
     () => fetchComplianceSummary(api),
@@ -918,6 +975,7 @@ export function HomeScreen() {
         readiness,
         dpdp: canDpdp ? dpdpQuery : null,
         compliance: canCompliance ? complianceSummary : null,
+        goLive: canGoLive ? goLive : null,
       }}
     />
   );

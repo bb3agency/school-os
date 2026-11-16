@@ -51,6 +51,8 @@ const SCREENS: ReadonlyArray<readonly [string, string | RegExp, string]> = [
   ["/follow-up-counts", "Student follow-up counts", "Flags raised"],
   [`/flags/${F3_IDS.flag}`, "Follow-up flag", "Synthetica Rao"],
   ["/messages/closures", "Urgent closure message", "Reopening"],
+  // FA-11 school side (FR-ONB-001): the go-live checklist from the stand-in (r2-api.ts).
+  ["/go-live", "Go-live checklist", "Class teachers appointed"],
 ];
 
 async function resetStandIn(page: Page) {
@@ -178,6 +180,10 @@ test.describe("wave F3 screens (stand-in IdP)", () => {
     await expect(
       page.getByText("1 certificate has expired, 2 expire soon and 3 are not recorded yet."),
     ).toBeVisible();
+    // FA-11 (FR-ONB-019): the go-live progress card with the next step and its link.
+    await expect(page.getByText("5 of 10 steps done.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Next: Admission register reconciled")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open the checklist" })).toBeVisible();
 
     await open(page, "/compliance/inspection", "Prepare for an inspection", "Building safety");
     await pressOn(page.getByRole("button", { name: "Make the pack" }), "Enter", "make the pack");
