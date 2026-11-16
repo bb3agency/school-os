@@ -2818,7 +2818,8 @@
       "platformSignIn": "Sign in to the platform admin panel",
       "supportBody": "Your SchoolOS support session has ended. To look again, open the approved request from the admin panel.",
       "supportBack": "Back to break-glass requests",
-      "homeLink": "SchoolOS home"
+      "homeLink": "SchoolOS home",
+      "retryIn": "Too many sign-in attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. If you keep getting this, ask your school's office admin to unlock your sign-in."
     },
     "support": {
       "bannerTitle": "SchoolOS support access (read only)",

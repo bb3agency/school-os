@@ -13,7 +13,7 @@ import {
 } from "@/server/bff/http";
 import { callApi } from "@/server/bff/upstream";
 import { signedOutPath, type SessionKind } from "@/server/config";
-import { ipHash, clientIp } from "@/server/auth/rate-limit";
+import { accountHash, clientIp, ipHash, retryMinutes } from "@/server/auth/rate-limit";
 import { logEvent } from "@/server/log";
 import type { AuthRuntime } from "@/server/runtime";
 import {
@@ -58,9 +58,13 @@ export type SignInError =
   | "support_ended"
   | "too_many_attempts";
 
-function signedOutUrl(kind: SessionKind, error?: SignInError): string {
+function signedOutUrl(kind: SessionKind, error?: SignInError, retryAfterS = 0): string {
   const base = signedOutPath(kind);
-  return error ? `${base}${base.includes("?") ? "&" : "?"}error=${error}` : base;
+  if (!error) return base;
+  // "Try again in N minutes" (FR-IAM-015): whole minutes only, never anything else.
+  const retry =
+    error === "too_many_attempts" && retryAfterS > 0 ? `&retry=${retryMinutes(retryAfterS)}` : "";
+  return `${base}${base.includes("?") ? "&" : "?"}error=${error}${retry}`;
 }
 
 function platformDisabled(requestId: string): Response {
@@ -99,7 +103,7 @@ async function tooManyAttempts(
     retry_after_s: retryAfter,
     request_id: requestIdFrom(request.headers),
   });
-  return seeOther(runtime, signedOutUrl(kind, "too_many_attempts"));
+  return seeOther(runtime, signedOutUrl(kind, "too_many_attempts", retryAfter));
 }
 
 /** Redirect the browser to the IdP with a new sign-in transaction (PKCE S256, state, nonce). */
@@ -420,15 +424,20 @@ export async function handleCallback(request: Request, runtime: AuthRuntime, kin
   const clearTransaction = clearCookie(transactionCookieName(kind, secure), secure);
   const hash = clientHash(request, runtime);
   let stepUp = false;
+  // Set once the IdP has accepted the credentials (the tokens name the person).
+  let account: string | null = null;
   // Every refused callback is a failed sign-in (or step-up) from this address: a security event
-  // with ip_hash only, and the per-IP backoff (P2-07, ASVS 2.2.1).
+  // with ip_hash only, and the per-IP backoff (P2-07, ASVS 2.2.1). Once the person is known it
+  // also counts against them from any address (FR-IAM-015, ADR-0075).
   const fail = async (error: SignInError) => {
     const delay = await runtime.authLimiter.fail(hash);
+    const accountDelay = account ? await runtime.authLimiter.failAccount(account) : 0;
     logEvent(stepUp ? "step_up_failed" : "signin_failed", {
       kind,
       code: error,
       ip_hash: hash,
-      retry_after_s: delay,
+      ...(account ? { account_hash: account } : {}),
+      retry_after_s: Math.max(delay, accountDelay),
       request_id: requestId,
     });
     return seeOther(runtime, signedOutUrl(kind, error), [clearTransaction]);
@@ -463,6 +472,21 @@ export async function handleCallback(request: Request, runtime: AuthRuntime, kin
   }
   const claims = sessionClaims(tokens);
   if (!claims) return fail("signin_failed");
+  account = accountHash(config.serviceTokenKey, config[kind].issuer.href, claims.subject);
+  // A locked identity gets no session from any address until the wait is over (FR-IAM-015).
+  const accountWait = await runtime.authLimiter.checkAccount(account);
+  if (accountWait > 0) {
+    logEvent("auth_account_locked", {
+      kind,
+      account_hash: account,
+      ip_hash: hash,
+      retry_after_s: accountWait,
+      request_id: requestId,
+    });
+    return seeOther(runtime, signedOutUrl(kind, "too_many_attempts", accountWait), [
+      clearTransaction,
+    ]);
+  }
   // Operators always need MFA (contract §5), also as SchoolOS support (ADR-0023); the API
   // checks it again on every request.
   if ((kind === "operator" || kind === "support") && !claims.mfa) return fail("mfa_required");
@@ -565,6 +589,7 @@ export async function handleCallback(request: Request, runtime: AuthRuntime, kin
     }
   }
   await runtime.authLimiter.clear(hash);
+  await runtime.authLimiter.clearAccount(account);
   logEvent(freshSignIn ? "signin_completed" : "step_up_completed", { kind }, "info");
   return seeOther(runtime, next, [
     serializeCookie(sessionCookieName(kind, secure), cookieValue, { secure }),
