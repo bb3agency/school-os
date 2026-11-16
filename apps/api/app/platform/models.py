@@ -336,6 +336,8 @@ usage_daily = Table(
     Column("ai_cost_usd", Numeric(14, 4), nullable=False),
     Column("ai_cost_inr", Numeric(14, 2), nullable=False),
     Column("ai_answers", Integer, nullable=False),
+    # Part of storage_bytes that is generated files (ADR-0076 amendment; 0141); None = unknown.
+    Column("generated_file_bytes", BigInteger),
     Column("collected_at", DateTime(timezone=True)),
 )
 

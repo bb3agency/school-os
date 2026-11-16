@@ -173,6 +173,8 @@ def build_payload(
             },
             "ai_cost_usd": str(usage_counts["ai_cost_usd"]),
         }
+        if usage_counts.get("generated_file_bytes") is not None:  # FR-PLT-076 breakdown
+            body["usage"]["generated_file_bytes"] = usage_counts["generated_file_bytes"]
     return HeartbeatIn.model_validate(body)
 
 

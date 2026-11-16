@@ -39,6 +39,26 @@ class UsageMeter(BaseModel):
     percent: int | None
 
 
+class StoredFilesBreakdown(BaseModel):
+    """FR-PLT-077: the latest usage day's stored bytes split into the school's own documents
+    (uploads) and the files SchoolOS generated for it (certificate, receipt and report card
+    PDFs, export, pre-check and print-job files, full data exports). Byte counts only."""
+
+    model_config = ConfigDict(frozen=True)
+    documents_bytes: int
+    generated_bytes: int
+
+
+def stored_files(row: Mapping[Any, Any] | None) -> StoredFilesBreakdown | None:
+    """The breakdown of a ``platform.usage_daily`` row; ``None`` when unknown (no row, a day
+    collected before 0141, or an older dedicated host's heartbeat)."""
+    if row is None or row.get("generated_file_bytes") is None:
+        return None
+    total = int(row["storage_bytes"])
+    generated = min(int(row["generated_file_bytes"]), total)
+    return StoredFilesBreakdown(documents_bytes=total - generated, generated_bytes=generated)
+
+
 def usage_fields(row: Mapping[Any, Any]) -> dict[str, Any]:
     """A ``platform.usage_daily`` row in the field names of ``core.current_subscription()``."""
     return {

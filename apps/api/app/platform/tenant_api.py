@@ -37,6 +37,7 @@ from app.authz.dependencies import TenantDB, require
 from app.authz.http import Cursor, IdempotencyDep, Limit, Page
 from app.core.config import get_settings
 from app.platform import meters, service
+from app.platform.meters import StoredFilesBreakdown
 from app.platform.schemas import (
     AnnouncementBrief,
     SchoolAiBundle,
@@ -105,6 +106,9 @@ class TenantBillingOut(BaseModel):
     cancel_at_period_end: bool | None = None
     usage_date: dt.date | None = None
     usage: list[UsageAgainstLimit] = []
+    # FR-PLT-077: that day's stored bytes split into the school's documents and generated
+    # files (certificates, receipts, report cards, exports, print jobs); null when not known.
+    stored_files: StoredFilesBreakdown | None = None
     amount_due_inr: Decimal = Decimal("0.00")
     ai_bundle: SchoolAiBundle | None = None
     # The next invoice (billing in advance) and its estimate incl. GST (ADR-0058).
@@ -117,6 +121,13 @@ class TenantBillingOut(BaseModel):
 def _usage(limits: dict[str, Any], usage: dict[str, Any] | None) -> list[UsageAgainstLimit]:
     """The latest usage day against the plan's limits (ADR-0076; ``meters.against_limits``)."""
     return [UsageAgainstLimit(**m.model_dump()) for m in meters.against_limits(limits, usage)]
+
+
+def _usage_date(usage: dict[str, Any] | None) -> dt.date | None:
+    raw = (usage or {}).get("usage_date")
+    if raw is None or isinstance(raw, dt.date):
+        return raw
+    return dt.date.fromisoformat(str(raw))
 
 
 def _invoices(data: dict[str, Any] | None) -> list[TenantInvoice]:
@@ -144,6 +155,7 @@ def get_billing(ctx: BillingReader, db: TenantDB) -> TenantBillingOut:
         return _dedicated_billing() or TenantBillingOut(available=False)
     invoices = _invoices(data)
     subscription_id = uuid.UUID(str(data["subscription_id"]))
+    usage_date = _usage_date(data.get("usage"))
     next_on, next_amount = service.school_next_invoice(ctx.tenant_id, subscription_id)
     return TenantBillingOut(
         available=True,
@@ -158,8 +170,9 @@ def get_billing(ctx: BillingReader, db: TenantDB) -> TenantBillingOut:
         past_due_since=data["past_due_since"],
         grace_ends_on=data["grace_ends_on"],
         cancel_at_period_end=data["cancel_at_period_end"],
-        usage_date=(data.get("usage") or {}).get("usage_date"),
+        usage_date=usage_date,
         usage=_usage(dict(data.get("limits") or {}), data.get("usage")),
+        stored_files=service.school_stored_files(ctx.tenant_id, usage_date),
         amount_due_inr=sum((i.amount_due_inr for i in invoices), Decimal("0.00")),
         ai_bundle=service.school_ai_bundle(ctx.tenant_id, subscription_id),
         next_invoice_on=next_on,
