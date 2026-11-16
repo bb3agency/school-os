@@ -1,0 +1,266 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type * as Navigation from "next/navigation";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { intlErrors, renderWithIntl } from "@/test/render";
+import { me } from "@/test/school-fixtures";
+import {
+  doorListsHref,
+  gridCells,
+  hallTicketsHref,
+  roomGrid,
+  scheduleBody,
+  seatLabel,
+  type ExamSchedule,
+  type SeatingPlan,
+} from "./data";
+import { ExamsScreen } from "./ExamsScreen";
+import { PlanScreen } from "./PlanScreen";
+import { ScheduleScreen } from "./ScheduleScreen";
+
+vi.mock("next/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof Navigation>();
+  return {
+    ...actual,
+    usePathname: () => "/exam-schedule",
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+    useParams: () => ({ locale: "en" }),
+  };
+});
+
+// Synthetic fixtures only (invented names).
+const id = (suffix: string) => `0192f3a4-0000-7000-8000-${suffix.padStart(12, "0")}`;
+const EXAM = id("e1");
+const CLASS = id("c9");
+const ENG = id("s1");
+const MAT = id("s2");
+const SECTION = id("a9");
+const ROOM = id("r1");
+const PLAN = id("p1");
+
+const SCHEDULE: ExamSchedule = {
+  exam_id: EXAM,
+  exam_name: "Half-yearly",
+  academic_year_id: id("y1"),
+  entries: [
+    {
+      id: id("x1"),
+      class_id: CLASS,
+      class_label: "Class IX",
+      subject_id: ENG,
+      subject_name: "English",
+      sits_on: "2027-02-08",
+      session: "FN",
+      starts_at: "09:30:00",
+      ends_at: "12:30:00",
+      warnings: [{ code: "holiday", detail: "Synthetic Festival" }],
+      version: 2,
+    },
+  ],
+  sessions: [
+    {
+      sits_on: "2027-02-08",
+      session: "FN",
+      classes: 1,
+      plan_id: PLAN,
+      plan_status: "draft",
+      seated: 2,
+    },
+  ],
+  classes: [
+    {
+      class_id: CLASS,
+      class_label: "Class IX",
+      subjects: [
+        { id: ENG, code: "ENG", name: "English" },
+        { id: MAT, code: "MAT", name: "Mathematics" },
+      ],
+      sections: [{ id: SECTION, label: "Class IX A" }],
+    },
+  ],
+  session_rules: [
+    { session: "FN", label: "Forenoon", starts_at: "09:30:00", ends_at: "12:30:00" },
+    { session: "AN", label: "Afternoon", starts_at: "14:00:00", ends_at: "17:00:00" },
+  ],
+  warnings: 1,
+  can_manage: true,
+};
+
+const seat = (student: string, name: string, row: number, col: number, k: number) => ({
+  student_id: student,
+  full_name: name,
+  roll_no: "1",
+  admission_no: "SYN-1",
+  class_id: CLASS,
+  section_id: SECTION,
+  section_label: "IX-A",
+  bench_row: row,
+  bench_column: col,
+  bench_seat: k,
+  label: seatLabel({ room_id: ROOM, bench_row: row, bench_column: col, bench_seat: k }, 2),
+  version: 1,
+});
+
+const PLAN_VIEW: SeatingPlan = {
+  id: PLAN,
+  exam_id: EXAM,
+  exam_name: "Half-yearly",
+  sits_on: "2027-02-08",
+  session: "FN",
+  status: "draft",
+  algorithm: "interleave-v1",
+  students: 2,
+  same_class_neighbours: 1,
+  sitting_now: 2,
+  not_seated: 0,
+  locked_at: null,
+  unlocked_at: null,
+  unlock_reason: null,
+  rooms: [
+    {
+      room_id: ROOM,
+      name: "Synthetic Room 1",
+      position: 1,
+      bench_rows: 1,
+      bench_columns: 2,
+      seats_per_bench: 2,
+      capacity: 4,
+      seats: [seat(id("1"), "Asha Synthetic", 1, 1, 1), seat(id("2"), "Bala Synthetic", 1, 1, 2)],
+      invigilators: [],
+    },
+  ],
+  version: 4,
+};
+
+let stub: BffStub;
+beforeEach(() => {
+  stub = installBffStub("staff");
+});
+afterEach(() => {
+  uninstallBffStub();
+  expect(intlErrors).toEqual([]);
+});
+
+function school(permissions: string[]) {
+  stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(permissions));
+  stub.routes["GET /bff/api/v1/exams"] = () =>
+    Response.json([
+      {
+        id: EXAM,
+        academic_year_id: id("y1"),
+        name: "Half-yearly",
+        held_on: "2027-02-08",
+        version: 1,
+        locked: false,
+        locked_at: null,
+        unlocked_at: null,
+        unlock_reason: null,
+        scheme_key: null,
+        exam_type: null,
+        term: null,
+        component: null,
+      },
+    ]);
+  stub.routes["GET /bff/api/v1/invigilation-duties/mine"] = () => Response.json({ items: [] });
+  stub.routes[`GET /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(SCHEDULE);
+  stub.routes[`GET /bff/api/v1/seating-plans/${PLAN}`] = () => Response.json(PLAN_VIEW);
+  stub.routes["GET /bff/api/v1/exam-invigilators"] = () => Response.json({ items: [] });
+  stub.routes["GET /bff/api/v1/exam-rooms"] = () => Response.json({ items: [] });
+}
+
+describe("exam schedule helpers (FR-EXM-003, FR-EXM-016)", () => {
+  it("sends only cells with a date, keeping saved ids and versions", () => {
+    const cells = gridCells(SCHEDULE);
+    expect(cells.size).toBe(2);
+    expect(scheduleBody(cells.values())).toEqual([
+      {
+        id: id("x1"),
+        expected_version: 2,
+        class_id: CLASS,
+        subject_id: ENG,
+        sits_on: "2027-02-08",
+        session: "FN",
+        starts_at: "09:30",
+        ends_at: "12:30",
+      },
+    ]);
+  });
+
+  it("labels seats and lays a room out front row first, bench by bench", () => {
+    expect(seatLabel({ room_id: ROOM, bench_row: 2, bench_column: 3, bench_seat: 1 }, 1)).toBe(
+      "R2-B3",
+    );
+    expect(seatLabel({ room_id: ROOM, bench_row: 2, bench_column: 3, bench_seat: 2 }, 2)).toBe(
+      "R2-B3-B",
+    );
+    const [row] = roomGrid(PLAN_VIEW.rooms[0]!);
+    expect(row!.map((c) => c.label)).toEqual(["R1-B1-A", "R1-B1-B", "R1-B2-A", "R1-B2-B"]);
+    expect(row!.map((c) => c.benchStart)).toEqual([false, false, true, false]);
+    expect(row![0]!.seat?.full_name).toBe("Asha Synthetic");
+  });
+
+  it("print links go through the BFF", () => {
+    expect(hallTicketsHref(EXAM, SECTION)).toBe(
+      `/bff/api/v1/exams/${EXAM}/sections/${SECTION}/hall-tickets/print`,
+    );
+    expect(doorListsHref(PLAN)).toBe(`/bff/api/v1/seating-plans/${PLAN}/door-lists/print`);
+  });
+});
+
+describe("exam schedule screens (FR-EXM-046)", () => {
+  it("without exam.schedule.read it explains and loads nothing", async () => {
+    school([]);
+    renderWithIntl(<ExamsScreen />);
+    expect(await screen.findByText("You can't see the exam schedule")).toBeInTheDocument();
+    expect(stub.callsTo("GET /bff/api/v1/exams")).toHaveLength(0);
+  });
+
+  it("lists the year's exams", async () => {
+    school(["exam.schedule.read"]);
+    renderWithIntl(<ExamsScreen />);
+    expect(await screen.findByRole("link", { name: "Half-yearly" })).toBeInTheDocument();
+    expect(screen.getByText("You have no invigilation duty yet.")).toBeInTheDocument();
+  });
+
+  it("shows warnings, never fees, and saves the grid", async () => {
+    school(["exam.schedule.read", "exam.schedule.manage"]);
+    stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(SCHEDULE);
+    renderWithIntl(<ScheduleScreen examId={EXAM} />);
+    expect(await screen.findByText("Holiday")).toBeInTheDocument();
+    expect(screen.getByText("Hall tickets are never held back for fees")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Date of Class IX Mathematics"), "2027-02-09");
+    await user.click(screen.getByRole("button", { name: "Save date sheet" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`)).toHaveLength(1),
+    );
+    const [call] = stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`);
+    expect((JSON.parse(String(call!.body)) as { entries: unknown[] }).entries).toHaveLength(2);
+  });
+
+  it("swaps two students with the keyboard and the plan's version", async () => {
+    school(["exam.schedule.read", "exam.schedule.manage"]);
+    stub.routes[`POST /bff/api/v1/seating-plans/${PLAN}/seat-moves`] = () =>
+      Response.json({ ...PLAN_VIEW, version: 5 });
+    renderWithIntl(<PlanScreen planId={PLAN} />);
+    const asha = await screen.findByRole("button", { name: /Seat R1-B1-A: Asha Synthetic/ });
+    const user = userEvent.setup();
+    asha.focus();
+    await user.keyboard("{Enter}");
+    expect(asha).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Seat R1-B2-A: empty" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`POST /bff/api/v1/seating-plans/${PLAN}/seat-moves`)).toHaveLength(1),
+    );
+    const [call] = stub.callsTo(`POST /bff/api/v1/seating-plans/${PLAN}/seat-moves`);
+    expect(call!.headers.get("If-Match")).toBe('W/"4"');
+    expect(JSON.parse(String(call!.body))).toMatchObject({
+      student_id: id("1"),
+      bench_row: 1,
+      bench_column: 2,
+      bench_seat: 1,
+    });
+  });
+});

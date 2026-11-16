@@ -62,7 +62,7 @@ def _state(url: str) -> tuple[bool, tuple[bool, bool] | None, set[str], bool]:
 def test_FR_ATT_063_upgrade_downgrade_upgrade(
     test_database: object, make_alembic_config: Callable[[str], Config]
 ) -> None:
-    url = test_database.create_fresh("schoolos_migration_0134")  # type: ignore[attr-defined]
+    url = test_database.create_fresh("schoolos_migration_0133")  # type: ignore[attr-defined]
     cfg = make_alembic_config(url)
     command.upgrade(cfg, "0133_attendance_letters")
     exists, flags, purposes, trigger = _state(url)

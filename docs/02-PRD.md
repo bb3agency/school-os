@@ -1222,6 +1222,26 @@ The people who set a school up (owner, principal, office admin) see one checklis
 
 *As built (wave F10, 2026-11-16):* US-4901..US-4904 are built (module `app/golive`, `GET /api/v1/go-live`, web `/go-live` and the home card). No migration: the checklist is stateless. Lead defaults (PO to confirm): read with `tenant.structure.manage`; thresholds in `app/golive/steps.yaml` (at least 2 active members, 50% opt-in share, calendar windows within 60 days, 3 documents for Ask); a school-chosen "not needed" with a coded reason is not built (owner question).
 
+#### C50 · Internal exam schedule, seating plans, hall tickets and invigilation (ADR-0074; wave F10; lead defaults, PO to confirm)
+
+The school's own exams (half-yearly, annual, unit tests) need a date sheet, rooms, a seating plan that keeps classmates apart, hall tickets and an invigilation duty chart. Offices draw these by hand every term. SchoolOS plans them from the exams and subject catalogue it already has. The class timetable stays out of scope (docs/01 §7.3). A hall ticket is never withheld for fees (owner decision D16): this feature never reads fees.
+
+**US-5001** · As an exam coordinator, I want to give each class's subjects a date, a session (forenoon or afternoon) and a time, with a warning when a class has two papers in one session or a paper falls on a holiday, so that the date sheet is right before it goes to parents. [FR-EXM-002..FR-EXM-008]
+
+**US-5002** · As the office admin, I want to keep our rooms with their benches (rows, benches per row, seats per bench), so that a seating plan knows how many students fit. [FR-EXM-009, FR-EXM-010]
+
+**US-5003** · As an exam coordinator, I want SchoolOS to seat every student of a session in the rooms I choose, mixing classes so that neighbours are from different classes, and to swap two students by hand, so that the plan is fair and quick to make. [FR-EXM-011..FR-EXM-018]
+
+**US-5004** · As a principal, I want a seating plan to lock once it is printed and to change only after an unlock with a reason that is kept, so that the plan on the door is the plan in the system. [FR-EXM-019, FR-EXM-020]
+
+**US-5005** · As a class teacher, I want to print my section's hall tickets (name, class, roll and admission numbers, the papers with room and seat) on A4, one per student, so that each child carries one. [FR-EXM-025..FR-EXM-032]
+
+**US-5006** · As an exam coordinator, I want to put staff on duty per room and session and print the duty chart and per-room door lists with the seat map, so that invigilators know where to go and who sits where. [FR-EXM-033..FR-EXM-040]
+
+**US-5007** · As a teacher, I want to see my own invigilation duties. [FR-EXM-036]
+
+*As built (wave F10, 2026-11-16):* US-5001..US-5007 are built (`app/academics/exam_*.py`, migration `0137_exam_seating`, web `/[locale]/exam-schedule`).
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

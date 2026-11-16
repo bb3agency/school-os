@@ -1389,6 +1389,73 @@ def populate_school(  # noqa: PLR0915 - one statement per table reads best as on
             subj=subject,
             m=mark,
         )
+        # F10 (0134_exam_seating, ADR-0074): a paper, a room, a locked plan with its room, the
+        # student's seat and an invigilator.
+        _run(
+            c,
+            "INSERT INTO sis.exam_schedule_entries (id, tenant_id, exam_id, class_id, subject_id, "
+            "sits_on, session, starts_at, ends_at, created_by, updated_by) VALUES (:i, :t, :e, "
+            ":c, :subj, '2026-07-15', 'FN', '09:30', '12:30', :u, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            e=exam,
+            c=ids["class"],
+            subj=subject,
+            u=u["user"],
+        )
+        exam_room, seating_plan = uuid.uuid4(), uuid.uuid4()
+        _run(
+            c,
+            "INSERT INTO sis.exam_rooms (id, tenant_id, name, bench_rows, bench_columns, "
+            "seats_per_bench, created_by, updated_by) VALUES (:i, :t, 'Synthetic Room 1', 5, 4, "
+            "2, :u, :u)",
+            i=exam_room,
+            t=t,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.seating_plans (id, tenant_id, exam_id, sits_on, session, status, "
+            "algorithm, students, locked_at, locked_by, created_by, updated_by) VALUES (:i, :t, "
+            ":e, '2026-07-15', 'FN', 'locked', 'interleave-v1', 1, now(), :u, :u, :u)",
+            i=seating_plan,
+            t=t,
+            e=exam,
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.seating_plan_rooms (id, tenant_id, plan_id, room_id, position, "
+            "bench_rows, bench_columns, seats_per_bench) VALUES (:i, :t, :p, :r, 1, 5, 4, 2)",
+            i=uuid.uuid4(),
+            t=t,
+            p=seating_plan,
+            r=exam_room,
+        )
+        _run(
+            c,
+            "INSERT INTO sis.seat_assignments (id, tenant_id, plan_id, room_id, student_id, "
+            "section_id, bench_row, bench_column, bench_seat, updated_by) VALUES (:i, :t, :p, :r, "
+            ":s, :sec, 1, 1, 1, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            p=seating_plan,
+            r=exam_room,
+            s=ids["student"],
+            sec=ids["section"],
+            u=u["user"],
+        )
+        _run(
+            c,
+            "INSERT INTO sis.invigilation_duties (id, tenant_id, plan_id, room_id, membership_id, "
+            "created_by) VALUES (:i, :t, :p, :r, :m, :u)",
+            i=uuid.uuid4(),
+            t=t,
+            p=seating_plan,
+            r=exam_room,
+            m=ids["m1"],
+            u=u["user"],
+        )
         # FT-03 / FT-04 (0114_report_cards): the class's scheme, the exam as SA1, a derived
         # result, settings with the logo document, a remark, a batch and its card (with a PDF).
         _run(

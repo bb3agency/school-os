@@ -1,0 +1,516 @@
+"""Internal exam schedule, rooms, seating plans, hall tickets and invigilation (wave F10;
+ADR-0074; FR-EXM-001..FR-EXM-045; invariants 1, 3, 4, 5, 7).
+
+A separate synthetic school from ``tests/insights/support.py`` (9A with a1, a2 and its class
+teacher ``ct``; 9C with c1 and ``ct9c``; 10A with x1). Synthetic data only (invariant 11).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import sys
+import uuid
+from typing import Any
+
+import pytest
+from sqlalchemy import Engine, text
+
+from app.academics import calendar_service, subject_catalogue
+from app.academics.schemas import CalendarEntryIn, CalendarPatternIn
+from app.academics.subject_schemas import SubjectCreate
+from app.core.db import tenant_session
+
+pytestmark = pytest.mark.db
+
+S = sys.modules["sos_test_insights_support"]
+W = S.W
+
+DAY = dt.date(2027, 2, 8)  # a Monday inside the synthetic 2026-27 year
+HOLIDAY = dt.date(2027, 2, 9)
+
+
+@pytest.fixture(scope="module")
+def xs(world: Any, admin_engine: Engine) -> Any:
+    """A school of its own (rooms and subjects are school-wide) with English and Maths for
+    classes IX and X, a calendar with a holiday, and one exam."""
+    s = S.insights_school(admin_engine)
+    actor = S.principal_ctx(s)
+    with tenant_session(s.tenant_id, actor.user_id) as db:
+        for key, klass in (("ix", "class_ix"), ("x", "class_x")):
+            for code, name in (("ENG", "English"), ("MAT", "Mathematics")):
+                out = subject_catalogue.add_subject(
+                    db,
+                    S.ctx(s, "owner"),
+                    s.ids["year"],
+                    SubjectCreate(class_id=s.ids[klass], code=code, name=name),
+                )
+                s.ids[f"{key}_{code.lower()}"] = out.id
+        calendar_service.set_pattern(
+            db, actor, s.ids["year"], CalendarPatternIn(weekly_off=[6], saturdays_off=[2])
+        )
+        calendar_service.add_entry(
+            db,
+            actor,
+            s.ids["year"],
+            CalendarEntryIn(
+                kind="holiday", name="Synthetic Festival", starts_on=HOLIDAY, ends_on=HOLIDAY
+            ),
+        )
+    s.ids["exam"] = S.exam(s, f"Synthetic Half-yearly {uuid.uuid4().hex[:4]}", DAY)
+    return s
+
+
+def _schedule(s: Any) -> str:
+    return f"/api/v1/exams/{s.ids['exam']}/schedule"
+
+
+def _entry(s: Any, klass: str, subject: str, day: dt.date, session: str = "FN") -> dict[str, Any]:
+    return {
+        "class_id": str(s.ids[klass]),
+        "subject_id": str(s.ids[subject]),
+        "sits_on": day.isoformat(),
+        "session": session,
+    }
+
+
+def _save(api: Any, s: Any, entries: list[dict[str, Any]], who: str = "principal") -> Any:
+    return api.call(s.people[who], "PUT", _schedule(s), json={"entries": entries})
+
+
+def _room(api: Any, s: Any, rows: int = 2, cols: int = 2, per: int = 2) -> dict[str, Any]:
+    res = api.call(
+        s.people["principal"],
+        "POST",
+        "/api/v1/exam-rooms",
+        json={
+            "name": f"Synthetic Room {uuid.uuid4().hex[:6]}",
+            "bench_rows": rows,
+            "bench_columns": cols,
+            "seats_per_bench": per,
+        },
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert res.status_code == 201, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+def _base_schedule(api: Any, s: Any) -> dict[str, Any]:
+    res = _save(
+        api,
+        s,
+        [
+            _entry(s, "class_ix", "ix_eng", DAY),
+            _entry(s, "class_x", "x_eng", DAY),
+            _entry(s, "class_ix", "ix_mat", DAY, "AN"),
+        ],
+    )
+    assert res.status_code == 200, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+def _plan(api: Any, s: Any, room_ids: list[str], day: dt.date = DAY, session: str = "FN") -> Any:
+    return api.call(
+        s.people["principal"],
+        "POST",
+        f"/api/v1/exams/{s.ids['exam']}/seating-plans",
+        json={"sits_on": day.isoformat(), "session": session, "room_ids": room_ids},
+    )
+
+
+# --- schedule -------------------------------------------------------------------------------------
+
+
+def test_FR_EXM_003_save_and_read_the_schedule_with_audit(
+    xs: Any, api: Any, admin_engine: Engine
+) -> None:
+    out = _base_schedule(api, xs)
+    assert len(out["entries"]) == 3
+    fn = next(e for e in out["entries"] if e["session"] == "FN" and e["class_label"] == "Class IX")
+    assert (fn["starts_at"], fn["ends_at"]) == ("09:30:00", "12:30:00")
+    assert {(x["sits_on"], x["session"], x["classes"]) for x in out["sessions"]} == {
+        (DAY.isoformat(), "FN", 2),
+        (DAY.isoformat(), "AN", 1),
+    }
+    assert out["can_manage"] is True
+    event = W.audit_events(admin_engine, xs.tenant_id, "exam.schedule.saved")[-1]
+    assert event["summary"]["papers"] == 3
+
+
+def test_FR_EXM_005_clash_and_holiday_are_warnings_not_refusals(xs: Any, api: Any) -> None:
+    res = _save(
+        api,
+        xs,
+        [
+            _entry(xs, "class_ix", "ix_eng", DAY),
+            _entry(xs, "class_ix", "ix_mat", DAY),
+            _entry(xs, "class_x", "x_eng", HOLIDAY),
+            _entry(xs, "class_x", "x_mat", dt.date(2027, 4, 5)),
+        ],
+    )
+    assert res.status_code == 200, res.text
+    codes = {
+        (e["class_label"], e["sits_on"]): {w["code"] for w in e["warnings"]}
+        for e in res.json()["entries"]
+    }
+    assert codes[("Class IX", DAY.isoformat())] == {"clash"}
+    assert codes[("Class X", HOLIDAY.isoformat())] == {"holiday"}
+    assert codes[("Class X", "2027-04-05")] == {"outside_year"}
+    assert res.json()["warnings"] == 4
+    _base_schedule(api, xs)
+
+
+def test_FR_EXM_004_subject_must_be_in_the_class_catalogue(xs: Any, api: Any) -> None:
+    res = _save(api, xs, [_entry(xs, "class_ix", "x_eng", DAY)])
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "subject_not_in_catalogue"
+    twice = _save(api, xs, [_entry(xs, "class_ix", "ix_eng", DAY)] * 2)
+    assert twice.json()["errors"][0]["code"] == "duplicate_paper"
+    window = _save(
+        api,
+        xs,
+        [{**_entry(xs, "class_ix", "ix_eng", DAY), "starts_at": "12:00", "ends_at": "11:00"}],
+    )
+    assert window.json()["errors"][0]["code"] == "invalid_window"
+
+
+def test_FR_EXM_002_class_teacher_sees_only_their_class(xs: Any, api: Any) -> None:
+    _base_schedule(api, xs)
+    res = api.call(xs.people["ct"], "GET", _schedule(xs))
+    assert res.status_code == 200
+    body = res.json()
+    assert {e["class_label"] for e in body["entries"]} == {"Class IX"}
+    assert body["can_manage"] is False
+    assert _save(api, xs, [], who="ct").status_code == 403
+
+
+# --- rooms ----------------------------------------------------------------------------------------
+
+
+def test_FR_EXM_009_rooms_with_capacity_and_unique_names(xs: Any, api: Any) -> None:
+    room = _room(api, xs, rows=3, cols=4, per=2)
+    assert room["capacity"] == 24
+    again = api.call(
+        xs.people["principal"],
+        "POST",
+        "/api/v1/exam-rooms",
+        json={
+            "name": room["name"].upper(),
+            "bench_rows": 1,
+            "bench_columns": 1,
+            "seats_per_bench": 1,
+        },
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert again.status_code == 409
+    assert again.json()["code"] == "room_name_taken"
+    archived = api.call(
+        xs.people["principal"],
+        "PUT",
+        f"/api/v1/exam-rooms/{room['id']}",
+        json={
+            "name": room["name"],
+            "bench_rows": 3,
+            "bench_columns": 4,
+            "seats_per_bench": 2,
+            "active": False,
+        },
+        headers={"If-Match": f'W/"{room["version"]}"'},
+    )
+    assert archived.status_code == 200, archived.text
+    assert archived.json()["active"] is False
+    assert _plan(api, xs, [room["id"]]).json()["errors"][0]["code"] == "room_archived"
+
+
+# --- seating plans --------------------------------------------------------------------------------
+
+
+def test_FR_EXM_013_generate_interleaves_and_respects_capacity(
+    xs: Any, api: Any, admin_engine: Engine
+) -> None:
+    _base_schedule(api, xs)
+    tiny = _room(api, xs, rows=1, cols=1, per=1)
+    short = _plan(api, xs, [tiny["id"]])
+    assert short.status_code == 422
+    assert short.json()["errors"][0]["code"] == "not_enough_seats"
+    room = _room(api, xs, rows=2, cols=2, per=2)
+    res = _plan(api, xs, [room["id"]])
+    assert res.status_code == 201, res.text
+    plan = res.json()
+    # FN: class IX (a1, a2 in 9A, c1 in 9C) and class X (x1) sit together.
+    assert plan["students"] == 4
+    assert plan["sitting_now"] == 4
+    assert plan["not_seated"] == 0
+    assert plan["algorithm"] == "interleave-v1"
+    seats = plan["rooms"][0]["seats"]
+    assert len({(s["bench_row"], s["bench_column"], s["bench_seat"]) for s in seats}) == 4
+    first = next(s for s in seats if s["label"] == "R1-B1-A")
+    second = next(s for s in seats if s["label"] == "R1-B1-B")
+    assert first["class_id"] != second["class_id"]
+    event = W.audit_events(admin_engine, xs.tenant_id, "exam.seating_plan.generated")[-1]
+    assert event["summary"]["students"] == 4
+    # Remaking a draft keeps the same deterministic plan.
+    again = _plan(api, xs, [room["id"]]).json()
+    assert [s["student_id"] for s in again["rooms"][0]["seats"]] == [s["student_id"] for s in seats]
+    xs.ids["plan"] = plan["id"]
+    xs.ids["room"] = room["id"]
+
+
+def _get_plan(api: Any, s: Any, who: str = "principal") -> Any:
+    return api.call(s.people[who], "GET", f"/api/v1/seating-plans/{s.ids['plan']}")
+
+
+def test_FR_EXM_018_swap_two_students(xs: Any, api: Any, admin_engine: Engine) -> None:
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    plan = _get_plan(api, xs).json()
+    seats = plan["rooms"][0]["seats"]
+    a, b = seats[0], seats[-1]
+    res = api.call(
+        xs.people["principal"],
+        "POST",
+        f"/api/v1/seating-plans/{plan['id']}/seat-moves",
+        json={
+            "student_id": a["student_id"],
+            "room_id": xs.ids["room"],
+            "bench_row": b["bench_row"],
+            "bench_column": b["bench_column"],
+            "bench_seat": b["bench_seat"],
+        },
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+    assert res.status_code == 200, res.text
+    after = {s["student_id"]: s["label"] for s in res.json()["rooms"][0]["seats"]}
+    assert after[a["student_id"]] == b["label"]
+    assert after[b["student_id"]] == a["label"]
+    stale = api.call(
+        xs.people["principal"],
+        "POST",
+        f"/api/v1/seating-plans/{plan['id']}/seat-moves",
+        json={
+            "student_id": a["student_id"],
+            "room_id": xs.ids["room"],
+            "bench_row": 1,
+            "bench_column": 1,
+            "bench_seat": 1,
+        },
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+    assert stale.status_code == 412
+    outside = api.call(
+        xs.people["principal"],
+        "POST",
+        f"/api/v1/seating-plans/{plan['id']}/seat-moves",
+        json={
+            "student_id": a["student_id"],
+            "room_id": xs.ids["room"],
+            "bench_row": 9,
+            "bench_column": 1,
+            "bench_seat": 1,
+        },
+        headers={"If-Match": f'W/"{res.json()["version"]}"'},
+    )
+    assert outside.status_code == 422
+    assert outside.json()["errors"][0]["code"] == "seat_not_in_room"
+
+
+def test_FR_EXM_019_lock_print_unlock_with_reason(xs: Any, api: Any, admin_engine: Engine) -> None:
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    plan = _get_plan(api, xs).json()
+    path = f"/api/v1/seating-plans/{plan['id']}"
+    draft_print = api.call(xs.people["principal"], "GET", f"{path}/door-lists/print")
+    assert draft_print.status_code == 409
+    assert draft_print.json()["code"] == "seating_plan_not_locked"
+    locked = api.call(
+        xs.people["principal"],
+        "POST",
+        f"{path}/lock",
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+    assert locked.status_code == 200, locked.text
+    assert locked.json()["status"] == "locked"
+    page = api.call(xs.people["principal"], "GET", f"{path}/door-lists/print")
+    assert page.status_code == 200
+    assert "Front of the room" in page.text
+    assert "default-src 'none'" in page.headers["Content-Security-Policy"]
+    version = locked.json()["version"]
+    refused = _plan(api, xs, [xs.ids["room"]])
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "seating_plan_locked"
+    schedule = _save(api, xs, [_entry(xs, "class_ix", "ix_mat", DAY, "AN")])
+    assert schedule.status_code == 409
+    short = api.call(
+        xs.people["principal"],
+        "POST",
+        f"{path}/unlock",
+        json={"reason": "fix"},
+        headers={"If-Match": f'W/"{version}"'},
+    )
+    assert short.json()["errors"][0]["code"] == "reason_too_short"
+    reason = "A synthetic pupil needs a front seat"
+    unlocked = api.call(
+        xs.people["principal"],
+        "POST",
+        f"{path}/unlock",
+        json={"reason": reason},
+        headers={"If-Match": f'W/"{version}"'},
+    )
+    assert unlocked.status_code == 200, unlocked.text
+    assert unlocked.json()["status"] == "draft"
+    assert unlocked.json()["unlock_reason"] == reason
+    event = W.audit_events(admin_engine, xs.tenant_id, "exam.seating_plan.unlocked")[-1]
+    assert event["summary"]["reason_chars"] == len(reason)
+    assert reason not in str(event["summary"])
+
+
+def test_FR_EXM_017_seating_plan_is_school_wide_only(
+    xs: Any, api: Any, admin_engine: Engine
+) -> None:
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    assert _get_plan(api, xs, "ct").status_code == 403
+    assert _get_plan(api, xs, "office_admin").status_code == 200
+
+
+# --- invigilation ---------------------------------------------------------------------------------
+
+
+def test_FR_EXM_034_duties_one_room_per_person_and_my_duties(
+    xs: Any, api: Any, admin_engine: Engine
+) -> None:
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    people = api.call(xs.people["principal"], "GET", "/api/v1/exam-invigilators")
+    assert people.status_code == 200
+    ids = {p["membership_id"] for p in people.json()["items"]}
+    teacher = str(xs.people["teacher"].membership_id)
+    assert teacher in ids
+    plan = _get_plan(api, xs).json()
+    path = f"/api/v1/seating-plans/{plan['id']}/invigilators"
+    twice = api.call(
+        xs.people["principal"],
+        "PUT",
+        path,
+        json={"rooms": [{"room_id": xs.ids["room"], "membership_ids": [teacher, teacher]}]},
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+    assert twice.json()["errors"][0]["code"] == "invigilator_twice"
+    stranger = api.call(
+        xs.people["principal"],
+        "PUT",
+        path,
+        json={"rooms": [{"room_id": xs.ids["room"], "membership_ids": [str(uuid.uuid4())]}]},
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+    assert stranger.json()["errors"][0]["code"] == "invigilator_not_eligible"
+    ok = api.call(
+        xs.people["principal"],
+        "PUT",
+        path,
+        json={"rooms": [{"room_id": xs.ids["room"], "membership_ids": [teacher]}]},
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+    assert ok.status_code == 200, ok.text
+    assert [i["membership_id"] for i in ok.json()["rooms"][0]["invigilators"]] == [teacher]
+    mine = api.call(xs.people["teacher"], "GET", "/api/v1/invigilation-duties/mine")
+    assert mine.status_code == 200
+    assert [d["plan_id"] for d in mine.json()["items"]] == [plan["id"]]
+    chart = api.call(
+        xs.people["principal"], "GET", f"/api/v1/exams/{xs.ids['exam']}/duty-chart/print"
+    )
+    assert chart.status_code == 200
+    assert "Invigilation duty chart" in chart.text
+
+
+# --- hall tickets ---------------------------------------------------------------------------------
+
+
+def _tickets(api: Any, s: Any, who: str, section: str = "section_9a") -> Any:
+    return api.call(
+        s.people[who],
+        "GET",
+        f"/api/v1/exams/{s.ids['exam']}/sections/{s.ids[section]}/hall-tickets/print",
+    )
+
+
+def test_FR_EXM_025_hall_tickets_show_papers_and_locked_seats_only(
+    xs: Any, api: Any, admin_engine: Engine
+) -> None:
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    page = _tickets(api, xs, "ct")
+    assert page.status_code == 200, page.text
+    body = page.text
+    assert "Synthetica A1 Kumar" in body
+    assert "Synthetica A2 Kumar" in body
+    assert "Synthetica C1 Kumar" not in body
+    assert "Hall ticket" in body
+    assert "English" in body
+    plan = _get_plan(api, xs).json()
+    if plan["status"] == "draft":
+        assert "To be announced" in body
+        api.call(
+            xs.people["principal"],
+            "POST",
+            f"/api/v1/seating-plans/{plan['id']}/lock",
+            headers={"If-Match": f'W/"{plan["version"]}"'},
+        )
+    locked = _tickets(api, xs, "ct").text
+    assert "R1-B" in locked
+    # D16: nothing about fees is ever printed; no Aadhaar either.
+    assert "fee" not in locked.casefold()
+    assert "aadhaar" not in locked.casefold()
+    event = W.audit_events(admin_engine, xs.tenant_id, "exam.hall_tickets.printed")[-1]
+    assert event["summary"]["students"] == 2
+
+
+def test_FR_EXM_026_hall_tickets_outside_reach_are_404(xs: Any, api: Any) -> None:
+    assert _tickets(api, xs, "ct", "section_9c").status_code == 404
+    assert _tickets(api, xs, "office_admin", "section_9c").status_code == 200
+
+
+def test_FR_EXM_030_hall_tickets_pdf_is_queued(xs: Any, api: Any, admin_engine: Engine) -> None:
+    res = api.call(
+        xs.people["ct"],
+        "POST",
+        f"/api/v1/exams/{xs.ids['exam']}/sections/{xs.ids['section_9a']}/hall-tickets/pdf",
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert res.status_code == 202, res.text
+    file_id = res.json()["export_id"]
+    with admin_engine.connect() as c:
+        kind = c.execute(
+            text("SELECT kind, student_count FROM ops.exports WHERE id = :i"), {"i": file_id}
+        ).one()
+    assert tuple(kind) == ("hall_tickets", 2)
+    state = api.call(xs.people["ct"], "GET", f"/api/v1/hall-ticket-files/{file_id}")
+    assert state.status_code == 200
+    assert (
+        api.call(xs.people["ct9c"], "GET", f"/api/v1/hall-ticket-files/{file_id}").status_code
+        == 404
+    )
+
+
+def test_FR_EXM_041_logs_carry_no_names(
+    xs: Any, api: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    room = _room(api, xs, rows=2, cols=2, per=2)
+    plan = _get_plan(api, xs).json() if "plan" in xs.ids else None
+    if plan is not None and plan["status"] == "locked":
+        api.call(
+            xs.people["principal"],
+            "POST",
+            f"/api/v1/seating-plans/{plan['id']}/unlock",
+            json={"reason": "Synthetic correction of a seat"},
+            headers={"If-Match": f'W/"{plan["version"]}"'},
+        )
+    _base_schedule(api, xs)
+    _plan(api, xs, [room["id"]])
+    _tickets(api, xs, "principal")
+    joined = "\n".join(r.getMessage() + str(r.__dict__) for r in caplog.records)
+    for name in ("Synthetica A1 Kumar", "Synthetica C1 Kumar", "SYN-A1"):
+        assert name not in joined

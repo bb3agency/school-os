@@ -110,7 +110,7 @@ PURPOSES_0132 = (
     "'optin_stopped','school_closure','school_reopening','late_arrival','exam_fee_reminder',"
     "'admission_appointment','report_card','ptm_invitation','ptm_cancelled'"
 )
-PURPOSES_0134 = PURPOSES_0132 + ",'attendance_letter'"
+PURPOSES_0133 = PURPOSES_0132 + ",'attendance_letter'"
 
 UNFORCE_MESSAGES = "ALTER TABLE msg.messages NO FORCE ROW LEVEL SECURITY"  # nosemgrep: sos-migration-rls-bypass -- owner deletes every school's attendance_letter messages on downgrade before narrowing the purpose CHECK; FORCE is restored in the same transaction
 REFORCE_MESSAGES = "ALTER TABLE msg.messages FORCE ROW LEVEL SECURITY"
@@ -141,7 +141,7 @@ def upgrade() -> None:
         "USING (core.tenant_purge_allowed())"
     )
     op.execute(GRANTS_SQL)
-    op.execute(_purposes_sql(PURPOSES_0134))
+    op.execute(_purposes_sql(PURPOSES_0133))
 
 
 def downgrade() -> None:

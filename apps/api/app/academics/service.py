@@ -72,6 +72,7 @@ from app.academics import (
 from app.academics import attendance_letters_repository as lrepo
 from app.academics import calendar_service as cal_service
 from app.academics import eligibility_repository as erepo
+from app.academics import exam_repository as xrepo
 from app.academics import report_card_repository as rrepo
 from app.academics import repository as repo
 from app.academics import scheme_service as scheme_svc
@@ -1701,6 +1702,7 @@ def export_records(session: Session) -> list[RecordTable]:
         *rrepo.export_tables(session),
         *erepo.export_tables(session),
         *lrepo.export_tables(session),
+        *xrepo.export_tables(session),
     ]
 
 
@@ -1708,8 +1710,16 @@ _PURGE = purging.PurgeTables(
     deleted=(
         # FT-04 (0110): cards reference batches, documents and students; results reference
         # subjects and students; all go before the tables they point at.
-        # FT-07 (0134): parent letters reference students and sections.
+        # FT-07 (0133): parent letters reference students and sections.
         "sis.attendance_letters",
+        # F10 (0134, ADR-0074): duties and seats reference plan rooms, memberships, students and
+        # sections; plans and papers reference exams and subjects.
+        "sis.invigilation_duties",
+        "sis.seat_assignments",
+        "sis.seating_plan_rooms",
+        "sis.seating_plans",
+        "sis.exam_rooms",
+        "sis.exam_schedule_entries",
         # FT-07 (0129): condonation requests reference students, sections and documents.
         "sis.attendance_condonations",
         "sis.attendance_eligibility_settings",
@@ -1776,6 +1786,27 @@ attendance_letter_audience = attendance_letters.letter_message_audience
 ATTENDANCE_LETTERS_READ = attendance_letters.READ
 # FR-PTM-016: a section's approved cards for the PTM pack (None without reach or approval).
 approved_report_cards_page = report_cards.approved_cards_page
+# ADR-0074 (FR-EXM-030): the hall-ticket PDF print job (app.exports.hall_tickets) reads these.
+EXAM_SCHEDULE_READ = "exam.schedule.read"
+
+
+def hall_ticket_students(
+    session: Session, ctx: UserContext, exam_id: uuid.UUID, section_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """The students on a section's hall tickets (caller's reach checked; 404 / 422)."""
+    from app.academics import exam_schedule  # noqa: PLC0415 - loaded on use
+
+    return exam_schedule.hall_ticket_students(session, ctx, exam_id, section_id)
+
+
+def hall_tickets_document(
+    session: Session, ctx: UserContext, exam_id: uuid.UUID, section_id: uuid.UUID
+) -> tuple[str, str]:
+    """A section's hall tickets as an escaped A4 page and a PDF file name (reach checked)."""
+    from app.academics import exam_schedule  # noqa: PLC0415 - loaded on use
+
+    return exam_schedule.hall_tickets_document(session, ctx, exam_id, section_id)
+
 
 __all__ = [
     "ATTENDANCE_LETTERS_READ",
@@ -1788,6 +1819,7 @@ __all__ = [
     "COMPLETENESS_REMIND",
     "EXAM_LOCKED_CODE",
     "EXAM_MANAGE",
+    "EXAM_SCHEDULE_READ",
     "EXAM_UNLOCK",
     "HOLIDAY_CODE",
     "MARKS_READ",
@@ -1835,6 +1867,8 @@ __all__ = [
     "export_records",
     "fill_remark_name",
     "get_calendar",
+    "hall_ticket_students",
+    "hall_tickets_document",
     "held_back",
     "late_students",
     "list_exams",

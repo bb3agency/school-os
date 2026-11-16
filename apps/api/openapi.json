@@ -23918,6 +23918,24 @@
         "title": "DuplicateRequest",
         "type": "object"
       },
+      "DutiesWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomDutyIn"
+            },
+            "maxItems": 60,
+            "title": "Rooms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rooms"
+        ],
+        "title": "DutiesWrite",
+        "type": "object"
+      },
       "DutyCountsOut": {
         "properties": {
           "applicable": {
@@ -26817,6 +26835,42 @@
         "title": "ExamChoicesOut",
         "type": "object"
       },
+      "ExamClassOut": {
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The class's sections whose hall tickets you can print.",
+            "items": {
+              "$ref": "#/components/schemas/ExamSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/ExamSubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "class_id",
+          "class_label",
+          "subjects",
+          "sections"
+        ],
+        "title": "ExamClassOut",
+        "type": "object"
+      },
       "ExamCreate": {
         "additionalProperties": false,
         "properties": {
@@ -27222,6 +27276,120 @@
           "version"
         ],
         "title": "ExamOut",
+        "type": "object"
+      },
+      "ExamScheduleOut": {
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "classes": {
+            "description": "The classes you reach with their catalogue subjects (for the grid).",
+            "items": {
+              "$ref": "#/components/schemas/ExamClassOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "entries": {
+            "description": "Papers of the classes you reach.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "session_rules": {
+            "items": {
+              "$ref": "#/components/schemas/SessionRuleOut"
+            },
+            "title": "Session Rules",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "warnings": {
+            "description": "Papers with at least one warning.",
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "exam_name",
+          "academic_year_id",
+          "entries",
+          "sessions",
+          "classes",
+          "session_rules",
+          "warnings",
+          "can_manage"
+        ],
+        "title": "ExamScheduleOut",
+        "type": "object"
+      },
+      "ExamSectionOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "e.g. Class IX A.",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ExamSectionOut",
+        "type": "object"
+      },
+      "ExamSubjectOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "ExamSubjectOut",
         "type": "object"
       },
       "ExamUnlockIn": {
@@ -32756,6 +32924,105 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HallTicketDownloadOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "filename",
+          "content_type"
+        ],
+        "title": "HallTicketDownloadOut",
+        "type": "object"
+      },
+      "HallTicketFileOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "export_id": {
+            "format": "uuid",
+            "title": "Export Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "export_id",
+          "status",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "expires_at"
+        ],
+        "title": "HallTicketFileOut",
+        "type": "object"
+      },
       "HbAiAllowance": {
         "description": "The AI answer bundle's included answers a month (ADR-0020 B3, ADR-0058); ``None``: no\nbundle, the school's own ``ai_monthly_budget_inr`` applies.",
         "properties": {
@@ -38096,6 +38363,41 @@
           "total"
         ],
         "title": "InstalmentOut",
+        "type": "object"
+      },
+      "InvigilatorOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "display_name"
+        ],
+        "title": "InvigilatorOut",
+        "type": "object"
+      },
+      "InvigilatorsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvigilatorOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "InvigilatorsOut",
         "type": "object"
       },
       "InvitationAnswerOut": {
@@ -43738,6 +44040,73 @@
           "allocations"
         ],
         "title": "MyAllocationsOut",
+        "type": "object"
+      },
+      "MyDutiesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyDutyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MyDutiesOut",
+        "type": "object"
+      },
+      "MyDutyOut": {
+        "properties": {
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "room_name": {
+            "title": "Room Name",
+            "type": "string"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_id",
+          "exam_name",
+          "plan_id",
+          "sits_on",
+          "session",
+          "room_id",
+          "room_name"
+        ],
+        "title": "MyDutyOut",
         "type": "object"
       },
       "MyPoliciesOut": {
@@ -50995,6 +51364,83 @@
           }
         },
         "title": "PlanPatch",
+        "type": "object"
+      },
+      "PlanRoomOut": {
+        "properties": {
+          "bench_columns": {
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "invigilators": {
+            "items": {
+              "$ref": "#/components/schemas/InvigilatorOut"
+            },
+            "title": "Invigilators",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "seats": {
+            "items": {
+              "$ref": "#/components/schemas/SeatOut"
+            },
+            "title": "Seats",
+            "type": "array"
+          },
+          "seats_per_bench": {
+            "title": "Seats Per Bench",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "room_id",
+          "name",
+          "position",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench",
+          "capacity",
+          "seats",
+          "invigilators"
+        ],
+        "title": "PlanRoomOut",
+        "type": "object"
+      },
+      "PlanUnlockIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "Why the printed plan must change. No Aadhaar numbers.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PlanUnlockIn",
         "type": "object"
       },
       "PlatformAuditEventOut": {
@@ -63072,6 +63518,179 @@
         "title": "RolesIn",
         "type": "object"
       },
+      "RoomDutyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "membership_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Membership Ids",
+            "type": "array"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "room_id",
+          "membership_ids"
+        ],
+        "title": "RoomDutyIn",
+        "type": "object"
+      },
+      "RoomIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bench_columns": {
+            "description": "Benches in a row, left to right.",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "description": "Rows of benches, front to back.",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "seats_per_bench": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Seats Per Bench",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench"
+        ],
+        "title": "RoomIn",
+        "type": "object"
+      },
+      "RoomOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "bench_columns": {
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seats_per_bench": {
+            "title": "Seats Per Bench",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench",
+          "capacity",
+          "active",
+          "version"
+        ],
+        "title": "RoomOut",
+        "type": "object"
+      },
+      "RoomUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "bench_columns": {
+            "description": "Benches in a row, left to right.",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Bench Columns",
+            "type": "integer"
+          },
+          "bench_rows": {
+            "description": "Rows of benches, front to back.",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Bench Rows",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "seats_per_bench": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Seats Per Bench",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "bench_rows",
+          "bench_columns",
+          "seats_per_bench"
+        ],
+        "title": "RoomUpdate",
+        "type": "object"
+      },
+      "RoomsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoomOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RoomsOut",
+        "type": "object"
+      },
       "RosterStudentOut": {
         "description": "A student of the section's roster (current-year active enrolment).",
         "properties": {
@@ -63590,6 +64209,213 @@
           }
         },
         "title": "RunScopeIn",
+        "type": "object"
+      },
+      "ScheduleEntryIn": {
+        "additionalProperties": false,
+        "description": "One paper: a class, a subject of the class's catalogue, a date, a session and the IST\nwindow. ``id`` and ``expected_version`` for a paper already saved (412 when it changed).",
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IST, HH:MM; default the session's usual end.",
+            "title": "Ends At"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IST, HH:MM; default the session's usual start.",
+            "title": "Starts At"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "subject_id",
+          "sits_on",
+          "session"
+        ],
+        "title": "ScheduleEntryIn",
+        "type": "object"
+      },
+      "ScheduleEntryOut": {
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_label": {
+            "title": "Class Label",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_name": {
+            "title": "Subject Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWarningOut"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "class_id",
+          "class_label",
+          "subject_id",
+          "subject_name",
+          "sits_on",
+          "session",
+          "starts_at",
+          "ends_at",
+          "warnings",
+          "version"
+        ],
+        "title": "ScheduleEntryOut",
+        "type": "object"
+      },
+      "ScheduleWarningOut": {
+        "properties": {
+          "code": {
+            "enum": [
+              "clash",
+              "holiday",
+              "outside_year",
+              "not_working_day"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "description": "Plain words, e.g. the holiday's name.",
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "ScheduleWarningOut",
+        "type": "object"
+      },
+      "ScheduleWrite": {
+        "additionalProperties": false,
+        "description": "The whole schedule of the exam: papers left out are removed.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleEntryIn"
+            },
+            "maxItems": 400,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "ScheduleWrite",
         "type": "object"
       },
       "SchemeAttendanceListOut": {
@@ -64985,6 +65811,307 @@
           "score"
         ],
         "title": "SearchResultOut",
+        "type": "object"
+      },
+      "SeatMoveIn": {
+        "additionalProperties": false,
+        "description": "Move a student to a seat of the plan; a student already there takes the first one's\nseat (a swap).",
+        "properties": {
+          "bench_column": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Bench Column",
+            "type": "integer"
+          },
+          "bench_row": {
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Bench Row",
+            "type": "integer"
+          },
+          "bench_seat": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Bench Seat",
+            "type": "integer"
+          },
+          "room_id": {
+            "format": "uuid",
+            "title": "Room Id",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "room_id",
+          "bench_row",
+          "bench_column",
+          "bench_seat"
+        ],
+        "title": "SeatMoveIn",
+        "type": "object"
+      },
+      "SeatOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "bench_column": {
+            "title": "Bench Column",
+            "type": "integer"
+          },
+          "bench_row": {
+            "title": "Bench Row",
+            "type": "integer"
+          },
+          "bench_seat": {
+            "title": "Bench Seat",
+            "type": "integer"
+          },
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "label": {
+            "description": "e.g. R2-B3-A (row 2, bench 3, seat A).",
+            "title": "Label",
+            "type": "string"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll No"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "section_label": {
+            "title": "Section Label",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "full_name",
+          "roll_no",
+          "admission_no",
+          "class_id",
+          "section_id",
+          "section_label",
+          "bench_row",
+          "bench_column",
+          "bench_seat",
+          "label",
+          "version"
+        ],
+        "title": "SeatOut",
+        "type": "object"
+      },
+      "SeatingPlanCreate": {
+        "additionalProperties": false,
+        "description": "Make (or remake, while it is a draft) the plan of one session of the exam.",
+        "properties": {
+          "room_ids": {
+            "description": "Rooms in the order they fill.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Room Ids",
+            "type": "array"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sits_on",
+          "session",
+          "room_ids"
+        ],
+        "title": "SeatingPlanCreate",
+        "type": "object"
+      },
+      "SeatingPlanOut": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "exam_name": {
+            "title": "Exam Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked At"
+          },
+          "not_seated": {
+            "description": "Students who sit now but have no seat (remake the plan to seat them).",
+            "title": "Not Seated",
+            "type": "integer"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRoomOut"
+            },
+            "title": "Rooms",
+            "type": "array"
+          },
+          "same_class_neighbours": {
+            "description": "Pairs of neighbouring seats with two students of the same class.",
+            "title": "Same Class Neighbours",
+            "type": "integer"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          },
+          "sitting_now": {
+            "description": "Students who sit this session today.",
+            "title": "Sitting Now",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "locked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "unlock_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Reason"
+          },
+          "unlocked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlocked At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "exam_name",
+          "sits_on",
+          "session",
+          "status",
+          "algorithm",
+          "students",
+          "same_class_neighbours",
+          "sitting_now",
+          "not_seated",
+          "locked_at",
+          "unlocked_at",
+          "unlock_reason",
+          "rooms",
+          "version"
+        ],
+        "title": "SeatingPlanOut",
         "type": "object"
       },
       "SecondExamEntryIn": {
@@ -66887,6 +68014,104 @@
           "trainer"
         ],
         "title": "SessionCreate",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "classes": {
+            "description": "Classes sitting a paper in this session.",
+            "title": "Classes",
+            "type": "integer"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "plan_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "locked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Status"
+          },
+          "seated": {
+            "description": "Students seated in the plan (0 without one).",
+            "title": "Seated",
+            "type": "integer"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "sits_on": {
+            "format": "date",
+            "title": "Sits On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sits_on",
+          "session",
+          "classes",
+          "plan_id",
+          "plan_status",
+          "seated"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionRuleOut": {
+        "properties": {
+          "ends_at": {
+            "format": "time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "session": {
+            "enum": [
+              "FN",
+              "AN"
+            ],
+            "title": "Session",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "label",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "SessionRuleOut",
         "type": "object"
       },
       "SessionSettingsOut": {
@@ -102793,9 +104018,243 @@
         ]
       }
     },
+    "/api/v1/exam-invigilators": {
+      "get": {
+        "description": "Staff who can be put on invigilation duty (``exam.schedule.manage``).",
+        "operationId": "invigilators_api_v1_exam_invigilators_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvigilatorsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invigilators",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exam-rooms": {
+      "get": {
+        "description": "The school's exam rooms with their bench grid and seats (``exam.schedule.read``).",
+        "operationId": "list_rooms_api_v1_exam_rooms_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Rooms",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      },
+      "post": {
+        "description": "Add a room: name, bench rows, benches per row, seats per bench\n(``exam.schedule.manage``; ``Idempotency-Key``). Errors: 409 ``room_name_taken``; 422\n``too_many``. Audited.",
+        "operationId": "create_room_api_v1_exam_rooms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Room",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exam-rooms/{room_id}": {
+      "put": {
+        "description": "Change or archive a room (``exam.schedule.manage``; ``If-Match``). Plans already made\nkeep their grid. Errors: 409 ``room_name_taken``; 412. Audited.",
+        "operationId": "update_room_api_v1_exam_rooms__room_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Room Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update Room",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
     "/api/v1/exams": {
       "get": {
-        "description": "Exams of an academic year by date (``marks.read``, ``marks.record`` or\n``exam.manage``).",
+        "description": "Exams of an academic year by date (``marks.read``, ``marks.record``, ``exam.manage`` or\n``exam.schedule.read``).",
         "operationId": "list_exams_api_v1_exams_get",
         "parameters": [
           {
@@ -103016,6 +104475,74 @@
         ]
       }
     },
+    "/api/v1/exams/{exam_id}/duty-chart/print": {
+      "get": {
+        "description": "The exam's invigilation duty chart (``exam.schedule.read``, school-wide). Audited.",
+        "operationId": "duty_chart_api_v1_exams__exam_id__duty_chart_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Duty Chart",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
     "/api/v1/exams/{exam_id}/lock": {
       "post": {
         "description": "Lock an exam's marks (``exam.manage``; FR-MRK-008): marks writes and marks-sheet\npreviews then answer 409 ``exam_locked``. 409 ``exam_already_locked``; 404 for an exam of\nanother school. Audited ``exam.locked``.",
@@ -103081,6 +104608,384 @@
         "summary": "Lock Exam",
         "tags": [
           "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/schedule": {
+      "get": {
+        "description": "The exam's papers (date, session, window per class and subject) of the classes you\nreach, with clash and holiday warnings, the sessions and their seating plans\n(``exam.schedule.read``). 404 for another school's exam.",
+        "operationId": "get_schedule_api_v1_exams__exam_id__schedule_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Schedule",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      },
+      "put": {
+        "description": "Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated\n(their ``expected_version``), new ones added, those left out removed. Clashes and holidays\nare warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422\n``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,\n``entry_not_found``, ``class_changed``, ``too_many``. Audited.",
+        "operationId": "save_schedule_api_v1_exams__exam_id__schedule_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save Schedule",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/seating-plans": {
+      "post": {
+        "description": "Make (or remake, while a draft) a session's seating plan: every student of the classes\nwith a paper in the session, classes interleaved so neighbours differ where possible\n(``interleave-v1``, ADR-0074; ``exam.schedule.manage``). Errors: 409\n``seating_plan_locked``; 422 ``session_not_scheduled``, ``room_not_found``,\n``room_archived``, ``duplicate_room``, ``no_students``, ``too_many_students``,\n``not_enough_seats``. Accepts ``Idempotency-Key``. Audited.",
+        "operationId": "create_plan_api_v1_exams__exam_id__seating_plans_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatingPlanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf": {
+      "post": {
+        "description": "Make the section's hall tickets as one PDF on the print workers (``exam.schedule.read``\nin the section's scope; ``Idempotency-Key``). Errors: 422 ``no_students``,\n``too_many_students``. Audited ``export.requested``.",
+        "operationId": "request_hall_tickets_pdf_api_v1_exams__exam_id__sections__section_id__hall_tickets_pdf_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallTicketFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request Hall Tickets Pdf",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print": {
+      "get": {
+        "description": "The section's hall tickets, one A4 page per student (``exam.schedule.read`` in the\nsection's scope). Never checks fees (D16). 422 ``too_many_students``. Audited.",
+        "operationId": "hall_tickets_api_v1_exams__exam_id__sections__section_id__hall_tickets_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hall Tickets",
+        "tags": [
+          "exam schedule and seating"
         ]
       }
     },
@@ -117809,6 +119714,142 @@
         ]
       }
     },
+    "/api/v1/hall-ticket-files/{export_id}": {
+      "get": {
+        "description": "The hall-ticket PDF's state (``exam.schedule.read`` for its section).",
+        "operationId": "hall_tickets_file_api_v1_hall_ticket_files__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallTicketFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hall Tickets File",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/hall-ticket-files/{export_id}/download-url": {
+      "get": {
+        "description": "A link (5 minutes) to the ready PDF (``exam.schedule.read`` for its section). Errors:\n409 ``export_not_ready``, ``export_failed``, ``export_expired``. Audited.",
+        "operationId": "hall_tickets_download_api_v1_hall_ticket_files__export_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallTicketDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hall Tickets Download",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
     "/api/v1/hpc-batches": {
       "get": {
         "description": "Progress card batches in the sections the caller reaches (FR-HPC-028).",
@@ -120620,6 +122661,52 @@
         "summary": "Summary",
         "tags": [
           "student insights"
+        ]
+      }
+    },
+    "/api/v1/invigilation-duties/mine": {
+      "get": {
+        "description": "Your own invigilation duties (``exam.schedule.read``).",
+        "operationId": "my_duties_api_v1_invigilation_duties_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDutiesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My Duties",
+        "tags": [
+          "exam schedule and seating"
         ]
       }
     },
@@ -142830,6 +144917,444 @@
         "summary": "Issue Scheme Certificates",
         "tags": [
           "exports"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}": {
+      "get": {
+        "description": "A seating plan with its rooms, seats and invigilators (``exam.schedule.read``,\nschool-wide). ``ETag`` for ``If-Match``.",
+        "operationId": "get_plan_api_v1_seating_plans__seating_plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/door-lists/print": {
+      "get": {
+        "description": "Per-room door lists with the seat map (``exam.schedule.read``, school-wide). 409\n``seating_plan_not_locked``. Audited.",
+        "operationId": "door_lists_api_v1_seating_plans__seating_plan_id__door_lists_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A4 print page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Door Lists",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/invigilators": {
+      "put": {
+        "description": "Put staff on duty per room (``exam.schedule.manage``; ``If-Match``); one room per person\nper session. Errors: 412; 422 ``room_not_in_plan``, ``invigilator_not_eligible``,\n``invigilator_twice``, ``too_many``. Audited.",
+        "operationId": "set_duties_api_v1_seating_plans__seating_plan_id__invigilators_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DutiesWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Duties",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/lock": {
+      "post": {
+        "description": "Lock the plan for printing (``exam.schedule.manage``; ``If-Match``); a locked plan is\nanswered as it is. Audited.",
+        "operationId": "lock_plan_api_v1_seating_plans__seating_plan_id__lock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lock Plan",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/seat-moves": {
+      "post": {
+        "description": "Move a student to another seat; a student already there swaps\n(``exam.schedule.manage``; ``If-Match``). Errors: 409 ``seating_plan_locked``; 412; 422\n``student_not_seated``, ``seat_not_in_room``. Audited.",
+        "operationId": "move_seat_api_v1_seating_plans__seating_plan_id__seat_moves_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move Seat",
+        "tags": [
+          "exam schedule and seating"
+        ]
+      }
+    },
+    "/api/v1/seating-plans/{seating_plan_id}/unlock": {
+      "post": {
+        "description": "Unlock a printed plan with a reason (``exam.schedule.manage``; ``If-Match``). Errors:\n409 ``seating_plan_not_locked``; 412; 422 ``reason_too_short``. Audited (reason length).",
+        "operationId": "unlock_plan_api_v1_seating_plans__seating_plan_id__unlock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seating_plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Seating Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanUnlockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatingPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlock Plan",
+        "tags": [
+          "exam schedule and seating"
         ]
       }
     },

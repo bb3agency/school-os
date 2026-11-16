@@ -17916,5 +17916,201 @@
         "action": "Upload documents"
       }
     }
+  },
+  "examSchedule": {
+    "nav": "Exam schedule",
+    "title": "Exam schedule and seating",
+    "description": "The school's own exams: the date sheet, rooms, seating plans, hall tickets and invigilation duties.",
+    "crumbHome": "Home",
+    "roomsLink": "Rooms",
+    "noPermissionTitle": "You can't see the exam schedule",
+    "noPermissionBody": "Ask the principal or the exam coordinator if you need it.",
+    "colExam": "Exam",
+    "colHeldOn": "Starts",
+    "scopeTitle": "Exams only, not the timetable",
+    "scopeBody": "Plan the papers of each exam here. The weekly class timetable is not part of SchoolOS.",
+    "examsTitle": "Exams this year",
+    "examsEmpty": "No exams yet. Add one on the marks page first.",
+    "myDutiesTitle": "Your invigilation duties",
+    "myDutiesDescription": "Rooms you watch in each session.",
+    "myDutiesEmpty": "You have no invigilation duty yet.",
+    "session": {
+      "FN": "Forenoon",
+      "AN": "Afternoon"
+    },
+    "scheduleMeta": "Exam date sheet",
+    "scheduleTitle": "{exam}: date sheet",
+    "scheduleDescription": "Give each subject a date and session. Clashes and holidays are shown as warnings.",
+    "printDutyChart": "Print duty chart",
+    "feesTitle": "Hall tickets are never held back for fees",
+    "feesBody": "Every enrolled student gets a hall ticket. Nothing about fees is checked or printed.",
+    "sessionsTitle": "Sessions and seating plans",
+    "sessionsDescription": "One seating plan for each session. Classes are mixed so that neighbours are from different classes.",
+    "sessionsEmpty": "Save the date sheet to see its sessions.",
+    "sessionClasses": "{count, plural, one {# class} other {# classes}}",
+    "planStatus": {
+      "draft": "Draft plan",
+      "locked": "Locked (printed)"
+    },
+    "openPlan": "Open plan ({seated} seated)",
+    "warning": {
+      "clash": "Two papers in one session",
+      "holiday": "Holiday",
+      "outside_year": "Outside the year",
+      "not_working_day": "Not a working day"
+    },
+    "grid": {
+      "title": "Date sheet",
+      "description": "The papers of your classes.",
+      "descriptionManage": "Leave the date empty for a subject with no paper. Times default to the session.",
+      "noClasses": "No class with a section this year.",
+      "noSubjects": "No subjects in this class's catalogue.",
+      "subject": "Subject",
+      "date": "Date",
+      "session": "Session",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "warnings": "Warnings",
+      "dateOf": "Date of {paper}",
+      "sessionOf": "Session of {paper}",
+      "startsOf": "Start time of {paper}",
+      "endsOf": "End time of {paper}",
+      "save": "Save date sheet",
+      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}"
+    },
+    "rooms": {
+      "title": "Exam rooms",
+      "description": "Each room's benches: rows from the front, benches in a row and seats on a bench.",
+      "add": "Add room",
+      "addTitle": "Add a room",
+      "editTitle": "Change {name}",
+      "dialogDescription": "Plans already made keep the benches they were made with.",
+      "save": "Save room",
+      "name": "Room name",
+      "nameHint": "For example Room 12 or Science lab.",
+      "rows": "Rows of benches",
+      "columns": "Benches in a row",
+      "seats": "Seats on a bench",
+      "activeLabel": "In use (untick to archive)",
+      "colName": "Room",
+      "colGrid": "Benches",
+      "gridValue": "{rows} rows × {columns} benches, {seats} a bench",
+      "colCapacity": "Seats",
+      "colState": "State",
+      "active": "In use",
+      "archived": "Archived",
+      "edit": "Change",
+      "empty": "No rooms yet. Add the rooms you use for exams."
+    },
+    "plan": {
+      "make": "Make seating plan",
+      "remake": "Make again",
+      "roomsLegend": "Rooms, in the order they fill",
+      "noRooms": "Add rooms first.",
+      "seatsCount": "{count, plural, one {# seat} other {# seats}}",
+      "orderHint": "Rooms fill in the order you tick them. Seats chosen: {seats}."
+    },
+    "planView": {
+      "crumb": "Seating plan",
+      "title": "{exam}: seating plan",
+      "titleLoading": "Seating plan",
+      "counts": "{students} seated · {neighbours} pairs of neighbours from the same class",
+      "lockAndPrint": "Lock and print door lists",
+      "printDoorLists": "Print door lists",
+      "unlock": "Unlock to change",
+      "unlockTitle": "Unlock this seating plan",
+      "unlockDescription": "The plan was printed. Say why it must change (at least {min} characters). The reason is kept.",
+      "unlockConfirm": "Unlock",
+      "reason": "Reason",
+      "reasonHint": "For example: a student needs a front seat.",
+      "lastUnlock": "Last unlocked because: {reason}",
+      "notSeatedTitle": "{count, plural, one {# student has no seat} other {# students have no seat}}",
+      "notSeatedBody": "They joined a class after the plan was made. Make the plan again to seat them.",
+      "pickHint": "Choose a student's seat, then the seat to move them to.",
+      "pickedHint": "Now choose the new seat. A student there swaps seats. Press Escape to cancel.",
+      "lockedHint": "The plan is locked. Unlock it with a reason to change seats.",
+      "roomCounts": "{seated} of {capacity} seats used",
+      "front": "Front of the room (board)",
+      "mapCaption": "Seats in {room}",
+      "seatWith": "Seat {seat}: {name}, {section}",
+      "seatEmpty": "Seat {seat}: empty"
+    },
+    "duties": {
+      "title": "Invigilators",
+      "description": "One room per person in a session.",
+      "save": "Save invigilators"
+    },
+    "tickets": {
+      "title": "Hall tickets",
+      "description": "One A4 page per student. Rooms and seats show once the session's plan is locked.",
+      "noSections": "No section to print for.",
+      "print": "Print",
+      "makePdf": "Make PDF",
+      "making": "Making the PDF…",
+      "download": "Download PDF",
+      "failed": "The PDF could not be made. Try again."
+    },
+    "errors": {
+      "seating_plan_locked": {
+        "title": "This seating plan is locked",
+        "body": "It was printed. Unlock it with a reason first, then change it."
+      },
+      "seating_plan_not_locked": {
+        "title": "Lock the plan first",
+        "body": "Door lists print only for a locked plan. Choose Lock and print."
+      },
+      "not_enough_seats": {
+        "title": "Not enough seats",
+        "body": "More students sit this session than the rooms hold. Tick more rooms."
+      },
+      "subject_not_in_catalogue": {
+        "title": "A subject is not in the class's list",
+        "body": "Reload the page and choose subjects from the class's catalogue."
+      },
+      "invalid_window": {
+        "title": "A paper ends before it starts",
+        "body": "Check the start and end times of each paper."
+      },
+      "schedule_changed": {
+        "title": "Someone else changed the date sheet",
+        "body": "Reload the page to see their changes, then save yours again."
+      },
+      "room_name_taken": {
+        "title": "Another room has this name",
+        "body": "Give this room a different name."
+      },
+      "room_archived": {
+        "title": "An archived room was chosen",
+        "body": "Untick it, or put it back in use on the rooms page."
+      },
+      "session_not_scheduled": {
+        "title": "No paper in this session",
+        "body": "Save the date sheet first."
+      },
+      "no_students": {
+        "title": "No students to seat",
+        "body": "No student is enrolled in the classes of this session."
+      },
+      "seat_not_in_room": {
+        "title": "That seat is not in the room",
+        "body": "Choose a seat on the map."
+      },
+      "reason_too_short": {
+        "title": "Say a little more",
+        "body": "Write the reason in at least 10 characters."
+      },
+      "invigilator_twice": {
+        "title": "One person is in two rooms",
+        "body": "Keep each invigilator in one room of the session."
+      },
+      "invigilator_not_eligible": {
+        "title": "This person can't be on duty",
+        "body": "Reload the page and choose from the list."
+      },
+      "too_many_students": {
+        "title": "Too many students",
+        "body": "Print a smaller group, or ask SchoolOS support."
+      }
+    }
   }
 }

@@ -209,6 +209,13 @@ EXPECTED_TABLES = {
     "attendance_condonations",
     # FT-07 (0133_attendance_letters): the append-only parent letter register.
     "attendance_letters",
+    # F10 (0134_exam_seating, ADR-0074): exam schedule, rooms, seating plans and duties.
+    "exam_schedule_entries",
+    "exam_rooms",
+    "seating_plans",
+    "seating_plan_rooms",
+    "seat_assignments",
+    "invigilation_duties",
     # ADR-0066 (0121_hpc_cards): holistic progress card formats, entries, batches and cards.
     "hpc_class_formats",
     "hpc_entries",

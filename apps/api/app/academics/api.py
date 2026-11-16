@@ -84,6 +84,8 @@ ExamReader = Annotated[
             service.EXAM_MANAGE,
             service.MARKS_SUBJECT_READ,
             service.MARKS_SUBJECT_RECORD,
+            # Wave F10 (ADR-0074): the exam schedule screens pick an exam from this list.
+            "exam.schedule.read",
         )
     ),
 ]
@@ -235,8 +237,8 @@ def list_exams(
         uuid.UUID | None, Query(description="Default: the current academic year")
     ] = None,
 ) -> list[ExamOut]:
-    """Exams of an academic year by date (``marks.read``, ``marks.record`` or
-    ``exam.manage``)."""
+    """Exams of an academic year by date (``marks.read``, ``marks.record``, ``exam.manage`` or
+    ``exam.schedule.read``)."""
     return service.list_exams(db, ctx, academic_year_id)
 
 

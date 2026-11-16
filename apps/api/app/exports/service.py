@@ -210,7 +210,9 @@ PRIVACY_NOTICE: Final = "privacy_notice"
 INSPECTION_PACK: Final = "inspection_pack"
 # Wave F7 (FR-PTM-013): one section's parent-teacher meeting pack in one PDF (ptm).
 PTM_PACK: Final = "ptm_pack"
-MODULE_KINDS: Final = (SUBJECT_REPORT, PRIVACY_NOTICE, INSPECTION_PACK, PTM_PACK)
+# Wave F10 (FR-EXM-030; ADR-0074): one section's hall tickets in one PDF (academics).
+HALL_TICKETS: Final = "hall_tickets"
+MODULE_KINDS: Final = (SUBJECT_REPORT, PRIVACY_NOTICE, INSPECTION_PACK, PTM_PACK, HALL_TICKETS)
 
 GENERATE_EVENT: Final = "export.requested"
 RENDER_EVENT: Final = "export.render_requested"

@@ -337,10 +337,16 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         # deadlines picks an owner; the service requires a school-wide grant of either.
         ("GET", "/api/v1/task-assignees"): ("task.manage", ("circular.review",), False),
         # Exams (FR-MRK-001): the current year's exam list (C1: names and dates) for whoever
-        # reads or records marks or manages exams; marks themselves stay section-scoped.
+        # reads or records marks, manages exams or plans their schedule; marks stay section-scoped.
         ("GET", "/api/v1/exams"): (
             "marks.read",
-            ("marks.record", "exam.manage", "marks.subject.read", "marks.subject.record"),
+            (
+                "marks.record",
+                "exam.manage",
+                "marks.subject.read",
+                "marks.subject.record",
+                "exam.schedule.read",  # Wave F10 (ADR-0074): the exam schedule screens
+            ),
             False,
         ),
         # Ask source links (FR-KB-042): askers, or document readers for a document page (search
