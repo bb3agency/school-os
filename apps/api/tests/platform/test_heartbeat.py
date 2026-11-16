@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from pydantic import SecretStr, ValidationError
+from pydantic import SecretStr
 from sqlalchemy import text
 
 from app.core.config import DeploymentMode, Settings
@@ -234,12 +234,7 @@ def test_SEC_028_replay_extra_fields_size_mismatch_and_rate_limit(
     assert (replay.status_code, replay.json()["code"]) == (409, "replay")
     again = _post(api, dep, _payload(dep))
     assert again.status_code == 429
-    _next_minute(fleet_stores)
-    extra = _post(api, dep, _payload(dep, school_name="Leak"))
-    assert extra.status_code == 422
-    nested = _payload(dep)
-    nested["health"] = {**nested["health"], "note": "free text"}
-    assert _post(api, dep, nested).status_code == 422
+    # Unknown fields are no longer refused (FR-PLT-107): tests/platform/test_host_compat.py.
     big = _payload(dep, queues={f"q{i:04d}"[:32]: {"depth": 1, "oldest_s": 1} for i in range(16)})
     big_raw = json.dumps(big).encode() + b" " * 17000
     assert _post(api, dep, big_raw).status_code == 422
@@ -470,7 +465,9 @@ def test_SEC_028_heartbeat_schema_has_no_free_text() -> None:
         max_size=3,
     )
 )
-def test_SEC_028_fuzzed_unknown_fields_are_rejected(extra: dict[str, Any]) -> None:
+def test_SEC_028_fuzzed_unknown_fields_are_ignored_not_kept(extra: dict[str, Any]) -> None:
+    """SEC-028 keeps the known fields typed; an unknown one (a newer host) is dropped by
+    validation, so it never reaches ``last_heartbeat`` (ADR-0015 amendment 2026-11-17)."""
     base = {
         "schema_version": 1,
         "deployment_id": str(uuid.uuid4()),
@@ -487,9 +484,9 @@ def test_SEC_028_fuzzed_unknown_fields_are_rejected(extra: dict[str, Any]) -> No
             "s3": "ok",
         },
     }
-    HeartbeatIn.model_validate(base)
-    with pytest.raises(ValidationError):
-        HeartbeatIn.model_validate({**base, **extra})
+    kept = HeartbeatIn.model_validate({**base, **extra}).model_dump(mode="json")
+    assert kept == HeartbeatIn.model_validate(base).model_dump(mode="json")
+    assert not set(extra) & set(kept)
 
 
 def _usage_dates(tenant_id: str) -> list[dt.date]:

@@ -355,13 +355,15 @@ def test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked(
         )
     )
     assert api.client.post(R.PULL_URL, content=b3, headers=h3).status_code == 401  # tenant id
-    # Unknown fields are refused.
-    tampered = json.loads(client.build_request(host.settings())[1])
-    tampered["extra"] = 1
-    raw = json.dumps(tampered).encode()
-    h4, _, _ = client.build_request(host.settings())
+    # FR-PLT-107, FR-PLT-109: an unknown field of a newer host is ignored when the host signed
+    # it; added after signing (the raw body changed), the pull is refused.
+    h4, b4, _ = client.build_request(host.settings())
+    newer = json.loads(b4)
+    newer["extra"] = 1
+    raw = json.dumps(newer).encode()
+    assert api.client.post(R.PULL_URL, content=raw, headers=h4).status_code == 401
     h4[fleet.HEADER_SIGNATURE_V2] = fleet.sign_v2(key, "rlq", h4[fleet.HEADER_TIMESTAMP], raw)
-    assert api.client.post(R.PULL_URL, content=raw, headers=h4).status_code == 422
+    assert api.client.post(R.PULL_URL, content=raw, headers=h4).status_code == 200
 
 
 def test_FR_MSG_095_pull_answers_404_while_the_relay_is_off(

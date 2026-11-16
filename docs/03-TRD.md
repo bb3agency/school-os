@@ -2771,6 +2771,22 @@ Web only, plus the optional `Idempotency-Key` on the marks save (`app/academics/
 
 *As built (wave F12, 2026-11-17):* FR-ATT-081..088 and FR-MRK-061..066 are built and tested (`apps/api/tests/academics/test_marks_drafts.py`, `tests/security/test_api_contract_guards.py` without the marks exemption, `apps/web/src/lib/entry-drafts.test.ts`, `apps/web/src/features/insights/marks-draft.test.tsx`, `apps/web/e2e/f12.spec.ts` with the stand-in `e2e/support/f12-api.ts`). Lead decision D95 (PO to confirm): `localStorage` for 12 hours; drafts cleared on school switch; HPC gets the leave warning and the offline line but no device draft (its text cells may describe the child); attendance keeps the D87 automatic retry of a pressed Save.
 
+### 3.69 Host and control-plane version skew (FR-PLT-106..112) (ADR-0015 amendment 2026-11-17; wave F12-H; lead decision D95, PO to confirm)
+
+Code: `app/platform/host_compat.py` (pinned lenient models, ignored-name logging), `app/platform/schemas.py` (`_HostIn`), `app/platform/whatsapp_relay_schemas.py`, `app/platform/fleet.py::verify_heartbeat`, `app/platform/whatsapp_relay.py::verify_pull`. Policy: docs/16 §12.6; upgrade order: docs/10 §15.5.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-PLT-106 | The control plane MUST accept a signed heartbeat or relay pull from a dedicated host up to one release newer that carries fields it does not know, at any nesting level, and MUST NOT refuse or drop it for an unknown field. *(Lead decision D95, PO to confirm.)* | T |
+| FR-PLT-107 | Every model a host sends (`HeartbeatIn` and its blocks, `RelayPullIn`) MUST ignore unknown fields (`extra="ignore"`), pinned in `host_compat.LENIENT_HOST_MODELS` by a test that walks both models; an ignored field MUST NOT reach storage (`last_heartbeat`, usage rows). | T |
+| FR-PLT-108 | Ignored fields MUST be logged once per accepted request with their dotted names (shape-checked, otherwise `?`; at most 10, then `+N`) and count only, never a value (`fleet.heartbeat.unknown_fields`, `fleet.whatsapp_relay.unknown_fields`). | T |
+| FR-PLT-109 | The signature MUST still be checked first over the exact raw body: a field added after signing is `401` and nothing is stored; nonce replay and rate limits are unchanged. | T |
+| FR-PLT-110 | Hosts MUST ignore unknown fields in every answer (`HeartbeatOut` with its nested models, `RelayPullOut`; never `extra="forbid"`) and store only their own parsed model. | T |
+| FR-PLT-111 | Lenient means unknown names only: known fields stay typed (a wrong type or unknown enum value is `422`), any `schema_version` other than 1 is `422`, and every other control-plane `In` model keeps `extra="forbid"`. A new field is added optional first and made required only in expand → migrate → contract steps; a breaking change bumps `schema_version` with receiver support shipped first. | T |
+| FR-PLT-112 | Each accepted heartbeat MUST record the host's `app_version` (fleet versions view) and keep `schema_version`, `git_sha` and `db_revision` in `last_heartbeat`; releases upgrade the control plane before the dedicated hosts (docs/10 §15.5). | T, R |
+
+*As built (wave F12-H, 2026-11-17):* FR-PLT-106..112 are built and tested (`apps/api/tests/platform/test_host_compat.py`; `test_heartbeat.py::test_SEC_028_fuzzed_unknown_fields_are_ignored_not_kept`; `test_whatsapp_relay.py::test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked`). No schema, migration or OpenAPI change (the heartbeat and relay bodies are read raw, not declared). Not built: a per-deployment count of ignored fields in the fleet view (it would need a column; the log line carries it).
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
