@@ -526,6 +526,17 @@ export function r2Answer(
     return notFound;
   }
 
+  // Wave F10 (ADR-0074; FR-EXM-009, FR-EXM-036): the exam schedule pages load the rooms and
+  // the caller's own invigilation duties; none yet in the stand-in school.
+  if (path === "/api/v1/exam-rooms" && get) {
+    const empty: Schemas["RoomsOut"] = { items: [] };
+    return [200, empty];
+  }
+  if (path === "/api/v1/invigilation-duties/mine" && get) {
+    const empty: Schemas["MyDutiesOut"] = { items: [] };
+    return [200, empty];
+  }
+
   if (subject !== CASHIER) return undefined;
 
   if (path === "/api/v1/me" && get) return [200, me()];

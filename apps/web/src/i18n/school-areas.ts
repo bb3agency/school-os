@@ -428,6 +428,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  "exam-schedule": ["common", "errors", "examSchedule", "ui", "validation"],
   "attendance-eligibility": [
     "attendanceEligibility",
     "common",

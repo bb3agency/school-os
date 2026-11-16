@@ -1,0 +1,462 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Pill } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
+import { Input } from "@/components/ui/Input";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Select } from "@/components/ui/Select";
+import { Link, useRouter } from "@/i18n/navigation";
+import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
+import { formatDate } from "@/lib/format";
+import {
+  EXAM_KEYS,
+  cellKey,
+  dutyChartHref,
+  examApi,
+  gridCells,
+  hallTicketsDownload,
+  hallTicketsFile,
+  hallTicketsHref,
+  makePlan,
+  requestHallTicketsPdf,
+  saveSchedule,
+  type Cell,
+  type ExamSchedule,
+  type ExamSession,
+  type SessionKey,
+} from "./data";
+
+const printClass =
+  "inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-muted";
+
+function PlanMaker({
+  examId,
+  session,
+  onDone,
+}: {
+  examId: string;
+  session: ExamSession;
+  onDone: (planId: string) => void;
+}) {
+  const t = useTranslations("examSchedule.plan");
+  const api = useBffClient("staff");
+  const rooms = useQuery({ queryKey: EXAM_KEYS.rooms, queryFn: () => examApi.rooms(api) });
+  const [chosen, setChosen] = useState<string[]>([]);
+  const make = useApiMutation(
+    () => makePlan(api, examId, { sits_on: session.sits_on, session: session.session }, chosen),
+    { invalidate: [EXAM_KEYS.schedule(examId)], onSuccess: (plan) => onDone(plan.id) },
+  );
+  const active = (rooms.data?.items ?? []).filter((r) => r.active);
+  const seats = active.filter((r) => chosen.includes(r.id)).reduce((n, r) => n + r.capacity, 0);
+  return (
+    <fieldset className="space-y-2 rounded-md border border-border p-3">
+      <legend className="px-1 text-sm font-semibold">{t("roomsLegend")}</legend>
+      {active.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t("noRooms")}</p>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {active.map((r) => (
+            <li key={r.id}>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={chosen.includes(r.id)}
+                  onChange={(e) =>
+                    setChosen((now) =>
+                      e.target.checked ? [...now, r.id] : now.filter((x) => x !== r.id),
+                    )
+                  }
+                />
+                <span>
+                  {r.name} ({t("seatsCount", { count: r.capacity })})
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-ink-muted">{t("orderHint", { seats })}</p>
+      <ApiErrorAlert error={make.error} namespace="examSchedule" />
+      <Button
+        variant="primary"
+        size="sm"
+        disabled={chosen.length === 0 || make.isPending}
+        onClick={() => make.mutate(undefined)}
+      >
+        {session.plan_id ? t("remake") : t("make")}
+      </Button>
+    </fieldset>
+  );
+}
+
+function HallTicketPdf({
+  examId,
+  sectionId,
+  label,
+}: {
+  examId: string;
+  sectionId: string;
+  label: string;
+}) {
+  const t = useTranslations("examSchedule.tickets");
+  const api = useBffClient("staff");
+  const [fileId, setFileId] = useState<string | null>(null);
+  const request = useApiMutation(
+    () => requestHallTicketsPdf(api, examId, sectionId, newIdempotencyKey()),
+    {
+      onSuccess: (out) => setFileId(out.export_id),
+    },
+  );
+  const file = useQuery({
+    queryKey: ["staff", "exam-schedule", "ticket-file", fileId],
+    queryFn: () => hallTicketsFile(api, fileId ?? ""),
+    enabled: fileId !== null,
+    refetchInterval: (q) =>
+      q.state.data && (q.state.data.status === "queued" || q.state.data.status === "running")
+        ? 3000
+        : false,
+  });
+  const download = useApiMutation(() => hallTicketsDownload(api, fileId ?? ""), {
+    onSuccess: (out) => {
+      window.location.assign(out.url);
+    },
+  });
+  const status = file.data?.status;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {status === "ready" ? (
+        <Button size="sm" variant="secondary" onClick={() => download.mutate(undefined)}>
+          {t("download")}
+          <span className="sr-only">: {label}</span>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={request.isPending || status === "queued" || status === "running"}
+          onClick={() => request.mutate(undefined)}
+        >
+          {status === "queued" || status === "running" ? t("making") : t("makePdf")}
+          <span className="sr-only">: {label}</span>
+        </Button>
+      )}
+      {status === "failed" ? <span className="text-sm text-danger-ink">{t("failed")}</span> : null}
+      <ApiErrorAlert error={request.error ?? download.error} namespace="examSchedule" />
+    </span>
+  );
+}
+
+function ScheduleGrid({ schedule }: { schedule: ExamSchedule }) {
+  const t = useTranslations("examSchedule.grid");
+  const ts = useTranslations("examSchedule.session");
+  const tw = useTranslations("examSchedule.warning");
+  const api = useBffClient("staff");
+  const queryClient = useQueryClient();
+  const [cells, setCells] = useState(() => gridCells(schedule));
+  const saved = new Map(schedule.entries.map((e) => [cellKey(e.class_id, e.subject_id), e]));
+  const save = useApiMutation(() => saveSchedule(api, schedule.exam_id, cells.values()), {
+    onSuccess: (out) => queryClient.setQueryData(EXAM_KEYS.schedule(schedule.exam_id), out),
+  });
+  const edit = (key: string, change: Partial<Cell>) =>
+    setCells((now) => {
+      const next = new Map(now);
+      const cell = next.get(key);
+      if (cell) next.set(key, { ...cell, ...change });
+      return next;
+    });
+  const manage = schedule.can_manage;
+  const sessionOptions = schedule.session_rules.map((r) => ({
+    value: r.session,
+    label: ts(r.session),
+  }));
+  return (
+    <Card title={t("title")} description={manage ? t("descriptionManage") : t("description")}>
+      {schedule.classes.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t("noClasses")}</p>
+      ) : (
+        <div className="space-y-6">
+          {schedule.classes.map((klass) => (
+            <div key={klass.class_id} className="overflow-x-auto">
+              <table className="w-full min-w-[44rem] text-sm">
+                <caption className="pb-2 text-left font-semibold">{klass.class_label}</caption>
+                <thead>
+                  <tr className="text-left text-ink-muted">
+                    <th scope="col" className="py-1 pr-3">
+                      {t("subject")}
+                    </th>
+                    <th scope="col" className="py-1 pr-3">
+                      {t("date")}
+                    </th>
+                    <th scope="col" className="py-1 pr-3">
+                      {t("session")}
+                    </th>
+                    <th scope="col" className="py-1 pr-3">
+                      {t("startsAt")}
+                    </th>
+                    <th scope="col" className="py-1 pr-3">
+                      {t("endsAt")}
+                    </th>
+                    <th scope="col" className="py-1">
+                      {t("warnings")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {klass.subjects.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-2 text-ink-muted">
+                        {t("noSubjects")}
+                      </td>
+                    </tr>
+                  ) : null}
+                  {klass.subjects.map((subject) => {
+                    const key = cellKey(klass.class_id, subject.id);
+                    const cell = cells.get(key);
+                    if (!cell) return null;
+                    const label = `${klass.class_label} ${subject.name}`;
+                    const warnings = saved.get(key)?.warnings ?? [];
+                    return (
+                      <tr key={key} className="border-t border-border align-top">
+                        <th scope="row" className="py-2 pr-3 text-left font-medium">
+                          {subject.name}
+                        </th>
+                        <td className="py-2 pr-3">
+                          <Input
+                            type="date"
+                            aria-label={t("dateOf", { paper: label })}
+                            value={cell.sits_on}
+                            disabled={!manage}
+                            onChange={(e) => edit(key, { sits_on: e.target.value })}
+                          />
+                        </td>
+                        <td className="py-2 pr-3">
+                          <Select
+                            aria-label={t("sessionOf", { paper: label })}
+                            value={cell.session}
+                            disabled={!manage}
+                            options={sessionOptions}
+                            onChange={(e) => edit(key, { session: e.target.value as SessionKey })}
+                          />
+                        </td>
+                        <td className="py-2 pr-3">
+                          <Input
+                            type="time"
+                            aria-label={t("startsOf", { paper: label })}
+                            value={cell.starts_at}
+                            disabled={!manage}
+                            onChange={(e) => edit(key, { starts_at: e.target.value })}
+                          />
+                        </td>
+                        <td className="py-2 pr-3">
+                          <Input
+                            type="time"
+                            aria-label={t("endsOf", { paper: label })}
+                            value={cell.ends_at}
+                            disabled={!manage}
+                            onChange={(e) => edit(key, { ends_at: e.target.value })}
+                          />
+                        </td>
+                        <td className="py-2">
+                          <ul className="space-y-1">
+                            {warnings.map((w) => (
+                              <li key={w.code}>
+                                <Pill variant="tag">{tw(w.code)}</Pill>
+                                {w.code === "holiday" ? (
+                                  <span className="ml-1 text-xs text-ink-muted">{w.detail}</span>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          {manage ? (
+            <div className="space-y-2">
+              <ApiErrorAlert error={save.error} namespace="examSchedule" />
+              {save.isSuccess ? (
+                <p role="status" className="text-sm text-ink-muted">
+                  {t("saved", { warnings: save.data.warnings })}
+                </p>
+              ) : null}
+              <Button
+                variant="primary"
+                disabled={save.isPending}
+                onClick={() => save.mutate(undefined)}
+              >
+                {t("save")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * One exam's date sheet (class x subject: date, session, times, with clash and holiday
+ * warnings), its sessions and seating plans, and the hall tickets per section (FR-EXM-002..
+ * FR-EXM-031). Hall tickets never check fees (D16).
+ */
+export function ScheduleScreen({ examId }: { examId: string }) {
+  const t = useTranslations("examSchedule");
+  const ts = useTranslations("examSchedule.session");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const router = useRouter();
+  const [planning, setPlanning] = useState<string | null>(null);
+  const schedule = useQuery({
+    queryKey: EXAM_KEYS.schedule(examId),
+    queryFn: () => examApi.schedule(api, examId),
+    retry: false,
+  });
+  const data = schedule.data;
+  const header = (
+    <PageHeader
+      title={data ? t("scheduleTitle", { exam: data.exam_name }) : t("title")}
+      description={t("scheduleDescription")}
+      breadcrumb={[
+        { label: t("crumbHome"), href: "/" },
+        { label: t("title"), href: "/exam-schedule" },
+        { label: data?.exam_name ?? t("title") },
+      ]}
+      actions={
+        data?.can_manage ? (
+          <a
+            href={dutyChartHref(examId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={printClass}
+          >
+            <Icon name="printer" className="size-4" />
+            {t("printDutyChart")}
+          </a>
+        ) : undefined
+      }
+    />
+  );
+  if (schedule.isError) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <ApiErrorAlert error={schedule.error} namespace="examSchedule" />
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <LoadingState label={tc("loading")} />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-5">
+      {header}
+      <Alert tone="info" title={t("feesTitle")}>
+        {t("feesBody")}
+      </Alert>
+      {/* A saved schedule remounts the grid with the saved papers and their versions. */}
+      <ScheduleGrid
+        key={data.entries.map((e) => `${e.id}:${e.version}`).join(",")}
+        schedule={data}
+      />
+      <Card title={t("sessionsTitle")} description={t("sessionsDescription")}>
+        {data.sessions.length === 0 ? (
+          <p className="text-sm text-ink-muted">{t("sessionsEmpty")}</p>
+        ) : (
+          <ul className="space-y-3">
+            {data.sessions.map((s) => {
+              const key = `${s.sits_on}:${s.session}`;
+              return (
+                <li
+                  key={key}
+                  className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold">
+                      <span className="num">{formatDate(s.sits_on)}</span> {ts(s.session)}
+                    </span>
+                    <span className="text-sm text-ink-muted">
+                      {t("sessionClasses", { count: s.classes })}
+                    </span>
+                    {s.plan_status ? (
+                      <Pill variant={s.plan_status === "locked" ? "progress" : "tag"}>
+                        {t(`planStatus.${s.plan_status}`)}
+                      </Pill>
+                    ) : null}
+                    {s.plan_id && data.can_manage ? (
+                      <Link
+                        href={`/exam-schedule/plans/${s.plan_id}`}
+                        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                      >
+                        {t("openPlan", { seated: s.seated })}
+                      </Link>
+                    ) : null}
+                    {data.can_manage && s.plan_status !== "locked" ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-expanded={planning === key}
+                        onClick={() => setPlanning(planning === key ? null : key)}
+                      >
+                        {s.plan_id ? t("plan.remake") : t("plan.make")}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {planning === key ? (
+                    <PlanMaker
+                      examId={examId}
+                      session={s}
+                      onDone={(id) => router.push(`/exam-schedule/plans/${id}`)}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+      <Card title={t("tickets.title")} description={t("tickets.description")}>
+        <ul className="space-y-2">
+          {data.classes.flatMap((c) => c.sections).length === 0 ? (
+            <li className="text-sm text-ink-muted">{t("tickets.noSections")}</li>
+          ) : null}
+          {data.classes.flatMap((c) =>
+            c.sections.map((section) => (
+              <li key={section.id} className="flex flex-wrap items-center gap-3">
+                <span className="min-w-32 font-medium">{section.label}</span>
+                <a
+                  href={hallTicketsHref(examId, section.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={printClass}
+                >
+                  <Icon name="printer" className="size-4" />
+                  {t("tickets.print")}
+                  <span className="sr-only">: {section.label}</span>
+                </a>
+                <HallTicketPdf examId={examId} sectionId={section.id} label={section.label} />
+              </li>
+            )),
+          )}
+        </ul>
+      </Card>
+    </div>
+  );
+}

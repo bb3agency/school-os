@@ -235,6 +235,13 @@ export function SchoolShell({
           icon: "clipboard",
         },
         {
+          // Wave F10 (ADR-0074): the internal exam schedule, seating plans and hall tickets.
+          href: "/exam-schedule",
+          label: t("examSchedule.nav"),
+          permission: "exam.schedule.read",
+          icon: "calendar",
+        },
+        {
           // FT-07 (FR-ATT-060): CBSE attendance eligibility and the condonation register.
           href: "/attendance-eligibility",
           label: t("attendanceEligibility.nav"),
