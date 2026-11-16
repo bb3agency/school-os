@@ -72,6 +72,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   findings: 0.16, // 0.127
   flags: 0.12, // 0.083
   "follow-up-counts": 0.06, // 0.021
+  "go-live": 0.05, // FA-11 (2026-11-16)
   imports: 0.18, // 0.141
   marks: 0.12, // 0.088
   messages: 0.17, // 0.137

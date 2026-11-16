@@ -18,6 +18,7 @@ export const SCHOOL_AREAS = {
     "common",
     "errors",
     "extraction.errors",
+    "goLive",
     "imports",
     "school.home",
     "school.nav",
@@ -204,6 +205,8 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   flags: ["common", "errors", "insights", "school.nav", "students.list", "ui", "validation"],
+  // FA-11 school side (FR-ONB-001..020): the go-live checklist.
+  "go-live": ["common", "errors.api", "goLive", "school.nav", "status", "ui"],
   "follow-up-counts": [
     "common",
     "completeness.remind",

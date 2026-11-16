@@ -1123,6 +1123,16 @@ All routes need `brief.read` (school-wide: owner, principal). Counts only; a stu
 | GET | `/brief/preferences` | The caller's own choice (`in_app`, `email`, `email_available`, `version`; `ETag`) |
 | PUT | `/brief/preferences` | Change it (`If-Match` honoured, `W/"0"` before the first save; 412 `version_mismatch`); audited |
 
+### Go-live checklist (FA-11 school side; FR-ONB-001..020; wave F10)
+
+Module `app/golive` (`app/golive/api.py`, steps in `app/golive/steps.yaml`). Stateless: nothing is stored, every count is taken live in the caller's own school (RLS). Counts only; no names, no student ids, no early-warning data. The control plane never reads it (ADR-0020).
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/go-live` | `tenant.structure.manage` (school: owner, principal, office admin) | 200 `{version, steps[{key, status, counts, threshold, href}], done, todo, not_applicable, restricted, complete}`. `status`: `done` / `todo`; `not_applicable` when the step's module is off (fees off, WhatsApp not offered on the deployment, AI features off); `restricted` when the reader holds none of the step's screen permissions (`see` in steps.yaml); both carry `counts: {}`. `complete` = no step to do and none restricted |
+
+Counts per step (keys of `counts`): `structure` `current_year` (0/1), `classes`, `sections` (current year); `students` `students` (live); `register` `checked` (0/1: a finished manual check run), `blockers`, `warnings` (unresolved, whole school); `staff` `active`, `invited`, `without_role`; `class_teachers` `sections`, `with_class_teacher`; `whatsapp` `connected` (0/1), `guardians_with_phone`, `opted_in` (on the current number, any category), `share_percent`; `fees` `heads`, `active_plans`; `certificates` `letterhead_filled`, `letterhead_fields`, `current_year`, `issued_this_year`; `dpdp` `done`, `applicable`; `calendar` `upcoming`, `confirmed` (board and portal windows opening within `threshold` days, not closed); `documents` `indexed`. No new error codes, no rate-limit policy, no audit event (a read of counts).
+
 ### Compliance certificates (FC-01, wave F2; docs/03 §3.37; built 2026-11-09)
 
 Module `app/compliance` (`app/compliance/api.py`). The school's own certificates; no personal data. Reads `compliance.read` (owner, principal, office admin, auditor), writes `compliance.manage` (owner, principal, office admin), school-wide, no step-up.

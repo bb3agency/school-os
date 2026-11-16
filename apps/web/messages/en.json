@@ -17726,5 +17726,102 @@
         "body": "Set the current academic year in the school structure first."
       }
     }
+  },
+  "goLive": {
+    "nav": "Go-live checklist",
+    "title": "Go-live checklist",
+    "description": "What is left before the school runs on SchoolOS. Every line is counted from your school's records right now.",
+    "loading": "Counting your school's records…",
+    "loadErrorTitle": "The checklist could not be loaded.",
+    "retry": "Try again",
+    "noPermissionTitle": "You cannot open the go-live checklist",
+    "noPermissionBody": "The owner, the principal and the office admin see it. Ask one of them how setting up the school is going.",
+    "progressLabel": "Go-live steps done",
+    "progress": "{done} of {total} steps done",
+    "progressBody": "Finish the steps marked “To do”. Each one opens the screen that fixes it.",
+    "completeBody": "Every step that applies to your school is done.",
+    "notApplicableBody": "This part of SchoolOS is switched off for your school, so the step does not apply.",
+    "restrictedBody": "You cannot open the screen behind this step. Ask the principal or the owner to check it.",
+    "view": "View",
+    "status": {
+      "done": "Done",
+      "todo": "To do",
+      "not_applicable": "Not needed",
+      "restricted": "Not visible to you"
+    },
+    "home": {
+      "title": "Go-live checklist",
+      "body": "{done} of {total} steps done. Finish the rest to bring SchoolOS into daily use.",
+      "next": "Next: {step}",
+      "action": "Open the checklist"
+    },
+    "steps": {
+      "structure": {
+        "title": "Academic year and structure",
+        "help": "Set the current academic year, then the classes and this year's sections.",
+        "counts": "Current year {year, select, yes {set} other {not set}} · {classes, plural, one {# class} other {# classes}} · {sections, plural, one {# section} other {# sections}} this year",
+        "action": "Set up the structure"
+      },
+      "students": {
+        "title": "Students imported",
+        "help": "Import the admission register or add students one by one.",
+        "counts": "{students, plural, =0 {No students yet} one {# student on the register} other {# students on the register}}",
+        "action": "Import students"
+      },
+      "register": {
+        "title": "Admission register reconciled",
+        "help": "Run the data checks and fix every blocker against the admission register.",
+        "counts": "{checked, select, yes {Checked} other {Not checked yet}} · {blockers, plural, =0 {no open blockers} one {# open blocker} other {# open blockers}} · {warnings, plural, one {# warning} other {# warnings}}",
+        "action": "Open the findings"
+      },
+      "staff": {
+        "title": "Staff invited and roles given",
+        "help": "Invite your colleagues and give each of them a role.",
+        "counts": "{active, plural, one {# active member} other {# active members}} · {invited, plural, one {# invitation} other {# invitations}} not accepted · {withoutRole, plural, =0 {everyone has a role} one {# without a role} other {# without a role}}",
+        "action": "Invite staff"
+      },
+      "class_teachers": {
+        "title": "Class teachers appointed",
+        "help": "Give every section of this year a class teacher.",
+        "counts": "{withTeacher} of {sections, plural, one {# section} other {# sections}} have a class teacher",
+        "action": "Appoint class teachers"
+      },
+      "whatsapp": {
+        "title": "WhatsApp connected and parents opted in",
+        "help": "Connect the school's WhatsApp number and collect parents' opt-ins.",
+        "counts": "{connected, select, yes {Connected} other {Not connected}} · {optedIn} of {phones} guardians with a mobile number opted in ({percent}%, target {target}%)",
+        "action": "Set up WhatsApp"
+      },
+      "fees": {
+        "title": "Fee heads and plans",
+        "help": "Add the fee heads and activate a fee plan for the year.",
+        "counts": "{heads, plural, one {# fee head} other {# fee heads}} · {plans, plural, one {# active plan} other {# active plans}}",
+        "action": "Set up fees"
+      },
+      "certificates": {
+        "title": "Certificate letterhead and serial numbers",
+        "help": "Fill in the address, affiliation and place lines; serial numbers run per academic year.",
+        "counts": "Letterhead {filled} of {fields} lines filled · {issued, plural, one {# certificate} other {# certificates}} issued this year",
+        "action": "Fill in the letterhead"
+      },
+      "dpdp": {
+        "title": "DPDP readiness",
+        "help": "Work through the DPDP readiness checklist (not legal advice).",
+        "counts": "{done} of {applicable} items done",
+        "action": "Open DPDP readiness"
+      },
+      "calendar": {
+        "title": "Portal calendar reviewed",
+        "help": "Confirm the dates of the board and portal windows that open soon.",
+        "counts": "{confirmed} of {upcoming} windows in the next {days} days have confirmed dates",
+        "action": "Review the calendar"
+      },
+      "documents": {
+        "title": "Documents uploaded for Ask",
+        "help": "Upload circulars and policies so Ask can answer from them.",
+        "counts": "{indexed, plural, one {# document} other {# documents}} Ask can search (target {target})",
+        "action": "Upload documents"
+      }
+    }
   }
 }

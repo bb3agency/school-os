@@ -93,6 +93,13 @@ export function SchoolShell({
         // FA-05 (FR-BRF-001): the weekly management brief, owner and principal only.
         { href: "/brief", label: t("brief.nav"), permission: "brief.read", icon: "chart" },
         {
+          // FA-11 school side (FR-ONB-001): the go-live checklist for those who set the school up.
+          href: "/go-live",
+          label: t("goLive.nav"),
+          permission: "tenant.structure.manage",
+          icon: "checkCircle",
+        },
+        {
           // FT-13 (FR-EW-026): early-warning follow-up counts for management, no names.
           href: "/follow-up-counts",
           label: t("followUpCounts.nav"),

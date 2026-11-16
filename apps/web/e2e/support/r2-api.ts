@@ -469,6 +469,55 @@ function saveReceipt(body: Body): [number, unknown] {
   return [201, receipt];
 }
 
+/** FA-11 school side (FR-ONB-001..020): a school part of the way through its go-live steps. */
+export function goLiveChecklist(): unknown {
+  const step = (
+    key: string,
+    status: string,
+    counts: Record<string, number>,
+    href: string,
+    threshold: number | null = null,
+  ) => ({ key, status, counts, threshold, href });
+  const steps = [
+    step(
+      "structure",
+      "done",
+      { current_year: 1, classes: 12, sections: 24 },
+      "/settings/structure",
+    ),
+    step("students", "done", { students: 642 }, "/imports", 1),
+    step("register", "todo", { checked: 1, blockers: 3, warnings: 41 }, "/findings"),
+    step("staff", "done", { active: 18, invited: 0, without_role: 0 }, "/settings/users", 2),
+    step("class_teachers", "todo", { sections: 24, with_class_teacher: 19 }, "/settings/structure"),
+    step(
+      "whatsapp",
+      "todo",
+      { connected: 1, guardians_with_phone: 610, opted_in: 212, share_percent: 34 },
+      "/settings/whatsapp",
+      50,
+    ),
+    step("fees", "not_applicable", {}, "/fees/setup"),
+    step(
+      "certificates",
+      "done",
+      { letterhead_filled: 3, letterhead_fields: 3, current_year: 1, issued_this_year: 27 },
+      "/settings/school",
+    ),
+    step("dpdp", "todo", { done: 4, applicable: 9 }, "/privacy/readiness"),
+    step("calendar", "done", { upcoming: 2, confirmed: 2 }, "/findings/calendar", 60),
+    step("documents", "todo", { indexed: 1 }, "/documents/new", 3),
+  ];
+  return {
+    version: 1,
+    steps,
+    done: 5,
+    todo: 5,
+    not_applicable: 1,
+    restricted: 0,
+    complete: false,
+  };
+}
+
 /**
  * The R2 answer to a request, or undefined when this module does not own the path (the stand-in
  * then answers as before). `publicToken` is the `X-SOS-Public-Token` header, if any.
@@ -483,6 +532,9 @@ export function r2Answer(
   const path = url.pathname;
   const get = method === "GET";
   const post = method === "POST";
+
+  // FA-11 school side: the go-live checklist (counts only; the same for every school subject).
+  if (path === "/api/v1/go-live" && get) return [200, goLiveChecklist()];
 
   // Public parent links (no user; the BFF's service token and the link token only).
   if (path === "/api/v1/public/links/exchange" && post) {

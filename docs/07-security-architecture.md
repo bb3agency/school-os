@@ -179,7 +179,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | Permission | owner | principal | office_admin | office_staff | accountant | exam_coordinator | class_teacher | teacher | auditor_readonly |
 |---|---|---|---|---|---|---|---|---|---|
 | tenant.settings.manage | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
-| tenant.structure.manage (academic years, classes, sections) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| tenant.structure.manage (academic years, classes, sections; also reads the go-live checklist, FA-11 school side, counts only, FR-ONB-018) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | tenant.billing.read (Plan & billing page) | ✓ | ✓ | — | — | ✓ | — | — | — | — |
 | support.ticket.create (open support tickets; read and reply on the ones you opened; no student data) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | support.manage (read and reply on every support ticket of the school; audit 2026-10-06 R-17) | ✓ | ✓ | ✓ | — | — | — | — | — | — |
@@ -375,6 +375,8 @@ Platform roles belong to SchoolOS staff (operators), not to schools (ADR-0013). 
 | Separate audit | Control-plane actions are recorded in the hash-chained `platform.audit_events` in the same transaction; actions changing a school also appear in its own audit log, written in a separate `sos_app` transaction committed right after (not atomic; ADR-0013 Amendment A6) |
 | Dedicated hosts | `SOS_DEPLOYMENT_MODE=dedicated` removes control-plane routes; the control plane never connects into a host |
 | Verified by | Catalog tests (12 §4.8–4.9), platform authz matrix (12 §4.12), alert on any `permission denied` from the platform path (11 §12) |
+
+**Go-live checklist (FA-11 school side, wave F10; FR-ONB-001..020).** `GET /go-live` is read with `tenant.structure.manage` and stays inside the school's tenant: every count is taken in the caller's own `tenant_session` through each module's `service.py`, nothing is stored and nothing reaches `app.platform` (import-linter `golive-is-a-leaf`, `golive-counts-only`; `tests/golive/test_config.py`; `tests/platform/test_boundaries.py` unchanged). A step whose screen the reader cannot open is `restricted` and carries no counts, so the checklist never widens what a person sees. The operator onboarding board (the other half of FA-11) needs an ADR-0020 amendment first (owner decision).
 
 ### 6.7 R2 permissions (planned 2026-10-14; all in the catalog since R2-2E)
 

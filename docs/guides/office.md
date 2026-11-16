@@ -29,6 +29,14 @@ on signing in and "Confirm it's you".
 
 Office admins must use two-step verification (MFA). Office staff may.
 
+**Go-live checklist (office admin).** While the school is being set up, the home page shows how
+many go-live steps are done and the next one. Open **Go-live checklist** to see every step (school
+structure, students, the admission register checks, staff and roles, class teachers, WhatsApp and
+parents' agreement, fees, the certificate letterhead, DPDP readiness, the portal calendar,
+documents for Ask) with the count behind it. Each step marked **To do** has a button that opens the
+screen that fixes it; **Not needed** means that part of SchoolOS is switched off for your school.
+The numbers are counted from your records each time you open the page.
+
 ## 1. Onboarding: import the admission register
 
 Use this at the start, and whenever you get a fresh list from your old software.
