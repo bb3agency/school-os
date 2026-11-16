@@ -49,6 +49,7 @@ import {
 import { ReplyChip } from "./AbsenceReplies";
 import { LoadGate, ProblemList, SectionPicker } from "./parts";
 import { SheetImport } from "./SheetImport";
+import { OfflineNotice } from "@/features/sheets/EntryRecovery";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
 
@@ -367,6 +368,8 @@ function DayForm({
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
+      {/* ADR-0078 (FR-ATT-081): the shared offline line, before anything is pressed. */}
+      {canRecord ? <OfflineNotice /> : null}
       {dayOff && !dayOff.working ? (
         <Alert tone="warning" title={tcal("attendanceWarning.title")}>
           {tcal("attendanceWarning.body", {

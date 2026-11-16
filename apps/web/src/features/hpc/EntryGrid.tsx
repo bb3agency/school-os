@@ -7,6 +7,8 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { OfflineNotice } from "@/features/sheets/EntryRecovery";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { useBffClient } from "@/lib/bff/query";
 import {
   cellKey,
@@ -48,6 +50,10 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
   const levels = grid.levels.length;
   const labels = new Map(grid.levels.map((l) => [l.value, l.label]));
   const pending = changedEntries(grid, stored, drafts);
+  // ADR-0078: leaving with cells not saved yet asks first (kept in memory only: HPC text cells
+  // may describe the child, so nothing of this grid is written to the device).
+  const tr = useTranslations("entryRecovery");
+  useUnsavedChangesWarning(editable && pending.length > 0, tr("leaveWarning"));
 
   const save = useCallback(async () => {
     if (saving.current) return;
@@ -144,6 +150,7 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
 
   return (
     <div className="space-y-4">
+      {editable ? <OfflineNotice /> : null}
       {grid.frozen ? (
         <Alert tone="info" title={t("frozenTitle")}>
           {t("frozenBody")}

@@ -18489,5 +18489,21 @@
         "body": "Print a smaller group, or ask SchoolOS support."
       }
     }
+  },
+  "entryRecovery": {
+    "offlineTitle": "You are offline",
+    "offlineBody": "Keep typing: your entries stay on this screen. Save once the connection is back.",
+    "offerTitle": "You have unsaved entries from {time}",
+    "offerBody": "{count, plural, =1 {1 entry was} other {# entries were}} kept on this computer for you only. Nothing has been sent to the school. Restore them to check and save, or discard them.",
+    "restore": "Restore",
+    "discard": "Discard",
+    "failedTitle": "Not saved",
+    "failedBodyUnreached": "The school could not be reached. Check the internet connection, then press Retry.",
+    "failedBodyOffline": "This computer is offline. Press Retry when the connection is back.",
+    "keptHere": "Your entries are kept on this screen and on this computer until you save, sign out or 12 hours pass.",
+    "keptPageOnly": "Your entries are kept on this screen only: do not close or reload this page.",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?"
   }
 }
