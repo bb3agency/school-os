@@ -76,7 +76,7 @@ def test_FR_PLT_014_protected_window_applies_by_board_and_date() -> None:
     assert billing.protected_window(["CBSE", "BSEAP"], end) is not None
     assert billing.protected_window(["BSEAP"], start) is None  # another board's window
     assert billing.protected_window([], start) is None  # no boards known: nothing matches
-    assert billing.protected_window(["CBSE"], dt.date(2026, 12, 15)) is None  # outside every one
+    assert billing.protected_window(["CBSE"], dt.date(2026, 11, 15)) is None  # outside every one
     nominal = billing.protected_window(["BSEAP"], dt.date(2027, 2, 3))
     assert nominal is not None
     assert nominal.key == "bseap_ssc_2027_nominal_roll"
