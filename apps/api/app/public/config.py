@@ -43,7 +43,8 @@ ParentKind = Literal[
 # razorpay_schoolos (FA-13): SchoolOS's own Razorpay account, for SchoolOS's invoices (control
 # plane); "razorpay" is each school's own account (fees, ADR-0042). meta_relay (FP-12, ADR-0070):
 # Meta events of dedicated-tier schools at the shared relay (control plane), sealed to the host.
-WebhookProvider = Literal["razorpay", "meta", "razorpay_schoolos", "meta_relay"]
+# cognito (F12, ADR-0077): password-reset and lockout events from SchoolOS's own Cognito trigger.
+WebhookProvider = Literal["razorpay", "meta", "razorpay_schoolos", "meta_relay", "cognito"]
 
 HANDLE_KINDS: Final[tuple[HandleKind, ...]] = get_args(HandleKind)
 PARENT_KINDS: Final[tuple[ParentKind, ...]] = get_args(ParentKind)

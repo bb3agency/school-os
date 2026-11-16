@@ -703,3 +703,32 @@ templates:
     te:
       title: మీ వారపు పాఠశాల సారాంశం సిద్ధంగా ఉంది
       body: "గత వారపు సారాంశం సిద్ధంగా ఉంది. సంసిద్ధత, పోర్టల్ గడువులు, సర్టిఫికెట్లు, ఫీజుల కోసం దాన్ని తెరవండి."
+
+  # F12 sign-in lockout notices (ADR-0077; FR-IAM-026..028; lead decision D95, PO to confirm).
+  # In the same transaction as auth.login.locked: one notice to the person and one to the
+  # school's user admins (active user.manage holders, never break-glass members), once per person
+  # per lockout window (app/identity/auth_events.yaml). In-app only, no e-mail. Param: where the
+  # lockout came from (schoolos: SchoolOS refused repeated sign-ins, ADR-0075; cognito: the
+  # sign-in page locked the password after repeated wrong tries). The admins' notice names the
+  # member at read time (member_name: never stored; the fallback when the member is gone).
+  auth.sign_in_locked:
+    params: [source]
+    en:
+      title: Your sign-in was paused
+      body: "{source, select, cognito {Your password was typed wrongly too many times, so sign-in was paused for a while.} other {Sign-in to SchoolOS was refused several times, so it was paused for a while.}} If this was you, wait a few minutes and try again. If it was not you, change your password and tell your office admin."
+    te:
+      title: మీ సైన్-ఇన్ కొంతసేపు ఆపబడింది
+      body: "{source, select, cognito {మీ పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే సైన్-ఇన్ కొంతసేపు ఆపబడింది.} other {SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది.}} ఇది మీరే అయితే, కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. మీరు కాకపోతే, మీ పాస్‌వర్డ్ మార్చి మీ ఆఫీస్ అడ్మిన్‌కు చెప్పండి."
+
+  auth.member_sign_in_locked:
+    params: [source]
+    resource_type: staff_account
+    member_name:
+      en: a staff member
+      te: ఒక సిబ్బంది సభ్యుడు
+    en:
+      title: "Sign-in paused for {member_name}"
+      body: "{source, select, cognito {The password of {member_name} was typed wrongly too many times, so their sign-in was paused for a while. It ends on its own after a short wait.} other {Sign-in to SchoolOS for {member_name} was refused several times, so it was paused for a while. If they ask for help, open their account to unlock sign-in.}} If they did not try to sign in, ask them to change their password."
+    te:
+      title: "{member_name}: సైన్-ఇన్ కొంతసేపు ఆపబడింది"
+      body: "{source, select, cognito {{member_name} పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే వారి సైన్-ఇన్ కొంతసేపు ఆపబడింది. కొద్దిసేపటి తర్వాత అది దానంతట అదే ముగుస్తుంది.} other {{member_name} SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది. వారు సహాయం అడిగితే, సైన్-ఇన్ అన్‌లాక్ చేయడానికి వారి ఖాతా తెరవండి.}} వారు సైన్ ఇన్ చేయడానికి ప్రయత్నించకపోతే, పాస్‌వర్డ్ మార్చమని చెప్పండి."

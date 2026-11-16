@@ -10,6 +10,7 @@ replayed tokens) and trust boundary TB2 in docs/07 §3.
 | `tokens.py` | `TokenVerifier`: verifies OIDC access tokens (JWKS cache, algorithm allowlist, issuer/audience, lifetime), returns a frozen `VerifiedToken`. Two verifiers: tenant users (`SOS_OIDC_*`) and platform operators (`SOS_PLATFORM_OIDC_*`). |
 | `service_token.py` | BFF → API service token (`X-Service-Token`, HS256, `iss=sos-web`, `aud=sos-api`, ttl ≤ 60 s, `jti` replay store). |
 | `password_screen.py` | Breached/common password screen (FR-IAM-018, ADR-0075): bundled `common_passwords.txt`, rules in `password_screen.yaml`, reason codes only, no external call. No caller yet (Cognito hosts every password screen). |
+| `auth_events.py`, `auth_event_rules.py`, `auth_events.yaml` | Cognito sign-in events (FR-IAM-019..030, ADR-0077, SEC-055): `POST /api/v1/webhooks/cognito-auth-events` (`require_webhook_signature("cognito")`, HMAC, clock window, nonce replay), mapped through `core.resolve_login` by `service.record_idp_event`; `service.LOCKED_HOOKS` (registered by notifications) send the lockout notices. |
 | `principal.py` | FastAPI dependencies `get_principal`, `get_operator_principal`, `recent_auth()`; `require_recent_auth()` (428 step-up); `PrincipalResolver` protocol for `authz`. |
 
 ## Request authentication (TB2)
