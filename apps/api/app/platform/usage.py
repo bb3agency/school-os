@@ -5,7 +5,10 @@ and, per school, reads ``core.tenant_usage_summary`` (definer, counts only) plus
 counts in the school's own ``tenant_session`` (RLS applies): distinct active users from its
 audit log, its Ask questions and billable AI answers from ``kb.queries`` (ADR-0020 B2), and its
 active students, active documents and stored bytes (audit 2026-10-17 L-09; ADR-0076 fixes the
-relations and columns these counts may read, ADR-0020 B9).
+relations and columns these counts may read, ADR-0020 B9). Stored bytes cover uploaded documents
+and the files SchoolOS generated for the school (certificate, receipt and report card PDFs,
+export and print-job files, the full data export), from sizes recorded at write time; S3 is never
+read (ADR-0076 amendment of 2026-11-16, FR-PLT-074..079).
 Dedicated tier: the heartbeat carries the same counts. Limits never block school work in M0;
 crossing 80% / 100% is recorded once per metric per billing period and audited.
 
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -33,7 +37,7 @@ from sqlalchemy import select, text
 
 from app.core.db import platform_session, tenant_session
 from app.core.logging import get_logger
-from app.platform import billing
+from app.platform import billing, meters
 from app.platform import models as m
 from app.platform import repository as repo
 from app.platform.common import (
@@ -45,6 +49,7 @@ from app.platform.common import (
     config,
     today_ist,
 )
+from app.platform.meters import StoredFilesBreakdown
 from app.platform.schemas import AiQuotaAlertOut, HbUsage, PlanLimitAlertOut, UsageDailyOut
 from app.tenancy import service as tenancy
 
@@ -81,26 +86,90 @@ _AI_COUNTS_SQL = text(
 )
 
 
-# Students, documents and stored bytes at collection time (audit 2026-10-17 L-09). Counts only,
-# in the school's own session: active students (``status`` only), active documents, and the size
-# of every stored document version (quarantined versions are discarded, not stored).
+# Students and documents at collection time (audit 2026-10-17 L-09). Counts only, in the
+# school's own session: active students (``status`` only) and active documents.
 _HOLDINGS_SQL = text(
     "SELECT "
     "(SELECT count(*) FROM sis.students AS st WHERE st.tenant_id = :t "
     "AND st.status = 'active') AS students, "
     "(SELECT count(*) FROM kb.documents AS d WHERE d.tenant_id = :t "
-    "AND d.status = 'active') AS documents, "
+    "AND d.status = 'active') AS documents"
+)
+
+# Purposes of the documents SchoolOS writes itself (certificates, fee receipts, report cards).
+# Must equal ``app.documents.service.GENERATED_PURPOSES`` (pinned by
+# tests/platform/test_usage_stored_files.py; the platform never imports the documents module).
+GENERATED_DOCUMENT_PURPOSES: tuple[str, ...] = ("certificate", "fee_receipt", "report_card")
+
+# Stored bytes by kind at collection time (ADR-0076 §3 as amended; FR-PLT-074..077). Sums of
+# sizes recorded when each file was written, in the school's own session; S3 is never read.
+# - uploaded / generated: every document version that is not ``quarantined`` (discarded), split
+#   by its document's purpose;
+# - exports: export, pre-check and print-job files whose export's files are not purged yet
+#   (``files_deleted_at`` set = expired, or failed and purged: not stored, not counted; D95);
+# - data_exports: the school's full data export archive until it is purged.
+_STORED_BYTES_SQL = text(
+    "SELECT "
     "(SELECT coalesce(sum(v.size_bytes), 0) FROM kb.document_versions AS v "
-    "WHERE v.tenant_id = :t AND v.status <> 'quarantined') AS storage"
+    "JOIN kb.documents AS d ON d.tenant_id = v.tenant_id AND d.id = v.document_id "
+    "WHERE v.tenant_id = :t AND v.status <> 'quarantined' "
+    "AND NOT d.purpose = ANY(CAST(:generated AS text[]))) AS uploaded, "
+    "(SELECT coalesce(sum(v.size_bytes), 0) FROM kb.document_versions AS v "
+    "JOIN kb.documents AS d ON d.tenant_id = v.tenant_id AND d.id = v.document_id "
+    "WHERE v.tenant_id = :t AND v.status <> 'quarantined' "
+    "AND d.purpose = ANY(CAST(:generated AS text[]))) AS generated, "
+    "(SELECT coalesce(sum(f.size_bytes), 0) FROM ops.export_files AS f "
+    "JOIN ops.exports AS e ON e.tenant_id = f.tenant_id AND e.id = f.export_id "
+    "WHERE f.tenant_id = :t AND e.files_deleted_at IS NULL) AS exports, "
+    "(SELECT coalesce(sum(x.size_bytes), 0) FROM ops.tenant_exports AS x "
+    "WHERE x.tenant_id = :t AND x.files_deleted_at IS NULL) AS data_exports"
 )
 
 
-def holdings(tenant_id: uuid.UUID) -> tuple[int, int, int]:
-    """(active students, active documents, stored bytes) of one school, counted in its own
+@dataclass(frozen=True)
+class StoredBytes:
+    """One school's stored bytes by kind (counts only; ADR-0076 §3 as amended)."""
+
+    uploaded_documents: int
+    generated_documents: int
+    export_files: int
+    data_exports: int
+
+    @property
+    def total(self) -> int:
+        return (
+            self.uploaded_documents
+            + self.generated_documents
+            + self.export_files
+            + self.data_exports
+        )
+
+    @property
+    def generated(self) -> int:
+        """Files SchoolOS generated for the school (everything but its own uploads)."""
+        return self.total - self.uploaded_documents
+
+
+def stored_bytes(tenant_id: uuid.UUID) -> StoredBytes:
+    """Stored bytes of one school by kind, summed in its own ``tenant_session`` (RLS applies;
+    only the numbers leave)."""
+    params = {"t": tenant_id, "generated": list(GENERATED_DOCUMENT_PURPOSES)}
+    with tenant_session(tenant_id) as s:
+        row = s.execute(_STORED_BYTES_SQL, params).one()
+    return StoredBytes(
+        uploaded_documents=int(row.uploaded),
+        generated_documents=int(row.generated),
+        export_files=int(row.exports),
+        data_exports=int(row.data_exports),
+    )
+
+
+def holdings(tenant_id: uuid.UUID) -> tuple[int, int]:
+    """(active students, active documents) of one school, counted in its own
     ``tenant_session`` (RLS applies; only the numbers leave; ADR-0020 amendment B2 pattern)."""
     with tenant_session(tenant_id) as s:
         row = s.execute(_HOLDINGS_SQL, {"t": tenant_id}).one()
-    return int(row.students), int(row.documents), int(row.storage)
+    return int(row.students), int(row.documents)
 
 
 def _day_bounds(day: dt.date) -> tuple[dt.datetime, dt.datetime]:
@@ -138,7 +207,8 @@ def snapshot(tenant_id: uuid.UUID, day: dt.date) -> dict[str, Any]:
     with platform_session() as s:
         counts = tenancy.tenant_usage(s, tenant_id)
     ai_queries, ai_answers = ai_counts_on(tenant_id, day)
-    students_active, documents, storage_bytes = holdings(tenant_id)
+    students_active, documents = holdings(tenant_id)
+    stored = stored_bytes(tenant_id)
     values: dict[str, Any] = {
         "tenant_id": tenant_id,
         "usage_date": day,
@@ -147,7 +217,9 @@ def snapshot(tenant_id: uuid.UUID, day: dt.date) -> dict[str, Any]:
         "staff_users": counts.active_memberships,
         # The AI tokens and cost stay 0 until the gateway meters join the snapshot.
         "students_active": students_active,
-        "storage_bytes": storage_bytes,
+        "storage_bytes": stored.total,
+        # The generated part of storage_bytes (FR-PLT-076): certificates, exports, print jobs.
+        "generated_file_bytes": stored.generated,
         "documents": documents,
         "ai_queries": ai_queries,
         "ai_answers": ai_answers,
@@ -249,6 +321,12 @@ def ingest_heartbeat(session: Any, tenant_id: uuid.UUID, usage: HbUsage) -> None
             "ai_output_tokens": usage.ai_output_tokens,
             "ai_cost_usd": usage.ai_cost_usd,
             "ai_cost_inr": (usage.ai_cost_usd * rate).quantize(Decimal("0.01")),
+            # Older hosts send no breakdown (None: unknown); never more than the total.
+            "generated_file_bytes": (
+                None
+                if usage.generated_file_bytes is None
+                else min(usage.generated_file_bytes, usage.storage_bytes)
+            ),
         },
     )
     check_thresholds(session, tenant_id)
@@ -505,6 +583,17 @@ def plan_limit_alerts_for_school(tenant_id: uuid.UUID) -> list[PlanLimitAlertOut
         if key not in best or a.threshold > best[key].threshold:
             best[key] = a
     return [best[k] for k in sorted(best)]
+
+
+def school_stored_files(
+    tenant_id: uuid.UUID, usage_date: dt.date | None
+) -> StoredFilesBreakdown | None:
+    """FR-PLT-077: one school's stored bytes on ``usage_date`` split into its documents and
+    generated files, from its own ``platform.usage_daily`` row (platform data, counts only)."""
+    if usage_date is None:
+        return None
+    with platform_session() as s:
+        return meters.stored_files(repo.usage_on_or_before(s, tenant_id, usage_date))
 
 
 def usage_for(tenant_id: uuid.UUID | None, start: dt.date, end: dt.date) -> list[UsageDailyOut]:

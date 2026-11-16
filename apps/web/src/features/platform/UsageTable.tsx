@@ -7,6 +7,15 @@ import { Value } from "@/components/ui/Value";
 import { formatBytes, formatCount, formatDate, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
+/**
+ * The generated-files part of a day's storage (FR-PLT-077); `null` when not known. Read from
+ * the row until the lead regenerates the API client with `generated_file_bytes`.
+ */
+export function generatedFileBytes(row: UsageDaily): number | null {
+  const raw = (row as UsageDaily & { generated_file_bytes?: unknown }).generated_file_bytes;
+  return typeof raw === "number" ? raw : null;
+}
+
 /** FR-PLT-020..021: daily aggregates (counts, bytes, tokens, cost). Never personal data. */
 export function UsageTable({
   usage,
@@ -56,6 +65,14 @@ export function UsageTable({
       header: t("colStorage"),
       numeric: true,
       cell: (row) => <Value>{formatBytes(row.storage_bytes, locale)}</Value>,
+    },
+    // FR-PLT-077: certificates, receipts, report cards, exports, print jobs and full data
+    // exports; empty when the day's breakdown is not known.
+    {
+      key: "generated",
+      header: t("colGeneratedFiles"),
+      numeric: true,
+      cell: (row) => <Value>{formatBytes(generatedFileBytes(row), locale)}</Value>,
     },
     { key: "docs", header: t("colDocuments"), numeric: true, cell: (row) => n(row.documents) },
     { key: "queries", header: t("colAiQueries"), numeric: true, cell: (row) => n(row.ai_queries) },

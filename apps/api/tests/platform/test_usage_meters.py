@@ -33,11 +33,24 @@ ADR_0076_USAGE_RELATIONS = frozenset(
         "sis.students",  # active students (status only)
         "kb.documents",  # active documents (status only)
         "kb.document_versions",  # stored bytes (size_bytes and status only)
+        # ADR-0076 amendment of 2026-11-16 (FR-PLT-074..079): generated files in stored bytes
+        "ops.export_files",  # export, pre-check and print-job files (size_bytes only)
+        "ops.exports",  # ... until the export's files are purged (files_deleted_at only)
+        "ops.tenant_exports",  # the full data export archive until it is purged
     }
 )
 
 # ADR-0076 §3: the only columns the holdings query may read.
-ADR_0076_HOLDINGS_COLUMNS = frozenset({"tenant_id", "status", "size_bytes"})
+ADR_0076_HOLDINGS_COLUMNS = frozenset({"tenant_id", "status"})
+
+# ADR-0076 §3 as amended: the only columns the stored-bytes query may read, per alias.
+ADR_0076_STORED_BYTES_COLUMNS = {
+    "v": frozenset({"tenant_id", "document_id", "status", "size_bytes"}),
+    "d": frozenset({"tenant_id", "id", "purpose"}),
+    "f": frozenset({"tenant_id", "export_id", "size_bytes"}),
+    "e": frozenset({"tenant_id", "id", "files_deleted_at"}),
+    "x": frozenset({"tenant_id", "size_bytes", "files_deleted_at"}),
+}
 
 
 def test_FR_PLT_070_usage_meters_name_exactly_the_adr_0076_relations() -> None:
@@ -55,15 +68,27 @@ def test_FR_PLT_070_usage_meters_name_exactly_the_adr_0076_relations() -> None:
     assert "usage.py" in TENANT_SESSION_FILES
 
 
-def test_FR_PLT_070_holdings_query_reads_counts_and_sizes_only() -> None:
+def test_FR_PLT_070_holdings_query_reads_counts_only() -> None:
     sql = str(usage._HOLDINGS_SQL)
-    columns = set(re.findall(r"\b(?:st|d|v)\.([a-z_]+)\b", sql))
+    columns = set(re.findall(r"\b(?:st|d)\.([a-z_]+)\b", sql))
     assert columns == ADR_0076_HOLDINGS_COLUMNS
-    # Aggregates only: every selected value is a count or a sum.
+    # Aggregates only: every selected value is a count.
     assert "SELECT *" not in sql.upper()
     selected = re.findall(r"\(SELECT ([a-z]+)\(", sql)
-    assert sorted(selected) == ["coalesce", "count", "count"]
-    assert "sum(v.size_bytes)" in sql
+    assert sorted(selected) == ["count", "count"]
+
+
+def test_FR_PLT_074_stored_bytes_query_reads_sizes_only() -> None:
+    """Sums of recorded sizes only: no key, name, title or student column is read."""
+    sql = str(usage._STORED_BYTES_SQL)
+    for alias, allowed in ADR_0076_STORED_BYTES_COLUMNS.items():
+        assert set(re.findall(rf"\b{alias}\.([a-z_]+)\b", sql)) == allowed, alias
+    assert "SELECT *" not in sql.upper()
+    assert "object_key" not in sql
+    assert re.findall(r"\(SELECT ([a-z]+)\(", sql) == ["coalesce"] * 4
+    assert sql.count("sum(") == 4
+    # Every subquery is bound to the school (RLS applies as well).
+    assert sql.count("tenant_id = :t") == 4
 
 
 def test_FR_PLT_070_no_definer_function_or_policy_was_added_for_the_meters() -> None:
@@ -197,6 +222,7 @@ def test_FR_PLT_073_what_each_count_means() -> None:
     sql = " ".join(str(usage._HOLDINGS_SQL).split())
     assert "st.status = 'active'" in sql
     assert "d.status = 'active'" in sql
-    assert "v.status <> 'quarantined'" in sql
+    stored = " ".join(str(usage._STORED_BYTES_SQL).split())
+    assert stored.count("v.status <> 'quarantined'") == 2
     assert "enrollments" not in sql
     assert "academic_years" not in sql

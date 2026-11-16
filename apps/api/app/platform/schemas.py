@@ -24,7 +24,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.platform.meters import UsageMeter
+from app.platform.meters import StoredFilesBreakdown, UsageMeter
 
 
 def _nfc(value: Any) -> Any:
@@ -1053,6 +1053,10 @@ class UsageDailyOut(Out):
     ai_output_tokens: int
     ai_cost_inr: Decimal
     ai_answers: int = 0
+    # The part of storage_bytes that is files SchoolOS generated (certificates, receipts,
+    # report cards, exports, print jobs, full data exports; FR-PLT-076). ``None``: not known
+    # (days before 0141, older dedicated hosts).
+    generated_file_bytes: int | None = None
 
 
 # --- flags ------------------------------------------------------------------------------------
@@ -1190,6 +1194,8 @@ class HbUsage(_Strict):
     ai_cost_usd: Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=4)]
     # Billable AI answers that day (docs/16 §11); absent from hosts older than 0041 (0).
     ai_answers: int = Field(default=0, ge=0)
+    # Generated-file part of storage_bytes (FR-PLT-076); absent from hosts older than 0141.
+    generated_file_bytes: int | None = Field(default=None, ge=0)
 
 
 class HeartbeatIn(_Strict):
@@ -1256,6 +1262,9 @@ class HbBillingSummary(Out):
     # heartbeat counts) against the plan's limits; counts only. Old hosts ignore both fields.
     usage_date: dt.date | None = None
     usage: list[UsageMeter] = Field(default_factory=list, max_length=20)
+    # FR-PLT-077: stored bytes split into the school's documents and generated files (counts
+    # only; ``None`` while the breakdown is not known). Old hosts ignore it.
+    stored_files: StoredFilesBreakdown | None = None
 
 
 class HeartbeatOut(Out):

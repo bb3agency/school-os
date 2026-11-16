@@ -54,7 +54,7 @@ It MUST NOT read tenant data. Pinned tenant-side imports, with the names they ma
 - `platform/usage.py`: aggregate counts per school per day (active users; questions and billable AI answers, amendment B2; active students, active documents and stored bytes, amendment B9 and ADR-0076).
 
 The school-side routes in `platform/tenant_api.py` use the request's `TenantDB` like every tenant route. Raw SQL in `platform` may name only these tenant-side relations:
-- `audit.events`, in those two files, and `kb.queries` (amendment B2), `sis.students`, `kb.documents` and `kb.document_versions` (amendment B9, ADR-0076) in `usage.py` (counts only);
+- `audit.events`, in those two files, and `kb.queries` (amendment B2), `sis.students`, `kb.documents` and `kb.document_versions` (amendment B9, ADR-0076), `ops.export_files`, `ops.exports` and `ops.tenant_exports` (amendment B9a) in `usage.py` (counts only);
 - the definer functions `core.current_subscription()` and `core.create_owner_invite()`.
 
 `apps/api/tests/platform/test_boundaries.py` enforces all of this with an AST scan of `app/platform/**/*.py`. Changing any of its lists is a boundary change: update this ADR in the same PR, or write a new ADR if the decision changes.
@@ -237,6 +237,15 @@ and is recorded here. The tenant-side relations raw SQL in `platform` may name a
 The signed heartbeat answer's billing summary carries the same counts against the plan's limits
 for a dedicated school's own page (platform rows of that one school). Pinned in
 `tests/platform/test_boundaries.py` and `tests/platform/test_usage_meters.py`.
+
+**B9a · Generated files in stored bytes (2026-11-16, wave F12; ADR-0076 amendment, lead
+decision D95, PO to confirm).** Stored bytes also count the files SchoolOS generated for the
+school, from sizes recorded at write time (never S3): generated documents (split by
+`kb.documents.purpose`), export, pre-check and print-job files (`ops.export_files`, while
+`ops.exports.files_deleted_at` is null) and the full data export (`ops.tenant_exports`, while
+not purged). `usage.py` may therefore also name `ops.export_files`, `ops.exports` and
+`ops.tenant_exports`, still only inside the school's own `tenant_session`, sums only. No
+definer function, policy, grant or new `tenant_session` file. Pinned in the same tests.
 
 ## Amendments (2026-11-16, D94; wave F11)
 

@@ -679,6 +679,7 @@
       "usageUnavailable": "Usage figures appear the day after your school starts using SchoolOS.",
       "limitsNote": "Going over a limit never stops your work. SchoolOS will contact you about the plan.",
       "gigabytes": "{value} GB",
+      "storedFiles": "Storage is your documents ({documents}) and files SchoolOS made for you, such as certificates, receipts, report cards, exports and print jobs ({generated}).",
       "usage": {
         "students": "Students",
         "staff_users": "Staff users",
@@ -1560,6 +1561,7 @@
       "colStaffUsers": "Staff accounts",
       "colStudents": "Students",
       "colStorage": "Storage",
+      "colGeneratedFiles": "Of which generated files",
       "colDocuments": "Documents",
       "colAiQueries": "AI questions",
       "colAiTokens": "AI tokens",

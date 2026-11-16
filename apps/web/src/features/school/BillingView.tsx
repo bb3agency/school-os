@@ -21,7 +21,7 @@ import { Value } from "@/components/ui/Value";
 import { paymentUrlOf } from "@/features/platform/payment-links";
 import { invoiceTone, known, subscriptionTone } from "@/features/status";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import { formatBytes, formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
 /** ADR-0058 fields of GET /tenant/billing (the next invoice; on a dedicated host, when the summary was received). */
@@ -31,6 +31,23 @@ type BillingExtras = Partial<
 
 function extrasOf(plan: TenantBilling | null): BillingExtras {
   return plan ?? {};
+}
+
+/**
+ * FR-PLT-077: storage of the usage day split into the school's documents and generated files
+ * (byte counts only). Local type until the lead regenerates the API client with `stored_files`.
+ */
+interface StoredFiles {
+  documents_bytes: number;
+  generated_bytes: number;
+}
+
+export function storedFilesOf(plan: TenantBilling | null): StoredFiles | null {
+  const raw = (plan as (TenantBilling & { stored_files?: unknown }) | null)?.stored_files;
+  if (typeof raw !== "object" || raw === null) return null;
+  const { documents_bytes: documents, generated_bytes: generated } = raw as Record<string, unknown>;
+  if (typeof documents !== "number" || typeof generated !== "number") return null;
+  return { documents_bytes: documents, generated_bytes: generated };
 }
 
 export interface BillingViewProps {
@@ -272,6 +289,7 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
   const usage = (plan?.usage ?? []).filter((item): item is UsageAgainstLimit & { metric: Metric } =>
     isMetric(item.metric),
   );
+  const stored = storedFilesOf(plan);
 
   return (
     <div className="space-y-5">
@@ -382,6 +400,14 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
                   valueText={usageText(item)}
                 />
               ))}
+              {stored ? (
+                <p className="text-xs text-ink-muted">
+                  {t("storedFiles", {
+                    documents: formatBytes(stored.documents_bytes, locale) ?? "",
+                    generated: formatBytes(stored.generated_bytes, locale) ?? "",
+                  })}
+                </p>
+              ) : null}
               <p className="text-xs text-ink-muted">{t("limitsNote")}</p>
             </div>
           ) : billing.status === "ready" ? (
