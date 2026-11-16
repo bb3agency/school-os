@@ -63,6 +63,7 @@ from app.core.errors import (
 from app.core.ids import new_id
 from app.core.logging import get_logger
 from app.identity.service_token import InMemoryReplayStore, RedisReplayStore
+from app.platform import host_compat
 from app.platform import models as m
 from app.platform import repository as repo
 from app.platform.common import Actor, audit_platform, clamp_limit, config, now, parse_cursor
@@ -539,6 +540,10 @@ def verify_pull(
         ) from None
     if payload.deployment_id != dep["id"] or payload.tenant_id != dep["tenant_id"]:
         raise _reject("id_mismatch")
+    # FR-PLT-107, FR-PLT-108: fields of a newer host were ignored (names logged, never values).
+    host_compat.log_ignored_fields(
+        "fleet.whatsapp_relay.unknown_fields", body, payload, tenant_id=str(dep["tenant_id"])
+    )
     if not stores.nonces.claim(
         "rly:" + str(payload.nonce), dt.timedelta(seconds=int(cfg["nonce_ttl_seconds"]))
     ):

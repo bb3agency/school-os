@@ -1129,17 +1129,21 @@ class FleetVersionOut(Out):
     deployments: int
 
 
-# --- heartbeat (SEC-028): strict, no free text ------------------------------------------------
+# --- heartbeat (SEC-028): typed, no free text -------------------------------------------------
 
 HealthValue = Literal["ok", "degraded", "down", "unknown"]
 QueueName = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,32}$")]
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=False)
+class _HostIn(BaseModel):
+    """What a dedicated host sends (FR-PLT-106..112; ADR-0015 amendment 2026-11-17): a field the
+    control plane does not know yet (a host one release newer) is ignored, never stored, and
+    never a reason to drop the signed heartbeat. Known fields stay typed and constrained."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True, strict=False)
 
 
-class HbHealth(_Strict):
+class HbHealth(_HostIn):
     api: HealthValue
     worker: HealthValue
     beat: HealthValue
@@ -1148,40 +1152,40 @@ class HbHealth(_Strict):
     s3: HealthValue
 
 
-class HbQueue(_Strict):
+class HbQueue(_HostIn):
     depth: int = Field(ge=0, le=10_000_000)
     oldest_s: int = Field(ge=0, le=100_000_000)
 
 
-class HbHost(_Strict):
+class HbHost(_HostIn):
     disk_used_pct: float = Field(ge=0, le=100)
     mem_used_pct: float = Field(ge=0, le=100)
     load_1m: float = Field(ge=0, le=10_000)
     uptime_s: int = Field(ge=0)
 
 
-class HbDb(_Strict):
+class HbDb(_HostIn):
     size_bytes: int = Field(ge=0)
     connections: int = Field(ge=0, le=100_000)
 
 
-class HbBackup(_Strict):
+class HbBackup(_HostIn):
     last_base_backup_at: AwareDatetime | None = None
     wal_archive_lag_s: int | None = Field(default=None, ge=0)
     last_pg_dump_at: AwareDatetime | None = None
     status: Literal["ok", "failing", "unknown"] = "unknown"
 
 
-class HbTls(_Strict):
+class HbTls(_HostIn):
     cert_expires_at: AwareDatetime | None = None
 
 
-class HbAudit(_Strict):
+class HbAudit(_HostIn):
     last_verified_at: AwareDatetime | None = None
     result: Literal["ok", "broken", "unknown"] = "unknown"
 
 
-class HbUsage(_Strict):
+class HbUsage(_HostIn):
     date: dt.date
     active_users: int = Field(ge=0)
     staff_users: int = Field(ge=0)
@@ -1198,7 +1202,7 @@ class HbUsage(_Strict):
     generated_file_bytes: int | None = Field(default=None, ge=0)
 
 
-class HeartbeatIn(_Strict):
+class HeartbeatIn(_HostIn):
     schema_version: Literal[1]
     deployment_id: uuid.UUID
     tenant_id: uuid.UUID

@@ -59,7 +59,14 @@ class RelayRouteListItem(RelayRouteOut):
     deployment_status: str
 
 
-class RelayPullIn(_In):
+class _HostIn(BaseModel):
+    """What a dedicated host sends: unknown fields (a host one release newer) are ignored and
+    never stored (FR-PLT-107; ADR-0015 amendment 2026-11-17)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+
+class RelayPullIn(_HostIn):
     """A dedicated host's signed pull (``X-SOS-*`` headers, label ``rlq``)."""
 
     schema_version: Literal[1]
