@@ -758,55 +758,9 @@ def queue_owner_invitation_resend(
         )
 
 
-# --- sign-in lockout notices (F12; ADR-0077; FR-IAM-026..028) ---------------------------------
-
-LOCKED_TEMPLATE: Final = "auth.sign_in_locked"
-MEMBER_LOCKED_TEMPLATE: Final = "auth.member_sign_in_locked"
-_USER_ADMIN_PERMISSION: Final = "user.manage"
-
-
-def notify_sign_in_locked(
-    session: Session,
-    tenant_id: uuid.UUID,
-    user_id: uuid.UUID,
-    membership_id: uuid.UUID,
-    source: str,
-) -> int:
-    """``identity.LOCKED_HOOKS``: a person's sign-in was locked (SchoolOS, ADR-0075, or
-    Cognito, ADR-0077). In the same transaction as ``auth.login.locked``: one in-app notice to
-    the person and one to each of the school's user admins (active ``user.manage`` holders,
-    never break-glass members, not the person), naming the member by display name at read time
-    only. One per person per lockout window (``identity.lockout_notice_key``; D95). No e-mail.
-    Returns how many notices were created."""
-    key = identity.lockout_notice_key(user_id)
-    created = notify(
-        session,
-        tenant_id=tenant_id,
-        recipients=[membership_id],
-        template_key=LOCKED_TEMPLATE,
-        params={"source": source},
-        dedupe_key=key,
-    )
-    admins = [
-        m for m in identity.active_holders(session, _USER_ADMIN_PERMISSION) if m != membership_id
-    ]
-    created += notify(
-        session,
-        tenant_id=tenant_id,
-        recipients=admins,
-        template_key=MEMBER_LOCKED_TEMPLATE,
-        params={"source": source},
-        resource_id=user_id,
-        dedupe_key=key,
-    )
-    return created
-
-
 def _register_hooks() -> None:
     if queue_invitation_email not in identity.INVITED_HOOKS:
         identity.INVITED_HOOKS.append(queue_invitation_email)
-    if notify_sign_in_locked not in identity.LOCKED_HOOKS:
-        identity.LOCKED_HOOKS.append(notify_sign_in_locked)
     audit.on_platform_event(OWNER_INVITED_EVENT, queue_owner_invitation_email)
     audit.on_platform_event(OWNER_INVITE_RESENT_EVENT, queue_owner_invitation_resend)
 
@@ -819,8 +773,6 @@ __all__ = [
     "EMAIL_TASK",
     "INVITATION_TEMPLATE",
     "LIMIT_EMAILS",
-    "LOCKED_TEMPLATE",
-    "MEMBER_LOCKED_TEMPLATE",
     "OWNER_INVITED_EVENT",
     "OWNER_INVITE_RESENT_EVENT",
     "READ_RETENTION_CATEGORY",
@@ -834,7 +786,6 @@ __all__ = [
     "mark_read",
     "notify",
     "notify_and_email",
-    "notify_sign_in_locked",
     "purge_read",
     "purge_tenant_data",
     "queue_invitation_email",
@@ -872,3 +823,7 @@ def purge_tenant_data(session: Session) -> dict[str, int]:
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="notifications", count=tenant_data_counts, purge=purge_tenant_data)
 )
+
+# F12 (ADR-0077): the lockout notices live in their own producer module (it registers
+# identity.LOCKED_HOOKS on import and calls notify() above).
+from app.notifications import lockouts as _lockouts  # noqa: E402, F401
