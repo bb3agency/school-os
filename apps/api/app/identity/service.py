@@ -1173,6 +1173,34 @@ def active_holders(session: Session, permission: str) -> list[uuid.UUID]:
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class StaffCounts:
+    """School-level staff counts for the go-live checklist (FR-ONB-006): counts only."""
+
+    active: int
+    invited: int
+    without_role: int
+
+
+def staff_counts(session: Session) -> StaffCounts:
+    """Active and invited (not yet accepted) members of this school, and how many of them hold
+    no role yet; break-glass support memberships and expired ones are not counted. No
+    permission check: counts only, never who."""
+    now = dt.datetime.now(dt.UTC)
+    members = [
+        m
+        for m in repo.list_memberships(session)
+        if m.status in ("active", "invited") and (m.expires_at is None or m.expires_at > now)
+    ]
+    keys = repo.role_keys_by_membership(session, [m.id for m in members])
+    staff = [m for m in members if BREAKGLASS_ROLE not in keys.get(m.id, set())]
+    return StaffCounts(
+        active=sum(1 for m in staff if m.status == "active"),
+        invited=sum(1 for m in staff if m.status == "invited"),
+        without_role=sum(1 for m in staff if not keys.get(m.id)),
+    )
+
+
 def list_permissions(session: Session) -> list[PermissionOut]:
     """The grantable tenant catalog (no platform or implicit permissions)."""
     implicit = implicit_permissions()

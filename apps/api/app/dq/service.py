@@ -1346,6 +1346,8 @@ __all__ = [
     "WAIVE",
     "BlockerRef",
     "BoardWindow",
+    "CalendarReview",
+    "CheckProgress",
     "ClosingWindow",
     "ReadinessClassCounts",
     "ReadinessForAsk",
@@ -1353,6 +1355,8 @@ __all__ = [
     "board_marks_profile",
     "board_marks_section",
     "board_windows",
+    "calendar_review",
+    "check_progress",
     "execute_queued_run",
     "export_records",
     "findings_for_student",
@@ -1571,6 +1575,65 @@ def windows_closing(session: Session, today: dt.date, days: int) -> list[Closing
         if 0 <= cal.days_left(e.window, today) <= days
     ]
     return sorted(out, key=lambda w: (w.closes_on, w.event_key))
+
+
+# --- go-live checklist (FR-ONB-007, FR-ONB-012) -------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class CheckProgress:
+    """Whether the school's records have been checked against the admission register, and the
+    unresolved findings of the whole school (counts only)."""
+
+    checked: bool
+    blockers: int
+    warnings: int
+
+
+def check_progress(session: Session) -> CheckProgress:
+    """School-level: a manual check run has finished, and the unresolved findings by severity
+    (the same counts as ``GET /dq/summary`` for a school-wide reader). No permission check:
+    counts only, never which students."""
+    rows = repo.count_findings(session, repo.FindingFilter(statuses=ACTIVE_STATUSES))
+    blockers = sum(int(r["n"]) for r in rows if r["severity"] == Severity.BLOCKER.value)
+    total = sum(int(r["n"]) for r in rows)
+    return CheckProgress(
+        checked=repo.last_manual_run(session, None) is not None,
+        blockers=blockers,
+        warnings=total - blockers,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarReview:
+    """Board and portal windows of the current academic years still open within the horizon,
+    and how many of them the school has confirmed (no student data)."""
+
+    upcoming: int
+    confirmed: int
+
+
+def calendar_review(session: Session, today: dt.date, horizon_days: int) -> CalendarReview:
+    """Portal calendar windows of the current academic years (calendar-file events, not the
+    school's own) that have not closed and open within ``horizon_days`` of ``today``, and how
+    many of them carry the school's confirmed dates (FR-RDY-002; ``GET /readiness/calendar``)."""
+    from app.dq import calendar as cal  # noqa: PLC0415 - pure, kept local like its service
+    from app.dq import calendar_service  # noqa: PLC0415 - imports this module
+
+    years = [
+        y
+        for y in tenancy.list_academic_years(session, include_archived=False)
+        if y.ends_on >= today
+    ]
+    horizon = today + dt.timedelta(days=horizon_days)
+    events = [
+        e
+        for e in calendar_service.events_in_force(session, years)
+        if not e.own and cal.days_left(e.window, today) >= 0 and e.window.opens_on <= horizon
+    ]
+    return CalendarReview(
+        upcoming=len(events), confirmed=sum(1 for e in events if e.window.confirmed)
+    )
 
 
 @dataclass(frozen=True, slots=True)

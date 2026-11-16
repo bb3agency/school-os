@@ -2931,6 +2931,13 @@ def live_student_count(session: Session) -> int:
     return repo.live_count(session)
 
 
+def live_guardians_with_phone(session: Session) -> list[uuid.UUID]:
+    """Ids of the guardians with a mobile number who are linked to a live student (active or
+    provisional). System read of ids only (no names, no numbers), for school-level shares such
+    as the go-live checklist's WhatsApp opt-in share (FR-ONB-008)."""
+    return repo.live_guardian_ids_with_phone(session)
+
+
 def leaving_dates(session: Session, student_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, dt.date]:
     """Students -> when they left: the last end date of their enrolments, else the day the
     record last changed (a status set to ``left`` without ending the enrolment). System read

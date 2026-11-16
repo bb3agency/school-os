@@ -3635,6 +3635,8 @@ SPECS.update(
             {"in_app": True, "email": False},
             {},
         ),
+        # FA-11 school side: the go-live checklist (FR-ONB-018; counts only, stateless).
+        ("GET", "/api/v1/go-live"): lambda w, r, a: ("/api/v1/go-live", None, {}),
     }
 )
 
