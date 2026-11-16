@@ -53,6 +53,7 @@ from app.identity.schemas import (
     RolesIn,
     SchoolChoicesOut,
     ScopesIn,
+    SignInUnlockOut,
     StaffMemberOut,
     UserOut,
     UserUpdateIn,
@@ -201,13 +202,27 @@ def record_login_event(principal: Caller, resolver: Resolver, request: Request) 
     exponential delay (429 ``rate_limited`` with ``Retry-After``; ASVS 2.2.1 soft lockout). A
     successful sign-in clears the count."""
     key = ratelimit.principal_key(principal.kind, principal.issuer, principal.subject)
+    counted: list[ratelimit.SignInFailure] = []
+
+    def count_refusal(code: str) -> ratelimit.SignInFailure:
+        # The school is known: counted here, so the lockout is audited with the denial in one
+        # transaction (auth.login.locked; FR-IAM-016, ADR-0075).
+        failure = ratelimit.record_sign_in_failure(request, reason=code, principal=key)
+        counted.append(failure)
+        return failure
+
     try:
         ctx = authz_service.record_login(
-            resolver, principal, tenant_hint=tenant_hint(request), request_id=request_id_of(request)
+            resolver,
+            principal,
+            tenant_hint=tenant_hint(request),
+            request_id=request_id_of(request),
+            on_refused=count_refusal,
         )
     except DomainError as refused:
-        if refused.status in (401, 403, 404):
-            ratelimit.record_auth_failure(request, reason=refused.code, principal=key)
+        if refused.status in (401, 403, 404) and not counted:
+            # No school to audit in (no membership): counted and logged only.
+            ratelimit.record_sign_in_failure(request, reason=refused.code, principal=key)
         raise
     ratelimit.clear_auth_failures(request, principal=key)
     return LoginEventOut(recorded=True, tenant_id=ctx.tenant_id)
@@ -240,6 +255,22 @@ def get_user(ctx: UserManager, db: TenantDB, user_id: uuid.UUID, response: Respo
     user = identity.get_user(db, user_id)
     response.headers["ETag"] = etag(user.version)
     return user
+
+
+@router.post("/users/{user_id}/sign-in-unlock", response_model=SignInUnlockOut)
+def unlock_sign_in(
+    ctx: UserManagerStepUp, db: TenantDB, user_id: uuid.UUID, request: Request
+) -> SignInUnlockOut:
+    """Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
+    step-up). Clears their count from any address and from this office's address; audits
+    ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
+    Another school's member: 404."""
+    return identity.unlock_sign_in(
+        db,
+        ctx,
+        user_id,
+        clear=lambda key: ratelimit.clear_sign_in_lock(request, principal=key),
+    )
 
 
 @router.post("/users", response_model=UserOut, status_code=201)

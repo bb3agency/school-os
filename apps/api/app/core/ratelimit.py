@@ -70,9 +70,11 @@ __all__ = [
     "RateLimitConfig",
     "RateLimitExceeded",
     "RateLimiter",
+    "SignInFailure",
     "StoreUnavailable",
     "ValkeyRateLimitStore",
     "clear_auth_failures",
+    "clear_sign_in_lock",
     "client_ip",
     "client_ip_of",
     "enforce",
@@ -83,6 +85,7 @@ __all__ = [
     "load_config",
     "principal_key",
     "record_auth_failure",
+    "record_sign_in_failure",
     "set_rate_limiter",
 ]
 
@@ -96,7 +99,7 @@ _UNAVAILABLE_LOG_EVERY_S: Final = 10.0
 
 Per = Literal["ip", "user", "school", "operator", "handle"]
 FailMode = Literal["open", "closed"]
-FailureScope = Literal["ip", "subject_ip"]
+FailureScope = Literal["ip", "subject_ip", "subject"]
 
 
 # --- configuration --------------------------------------------------------------------------
@@ -135,6 +138,9 @@ class AuthFailures(BaseModel):
 
     ip: Backoff
     subject_ip: Backoff
+    # FR-IAM-015 (ADR-0075): one account across every address. Counted only on refusals after
+    # the IdP accepted the credentials, so an outsider cannot lock someone else out.
+    subject: Backoff
 
 
 class RateLimitConfig(BaseModel):
@@ -671,14 +677,25 @@ class RateLimiter:
 
     def record_failure(self, scope: FailureScope, partition: str) -> int:
         """Count one failed authentication; returns the delay (s) now imposed (0 = none)."""
+        return self.count_failure(scope, partition)[1]
+
+    def count_failure(self, scope: FailureScope, partition: str) -> tuple[int, int]:
+        """Count one failed authentication; returns ``(failures so far, delay s now imposed)``."""
         backoff = getattr(self.config.auth_failures, scope)
         count_key, block_key = self._failure_keys(scope, partition)
         try:
-            _, delay = self.store.fail(count_key, block_key, backoff)
+            count, delay = self.store.fail(count_key, block_key, backoff)
         except StoreUnavailable:
             _note_unavailable()
-            _, delay = self.fallback.fail(count_key, block_key, backoff)
-        return _ceil_s(delay)
+            count, delay = self.fallback.fail(count_key, block_key, backoff)
+        return count, _ceil_s(delay)
+
+    def blocked_for(self, scope: FailureScope, partition: str) -> int:
+        """Seconds this backoff still refuses (0 = not blocked). Charges nothing."""
+        if not self.enabled:
+            return 0
+        decision = self.check([], [self.block_key(scope, partition)])
+        return 0 if decision.allowed else decision.retry_after_s
 
     def clear_failures(self, scope: FailureScope, partition: str) -> None:
         keys = self._failure_keys(scope, partition)
@@ -840,11 +857,11 @@ def enforce(
     permission check).
 
     ``principal``: :func:`principal_key`. ``tenant_id``: the resolved school (never the
-    unverified header). ``subject_ip_block``: also refuse while this person + IP is in sign-in
-    backoff (sign-in and operator routes). Per-route policies shared by a whole school
-    (``per: school``) are NOT charged here: the guards charge them after authorization with
-    :func:`charge_school_routes`, so refused members cannot spend them (owner decision
-    2026-10-07). Raises :class:`RateLimitExceeded`."""
+    unverified header). ``subject_ip_block``: also refuse while this person + IP, or this person
+    from any address (FR-IAM-015), is in sign-in backoff (sign-in and operator routes).
+    Per-route policies shared by a whole school (``per: school``) are NOT charged here: the
+    guards charge them after authorization with :func:`charge_school_routes`, so refused
+    members cannot spend them (owner decision 2026-10-07). Raises :class:`RateLimitExceeded`."""
     limiter = get_rate_limiter()
     if not limiter.enabled:
         return
@@ -862,7 +879,12 @@ def enforce(
         if policy.per != "school":  # per-school budgets: charge_school_routes, after authz
             buckets.append(Bucket(policy, principal, 1))
     blocks = (
-        [limiter.block_key("subject_ip", f"{principal}:{hashed_ip}")] if subject_ip_block else []
+        [
+            limiter.block_key("subject_ip", f"{principal}:{hashed_ip}"),
+            limiter.block_key("subject", principal),
+        ]
+        if subject_ip_block
+        else []
     )
     decision = limiter.check(buckets, blocks)
     remember(request.scope, decision)
@@ -938,19 +960,73 @@ def _log_limited(request: Request, decision: Decision, hashed_ip: str) -> None:
     )
 
 
+LockoutScope = Literal["account", "account_address"]
+
+
+@dataclass(frozen=True, slots=True)
+class SignInFailure:
+    """One refused sign-in counted against a person (FR-IAM-005, FR-IAM-015; ADR-0075).
+
+    ``delay_s``: the wait now imposed (0 = none yet). ``locked``: set only on the failure that
+    STARTS a lockout (the first one past the free failures): ``account`` = this person from any
+    address, ``account_address`` = this person from this address. ``failures``: the count of
+    the scope that locked (otherwise the per-address count)."""
+
+    delay_s: int
+    locked: LockoutScope | None
+    failures: int
+
+
+def record_sign_in_failure(request: Request, *, reason: str, principal: str) -> SignInFailure:
+    """A refused sign-in of a known person: counted per person + IP and per person from any
+    address, logged as ``security.auth.failed`` (IDs, codes and ip_hash only). The failure that
+    starts a lockout is also logged as ``security.auth.locked``; the caller audits it in the
+    school's chain when the school is known (ADR-0075)."""
+    limiter = get_rate_limiter()
+    hashed_ip = limiter.ip_hash(client_ip_of(request))
+    result = SignInFailure(0, None, 0)
+    if limiter.enabled:
+        n_ip, delay_ip = limiter.count_failure("subject_ip", f"{principal}:{hashed_ip}")
+        n_acct, delay_acct = limiter.count_failure("subject", principal)
+        backoffs = limiter.config.auth_failures
+        locked: LockoutScope | None = None
+        failures = n_ip
+        if n_acct == backoffs.subject.free_failures + 1:
+            locked, failures = "account", n_acct
+        elif n_ip == backoffs.subject_ip.free_failures + 1:
+            locked = "account_address"
+        result = SignInFailure(max(delay_ip, delay_acct), locked, failures)
+    route = f"{request.method.upper()} {_route_template(request) or 'unmatched'}"
+    log.warning(
+        "security.auth.failed",
+        error_code=reason,
+        route=route,
+        ip_hash=hashed_ip,
+        retry_after_s=result.delay_s,
+    )
+    if result.locked is not None:
+        log.warning(
+            "security.auth.locked",
+            outcome=result.locked,
+            count=result.failures,
+            route=route,
+            ip_hash=hashed_ip,
+            retry_after_s=result.delay_s,
+        )
+    return result
+
+
 def record_auth_failure(request: Request, *, reason: str, principal: str | None = None) -> int:
     """A failed authentication (``security.auth.failed``, IDs and ip_hash only) and its backoff.
 
     Without ``principal`` the failure counts against the client IP; with it, against that
-    person from that IP. Returns the delay now imposed in seconds (0 = none yet)."""
+    person from that IP and that person from any address (:func:`record_sign_in_failure`).
+    Returns the delay now imposed in seconds (0 = none yet)."""
+    if principal is not None:
+        return record_sign_in_failure(request, reason=reason, principal=principal).delay_s
     limiter = get_rate_limiter()
     hashed_ip = limiter.ip_hash(client_ip_of(request))
-    delay = 0
-    if limiter.enabled:
-        if principal is None:
-            delay = limiter.record_failure("ip", hashed_ip)
-        else:
-            delay = limiter.record_failure("subject_ip", f"{principal}:{hashed_ip}")
+    delay = limiter.record_failure("ip", hashed_ip) if limiter.enabled else 0
     template = _route_template(request)
     log.warning(
         "security.auth.failed",
@@ -963,11 +1039,30 @@ def record_auth_failure(request: Request, *, reason: str, principal: str | None 
 
 
 def clear_auth_failures(request: Request, *, principal: str) -> None:
-    """A successful sign-in clears this person + IP's failure count."""
+    """A successful sign-in clears this person's counts (from this IP and from any address)."""
     limiter = get_rate_limiter()
     if limiter.enabled:
         hashed_ip = limiter.ip_hash(client_ip_of(request))
         limiter.clear_failures("subject_ip", f"{principal}:{hashed_ip}")
+        limiter.clear_failures("subject", principal)
+
+
+def clear_sign_in_lock(request: Request, *, principal: str) -> bool:
+    """An office admin unlocks a colleague (FR-IAM-017): clears the person's count from any
+    address and their count from the admin's own address (normally the same office network;
+    other addresses' per-address delays, at most ``subject_ip.max_delay_s``, expire on their
+    own). Returns whether a lockout was active."""
+    limiter = get_rate_limiter()
+    if not limiter.enabled:
+        return False
+    partition = f"{principal}:{limiter.ip_hash(client_ip_of(request))}"
+    was_locked = (
+        limiter.blocked_for("subject", principal) > 0
+        or limiter.blocked_for("subject_ip", partition) > 0
+    )
+    limiter.clear_failures("subject", principal)
+    limiter.clear_failures("subject_ip", partition)
+    return was_locked
 
 
 def header_values(states: Sequence[PolicyState]) -> tuple[str, str] | None:
