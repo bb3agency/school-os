@@ -149978,7 +149978,7 @@
         ]
       },
       "put": {
-        "description": "Save cells, all or nothing (``hpc.record`` in scope; FR-HPC-008..FR-HPC-014): a level on\nthe part's scale or a short text (422 ``level_out_of_scale``, ``text_too_long``,\n``aadhaar_full_number_rejected``, ``not_in_section``, ``unknown_item``); an empty cell\nclears it. 412 ``hpc_entries_changed``; 409 ``hpc_cards_approved``. Audited with counts\nonly.",
+        "description": "Save cells, all or nothing (``hpc.record`` in scope; FR-HPC-008..FR-HPC-014): a level on\nthe part's scale or a short text (422 ``level_out_of_scale``, ``text_too_long``,\n``aadhaar_full_number_rejected``, ``not_in_section``, ``unknown_item``); an empty cell\nclears it. 412 ``hpc_entries_changed``; 409 ``hpc_cards_approved``. Audited with counts\nonly. Accepts ``Idempotency-Key`` (ADR-0078, FR-HPC-041..FR-HPC-044): a retry after a lost\nanswer with the same key and body replays the first answer (``Idempotent-Replayed:\ntrue``) and saves and audits nothing again; the same key with another body answers 422\n``idempotency_key_reused``; a failed save is not kept, so its retry meets the same checks.\nThe kept answer holds counts and versions only, never the cells' text.",
         "operationId": "save_hpc_entries_api_v1_sections__section_id__hpc_entries_put",
         "parameters": [
           {
@@ -158855,6 +158855,59 @@
         "summary": "Unlock Sign In",
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/api/v1/webhooks/cognito-auth-events": {
+      "post": {
+        "description": "A password reset requested or completed, or a sign-in lockout raised by Cognito, from\nSchoolOS's own Cognito trigger (FR-IAM-019..025; ADR-0077). Audited in every school where\nthe person is an active member; a lockout also sends the in-app lockout notices. Always 202\nonce the signature checks out: an unknown person or a replayed nonce changes nothing and\nlooks the same.",
+        "operationId": "cognito_auth_event_api_v1_webhooks_cognito_auth_events_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Bad or missing signature, malformed event or stale timestamp."
+          },
+          "404": {
+            "description": "Cognito sign-in events are not set up (no shared secret)."
+          },
+          "413": {
+            "description": "Larger than 4 KB."
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cognito Auth Event",
+        "tags": [
+          "webhooks"
         ]
       }
     },
