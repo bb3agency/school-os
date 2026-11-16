@@ -24,6 +24,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.platform.meters import UsageMeter
+
 
 def _nfc(value: Any) -> Any:
     if isinstance(value, str):
@@ -1215,6 +1217,10 @@ class HbBillingSummary(Out):
     # Estimate including GST: the plan (or override) and the AI answer bundle. Per-student
     # lines and last month's AI overage are added when the invoice is drafted.
     next_invoice_amount_inr: Decimal | None = None
+    # ADR-0076: the latest usage day the control plane holds for this school (the host's own
+    # heartbeat counts) against the plan's limits; counts only. Old hosts ignore both fields.
+    usage_date: dt.date | None = None
+    usage: list[UsageMeter] = Field(default_factory=list, max_length=20)
 
 
 class HeartbeatOut(Out):

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted · implementation amendments 2026-09-29 (ADR-0029), 2026-10-01 (ADR-0038; B2 approved by the product owner 2026-10-03), 2026-10-03 (B3, AI budget from the bundle) · amended 2026-11-08 by ADR-0057 (board codes) |
+| Status | Accepted · implementation amendments 2026-09-29 (ADR-0029), 2026-10-01 (ADR-0038; B2 approved by the product owner 2026-10-03), 2026-10-03 (B3, AI budget from the bundle) · amended 2026-11-08 by ADR-0057 (board codes) · amended 2026-11-16 by ADR-0076 (usage meters, B9) |
 | Date | 2026-09-27 |
 | Deciders | Founder (product owner decisions of 2026-09-27 on the M0 "decisions needed" list, [14 · M0 status](../14-roadmap.md#m0-status-2026-09-26)) |
 | Amends / supersedes | Amends [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (settles Amendments A6 and A10) and [ADR-0017](ADR-0017-platform-admin-panel-architecture.md) (what `platform` may call on the tenant side) |
@@ -51,10 +51,10 @@ It MUST NOT read tenant data. Pinned tenant-side imports, with the names they ma
 
 `tenant_session()` MAY be opened only in:
 - `platform/tenant_audit.py`: delivery and its dedupe lookup of one event ID;
-- `platform/usage.py`: aggregate counts per school per day (active users; questions and billable AI answers, amendment B2).
+- `platform/usage.py`: aggregate counts per school per day (active users; questions and billable AI answers, amendment B2; active students, active documents and stored bytes, amendment B9 and ADR-0076).
 
 The school-side routes in `platform/tenant_api.py` use the request's `TenantDB` like every tenant route. Raw SQL in `platform` may name only these tenant-side relations:
-- `audit.events`, in those two files, and `kb.queries` in `usage.py` (counts only, amendment B2);
+- `audit.events`, in those two files, and `kb.queries` (amendment B2), `sis.students`, `kb.documents` and `kb.document_versions` (amendment B9, ADR-0076) in `usage.py` (counts only);
 - the definer functions `core.current_subscription()` and `core.create_owner_invite()`.
 
 `apps/api/tests/platform/test_boundaries.py` enforces all of this with an AST scan of `app/platform/**/*.py`. Changing any of its lists is a boundary change: update this ADR in the same PR, or write a new ADR if the decision changes.
@@ -221,3 +221,19 @@ migration `0127_whatsapp_relay`); the control plane holds no key to open them. T
 through `app.platform.service.pull_whatsapp_relay` and stores in the school's own inbox. Pinned
 in `tests/platform/test_boundaries.py` and the import-linter contract
 `tenant-side-without-control-plane`.
+
+## Amendments (2026-11-16, ADR-0076)
+
+**B9 · Usage meters: student, document and storage counts ([ADR-0076](ADR-0076-usage-meters-student-document-and-storage-counts.md),
+lead decision D94).** `platform/usage.py` also counts, in the school's own `tenant_session`
+(the B2 pattern; RLS applies, only numbers leave), its active students (`sis.students`, status
+only), active documents (`kb.documents`, status only) and stored bytes (`kb.document_versions`,
+`size_bytes` of versions not quarantined). This was built by the audit fix of 2026-10-17 (L-09)
+and is recorded here. The tenant-side relations raw SQL in `platform` may name are therefore:
+`audit.events` (in `tenant_audit.py` and `usage.py`); `kb.queries`, `sis.students`,
+`kb.documents` and `kb.document_versions` (in `usage.py` only); and the definer functions
+`core.current_subscription()` and `core.create_owner_invite()`. No `SECURITY DEFINER` function,
+`definer_access` policy, grant, new `tenant_session` file, `tenancy` call or tenant-side import.
+The signed heartbeat answer's billing summary carries the same counts against the plan's limits
+for a dedicated school's own page (platform rows of that one school). Pinned in
+`tests/platform/test_boundaries.py` and `tests/platform/test_usage_meters.py`.

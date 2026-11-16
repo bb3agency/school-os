@@ -4,7 +4,8 @@ Counts only, never records. Shared tier: a daily job fans out over ``core.list_t
 and, per school, reads ``core.tenant_usage_summary`` (definer, counts only) plus aggregate
 counts in the school's own ``tenant_session`` (RLS applies): distinct active users from its
 audit log, its Ask questions and billable AI answers from ``kb.queries`` (ADR-0020 B2), and its
-active students, active documents and stored bytes (audit 2026-10-17 L-09).
+active students, active documents and stored bytes (audit 2026-10-17 L-09; ADR-0076 fixes the
+relations and columns these counts may read, ADR-0020 B9).
 Dedicated tier: the heartbeat carries the same counts. Limits never block school work in M0;
 crossing 80% / 100% is recorded once per metric per billing period and audited.
 
