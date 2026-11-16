@@ -61,9 +61,9 @@ from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
 from app.core.redaction import contains_full_aadhaar
+from app.platform import drills, two_person
 from app.platform import models as m
 from app.platform import repository as repo
-from app.platform import two_person
 from app.platform.common import (
     Actor,
     audit_platform,
@@ -75,7 +75,7 @@ from app.platform.common import (
 )
 
 MANAGE: Final = "platform.incidents.manage"
-CERT_IN_HOURS: Final = 6
+CERT_IN_HOURS: Final = drills.CERT_IN_HOURS
 CLOSE_CERT_IN: Final = "incident_cert_in_unreported"
 CLOSE_SCHOOLS: Final = "incident_school_not_notified"
 SCHOOL_NOTICE_HOURS: Final = 24
@@ -129,6 +129,11 @@ class IncidentIn(_In):
     cert_in_required: bool = False
     lead_operator_id: uuid.UUID | None = Field(
         default=None, description="Defaults to the operator opening the record."
+    )
+    is_drill: bool = Field(
+        default=False,
+        description="A rehearsal (F11-E): the same timeline and clocks, but no school ever sees "
+        "it and no clock alert pages the on-call. Cannot be changed later.",
     )
 
     @field_validator("summary")
@@ -217,6 +222,7 @@ class IncidentSchoolOut(_Out):
 
 class IncidentOut(_Out):
     id: uuid.UUID
+    is_drill: bool = Field(description="A rehearsal: never shown to any school (F11-E).")
     opened_at: dt.datetime
     severity: Severity
     status: IncidentStatus
@@ -460,15 +466,21 @@ def create_incident(actor: Actor, data: IncidentIn) -> IncidentDetailOut:
                 "cert_in_required": data.cert_in_required,
                 "lead_operator_id": lead,
                 "created_by": operator_id,
+                "is_drill": data.is_drill,
             },
         )
+        drills.record_auto_step(s, row, "record_opened")
         audit_platform(
             s,
             actor,
             "incident.opened",
             "incident",
             row["id"],
-            {"severity": data.severity, "cert_in_required": data.cert_in_required},
+            {
+                "severity": data.severity,
+                "cert_in_required": data.cert_in_required,
+                "is_drill": data.is_drill,
+            },
         )
         return _detail(s, row)
 
@@ -532,6 +544,7 @@ def update_incident(
         if values or notified:
             values["updated_at"] = now()
             row = repo.update_row(s, m.incidents, incident_id, values)
+            _drill_steps(s, row, values, notified)
             audit_platform(
                 s,
                 actor,
@@ -546,6 +559,20 @@ def update_incident(
                 },
             )
         return _detail(s, row)
+
+
+def _drill_steps(s: Any, row: Any, values: dict[str, Any], notified: int) -> None:
+    """The auto steps of a drill (``drills.yaml``) an update reached; no-op for a real one."""
+    if not row["is_drill"]:
+        return
+    if values.get("status") in {"contained", "resolved", "closed"}:
+        drills.record_auto_step(s, row, values["status"])
+    if "cert_in_reported_at" in values:
+        drills.record_auto_step(s, row, "cert_in_reported", values["cert_in_reported_at"])
+    if notified:
+        total, done = _school_counts(s, [row["id"]]).get(row["id"], (0, 0))
+        if total and total == done:
+            drills.record_auto_step(s, row, "schools_notified")
 
 
 def add_school(actor: Actor, incident_id: uuid.UUID, data: IncidentSchoolIn) -> IncidentDetailOut:
@@ -585,6 +612,7 @@ def add_school(actor: Actor, incident_id: uuid.UUID, data: IncidentSchoolIn) -> 
         if row["confirmed_by"] is not None:
             reset |= {"confirmed_by": None, "first_confirmed_at": None}
         row = repo.update_row(s, m.incidents, incident_id, reset)
+        drills.record_auto_step(s, row, "school_listed")
         audit_platform(
             s,
             actor,
@@ -638,6 +666,7 @@ def confirm(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
             step = 2
         values["updated_at"] = now()
         row = repo.update_row(s, m.incidents, incident_id, values)
+        drills.record_auto_step(s, row, "first_confirmation" if step == 1 else "confirmed")
         audit_platform(
             s,
             actor,
@@ -821,7 +850,8 @@ def record_reopen_told(
 
 def notices_for_school(tenant_id: uuid.UUID) -> list[SchoolIncidentNotice]:
     """Confirmed notices this school's worker has not stored yet (codes and counts only): new
-    ones, and ones reopened since the school last stored them (``reopen_seq``; D49)."""
+    ones, and ones reopened since the school last stored them (``reopen_seq``; D49). Never a
+    drill (F11-E)."""
     i, t = m.incidents, m.incident_schools
     stmt = (
         select(
@@ -840,6 +870,7 @@ def notices_for_school(tenant_id: uuid.UUID) -> list[SchoolIncidentNotice]:
         .join(i, i.c.id == t.c.incident_id)
         .where(
             t.c.tenant_id == tenant_id,
+            i.c.is_drill.is_(False),  # F11-E: a drill never reaches a school
             i.c.confirmed_at.is_not(None),
             or_(t.c.pulled_at.is_(None), t.c.reopen_pulled < i.c.reopen_count),
         )
@@ -863,6 +894,7 @@ def mark_notice_pulled(tenant_id: uuid.UUID, incident_id: uuid.UUID) -> bool:
         )
         if (
             incident is None
+            or incident["is_drill"]
             or incident["confirmed_at"] is None
             or row is None
             or row["pulled_at"] is not None
@@ -897,6 +929,7 @@ def mark_reopen_pulled(tenant_id: uuid.UUID, incident_id: uuid.UUID, reopen_seq:
         )
         if (
             incident is None
+            or incident["is_drill"]
             or row is None
             or reopen_seq < 1
             or reopen_seq > incident["reopen_count"]

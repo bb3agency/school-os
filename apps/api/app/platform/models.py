@@ -630,6 +630,8 @@ incidents = Table(
     # 0069_incident_reopen_notice (D49): confirmed reopens, pulled by each school.
     Column("reopen_count", Integer, nullable=False),
     Column("last_reopened_at", DateTime(timezone=True)),
+    # 0140_drills (F11-E): a drill never reaches a school; frozen by a trigger.
+    Column("is_drill", Boolean, nullable=False),
     Column("created_at", DateTime(timezone=True)),
     Column("updated_at", DateTime(timezone=True)),
     Column("version", Integer),
@@ -650,6 +652,51 @@ incident_schools = Table(
     # 0069_incident_reopen_notice (D49): the reopen count this school last stored.
     Column("reopen_pulled", Integer, nullable=False),
     Column("reopen_pulled_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+# 0140_drills (F11-E; FR-PLT-090..109): the drill timeline, the CERT-In point of contact (name
+# and role only) and restore drill records. No school data.
+incident_drill_steps = Table(
+    "incident_drill_steps",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("incident_id", Uuid, nullable=False),
+    Column("step", Text, nullable=False),
+    Column("at", DateTime(timezone=True), nullable=False),
+    Column("source", Text, nullable=False),
+    Column("recorded_by", Uuid),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+cert_in_contacts = Table(
+    "cert_in_contacts",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("role_title", Text, nullable=False),
+    Column("designated_by", Uuid, nullable=False),
+    Column("designated_at", DateTime(timezone=True), nullable=False),
+    Column("ended_at", DateTime(timezone=True)),
+    Column("ended_by", Uuid),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+restore_drills = Table(
+    "restore_drills",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("environment", Text, nullable=False),
+    Column("host_label", Text),
+    Column("backup_point_at", DateTime(timezone=True), nullable=False),
+    Column("failure_at", DateTime(timezone=True), nullable=False),
+    Column("restore_started_at", DateTime(timezone=True), nullable=False),
+    Column("restore_finished_at", DateTime(timezone=True), nullable=False),
+    Column("checks", JSONB, nullable=False),
+    Column("result", Text, nullable=False),
+    Column("rpo_target_minutes", Integer, nullable=False),
+    Column("rto_target_minutes", Integer, nullable=False),
+    Column("recorded_by", Uuid, nullable=False),
     Column("created_at", DateTime(timezone=True)),
 )
 

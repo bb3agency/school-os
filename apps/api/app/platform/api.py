@@ -33,6 +33,7 @@ from app.platform import (
     billing,
     breakglass,
     dashboard,
+    drills,
     flags,
     fleet,
     groups,
@@ -1708,6 +1709,105 @@ def record_incident_reopen_told(
     ``note`` field answers 422). ``409
     school_pulls`` (shared tier), ``reopen_not_pending`` or ``reopen_changed``."""
     return incidents.record_reopen_told(_actor(ctx), incident_id, data)
+
+
+@router.get("/incidents/{incident_id}/drill-report", response_model=drills.IncidentDrillReportOut)
+def get_incident_drill_report(
+    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsRead]
+) -> drills.IncidentDrillReportOut:
+    """The drill report of a drill incident (F11-E): every step with its time, and the minutes
+    from T0 (or the second confirmation) to each deadline against the targets of
+    ``drills.yaml``, including the CERT-In report at T0 + 6 h. ``409 not_a_drill``."""
+    return drills.drill_report(incident_id)
+
+
+@router.post("/incidents/{incident_id}/drill-steps", response_model=drills.IncidentDrillReportOut)
+def record_incident_drill_step(
+    *,
+    incident_id: uuid.UUID,
+    data: drills.DrillStepIn,
+    ctx: Annotated[Ctx, IncidentsManage],
+) -> drills.IncidentDrillReportOut:
+    """Record a hand-kept step of a drill (one of ``manual_steps`` in ``drills.yaml``) with
+    when it happened, once. ``409 not_a_drill`` or ``drill_step_recorded``; ``422
+    unknown_step``, ``before_t0`` or ``date_in_future``."""
+    return drills.record_manual_step(_actor(ctx), incident_id, data)
+
+
+# --- CERT-In point of contact and restore drills (F11-E; FR-PLT-090..109) ----------------------
+
+DrillsRead = Depends(require_platform("platform.drills.read"))
+DrillsManage = Depends(require_platform("platform.drills.manage"))
+
+
+@router.get("/settings/cert-in-contact", response_model=drills.CertInContactStateOut)
+def get_cert_in_contact(*, ctx: Annotated[Ctx, IncidentsRead]) -> drills.CertInContactStateOut:
+    """SchoolOS's designated CERT-In point of contact (name and role only), or ``null``."""
+    return drills.get_cert_in_contact()
+
+
+@router.put("/settings/cert-in-contact", response_model=drills.CertInContactStateOut)
+def designate_cert_in_contact(
+    *,
+    data: drills.CertInContactIn,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.incidents.contact"))],
+) -> drills.CertInContactStateOut:
+    """Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
+    role only: a digit or an e-mail address is refused (422)."""
+    return drills.designate_cert_in_contact(_actor(ctx), data)
+
+
+@router.get("/restore-drills", response_model=Page[drills.RestoreDrillOut])
+def list_restore_drills(
+    *,
+    ctx: Annotated[Ctx, DrillsRead],
+    limit: Limit = 50,
+    cursor: Cursor = None,
+) -> Page[drills.RestoreDrillOut]:
+    """Restore drills, newest first, with the achieved RPO and RTO against their targets."""
+    items, nxt = drills.list_restore_drills(limit=limit, cursor=cursor)
+    return Page[drills.RestoreDrillOut](data=items, next_cursor=nxt)
+
+
+@router.post("/restore-drills", response_model=drills.RestoreDrillOut, status_code=201)
+def record_restore_drill(
+    *,
+    request: Request,
+    response: Response,
+    data: drills.RestoreDrillIn,
+    ctx: Annotated[Ctx, DrillsManage],
+    store: Store,
+    idempotency_key: IdemKey = None,
+) -> Any:
+    """Record a restore drill (step-up; append-only): environment, backup point, simulated
+    failure, restore start and finish, every checklist check and the result. SchoolOS computes
+    the RPO (failure - backup point) and RTO (finish - failure) against the targets.
+    ``Idempotency-Key`` required."""
+
+    def run() -> tuple[uuid.UUID, BaseModel]:
+        out = drills.record_restore_drill(_actor(ctx), data)
+        return out.id, out
+
+    return _idempotent(
+        ctx=ctx,
+        request=request,
+        response=response,
+        store=store,
+        key=idempotency_key,
+        body=data,
+        run=run,
+        replay=drills.get_restore_drill,
+        resource_type="restore_drill",
+        location=lambda i: f"/api/v1/platform/restore-drills/{i}",
+    )
+
+
+@router.get("/restore-drills/{drill_id}", response_model=drills.RestoreDrillOut)
+def get_restore_drill(
+    *, drill_id: uuid.UUID, ctx: Annotated[Ctx, DrillsRead]
+) -> drills.RestoreDrillOut:
+    """One restore drill with its achieved RPO and RTO."""
+    return drills.get_restore_drill(drill_id)
 
 
 # --- operators --------------------------------------------------------------------------------
