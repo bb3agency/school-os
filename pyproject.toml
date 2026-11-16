@@ -90,6 +90,8 @@ markers = [
   "redis: needs Valkey/Redis",
   "s3: needs an S3-compatible endpoint",
   "recall_sweep: heavy authorised-recall sweep (docs/06 §6); runs only with SOS_RECALL_SWEEP=1",
+  "perf: large-school statement budgets, query plans and latency report (apps/api/tests/perf); own CI job, `make test-perf`, not in `make test-api` (NFR-PERF-026)",
+  "fuzz: Hypothesis API fuzz suite (tests/security/test_api_fuzz.py); in `make test-security` and `make test-fuzz`, not in `make test-api` (NFR-PERF-028)",
 ]
 
 [tool.coverage.run]

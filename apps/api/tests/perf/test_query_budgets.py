@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine
 
-pytestmark = [pytest.mark.db, pytest.mark.timeout(900)]
+pytestmark = [pytest.mark.db, pytest.mark.perf, pytest.mark.timeout(900)]
 
 QB = sys.modules["sos_test_perf_query_budget"]
 HP = sys.modules["sos_test_perf_hot_paths"]

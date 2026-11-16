@@ -65,7 +65,7 @@ from app.platform import repository as platform_repo
 from app.public import allowlist
 from app.tally import agent_auth
 
-pytestmark = pytest.mark.db
+pytestmark = [pytest.mark.db, pytest.mark.fuzz]
 
 EXAMPLES = int(os.environ.get("SOS_FUZZ_EXAMPLES", "6"))
 # Optional: a file that receives one tab-separated "operation, status" line per request.
