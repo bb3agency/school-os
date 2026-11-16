@@ -20,6 +20,7 @@ import {
   progressOf,
   type GoLiveStatus,
   type GoLiveStep,
+  type StepKey,
 } from "./data";
 
 const TONE: Record<GoLiveStatus, BadgeTone> = {
@@ -92,13 +93,13 @@ export function GoLiveScreen() {
             </div>
           </div>
           <ol className="grid gap-3">
-            {data.steps
-              .filter((step) => isStepKey(step.key))
-              .map((step) => (
+            {data.steps.map((step) =>
+              isStepKey(step.key) ? (
                 <li key={step.key}>
-                  <StepRow step={step} />
+                  <StepRow step={step} stepKey={step.key} />
                 </li>
-              ))}
+              ) : null,
+            )}
           </ol>
         </section>
       ) : null}
@@ -106,9 +107,9 @@ export function GoLiveScreen() {
   );
 }
 
-function StepRow({ step }: { step: GoLiveStep }) {
+function StepRow({ step, stepKey }: { step: GoLiveStep; stepKey: StepKey }) {
   const t = useTranslations("goLive");
-  const title = t(`steps.${step.key}.title`);
+  const title = t(`steps.${stepKey}.title`);
   return (
     <Card className="flex flex-wrap items-start justify-between gap-3 p-4">
       <div className="min-w-0 flex-[1_1_20rem] space-y-1">
@@ -117,19 +118,19 @@ function StepRow({ step }: { step: GoLiveStep }) {
           <Badge tone={TONE[step.status]}>{t(`status.${step.status}`)}</Badge>
         </div>
         {step.status === "done" || step.status === "todo" ? (
-          <p className="num text-sm text-ink">{t(`steps.${step.key}.counts`, countArgs(step))}</p>
+          <p className="num text-sm text-ink">{t(`steps.${stepKey}.counts`, countArgs(step))}</p>
         ) : null}
         <p className="text-sm text-ink-muted">
           {step.status === "not_applicable"
             ? t("notApplicableBody")
             : step.status === "restricted"
               ? t("restrictedBody")
-              : t(`steps.${step.key}.help`)}
+              : t(`steps.${stepKey}.help`)}
         </p>
       </div>
       {step.status === "todo" ? (
         <ButtonLink href={step.href} variant="secondary" size="sm">
-          {t(`steps.${step.key}.action`)}
+          {t(`steps.${stepKey}.action`)}
         </ButtonLink>
       ) : step.status === "done" ? (
         <ButtonLink href={step.href} variant="ghost" size="sm">

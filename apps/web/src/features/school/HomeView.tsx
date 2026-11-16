@@ -23,6 +23,7 @@ import {
   GOLIVE_KEYS,
   GOLIVE_READ,
   fetchGoLive,
+  isStepKey,
   nextStep,
   progressOf,
   type GoLive,
@@ -800,7 +801,7 @@ function GoLiveCard({ goLive }: { goLive: GoLive }) {
     >
       <div className="flex flex-wrap items-center gap-4">
         <ProgressRing value={progress.percent} label={t("home.title")} size="sm" />
-        {next ? (
+        {next && isStepKey(next.key) ? (
           <p className="text-sm text-ink">
             {t("home.next", { step: t(`steps.${next.key}.title`) })}
           </p>
