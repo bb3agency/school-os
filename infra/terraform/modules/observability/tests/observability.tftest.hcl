@@ -73,6 +73,17 @@ run "security_events_alarm" {
     error_message = "Missing a rate-limit or failed sign-in alarm (P2-07)."
   }
 
+  # FR-IAM-016 (ADR-0075): sign-in lockouts alarm, from the API and the BFF log groups.
+  assert {
+    condition = (
+      contains(output.alarm_names, "sos-test-sign-in-lockouts")
+      && contains(output.alarm_names, "sos-test-bff-account-locked")
+      && aws_cloudwatch_log_metric_filter.security["api_auth_locked"].log_group_name == var.api_log_group_name
+      && aws_cloudwatch_log_metric_filter.security["bff_account_locked"].log_group_name == var.web_log_group_name
+    )
+    error_message = "Sign-in lockout alarms are missing or read the wrong log group (FR-IAM-016)."
+  }
+
   assert {
     condition = (
       aws_cloudwatch_log_metric_filter.security["sign_in_failed"].log_group_name == var.web_log_group_name
