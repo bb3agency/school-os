@@ -272,7 +272,7 @@ function RestoreDrills({ manage }: { manage: boolean }) {
                   />
                 ))}
                 <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium">{t("checksLegend")}</legend>
+                  <legend className="text-sm font-semibold text-ink">{t("checksLegend")}</legend>
                   {RESTORE_CHECKS.map((code) => (
                     <SelectField
                       key={code}
