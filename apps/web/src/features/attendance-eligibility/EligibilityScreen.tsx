@@ -39,6 +39,7 @@ import {
   type EligibilityStatus,
   type EligibilityStudent,
 } from "./data";
+import { IssueLettersDialog } from "./LettersScreen";
 
 const STATUS_TONE: Record<EligibilityStatus, BadgeTone> = {
   short: "danger",
@@ -278,6 +279,8 @@ export function EligibilityScreen({
   const manage = can(ELIGIBILITY_MANAGE);
   const [editing, setEditing] = useState(false);
   const [recording, setRecording] = useState<EligibilityStudent | null>(null);
+  // FT-07 (FR-ATT-061): the students chosen for parent letters.
+  const [issuing, setIssuing] = useState<readonly EligibilityStudent[] | null>(null);
   const overview = useQuery({
     queryKey: ELIGIBILITY_KEYS.overview,
     queryFn: () => eligibilityApi.overview(api),
@@ -442,6 +445,10 @@ export function EligibilityScreen({
               <Icon name="clipboard" className="size-4" />
               {t("registerLink")}
             </Link>
+            <Link href="/attendance-eligibility/letters" className={printClass}>
+              <Icon name="clipboard" className="size-4" />
+              {t("letters.registerLink")}
+            </Link>
             {manage && settings.data ? (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 {t("settings.open")}
@@ -585,6 +592,21 @@ export function EligibilityScreen({
               rowKey={(row) => row.student.student_id}
               emptyTitle={belowOnly ? t("noneBelow") : t("noStudents")}
               onRetry={() => void section.refetch()}
+              {...(manage && current?.applies
+                ? {
+                    selection: {
+                      rowLabel: (row: EligibilityStudent) =>
+                        t("letters.selectStudent", {
+                          name: row.student.full_name ?? row.student.admission_no ?? "",
+                        }),
+                      actions: (selected: readonly EligibilityStudent[]) => (
+                        <Button size="sm" onClick={() => setIssuing(selected)}>
+                          {t("letters.issue.open", { count: selected.length })}
+                        </Button>
+                      ),
+                    },
+                  }
+                : {})}
             />
           )}
         </Block>
@@ -592,6 +614,14 @@ export function EligibilityScreen({
 
       {editing && settings.data ? (
         <SettingsDialog settings={settings.data} onClose={() => setEditing(false)} />
+      ) : null}
+      {issuing && current ? (
+        <IssueLettersDialog
+          sectionId={current.section.id}
+          sectionLabel={current.section.label}
+          students={issuing}
+          onClose={() => setIssuing(null)}
+        />
       ) : null}
       {recording && settings.data ? (
         <RecordDialog

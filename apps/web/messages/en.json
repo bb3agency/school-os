@@ -2520,7 +2520,11 @@
       "window_end_before_start": "The last day must be on or after the first day.",
       "class_not_allowed": "Choose only the classes offered.",
       "board_class_required": "The board's own classes are always counted.",
-      "decided_before_sent": "The board cannot decide before the request was sent."
+      "decided_before_sent": "The board cannot decide before the request was sent.",
+      "letter_not_applicable": "This letter does not fit the student's attendance now. Reload the list and choose again.",
+      "eligibility_not_applied": "The board's attendance rule is not shown for this class.",
+      "after_cutoff": "The board's cut-off has passed: a final letter can no longer be issued.",
+      "duplicate_student": "Each student can be chosen once."
     },
     "api": {
       "year_result_changed": {
@@ -9720,7 +9724,8 @@
         "admission_appointment": "Admission appointment confirmation",
         "report_card": "Report card ready",
         "ptm_invitation": "Parent-teacher meeting invitation",
-        "ptm_cancelled": "Parent-teacher meeting cancelled"
+        "ptm_cancelled": "Parent-teacher meeting cancelled",
+        "attendance_letter": "Attendance letter"
       },
       "languages": {
         "en": "English",
@@ -17724,6 +17729,94 @@
       "no_current_year": {
         "title": "No current academic year",
         "body": "Set the current academic year in the school structure first."
+      },
+      "preview_stale": {
+        "title": "Who would get a message has changed",
+        "body": "Close this window and open it again to see the new count, then send."
+      },
+      "messaging_not_connected": {
+        "title": "WhatsApp is not connected",
+        "body": "Connect WhatsApp in the school settings first."
+      }
+    },
+    "letters": {
+      "registerLink": "Letters to parents",
+      "selectStudent": "Choose {name} for a letter",
+      "title": "Attendance letters to parents",
+      "description": "The letters the school issued about board attendance, newest first. A letter once issued is never changed; issue a new one instead.",
+      "backLink": "Back to eligibility",
+      "infoTitle": "Plain letters, issued by a person",
+      "infoBody": "Each letter gives the student's attendance %, the board's rule as the school understands it and invites the parent to meet the class teacher. SchoolOS never sends a letter on its own.",
+      "batchTitle": "Letters just issued for {section}",
+      "batchHint": "{count, plural, one {# letter} other {# letters}}, figures as of {date}",
+      "printBatch": "Print these letters",
+      "sendWhatsapp": "Send on WhatsApp",
+      "showAll": "Show every letter",
+      "count": "{count, plural, one {# letter} other {# letters}}",
+      "truncated": "Only the newest letters are listed here.",
+      "colStudent": "Student",
+      "colLetter": "Letter",
+      "colAttendance": "Attendance",
+      "colAsOf": "As of",
+      "colDelivery": "Delivered",
+      "colIssued": "Issued",
+      "attendance": "{percent}% ({attended} of {counted} days)",
+      "issuedBy": "{date} by {name}",
+      "print": "Print",
+      "empty": "No letter has been issued yet",
+      "emptyBody": "Choose students on the eligibility list, then issue letters.",
+      "kind": {
+        "watch": "Close to the board's threshold",
+        "below_threshold": "Below the board's threshold",
+        "final_notice": "Final letter before the cut-off"
+      },
+      "delivery": {
+        "handed": "Handed or sent home",
+        "posted": "Posted",
+        "whatsapp": "WhatsApp message"
+      },
+      "issue": {
+        "open": "{count, plural, one {Issue a letter} other {Issue # letters}}",
+        "title": "Issue attendance letters",
+        "description": "{count, plural, one {# student} other {# students}} of {section}. Today's figures are printed on each letter and kept in the register.",
+        "kind": "Letter",
+        "kindHint": "Only the letters that fit every chosen student are offered.",
+        "delivery": "How the school delivers them",
+        "deliveryHint": "Choose WhatsApp only when you will send the message; parents who did not agree to attendance messages are left out, so hand or post their letters.",
+        "consequence": "The letters are added to the register and cannot be changed later.",
+        "confirm": "{count, plural, one {Issue the letter} other {Issue # letters}}",
+        "noKindTitle": "No letter fits all the students chosen",
+        "noKindBody": "Choose students of the same kind: close to the threshold, or below it. Students at or above it get no letter."
+      },
+      "messages": {
+        "title": "Send the letters on WhatsApp",
+        "description": "Parents who agreed to attendance messages get the school's name, the attendance % and the date. Nothing else is in the message.",
+        "counting": "Counting who would get a message",
+        "blockedTitle": "Nothing can be sent now",
+        "blocked": {
+          "messaging_not_connected": "Connect WhatsApp in the school settings first.",
+          "messaging_paused": "WhatsApp messages are paused for the school.",
+          "template_not_approved": "Meta has not approved this message yet. Try again later.",
+          "template_paused": "This message is paused. Try again later.",
+          "messaging_currency_not_inr": "The WhatsApp account must bill in rupees.",
+          "other": "Messages cannot be sent now. Try again later."
+        },
+        "summary": "{recipients, plural, one {# message} other {# messages}} to the guardians of {students, plural, one {# student} other {# students}}.",
+        "otherLetters": "{count, plural, one {# letter was} other {# letters were}} handed or posted: no message goes for these.",
+        "leftOut": "Left out",
+        "reasons": {
+          "no_guardian": "{count, plural, one {# student has} other {# students have}} no guardian recorded",
+          "no_optin": "{count, plural, one {# parent has} other {# parents have}} not agreed to attendance messages",
+          "opted_out": "{count, plural, one {# parent} other {# parents}} stopped WhatsApp messages",
+          "optin_for_other_number": "{count, plural, one {# parent} other {# parents}} agreed on another number",
+          "no_mobile_number": "{count, plural, one {# parent has} other {# parents have}} no mobile number",
+          "already_sent": "{count, plural, one {# parent was} other {# parents were}} already sent this message for the date",
+          "other": "{count, plural, one {# parent} other {# parents}} for another reason"
+        },
+        "exampleTitle": "The message parents get",
+        "cost": "Estimated cost: ₹{cost} including GST, paid by the school to Meta.",
+        "consequence": "The messages go out outside quiet hours. Each parent gets one per student and date.",
+        "confirm": "{count, plural, one {Send # message} other {Send # messages}}"
       }
     }
   }
