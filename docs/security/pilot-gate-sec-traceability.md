@@ -1,5 +1,7 @@
 # Pilot gate: security-control traceability (SEC-001..SEC-029)
 
+> Superseded on 2026-11-16 by [`controls-evidence.md`](controls-evidence.md), which covers every SEC id of docs/07 and is checked by a test. This file stays as the record of the 2026-11-01 run.
+
 | | |
 |---|---|
 | Purpose | Evidence for the pilot-ready gate (docs/14-roadmap.md §3: "SEC-001..017, SEC-021..024 and SEC-026..029 implemented and verified") |
