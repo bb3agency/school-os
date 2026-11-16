@@ -2750,6 +2750,21 @@ Web only, plus the optional `Idempotency-Key` on the marks save (`app/academics/
 
 *As built (wave F12, 2026-11-17):* FR-ATT-081..088 and FR-MRK-061..066 are built and tested (`apps/api/tests/academics/test_marks_drafts.py`, `tests/security/test_api_contract_guards.py` without the marks exemption, `apps/web/src/lib/entry-drafts.test.ts`, `apps/web/src/features/insights/marks-draft.test.tsx`, `apps/web/e2e/f12.spec.ts` with the stand-in `e2e/support/f12-api.ts`). Lead decision D95 (PO to confirm): `localStorage` for 12 hours; drafts cleared on school switch; HPC gets the leave warning and the offline line but no device draft (its text cells may describe the child); attendance keeps the D87 automatic retry of a pressed Save.
 
+### 3.68 HPC save retries (FR-HPC-041..046) (ADR-0078; wave F12-G; lead decision D95, PO to confirm)
+
+The holistic progress card entry grid (`apps/web/src/features/hpc/EntryGrid.tsx`) autosaves through `PUT /sections/{section_id}/hpc/entries` (`app/hpc/api.py`). Without a key, a retry after a lost answer met the version check and was refused as changed (412 `hpc_entries_changed`). The save now takes the optional `Idempotency-Key` exactly as the marks save does (`IdempotencyDep`, `idem.run`; FR-MRK-064..066). HPC still keeps **no** device draft: its text cells may describe the child (ADR-0078 §8).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-HPC-041 | `PUT /sections/{section_id}/hpc/entries` MUST accept `Idempotency-Key`: a repeat with the same key and body by the same person replays the first answer (`Idempotent-Replayed: true`) without saving or auditing `hpc.entries_saved` again. *(Lead decision D95, PO to confirm.)* | T |
+| FR-HPC-042 | A replay MUST never overwrite a newer save, and a failed save MUST NOT be kept for replay, so its retry meets the same checks (412 `hpc_entries_changed` on every retry of a stale save). *(Lead decision D95, PO to confirm.)* | T |
+| FR-HPC-043 | The same key with another body MUST answer 422 `idempotency_key_reused`; a malformed key (not 8-128 letters, digits, `-` or `_`) 400 `invalid_idempotency_key`. *(Lead decision D95, PO to confirm.)* | T |
+| FR-HPC-044 | The answer kept for replay MUST hold counts and cell versions only (`HpcEntriesWriteOut`), never the cells' text; the key store keeps only a hash of the request body. *(Lead decision D95, PO to confirm.)* | T |
+| FR-HPC-045 | Authorization is unchanged with a key: `hpc.record` in the section's scope; a role without it 403; a section outside the caller's scope or another school 404. The web grid MUST send one key per version of the typed content; a save that did not reach the school (no network, timeout, 5xx, 429, 409 `idempotency_in_progress`) keeps the edits on the screen and shows "Not saved" with Retry (`SaveFailedAlert`, "kept on this screen only"), and Retry sends the same body with the same key. A refusal with a reason (412, 409, 422) keeps "Try again" in the save bar and the error alert, as before. *(Lead decision D95, PO to confirm.)* | T |
+| FR-HPC-046 | Any edit after a save (failed or not) MUST make a new key, and a successful save drops the key, so a key is never reused for another body. Nothing of the grid is written to the device (no `sos.draft.*` key for HPC). *(Lead decision D95, PO to confirm.)* | T |
+
+*As built (wave F12-G, 2026-11-17):* FR-HPC-041..046 are built and tested (`apps/api/tests/hpc/test_hpc_retries.py`; `apps/web/src/features/hpc/hpc.test.tsx`: retry with the same key, an edit makes a new key). The route is a `PUT`, so the API6 POST guard in `tests/security/test_api_contract_guards.py` had no HPC exemption to remove. The committed OpenAPI document and the client gain the optional header when the lead regenerates them.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
