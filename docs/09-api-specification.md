@@ -1302,6 +1302,34 @@ Module `app/staff` (`app/staff/api.py`). Every route answers 404 `module_hidden`
 
 School setting `staff_register_enabled` (`PATCH /tenant`, `tenant.settings.manage`, audited with its value). The compliance policy item gains `briefed_offline` (FR-STF-033). **New error codes:** `left_before_joining`, `date_of_birth_out_of_range`, `date_too_far_ahead`, `unknown_code`, `login_not_active`, `login_already_linked`, `received_on_required`, `received_before_requested`, `valid_until_before_received`, `issuer_too_short`, `policy_required`, `policy_not_allowed`, `staff_not_found`, `training_removed`.
 
+### Exam schedule and seating (ADR-0074, wave F10; docs/03 §3.60; built 2026-11-16)
+
+Module `app/academics` (`exam_api.py`). The school's own exams only; not a class timetable. Hall tickets never check fees (D16). Print views are A4 HTML with their own CSP (one hashed style block) and `render` budgets.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/exams/{exam_id}/schedule` | `exam.schedule.read` | Papers of the classes in reach, warnings (`clash`, `holiday`, `not_working_day`, `outside_year`), sessions and plans, catalogue subjects per class |
+| PUT | `/api/v1/exams/{exam_id}/schedule` | `exam.schedule.manage` (school) | The whole schedule; entries with `id` + `expected_version` updated, others added, omitted removed; 409 `seating_plan_locked`; 412 `schedule_changed` |
+| GET | `/api/v1/exam-rooms` | `exam.schedule.read` | Rooms with capacity |
+| POST | `/api/v1/exam-rooms` | `exam.schedule.manage` (school) | `Idempotency-Key`; 201; 409 `room_name_taken` |
+| PUT | `/api/v1/exam-rooms/{room_id}` | `exam.schedule.manage` (school) | Change or archive; `If-Match` |
+| POST | `/api/v1/exams/{exam_id}/seating-plans` | `exam.schedule.manage` (school) | Make or remake (draft) a session's plan; `interleave-v1`; 201; 422 `not_enough_seats` |
+| GET | `/api/v1/seating-plans/{seating_plan_id}` | `exam.schedule.read` (school) | Rooms, seats, invigilators; `ETag` |
+| POST | `/api/v1/seating-plans/{seating_plan_id}/seat-moves` | `exam.schedule.manage` (school) | Move or swap; `If-Match`; 409 `seating_plan_locked` |
+| POST | `/api/v1/seating-plans/{seating_plan_id}/lock` | `exam.schedule.manage` (school) | Idempotent; `If-Match` |
+| POST | `/api/v1/seating-plans/{seating_plan_id}/unlock` | `exam.schedule.manage` (school) | `{reason}` (at least 10 characters); `If-Match`; 409 `seating_plan_not_locked` |
+| PUT | `/api/v1/seating-plans/{seating_plan_id}/invigilators` | `exam.schedule.manage` (school) | `{rooms: [{room_id, membership_ids}]}`; `If-Match` |
+| GET | `/api/v1/exam-invigilators` | `exam.schedule.manage` (school) | Members who can be on duty |
+| GET | `/api/v1/invigilation-duties/mine` | `exam.schedule.read` | The caller's duties |
+| GET | `/api/v1/seating-plans/{seating_plan_id}/door-lists/print` | `exam.schedule.read` (school) | HTML; locked plans only (409 `seating_plan_not_locked`) |
+| GET | `/api/v1/exams/{exam_id}/duty-chart/print` | `exam.schedule.read` (school) | HTML |
+| GET | `/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print` | `exam.schedule.read` (section scope) | HTML, one A4 page per student |
+| POST | `/api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf` | `exam.schedule.read` (section scope) | `Idempotency-Key`; 202; module document `hall_tickets` |
+| GET | `/api/v1/hall-ticket-files/{export_id}` | `exam.schedule.read` | State |
+| GET | `/api/v1/hall-ticket-files/{export_id}/download-url` | `exam.schedule.read` | 5-minute link; 409 `export_not_ready` |
+
+**New error codes:** `subject_not_in_catalogue`, `duplicate_paper`, `class_changed`, `entry_not_found`, `schedule_changed`, `room_name_taken`, `room_archived`, `duplicate_room`, `session_not_scheduled`, `not_enough_seats`, `seating_plan_locked`, `seating_plan_not_locked`, `student_not_seated`, `seat_not_in_room`, `reason_too_short`, `room_not_in_plan`, `invigilator_not_eligible`, `invigilator_twice`.
+
 ## 5. Examples
 
 ### 5.1 Search students

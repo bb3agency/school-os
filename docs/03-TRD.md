@@ -2416,6 +2416,65 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 
 ---
 
+### 3.60 Internal exam schedule, seating plans, hall tickets and invigilation (FR-EXM-001..050) (ADR-0074; wave F10; lead defaults, PO to confirm)
+
+The school's own exams (`sis.exams`) get a date sheet, rooms, a seating plan per session, hall tickets and invigilation duties. Not a class timetable (docs/01 §7.3). Hall tickets never check fees (D16). Rules and limits in `app/academics/exam_schedule.yaml`. US-5001..US-5007; migration `0137_exam_seating`.
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-EXM-001 | Permissions `exam.schedule.read` (principal, office admin, exam coordinator school-wide; class teacher and teacher scoped) and `exam.schedule.manage` (principal, office admin, exam coordinator; school-wide only) MUST guard every route; seating plans, door lists and the duty chart are school-wide reads (`scope="school"`). | T |
+| FR-EXM-002 | `GET /exams/{id}/schedule` MUST answer the exam's papers of the classes the caller reaches (all for school-wide holders), the classes with their catalogue subjects, the sessions (date, `FN`/`AN`, classes, plan id, status, seated count), the session defaults from `exam_schedule.yaml`, the count of papers with warnings and `can_manage`; 404 for another school's exam. | T |
+| FR-EXM-003 | `PUT /exams/{id}/schedule` (`exam.schedule.manage`) MUST replace the schedule: entries with `id` are updated (optional `expected_version`, 412 `schedule_changed`), new ones added, saved ones left out removed; omitted times take the session's default window; audited `exam.schedule.saved` with counts. | T |
+| FR-EXM-004 | A paper's subject MUST be an active subject of the class's catalogue for the exam's year (422 `subject_not_in_catalogue`); one paper per class and subject (422 `duplicate_paper`; DB unique); the class needs a section in the year (422 `class_not_found`); `ends_at` after `starts_at` (422 `invalid_window`); a saved paper's class cannot change (422 `class_changed`); at most `limits.max_entries` papers (422 `too_many`). | T |
+| FR-EXM-005 | The same class twice in one session MUST be a warning `clash` on both papers, never a refusal. | T |
+| FR-EXM-006 | A date the school calendar (FT-06) keeps as a holiday or vacation for the class MUST warn `holiday` (with the entry's name); a weekly or Saturday off `not_working_day`; a date outside the academic year `outside_year`. Without a calendar only `outside_year` is checked. | T |
+| FR-EXM-007 | Changing, adding or removing a paper of a session whose seating plan is locked MUST be refused (409 `seating_plan_locked`). | T |
+| FR-EXM-008 | The schedule is the school's internal date sheet only: no weekly periods, teachers per period or class timetable (docs/01 §7.3). | T |
+| FR-EXM-009 | `GET /exam-rooms` (`exam.schedule.read`) and `POST /exam-rooms` (`exam.schedule.manage`, `Idempotency-Key`) MUST list and add rooms: name (1..60, unique per school ignoring case, 409 `room_name_taken`), bench rows 1..40, benches per row 1..12, seats per bench 1..3, `capacity` = rows x benches x seats; at most `limits.max_rooms` (422 `too_many`); audited. | T |
+| FR-EXM-010 | `PUT /exam-rooms/{id}` (`If-Match`) MUST change or archive (`active` false) a room; rooms are never deleted; plans keep the grid they were made with (snapshot in `sis.seating_plan_rooms`). | T |
+| FR-EXM-011 | `POST /exams/{id}/seating-plans` (`exam.schedule.manage`) MUST make the plan of one session (date, session, rooms in fill order) or remake it while a draft; 422 `session_not_scheduled`, `room_not_found`, `room_archived`, `duplicate_room`, `too_many` (rooms > `max_plan_rooms`), `no_students`, `too_many_students` (> `max_plan_students`), `not_enough_seats` (with the counts); 409 `seating_plan_locked`. | T |
+| FR-EXM-012 | The students sitting a session MUST be those actively enrolled (this year) in a section of a class with a paper in that session, ordered by class order, section name, roll number, name and id. | T |
+| FR-EXM-013 | Seats MUST be assigned by `interleave-v1` (`app/academics/exam_seating.py`, ADR-0074): seats in room order, front row first, left to right by seat column; each seat takes the class with the most students left that differs from its left and front neighbours (ties: class order, then id); when none differs, the largest class anyway, counted in `same_class_neighbours`. Capacity is never exceeded and no seat holds two students (DB unique). | T |
+| FR-EXM-014 | The algorithm MUST be deterministic: the same students and rooms give the same plan. | T |
+| FR-EXM-015 | Two classes of equal size MUST sit with no two neighbours (left, right, front, behind; across the gap between benches too) from the same class. | T |
+| FR-EXM-016 | Seats MUST be labelled `R{row}-B{bench}` with `-A`/`-B`/`-C` for the seat on a bench of two or three. | T |
+| FR-EXM-017 | `GET /seating-plans/{id}` (`exam.schedule.read` school-wide) MUST answer the rooms with their grid, seats (student, roll, admission number, class and section, label, version), invigilators, `students`, `sitting_now`, `not_seated` and `ETag`. | T |
+| FR-EXM-018 | `POST /seating-plans/{id}/seat-moves` (`exam.schedule.manage`, `If-Match`) MUST move a seated student to a seat of a plan room; a student already there takes the first one's seat (swap, one transaction with the seat constraint deferred); 409 `seating_plan_locked`; 422 `student_not_seated`, `seat_not_in_room`; `same_class_neighbours` recomputed; audited. | T |
+| FR-EXM-019 | `POST /seating-plans/{id}/lock` (`If-Match`) MUST lock a plan (idempotent); the web locks before opening the door lists, so a printed plan is a locked plan; audited `exam.seating_plan.locked`. | T |
+| FR-EXM-020 | `POST /seating-plans/{id}/unlock` (`If-Match`) MUST require a reason of at least `min_unlock_reason_chars` (422 `reason_too_short`; no Aadhaar numbers), keep it on the plan with who and when, and audit `exam.seating_plan.unlocked` with the reason's length (not its text); 409 `seating_plan_not_locked`. | T |
+| FR-EXM-021 | Remaking a draft plan MUST keep the invigilators of rooms that stay in it. | T |
+| FR-EXM-022 | Every plan write MUST bump the plan's `version`; a stale `If-Match` answers 412. | T |
+| FR-EXM-023 | Reserved. | - |
+| FR-EXM-024 | Reserved. | - |
+| FR-EXM-025 | `GET /exams/{id}/sections/{sid}/hall-tickets/print` (`exam.schedule.read` in the section's scope; 404 outside it or for another year's section) MUST answer one A4 page per student: school name, exam, student name, class and section, roll and admission numbers, the papers of the class (date, session, time, subject) and the room and seat of each session whose plan is locked (else "To be announced"), the note from `exam_schedule.yaml` and signature lines; audited `exam.hall_tickets.printed` with counts. | T |
+| FR-EXM-026 | Hall tickets MUST never carry a photo (SchoolOS keeps none), an Aadhaar digit (escaped and masked) or anything about fees. | T |
+| FR-EXM-027 | Owner decision D16: hall tickets MUST NOT be withheld, marked or delayed for unpaid fees; the feature never imports `app.fees`. | T |
+| FR-EXM-028 | At most `limits.max_hall_tickets` students per section print (422 `too_many_students`). | T |
+| FR-EXM-029 | Print views MUST be self-contained (one hashed style block in their own CSP, no scripts or images) and listed in the web proxy's `OWN_CSP_PATHS`, with `render` rate budgets. | T |
+| FR-EXM-030 | `POST .../hall-tickets/pdf` (`Idempotency-Key`, 202) MUST queue the section's tickets as one PDF (`app.exports` module document, kind `hall_tickets`); 422 `no_students`; audited `export.requested`. | T |
+| FR-EXM-031 | `GET /hall-ticket-files/{id}` and `/download-url` MUST answer the file's state and a 5-minute link only to callers who still reach its section (404 otherwise); 409 `export_not_ready`, `export_failed`, `export_expired`. | T |
+| FR-EXM-032 | Reserved. | - |
+| FR-EXM-033 | `GET /exam-invigilators` (`exam.schedule.manage`) MUST list active members whose roles grant `exam.schedule.read`, by name. | T |
+| FR-EXM-034 | `PUT /seating-plans/{id}/invigilators` (`If-Match`) MUST replace the plan's duties per room (at most `max_invigilators_per_room`); one room per person per session (422 `invigilator_twice`, DB unique); only eligible members (422 `invigilator_not_eligible`) and plan rooms (422 `room_not_in_plan`); allowed on a locked plan; audited with counts. | T |
+| FR-EXM-035 | Reserved. | - |
+| FR-EXM-036 | `GET /invigilation-duties/mine` (`exam.schedule.read`) MUST list the caller's own duties (exam, date, session, room). | T |
+| FR-EXM-037 | `GET /seating-plans/{id}/door-lists/print` (school-wide) MUST answer one page per room of a locked plan (409 `seating_plan_not_locked`): invigilators, papers, the seat map (front at the top, class-section and roll per seat) and the students by seat; audited `exam.seating_plan.printed`. | T |
+| FR-EXM-038 | `GET /exams/{id}/duty-chart/print` (school-wide) MUST answer every session and room with students, invigilators and the plan's status; audited `exam.duty_chart.printed`. | T |
+| FR-EXM-039 | Reserved. | - |
+| FR-EXM-040 | Reserved. | - |
+| FR-EXM-041 | Every write and print MUST be audited in its transaction with ids and counts; logs carry ids and counts only (no names); nothing reaches an AI provider. | T |
+| FR-EXM-042 | Migration `0137_exam_seating` MUST be expand-only: six `sis` tables with RLS ENABLE + FORCE, composite FKs, the offboarding purge policy, column grants (no TRUNCATE; DELETE only for papers, plan rooms, seats and duties), the `hall_tickets` export kind and the two permissions; downgrade drops them and the kind's print jobs. | T |
+| FR-EXM-043 | The tables MUST be in the full data export, the academics offboarding purge and the record class `exam_seating` (C2, `refused_official_record`). | T |
+| FR-EXM-044 | Reserved. | - |
+| FR-EXM-045 | The academics access report MUST list a student's exam seats (exam, date, session, room, seat). | T |
+| FR-EXM-046 | Web: `/exam-schedule` (exams of the year), the exam's schedule grid (class x subject: date, session, times, warnings), rooms, a session's seating plan with the seat map and keyboard swap, lock/unlock with reason, invigilators, and the prints (hall tickets per section, PDF, door lists, duty chart); English strings; usable at 1366x768 and with the keyboard. | T |
+| FR-EXM-047 | Reserved. | - |
+| FR-EXM-048 | Reserved. | - |
+| FR-EXM-049 | Reserved. | - |
+| FR-EXM-050 | Reserved. | - |
+
+*As built (wave F10, 2026-11-16):* FR-EXM-001..046 are built and tested (`tests/academics/test_exam_schedule.py`, `test_exam_seating_algorithm.py`, `test_exam_seating_migration.py`, the security suites, `apps/web/src/features/exam-schedule`). Lead defaults (PO to confirm): two sessions a day (FN 09:30-12:30, AN 14:00-17:00); every enrolled student of a class sits each of its papers (no optional-subject choice per student); rooms fill one after another (fewest rooms); unlock by `exam.schedule.manage` (not principal-only) with a 10-character reason; duties may change on a locked plan; invigilators are members holding `exam.schedule.read`; no photo on hall tickets.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
