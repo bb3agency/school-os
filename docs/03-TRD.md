@@ -309,7 +309,7 @@ All FR-PLT routes are under `/api/v1/platform/*`, use `require_platform()` and t
 | FR-PLT-017 | Invoices MUST carry supplier and recipient GST details (legal names, GSTINs, state codes, place of supply) and compute CGST+SGST (intra-state) or IGST (inter-state) with half-up rounding to paise; billing accounts validate GSTIN format and state code. | T |
 | FR-PLT-018 | Payments MUST go through a provider interface; M0 supports only `manual` (bank transfer, UPI, cheque) with amount, date, reference and TDS; partial payments allowed; errors reversed with a reason, never deleted. | T |
 | FR-PLT-019 | Issued unpaid invoices MAY be voided with a reason (number kept); payment reminders MUST be emailed at issue, 3 days before due, on the due date and 7 and 14 days after. | T |
-| FR-PLT-020 | Daily per-school usage aggregates (active users, staff users, active students, storage, documents, AI queries, tokens, cost) MUST be collected as counts only: via `core.tenant_usage_summary()` on the shared tier and via heartbeat on dedicated hosts. | T |
+| FR-PLT-020 | Daily per-school usage aggregates (active users, staff users, active students, storage, documents, AI queries, tokens, cost) MUST be collected as counts only: via `core.tenant_usage_summary()` and aggregate counts in the school's own `tenant_session` on the shared tier (ADR-0020 B2, ADR-0076) and via heartbeat on dedicated hosts. | T |
 | FR-PLT-021 | Plans MUST define limits; first crossing of 80% and 100% per metric per period MUST notify operators and the school's billing contact; limits MUST NOT block school work (except the AI budget, FR-KB-011). | T |
 | FR-PLT-022 | Feature flags MUST support global values with % rollout (stable per school) and per-school overrides in `platform.feature_flags`; changes need `platform.flags.manage` ᴿ and are audited. | T |
 | FR-PLT-023 | The fleet registry MUST record per deployment: mode, region, host, host name, custom domain, running and target version, last heartbeat, status, backup and certificate state. | T |
@@ -338,7 +338,7 @@ Status of the requirements M0 touches. **Built** = implemented with tests named 
 | FR-AUD-001..004 | Built | Tenant and platform chains; daily signed archive and verification. School-chain copies of platform actions are queued in the platform transaction and delivered exactly once (`platform.tenant_audit_outbox`, ADR-0020) |
 | FR-AUD-005 | Built | Viewer with filters and chain verification; CSV export (`GET /audit/export`, step-up, streamed, audited `audit.exported`); the web export button is pending |
 | FR-OPS-004 | Partial | `ops.break_glass_grants` and `platform.breakglass_requests` with the 8-hour and two-person rules in the database; workflow M1 |
-| FR-PLT-001, FR-PLT-003, FR-PLT-005, FR-PLT-010..018, FR-PLT-020, FR-PLT-022..030 | Built | 16 §8 route catalog. FR-PLT-005: two-person request/approval built; data deletion, key destruction and certificate are M1. FR-PLT-020: students, storage, documents and AI meters are 0 until `sis`/`kb` exist |
+| FR-PLT-001, FR-PLT-003, FR-PLT-005, FR-PLT-010..018, FR-PLT-020, FR-PLT-022..030 | Built | 16 §8 route catalog. FR-PLT-005: two-person request/approval built; data deletion, key destruction and certificate are M1. FR-PLT-020: students, storage, documents and AI answer counts are real (counted in each school's own `tenant_session`, ADR-0076, FR-PLT-070..073); AI tokens and cost stay 0 until the gateway meters join |
 | FR-PLT-002 | Built | Resumable provisioning (ADR-0024, migration `0020_provisioning_runs`): each step atomic and idempotent, state visible to operators, resume route, go-live blocked until complete |
 | FR-PLT-004 | Partial | Suspend/reactivate built; while suspended the owner and principal keep `/me`, Plan & billing and the full data export (FR-ADM-001; pinned allowlist, 16 §5.5) |
 | FR-PLT-019, FR-PLT-021 | Partial | Void built; reminder and threshold emails not built (no email delivery in M0); threshold crossings recorded and audited |
@@ -2621,6 +2621,20 @@ The school's own exams (`sis.exams`) get a date sheet, rooms, a seating plan per
 | FR-EXM-050 | Reserved. | - |
 
 *As built (wave F10, 2026-11-16):* FR-EXM-001..046 are built and tested (`tests/academics/test_exam_schedule.py`, `test_exam_seating_algorithm.py`, `test_exam_seating_migration.py`, the security suites, `apps/web/src/features/exam-schedule`). Lead defaults (PO to confirm): two sessions a day (FN 09:30-12:30, AN 14:00-17:00); every enrolled student of a class sits each of its papers (no optional-subject choice per student); rooms fill one after another (fewest rooms); unlock by `exam.schedule.manage` (not principal-only) with a 10-character reason; duties may change on a locked plan; invigilators are members holding `exam.schedule.read`; no photo on hall tickets.
+
+### 3.61 Usage meters: student, document and storage counts (FR-PLT-070..079) (ADR-0076; wave F11; lead decision D94, PO to confirm)
+
+Control plane (`app/platform/usage.py`, `app/platform/meters.py`; docs/16 §5.10, §5.18, §11; docs/05 §definer functions). Counts only, in each school's own `tenant_session`; no definer function, `definer_access` policy, grant or migration (ADR-0020 amendment B9).
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-PLT-070 | Active students, active documents and stored bytes MUST be counted in the school's own `tenant_session` (RLS) and only the three numbers may leave it. Raw SQL in `app/platform/usage.py` MUST name exactly `audit.events`, `kb.queries`, `sis.students`, `kb.documents` and `kb.document_versions`; the holdings query MUST read only `tenant_id`, `status` and `size_bytes` and return aggregates only; no other platform file may name a `sis.*` or `kb.*` relation; `core.tenant_usage_summary` MUST NOT be widened for these counts. | T |
+| FR-PLT-071 | A dedicated host MUST send the same counts in its signed heartbeat, and the signed answer's billing summary MUST carry the latest counts the control plane holds for that school (`usage_date`, `usage`) against the plan's limits, so the school's own Plan and billing page shows them; hosts that do not know the fields ignore them. | T |
+| FR-PLT-072 | Usage against limits MUST be computed by one function for both tiers (`meters.against_limits`): every metric of the plan-limit map, storage in GB to two places, `percent` only when the limit is set and above 0, a missing usage row counted as 0; its fields carry no personal data. | T |
+| FR-PLT-073 | `students_active` MUST count students whose record status is `active` (provisional, left and graduated excluded); `documents` the documents with status `active`; `storage_bytes` the `size_bytes` of every document version not `quarantined`. *(Lead decision D94, PO to confirm: "active students in the current academic year" is read as the record status, not a join to the current year's enrolments, which would undercount students imported without a section and the gap between a new year and promotion.)* | T |
+| FR-PLT-074..079 | Reserved. | - |
+
+*As built (wave F11, 2026-11-16):* FR-PLT-070..073 are built and tested (`apps/api/tests/platform/test_usage_meters.py`, `test_boundaries.py`, `test_flags_usage.py::test_L_09_students_documents_and_storage_are_counted`, `test_heartbeat_answer.py`). The counting itself was built by the audit fix of 2026-10-17 (L-09); wave F11 recorded it in ADR-0076, pinned the exact relations and columns, and added the counts to a dedicated school's own page. Per-student invoice lines and the `students`, `documents` and `storage_gb` limit alerts use these counts; no price or `billing.yaml` value changed. Not counted in M0: certificate PDFs, export files and print jobs towards `storage_bytes` (ADR-0076 follow-up).
 
 ## 4. Non-functional requirements
 
