@@ -16,8 +16,11 @@
 - ``BidiControlMiddleware`` (audit 2026-10-06 hardening, CVE-2021-42574): a JSON body whose
   text (values or keys) holds a Unicode text-direction control (``Bidi_Control``: ALM, LRM, RLM,
   LRE..RLO, LRI..PDI) gets 422 ``invalid_characters``, so a name or note can never read
-  differently on screen than it is stored. The signed machine routes (edge agents, fleet
-  heartbeats, provider webhooks) are exempt: they clean their own text.
+  differently on screen than it is stored. A lone UTF-16 surrogate sent as a JSON escape gets
+  the same 422 (NFR-SEC-009): Python decodes it, but no UTF-8 encoder, database or log line can
+  carry it, so it used to fail later with a 500 (``POST /notices``, found by the fuzz suite).
+  The signed machine routes (edge agents, fleet heartbeats, provider webhooks) are exempt: they
+  clean their own text.
 - ``RateLimitMiddleware`` (P2-07, docs/09 §2.7): resolves the client IP from the trusted proxy
   chain, applies the per-IP layer (``machine_ip`` on the machine paths, ``public_ip`` on the
   public parent and verification routes, ADR-0046) and the IP's
@@ -317,7 +320,7 @@ BIDI_CONTROLS = frozenset(
 # Cheap pre-check on the raw bytes: the characters in UTF-8, or as JSON escapes.
 _BIDI_HINT = re.compile(
     rb"\xd8\x9c|\xe2\x80[\x8e\x8f\xaa-\xae]|\xe2\x81[\xa6-\xa9]"
-    rb"|\\u(?:061[cC]|200[eEfF]|202[a-eA-E]|206[6-9])"
+    rb"|\\u(?:061[cC]|200[eEfF]|202[a-eA-E]|206[6-9]|[dD][89a-fA-F][0-9a-fA-F]{2})"
 )
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 # Signed machine routes: edge agents, fleet heartbeats and (R2, ADR-0047) provider webhooks,
@@ -325,9 +328,18 @@ _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 MACHINE_PATH_PREFIXES = ("/api/v1/edge/", "/api/v1/fleet/", "/api/v1/webhooks/")
 
 
+# UTF-16 surrogates: a valid escaped pair decodes to one character, so any left is lone.
+_SURROGATES = range(0xD800, 0xE000)
+
+
+def _refused_char(ch: str) -> bool:
+    return ch in BIDI_CONTROLS or ord(ch) in _SURROGATES
+
+
 def _has_bidi(value: Any) -> bool:
+    """Bidi controls or lone surrogates anywhere in the parsed JSON (keys and values)."""
     if isinstance(value, str):
-        return any(ch in BIDI_CONTROLS for ch in value)
+        return any(_refused_char(ch) for ch in value)
     if isinstance(value, dict):
         return any(_has_bidi(k) or _has_bidi(v) for k, v in value.items())
     if isinstance(value, list):
@@ -381,8 +393,8 @@ class BidiControlMiddleware:
                     status=422,
                     code="invalid_characters",
                     title="Validation failed",
-                    detail="Remove the invisible text-direction characters from the text and "
-                    "try again.",
+                    detail="Remove the invisible text-direction or invalid characters from the "
+                    "text and try again.",
                     extra={
                         "errors": [
                             {
