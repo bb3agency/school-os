@@ -679,6 +679,7 @@
       "usageUnavailable": "మీ పాఠశాల SchoolOS వాడటం మొదలుపెట్టిన మరుసటి రోజు నుండి వినియోగ వివరాలు కనిపిస్తాయి.",
       "limitsNote": "పరిమితి దాటినా మీ పని ఆగదు. ప్లాన్ గురించి SchoolOS మిమ్మల్ని సంప్రదిస్తుంది.",
       "gigabytes": "{value} GB",
+      "storedFiles": "నిల్వలో మీ పత్రాలు ({documents}), SchoolOS మీ కోసం తయారు చేసిన ఫైళ్లు (సర్టిఫికెట్లు, రసీదులు, రిపోర్ట్ కార్డులు, ఎగుమతులు, ప్రింట్ జాబ్‌లు) ({generated}) ఉంటాయి.",
       "usage": {
         "students": "విద్యార్థులు",
         "staff_users": "సిబ్బంది వినియోగదారులు",
@@ -1560,6 +1561,7 @@
       "colStaffUsers": "సిబ్బంది ఖాతాలు",
       "colStudents": "విద్యార్థులు",
       "colStorage": "నిల్వ",
+      "colGeneratedFiles": "అందులో తయారైన ఫైళ్లు",
       "colDocuments": "పత్రాలు",
       "colAiQueries": "AI ప్రశ్నలు",
       "colAiTokens": "AI టోకెన్లు",
