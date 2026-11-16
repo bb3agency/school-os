@@ -1,0 +1,178 @@
+# Control-plane billing e-mails (FR-PLT-019, FR-PLT-021; docs/16 §5.8b; lead decision D94).
+# Versioned configuration shipped inside the package (app/platform/billing_emails.py reads it;
+# invariant 13), like app/notifications/email_templates.yaml for the invitations.
+#
+# The control plane writes to the school's billing contact (the billing account's
+# billing_email) about SchoolOS's own invoices and plan usage. English only: these are
+# business e-mails to the school's accounts office, like the invoice PDF (docs/16 §5.8.1;
+# ADR-0036). Plain text.
+#
+# Per template
+#   params   every placeholder, and nothing else ({name}; no other syntax). Filled from
+#            control-plane rows only: the invoice snapshot, the payment link, the deployment's
+#            school name and the crossing's counts.
+#   subject  one line.
+#   body     plain text.
+#
+# Writing rules (CLAUDE.md §10): plain language, sentence case, say what to do next. Never any
+# student, guardian or staff data; never the AI cost or tokens.
+version: 1
+
+# Filled into {payment_section} of the reminders.
+payment_section:
+  with_link: "You can pay online at {payment_url} (payable until {link_expires_on})."
+  without_link: "To pay, use the bank details on the invoice and quote the invoice number."
+
+# Filled into {metric_label} of the plan-limit e-mails (usage metric codes of billing.py).
+metric_labels:
+  students: "active students"
+  staff_users: "staff users"
+  documents: "documents"
+  storage_gb: "storage"
+  ai_tokens_month: "AI usage"
+  ai_budget_inr: "the AI budget"
+  other: "an item of the plan"
+
+templates:
+  # --- payment reminders (FR-PLT-019): one per step of billing.yaml schedule ---------------
+  invoice_reminder.issued:
+    params: [recipient, invoice_number, amount_due, due_on, period, payment_section]
+    subject: "SchoolOS invoice {invoice_number}: {amount_due} due by {due_on}"
+    body: |
+      Hello,
+
+      SchoolOS has issued invoice {invoice_number} to {recipient} for the service period
+      {period}. The amount due is {amount_due}, to be paid by {due_on}.
+
+      {payment_section}
+
+      The school's owner and principal can see its invoices in SchoolOS under Settings > Plan
+      and billing. If you have already paid, thank you: you can ignore this e-mail.
+
+      You get this e-mail because this address is the billing contact of {recipient} on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  invoice_reminder.due_soon:
+    params: [recipient, invoice_number, amount_due, due_on, period, payment_section]
+    subject: "Reminder: SchoolOS invoice {invoice_number} is due on {due_on}"
+    body: |
+      Hello,
+
+      This is a reminder that SchoolOS invoice {invoice_number} for {recipient} (service
+      period {period}) is due on {due_on}. The amount still due is {amount_due}.
+
+      {payment_section}
+
+      If you have already paid, thank you: you can ignore this e-mail. Payments can take a
+      day or two to show.
+
+      You get this e-mail because this address is the billing contact of {recipient} on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  invoice_reminder.due_today:
+    params: [recipient, invoice_number, amount_due, due_on, period, payment_section]
+    subject: "SchoolOS invoice {invoice_number} is due today"
+    body: |
+      Hello,
+
+      SchoolOS invoice {invoice_number} for {recipient} (service period {period}) is due
+      today, {due_on}. The amount still due is {amount_due}.
+
+      {payment_section}
+
+      If you have already paid, thank you: you can ignore this e-mail. Payments can take a
+      day or two to show.
+
+      You get this e-mail because this address is the billing contact of {recipient} on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  invoice_reminder.overdue:
+    params: [recipient, invoice_number, amount_due, due_on, period, days_overdue, payment_section]
+    subject: "Overdue: SchoolOS invoice {invoice_number} ({amount_due})"
+    body: |
+      Hello,
+
+      SchoolOS invoice {invoice_number} for {recipient} (service period {period}) was due on
+      {due_on} and is now {days_overdue} days overdue. The amount still due is {amount_due}.
+
+      {payment_section}
+
+      Nothing has been switched off. SchoolOS keeps working for the school while we sort this
+      out together. If there is a problem with the invoice, or you need more time, reply to
+      SchoolOS support.
+
+      If you have already paid, thank you: you can ignore this e-mail. Payments can take a
+      day or two to show.
+
+      You get this e-mail because this address is the billing contact of {recipient} on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+
+  # --- usage thresholds to the billing contact (FR-PLT-021) -----------------------------------
+  usage_threshold.limit_near:
+    params: [school, metric_label, threshold]
+    subject: "{school} has used {threshold}% of its plan's limit for {metric_label}"
+    body: |
+      Hello,
+
+      {school} has used {threshold}% of its SchoolOS plan's limit for {metric_label}.
+
+      Limits never block work: nothing is switched off and everyone can keep working as
+      usual. If the school is growing, ask SchoolOS support about a larger plan.
+
+      You get this e-mail because this address is the billing contact of the school on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  usage_threshold.limit_reached:
+    params: [school, metric_label, threshold]
+    subject: "{school} has reached its plan's limit for {metric_label}"
+    body: |
+      Hello,
+
+      {school} has reached {threshold}% of its SchoolOS plan's limit for {metric_label}.
+
+      Limits never block work: nothing is switched off and everyone can keep working as
+      usual (for the AI budget, Ask shows search results without a written answer until the
+      budget renews). Ask SchoolOS support about a larger plan.
+
+      You get this e-mail because this address is the billing contact of the school on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  usage_threshold.ai_answers_near:
+    params: [school, threshold, included]
+    subject: "{school} has used {threshold}% of this month's AI answers"
+    body: |
+      Hello,
+
+      {school} has used {threshold}% of the {included} AI answers included in its SchoolOS
+      bundle this month.
+
+      Nothing is switched off. Ask keeps answering; answers above the bundle are billed on the
+      next invoice. Ask SchoolOS support if a larger bundle would suit the school better.
+
+      You get this e-mail because this address is the billing contact of the school on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  usage_threshold.ai_answers_used_up:
+    params: [school, threshold, included]
+    subject: "{school} has used all of this month's AI answers"
+    body: |
+      Hello,
+
+      {school} has used {threshold}% of the {included} AI answers included in its SchoolOS
+      bundle this month.
+
+      Nothing is switched off. Ask keeps answering; answers above the bundle are billed on the
+      next invoice. Ask SchoolOS support if a larger bundle would suit the school better.
+
+      You get this e-mail because this address is the billing contact of the school on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS

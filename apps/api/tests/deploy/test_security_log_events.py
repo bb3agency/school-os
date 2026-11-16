@@ -70,6 +70,12 @@ def test_SEC_007_audit_chain_alarms_match_the_worker_log_lines(lines: io.StringI
         ("security.rate_limited", API / "app" / "core" / "ratelimit.py"),
         ("security.rate_limited", API / "app" / "core" / "middleware.py"),
         ("security.auth.failed", API / "app" / "core" / "ratelimit.py"),
+        # FR-IAM-016 (ADR-0075): a refused sign-in started a lockout.
+        ("security.auth.locked", API / "app" / "core" / "ratelimit.py"),
+        (
+            "auth_account_locked",
+            ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts",
+        ),
         ("security.rate_limit.unavailable", API / "app" / "core" / "ratelimit.py"),
         ("signin_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
         ("step_up_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
@@ -108,6 +114,9 @@ def test_docs07_s15_every_filter_event_is_pinned_here() -> None:
         "signin_failed",
         "step_up_failed",
         "auth_rate_limited",
+        # FR-IAM-016 (ADR-0075): sign-in lockouts started (API) and locked identities (BFF).
+        "security.auth.locked",
+        "auth_account_locked",
         # D49 part 2: incident clocks due soon or overdue (app/platform/incident_alerts.py).
         "platform.incident.clock_due_soon",
         "platform.incident.clock_overdue",

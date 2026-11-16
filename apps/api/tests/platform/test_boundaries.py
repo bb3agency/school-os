@@ -74,6 +74,20 @@ TENANT_SIDE_IMPORTS: dict[str, frozenset[str] | None] = {
     # Registers the owner-invitation email hook (audit.PLATFORM_EVENT_HOOKS) for
     # provision_dedicated (no names used; lead decision D62, ADR-0020 amendment 2026-11-05).
     "app.notifications.service": None,
+    # FR-PLT-019 / FR-PLT-021 (lead decision D94, ADR-0020 amendment of 2026-11-16): the billing
+    # e-mails of the control plane use only the e-mail transport of the invitations (provider,
+    # message and error types). No template catalog, no outbox, no tenant session or table.
+    "app.notifications.email": frozenset(
+        {
+            "EmailError",
+            "EmailMessage",
+            "EmailOutcomeUnknown",
+            "EmailRejected",
+            "EmailSender",
+            "EmailUnavailable",
+            "get_sender",
+        }
+    ),
     # Operator token verification and step-up (identity infrastructure, no tenant data).
     "app.identity.principal": frozenset(
         {"Principal", "get_operator_principal", "require_recent_auth"}
@@ -134,7 +148,8 @@ SQL_ALLOWED = frozenset(
         ("usage.py", "audit.events"),  # count(DISTINCT actor_id) for one day
         # questions and billable AI answers for one day (counts only; ADR-0020 B2, ADR-0038)
         ("usage.py", "kb.queries"),
-        # active students, active documents and stored bytes (counts only, audit 2026-10-17 L-09:
+        # active students, active documents and stored bytes (counts only, audit 2026-10-17 L-09;
+        # ADR-0076 / ADR-0020 B9 fix this exact list, tests/platform/test_usage_meters.py:
         # per-student billing and the students/documents/storage limits need real numbers)
         ("usage.py", "sis.students"),
         ("usage.py", "kb.documents"),
@@ -330,6 +345,22 @@ def test_ADR_0057_board_codes_are_read_only_by_the_usage_collector() -> None:
     }
     assert readers == {"usage.py"}
     assert not [m for m in FINDINGS.imports if m.startswith("app.dq")]
+
+
+def test_D94_billing_emails_use_only_the_email_transport() -> None:
+    """FR-PLT-019, FR-PLT-021 (D94): ``billing_emails.py`` is the only control-plane file that
+    imports ``app.notifications.email``; it opens no tenant session, names no tenant relation and
+    calls no tenancy function. Its recipients are billing accounts (platform rows)."""
+    importers = {
+        rel
+        for rel, source in _sources()
+        if "app.notifications.email" in _scan([(rel, source)]).imports
+    }
+    assert importers == {"billing_emails.py"}
+    found = _scan([("billing_emails.py", (PLATFORM_DIR / "billing_emails.py").read_text("utf-8"))])
+    assert found.tenancy_attrs == set()
+    assert found.tenant_session_files == set()
+    assert found.sql_relations == set()
 
 
 def test_ADR_0058_dedicated_host_applies_the_answer_only_through_pinned_paths() -> None:

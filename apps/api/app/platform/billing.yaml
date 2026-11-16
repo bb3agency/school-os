@@ -311,3 +311,35 @@ whatsapp_relay:
   # HMAC direction labels (ADR-0058 amendment, CP-03): request and answer of a relay pull.
   request_label: rlq
   answer_label: rla
+# Billing e-mails from the control plane (FR-PLT-019, FR-PLT-021; docs/16 §5.8b; lead decision
+# D94, PO to confirm). Sent by the daily job billing.send_emails (09:00 IST, shared deployment
+# only) through the e-mail provider of the staff invitations (SOS_EMAIL_PROVIDER; nothing is
+# sent or recorded while it is off). Recipient: the billing account's billing_email (the
+# school's own account, or its group's for a consolidated invoice). Templates:
+# app/platform/email_templates.yaml. No student data.
+billing_emails:
+  # Payment reminders of an issued invoice with a balance due. Each step is sent once
+  # (platform.invoice_reminders, unique per invoice and key). from: issue = the issue date,
+  # due = the due date; days is added to it. A step whose day falls before the issue date is
+  # never sent.
+  invoice_reminders:
+    schedule:
+      - {key: issued, from: issue, days: 0}
+      - {key: due_soon, from: due, days: -3}
+      - {key: due_today, from: due, days: 0}
+      - {key: overdue_7, from: due, days: 7}
+      - {key: overdue_14, from: due, days: 14}
+    # A step missed (job not run, e-mail provider down) is still sent up to this many days
+    # late; one run sends only the latest step due, earlier missed steps are never sent.
+    catch_up_days: 2
+    # Schools in these statuses get no reminder (their invoices stay payable). Active and
+    # suspended schools (a billing suspension is lifted by paying) are reminded.
+    skip_school_statuses: [offboarding, deleted]
+  # E-mail to the school's billing contact at each plan-limit and AI answer threshold
+  # (usage_thresholds and ai_answers.quota_alert_thresholds: 80 and 100), once per crossing
+  # (platform.usage_threshold_emails). A crossing older than max_age_days is never e-mailed (so
+  # the first run does not e-mail old crossings). When 80 and 100 of the same metric and period
+  # are both new, only 100 is sent (80 is recorded as superseded).
+  threshold_emails:
+    max_age_days: 3
+    skip_school_statuses: [offboarding, deleted]

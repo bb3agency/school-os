@@ -24,6 +24,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.platform.meters import UsageMeter
+
 
 def _nfc(value: Any) -> Any:
     if isinstance(value, str):
@@ -635,6 +637,41 @@ class InvoicePaymentLinksOut(Out):
     data: list[InvoicePaymentLinkOut]
 
 
+# --- payment reminder e-mails (FR-PLT-019; FR-PLT-061..068; D94) ------------------------------
+
+InvoiceReminderStatus = Literal["sent", "outcome_unknown", "rejected", "scheduled", "not_sent"]
+
+
+class InvoiceReminderStepOut(Out):
+    """One step of ``billing.yaml`` ``billing_emails.invoice_reminders.schedule`` for one
+    invoice. ``send_on`` is null for a draft. ``status``: ``sent`` (with ``sent_at``),
+    ``outcome_unknown`` (the provider may have sent it; never sent again), ``rejected`` (the
+    provider refused the address), ``scheduled`` (still to come for an open invoice) or
+    ``not_sent`` (its day passed without a send, or the invoice is settled, void or a draft)."""
+
+    key: str
+    offset_days: int
+    relative_to: Literal["issue", "due"]
+    send_on: dt.date | None
+    status: InvoiceReminderStatus
+    sent_at: dt.datetime | None = None
+    with_payment_link: bool = False
+
+
+class InvoiceRemindersOut(Out):
+    """An invoice's payment reminder e-mails to its billing contact (FR-PLT-019). ``enabled``:
+    an e-mail provider is configured (``SOS_EMAIL_PROVIDER``); while it is off nothing is
+    sent. ``paused`` with who paused, when and why."""
+
+    enabled: bool
+    paused: bool
+    paused_at: dt.datetime | None = None
+    paused_by: uuid.UUID | None = None
+    paused_by_name: str | None = None
+    pause_reason: str | None = None
+    steps: list[InvoiceReminderStepOut]
+
+
 # --- school groups (FA-09; ADR-0069; FR-PLT-035..060) -----------------------------------------
 
 SchoolGroupKind = Literal["trust", "society", "company", "other"]
@@ -1215,6 +1252,10 @@ class HbBillingSummary(Out):
     # Estimate including GST: the plan (or override) and the AI answer bundle. Per-student
     # lines and last month's AI overage are added when the invoice is drafted.
     next_invoice_amount_inr: Decimal | None = None
+    # ADR-0076: the latest usage day the control plane holds for this school (the host's own
+    # heartbeat counts) against the plan's limits; counts only. Old hosts ignore both fields.
+    usage_date: dt.date | None = None
+    usage: list[UsageMeter] = Field(default_factory=list, max_length=20)
 
 
 class HeartbeatOut(Out):

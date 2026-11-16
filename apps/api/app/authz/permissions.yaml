@@ -737,6 +737,22 @@ permissions:
     sensitivity: critical
     step_up: true
     is_platform: true
+  # F11-E (0137_drills; FR-PLT-090..109): SchoolOS's CERT-In point of contact and restore drills.
+  platform.incidents.contact:
+    description: Designate SchoolOS's CERT-In point of contact (name and role only)
+    sensitivity: sensitive
+    step_up: true
+    is_platform: true
+  platform.drills.read:
+    description: See restore drill records with their RPO and RTO against the targets
+    sensitivity: normal
+    step_up: false
+    is_platform: true
+  platform.drills.manage:
+    description: "Record restore drills: backup point, restore times, checks and result"
+    sensitivity: sensitive
+    step_up: true
+    is_platform: true
   # FA-09 (ADR-0069): school groups (trusts and societies running several schools).
   platform.groups.read:
     description: See school groups (trusts and societies) and their schools

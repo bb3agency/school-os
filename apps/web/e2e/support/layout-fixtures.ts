@@ -2237,7 +2237,39 @@ const ROUTES: Array<[RegExp, Handler]> = [
   [re("/platform/invoices/{id}/payments"), ([, id = ""]) => invoicePayments(id)],
   // FA-13: the invoice's Razorpay payment links (online payment off in the fixtures).
   [re("/platform/invoices/{id}/payment-links"), () => ({ enabled: false, data: [] })],
+  // FR-PLT-067: the invoice's payment reminder steps (e-mail off in the fixtures).
+  [re("/platform/invoices/{id}/reminders"), () => invoiceReminders()],
 ];
+
+/** An issued invoice's reminder steps: the first sent, the rest still to come. */
+function invoiceReminders(): Schemas["InvoiceRemindersOut"] {
+  const step = (
+    key: string,
+    relative_to: "issue" | "due",
+    offset_days: number,
+    send_on: string,
+    status: Schemas["InvoiceReminderStepOut"]["status"],
+  ): Schemas["InvoiceReminderStepOut"] => ({
+    key,
+    relative_to,
+    offset_days,
+    send_on,
+    status,
+    sent_at: status === "sent" ? `${send_on}T03:30:00Z` : null,
+    with_payment_link: false,
+  });
+  return {
+    enabled: false,
+    paused: false,
+    steps: [
+      step("issued", "issue", 0, "2026-09-01", "sent"),
+      step("due_soon", "due", -3, "2026-09-12", "not_sent"),
+      step("due_today", "due", 0, "2026-09-15", "not_sent"),
+      step("overdue_7", "due", 7, "2026-09-22", "scheduled"),
+      step("overdue_14", "due", 14, "2026-09-29", "scheduled"),
+    ],
+  };
+}
 
 /** Searches sent as POST that only read (answered like the GET lists above). */
 const SEARCHES: Array<[RegExp, () => unknown]> = [[re("/students/search"), () => page(STUDENTS)]];

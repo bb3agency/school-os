@@ -11,9 +11,11 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 
 from app.authz.context import UserContext
 from app.authz.resolver import ME_ACTIVE_TENANT, ME_LOGIN_EVENT, AccessDenied, AuthzResolver
+from app.core.ratelimit import SignInFailure
 from app.identity import service as identity
 from app.identity.principal import Principal
 
@@ -46,11 +48,17 @@ def record_login(
     *,
     tenant_hint: uuid.UUID | None,
     request_id: str | None,
+    on_refused: Callable[[str], SignInFailure] | None = None,
 ) -> UserContext:
+    """Audit the sign-in in the school's chain. ``on_refused(code)`` counts a refusal against
+    the person (sign-in backoff, FR-IAM-015) BEFORE the denial is written, so a refusal that
+    starts a lockout writes ``auth.login.denied`` and ``auth.login.locked`` in one transaction
+    (ADR-0075)."""
     choice = resolver.choose(resolver.choices(principal), tenant_hint)
     try:
         ctx = resolver.context_for(principal, choice, request_id=request_id, route=ME_LOGIN_EVENT)
     except AccessDenied as denied:
+        failure = on_refused(denied.code) if on_refused is not None else None
         identity.record_login_event(
             choice.tenant_id,
             choice.user_id,
@@ -60,6 +68,7 @@ def record_login(
             request_id=request_id,
             session_id_present=principal.session_id is not None,
             issuer_kind=_issuer_kind(principal),
+            lockout=failure,
         )
         raise
     identity.record_login_event(

@@ -58,6 +58,10 @@ DOC_MATRIX: dict[str, tuple[str, bool]] = {
     # FA-09 (ADR-0069): school groups.
     "platform.groups.read": ("10011", False),
     "platform.groups.manage": ("10010", True),
+    # F11-E (0137_drills): the CERT-In point of contact and restore drills.
+    "platform.incidents.contact": ("10000", True),
+    "platform.drills.read": ("11001", False),
+    "platform.drills.manage": ("11000", True),
 }
 
 

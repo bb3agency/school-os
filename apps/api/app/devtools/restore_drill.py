@@ -31,7 +31,12 @@ removed when the drill ends, nothing else on the machine is touched):
    ``tenant_session`` read returns the school's rows and another school's context returns none;
 6. records timings (backup, restore, verify) against the RTO targets (shared tier 4 h, dedicated
    tier 8 h). RPO depends on WAL archiving / PITR and cannot be measured by a local drill;
-7. writes a Markdown report and a JSON file (``<report-dir>/<name>.md`` / ``.json``).
+7. writes a Markdown report and a JSON file (``<report-dir>/<name>.md`` / ``.json``);
+8. prints the figures an operator records in the control plane (F11-E, FR-PLT-104; operator
+   console Restore drills, ``POST /api/v1/platform/restore-drills``): ``control_plane_record``
+   in the printed JSON, with the backup point (when ``pg_dump`` started), the restore start and
+   finish (wall clock, UTC), every check of ``app/platform/drills.yaml`` mapped from the checks
+   above (``app_health`` is ``skipped`` locally) and the result.
 
 Refuses to run unless ``SOS_ENV`` is ``local`` or ``ci`` (exit code 2), like seed-synthetic.
 Exit codes: 0 every check passed, 1 a check failed or the drill errored, 2 refused / bad args.
@@ -110,6 +115,7 @@ class DrillResult:
     restored: dict[str, Any] = dataclasses.field(default_factory=dict)
     checks: list[Check] = dataclasses.field(default_factory=list)
     rto: dict[str, Any] = dataclasses.field(default_factory=dict)
+    times_utc: dict[str, str] = dataclasses.field(default_factory=dict)
     error: str | None = None
 
     @property
@@ -540,6 +546,7 @@ def _source_phase(
         result.dataset["tenant_ids"] = [str(x) for x in tenant_ids]
 
         step("backup (pg_dump -Fc -Z 6, as backup.sh)")
+        result.times_utc["backup_point_at"] = _utc_now()
         t = time.perf_counter()
         file, sha = backup(src, work)
         _timed(result, "backup", t)
@@ -558,6 +565,7 @@ def _target_phase(
         _timed(result, "target_provision", t)
         dbname = f"schoolos_drill_{now:%Y%m%dT%H%M%SZ}".lower()
         step(f"restore into {dbname} (as restore.sh)")
+        result.times_utc["restore_started_at"] = _utc_now()
         t = time.perf_counter()
         restore(dst, source.dump, source.sha256, dbname)
         _timed(result, "restore", t)
@@ -583,8 +591,57 @@ def _target_phase(
                 json.dumps(reads, sort_keys=True),
             )
         _timed(result, "verify", t)
+        result.times_utc["restore_finished_at"] = _utc_now()
     result.restored = _summary(restored, source.head)
     result.restored["tenant_reads"] = reads
+
+
+def _utc_now() -> str:
+    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
+
+
+# The control plane's restore-drill checklist (app/platform/drills.yaml ``restore_drill.checks``)
+# from the checks of this drill; a code fed by several checks passes only when all of them pass.
+CONTROL_PLANE_CHECKS: Final[dict[str, tuple[str, ...]]] = {
+    "alembic_revision": ("alembic revision equal",),
+    "row_counts": ("per-table row counts equal",),
+    "rls_forced": (
+        "RLS ENABLE+FORCE on every tenant table",
+        "RLS flags and policies equal to the source",
+    ),
+    "no_bypassrls": ("no sos_* role has BYPASSRLS or SUPERUSER",),
+    "audit_chains": ("source audit chains verify", "audit chains verify on the copy"),
+    "tenant_isolation": ("tenant_session isolation on the copy",),
+    "app_health": (),  # no application runs on a local drill's copy
+}
+
+
+def control_plane_record(result: DrillResult) -> dict[str, Any] | None:
+    """The body an operator records in the control plane for this drill (``environment``
+    ``local``; the simulated failure is the restore start). None when the drill did not get as
+    far as a finished restore."""
+    times = result.times_utc
+    if not {"backup_point_at", "restore_started_at", "restore_finished_at"} <= set(times):
+        return None
+    by_name = {c.name: c.ok for c in result.checks}
+    checks: dict[str, str] = {}
+    for code, names in CONTROL_PLANE_CHECKS.items():
+        if not names:
+            checks[code] = "skipped"
+        elif all(n in by_name for n in names):
+            checks[code] = "pass" if all(by_name[n] for n in names) else "fail"
+        else:
+            checks[code] = "fail"
+    return {
+        "environment": "local",
+        "host_label": None,
+        "backup_point_at": times["backup_point_at"],
+        "failure_at": times["restore_started_at"],
+        "restore_started_at": times["restore_started_at"],
+        "restore_finished_at": times["restore_finished_at"],
+        "checks": checks,
+        "result": "passed" if result.ok else "failed",
+    }
 
 
 def _short(exc: Exception) -> str:
@@ -875,6 +932,7 @@ def main(
         "error": result.error,
         "timings_s": result.timings_s,
         "checks": {c.name: c.ok for c in result.checks},
+        "control_plane_record": control_plane_record(result),
     }
     if not args.no_report:
         name = args.name or f"{result.started_at[:10]}-local-restore-drill"

@@ -1110,6 +1110,7 @@ const INCIDENT: Schemas["IncidentDetailOut"] = {
   severity: "P2",
   status: "contained",
   opened_at: "2026-10-30T04:30:00Z",
+  is_drill: false,
   created_at: "2026-10-30T04:40:00Z",
   created_by: "0192f3a4-0000-7000-8000-0000000000f1",
   lead_operator_id: "0192f3a4-0000-7000-8000-0000000000f1",

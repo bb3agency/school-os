@@ -12426,6 +12426,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/incidents/{incident_id}/drill-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Incident Drill Report
+         * @description The drill report of a drill incident (F11-E): every step with its time, and the minutes
+         *     from T0 (or the second confirmation) to each deadline against the targets of
+         *     ``drills.yaml``, including the CERT-In report at T0 + 6 h. ``409 not_a_drill``.
+         */
+        get: operations["get_incident_drill_report_api_v1_platform_incidents__incident_id__drill_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/incidents/{incident_id}/drill-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Incident Drill Step
+         * @description Record a hand-kept step of a drill (one of ``manual_steps`` in ``drills.yaml``) with
+         *     when it happened, once. ``409 not_a_drill`` or ``drill_step_recorded``; ``422
+         *     unknown_step``, ``before_t0`` or ``date_in_future``.
+         */
+        post: operations["record_incident_drill_step_api_v1_platform_incidents__incident_id__drill_steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/incidents/{incident_id}/reopen": {
         parameters: {
             query?: never;
@@ -12714,6 +12758,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/invoices/{invoice_id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Invoice Reminders
+         * @description The invoice's payment reminder steps (at issue, before, on and after the due date) with
+         *     what was e-mailed to the billing contact and when, whether e-mail is set up (``enabled``)
+         *     and whether its reminders are paused. 404 for an unknown invoice. Not audited (a read).
+         */
+        get: operations["get_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{invoice_id}/reminders/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause Invoice Reminders
+         * @description Stop the reminder e-mails of one issued invoice, with a reason (10-500 characters).
+         *     409 ``invalid_state`` (draft, paid or void) or ``already_paused``. Audited as
+         *     ``invoice.reminders_paused``.
+         */
+        post: operations["pause_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{invoice_id}/reminders/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Invoice Reminders
+         * @description Start the reminder e-mails again. Steps whose day passed while paused are not sent late
+         *     (beyond the catch-up window). 409 ``not_paused``. Audited as ``invoice.reminders_resumed``.
+         */
+        post: operations["resume_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/invoices/{invoice_id}/void": {
         parameters: {
             query?: never;
@@ -12951,6 +13060,78 @@ export interface paths {
         put?: never;
         /** Retire Plan */
         post: operations["retire_plan_api_v1_platform_plans__plan_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restore-drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Restore Drills
+         * @description Restore drills, newest first, with the achieved RPO and RTO against their targets.
+         */
+        get: operations["list_restore_drills_api_v1_platform_restore_drills_get"];
+        put?: never;
+        /**
+         * Record Restore Drill
+         * @description Record a restore drill (step-up; append-only): environment, backup point, simulated
+         *     failure, restore start and finish, every checklist check and the result. SchoolOS computes
+         *     the RPO (failure - backup point) and RTO (finish - failure) against the targets.
+         *     ``Idempotency-Key`` required.
+         */
+        post: operations["record_restore_drill_api_v1_platform_restore_drills_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/restore-drills/{drill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restore Drill
+         * @description One restore drill with its achieved RPO and RTO.
+         */
+        get: operations["get_restore_drill_api_v1_platform_restore_drills__drill_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/settings/cert-in-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Cert In Contact
+         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.
+         */
+        get: operations["get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get"];
+        /**
+         * Designate Cert In Contact
+         * @description Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
+         *     role only: a digit or an e-mail address is refused (422).
+         */
+        put: operations["designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18520,6 +18701,29 @@ export interface paths {
          */
         put: operations["replace_user_scopes_api_v1_users__user_id__scopes_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/sign-in-unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock Sign In
+         * @description Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
+         *     step-up). Clears their count from any address and from this office's address; audits
+         *     ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
+         *     Another school's member: 404.
+         */
+        post: operations["unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24131,6 +24335,44 @@ export interface components {
              */
             valid_until?: string | null;
         };
+        /**
+         * CertInContactIn
+         * @description Designate SchoolOS's CERT-In point of contact: the person's name and role only (no phone,
+         *     e-mail or other number; reach them through the on-call list).
+         */
+        CertInContactIn: {
+            /** Name */
+            name: string;
+            /** Role Title */
+            role_title: string;
+        };
+        /** CertInContactOut */
+        CertInContactOut: {
+            /**
+             * Designated At
+             * Format: date-time
+             */
+            designated_at: string;
+            /**
+             * Designated By
+             * Format: uuid
+             */
+            designated_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Role Title */
+            role_title: string;
+        };
+        /** CertInContactStateOut */
+        CertInContactStateOut: {
+            /** @description None until an owner designates one. */
+            current: components["schemas"]["CertInContactOut"] | null;
+        };
         /** ChangePlanIn */
         ChangePlanIn: {
             /**
@@ -28008,6 +28250,67 @@ export interface components {
             text: string;
             /** Title */
             title: string;
+        };
+        /**
+         * DrillStepIn
+         * @description A drill step recorded by hand (one of ``manual_steps`` in ``drills.yaml``), with when it
+         *     happened.
+         */
+        DrillStepIn: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Step */
+            step: string;
+        };
+        /** DrillStepOut */
+        DrillStepOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Minutes From T0 */
+            minutes_from_t0: number;
+            /** Recorded By */
+            recorded_by: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "auto" | "operator";
+            /** Step */
+            step: string;
+        };
+        /** DrillTargetOut */
+        DrillTargetOut: {
+            /**
+             * Achieved Minutes
+             * @description None while the step is not recorded.
+             */
+            achieved_minutes: number | null;
+            /**
+             * Due At
+             * @description None while the clock has not started.
+             */
+            due_at: string | null;
+            /**
+             * From Clock
+             * @description t0 (noticed) or confirmed (second confirmation).
+             * @enum {string}
+             */
+            from_clock: "t0" | "confirmed";
+            /**
+             * Met
+             * @description None while the step is not recorded.
+             */
+            met: boolean | null;
+            /** Step */
+            step: string;
+            /** Target Minutes */
+            target_minutes: number;
         };
         /**
          * DueBillOut
@@ -32227,6 +32530,10 @@ export interface components {
             tier: string;
             /** Trial Ends At */
             trial_ends_at?: string | null;
+            /** Usage */
+            usage?: components["schemas"]["UsageMeter"][];
+            /** Usage Date */
+            usage_date?: string | null;
         };
         /**
          * HeadCreate
@@ -33330,6 +33637,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Is Drill
+             * @description A rehearsal: never shown to any school (F11-E).
+             */
+            is_drill: boolean;
             /** Last Reopened At */
             last_reopened_at: string | null;
             /**
@@ -33384,6 +33696,49 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** IncidentDrillReportOut */
+        IncidentDrillReportOut: {
+            /** Cert In Contact Designated */
+            cert_in_contact_designated: boolean;
+            /**
+             * Cert In Due At
+             * Format: date-time
+             * @description T0 + 6 h, the CERT-In report deadline.
+             */
+            cert_in_due_at: string;
+            /** Cert In Reported At */
+            cert_in_reported_at: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             * @description T0: when the drill incident was noticed.
+             */
+            opened_at: string;
+            /**
+             * Passed
+             * @description Every target met and a CERT-In point of contact designated.
+             */
+            passed: boolean;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: components["schemas"]["DrillStepOut"][];
+            /** Targets */
+            targets: components["schemas"]["DrillTargetOut"][];
+            /** Targets Met */
+            targets_met: number;
+            /** Targets Total */
+            targets_total: number;
+        };
         /**
          * IncidentIn
          * @description Open an incident record. ``summary``: what kind of data and roughly how much (no names,
@@ -33395,6 +33750,12 @@ export interface components {
              * @default false
              */
             cert_in_required: boolean;
+            /**
+             * Is Drill
+             * @description A rehearsal (F11-E): the same timeline and clocks, but no school ever sees it and no clock alert pages the on-call. Cannot be changed later.
+             * @default false
+             */
+            is_drill: boolean;
             /**
              * Lead Operator Id
              * @description Defaults to the operator opening the record.
@@ -33453,6 +33814,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Is Drill
+             * @description A rehearsal: never shown to any school (F11-E).
+             */
+            is_drill: boolean;
             /** Last Reopened At */
             last_reopened_at: string | null;
             /**
@@ -34556,6 +34922,61 @@ export interface components {
             template_version: string;
             /** Url */
             url: string;
+        };
+        /**
+         * InvoiceRemindersOut
+         * @description An invoice's payment reminder e-mails to its billing contact (FR-PLT-019). ``enabled``:
+         *     an e-mail provider is configured (``SOS_EMAIL_PROVIDER``); while it is off nothing is
+         *     sent. ``paused`` with who paused, when and why.
+         */
+        InvoiceRemindersOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Pause Reason */
+            pause_reason?: string | null;
+            /** Paused */
+            paused: boolean;
+            /** Paused At */
+            paused_at?: string | null;
+            /** Paused By */
+            paused_by?: string | null;
+            /** Paused By Name */
+            paused_by_name?: string | null;
+            /** Steps */
+            steps: components["schemas"]["InvoiceReminderStepOut"][];
+        };
+        /**
+         * InvoiceReminderStepOut
+         * @description One step of ``billing.yaml`` ``billing_emails.invoice_reminders.schedule`` for one
+         *     invoice. ``send_on`` is null for a draft. ``status``: ``sent`` (with ``sent_at``),
+         *     ``outcome_unknown`` (the provider may have sent it; never sent again), ``rejected`` (the
+         *     provider refused the address), ``scheduled`` (still to come for an open invoice) or
+         *     ``not_sent`` (its day passed without a send, or the invoice is settled, void or a draft).
+         */
+        InvoiceReminderStepOut: {
+            /** Key */
+            key: string;
+            /** Offset Days */
+            offset_days: number;
+            /**
+             * Relative To
+             * @enum {string}
+             */
+            relative_to: "issue" | "due";
+            /** Send On */
+            send_on: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "outcome_unknown" | "rejected" | "scheduled" | "not_sent";
+            /**
+             * With Payment Link
+             * @default false
+             */
+            with_payment_link: boolean;
         };
         /** InvoiceRunIn */
         InvoiceRunIn: {
@@ -37554,6 +37975,13 @@ export interface components {
         Page_RelayRouteListItem_: {
             /** Data */
             data: components["schemas"]["RelayRouteListItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[RestoreDrillOut] */
+        Page_RestoreDrillOut_: {
+            /** Data */
+            data: components["schemas"]["RestoreDrillOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -43732,6 +44160,127 @@ export interface components {
              */
             kind: "doc" | "student" | "finding" | "change" | "verified" | "count" | "fee" | "conversation" | "task" | "readiness" | "attendance" | "certificate" | "compliance";
         };
+        /**
+         * RestoreDrillIn
+         * @description One restore drill as run: where, the backup point restored, the simulated failure (the
+         *     restore start when not given), when the restore started and finished, every check of the
+         *     checklist and the result. IDs, labels and times only: no personal data.
+         */
+        RestoreDrillIn: {
+            /**
+             * Backup Point At
+             * Format: date-time
+             * @description The newest transaction recovered.
+             */
+            backup_point_at: string;
+            /**
+             * Checks
+             * @description Every check code of the drills.yaml checklist: pass, fail or skipped.
+             */
+            checks: {
+                [key: string]: "pass" | "fail" | "skipped";
+            };
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "local" | "staging" | "dedicated";
+            /**
+             * Failure At
+             * @description When the simulated failure was declared (RPO and RTO clock).
+             */
+            failure_at?: string | null;
+            /**
+             * Host Label
+             * @description The staging instance or dedicated host label (required for dedicated).
+             */
+            host_label?: string | null;
+            /**
+             * Restore Finished At
+             * Format: date-time
+             * @description When the restored database passed its checks and served again.
+             */
+            restore_finished_at: string;
+            /**
+             * Restore Started At
+             * Format: date-time
+             */
+            restore_started_at: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "passed" | "failed";
+        };
+        /** RestoreDrillOut */
+        RestoreDrillOut: {
+            /**
+             * Backup Point At
+             * Format: date-time
+             */
+            backup_point_at: string;
+            /** Checks */
+            checks: {
+                [key: string]: "pass" | "fail" | "skipped";
+            };
+            /** Created At */
+            created_at: string | null;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "local" | "staging" | "dedicated";
+            /**
+             * Failure At
+             * Format: date-time
+             */
+            failure_at: string;
+            /** Host Label */
+            host_label: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Recorded By
+             * Format: uuid
+             */
+            recorded_by: string;
+            /**
+             * Restore Finished At
+             * Format: date-time
+             */
+            restore_finished_at: string;
+            /**
+             * Restore Started At
+             * Format: date-time
+             */
+            restore_started_at: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "passed" | "failed";
+            /** Rpo Met */
+            rpo_met: boolean;
+            /**
+             * Rpo Minutes
+             * @description Achieved RPO: failure - backup point.
+             */
+            rpo_minutes: number;
+            /** Rpo Target Minutes */
+            rpo_target_minutes: number;
+            /** Rto Met */
+            rto_met: boolean;
+            /**
+             * Rto Minutes
+             * @description Achieved RTO: restore finished - failure.
+             */
+            rto_minutes: number;
+            /** Rto Target Minutes */
+            rto_target_minutes: number;
+        };
         /** ResultExamOut */
         ResultExamOut: {
             /** Component */
@@ -46391,6 +46940,19 @@ export interface components {
             from_position: number;
             /** Value */
             value: string;
+        };
+        /**
+         * SignInUnlockOut
+         * @description ``POST /users/{user_id}/sign-in-unlock`` (FR-IAM-017): whether a lockout was active.
+         */
+        SignInUnlockOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Was Locked */
+            was_locked: boolean;
         };
         /** SkippedStudent */
         SkippedStudent: {
@@ -49537,8 +50099,10 @@ export interface components {
         /**
          * TenantBillingOut
          * @description Plan & billing page (FR-PLT-030). On a dedicated host the plan comes from the signed
-         *     heartbeat answer (ADR-0058): ``summary_as_of`` is set, ``usage`` is empty and invoices are
-         *     sent by email; ``available`` is false until the first verified answer arrives.
+         *     heartbeat answer (ADR-0058): ``summary_as_of`` is set, ``usage`` is the host's own heartbeat
+         *     counts against the plan's limits as the control plane holds them (ADR-0076; empty before the
+         *     first counted day) and invoices are sent by email; ``available`` is false until the first
+         *     verified answer arrives.
          */
         TenantBillingOut: {
             ai_bundle?: components["schemas"]["SchoolAiBundle"] | null;
@@ -50693,6 +51257,21 @@ export interface components {
              * Format: date
              */
             usage_date: string;
+        };
+        /**
+         * UsageMeter
+         * @description One metric of the school's latest usage day against its plan limit (``None``: no limit;
+         *     storage in GB).
+         */
+        UsageMeter: {
+            /** Limit */
+            limit: string | null;
+            /** Metric */
+            metric: string;
+            /** Percent */
+            percent: number | null;
+            /** Used */
+            used: string;
         };
         /**
          * UsageOut
@@ -80456,6 +81035,98 @@ export interface operations {
             };
         };
     };
+    get_incident_drill_report_api_v1_platform_incidents__incident_id__drill_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDrillReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_incident_drill_step_api_v1_platform_incidents__incident_id__drill_steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrillStepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDrillReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     request_incident_reopen_api_v1_platform_incidents__incident_id__reopen_post: {
         parameters: {
             query?: never;
@@ -81272,6 +81943,142 @@ export interface operations {
             };
         };
     };
+    get_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pause_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reasoned"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resume_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     void_invoice_api_v1_platform_invoices__invoice_id__void_post: {
         parameters: {
             query?: never;
@@ -81966,6 +82773,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_restore_drills_api_v1_platform_restore_drills_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RestoreDrillOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_restore_drill_api_v1_platform_restore_drills_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreDrillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDrillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_restore_drill_api_v1_platform_restore_drills__drill_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDrillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertInContactStateOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertInContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertInContactStateOut"];
                 };
             };
             /** @description Validation Error */
@@ -95327,6 +96350,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInUnlockOut"];
                 };
             };
             /** @description Validation Error */

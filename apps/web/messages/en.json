@@ -566,6 +566,18 @@
           "sentTitle": "Invitation email on its way",
           "sentBody": "It should arrive in a few minutes. The invitation works until {date}.",
           "noEmail": "There is no email address for this person, so the invitation can't be emailed. Add one with Edit details, or give them their sign-in ID yourself."
+        },
+        "unlock": {
+          "title": "Sign-in lockout",
+          "body": "After too many failed sign-ins, SchoolOS makes a person wait before trying again. If {name} is locked out and has confirmed who they are, you can unlock them here.",
+          "button": "Unlock sign-in",
+          "dialogTitle": "Unlock sign-in for {name}?",
+          "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
+          "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
+          "unlockedTitle": "Sign-in unlocked",
+          "unlockedBody": "{name} can sign in again now. If the sign-in page still refuses their password, the sign-in service's own lock ends on its own after a short while.",
+          "notLockedTitle": "This person was not locked out",
+          "notLockedBody": "Nothing needed unlocking. If {name} still cannot sign in, check their e-mail address and that they have set up their sign-in code."
         }
       },
       "errors": {
@@ -859,7 +871,8 @@
       },
       "incidents": "Incidents",
       "groups": "School groups",
-      "whatsappRelay": "WhatsApp relay"
+      "whatsappRelay": "WhatsApp relay",
+      "drills": "Drills"
     },
     "noStudentData": "Student records are never shown in the platform admin panel.",
     "dashboard": {
@@ -1473,7 +1486,68 @@
         }
       },
       "pagesLabel": "Pages of invoices",
-      "groupInvoice": "Group invoice"
+      "groupInvoice": "Group invoice",
+      "reminders": {
+        "title": "Payment reminders",
+        "description": "E-mails to the school's billing contact about this invoice. Each step is sent once, on its day; the address and the text are not kept.",
+        "colStep": "Step",
+        "colDay": "Day",
+        "colStatus": "Status",
+        "colLink": "Payment link",
+        "noDay": "Set when the invoice is issued",
+        "step": {
+          "issued": "Invoice issued",
+          "due_soon": "3 days before the due date",
+          "due_today": "On the due date",
+          "overdue_7": "7 days overdue",
+          "overdue_14": "14 days overdue"
+        },
+        "status": {
+          "sent": "Sent",
+          "outcome_unknown": "Outcome unknown",
+          "rejected": "Rejected",
+          "scheduled": "Scheduled",
+          "not_sent": "Not sent"
+        },
+        "statusNote": {
+          "outcome_unknown": "The e-mail service may have sent it. It is not sent again.",
+          "rejected": "The e-mail service refused the address. Check the billing contact's e-mail on the school's billing account."
+        },
+        "linkYes": "Included",
+        "linkNo": "Not included",
+        "emptyTitle": "No reminder steps",
+        "emptyBody": "This invoice has no reminder steps.",
+        "emailOffTitle": "E-mail is not set up",
+        "emailOffBody": "No e-mail service is configured, so no reminders are sent. Steps whose day passes now are not sent later.",
+        "pausedTitle": "Reminders are paused",
+        "pausedBy": "Paused by {name} on {date}.",
+        "pauseReason": "Reason: {reason}",
+        "pausedNote": "No reminder is sent while paused. After you resume, a step whose day passed more than 2 days ago is not sent.",
+        "unknownOperator": "an operator",
+        "pause": "Pause reminders",
+        "pauseTitle": "Pause the payment reminders?",
+        "pauseBody": "Use this when the school has agreed to pay later or the invoice is in dispute. The pause and its reason are kept on record.",
+        "pauseConsequence": "No reminder e-mails go to the billing contact for this invoice until you resume them.",
+        "reason": "Why are you pausing them?",
+        "resume": "Resume reminders",
+        "resumeTitle": "Resume the payment reminders?",
+        "resumeBody": "Reminders start again from the next step that is due.",
+        "resumeConsequence": "Steps whose day passed more than 2 days ago are not sent late.",
+        "errors": {
+          "invalid_state": {
+            "title": "Reminders cannot be changed",
+            "body": "Only an issued invoice that is not yet paid has reminders to pause. The card now shows the invoice's current state."
+          },
+          "already_paused": {
+            "title": "Already paused",
+            "body": "Someone else paused these reminders already. The card now shows who and why."
+          },
+          "not_paused": {
+            "title": "Not paused",
+            "body": "These reminders were resumed already, perhaps by someone else. The card now shows their current state."
+          }
+        }
+      }
     },
     "usage": {
       "title": "Usage and quotas",
@@ -2056,6 +2130,14 @@
         "reopen_changed": {
           "title": "The incident changed",
           "body": "The incident was reopened again. Reload the page and record it again."
+        },
+        "drill_step_recorded": {
+          "title": "This step is already recorded",
+          "body": "Each drill step is recorded once. Reload the page to see its time."
+        },
+        "not_a_drill": {
+          "title": "This is a real incident",
+          "body": "Drill steps and drill reports are for drills only."
         }
       },
       "reopenToldChannel": "How the school was told",
@@ -2063,7 +2145,12 @@
         "phone": "By phone",
         "email": "By e-mail",
         "in_person": "In person"
-      }
+      },
+      "colKind": "Kind",
+      "drill": "Drill",
+      "isDrillLabel": "This is a drill (a rehearsal: no school sees it and no alert pages the on-call)",
+      "drillTitle": "This incident is a drill",
+      "drillBody": "It runs the same clocks, confirmations and close rules as a real incident, but no school ever sees it. Record each step as you rehearse it; the drill report below shows the minutes to every deadline."
     },
     "groups": {
       "title": "School groups",
@@ -2263,6 +2350,135 @@
           "body": "This WhatsApp Business Account is routed to another school. Switch it off there first."
         }
       }
+    },
+    "drills": {
+      "title": "Drills",
+      "description": "The CERT-In point of contact and the restore drills SchoolOS has run, with the RPO and RTO achieved against the targets. Incident drills are incidents opened as a drill.",
+      "noPermissionTitle": "You cannot see drills",
+      "noPermissionBody": "Ask a platform owner for a role that can read incidents or drills.",
+      "loading": "Loading…",
+      "loadErrorTitle": "Could not load",
+      "loadErrorBody": "Reload the page. If it keeps failing, tell the platform team.",
+      "contactTitle": "CERT-In point of contact",
+      "contactDescription": "The person who files SchoolOS's report to CERT-In within 6 hours of noticing an incident. Name and role only; reach them through the on-call list.",
+      "contactCurrent": "{name}, {role}. Designated {when}.",
+      "contactNoneTitle": "No CERT-In point of contact designated",
+      "contactNoneBody": "A platform owner must designate one before the pilot. A drill does not pass without one.",
+      "contactDesignate": "Designate",
+      "contactReplace": "Replace",
+      "contactDialogTitle": "Designate the CERT-In point of contact",
+      "contactDialogBody": "Type the name and role only. No phone number, e-mail address or other number.",
+      "contactName": "Name",
+      "contactRole": "Role",
+      "contactRoleHint": "For example: security lead.",
+      "restoreTitle": "Restore drills",
+      "restoreDescription": "Each restore drill as run: where, the backup point restored, the restore times and the checks. RPO is the failure time minus the backup point; RTO is the finish minus the failure time.",
+      "record": "Record restore drill",
+      "recordTitle": "Record a restore drill",
+      "recordBody": "Use the figures from the drill as run (the local helper prints them). Labels, times and check results only.",
+      "recordConsequence": "The record cannot be changed afterwards.",
+      "environmentLabel": "Environment",
+      "environments": {
+        "local": "Local (synthetic)",
+        "staging": "Staging",
+        "dedicated": "Dedicated host"
+      },
+      "environmentWithHost": "{environment} ({host})",
+      "hostLabel": "Host label",
+      "hostLabelHint": "Required for a dedicated host. Lower-case letters, digits and hyphens.",
+      "fields": {
+        "backup_point_at": "Backup point",
+        "failure_at": "Failure declared",
+        "restore_started_at": "Restore started",
+        "restore_finished_at": "Restore finished"
+      },
+      "hints": {
+        "backup_point_at": "The newest transaction the restore recovered.",
+        "failure_at": "Leave empty to use the restore start.",
+        "restore_started_at": "When the restore began.",
+        "restore_finished_at": "When the copy passed its checks and served again."
+      },
+      "checksLegend": "Checks",
+      "checks": {
+        "alembic_revision": "Alembic revision equals the release",
+        "row_counts": "Row counts match the source",
+        "rls_forced": "RLS on every school table",
+        "no_bypassrls": "No role bypasses RLS",
+        "audit_chains": "Audit chains verify on the copy",
+        "tenant_isolation": "One school cannot read another",
+        "app_health": "Application health on the copy"
+      },
+      "checkResults": {
+        "pass": "Pass",
+        "fail": "Fail",
+        "skipped": "Skipped"
+      },
+      "resultLabel": "Result",
+      "results": {
+        "passed": "Passed",
+        "failed": "Failed"
+      },
+      "colRestoreStarted": "Restore started",
+      "colEnvironment": "Environment",
+      "colRpo": "RPO",
+      "colRto": "RTO",
+      "colChecks": "Checks",
+      "colResult": "Result",
+      "minutesOf": "{minutes} of {target} min",
+      "checksSummary": "{pass} pass, {fail} fail, {skipped} skipped",
+      "emptyTitle": "No restore drills yet",
+      "emptyBody": "Record the first drill after running it on staging or a dedicated host.",
+      "reportTitle": "Drill report",
+      "reportDescription": "Each step with its time, and the minutes to every deadline against the targets.",
+      "reportPassed": "Passed",
+      "reportNotPassed": "Not passed yet",
+      "targetsMet": "{met} of {total} targets met",
+      "certInDue": "CERT-In due {when}",
+      "targetsCaption": "Deadlines and minutes achieved",
+      "colStep": "Step",
+      "colFrom": "Clock",
+      "colTarget": "Target (min)",
+      "colAchieved": "Achieved (min)",
+      "colMet": "Met",
+      "met": "Met",
+      "missed": "Missed",
+      "notReached": "Not reached",
+      "clocks": {
+        "t0": "From T0",
+        "confirmed": "From confirmation"
+      },
+      "sources": {
+        "auto": "recorded by SchoolOS",
+        "operator": "recorded by hand"
+      },
+      "timelineLine": "{when} (T0 + {minutes} min): {step}, {source}",
+      "recordStep": "Record a step",
+      "recordStepTitle": "Record a drill step",
+      "stepLabel": "Step",
+      "stepAt": "When it happened",
+      "steps": {
+        "record_opened": "Record opened",
+        "school_listed": "First school listed",
+        "first_confirmation": "First confirmation",
+        "confirmed": "Second confirmation",
+        "contained": "Contained",
+        "cert_in_reported": "CERT-In reported",
+        "schools_notified": "Every school notified",
+        "resolved": "Resolved",
+        "closed": "Closed",
+        "poc_contacted": "CERT-In contact reached",
+        "cert_in_decision": "CERT-In decision taken",
+        "evidence_preserved": "Evidence preserved",
+        "schools_phoned": "Schools phoned",
+        "postmortem_done": "Postmortem written"
+      },
+      "errors": {
+        "date_in_future": {
+          "title": "A time is in the future",
+          "body": "Use the times the drill actually ran."
+        }
+      },
+      "stepUnknown": "Other step"
     }
   },
   "errors": {
@@ -2818,7 +3034,8 @@
       "platformSignIn": "Sign in to the platform admin panel",
       "supportBody": "Your SchoolOS support session has ended. To look again, open the approved request from the admin panel.",
       "supportBack": "Back to break-glass requests",
-      "homeLink": "SchoolOS home"
+      "homeLink": "SchoolOS home",
+      "retryIn": "Too many sign-in attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. If you keep getting this, ask your school's office admin to unlock your sign-in."
     },
     "support": {
       "bannerTitle": "SchoolOS support access (read only)",
@@ -2911,7 +3128,11 @@
     "writeOffAboveDue": "This is more than what is still due on the line. Lower it to the amount due or less.",
     "invalidAdmissionNo": "Use letters, digits and / . _ - only (at most 32).",
     "allocationsDoNotAddUp": "The amounts for each student must add up to the payment.",
-    "invalidWabaId": "Enter the account id: 5 to 32 digits."
+    "invalidWabaId": "Enter the account id: 5 to 32 digits.",
+    "nameAndRoleOnly": "Type the name and role only: no digits and no e-mail address.",
+    "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
+    "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
+    "failedCheck": "A drill with a failed check is recorded as failed."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",

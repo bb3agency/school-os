@@ -39,6 +39,9 @@ roles:
     # R3-1B (ADR-0050)
     - platform.incidents.read
     - platform.incidents.manage
+    # F11-E (0137_drills): restore drills (the CERT-In contact is platform_owner only)
+    - platform.drills.read
+    - platform.drills.manage
   support_agent:
     - platform.tenants.read
     - platform.usage.read
@@ -74,3 +77,5 @@ roles:
     - platform.incidents.read
     # FA-09 (ADR-0069)
     - platform.groups.read
+    # F11-E (0137_drills)
+    - platform.drills.read

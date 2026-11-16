@@ -90,6 +90,11 @@ export const newIncidentSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "on"),
+  // F11-E: a rehearsal; no school ever sees it. Fixed once the record is opened.
+  is_drill: z
+    .string()
+    .optional()
+    .transform((value) => value === "on"),
 });
 
 export const addSchoolSchema = z

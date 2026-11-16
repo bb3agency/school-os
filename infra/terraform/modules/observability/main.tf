@@ -87,6 +87,18 @@ locals {
       pattern   = "{ $.event = \"auth_rate_limited\" }"
       metric    = "BffAuthRateLimited"
     }
+    # FR-IAM-016 (ADR-0075, SEC-054): a refused sign-in started a lockout (API: per person from
+    # one address or from any address; BFF: one identity's refused callbacks).
+    api_auth_locked = {
+      log_group = var.api_log_group_name
+      pattern   = "{ $.event = \"security.auth.locked\" }"
+      metric    = "ApiSignInLockouts"
+    }
+    bff_account_locked = {
+      log_group = var.web_log_group_name
+      pattern   = "{ $.event = \"auth_account_locked\" }"
+      metric    = "BffAccountLocked"
+    }
     # SchoolOS incident clocks (D49 part 2, FR-DPDP-031, SEC-052; app/platform/incident_alerts.py):
     # one line per incident, clock (CERT-In T0 + 6 h, school notice confirmation + 24 h) and stage,
     # written once by the 5-minute beat job in the shared worker. Ids and clock names only.
@@ -176,6 +188,18 @@ locals {
       description = "SECURITY: the BFF is refusing sign-ins for its per-IP limit or backoff (P2-07)."
       period      = 300
       threshold   = var.rate_limited_per_5min
+    }
+    api_auth_locked = {
+      name        = "sign-in-lockouts"
+      description = "SECURITY: refused sign-ins started lockouts at the API (FR-IAM-016, ADR-0075); audited as auth.login.locked in the school's chain."
+      period      = 300
+      threshold   = var.sign_in_lockouts_per_5min
+    }
+    bff_account_locked = {
+      name        = "bff-account-locked"
+      description = "SECURITY: the BFF refused sign-ins of locked identities (FR-IAM-015, ADR-0075)."
+      period      = 300
+      threshold   = var.sign_in_lockouts_per_5min
     }
     operator_denied = {
       name        = "operator-denied"

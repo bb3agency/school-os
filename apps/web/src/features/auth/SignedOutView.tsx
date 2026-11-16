@@ -26,6 +26,7 @@ export function SignedOutView({
   support = false,
   idle,
   error,
+  retryMinutes,
   devSignIn = false,
 }: {
   operator: boolean;
@@ -33,6 +34,8 @@ export function SignedOutView({
   support?: boolean;
   idle: boolean;
   error: SignInError | undefined;
+  /** "Try again in N minutes" after too many attempts (FR-IAM-015); whole minutes. */
+  retryMinutes?: number | undefined;
   /** Local development only (`isDevSignInEnabled()`): link to the dev sign-in helper. */
   devSignIn?: boolean;
 }) {
@@ -57,7 +60,9 @@ export function SignedOutView({
         <h1 className="text-2xl font-semibold text-ink">{t("signedOut.title")}</h1>
         {error ? (
           <Alert tone="danger" live>
-            {t(`errors.${error}`)}
+            {error === "too_many_attempts" && retryMinutes
+              ? t("signedOut.retryIn", { minutes: retryMinutes })
+              : t(`errors.${error}`)}
           </Alert>
         ) : null}
         {/* FT-11 (FR-ATT-032): also after an idle timeout or a sign-out in another tab. */}

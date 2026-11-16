@@ -18,7 +18,7 @@
 | **Incident lead** (operator 1) | A `platform_owner` or `platform_engineer` | Declares, opens the record, adds schools, first confirmation, CERT-In decision, closes |
 | **Second operator** (operator 2) | A different `platform_owner` or `platform_engineer` whose role is at least 7 days old and was not granted by operator 1 | Second confirmation; confirms a reopen |
 | **School DPO / principal** | Someone playing the school's owner or principal (synthetic school) | Reads the notice, records the Board notice, family notice and detailed report, closes the school's breach |
-| **CERT-In point of contact** | **To be designated by the owner** (docs/08 PRV-017; docs/14 §3) | Files the CERT-In report within 6 hours of T0 |
+| **CERT-In point of contact** | The person a platform owner designated in the operator console (Drills → CERT-In point of contact; name and role only; FR-PLT-097, docs/08 PRV-017; docs/14 §3) | Files the CERT-In report within 6 hours of T0 |
 | **Comms** | Any team member | Phones the schools, keeps the timeline, drafts the school notice (runbook template A) |
 | **Facilitator / timekeeper** | Not one of the above | Reads the injects, calls the time, records evidence and pass/fail |
 

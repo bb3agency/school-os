@@ -43,6 +43,7 @@ function incident(extra: Partial<Incident> = {}): Incident {
   return {
     id: INC,
     opened_at: "2026-10-21T04:00:00Z",
+    is_drill: false,
     severity: "P2",
     status: "open",
     summary: "Contact details of about 300 parents in 2 schools",

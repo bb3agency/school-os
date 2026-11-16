@@ -11814,6 +11814,86 @@
         "title": "CellEditIn",
         "type": "object"
       },
+      "CertInContactIn": {
+        "additionalProperties": false,
+        "description": "Designate SchoolOS's CERT-In point of contact: the person's name and role only (no phone,\ne-mail or other number; reach them through the on-call list).",
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "role_title": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Role Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "role_title"
+        ],
+        "title": "CertInContactIn",
+        "type": "object"
+      },
+      "CertInContactOut": {
+        "properties": {
+          "designated_at": {
+            "format": "date-time",
+            "title": "Designated At",
+            "type": "string"
+          },
+          "designated_by": {
+            "format": "uuid",
+            "title": "Designated By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role_title": {
+            "title": "Role Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role_title",
+          "designated_by",
+          "designated_at"
+        ],
+        "title": "CertInContactOut",
+        "type": "object"
+      },
+      "CertInContactStateOut": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertInContactOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None until an owner designates one."
+          }
+        },
+        "required": [
+          "current"
+        ],
+        "title": "CertInContactStateOut",
+        "type": "object"
+      },
       "CertificateContent": {
         "description": "The printed values, frozen at issue (FR-CERT-003).",
         "properties": {
@@ -23302,6 +23382,144 @@
         "title": "DraftOut",
         "type": "object"
       },
+      "DrillStepIn": {
+        "additionalProperties": false,
+        "description": "A drill step recorded by hand (one of ``manual_steps`` in ``drills.yaml``), with when it\nhappened.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "step": {
+            "maxLength": 40,
+            "minLength": 2,
+            "pattern": "^[a-z][a-z_]{1,39}$",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "at"
+        ],
+        "title": "DrillStepIn",
+        "type": "object"
+      },
+      "DrillStepOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "minutes_from_t0": {
+            "title": "Minutes From T0",
+            "type": "number"
+          },
+          "recorded_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By"
+          },
+          "source": {
+            "enum": [
+              "auto",
+              "operator"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "at",
+          "source",
+          "recorded_by",
+          "minutes_from_t0"
+        ],
+        "title": "DrillStepOut",
+        "type": "object"
+      },
+      "DrillTargetOut": {
+        "properties": {
+          "achieved_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None while the step is not recorded.",
+            "title": "Achieved Minutes"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None while the clock has not started.",
+            "title": "Due At"
+          },
+          "from_clock": {
+            "description": "t0 (noticed) or confirmed (second confirmation).",
+            "enum": [
+              "t0",
+              "confirmed"
+            ],
+            "title": "From Clock",
+            "type": "string"
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None while the step is not recorded.",
+            "title": "Met"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          },
+          "target_minutes": {
+            "title": "Target Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "from_clock",
+          "target_minutes",
+          "due_at",
+          "achieved_minutes",
+          "met"
+        ],
+        "title": "DrillTargetOut",
+        "type": "object"
+      },
       "DueBillOut": {
         "description": "One pending bill (Tally bill-wise allocation) of a linked ledger (D63).",
         "properties": {
@@ -34002,6 +34220,26 @@
               }
             ],
             "title": "Trial Ends At"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageMeter"
+            },
+            "maxItems": 20,
+            "title": "Usage",
+            "type": "array"
+          },
+          "usage_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Date"
           }
         },
         "required": [
@@ -36921,6 +37159,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_drill": {
+            "description": "A rehearsal: never shown to any school (F11-E).",
+            "title": "Is Drill",
+            "type": "boolean"
+          },
           "last_reopened_at": {
             "anyOf": [
               {
@@ -37055,6 +37298,7 @@
         },
         "required": [
           "id",
+          "is_drill",
           "opened_at",
           "severity",
           "status",
@@ -37081,6 +37325,107 @@
         "title": "IncidentDetailOut",
         "type": "object"
       },
+      "IncidentDrillReportOut": {
+        "properties": {
+          "cert_in_contact_designated": {
+            "title": "Cert In Contact Designated",
+            "type": "boolean"
+          },
+          "cert_in_due_at": {
+            "description": "T0 + 6 h, the CERT-In report deadline.",
+            "format": "date-time",
+            "title": "Cert In Due At",
+            "type": "string"
+          },
+          "cert_in_reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert In Reported At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "incident_id": {
+            "format": "uuid",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "description": "T0: when the drill incident was noticed.",
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "passed": {
+            "description": "Every target met and a CERT-In point of contact designated.",
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/DrillStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/DrillTargetOut"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "targets_met": {
+            "title": "Targets Met",
+            "type": "integer"
+          },
+          "targets_total": {
+            "title": "Targets Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "incident_id",
+          "status",
+          "severity",
+          "opened_at",
+          "confirmed_at",
+          "cert_in_due_at",
+          "cert_in_reported_at",
+          "cert_in_contact_designated",
+          "steps",
+          "targets",
+          "targets_met",
+          "targets_total",
+          "passed"
+        ],
+        "title": "IncidentDrillReportOut",
+        "type": "object"
+      },
       "IncidentIn": {
         "additionalProperties": false,
         "description": "Open an incident record. ``summary``: what kind of data and roughly how much (no names,\nnumbers, e-mail addresses or record text).",
@@ -37088,6 +37433,12 @@
           "cert_in_required": {
             "default": false,
             "title": "Cert In Required",
+            "type": "boolean"
+          },
+          "is_drill": {
+            "default": false,
+            "description": "A rehearsal (F11-E): the same timeline and clocks, but no school ever sees it and no clock alert pages the on-call. Cannot be changed later.",
+            "title": "Is Drill",
             "type": "boolean"
           },
           "lead_operator_id": {
@@ -37248,6 +37599,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_drill": {
+            "description": "A rehearsal: never shown to any school (F11-E).",
+            "title": "Is Drill",
+            "type": "boolean"
+          },
           "last_reopened_at": {
             "anyOf": [
               {
@@ -37375,6 +37731,7 @@
         },
         "required": [
           "id",
+          "is_drill",
           "opened_at",
           "severity",
           "status",
@@ -40178,6 +40535,149 @@
           "sha256"
         ],
         "title": "InvoicePdfDownloadOut",
+        "type": "object"
+      },
+      "InvoiceReminderStepOut": {
+        "description": "One step of ``billing.yaml`` ``billing_emails.invoice_reminders.schedule`` for one\ninvoice. ``send_on`` is null for a draft. ``status``: ``sent`` (with ``sent_at``),\n``outcome_unknown`` (the provider may have sent it; never sent again), ``rejected`` (the\nprovider refused the address), ``scheduled`` (still to come for an open invoice) or\n``not_sent`` (its day passed without a send, or the invoice is settled, void or a draft).",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "offset_days": {
+            "title": "Offset Days",
+            "type": "integer"
+          },
+          "relative_to": {
+            "enum": [
+              "issue",
+              "due"
+            ],
+            "title": "Relative To",
+            "type": "string"
+          },
+          "send_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send On"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "enum": [
+              "sent",
+              "outcome_unknown",
+              "rejected",
+              "scheduled",
+              "not_sent"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "with_payment_link": {
+            "default": false,
+            "title": "With Payment Link",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "offset_days",
+          "relative_to",
+          "send_on",
+          "status"
+        ],
+        "title": "InvoiceReminderStepOut",
+        "type": "object"
+      },
+      "InvoiceRemindersOut": {
+        "description": "An invoice's payment reminder e-mails to its billing contact (FR-PLT-019). ``enabled``:\nan e-mail provider is configured (``SOS_EMAIL_PROVIDER``); while it is off nothing is\nsent. ``paused`` with who paused, when and why.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          },
+          "paused_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused By"
+          },
+          "paused_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused By Name"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceReminderStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "paused",
+          "steps"
+        ],
+        "title": "InvoiceRemindersOut",
         "type": "object"
       },
       "InvoiceRunIn": {
@@ -48503,6 +49003,33 @@
           "data"
         ],
         "title": "Page[RelayRouteListItem]",
+        "type": "object"
+      },
+      "Page_RestoreDrillOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RestoreDrillOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Page[RestoreDrillOut]",
         "type": "object"
       },
       "Page_RoleOut_": {
@@ -63990,6 +64517,235 @@
         "title": "ResolveOut",
         "type": "object"
       },
+      "RestoreDrillIn": {
+        "additionalProperties": false,
+        "description": "One restore drill as run: where, the backup point restored, the simulated failure (the\nrestore start when not given), when the restore started and finished, every check of the\nchecklist and the result. IDs, labels and times only: no personal data.",
+        "properties": {
+          "backup_point_at": {
+            "description": "The newest transaction recovered.",
+            "format": "date-time",
+            "title": "Backup Point At",
+            "type": "string"
+          },
+          "checks": {
+            "description": "Every check code of the drills.yaml checklist: pass, fail or skipped.",
+            "maxProperties": 20,
+            "patternProperties": {
+              "^[a-z][a-z_]{1,39}$": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "skipped"
+                ],
+                "type": "string"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 40,
+              "minLength": 2
+            },
+            "title": "Checks",
+            "type": "object"
+          },
+          "environment": {
+            "enum": [
+              "local",
+              "staging",
+              "dedicated"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "failure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the simulated failure was declared (RPO and RTO clock).",
+            "title": "Failure At"
+          },
+          "host_label": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The staging instance or dedicated host label (required for dedicated).",
+            "title": "Host Label"
+          },
+          "restore_finished_at": {
+            "description": "When the restored database passed its checks and served again.",
+            "format": "date-time",
+            "title": "Restore Finished At",
+            "type": "string"
+          },
+          "restore_started_at": {
+            "format": "date-time",
+            "title": "Restore Started At",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "backup_point_at",
+          "restore_started_at",
+          "restore_finished_at",
+          "checks",
+          "result"
+        ],
+        "title": "RestoreDrillIn",
+        "type": "object"
+      },
+      "RestoreDrillOut": {
+        "properties": {
+          "backup_point_at": {
+            "format": "date-time",
+            "title": "Backup Point At",
+            "type": "string"
+          },
+          "checks": {
+            "additionalProperties": {
+              "enum": [
+                "pass",
+                "fail",
+                "skipped"
+              ],
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "object"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "environment": {
+            "enum": [
+              "local",
+              "staging",
+              "dedicated"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "failure_at": {
+            "format": "date-time",
+            "title": "Failure At",
+            "type": "string"
+          },
+          "host_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Label"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "recorded_by": {
+            "format": "uuid",
+            "title": "Recorded By",
+            "type": "string"
+          },
+          "restore_finished_at": {
+            "format": "date-time",
+            "title": "Restore Finished At",
+            "type": "string"
+          },
+          "restore_started_at": {
+            "format": "date-time",
+            "title": "Restore Started At",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "rpo_met": {
+            "title": "Rpo Met",
+            "type": "boolean"
+          },
+          "rpo_minutes": {
+            "description": "Achieved RPO: failure - backup point.",
+            "title": "Rpo Minutes",
+            "type": "number"
+          },
+          "rpo_target_minutes": {
+            "title": "Rpo Target Minutes",
+            "type": "integer"
+          },
+          "rto_met": {
+            "title": "Rto Met",
+            "type": "boolean"
+          },
+          "rto_minutes": {
+            "description": "Achieved RTO: restore finished - failure.",
+            "title": "Rto Minutes",
+            "type": "number"
+          },
+          "rto_target_minutes": {
+            "title": "Rto Target Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "host_label",
+          "backup_point_at",
+          "failure_at",
+          "restore_started_at",
+          "restore_finished_at",
+          "checks",
+          "result",
+          "rpo_minutes",
+          "rto_minutes",
+          "rpo_target_minutes",
+          "rto_target_minutes",
+          "rpo_met",
+          "rto_met",
+          "recorded_by",
+          "created_at"
+        ],
+        "title": "RestoreDrillOut",
+        "type": "object"
+      },
       "ResultExamOut": {
         "properties": {
           "component": {
@@ -70838,6 +71594,26 @@
           "value"
         ],
         "title": "SiblingTierOut",
+        "type": "object"
+      },
+      "SignInUnlockOut": {
+        "description": "``POST /users/{user_id}/sign-in-unlock`` (FR-IAM-017): whether a lockout was active.",
+        "properties": {
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "was_locked": {
+            "title": "Was Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "user_id",
+          "was_locked"
+        ],
+        "title": "SignInUnlockOut",
         "type": "object"
       },
       "SkippedStudent": {
@@ -78909,7 +79685,7 @@
         "type": "object"
       },
       "TenantBillingOut": {
-        "description": "Plan & billing page (FR-PLT-030). On a dedicated host the plan comes from the signed\nheartbeat answer (ADR-0058): ``summary_as_of`` is set, ``usage`` is empty and invoices are\nsent by email; ``available`` is false until the first verified answer arrives.",
+        "description": "Plan & billing page (FR-PLT-030). On a dedicated host the plan comes from the signed\nheartbeat answer (ADR-0058): ``summary_as_of`` is set, ``usage`` is the host's own heartbeat\ncounts against the plan's limits as the control plane holds them (ADR-0076; empty before the\nfirst counted day) and invoices are sent by email; ``available`` is false until the first\nverified answer arrives.",
         "properties": {
           "ai_bundle": {
             "anyOf": [
@@ -82159,6 +82935,51 @@
           "ai_cost_inr"
         ],
         "title": "UsageDailyOut",
+        "type": "object"
+      },
+      "UsageMeter": {
+        "description": "One metric of the school's latest usage day against its plan limit (``None``: no limit;\nstorage in GB).",
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "used": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "used",
+          "limit",
+          "percent"
+        ],
+        "title": "UsageMeter",
         "type": "object"
       },
       "UsageOut": {
@@ -132987,6 +133808,152 @@
         ]
       }
     },
+    "/api/v1/platform/incidents/{incident_id}/drill-report": {
+      "get": {
+        "description": "The drill report of a drill incident (F11-E): every step with its time, and the minutes\nfrom T0 (or the second confirmation) to each deadline against the targets of\n``drills.yaml``, including the CERT-In report at T0 + 6 h. ``409 not_a_drill``.",
+        "operationId": "get_incident_drill_report_api_v1_platform_incidents__incident_id__drill_report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDrillReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Incident Drill Report",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/incidents/{incident_id}/drill-steps": {
+      "post": {
+        "description": "Record a hand-kept step of a drill (one of ``manual_steps`` in ``drills.yaml``) with\nwhen it happened, once. ``409 not_a_drill`` or ``drill_step_recorded``; ``422\nunknown_step``, ``before_t0`` or ``date_in_future``.",
+        "operationId": "record_incident_drill_step_api_v1_platform_incidents__incident_id__drill_steps_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrillStepIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDrillReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Incident Drill Step",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/incidents/{incident_id}/reopen": {
       "post": {
         "description": "Ask to reopen a closed incident (D48). A closed incident is locked (PATCH answers\n``409 incident_closed``); it opens again only when a different operator confirms. The reason\nholds categories and counts only (422 otherwise). ``409 incident_not_closed`` or\n``reopen_requested``.",
@@ -134325,6 +135292,220 @@
         ]
       }
     },
+    "/api/v1/platform/invoices/{invoice_id}/reminders": {
+      "get": {
+        "description": "The invoice's payment reminder steps (at issue, before, on and after the due date) with\nwhat was e-mailed to the billing contact and when, whether e-mail is set up (``enabled``)\nand whether its reminders are paused. 404 for an unknown invoice. Not audited (a read).",
+        "operationId": "get_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Invoice Reminders",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/invoices/{invoice_id}/reminders/pause": {
+      "post": {
+        "description": "Stop the reminder e-mails of one issued invoice, with a reason (10-500 characters).\n409 ``invalid_state`` (draft, paid or void) or ``already_paused``. Audited as\n``invoice.reminders_paused``.",
+        "operationId": "pause_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reasoned"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pause Invoice Reminders",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/invoices/{invoice_id}/reminders/resume": {
+      "post": {
+        "description": "Start the reminder e-mails again. Steps whose day passed while paused are not sent late\n(beyond the catch-up window). 409 ``not_paused``. Audited as ``invoice.reminders_resumed``.",
+        "operationId": "resume_invoice_reminders_api_v1_platform_invoices__invoice_id__reminders_resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRemindersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resume Invoice Reminders",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/invoices/{invoice_id}/void": {
       "post": {
         "operationId": "void_invoice_api_v1_platform_invoices__invoice_id__void_post",
@@ -135482,6 +136663,353 @@
           }
         },
         "summary": "Retire Plan",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/restore-drills": {
+      "get": {
+        "description": "Restore drills, newest first, with the achieved RPO and RTO against their targets.",
+        "operationId": "list_restore_drills_api_v1_platform_restore_drills_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RestoreDrillOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Restore Drills",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Record a restore drill (step-up; append-only): environment, backup point, simulated\nfailure, restore start and finish, every checklist check and the result. SchoolOS computes\nthe RPO (failure - backup point) and RTO (finish - failure) against the targets.\n``Idempotency-Key`` required.",
+        "operationId": "record_restore_drill_api_v1_platform_restore_drills_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreDrillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreDrillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Restore Drill",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/restore-drills/{drill_id}": {
+      "get": {
+        "description": "One restore drill with its achieved RPO and RTO.",
+        "operationId": "get_restore_drill_api_v1_platform_restore_drills__drill_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "drill_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Drill Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreDrillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Restore Drill",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/settings/cert-in-contact": {
+      "get": {
+        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.",
+        "operationId": "get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertInContactStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Cert In Contact",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422).",
+        "operationId": "designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertInContactIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertInContactStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Designate Cert In Contact",
         "tags": [
           "platform"
         ]
@@ -157207,6 +158735,74 @@
           }
         },
         "summary": "Replace User Scopes",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/sign-in-unlock": {
+      "post": {
+        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).\nAnother school's member: 404.",
+        "operationId": "unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInUnlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlock Sign In",
         "tags": [
           "identity"
         ]

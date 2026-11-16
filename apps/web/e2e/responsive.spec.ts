@@ -351,7 +351,8 @@ test.describe("invoice payments: 'Reverse payment' dialog (FR-PLT-018, NFR-A11Y-
       if (width < 640) {
         // docs/17 §5.7: each payment is a card and the reversal's reason spans the card
         // (in the narrow status column of the table it was a tall strip of short lines).
-        const list = page.locator("[data-stacked-list]");
+        // The payments list (the reminders card below has its own stacked list, FR-PLT-067).
+        const list = page.locator("[data-stacked-list]").filter({ hasText: /Reason: / });
         await expect(list).toHaveCount(1);
         const card = await list.boundingBox();
         const reason = await list.getByText(/^Reason: /).boundingBox();

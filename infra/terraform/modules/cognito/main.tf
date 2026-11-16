@@ -4,8 +4,10 @@
 #   - MFA "OPTIONAL" with TOTP. Cognito MFA is pool-wide, so the API enforces MFA for owner, principal
 #     and office_admin (SEC-005, ADR-0018): without the claim sos:mfa="true" it answers 403 mfa_required.
 #   - Password policy: min 12, no composition rules (NIST SP 800-63B), admin-created users only.
-#     Breached-password screening needs threat protection (PLUS plan); on ESSENTIALS (ADR-0018 default)
-#     the BFF/identity module must screen new passwords (e.g. k-anonymity HIBP range API) instead.
+#     Breached-password screening at Cognito needs threat protection (PLUS plan). No Lambda trigger
+#     receives the password, so on ESSENTIALS (ADR-0018 default) it is not done; app/identity/
+#     password_screen.py (bundled list, no external call) is ready for any SchoolOS-hosted password
+#     step. Keeping ESSENTIALS for the pilot is lead decision D94 (ADR-0075 decision 6, PO to confirm).
 #   - BFF app client: confidential (secret kept server side), authorization code flow; the BFF always
 #     sends PKCE (S256). Access/ID tokens 10 min, refresh 12 h with rotation enabled.
 # Platform operator pool: separate pool, MFA "ON" for every operator (contract §5). Optional third app

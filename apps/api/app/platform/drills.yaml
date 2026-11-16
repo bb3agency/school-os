@@ -1,0 +1,54 @@
+# Incident and restore drills (wave F11-E; FR-PLT-090..109; docs/10 §9.2, docs/runbooks/drills.md).
+# Read by app/platform/drills.py. Changing a target changes the next report only: a restore drill
+# keeps the targets it was recorded against, and an incident drill report is computed on read.
+version: 1
+
+incident_drill:
+  # Steps SchoolOS records by itself on a drill incident (source "auto"), once each, at the time
+  # the action happened. The keys are fixed by app/platform/drills.py.
+  auto_steps:
+    - record_opened        # the record was opened (T0 is the noticed time on the record)
+    - school_listed        # the first affected school was added
+    - first_confirmation   # operator 1 confirmed the list
+    - confirmed            # operator 2 confirmed the list (C)
+    - contained            # status set to contained
+    - cert_in_reported     # the CERT-In report time was recorded (the recorded time)
+    - schools_notified     # every affected school is notified (told by hand in a drill)
+    - resolved             # status set to resolved
+    - closed               # status set to closed
+  # Steps an operator records by hand (source "operator"), once each, with the time they happened.
+  manual_steps:
+    - poc_contacted        # the CERT-In point of contact was reached
+    - cert_in_decision     # reportable to CERT-In, or not, decided
+    - evidence_preserved   # logs and snapshots kept (docs/11 §7.3)
+    - schools_phoned       # comms phoned every school (runbook template A)
+    - postmortem_done      # postmortem written (docs/templates/incident-postmortem.md)
+  # Targets, in minutes from the clock named in "from": t0 (noticed) or confirmed (C). The
+  # CERT-In target is the legal 6 hours (docs/08 PRV-017); the others are the incident-drill
+  # script's timed steps (docs/security/incident-drill.md §4).
+  targets:
+    record_opened: {from: t0, minutes: 15}
+    cert_in_decision: {from: t0, minutes: 60}
+    school_listed: {from: t0, minutes: 60}
+    confirmed: {from: t0, minutes: 60}
+    contained: {from: t0, minutes: 120}
+    cert_in_reported: {from: t0, minutes: 360}
+    schools_notified: {from: confirmed, minutes: 1440}
+
+restore_drill:
+  # docs/10 §10 (shared tier: data corruption, PITR) and §15.3 / NFR-AVL-005 (dedicated tier).
+  # A local drill is held to the shared targets; it is a lower bound, not production evidence.
+  targets:
+    local: {rpo_minutes: 15, rto_minutes: 240}
+    staging: {rpo_minutes: 15, rto_minutes: 240}
+    dedicated: {rpo_minutes: 15, rto_minutes: 480}
+  # The checklist (docs/security/drills/TEMPLATE.md "Checks"). Every check is recorded as pass,
+  # fail or skipped; a drill with a failed check cannot be recorded as passed.
+  checks:
+    - alembic_revision     # Alembic revision equals the release
+    - row_counts           # per-table row counts match the source or the PITR point
+    - rls_forced           # RLS ENABLE + FORCE on every tenant table
+    - no_bypassrls         # no sos_* role with BYPASSRLS or SUPERUSER
+    - audit_chains         # python -m app.audit.verify_all on the copy (schools and platform)
+    - tenant_isolation     # own school reads its rows; another school's context reads none
+    - app_health           # application health on the restored database (staging / dedicated)

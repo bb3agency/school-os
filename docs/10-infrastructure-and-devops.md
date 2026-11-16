@@ -276,6 +276,13 @@ Rotation gives one school a new DEK version and moves its C3 values to it; old v
 
 Values under `kb.queries` are counted by the census but re-encrypted only once the knowledge module registers its re-encryptor (`rotation.register_reencryptor`); until then a version they use is kept (reported as `values=<n>`).
 
+### 9.2 Runbook: record restore and incident drills (F11-E; FR-PLT-090..105)
+
+Full steps: [docs/runbooks/drills.md](runbooks/drills.md). Drills are recorded in the control plane (operator console **Drills** and **Incidents**; `app/platform/drills.py`, targets and checklist in `app/platform/drills.yaml`, tables `platform.restore_drills`, `platform.incident_drill_steps`, `platform.cert_in_contacts` of migration `0137_drills`; platform audit for every write).
+
+- **Restore drill.** Run it (staging PITR above, dedicated host §15.3, or `make restore-drill` locally), then record it: environment (`local`, `staging`, or `dedicated` with the host label), backup point, simulated failure (defaults to the restore start), restore start and finish, every check of the checklist (Alembic revision, row counts, RLS forced, no BYPASSRLS, audit chains, tenant isolation, application health: pass, fail or skipped) and the result. SchoolOS computes RPO = failure - backup point and RTO = finish - failure against the targets of §10 and §15.3 (shared and staging RPO 15 min / RTO 4 h, dedicated RPO 15 min / RTO 8 h; a local drill is held to the shared targets and is a lower bound only) and stores the targets with the record. Records are append-only. `make restore-drill` prints the figures to record as `control_plane_record` in its last output line; it only ever uses throwaway testcontainers Postgres and refuses to run outside `SOS_ENV=local|ci`.
+- **Incident drill.** Open an incident with "This is a drill" ticked and follow `docs/security/incident-drill.md`. A drill runs the real timeline (CERT-In T0 + 6 h, two-operator confirmation, school notice C + 24 h, the close gate) but never reaches a school (no notice pull, no school notification) and never pages the on-call (no `incident.clock_alert`). SchoolOS records the time of each step it sees; operators add the hand-kept ones. The drill report gives the minutes to each deadline against `drills.yaml` and passes only when every target is met and a **CERT-In point of contact** is designated (a platform owner designates one: name and role only).
+
 ## 10. Disaster recovery
 
 | Scenario | Strategy | Target |
@@ -380,7 +387,7 @@ All Python services share one image (`schoolos-python:dev`) with a read-only roo
 | `SOS_AUDIT_SIGNING_KEY_ARN` | none | Asymmetric KMS key (ECC_NIST_P256) signing daily audit archives |
 | `SOS_AUDIT_ARCHIVE_RETENTION_DAYS` | 1096 | Object Lock retention for audit archives |
 | `SOS_OTEL_EXPORTER_OTLP_ENDPOINT` | none | OTLP endpoint; no trace export when unset |
-| `SOS_EMAIL_PROVIDER` | `off` | Email delivery (staff invitation emails; `app/notifications/email.py`): `off` sends and queues nothing; `fake` keeps messages in memory (local/CI; refused in staging/prod); `ses` sends through Amazon SES v2 in `AWS_REGION` with the task role (needs `ses:SendEmail` on the sender identity) |
+| `SOS_EMAIL_PROVIDER` | `off` | Email delivery (staff invitation emails; `app/notifications/email.py`; also the control plane's invoice reminders and usage-threshold e-mails to the billing contact, docs/16 §5.8b, task `billing.send_emails`): `off` sends and queues nothing; `fake` keeps messages in memory (local/CI; refused in staging/prod); `ses` sends through Amazon SES v2 in `AWS_REGION` with the task role (needs `ses:SendEmail` on the sender identity) |
 | `SOS_EMAIL_FROM`, `SOS_EMAIL_APP_URL` | none | Required when email is on: the verified SES sender (`SchoolOS <no-reply@…>`) and the web app address used in links (public https in staging/prod; each dedicated host its own) |
 | `SOS_EMAIL_SES_CONFIGURATION_SET` | none | Optional SES configuration set (bounce and complaint events) |
 | `SOS_BILLING_SUPPLIER_LEGAL_NAME`, `SOS_BILLING_SUPPLIER_GSTIN`, `SOS_BILLING_SUPPLIER_STATE_CODE` | dev placeholders, `37` | Supplier block on GST invoices (placeholders refused in staging/prod) |

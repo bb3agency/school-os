@@ -630,6 +630,8 @@ incidents = Table(
     # 0069_incident_reopen_notice (D49): confirmed reopens, pulled by each school.
     Column("reopen_count", Integer, nullable=False),
     Column("last_reopened_at", DateTime(timezone=True)),
+    # 0137_drills (F11-E): a drill never reaches a school; frozen by a trigger.
+    Column("is_drill", Boolean, nullable=False),
     Column("created_at", DateTime(timezone=True)),
     Column("updated_at", DateTime(timezone=True)),
     Column("version", Integer),
@@ -650,6 +652,51 @@ incident_schools = Table(
     # 0069_incident_reopen_notice (D49): the reopen count this school last stored.
     Column("reopen_pulled", Integer, nullable=False),
     Column("reopen_pulled_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+# 0137_drills (F11-E; FR-PLT-090..109): the drill timeline, the CERT-In point of contact (name
+# and role only) and restore drill records. No school data.
+incident_drill_steps = Table(
+    "incident_drill_steps",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("incident_id", Uuid, nullable=False),
+    Column("step", Text, nullable=False),
+    Column("at", DateTime(timezone=True), nullable=False),
+    Column("source", Text, nullable=False),
+    Column("recorded_by", Uuid),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+cert_in_contacts = Table(
+    "cert_in_contacts",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("role_title", Text, nullable=False),
+    Column("designated_by", Uuid, nullable=False),
+    Column("designated_at", DateTime(timezone=True), nullable=False),
+    Column("ended_at", DateTime(timezone=True)),
+    Column("ended_by", Uuid),
+    Column("created_at", DateTime(timezone=True)),
+)
+
+restore_drills = Table(
+    "restore_drills",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("environment", Text, nullable=False),
+    Column("host_label", Text),
+    Column("backup_point_at", DateTime(timezone=True), nullable=False),
+    Column("failure_at", DateTime(timezone=True), nullable=False),
+    Column("restore_started_at", DateTime(timezone=True), nullable=False),
+    Column("restore_finished_at", DateTime(timezone=True), nullable=False),
+    Column("checks", JSONB, nullable=False),
+    Column("result", Text, nullable=False),
+    Column("rpo_target_minutes", Integer, nullable=False),
+    Column("rto_target_minutes", Integer, nullable=False),
+    Column("recorded_by", Uuid, nullable=False),
     Column("created_at", DateTime(timezone=True)),
 )
 
@@ -713,4 +760,47 @@ whatsapp_relay_envelopes = Table(
     Column("sealed", LargeBinary, nullable=False),
     Column("received_at", DateTime(timezone=True)),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+# Billing e-mails from the control plane (0138; FR-PLT-019, FR-PLT-021; D94). No address,
+# subject or body is stored; no student data.
+invoice_reminders = Table(
+    "invoice_reminders",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("invoice_id", Uuid, nullable=False),
+    Column("reminder_key", Text, nullable=False),
+    Column("offset_days", SmallInteger, nullable=False),
+    Column("send_on", Date, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("template_key", Text, nullable=False),
+    Column("template_version", SmallInteger, nullable=False),
+    Column("with_payment_link", Boolean, nullable=False),
+    Column("error_code", Text),
+    Column("claimed_at", DateTime(timezone=True)),
+    Column("sent_at", DateTime(timezone=True)),
+)
+
+invoice_reminder_pauses = Table(
+    "invoice_reminder_pauses",
+    metadata,
+    Column("invoice_id", Uuid, primary_key=True),
+    Column("paused_by", Uuid, nullable=False),
+    Column("paused_at", DateTime(timezone=True)),
+    Column("reason", Text, nullable=False),
+)
+
+usage_threshold_emails = Table(
+    "usage_threshold_emails",
+    metadata,
+    Column("tenant_id", Uuid, primary_key=True),
+    Column("metric", Text, primary_key=True),
+    Column("threshold", SmallInteger, primary_key=True),
+    Column("period_start", Date, primary_key=True),
+    Column("status", Text, nullable=False),
+    Column("template_key", Text, nullable=False),
+    Column("template_version", SmallInteger, nullable=False),
+    Column("error_code", Text),
+    Column("claimed_at", DateTime(timezone=True)),
+    Column("sent_at", DateTime(timezone=True)),
 )

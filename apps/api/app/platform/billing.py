@@ -38,9 +38,9 @@ from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.platform import meters, tenant_audit
 from app.platform import models as m
 from app.platform import repository as repo
-from app.platform import tenant_audit
 from app.platform.common import (
     SYSTEM,
     Actor,
@@ -1370,6 +1370,7 @@ def billing_summary(s: Session, tenant_id: uuid.UUID) -> HbBillingSummary | None
         )
     ).scalar_one()
     on, amount = next_invoice(s, sub)
+    latest = repo.latest_usage(s, tenant_id)
     return HbBillingSummary(
         plan_code=plan["code"],
         plan_name=plan["name"],
@@ -1385,6 +1386,13 @@ def billing_summary(s: Session, tenant_id: uuid.UUID) -> HbBillingSummary | None
         amount_due_inr=round_paise(max(Decimal(due), Decimal("0.00"))),
         next_invoice_on=on,
         next_invoice_amount_inr=amount,
+        # ADR-0076: the latest counts (from the host's own heartbeat) against the plan's limits.
+        usage_date=latest["usage_date"] if latest is not None else None,
+        usage=(
+            meters.against_limits(dict(plan["limits"] or {}), meters.usage_fields(latest))
+            if latest is not None
+            else []
+        ),
     )
 
 

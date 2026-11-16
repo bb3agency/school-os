@@ -1411,6 +1411,12 @@ SPECS: dict[tuple[str, str], Builder] = {
         {"status": "active"},
         _if_match(W.version_of(a, "core.memberships", _target(w).membership_id)),
     ),
+    # FR-IAM-017 (ADR-0075): clear a colleague's sign-in lockout (user.manage, step-up).
+    ("POST", "/api/v1/users/{user_id}/sign-in-unlock"): lambda w, r, a: (
+        f"/api/v1/users/{_target(w).user_id}/sign-in-unlock",
+        None,
+        {},
+    ),
     ("PUT", "/api/v1/users/{user_id}/roles"): lambda w, r, a: (
         f"/api/v1/users/{_target(w).user_id}/roles",
         {"roles": ["teacher"]},

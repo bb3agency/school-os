@@ -681,12 +681,21 @@ export function f4Answer(
   if (isF4Operator(subject)) {
     // FA-13: the operator invoice detail and its payment links (platform.invoices.manage).
     const invoice =
-      /^\/api\/v1\/platform\/invoices\/([0-9a-f-]{36})(\/payments|\/payment-links)?$/.exec(path);
+      /^\/api\/v1\/platform\/invoices\/([0-9a-f-]{36})(\/payments|\/payment-links|\/reminders)?$/.exec(
+        path,
+      );
     const known = invoice?.[1] === F4_IDS.invoiceOpen || invoice?.[1] === F4_IDS.invoiceOff;
     if (invoice && known && get) {
       const invoiceId = invoice[1] ?? "";
       if (!invoice[2]) return [200, operatorInvoice(invoiceId)];
       if (invoice[2] === "/payments") return [200, [] satisfies Schemas["PaymentOut"][]];
+      if (invoice[2] === "/reminders") {
+        // FR-PLT-067: the reminders card (e-mail off, no steps in this stand-in).
+        return [
+          200,
+          { enabled: false, paused: false, steps: [] } satisfies Schemas["InvoiceRemindersOut"],
+        ];
+      }
       const enabled = invoiceId === F4_IDS.invoiceOpen;
       return [
         200,

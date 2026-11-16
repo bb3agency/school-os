@@ -566,6 +566,18 @@
           "sentTitle": "ఆహ్వాన ఇమెయిల్ పంపబడింది",
           "sentBody": "కొన్ని నిమిషాల్లో చేరాలి. ఆహ్వానం {date} వరకు పనిచేస్తుంది.",
           "noEmail": "ఈ వ్యక్తికి ఇమెయిల్ చిరునామా లేదు, కాబట్టి ఆహ్వానాన్ని ఇమెయిల్ చేయలేము. వివరాలను సవరించు ద్వారా ఒకటి జోడించండి, లేదా వారి సైన్-ఇన్ IDని మీరే ఇవ్వండి."
+        },
+        "unlock": {
+          "title": "సైన్-ఇన్ లాకౌట్",
+          "body": "చాలా సార్లు సైన్-ఇన్ విఫలమైన తర్వాత, SchoolOS మళ్లీ ప్రయత్నించే ముందు ఆ వ్యక్తిని వేచి ఉండేలా చేస్తుంది. {name} లాక్ అయి ఉండి, తాము ఎవరో నిర్ధారించుకుంటే, మీరు ఇక్కడ అన్‌లాక్ చేయవచ్చు.",
+          "button": "సైన్-ఇన్ అన్‌లాక్ చేయండి",
+          "dialogTitle": "{name} కోసం సైన్-ఇన్ అన్‌లాక్ చేయాలా?",
+          "dialogBody": "ఇది ఈ వ్యక్తి విఫలమైన సైన్-ఇన్‌ల SchoolOS లెక్కను ఏ చిరునామా నుండైనా, ఈ ఆఫీసు చిరునామా నుండి తొలగిస్తుంది. వారి పాస్‌వర్డ్ మారదు.",
+          "consequence": "వారు వెంటనే మళ్లీ సైన్ ఇన్ చేయడానికి ప్రయత్నించవచ్చు. అన్‌లాక్ ఆడిట్ లాగ్‌లో నమోదు అవుతుంది.",
+          "unlockedTitle": "సైన్-ఇన్ అన్‌లాక్ అయింది",
+          "unlockedBody": "{name} ఇప్పుడు మళ్లీ సైన్ ఇన్ చేయవచ్చు. సైన్-ఇన్ పేజీ ఇంకా వారి పాస్‌వర్డ్‌ను తిరస్కరిస్తే, సైన్-ఇన్ సేవ సొంత లాక్ కొద్దిసేపటిలో దానంతటదే ముగుస్తుంది.",
+          "notLockedTitle": "ఈ వ్యక్తి లాక్ అవ్వలేదు",
+          "notLockedBody": "అన్‌లాక్ చేయవలసింది ఏమీ లేదు. {name} ఇంకా సైన్ ఇన్ చేయలేకపోతే, వారి ఇ-మెయిల్ చిరునామాను, వారు సైన్-ఇన్ కోడ్ ఏర్పాటు చేసుకున్నారో లేదో సరిచూడండి."
         }
       },
       "errors": {
@@ -859,7 +871,8 @@
       },
       "incidents": "సంఘటనలు",
       "groups": "పాఠశాల సమూహాలు",
-      "whatsappRelay": "WhatsApp రిలే"
+      "whatsappRelay": "WhatsApp రిలే",
+      "drills": "Drills"
     },
     "noStudentData": "ప్లాట్‌ఫామ్ అడ్మిన్ ప్యానెల్‌లో విద్యార్థుల రికార్డులు ఎప్పుడూ కనిపించవు.",
     "dashboard": {
@@ -1473,7 +1486,68 @@
         }
       },
       "pagesLabel": "ఇన్‌వాయిస్‌ల పేజీలు",
-      "groupInvoice": "సమూహ ఇన్‌వాయిస్"
+      "groupInvoice": "సమూహ ఇన్‌వాయిస్",
+      "reminders": {
+        "title": "చెల్లింపు గుర్తుచేతలు",
+        "description": "ఈ ఇన్వాయిస్ గురించి పాఠశాల బిల్లింగ్ సంప్రదింపు వ్యక్తికి వెళ్లే ఇ-మెయిల్‌లు. ప్రతి దశ దాని రోజున ఒక్కసారి మాత్రమే పంపబడుతుంది; చిరునామా, పాఠ్యం ఉంచబడవు.",
+        "colStep": "దశ",
+        "colDay": "రోజు",
+        "colStatus": "స్థితి",
+        "colLink": "చెల్లింపు లింక్",
+        "noDay": "ఇన్వాయిస్ జారీ అయినప్పుడు నిర్ణయించబడుతుంది",
+        "step": {
+          "issued": "ఇన్వాయిస్ జారీ అయింది",
+          "due_soon": "గడువు తేదీకి 3 రోజుల ముందు",
+          "due_today": "గడువు తేదీన",
+          "overdue_7": "గడువు దాటి 7 రోజులు",
+          "overdue_14": "గడువు దాటి 14 రోజులు"
+        },
+        "status": {
+          "sent": "పంపబడింది",
+          "outcome_unknown": "ఫలితం తెలియదు",
+          "rejected": "తిరస్కరించబడింది",
+          "scheduled": "షెడ్యూల్ అయింది",
+          "not_sent": "పంపబడలేదు"
+        },
+        "statusNote": {
+          "outcome_unknown": "ఇ-మెయిల్ సేవ దీన్ని పంపి ఉండవచ్చు. ఇది మళ్లీ పంపబడదు.",
+          "rejected": "ఇ-మెయిల్ సేవ చిరునామాను తిరస్కరించింది. పాఠశాల బిల్లింగ్ ఖాతాలో బిల్లింగ్ సంప్రదింపు ఇ-మెయిల్‌ను సరిచూడండి."
+        },
+        "linkYes": "చేర్చబడింది",
+        "linkNo": "చేర్చబడలేదు",
+        "emptyTitle": "గుర్తుచేత దశలు లేవు",
+        "emptyBody": "ఈ ఇన్వాయిస్‌కు గుర్తుచేత దశలు లేవు.",
+        "emailOffTitle": "ఇ-మెయిల్ ఏర్పాటు చేయలేదు",
+        "emailOffBody": "ఏ ఇ-మెయిల్ సేవా ఏర్పాటు చేయలేదు, కాబట్టి గుర్తుచేతలు పంపబడవు. ఇప్పుడు రోజు దాటిన దశలు తర్వాత పంపబడవు.",
+        "pausedTitle": "గుర్తుచేతలు నిలిపివేయబడ్డాయి",
+        "pausedBy": "{date}న {name} నిలిపివేశారు.",
+        "pauseReason": "కారణం: {reason}",
+        "pausedNote": "నిలిపివేసి ఉన్నంత వరకు ఏ గుర్తుచేతా పంపబడదు. మళ్లీ ప్రారంభించిన తర్వాత, 2 రోజులకు పైగా ముందు రోజు దాటిన దశ పంపబడదు.",
+        "unknownOperator": "ఒక ఆపరేటర్",
+        "pause": "గుర్తుచేతలు నిలిపివేయండి",
+        "pauseTitle": "చెల్లింపు గుర్తుచేతలను నిలిపివేయాలా?",
+        "pauseBody": "పాఠశాల తర్వాత చెల్లించడానికి ఒప్పుకున్నప్పుడు లేదా ఇన్వాయిస్‌పై వివాదం ఉన్నప్పుడు దీన్ని ఉపయోగించండి. నిలిపివేత, దాని కారణం రికార్డులో ఉంచబడతాయి.",
+        "pauseConsequence": "మీరు మళ్లీ ప్రారంభించే వరకు ఈ ఇన్వాయిస్ కోసం బిల్లింగ్ సంప్రదింపు వ్యక్తికి గుర్తుచేత ఇ-మెయిల్‌లు వెళ్లవు.",
+        "reason": "వాటిని ఎందుకు నిలిపివేస్తున్నారు?",
+        "resume": "గుర్తుచేతలు మళ్లీ ప్రారంభించండి",
+        "resumeTitle": "చెల్లింపు గుర్తుచేతలను మళ్లీ ప్రారంభించాలా?",
+        "resumeBody": "తర్వాత రావలసిన దశ నుండి గుర్తుచేతలు మళ్లీ మొదలవుతాయి.",
+        "resumeConsequence": "2 రోజులకు పైగా ముందు రోజు దాటిన దశలు ఆలస్యంగా పంపబడవు.",
+        "errors": {
+          "invalid_state": {
+            "title": "గుర్తుచేతలను మార్చలేరు",
+            "body": "ఇంకా చెల్లించని, జారీ అయిన ఇన్వాయిస్‌కు మాత్రమే నిలిపివేయగల గుర్తుచేతలు ఉంటాయి. కార్డ్ ఇప్పుడు ఇన్వాయిస్ ప్రస్తుత స్థితిని చూపుతోంది."
+          },
+          "already_paused": {
+            "title": "ఇప్పటికే నిలిపివేయబడ్డాయి",
+            "body": "మరొకరు ఈ గుర్తుచేతలను ఇప్పటికే నిలిపివేశారు. ఎవరు, ఎందుకు అనేది కార్డ్ ఇప్పుడు చూపుతోంది."
+          },
+          "not_paused": {
+            "title": "నిలిపివేయబడలేదు",
+            "body": "ఈ గుర్తుచేతలు ఇప్పటికే మళ్లీ ప్రారంభించబడ్డాయి, బహుశా మరొకరి ద్వారా. కార్డ్ ఇప్పుడు వాటి ప్రస్తుత స్థితిని చూపుతోంది."
+          }
+        }
+      }
     },
     "usage": {
       "title": "వినియోగం మరియు కోటాలు",
@@ -2056,6 +2130,14 @@
         "reopen_changed": {
           "title": "ఘటన మారింది",
           "body": "ఘటన మళ్లీ తెరవబడింది. పేజీని మళ్లీ లోడ్ చేసి మళ్లీ నమోదు చేయండి."
+        },
+        "drill_step_recorded": {
+          "title": "This step is already recorded",
+          "body": "Each drill step is recorded once. Reload the page to see its time."
+        },
+        "not_a_drill": {
+          "title": "This is a real incident",
+          "body": "Drill steps and drill reports are for drills only."
         }
       },
       "reopenToldChannel": "పాఠశాలకు ఎలా చెప్పారు",
@@ -2063,7 +2145,12 @@
         "phone": "ఫోన్ ద్వారా",
         "email": "ఇ-మెయిల్ ద్వారా",
         "in_person": "నేరుగా కలిసి"
-      }
+      },
+      "colKind": "Kind",
+      "drill": "Drill",
+      "isDrillLabel": "This is a drill (a rehearsal: no school sees it and no alert pages the on-call)",
+      "drillTitle": "This incident is a drill",
+      "drillBody": "It runs the same clocks, confirmations and close rules as a real incident, but no school ever sees it. Record each step as you rehearse it; the drill report below shows the minutes to every deadline."
     },
     "groups": {
       "title": "పాఠశాల సమూహాలు",
@@ -2263,6 +2350,135 @@
           "body": "ఈ WhatsApp వ్యాపార ఖాతా మరో పాఠశాలకు వెళ్తోంది. ముందుగా అక్కడ ఆఫ్ చేయండి."
         }
       }
+    },
+    "drills": {
+      "title": "Drills",
+      "description": "The CERT-In point of contact and the restore drills SchoolOS has run, with the RPO and RTO achieved against the targets. Incident drills are incidents opened as a drill.",
+      "noPermissionTitle": "You cannot see drills",
+      "noPermissionBody": "Ask a platform owner for a role that can read incidents or drills.",
+      "loading": "Loading…",
+      "loadErrorTitle": "Could not load",
+      "loadErrorBody": "Reload the page. If it keeps failing, tell the platform team.",
+      "contactTitle": "CERT-In point of contact",
+      "contactDescription": "The person who files SchoolOS's report to CERT-In within 6 hours of noticing an incident. Name and role only; reach them through the on-call list.",
+      "contactCurrent": "{name}, {role}. Designated {when}.",
+      "contactNoneTitle": "No CERT-In point of contact designated",
+      "contactNoneBody": "A platform owner must designate one before the pilot. A drill does not pass without one.",
+      "contactDesignate": "Designate",
+      "contactReplace": "Replace",
+      "contactDialogTitle": "Designate the CERT-In point of contact",
+      "contactDialogBody": "Type the name and role only. No phone number, e-mail address or other number.",
+      "contactName": "Name",
+      "contactRole": "Role",
+      "contactRoleHint": "For example: security lead.",
+      "restoreTitle": "Restore drills",
+      "restoreDescription": "Each restore drill as run: where, the backup point restored, the restore times and the checks. RPO is the failure time minus the backup point; RTO is the finish minus the failure time.",
+      "record": "Record restore drill",
+      "recordTitle": "Record a restore drill",
+      "recordBody": "Use the figures from the drill as run (the local helper prints them). Labels, times and check results only.",
+      "recordConsequence": "The record cannot be changed afterwards.",
+      "environmentLabel": "Environment",
+      "environments": {
+        "local": "Local (synthetic)",
+        "staging": "Staging",
+        "dedicated": "Dedicated host"
+      },
+      "environmentWithHost": "{environment} ({host})",
+      "hostLabel": "Host label",
+      "hostLabelHint": "Required for a dedicated host. Lower-case letters, digits and hyphens.",
+      "fields": {
+        "backup_point_at": "Backup point",
+        "failure_at": "Failure declared",
+        "restore_started_at": "Restore started",
+        "restore_finished_at": "Restore finished"
+      },
+      "hints": {
+        "backup_point_at": "The newest transaction the restore recovered.",
+        "failure_at": "Leave empty to use the restore start.",
+        "restore_started_at": "When the restore began.",
+        "restore_finished_at": "When the copy passed its checks and served again."
+      },
+      "checksLegend": "Checks",
+      "checks": {
+        "alembic_revision": "Alembic revision equals the release",
+        "row_counts": "Row counts match the source",
+        "rls_forced": "RLS on every school table",
+        "no_bypassrls": "No role bypasses RLS",
+        "audit_chains": "Audit chains verify on the copy",
+        "tenant_isolation": "One school cannot read another",
+        "app_health": "Application health on the copy"
+      },
+      "checkResults": {
+        "pass": "Pass",
+        "fail": "Fail",
+        "skipped": "Skipped"
+      },
+      "resultLabel": "Result",
+      "results": {
+        "passed": "Passed",
+        "failed": "Failed"
+      },
+      "colRestoreStarted": "Restore started",
+      "colEnvironment": "Environment",
+      "colRpo": "RPO",
+      "colRto": "RTO",
+      "colChecks": "Checks",
+      "colResult": "Result",
+      "minutesOf": "{minutes} of {target} min",
+      "checksSummary": "{pass} pass, {fail} fail, {skipped} skipped",
+      "emptyTitle": "No restore drills yet",
+      "emptyBody": "Record the first drill after running it on staging or a dedicated host.",
+      "reportTitle": "Drill report",
+      "reportDescription": "Each step with its time, and the minutes to every deadline against the targets.",
+      "reportPassed": "Passed",
+      "reportNotPassed": "Not passed yet",
+      "targetsMet": "{met} of {total} targets met",
+      "certInDue": "CERT-In due {when}",
+      "targetsCaption": "Deadlines and minutes achieved",
+      "colStep": "Step",
+      "colFrom": "Clock",
+      "colTarget": "Target (min)",
+      "colAchieved": "Achieved (min)",
+      "colMet": "Met",
+      "met": "Met",
+      "missed": "Missed",
+      "notReached": "Not reached",
+      "clocks": {
+        "t0": "From T0",
+        "confirmed": "From confirmation"
+      },
+      "sources": {
+        "auto": "recorded by SchoolOS",
+        "operator": "recorded by hand"
+      },
+      "timelineLine": "{when} (T0 + {minutes} min): {step}, {source}",
+      "recordStep": "Record a step",
+      "recordStepTitle": "Record a drill step",
+      "stepLabel": "Step",
+      "stepAt": "When it happened",
+      "steps": {
+        "record_opened": "Record opened",
+        "school_listed": "First school listed",
+        "first_confirmation": "First confirmation",
+        "confirmed": "Second confirmation",
+        "contained": "Contained",
+        "cert_in_reported": "CERT-In reported",
+        "schools_notified": "Every school notified",
+        "resolved": "Resolved",
+        "closed": "Closed",
+        "poc_contacted": "CERT-In contact reached",
+        "cert_in_decision": "CERT-In decision taken",
+        "evidence_preserved": "Evidence preserved",
+        "schools_phoned": "Schools phoned",
+        "postmortem_done": "Postmortem written"
+      },
+      "errors": {
+        "date_in_future": {
+          "title": "A time is in the future",
+          "body": "Use the times the drill actually ran."
+        }
+      },
+      "stepUnknown": "Other step"
     }
   },
   "errors": {
@@ -2818,7 +3034,8 @@
       "platformSignIn": "ప్లాట్‌ఫామ్ అడ్మిన్ ప్యానెల్‌లోకి సైన్ ఇన్ చేయండి",
       "supportBody": "మీ SchoolOS సపోర్ట్ సెషన్ ముగిసింది. మళ్లీ చూడాలంటే, అడ్మిన్ ప్యానెల్ నుండి ఆమోదించిన అభ్యర్థనను తెరవండి.",
       "supportBack": "బ్రేక్-గ్లాస్ అభ్యర్థనలకు తిరిగి వెళ్లండి",
-      "homeLink": "SchoolOS హోమ్ పేజీ"
+      "homeLink": "SchoolOS హోమ్ పేజీ",
+      "retryIn": "సైన్ ఇన్ ప్రయత్నాలు చాలా ఎక్కువయ్యాయి. {minutes, plural, one {# నిమిషం} other {# నిమిషాల}} తర్వాత మళ్లీ ప్రయత్నించండి. ఇది మళ్లీ మళ్లీ వస్తే, మీ పాఠశాల ఆఫీస్ అడ్మిన్‌ను మీ సైన్ ఇన్ అన్‌లాక్ చేయమని అడగండి."
     },
     "support": {
       "bannerTitle": "SchoolOS సపోర్ట్ యాక్సెస్ (చూడటానికి మాత్రమే)",
@@ -2911,7 +3128,11 @@
     "writeOffAboveDue": "ఇది లైన్‌పై ఇంకా బాకీ ఉన్నదానికంటే ఎక్కువ. బాకీ మొత్తానికి లేదా తక్కువకు తగ్గించండి.",
     "invalidAdmissionNo": "అక్షరాలు, అంకెలు, / . _ - మాత్రమే వాడండి (గరిష్టంగా 32).",
     "allocationsDoNotAddUp": "ప్రతి విద్యార్థి మొత్తాలు చెల్లింపుకు సరిపోవాలి.",
-    "invalidWabaId": "ఖాతా ఐడీని నమోదు చేయండి: 5 నుండి 32 అంకెలు."
+    "invalidWabaId": "ఖాతా ఐడీని నమోదు చేయండి: 5 నుండి 32 అంకెలు.",
+    "nameAndRoleOnly": "Type the name and role only: no digits and no e-mail address.",
+    "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
+    "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
+    "failedCheck": "A drill with a failed check is recorded as failed."
   },
   "support": {
     "piiWarningTitle": "విద్యార్థుల వ్యక్తిగత వివరాలు చేర్చవద్దు",
