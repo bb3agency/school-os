@@ -1192,6 +1192,20 @@ Four small items the earlier waves left open. Lead defaults, PO to confirm.
 
 *As built (wave F9, 2026-11-16):* US-4501..US-4504 are built (migration `0132_followups`), API and web.
 
+#### C48 · Follow-ups of wave F9 (wave F10)
+
+Four small items wave F9 left open. Lead defaults, PO to confirm.
+
+**US-4801** · As the school's accountant, I want the "Compare with Tally" check to compare each sponsor's ledger and to leave what sponsors paid out of the families' balances, so that sponsored students do not show differences that are not there. [FR-TALLY-036..FR-TALLY-042]
+
+**US-4802** · As a CBSE school's principal, I want the disclosure's staff strength by category to come from the staff register when we count teachers from it, so that drivers, ayahs and office staff who never sign in are counted too. [FR-DISC-024..FR-DISC-028]
+
+**US-4803** · As the school's privacy contact, I want a staff register person's access report to include the school policies they acknowledged and the wellbeing training they attended through their login, so that their report is as complete as a member's. [FR-STF-047..FR-STF-053]
+
+**US-4804** · As the office admin, I want to be told when an admission or a fee plan makes a family qualify for a sibling concession, so that I ask for it in time instead of finding it at the year's end; nothing is asked or applied by itself. [FR-FEE-266..FR-FEE-274]
+
+*As built (wave F10, 2026-11-16):* US-4801..US-4804 are built (migration `0135_f9_followups` for US-4804), API and web.
+
 ## 5. Data-quality rules catalog (initial)
 
 | Rule | Checks | Default severity | Explanation template (EN) |

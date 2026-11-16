@@ -2396,7 +2396,7 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-TALLY-032 | The mapping (`PUT /tally/vouchers/settings`) MUST take `sponsor_ledgers` (sponsor id → Tally ledger name, the same ledger-name rules as every mapping) and `GET` MUST list every sponsor of the school with its mapped ledger and the default; another school's or an unknown sponsor id answers 422 `unknown_sponsor`. | T |
 | FR-TALLY-033 | A sponsor without a mapped ledger MUST use a ledger named exactly as the sponsor on the receipt (`payer.name`, cut to `ledger_name_max_length`): Tally refuses the voucher until the accountant creates or maps that ledger, which is safer than crediting the family. `sponsor_party` `student` MUST keep the family's party (the behaviour before wave F9). | T |
 | FR-TALLY-034 | The voucher narration MUST say who paid and for whom ("paid by <sponsor> for <student> (<class>)"); the preview MUST count the vouchers posted to a sponsor's ledger (`sponsor_vouchers`). | T |
-| FR-TALLY-035 | The settings change MUST be audited `tally.export_settings.updated` with `sponsor_party` and the number of sponsors mapped (never names or ledgers); migration `0128_followups` adds `sponsor_party` and `sponsor_ledgers` to `ops.tally_export_settings` (`sos_app` UPDATE on both). *(The ledger-vs-Tally check still compares students' balances; a sponsor's ledger is not checked: owner question.)* | T |
+| FR-TALLY-035 | The settings change MUST be audited `tally.export_settings.updated` with `sponsor_party` and the number of sponsors mapped (never names or ledgers); migration `0128_followups` adds `sponsor_party` and `sponsor_ledgers` to `ops.tally_export_settings` (`sos_app` UPDATE on both). *(Wave F10 answers the open question: the ledger-vs-Tally check compares sponsor ledgers too and leaves the sponsor-paid share out of the students' side, FR-TALLY-036..042, §3.58.)* | T |
 
 **A `staff` subject kind for people in the staff register (US-4504; ADR-0048..0050, ADR-0067; docs/08 §24).**
 
@@ -2406,12 +2406,71 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 | FR-STF-042 | A `staff` subject MUST NOT be verified by `staff_sign_in` (no login to check) or `guardian_phone_on_record`; nominations are allowed (adults). Requests about staff subjects are visible to every `privacy.read` holder (as for members) and are found by `subject.staff_member_id` in the search; the label is the register name. | T |
 | FR-STF-043 | The access report of a `staff` subject MUST show the register entry (phone as its last four digits), verification status and trainings attended (`staff.service.subject_report`, record classes `staff_register`, `staff_safety_records`, `staff_training_attendance`), released with the same maker-checker as every report. | T |
 | FR-STF-044 | Committee seats (FC-05, `committee_members`) MUST be reported for a `staff` subject through the login linked to the entry, if any (staff seats always name a login). | T |
-| FR-STF-045 | Every other contributor MUST return nothing for a `staff` subject (the breach register lists members by login only; no `None` id may match other people's rows); `app/privacy/subjects.yaml` lists `staff` for `staff`, `compliance` and `privacy`. | T |
+| FR-STF-045 | Every other contributor MUST return nothing for a `staff` subject (the breach register lists members by login only; no `None` id may match other people's rows); `app/privacy/subjects.yaml` lists `staff` for `staff`, `compliance` and `privacy`. *(Wave F10: policy acknowledgements and wellbeing training of the linked login are reported too, FR-STF-047..053, §3.58.)* | T |
 | FR-STF-046 | Migration `0128_followups` MUST add `ops.privacy_requests.staff_member_id` (composite FK to `ops.staff_members`, `ON DELETE SET NULL`) and rebuild the subject CHECKs from 0066's definitions; its downgrade refuses while staff-subject requests exist. The web "Log a request" form MUST offer "A person in the staff register" (needs `staff.read`); English strings. | T |
 
 *As built (wave F9, 2026-11-16):* FR-DISC-020..023, FR-PTM-031..038, FR-TALLY-031..035 and FR-STF-041..046 are built and tested (`tests/disclosure/test_teacher_source.py`, `tests/messaging/test_ptm_cancellations.py`, `tests/messaging/test_purpose_check.py`, `tests/tally/test_sponsor_party.py`, `tests/privacy/test_staff_subject.py`, `tests/migrations/test_0128_followups.py`, the security registries and the web suites).
 
 
+
+
+### 3.58 Follow-ups of wave F9 (FR-TALLY-036..045, FR-DISC-024..030, FR-STF-047..055, FR-FEE-266..275) (wave F10)
+
+Four small items left open by wave F9 (US-4801..US-4804; migration `0135_f9_followups`, only for item 4). All *(lead default, PO to confirm)*.
+
+**Sponsor ledgers in the ledger-vs-Tally check (US-4801; FR-TALLY-031..035 follow-up; ADR-0032 unchanged: read-only).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-TALLY-036 | With `sponsor_party` `sponsor` (the default), `GET /tally/vouchers/check` MUST compare each sponsor ledger the voucher export posts to, next to the students' and the receivable ledger; with `student` it MUST compare as before wave F10 (sponsor receipts stay on the family's party). | T |
+| FR-TALLY-037 | With `sponsor_party` `sponsor`, what SchoolOS says a student owed MUST leave out the sponsor-paid share: the `payment`, `payment_reversal` and `refund` ledger entries of the student's sponsor receipts (FM-11, `fin.sponsor_payment_receipts`) up to Tally's as-of date (`fees.service.sponsor_shares_as_of`), in party mode `student` and `receivable` alike. | T |
+| FR-TALLY-038 | Each sponsor ledger MUST be the export's own: the ledger mapped in `sponsor_ledgers`, else the payer name printed on the receipt (cut as the export cuts it, FR-TALLY-033); SchoolOS's balance is what those receipts moved (net of cancellations and refunds; a credit, negative); the row says `kind` `sponsor` and how many students the receipts were for. Rows carry `kind` `student`, `receivable` or `sponsor`. | T |
+| FR-TALLY-039 | A sponsor ledger missing from the last snapshot while SchoolOS shows a balance MUST be listed `missing_in_tally`; a sponsor ledger named like a student's or the receivable ledger already compared is compared once (no second row). | T |
+| FR-TALLY-040 | The answer MUST say `sponsor_party`, `sponsor_ledgers` (sponsor ledgers compared) and `sponsor_share` (what sponsors paid up to the as-of date, 0 with `student`); totals include the sponsor rows. | T |
+| FR-TALLY-041 | Nothing is corrected in SchoolOS or Tally; the check keeps `finance.read` school-wide, the connector and fees gates (404) and RLS (another school's sponsors are never read). Logs carry counts only. | T |
+| FR-TALLY-042 | The web "Compare with Tally" card MUST show each row's kind, what sponsors paid and where it is compared; English strings (Telugu `reviewed: false`). | T |
+| FR-TALLY-043..045 | Reserved. | |
+
+**Staff strength by category from the staff register (US-4802; FR-DISC-020..023 follow-up; ADR-0051, ADR-0067).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-DISC-024 | The draft's `teacher_count_source` MUST also drive `staff_by_category`: with `staff_register` chosen and the register on, the table MUST be the register's working people per register category (`staff.service.staff_counts().by_category`, labels and order of `app/staff/config.yaml`: Teaching, Office and other non-teaching, Transport, Support), categories with nobody left out, and a total; counts only, never names. Lead default: the principal is counted in the category recorded for them in the register (no separate row). | T |
+| FR-DISC-025 | Each derived value of the draft MUST say `from_staff_register` (true for `teachers_total`, `teacher_section_ratio` and `staff_by_category` while the register is used); the web MUST mark those items "From the staff register". | T |
+| FR-DISC-026 | When the register is switched off after it was chosen, `staff_by_category` MUST fall back to memberships (principal, teachers, other staff), as `teachers_total` does (FR-DISC-023); the choice is kept and the draft says so. | T |
+| FR-DISC-027 | `disclosure.published` MUST record `register_items` (the item keys the register filled in that snapshot; empty when memberships were used). An empty register publishes no category table. | T |
+| FR-DISC-028 | No new route, permission or column; another school's register is never counted (RLS). | T |
+| FR-DISC-029..030 | Reserved. | |
+
+**Policy acknowledgements and wellbeing training in a staff subject's access report (US-4803; FR-STF-041..046 follow-up; ADR-0048, ADR-0067; docs/08 §24).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-STF-047 | The access report of a `staff` subject MUST include the policy acknowledgements (FC-10, `compliance.policies.subject_report`) of the login linked to the register entry, if any. | T |
+| FR-STF-048 | It MUST include the wellbeing training sessions (FR-WEL-029, `compliance.wellbeing.subject_report`) attended by that login. | T |
+| FR-STF-049 | Contributors holding staff data by login MUST resolve the login through `staff.service.subject_login()` (a `member` subject's membership, a `staff` subject's linked login, else none), so the sections are the same as the member's own; committees (FR-STF-044) use it too. | T |
+| FR-STF-050 | An entry without a login, an unknown or another school's entry, and other subject kinds MUST get nothing from these contributors (no `None` login may match anyone's rows). | T |
+| FR-STF-051 | Another login's acknowledgements or sessions MUST never appear. | T |
+| FR-STF-052 | Paper briefings of register staff without a login stay where they are: trainings attended, reported by the staff register itself (FR-STF-043). | T |
+| FR-STF-053 | No new route, permission, column or record class; released with the same maker-checker as every report; `subjects.yaml` already lists `staff` for `compliance`. | T |
+| FR-STF-054..055 | Reserved. | |
+
+**Telling the office about new sibling concession suggestions (US-4804; FR-FEE-226..245 follow-up; ADR-0042).**
+
+| ID | Requirement | Verify |
+|---|---|---|
+| FR-FEE-266 | After a student is admitted at the admissions desk (ADR-0061) or a fee plan is applied (not a dry run; something created or charged), SchoolOS MUST look for families of that year with a child now `suggested` under the school's sibling rule (FR-FEE-235) and tell the holders of `fee.concession.request` with one in-app notification (`fee.sibling_suggestions.new`), in the same transaction. | T |
+| FR-FEE-267 | A family MUST be told at most once per rule version and year (`fin.sibling_suggestion_notices`, `UNIQUE (tenant_id, rule_id, rule_version, academic_year_id, family_key)`, `ON CONFLICT DO NOTHING`): a later admission or plan apply under the same rule version does not tell it again, even for a further child; saving the rule (a new version) may tell it again. The family key is its first student id (FM-07's family; no family identity is stored). | T |
+| FR-FEE-268 | With fees off, no rule or the rule off, or no new family, nothing is sent. | T |
+| FR-FEE-269 | A child with a pending or approved sibling concession is not `suggested` (FR-FEE-234) and never makes a notice. | T |
+| FR-FEE-270 | A dry run of a plan apply MUST NOT notify. | T |
+| FR-FEE-271 | A notice MUST NEVER create a concession request or change the ledger: the office still asks for each one (`POST /fees/sibling-concessions/requests`) and another person approves it. | T |
+| FR-FEE-272 | The notification MUST carry counts only (`families`, `children`), never names, student ids or amounts, and open `/fees/siblings` (resource type `fee_sibling_suggestions`, resource id the academic year). Logs carry counts and the trigger only. | T |
+| FR-FEE-273 | Another school's families are never counted (RLS). | T |
+| FR-FEE-274 | The table MUST have RLS ENABLE + FORCE, composite FKs (rule, year, student), `sos_app` SELECT and INSERT only (append-only trigger), record class `financial_records`, the full data export (`fees_sibling_suggestion_notices`) and the offboarding purge; migration `0135_f9_followups` downgrades by dropping it. | T |
+| FR-FEE-275 | Reserved. | |
+
+*As built (wave F10, 2026-11-16):* FR-TALLY-036..042, FR-DISC-024..028, FR-STF-047..053 and FR-FEE-266..274 are built and tested (`tests/tally/test_sponsor_ledger_check.py`, `tests/disclosure/test_staff_categories.py`, `tests/compliance/test_staff_subject_reports.py`, `tests/fees/test_sibling_notices.py`, `tests/admissions/test_sibling_notice.py`, `tests/migrations/test_0135_f9_followups.py`, the web suites).
 
 
 ---
