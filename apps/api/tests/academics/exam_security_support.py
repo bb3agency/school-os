@@ -357,6 +357,8 @@ BOLA_BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     },
     ("POST", f"{PLAN}/unlock"): {"reason": "Synthetic BOLA unlock reason"},
     ("PUT", f"{PLAN}/invigilators"): {"rooms": []},
+    ("POST", f"{PLAN}/lock"): None,
+    ("POST", f"{TICKETS}/pdf"): None,
 }
 # Not owner permissions (docs/07 §6.2): probe as the principal.
 BOLA_ACTOR: dict[tuple[str, str], str] = dict.fromkeys(

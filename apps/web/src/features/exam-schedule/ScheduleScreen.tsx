@@ -226,7 +226,7 @@ function ScheduleGrid({ schedule }: { schedule: ExamSchedule }) {
                     const warnings = saved.get(key)?.warnings ?? [];
                     return (
                       <tr key={key} className="border-t border-border align-top">
-                        <th scope="row" className="py-2 pr-3 text-left font-medium">
+                        <th scope="row" className="py-2 pr-3 text-left font-semibold">
                           {subject.name}
                         </th>
                         <td className="py-2 pr-3">
@@ -440,7 +440,7 @@ export function ScheduleScreen({ examId }: { examId: string }) {
           {data.classes.flatMap((c) =>
             c.sections.map((section) => (
               <li key={section.id} className="flex flex-wrap items-center gap-3">
-                <span className="min-w-32 font-medium">{section.label}</span>
+                <span className="min-w-32 font-semibold">{section.label}</span>
                 <a
                   href={hallTicketsHref(examId, section.id)}
                   target="_blank"
