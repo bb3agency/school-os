@@ -48,6 +48,7 @@ from typing import Final
 
 import yaml
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import Select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
@@ -64,6 +65,7 @@ from app.fees import _common as c
 from app.fees import arrears, ledger
 from app.fees import followup_repository as frepo
 from app.fees import repository as repo
+from app.fees.account_scope import AccountIds, AccountRef
 from app.fees.followup_models import FeeFollowup
 from app.fees.followup_schemas import (
     FeeFollowupCounts,
@@ -633,14 +635,19 @@ class DuesFollowup:
 
 def dues_status(
     session: Session,
-    accounts: Collection[StudentFeeAccount],
+    accounts: Collection[AccountRef],
     overdue: Mapping[uuid.UUID, Decimal],
     today: dt.date,
+    *,
+    selected_by: Select[uuid.UUID] | None = None,
 ) -> tuple[dict[uuid.UUID, DuesFollowup], FeeFollowupCounts]:
-    """Each owing account's follow-up status and the counts of the list (FR-FEE-257)."""
+    """Each owing account's follow-up status and the counts of the list (FR-FEE-257).
+    ``selected_by``: a SELECT of ids covering ``accounts`` (and maybe more), read as a subquery
+    instead of the id list (NFR-PERF-022, FR-FEE-277); only ``accounts`` are counted."""
     cfg = load_config()
-    ids = [a.id for a in accounts]
-    states = states_of(frepo.state_entries(session, ids))
+    ids: AccountIds = selected_by if selected_by is not None else [a.id for a in accounts]
+    wanted = {a.id for a in accounts}
+    states = {k: v for k, v in states_of(frepo.state_entries(session, ids)).items() if k in wanted}
     last = frepo.last_contacts(session, ids)
     promised = {a: s.promise for a, s in states.items() if s.promise is not None}
     first = min((e.entry_on for e in promised.values() if e is not None), default=today)

@@ -20,8 +20,9 @@ import pytest
 from sqlalchemy import Engine, Table, inspect, text
 
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.fees import _common as fees_common
+from app.fees import arrears, ledger, sponsor_shares
 from app.fees import service as fees
-from app.fees import sponsor_shares
 from app.fees import tax_repository as trepo
 from app.fees.schemas import CancellationRequest, DecisionIn, ReceiptCreate, RejectIn
 from app.fees.sponsor_models import SPONSOR_MODELS
@@ -577,6 +578,48 @@ def test_FR_FEE_219_dues_list_shows_the_sponsor_share_apart(school: Any) -> None
     row = next(r for r in dues.rows if r.account_id == account)
     assert row.sponsored == D("6000.00")
     assert row.overdue == D("500.00"), "only the family's exam fee is overdue"
+
+
+@pytest.mark.db
+def test_FR_FEE_276_dues_list_figures_match_the_full_dues(school: Any) -> None:
+    """The dues list's one-pass figures (``ledger.figures_of``, NFR-PERF-022) equal the full
+    dues of every account: sponsor shares, a taxable head that is never overdue, a part payment,
+    an account without entries; and the subquery form (FR-FEE-277) gives the same as the ids."""
+    setup = F.ensure_setup(school)
+    sponsored = F.account(school)
+    _sponsored(school, sponsored, _sponsor(school), head_ids=[setup.tui])
+    paid = F.account(school)
+    F.issue(school, paid, "700.00")
+
+    def check(session: Any, ctx: Any) -> None:
+        years = arrears.years_in_view(session)
+        assert years is not None
+        accounts, selected = arrears.dues_selection(
+            session, ctx, years, section_id=None, class_id=None, arrears_only=False
+        )
+        orm = arrears.dues_accounts(
+            session, ctx, years, section_id=None, class_id=None, arrears_only=False
+        )
+        assert [a.id for a in accounts] == [a.id for a in orm]
+        today = fees_common.today(session)
+        full = ledger.dues_of(session, orm, today)
+        by_ids = ledger.figures_of(session, accounts, today)
+        by_query = ledger.figures_of(session, accounts, today, selected_by=selected)
+        assert by_ids == by_query
+        for a in orm:
+            d = full[a.id]
+            want = (d.balance, d.sponsored, d.overdue, d.oldest_due_on)
+            got = by_ids[a.id]
+            assert (got.balance, got.sponsored, got.overdue, got.oldest_due_on) == want, a.id
+        assert by_ids[sponsored].sponsored == D("6000.00")
+        assert by_ids[sponsored].overdue == D("500.00")
+        assert by_ids[paid].balance == full[paid].balance
+        # A narrower account list than the SELECT: the others are skipped, an account with no
+        # entries has zero figures.
+        one = ledger.figures_of(session, accounts[:1], today, selected_by=selected)
+        assert list(one) == [accounts[0].id]
+
+    F.call(school, "accountant", check)
 
 
 # --- gate and other school (FR-FEE-001; invariants 1, 3) ------------------------------------------

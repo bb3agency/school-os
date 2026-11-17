@@ -18,7 +18,11 @@ from collections import defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import cached_property
+from itertools import groupby
+from operator import itemgetter
 
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
 from app.authz.context import UserContext
@@ -27,6 +31,7 @@ from app.fees import _common as c
 from app.fees import arrears_repository as arepo
 from app.fees import repository as repo
 from app.fees import sponsor_shares
+from app.fees.account_scope import AccountIds, AccountRef
 from app.fees.models import FeeHead, FeePlan, FeePlanInstalment, StudentFeeAccount
 from app.fees.money import ZERO
 from app.fees.schemas import (
@@ -112,25 +117,29 @@ class Dues:
                 return bucket, out
         return None
 
-    @property
+    # The aggregates below are computed once per account on first read (NFR-PERF-022,
+    # FR-FEE-276): ``lines`` is set once by ``_describe`` and never changed afterwards, and the
+    # dues list reads ``overdue`` several times for each of thousands of accounts.
+
+    @cached_property
     def balance(self) -> Decimal:
         return sum((b.due for b, _ in self.lines), ZERO)
 
-    @property
+    @cached_property
     def sponsored(self) -> Decimal:
         """What sponsors still owe on this account (FM-11; not the family's)."""
         return sum((o.sponsored for _, o in self.lines), ZERO)
 
-    @property
+    @cached_property
     def collectable(self) -> Decimal:
         return sum((o.due for _, o in self.lines if o.collectable and o.due > 0), ZERO)
 
-    @property
+    @cached_property
     def overdue(self) -> Decimal:
         """Overdue amounts SchoolOS collects (taxable heads are invoiced in Tally, FR-FEE-023)."""
         return sum((o.due for _, o in self.lines if o.overdue and o.collectable), ZERO)
 
-    @property
+    @cached_property
     def oldest_due_on(self) -> dt.date | None:
         dates = [
             o.due_on for _, o in self.lines if o.overdue and o.collectable and o.due_on is not None
@@ -268,6 +277,85 @@ def dues_of(
     return {
         a.id: _describe(ctx, a, buckets.get(a.id, []), today, claims.get(a.id)) for a in accounts
     }
+
+
+@dataclass(frozen=True, slots=True)
+class DuesFigures:
+    """The figures of one account that the dues list shows, without its lines (NFR-PERF-022,
+    FR-FEE-276): the same values as :class:`Dues` ``balance``, ``sponsored``, ``overdue`` and
+    ``oldest_due_on``."""
+
+    balance: Decimal
+    sponsored: Decimal
+    overdue: Decimal
+    oldest_due_on: dt.date | None
+
+
+def _figures(
+    plan: FeePlan,
+    ctx: Context,
+    lines: Iterable[tuple[int, uuid.UUID | None, Decimal]],
+    today: dt.date,
+    claims: dict[sponsor_shares.Key, list[sponsor_shares.Claim]] | None,
+) -> DuesFigures:
+    """:func:`_describe`'s totals in one pass over ``(instalment, head, due)``, building no
+    lines: a line is overdue when the family's part is above zero and its instalment was due
+    before ``today``; it counts when SchoolOS collects its head (FR-FEE-023)."""
+    balance = sponsored = overdue = ZERO
+    oldest: dt.date | None = None
+    for instalment_no, head_id, due in lines:
+        balance += due
+        part = ZERO
+        if claims and (instalment_no, head_id) in claims:
+            parts = sponsor_shares.split_line(claims[(instalment_no, head_id)], due)
+            part = sum(parts.values(), ZERO)
+            sponsored += part
+        family = due - part
+        if family <= 0:
+            continue
+        inst = ctx.instalment(plan, instalment_no)
+        due_on = inst.due_on if inst else None
+        if due_on is None or due_on >= today:
+            continue
+        head = ctx.heads.get(head_id) if head_id else None
+        if head is not None and not head.gst_exempt:
+            continue
+        overdue += family
+        if oldest is None or due_on < oldest:
+            oldest = due_on
+    return DuesFigures(balance=balance, sponsored=sponsored, overdue=overdue, oldest_due_on=oldest)
+
+
+_NO_FIGURES = DuesFigures(balance=ZERO, sponsored=ZERO, overdue=ZERO, oldest_due_on=None)
+
+
+def figures_of(
+    session: Session,
+    accounts: Sequence[AccountRef],
+    today: dt.date,
+    *,
+    selected_by: Select[uuid.UUID] | None = None,
+) -> dict[uuid.UUID, DuesFigures]:
+    """:func:`dues_of` reduced to the figures of each account (the dues list of the whole
+    school: thousands of accounts whose lines nobody reads; NFR-PERF-022, FR-FEE-276). The
+    ledger is summed per line in SQL and streamed account by account, so no bucket or line
+    objects are built. ``selected_by``: the SELECT of ids that chose ``accounts`` (it may cover
+    more, never fewer); the ledger and sponsorship reads then take it as a subquery instead of
+    thousands of ids (FR-FEE-277), and accounts it covers beyond ``accounts`` are skipped."""
+    if not accounts:
+        return {}
+    ctx = Context.load(session, {a.plan_id for a in accounts})
+    plans = {a.id: ctx.plans[a.plan_id] for a in accounts}
+    ids: AccountIds = selected_by if selected_by is not None else list(plans)
+    claims = sponsor_shares.claims_by_account(session, ids)
+    out: dict[uuid.UUID, DuesFigures] = {}
+    for account_id, rows in groupby(repo.line_dues(session, ids), key=itemgetter(0)):
+        plan = plans.get(account_id)
+        if plan is None:
+            continue
+        lines = ((r[1], r[2], r[3]) for r in rows)
+        out[account_id] = _figures(plan, ctx, lines, today, claims.get(account_id))
+    return {a.id: out.get(a.id, _NO_FIGURES) for a in accounts}
 
 
 def dues_for(session: Session, account: StudentFeeAccount, today: dt.date) -> Dues:
@@ -466,11 +554,13 @@ __all__ = [
     "Bucket",
     "Context",
     "Dues",
+    "DuesFigures",
     "account_out",
     "accounts_of_student",
     "buckets_by_account",
     "dues_for",
     "dues_of",
+    "figures_of",
     "get_account",
     "load_account",
     "search_accounts",
