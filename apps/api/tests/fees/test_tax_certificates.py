@@ -371,12 +371,12 @@ def test_FR_FEE_053_pdf_document_is_dated_on_the_ist_day_of_issue(
 ) -> None:
     """Q1: a certificate issued at 01:30 IST (20:00 UTC the day before) is filed under the IST
     day, never the UTC one."""
-    from app.fees import tax_certificates
+    from app.fees import tax_repository
 
     student, account = _student_with_account(school)
     _pay(school, account, "500.00")
     out = _issue(school, student)
-    real = tax_certificates.trepo.get_certificate
+    real = tax_repository.get_certificate
     issued = dt.datetime(2026, 11, 17, 20, 0, tzinfo=dt.UTC)  # 2026-11-18 01:30 IST
 
     def early(session: Any, certificate_id: uuid.UUID, **kw: Any) -> Any:
@@ -386,14 +386,14 @@ def test_FR_FEE_053_pdf_document_is_dated_on_the_ist_day_of_issue(
             row.issued_at = issued
         return row
 
-    monkeypatch.setattr(tax_certificates.trepo, "get_certificate", early)
+    monkeypatch.setattr(tax_repository, "get_certificate", early)
     renderer = F.FakeRenderer()
     status = fees.render_tax_certificate_pdf(
         school.tenant_id, out.id, school.people["office_staff"].user_id, renderer=renderer
     )
     assert status == "ready"
     with admin_engine.begin() as c:
-        day = c.execute(
+        day: dt.date = c.execute(
             text(
                 "SELECT d.issued_on FROM kb.documents d JOIN fin.tax_certificates t "
                 "ON t.document_id = d.id WHERE t.id = :i"
