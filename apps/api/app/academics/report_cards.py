@@ -38,7 +38,7 @@ import re
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final
 from zoneinfo import ZoneInfo
 
@@ -459,7 +459,7 @@ def remark_drafting(session: Session) -> RemarkDrafting:
 
 
 def _fmt(value: Decimal) -> str:
-    text = f"{value.quantize(Decimal('0.1'))}"
+    text = f"{value.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}"
     return text[:-2] if text.endswith(".0") else text
 
 
