@@ -194,7 +194,7 @@ def _roll_key(student: RosterStudentOut) -> tuple[int, int, str, str]:
     roll = (student.roll_no or "").strip()
     if not roll:
         return (2, 0, "", folded)
-    if roll.isdigit():
+    if roll.isdecimal():
         return (0, int(roll), roll, folded)
     return (1, 0, roll.casefold(), folded)
 

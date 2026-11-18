@@ -70,6 +70,7 @@ from app.tenancy.schemas import (
     TenantStatus,
     TenantStatusChange,
     TenantUsage,
+    check_year_dates,
 )
 
 # --- provisioning hooks ---------------------------------------------------------------------
@@ -559,6 +560,13 @@ def update_academic_year(
         raise ValidationFailed(
             [{"field": "ends_on", "code": "invalid", "message_key": "errors.invalid"}]
         )
+    try:
+        # The label against the stored dates too, not only the fields sent (audit Q1-1).
+        check_year_dates(values.get("label", current.label), starts_on, ends_on)
+    except ValueError as exc:
+        raise ValidationFailed(
+            [{"field": "label", "code": "invalid", "message_key": "errors.invalid"}]
+        ) from exc
     if repo.academic_year_overlaps(session, starts_on, ends_on, exclude_id=year_id):
         raise Conflict("The dates overlap another academic year.", code="academic_year_overlap")
     with _db_errors():
@@ -772,6 +780,9 @@ def create_section(session: Session, data: SectionCreate) -> SectionOut:
     Audit: ``section.created`` (+ ``section.class_teacher_assigned`` when set).
     """
     tenant_id = repo.current_tenant_id(session)
+    # Serialised with archiving (same lock), so the checks below see a committed archive
+    # rather than racing it (audit Q1-1).
+    repo.lock_academic_structure(session)
     year = repo.get_academic_year(session, data.academic_year_id)
     if year is not None and year.archived_at is not None:
         raise _archived("academic year")
@@ -837,6 +848,31 @@ def update_section(
             summary={"membership_id": values["class_teacher_membership_id"]},
         )
     return SectionOut.model_validate(section)
+
+
+def clear_class_teacher(session: Session, membership_id: uuid.UUID) -> list[uuid.UUID]:
+    """A membership ended (removed): unlink it as class teacher of the live sections, in the
+    caller's transaction (FR-TEN-014, D96). Sections of ended or archived years keep the link as
+    history. Called by ``identity.service`` only; no permission check here (the caller checked
+    ``user.manage``). Audit per section: ``section.updated`` and
+    ``section.class_teacher_assigned`` {membership_id: null, reason: membership_ended}."""
+    cleared = repo.clear_class_teacher(session, membership_id)
+    for section_id in cleared:
+        _audit(
+            session,
+            action="section.updated",
+            resource_type="section",
+            resource_id=section_id,
+            summary={"fields": ["class_teacher_membership_id"]},
+        )
+        _audit(
+            session,
+            action="section.class_teacher_assigned",
+            resource_type="section",
+            resource_id=section_id,
+            summary={"membership_id": None, "reason": "membership_ended"},
+        )
+    return cleared
 
 
 # --- archive (US-202, FR-TEN-010; 0023_api_gaps) ---------------------------------------------

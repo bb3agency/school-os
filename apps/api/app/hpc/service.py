@@ -213,7 +213,7 @@ def _roll_key(roll: str | None) -> tuple[int, int, str]:
     if roll is None:
         return (2, 0, "")
     digits = roll.strip()
-    return (0, int(digits), digits) if digits.isdigit() else (1, 0, digits.casefold())
+    return (0, int(digits), digits) if digits.isdecimal() else (1, 0, digits.casefold())
 
 
 def _roster(session: Session, section: SectionOut) -> list[HpcStudentOut]:
@@ -358,7 +358,9 @@ def set_class_format(
             session, academic_year_id=year.id, section_ids=[s.id for s in class_sections]
         )
         ids = {e.student_id for e in enrolled}
-        if repo.entries_of_format_exist(session, year.id, ids, row.format_key):
+        if repo.entries_of_format_exist(
+            session, year.id, ids, row.format_key, section_ids=[s.id for s in class_sections]
+        ):
             raise Conflict(
                 "Entries were already keyed in with the class's current format. Keep it for "
                 "this year.",
@@ -678,6 +680,8 @@ def _attendance(
     summaries = academics.attendance_summary(session, ids, year.id, until=until)
     out: dict[uuid.UUID, CardAttendance] = {}
     for sid, s in summaries.items():
+        if not (s.present or s.late or s.leave or s.absent):
+            continue  # FR-HPC-020: no marks prints "Attendance: not recorded", never "0 of N"
         present = sum(
             n
             for status, n in (

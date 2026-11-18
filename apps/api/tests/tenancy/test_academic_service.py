@@ -181,6 +181,29 @@ def test_FR_TEN_010_year_update_rejects_inverted_dates(make_tenant: MakeTenant) 
         )
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        # The label alone, no longer matching the stored start year.
+        AcademicYearUpdate(label="2030-31"),
+        # The dates alone, moving the start into another year than the stored label's.
+        AcademicYearUpdate(starts_on=dt.date(2027, 6, 1), ends_on=dt.date(2028, 4, 30)),
+    ],
+)
+def test_FR_TEN_010_year_update_keeps_label_and_dates_consistent(
+    make_tenant: MakeTenant, change: AcademicYearUpdate
+) -> None:
+    # A partial update is checked against the stored values, as a create is (audit Q1-1).
+    tid = make_tenant()
+    with tenant_session(tid) as s:
+        y = service.create_academic_year(s, year("2026-27"))
+    with pytest.raises(ValidationFailed), tenant_session(tid) as s:
+        service.update_academic_year(s, y.id, change, expected_version=y.version)
+    with tenant_session(tid) as s:
+        stored = service.get_academic_year(s, y.id)
+    assert (stored.label, stored.starts_on) == ("2026-27", dt.date(2026, 6, 1))
+
+
 def test_FR_TEN_010_duplicate_and_overlapping_years_rejected(make_tenant: MakeTenant) -> None:
     tid = make_tenant()
     with tenant_session(tid) as s:
@@ -245,6 +268,39 @@ def _year_and_class(tid: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
             s, ClassCreate(code="X", display_en="Class X", display_te="10వ తరగతి", sort_order=130)
         )
     return y.id, c.id
+
+
+def test_FR_TEN_010_section_is_not_added_to_a_class_archived_meanwhile(
+    make_tenant: MakeTenant,
+) -> None:
+    # Archiving holds the structure lock until it commits; a section created meanwhile must
+    # wait for it and then see the class archived (audit Q1-1: it read the class unlocked and
+    # was added to an archived class).
+    tid = make_tenant()
+    year_id, class_id = _year_and_class(tid)
+    outcome: list[BaseException | None] = []
+    with tenant_session(tid) as s:
+        klass = service.get_class(s, class_id)
+        service.archive_class(s, class_id, archived=True, expected_version=klass.version)
+
+        def add_section() -> None:
+            try:
+                with tenant_session(tid) as s2:
+                    service.create_section(
+                        s2, SectionCreate(academic_year_id=year_id, class_id=class_id, name="A")
+                    )
+                outcome.append(None)
+            except BaseException as exc:
+                outcome.append(exc)
+
+        worker = threading.Thread(target=add_section)
+        worker.start()
+        worker.join(timeout=1.0)
+        assert worker.is_alive()  # waits for the archive to commit
+    worker.join(timeout=30)
+    assert len(outcome) == 1
+    assert isinstance(outcome[0], Conflict)
+    assert outcome[0].code == "structure_archived"
 
 
 def test_FR_TEN_010_section_class_teacher_assign_and_clear(

@@ -533,6 +533,17 @@ def update_incident(
             _operator_ok(s, values["lead_operator_id"])
         if data.cert_in_reported_at is not None:
             _not_future(data.cert_in_reported_at, "cert_in_reported_at")
+            if data.cert_in_reported_at < row["opened_at"]:
+                # Reported before SchoolOS noticed it (T0) is impossible (audit Q1-5).
+                raise ValidationFailed(
+                    [
+                        {
+                            "field": "cert_in_reported_at",
+                            "code": "before_t0",
+                            "message_key": "errors.invalid_value",
+                        }
+                    ]
+                )
             if not values.get("cert_in_required", row["cert_in_required"]):
                 raise Conflict(
                     "Mark the incident as reportable to CERT-In first.", code="cert_in_not_required"

@@ -748,6 +748,27 @@ def test_FR_RDY_006_without_an_owner_the_calendar_managers_are_told(
     assert all(n["params"]["students"] == 0 for n in sent)  # CBSE profiles: no readiness check
 
 
+def test_FR_RDY_006_an_event_closing_after_its_year_ended_still_gets_its_last_reminders(
+    admin_engine: Engine,
+) -> None:
+    """udise_plus_2027_progression belongs to 2026-27 (ends 2027-03-31) but closes on
+    2027-07-31: its 1-day reminder (2027-07-30) is more than 120 days after the year ended and
+    was never sent (audit Q1-2)."""
+    s = school(admin_engine)
+    assert remind(s, dt.date(2027, 7, 30)) > 0
+    with admin_engine.connect() as c:
+        leads: set[int] = set(
+            c.execute(
+                text(
+                    "SELECT lead_day FROM ops.portal_reminders WHERE tenant_id = :t "
+                    "AND event_key = 'udise_plus_2027_progression'"
+                ),
+                {"t": s.tenant_id},
+            ).scalars()
+        )
+    assert leads == {1}
+
+
 def test_D31_a_suspended_school_gets_no_reminders(
     admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:

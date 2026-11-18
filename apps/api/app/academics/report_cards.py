@@ -38,7 +38,7 @@ import re
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final
 from zoneinfo import ZoneInfo
 
@@ -182,7 +182,7 @@ def _roll_key(roll: str | None) -> tuple[int, int, str]:
     if roll is None:
         return (2, 0, "")
     digits = roll.strip()
-    return (0, int(digits), digits) if digits.isdigit() else (1, 0, digits.casefold())
+    return (0, int(digits), digits) if digits.isdecimal() else (1, 0, digits.casefold())
 
 
 def _roster(session: Session, section: SectionOut) -> list[RosterStudentOut]:
@@ -459,7 +459,7 @@ def remark_drafting(session: Session) -> RemarkDrafting:
 
 
 def _fmt(value: Decimal) -> str:
-    text = f"{value.quantize(Decimal('0.1'))}"
+    text = f"{value.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}"
     return text[:-2] if text.endswith(".0") else text
 
 

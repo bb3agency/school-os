@@ -607,3 +607,31 @@ def test_FR_STF_037_full_export_masks_the_phone(
     assert masked[0].rows[0][col] == "••••"
     assert clear[0].rows[0][col] == "9000000101"
     assert "phone_ciphertext" not in masked[0].columns
+
+
+def test_FR_STF_003_person_serving_notice_is_listed_with_the_working(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """Q1: a leaving date still ahead means the person works today (``_working``), so the
+    register lists them among the working, by name, not after the leavers."""
+    today = service.today_ist()
+    left = X.add_person(
+        admin_engine,
+        school,
+        full_name="Synthetic Aaron Left",
+        phone=None,
+        joined_on="2015-06-01",
+        left_on="2025-03-31",
+    )
+    notice = X.add_person(
+        admin_engine,
+        school,
+        full_name="Synthetic Mary Notice",
+        phone=None,
+        left_on=(today + dt.timedelta(days=30)).isoformat(),
+    )
+    working = X.add_person(admin_engine, school, full_name="Synthetic Zara Working", phone=None)
+    res = api.call(school.people["principal"], "GET", BASE)
+    assert res.status_code == 200, res.text
+    order = [uuid.UUID(i["id"]) for i in res.json()["items"]]
+    assert order.index(notice) < order.index(working) < order.index(left), order

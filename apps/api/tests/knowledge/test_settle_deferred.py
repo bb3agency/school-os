@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -224,3 +224,38 @@ def test_W3_10_the_sink_queues_the_settlement_with_the_metering_row(
             {"reservation_id": str(reservation), "month": MONTH, "cost_micro_usd": 400},
         )
     ]
+
+
+class SettleLandsThenReplyLost(InMemorySpendLedger):
+    """The settlement runs in the store, then its reply is lost (the gateway sees an outage)."""
+
+    lose_reply = True
+
+    def settle(self, *args: Any, **kwargs: Any) -> Any:
+        done = super().settle(*args, **kwargs)
+        if self.lose_reply:
+            raise KVUnavailable("synthetic reply lost")
+        return done
+
+
+def test_FR_KB_011_a_landed_settlement_is_not_counted_again_after_the_reservation_ttl() -> None:
+    """Audit Q1-5: the call-path settlement remembered its id only for the reservation TTL, so a
+    deferred retry arriving later (outbox backoff past the TTL) added the cost a second time."""
+    ledger = SettleLandsThenReplyLost()
+    event = run_call(ledger)
+    assert event.unsettled is not None
+    assert ledger.spent_usd(TENANT, MONTH) == event.cost_usd  # it did land
+    ledger.lose_reply = False
+    later = NOW + timedelta(seconds=CONFIG.budget.reservation.ttl_s + 3600)
+    g = BudgetGuard(
+        CONFIG,
+        StaticAiPolicy(TenantAiSettings(True, Decimal(100_000))),
+        ledger,
+        InMemoryKV(),
+        now=lambda: later,
+    )
+    after = g.settle_deferred(
+        TENANT, event.unsettled.reservation_id, event.unsettled.month, event.cost_usd
+    )
+    assert not after.applied
+    assert ledger.spent_usd(TENANT, MONTH) == event.cost_usd

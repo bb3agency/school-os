@@ -21,6 +21,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from importlib import resources
 from typing import Final, Literal
@@ -32,6 +33,7 @@ from app.academics.config import AttendanceStatus
 
 KEY: Final = re.compile(r"^[a-z][a-z0-9_]{1,30}$")
 CLASS_CODE: Final = re.compile(r"^[A-Z0-9]{1,8}$")
+_TENTH: Final = Decimal("0.1")
 Status = Literal["eligible", "watch", "at_risk", "short", "no_data"]
 STATUSES: Final[tuple[Status, ...]] = ("eligible", "watch", "at_risk", "short", "no_data")
 BELOW: Final[frozenset[str]] = frozenset({"at_risk", "short"})
@@ -169,7 +171,9 @@ class Assessment:
 
 
 def _pct(part: int, whole: int) -> float:
-    return round(part * 100 / whole, 1)
+    """One decimal, rounded half up like every other percentage (FR-MRK-005), never the
+    half-even of ``round``: 61 of 80 days is 76.3, not 76.2."""
+    return float((Decimal(part * 100) / Decimal(whole)).quantize(_TENTH, rounding=ROUND_HALF_UP))
 
 
 def assess(

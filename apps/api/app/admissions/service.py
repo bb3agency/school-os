@@ -1247,7 +1247,7 @@ def _remap(exc: ValidationFailed, values: list[ValueIn]) -> ValidationFailed:
     for err in exc.errors:
         field = err.get("field", "")
         parts = field.split(".")
-        if len(parts) >= 2 and parts[0] == "values" and parts[1].isdigit():
+        if len(parts) >= 2 and parts[0] == "values" and parts[1].isdecimal():
             index = int(parts[1])
             if index < len(values):
                 field = _VALUE_FIELDS.get(values[index].attribute_key, field)

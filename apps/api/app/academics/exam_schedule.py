@@ -160,7 +160,7 @@ def _roll_key(roll: str | None) -> tuple[int, int, str]:
     if roll is None:
         return (2, 0, "")
     digits = roll.strip()
-    return (0, int(digits), digits) if digits.isdigit() else (1, 0, digits.casefold())
+    return (0, int(digits), digits) if digits.isdecimal() else (1, 0, digits.casefold())
 
 
 def _session_label(key: str) -> str:

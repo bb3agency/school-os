@@ -109,6 +109,28 @@ def test_FR_CERT_045_overdue_count_to_principal_and_office_once_a_day(
     assert len(_audits(admin_engine, school.tenant_id)) == len(audits)
 
 
+def test_FR_CERT_045_count_is_the_one_the_recipients_list_shows(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A clerk issuing for 9A only who reads certificates school-wide (auditor role) sees every
+    overdue request in their list; the reminder must give that same number (audit Q1-2)."""
+    clerk = C.W.add_member(
+        admin_engine,
+        school.tenant_id,
+        ["scoped_clerk", "auditor_readonly"],
+        scopes=[("section", school.ids["section_9a"])],
+    )
+    school.people["wide_reader_clerk"] = clerk
+    _overdue_request(api, school, "section_10a")
+    _overdue_request(api, school, "section_9a")
+    day = C.today() + dt.timedelta(days=1)  # a day no other test has notified
+    listed = _overdue_count(api, school, "wide_reader_clerk")
+    assert listed > _overdue_count(api, school, "scoped_clerk")
+    tc_overdue.send_reminders(school.tenant_id, day=day)
+    note = _notes(admin_engine, school.tenant_id, day)[clerk.membership_id]
+    assert note["count"] == listed
+
+
 def test_FR_CERT_045_nothing_overdue_means_no_notification(
     school: Any, admin_engine: Engine
 ) -> None:

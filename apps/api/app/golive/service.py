@@ -65,14 +65,13 @@ def _min(step: StepConfig, default: int) -> int:
     return default if step.min is None else step.min
 
 
-def _current_sections(session: Session) -> tuple[int, int, int]:
-    """(current year set 0/1, live sections of the current year, of them with a class teacher)."""
+def _current_sections(session: Session) -> tuple[int, int]:
+    """(current year set 0/1, live sections of the current year)."""
     year = tenancy.get_current_academic_year(session)
     if year is None:
-        return 0, 0, 0
+        return 0, 0
     sections = tenancy.list_sections(session, academic_year_id=year.id, include_archived=False)
-    with_teacher = sum(1 for s in sections if s.class_teacher_membership_id is not None)
-    return 1, len(sections), with_teacher
+    return 1, len(sections)
 
 
 # --- the sources (one per step; FR-ONB-004..FR-ONB-013) --------------------------------------
@@ -81,7 +80,7 @@ def _current_sections(session: Session) -> tuple[int, int, int]:
 def structure_source(session: Session, step: StepConfig, today: dt.date) -> StepCounts:
     """FR-ONB-004: a current academic year, live classes and the current year's sections."""
     del step, today
-    year, sections, _ = _current_sections(session)
+    year, sections = _current_sections(session)
     classes = len(tenancy.list_classes(session, include_archived=False))
     counts = {"current_year": year, "classes": classes, "sections": sections}
     return StepCounts(counts, year == 1 and classes > 0 and sections > 0)
@@ -117,7 +116,17 @@ def staff_source(session: Session, step: StepConfig, today: dt.date) -> StepCoun
 def class_teachers_source(session: Session, step: StepConfig, today: dt.date) -> StepCounts:
     """FR-ONB-007: every section of the current year has a class teacher."""
     del step, today
-    _, sections, with_teacher = _current_sections(session)
+    year = tenancy.get_current_academic_year(session)
+    live = (
+        tenancy.list_sections(session, academic_year_id=year.id, include_archived=False)
+        if year is not None
+        else []
+    )
+    # Q1: a class teacher who left (or whose membership expired) is no class teacher any more;
+    # the section keeps the link until someone changes it.
+    active = {m.membership_id for m in identity.active_members(session)} if live else set()
+    sections = len(live)
+    with_teacher = sum(1 for s in live if s.class_teacher_membership_id in active)
     counts = {"sections": sections, "with_class_teacher": with_teacher}
     return StepCounts(counts, sections > 0 and with_teacher == sections)
 

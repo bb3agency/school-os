@@ -76,6 +76,39 @@ def test_US_202_AC1_set_up_year_classes_and_sections(
     assert actions.count("role.created") == 9
 
 
+def test_docs_09_section_cursor_is_stable_when_a_section_is_added(school: Any, api: Any) -> None:
+    # The sections cursor used to be the row's position in the list: a section added before it
+    # between two pages moved every later row one place, so the next page repeated a row
+    # (audit Q1-1). The cursor now names the row itself.
+    admin = school.people["office_admin"]
+    year = api.call(
+        admin,
+        "POST",
+        "/api/v1/academic-years",
+        json={"label": "2026-27", "starts_on": "2026-06-01", "ends_on": "2027-03-31"},
+    ).json()
+    ix = next(
+        c
+        for c in api.call(admin, "POST", "/api/v1/classes/defaults").json()["data"]
+        if c["code"] == "IX"
+    )
+
+    def add(name: str) -> None:
+        body = {"academic_year_id": year["id"], "class_id": ix["id"], "name": name}
+        res = api.call(admin, "POST", "/api/v1/sections", json=body)
+        assert res.status_code == 201, res.text
+
+    for name in "BCD":
+        add(name)
+    first = api.call(admin, "GET", "/api/v1/sections", params={"limit": 2}).json()
+    assert [s["name"] for s in first["data"]] == ["B", "C"]
+    add("A")
+    rest = api.call(
+        admin, "GET", "/api/v1/sections", params={"limit": 2, "cursor": first["next_cursor"]}
+    ).json()
+    assert [s["name"] for s in rest["data"]] == ["D"]
+
+
 def test_US_202_AC3_without_structure_permission_is_403(school: Any, api: Any) -> None:
     res = api.call(
         school.people["office_staff"],

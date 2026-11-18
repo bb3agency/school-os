@@ -1391,6 +1391,21 @@ def _closure_live(
     return reopening is not None and reopening.reopens_on >= today, None
 
 
+PAUSABLE_PURPOSES: Final = frozenset({"fee_reminder", "exam_fee_reminder"})
+
+
+def _reminder_paused(session: Session, message: Message, now: dt.datetime) -> bool:
+    """FR-FEE-251, FR-FEE-252 (Q1): a fee reminder queued before the office paused the
+    account's reminders is not sent on a paused day. The wave before an exam is about the
+    student's total, so any paused account of the student counts."""
+    if message.purpose not in PAUSABLE_PURPOSES or message.source_type != "fee_account":
+        return False
+    paused = fees.reminders_paused_on(session, rules.ist_today(now))
+    if message.source_id in paused.account_ids:
+        return True
+    return message.purpose == "exam_fee_reminder" and message.student_id in paused.student_ids
+
+
 def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
     session: Session, message_id: uuid.UUID, now: dt.datetime, started: dt.datetime
 ) -> _Claim | str:
@@ -1417,6 +1432,8 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
         return _skip(session, message, "report_card_withdrawn")
     if rules.too_late(message.purpose, message.queued_at, now, max_queue_hours=cfg.max_queue_hours):
         return _skip(session, message, "too_late")
+    if _reminder_paused(session, message, now):
+        return _skip(session, message, fees.FOLLOWUP_PAUSED_REASON)
     quiet_start = settings.quiet_start if settings else dt.time(21, 0)
     quiet_end = settings.quiet_end if settings else dt.time(7, 0)
     link_expires: dt.datetime | None = None

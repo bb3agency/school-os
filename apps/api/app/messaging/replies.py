@@ -38,6 +38,7 @@ from app.circulars import service as circulars
 from app.core.errors import NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.identity import service as identity
 from app.messaging import catalogue as cat
 from app.messaging import eligibility as rules
 from app.messaging import repository as repo
@@ -134,7 +135,9 @@ def _call_task(
         section = tenancy.get_section(session, reply.section_id)
     except NotFound:
         return None
-    if section.class_teacher_membership_id is None:
+    teacher = section.class_teacher_membership_id
+    # FR-TEN-014 (D96): a class teacher whose membership ended counts as none.
+    if teacher is None or not identity.is_active_member(session, teacher):
         return None
     name = students.first_names(session, [reply.student_id]).get(reply.student_id, "A student")
     label = _section_label(session, reply.section_id)
@@ -150,7 +153,7 @@ def _call_task(
         title=f"{TASK_TITLE} ({parent_date(absent_on)})",
         details=details,
         due_on=due,
-        owner_membership_id=section.class_teacher_membership_id,
+        owner_membership_id=teacher,
     )
 
 

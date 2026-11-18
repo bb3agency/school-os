@@ -314,7 +314,7 @@ def _roll_key(roll: str | None, name: str | None) -> tuple[int, int, str, str]:
     if roll is None:
         return (2, 0, "", (name or "").casefold())
     digits = roll.strip()
-    if digits.isdigit():
+    if digits.isdecimal():
         return (0, int(digits), digits, (name or "").casefold())
     return (1, 0, digits.casefold(), (name or "").casefold())
 

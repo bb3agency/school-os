@@ -278,3 +278,13 @@ def test_FR_EXP_044_absent_limit_needs_the_first_exam_results() -> None:
     ]
     # Without the first exam chosen, the rule is not checked.
     assert _second(values, BoardMarksFacts(sources={}, subjects=CATALOGUE, marks=absent)) == []
+
+
+def test_FR_EXP_031_roster_roll_key_survives_non_decimal_digits() -> None:
+    """A roll number such as a superscript two passes ``str.isdigit`` but not ``int``: the
+    section roster must sort it as text instead of failing with a 500 (audit Q1-2)."""
+    from app.dq.board_marks import _roll_key
+
+    assert _roll_key("²") == (0, 1 << 30, "²")
+    assert _roll_key("12") == (0, 12, "")
+    assert _roll_key(None) == (1, 0, "")

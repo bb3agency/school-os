@@ -386,7 +386,7 @@ def _outs(
 def register(session: Session, ctx: UserContext) -> StaffRegisterOut:
     """The register, working people first, then by name (``staff.read``; FR-STF-003)."""
     _require_enabled(session)
-    rows = repo.members(session, limit=cfg.rules().list_limit)
+    rows = repo.members(session, limit=cfg.rules().list_limit, today=today_ist())
     items = _outs(session, ctx, rows)
     logins: list[StaffLoginChoiceOut] = []
     if ctx.has(MANAGE):
@@ -781,7 +781,7 @@ def safety_overview(session: Session, ctx: UserContext) -> StaffSafetyOverviewOu
     _require_enabled(session)
     day = today_ist()
     rules = cfg.rules()
-    rows = [r for r in repo.members(session, limit=rules.list_limit) if _working(r, day)]
+    rows = [r for r in repo.members(session, limit=rules.list_limit, today=day) if _working(r, day)]
     latest = _latest(repo.verifications(session, [r.id for r in rows]))
     items = []
     for r in rows:
@@ -1090,7 +1090,11 @@ def staff_counts(session: Session) -> StaffCounts:
             without_clear_checks=0,
         )
     day = today_ist()
-    rows = [r for r in repo.members(session, limit=cfg.rules().list_limit) if _working(r, day)]
+    rows = [
+        r
+        for r in repo.members(session, limit=cfg.rules().list_limit, today=day)
+        if _working(r, day)
+    ]
     latest = _latest(repo.verifications(session, [r.id for r in rows]))
     by_category: dict[str, int] = {}
     professional: dict[str, int] = {}

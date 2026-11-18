@@ -26,7 +26,7 @@ import datetime as dt
 import hashlib
 import html
 from collections.abc import Sequence
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
 from app.academics.report_card_schemas import ReportCardContent
@@ -109,7 +109,7 @@ def format_date(value: dt.date | None) -> str:
 def _pct(value: Decimal | None) -> str:
     if value is None:
         return "—"
-    return f"{value.quantize(Decimal('0.1'))}"
+    return f"{value.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}"
 
 
 def _header(content: ReportCardContent, logo: str | None) -> str:
