@@ -31,7 +31,10 @@ export function SuspendedBanner({ initialStatus = "active" }: { initialStatus?: 
   useEffect(() => {
     const onSuspended = () => {
       setAnnounced(true);
-      // /me tells the owner and principal apart from other staff.
+      // /me tells the owner and principal apart from other staff. A refused /me fires this
+      // event itself while it is still being read: asking again then would cancel that read
+      // and start another, in an endless loop of calls. The answer on its way is fresh.
+      if (queryClient.isFetching({ queryKey: STAFF_ME_KEY }) > 0) return;
       void queryClient.invalidateQueries({ queryKey: STAFF_ME_KEY });
     };
     window.addEventListener(TENANT_SUSPENDED_EVENT, onSuspended);
@@ -39,8 +42,11 @@ export function SuspendedBanner({ initialStatus = "active" }: { initialStatus?: 
   }, [queryClient]);
 
   const refused = me.error instanceof ApiError && me.error.code === "tenant_suspended";
+  // A refused refetch keeps the last good /me as `data` (TanStack Query), which may still say
+  // "active": the refusal is the newer answer, so that old /me no longer counts.
+  const current = refused ? undefined : me.data;
   const status: SchoolStatus =
-    me.data?.tenant_status ??
+    current?.tenant_status ??
     (refused || announced
       ? initialStatus === "offboarding"
         ? "offboarding"
@@ -48,10 +54,10 @@ export function SuspendedBanner({ initialStatus = "active" }: { initialStatus?: 
       : initialStatus);
   if (status === "active") return null;
 
-  const keepsAccess = me.data?.roles.some((role) => KEEPS_ACCESS.includes(role)) ?? false;
-  const canSeeBilling = me.data?.permissions.includes("tenant.billing.read") ?? false;
+  const keepsAccess = current?.roles.some((role) => KEEPS_ACCESS.includes(role)) ?? false;
+  const canSeeBilling = current?.permissions.includes("tenant.billing.read") ?? false;
   // FR-ADM-001: the full data export stays open to its holders (the owner) while paused.
-  const canExport = me.data?.permissions.includes("tenant.export_all") ?? false;
+  const canExport = current?.permissions.includes("tenant.export_all") ?? false;
   const kind = status === "offboarding" ? "offboarding" : "suspended";
 
   return (
