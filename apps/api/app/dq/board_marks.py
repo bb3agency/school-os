@@ -340,7 +340,7 @@ def _label(session: Session, section: SectionOut, class_code: str | None) -> str
 def _roll_key(roll: str | None) -> tuple[int, int, str]:
     if roll is None:
         return (1, 0, "")
-    return (0, int(roll), "") if roll.isdigit() else (0, 1 << 30, roll)
+    return (0, int(roll), "") if roll.isdecimal() else (0, 1 << 30, roll)
 
 
 def _roster(
