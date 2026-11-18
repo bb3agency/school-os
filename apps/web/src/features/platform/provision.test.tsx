@@ -175,6 +175,9 @@ async function fillToReview(user: UserEvent, tier: "shared" | "dedicated") {
   await user.type(screen.getByLabelText(ba.postalCode), "520001");
   await user.click(next());
   expect(screen.getByRole("heading", { level: 2, name: m.steps.review })).toHaveFocus();
+  // The last Next only opens the review (journey Q3-1, D98; the browser proof is
+  // e2e/journey-onboarding.spec.ts): nothing is provisioned before the operator confirms.
+  expect(stub.callsTo("POST /bff/api/v1/platform/tenants")).toHaveLength(0);
 }
 
 describe("provision wizard (FR-PLT-001..003)", () => {
