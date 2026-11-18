@@ -267,6 +267,29 @@ describe("school home (dashboard)", () => {
     expect(within(kpis).getAllByRole("group")[0]).toHaveAccessibleName(sm.home.kpi.readiness);
   });
 
+  it("principal home: readiness rounds half up exactly (23 of 40 is 58%, not 57%)", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json({ ...me(["dq.findings.read"]), roles: ["principal"] });
+    stub.routes["GET /bff/api/v1/dq/profiles"] = () =>
+      Response.json([
+        { key: "ap_ssc_2027", readiness: true, label_en: "AP SSC 2027", label_te: "AP SSC 2027" },
+      ]);
+    stub.routes["GET /bff/api/v1/dq/readiness/ap_ssc_2027"] = () =>
+      Response.json({
+        last_run: null,
+        profile: { key: "ap_ssc_2027" },
+        sections: [],
+        totals: { ready: 23, students: 40, blocked: 17, needs_parent: 0, needs_school: 17 },
+      });
+    renderWithIntl(<HomeScreen />);
+    const kpis = await screen.findByRole("region", { name: sm.home.kpi.label });
+    await waitFor(() =>
+      expect(within(kpis).getByRole("group", { name: sm.home.kpi.readiness })).toHaveTextContent(
+        "58%",
+      ),
+    );
+  });
+
   it("more pending requests than one page reads as '200+', and a failed load shows '—'", async () => {
     stub.routes["GET /bff/api/v1/me"] = () =>
       Response.json(me(["dq.findings.read", "student.identity_change.request"]));

@@ -31,6 +31,7 @@ import {
   type HoldStatus,
 } from "./data";
 import * as z from "@/lib/zod";
+import { todayInIndia } from "@/features/change-requests/dates";
 
 const STATUS_VARIANTS: Record<HoldStatus, PillVariant> = {
   pending: "review",
@@ -52,7 +53,7 @@ function PlaceDialog({ options }: { options: HoldList }) {
   const [scope, setScope] = useState<"student" | "record_class">("student");
   const [student, setStudent] = useState<PickedStudent | null>(null);
   const studentField = useId();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIndia();
   return (
     <ActionDialog
       triggerLabel={t("trigger")}
@@ -67,7 +68,7 @@ function PlaceDialog({ options }: { options: HoldList }) {
       invalidate={[HOLD_KEYS.list]}
       errorNamespace="holds"
       errorSummary
-      submit={(data) => placeHold(api, data)}
+      submit={(data, idempotencyKey) => placeHold(api, data, idempotencyKey)}
       onSuccess={() => setStudent(null)}
     >
       {(errors) => (

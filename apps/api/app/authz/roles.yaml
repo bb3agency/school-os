@@ -277,6 +277,7 @@ roles:
       attendance.read: school
       year_result.read: school  # FT-08 (D85): the UDISE+ progression sheet
       attendance_eligibility.read: school  # FT-07: the office prepares the shortage pack
+      report_card.read: school  # FR-PUB-017: to reach the share panel (owner decision 2026-11-18, D97)
       report_card.share: school  # FR-PUB-017: the office sends report card links
       ptm.read: school  # F7 PTM pack (FR-PTM-001)
       ptm.manage: school  # F7 PTM pack (FR-PTM-001)

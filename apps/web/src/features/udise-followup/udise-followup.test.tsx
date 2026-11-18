@@ -2,10 +2,13 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FIX_LETTER_KEYS } from "@/features/fix-letters/api";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
+  FOLLOWUP_KEYS,
+  FOLLOWUP_WRITE_INVALIDATES,
   stepBody,
   stepFormSchema,
   type FollowupItem,
@@ -212,5 +215,14 @@ describe("FR-UDI-035 UDISE+ to-do ticks", () => {
     renderWithIntl(<UdiseTodoScreen />);
     expect(await screen.findByText(tt.action.admission_with_pen)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: tt.markNotNeeded })).not.toBeInTheDocument();
+  });
+});
+
+describe("FR-DQ-049..060 a recorded step refreshes both screens", () => {
+  it("covers the follow-up lists and the fix letters' last sent date", () => {
+    const prefixes = FOLLOWUP_WRITE_INVALIDATES.map((key) => JSON.stringify(key));
+    expect(prefixes).toContain(JSON.stringify(FOLLOWUP_KEYS.all));
+    expect(prefixes).toContain(JSON.stringify(FIX_LETTER_KEYS.all));
+    expect(FIX_LETTER_KEYS.overview("apaar").slice(0, 3)).toEqual([...FIX_LETTER_KEYS.all]);
   });
 });

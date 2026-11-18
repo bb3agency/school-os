@@ -1000,7 +1000,13 @@ async function startApi(): Promise<Server> {
         r2Answer(
           method,
           url,
-          f3 && url.pathname.startsWith("/api/v1/fees/") ? CASHIER : subject,
+          // The fee account page also reads the payments connection and the account's messages.
+          f3 &&
+            (url.pathname.startsWith("/api/v1/fees/") ||
+              url.pathname === "/api/v1/payments/connection" ||
+              url.pathname === "/api/v1/messages/search")
+            ? CASHIER
+            : subject,
           body,
           typeof publicToken === "string" ? publicToken : undefined,
         ) ??

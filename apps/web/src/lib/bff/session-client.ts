@@ -89,6 +89,29 @@ export async function csrfToken(kind: SessionKind): Promise<string | null> {
   return info.authenticated ? info.csrf_token : null;
 }
 
+/**
+ * A state-changing BFF auth call (CSRF). The cached token can belong to an older session: after
+ * another tab signed in again, the shared cookie names a new session with a new token, and the
+ * BFF answers 403 csrf_failed. Re-read the token once and send again, so "Lock now", the idle
+ * sign-out and "Stay signed in" still work in this tab (docs/07 §5.2).
+ */
+async function sendWithCsrf(
+  kind: SessionKind,
+  send: (token: string | null) => Promise<Response>,
+): Promise<Response> {
+  const response = await send(await csrfToken(kind).catch(() => null));
+  if (response.status !== 403) return response;
+  const code = (
+    (await response
+      .clone()
+      .json()
+      .catch(() => ({}))) as { code?: string }
+  ).code;
+  if (code !== "csrf_failed") return response;
+  forgetSessionInfo(kind);
+  return send(await csrfToken(kind).catch(() => null));
+}
+
 export function loginUrl(kind: SessionKind, next: string): string {
   // A support session starts again only from the admin panel (it needs the approved request).
   if (kind === "support") return "/signed-out?kind=support";
@@ -103,13 +126,14 @@ export function currentPath(): string {
 
 /** "Stay signed in": slide the idle timeout now. */
 export async function keepAlive(kind: SessionKind): Promise<SessionInfo> {
-  const token = await csrfToken(kind);
-  const response = await fetch(sessionUrl(kind), {
-    method: "POST",
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-  });
+  const response = await sendWithCsrf(kind, (token) =>
+    fetch(sessionUrl(kind), {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+    }),
+  );
   if (!response.ok) throw new Error(`keep alive ${response.status}`);
   const info = (await response.json()) as SessionInfo;
   cache.set(kind, Promise.resolve(info));
@@ -164,13 +188,14 @@ export async function chooseSchool(tenantId: string): Promise<string | null> {
  * IdP session), then leave the page. Used by "Lock now" and the idle timeout.
  */
 export async function signOut(kind: SessionKind, navigate: Navigate = defaultNavigate) {
-  const token = await csrfToken(kind).catch(() => null);
-  const response = await fetch(`/bff/auth/logout?kind=${kind}`, {
-    method: "POST",
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-  });
+  const response = await sendWithCsrf(kind, (token) =>
+    fetch(`/bff/auth/logout?kind=${kind}`, {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+    }),
+  );
   if (!response.ok) throw new Error(`sign out ${response.status}`);
   const { redirect_to: redirectTo } = (await response.json()) as { redirect_to: string };
   forgetSessionInfo(kind);
@@ -184,13 +209,14 @@ export async function signOut(kind: SessionKind, navigate: Navigate = defaultNav
  * kind on the server and at the IdP, then leaves the page like Sign out.
  */
 export async function signOutEverywhere(kind: SessionKind, navigate: Navigate = defaultNavigate) {
-  const token = await csrfToken(kind).catch(() => null);
-  const response = await fetch(`/bff/auth/sessions?kind=${kind}&all=1`, {
-    method: "DELETE",
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-  });
+  const response = await sendWithCsrf(kind, (token) =>
+    fetch(`/bff/auth/sessions?kind=${kind}&all=1`, {
+      method: "DELETE",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+    }),
+  );
   if (!response.ok) throw new Error(`sign out everywhere ${response.status}`);
   const { redirect_to: redirectTo } = (await response.json()) as { redirect_to: string };
   forgetSessionInfo(kind);

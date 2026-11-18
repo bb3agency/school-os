@@ -30,10 +30,8 @@ import {
   type FixLetter,
   type FixLetterStudent,
 } from "./api";
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+import { todayInIndia } from "@/features/change-requests/dates";
+import { FOLLOWUP_WRITE_INVALIDATES } from "@/features/udise-followup/data";
 
 /** "Letters given" / "Letter sent": records the letter's follow-up step for these students. */
 function RecordSent({
@@ -49,7 +47,7 @@ function RecordSent({
 }) {
   const t = useTranslations("fixLetters.sent");
   const api = useBffClient("staff");
-  const max = today();
+  const max = todayInIndia();
   return (
     <ActionDialog
       triggerLabel={label}
@@ -61,7 +59,7 @@ function RecordSent({
       confirmLabel={t("confirm")}
       consequence={t("consequence")}
       schema={z.object({ occurred_on: z.string().min(1, { error: "required" }) })}
-      invalidate={[FIX_LETTER_KEYS.all]}
+      invalidate={FOLLOWUP_WRITE_INVALIDATES}
       errorNamespace="fixLetters"
       errorSummary
       submit={(data, key) =>

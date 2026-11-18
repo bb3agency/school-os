@@ -103,3 +103,87 @@ describe("scheme attendance lists as one PDF (FR-COMP-074)", () => {
     expect(MAX_PDF_SECTIONS).toBe(12);
   });
 });
+
+describe("bulk scheme certificates (FR-EXP-029)", () => {
+  const sm = messages.en.schemePacks;
+  const ISSUE = "POST /bff/api/v1/scheme-packs/certificates";
+  const S1 = "0192f3a4-0000-7000-8000-0000000005a1";
+  const S2 = "0192f3a4-0000-7000-8000-0000000005a2";
+  function student(id: string, name: string) {
+    return {
+      student_id: id,
+      roll_no: null,
+      full_name: name,
+      admission_no: null,
+      days_counted: 20,
+      days_present: 18,
+      leave_days: 0,
+      percent: 90,
+    };
+  }
+
+  it("another choice after a refusal is sent with a new Idempotency-Key", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["attendance.read", "certificate.issue"]));
+    stub.routes["GET /bff/api/v1/scheme-packs/attendance"] = () =>
+      Response.json({
+        scheme: {
+          key: "thalliki_vandanam",
+          label: "Thalliki Vandanam",
+          note: "Synthetic.",
+          certificate_type: "study",
+        },
+        section_id: NINE_A,
+        section_label: "Class 9 · A",
+        academic_year_label: "2026-27",
+        from_date: "2026-06-01",
+        to_date: "2026-06-30",
+        students: [student(S1, "Synthetica One"), student(S2, "Synthetica Two")],
+      });
+    let calls = 0;
+    stub.routes[ISSUE] = () => {
+      calls += 1;
+      return calls === 1
+        ? Response.json(
+            { status: 422, code: "validation_error", title: "Unprocessable" },
+            { status: 422 },
+          )
+        : Response.json(
+            {
+              scheme_key: "thalliki_vandanam",
+              certificate_type: "study",
+              issued: 1,
+              refused: 0,
+              results: [],
+            },
+            { status: 201 },
+          );
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<SchemePackScreen />);
+    const sectionSelect = await screen.findByRole("combobox", { name: sm.section });
+    await waitFor(() =>
+      expect(within(sectionSelect).getAllByRole("option").length).toBeGreaterThan(1),
+    );
+    await user.selectOptions(sectionSelect, NINE_A);
+    await user.click(screen.getByRole("button", { name: sm.show }));
+    const one = await screen.findByRole("checkbox", { name: "Choose Synthetica One" });
+    await user.click(one);
+    await user.click(screen.getByRole("button", { name: /Issue a certificate for 1 student/ }));
+    await user.click(screen.getByRole("button", { name: "Issue 1 certificate" }));
+    await waitFor(() => expect(stub.callsTo(ISSUE)).toHaveLength(1));
+    // Refused: choose another student instead and issue again.
+    await user.click(one);
+    await user.click(screen.getByRole("checkbox", { name: "Choose Synthetica Two" }));
+    const issue = screen.queryByRole("button", { name: "Issue 1 certificate" });
+    if (!issue) {
+      await user.click(screen.getByRole("button", { name: /Issue a certificate for 1 student/ }));
+    }
+    await user.click(screen.getByRole("button", { name: "Issue 1 certificate" }));
+    await waitFor(() => expect(stub.callsTo(ISSUE)).toHaveLength(2));
+    const [first, second] = stub.callsTo(ISSUE);
+    expect(JSON.parse(second?.body ?? "{}")).toMatchObject({ student_ids: [S2] });
+    expect(second?.headers.get("Idempotency-Key")).toBeTruthy();
+    expect(second?.headers.get("Idempotency-Key")).not.toBe(first?.headers.get("Idempotency-Key"));
+  });
+});

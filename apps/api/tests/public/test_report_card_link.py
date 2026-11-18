@@ -390,3 +390,22 @@ def test_FR_PUB_021_pdf_only_when_stored_and_without_a_rank(
     assert page.json()["report_card"]["has_pdf"] is False
     assert "rank" not in json.dumps(page.json())
     _same_404(public_client, P.public_call(public_client, "GET", DOCUMENT, token=rkey))
+
+
+# --- the office reaches the share panel (FR-PUB-028; owner decision 2026-11-18, D97) -------------
+
+
+def test_FR_PUB_028_office_admin_reads_the_batch_it_shares_links_for(
+    links_on: Any, api: Any
+) -> None:
+    school = links_on
+    student, _ = _student(school)
+    batch_id, _ = R.card(school, student)
+    office = api.call(
+        school.people["office_admin"], "GET", f"/api/v1/report-card-batches/{batch_id}"
+    )
+    assert office.status_code == 200, office.text
+    staff = api.call(
+        school.people["office_staff"], "GET", f"/api/v1/report-card-batches/{batch_id}"
+    )
+    assert staff.status_code == 403

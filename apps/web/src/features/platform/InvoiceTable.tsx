@@ -29,7 +29,9 @@ import { InvoiceDownload } from "./InvoiceDownload";
 import { Figure } from "./pills";
 import { ReasonField } from "./SubscriptionActions";
 
-const INVALIDATE = [PK.invoices, PK.tenants, PK.dashboard] as const;
+// A payment or reversal re-settles the invoice and can move the subscription in or out of
+// past due (billing._settle), so the subscriptions list reloads too.
+const INVALIDATE = [PK.invoices, PK.subscriptions, PK.tenants, PK.dashboard] as const;
 
 /** Invoice workflow as pills: draft, issued (awaiting payment), paid, void. */
 const INVOICE_PILL: Record<Invoice["status"], PillVariant> = {

@@ -342,3 +342,19 @@ export function changedRemarks(
   }
   return out;
 }
+
+/**
+ * "72.4%" for the API's decimal "72.35": one decimal, rounded half up on the decimal digits
+ * like the card PDF (FR-RC-006, FR-MRK-005). Never `Number(v).toFixed(1)`, which rounds the
+ * binary float and prints 72.35 as 72.3.
+ */
+export function resultPercent(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const match = /^(\d+)(?:\.(\d*))?$/.exec(String(value).trim());
+  if (!match) return "—";
+  const frac = match[2] ?? "";
+  // Tenths as a whole number, then half up on the hundredths digit.
+  let tenths = Number(match[1]) * 10 + Number(frac.charAt(0) || "0");
+  if (Number(frac.charAt(1) || "0") >= 5) tenths += 1;
+  return `${Math.floor(tenths / 10)}.${tenths % 10}%`;
+}

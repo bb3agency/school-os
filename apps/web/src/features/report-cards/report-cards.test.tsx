@@ -7,6 +7,7 @@ import { intlErrors, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
   changedRemarks,
+  resultPercent,
   weightProblem,
   weightsFor,
   type AssessmentScheme,
@@ -202,6 +203,16 @@ const SCHEME = {
 } as unknown as AssessmentScheme;
 
 describe("report card helpers (FR-MRK-043, FR-RC-008)", () => {
+  it("rounds the API's two-decimal percentages half up like the card (FR-RC-006, FR-MRK-005)", () => {
+    // Number("72.35").toFixed(1) is "72.3" (binary float); the card PDF prints 72.4.
+    expect(resultPercent("72.35")).toBe("72.4%");
+    expect(resultPercent("72.25")).toBe("72.3%");
+    expect(resultPercent("76.00")).toBe("76.0%");
+    expect(resultPercent("100.00")).toBe("100.0%");
+    expect(resultPercent("0.05")).toBe("0.1%");
+    expect(resultPercent(null)).toBe("—");
+  });
+
   it("checks weights like the API", () => {
     expect(weightsFor(SCHEME, {})).toEqual({ formative: 20, summative: 80 });
     expect(weightProblem(SCHEME, { formative: 30, summative: 70 })).toBeNull();

@@ -82,6 +82,12 @@ describe("usage helpers (FR-KB-040, FR-KB-041)", () => {
     expect(usedPercent(usage({ included_answers: null }))).toBeNull();
   });
 
+  it("rounds down without floating-point drift (29 of 100 is 29%, not 28%)", () => {
+    expect(usedPercent(usage({ answers_used: 29, included_answers: 100 }))).toBe(29);
+    expect(usedPercent(usage({ answers_used: 57, included_answers: 100 }))).toBe(57);
+    expect(usedPercent(usage({ answers_used: 1, included_answers: 3 }))).toBe(33);
+  });
+
   it("banners: search-only for everyone, near-limit only for billing readers", () => {
     expect(bannerOf(usage())).toBeNull();
     expect(bannerOf(usage({ state: "near_limit" }))).toEqual({ kind: "near_limit" });

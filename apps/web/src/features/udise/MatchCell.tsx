@@ -103,6 +103,7 @@ export function MatchCell({
             confirmDisabled={student === null}
             consequence={t("pick.consequence")}
             schema={z.object({ student_id: z.string().min(1, { error: "required" }) })}
+            errorNamespace="udise"
             submit={(data) =>
               udiseApi.matchRow(api, importId, row.row_no, version, "student", data.student_id)
             }

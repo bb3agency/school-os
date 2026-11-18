@@ -18,9 +18,10 @@ import { LoadGate } from "@/features/insights/parts";
 import { downloadSheet } from "@/features/sheets/download";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
 import { Link } from "@/i18n/navigation";
-import { newIdempotencyKey, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
+import { useIntentKey } from "@/lib/forms";
 import {
   ATTENDANCE_PERM,
   CERTIFICATE_PERM,
@@ -41,6 +42,7 @@ import {
   type StatsQuery,
 } from "./api";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
+import { todayInIndia } from "@/features/change-requests/dates";
 
 /** Print: check first (step-up, nothing audited), then open the API page in a new tab. */
 function PrintAction({ check, href }: { check: () => Promise<unknown>; href: string }) {
@@ -292,12 +294,6 @@ function StatsTable({ table }: { table: EnrolmentStatsTable }) {
 
 /* --------------------------------------------------------------- FO-11 scheme verification pack */
 
-function todayIso(): string {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-}
-
 /**
  * FO-11 (FR-EXP-020..028, FR-EXP-029): a class-wise attendance list for a scheme's verification
  * (names, admission numbers and the percentage only; no eligibility) and bulk study or bonafide
@@ -352,7 +348,7 @@ function SchemeForm({
   const api = useBffClient("staff");
   const structure = useSchoolStructure();
   const sections = useSectionOptions(structure);
-  const today = todayIso();
+  const today = todayInIndia();
   const [schemeKey, setSchemeKey] = useState(schemes[0]?.key ?? "");
   const [sectionId, setSectionId] = useState("");
   const [fromDate, setFromDate] = useState(`${today.slice(0, 8)}01`);
@@ -423,7 +419,16 @@ function SchemeForm({
       ) : null}
       {query ? (
         <LoadGate data={list}>
-          {(data) => <AttendanceCard data={data} query={query} canIssue={canIssue} />}
+          {(data) => (
+            // Another list (from the cache, without a loading state between) starts with no
+            // students chosen and no earlier result: ticks never carry over to other students.
+            <AttendanceCard
+              key={PACK_KEYS.attendance(query).join("|")}
+              data={data}
+              query={query}
+              canIssue={canIssue}
+            />
+          )}
         </LoadGate>
       ) : null}
     </div>
@@ -636,14 +641,19 @@ function BulkCertificates({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const [result, setResult] = useState<SchemeCertificates | null>(null);
-  const [key] = useState(newIdempotencyKey);
+  // One key per intent: a retry of the same students reuses it (the API replays), another
+  // choice after a refusal gets a new one (the API refuses a key reused with another body).
+  const intent = useIntentKey();
   async function issue() {
     setBusy(true);
     setError(undefined);
     try {
+      const key = intent.next({ schemeKey, studentIds: [...studentIds].sort() });
       setResult(await packApi.issueCertificates(api, schemeKey, studentIds, key));
+      intent.succeeded();
       setConfirming(false);
     } catch (failure) {
+      intent.failed(failure);
       setError(failure);
     } finally {
       setBusy(false);

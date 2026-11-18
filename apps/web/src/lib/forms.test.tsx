@@ -76,6 +76,35 @@ describe("useApiForm Idempotency-Key and double submit (docs/09 §2)", () => {
   });
 });
 
+describe("409 idempotency_in_progress keeps the key (docs/09 §2)", () => {
+  it("useApiForm: a retry while the first try still runs reuses its key, never a new one", async () => {
+    const submit = vi
+      .fn<(data: { name: string }, key: string) => Promise<unknown>>()
+      .mockRejectedValueOnce(new ApiError(502, "bad_gateway"))
+      .mockRejectedValueOnce(new ApiError(409, "idempotency_in_progress"))
+      .mockResolvedValueOnce({});
+    renderWithIntl(<NameForm submit={submit} />);
+    const form = screen.getByRole("form", { name: "Name form" });
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      fireEvent.submit(form);
+      await waitFor(() => expect(submit).toHaveBeenCalledTimes(attempt));
+      await settle();
+    }
+    const keys = submit.mock.calls.map((call) => call[1]);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("useIntentKey: the same", () => {
+    const { result } = renderHook(() => useIntentKey());
+    const intent = result.current;
+    const first = intent.next({ title: "Fee report" });
+    intent.failed(new ApiError(409, "idempotency_in_progress"));
+    expect(intent.next({ title: "Fee report" })).toBe(first);
+    intent.failed(new ApiError(409, "conflict"));
+    expect(intent.next({ title: "Fee report" })).not.toBe(first);
+  });
+});
+
 describe("useIntentKey (WD-02, docs/09 §2)", () => {
   it("keeps the key for a retry of the same values; success, a 4xx or a change start afresh", () => {
     const { result } = renderHook(() => useIntentKey());

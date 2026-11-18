@@ -524,12 +524,16 @@ export function DocumentDetailScreen({ documentId }: { documentId: string }) {
     doc.purpose === "certificate" || doc.purpose === "fee_receipt" || doc.purpose === "report_card"
       ? null
       : doc.purpose;
+  // Only the uploader, or someone who manages documents, may change it: seeing a document
+  // through its ACL is not enough (API 403 `document_owner_only`, audit 2026-10-04 AA-10).
+  const mayWrite = doc.uploaded_by_me || meQuery.data?.user_id === doc.created_by || canManage;
   const canUpload =
     can(DOCUMENT_PERM.upload) &&
+    mayWrite &&
     uploadPurpose !== null &&
     uploadPurpose !== "import_file" &&
     !archived;
-  const canEdit = can(DOCUMENT_PERM.upload) && !archived;
+  const canEdit = can(DOCUMENT_PERM.upload) && mayWrite && !archived;
   const uploader = doc.uploaded_by_me
     ? td("you")
     : doc.uploaded_by

@@ -78,6 +78,14 @@ describe("FR-BRF-009 small cells", () => {
     expect(readyShare({ ...line, students: 0 })).toBeNull();
   });
 
+  it("rounds an exact half up, without floating-point drift (FR-BRF-009)", () => {
+    const line: ReadinessLine = BRIEF.readiness[0]!;
+    // 23 / 40 = 57.5 %: (23 / 40) * 100 is 57.49999… in floating point and rounded to 57.
+    expect(readyShare({ ...line, ready: 23, students: 40 })).toBe(58);
+    expect(readyShare({ ...line, ready: 1, students: 3 })).toBe(33);
+    expect(readyShare({ ...line, ready: 2, students: 3 })).toBe(67);
+  });
+
   it("changes read with their sign", () => {
     expect(signed(18)).toBe("+18");
     expect(signed(-3)).toBe("−3");

@@ -85,6 +85,43 @@ describe("suspended-school banner (FR-PLT-004, BR-08)", () => {
     expect(await screen.findByText("This school's SchoolOS access is paused")).toBeInTheDocument();
   });
 
+  it("stays when the fresh /me is refused although an older /me said active (BR-08)", async () => {
+    let suspended = false;
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      stub.callsTo("GET /bff/api/v1/me").length > 10
+        ? new Promise<Response>(() => {})
+        : suspended
+          ? problem(403, "tenant_suspended")
+          : Response.json(me(["teacher"], "active"));
+    renderWithIntl(<SuspendedBanner />);
+    await vi.waitFor(() => expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(1));
+    // The first answer ("active") has arrived and is the query's data.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    suspended = true;
+    act(() => {
+      window.dispatchEvent(new CustomEvent(TENANT_SUSPENDED_EVENT));
+    });
+    await vi.waitFor(() => expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(2));
+    // The refused refetch settles; TanStack Query keeps the old "active" answer as data.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByText("This school's SchoolOS access is paused")).toBeInTheDocument();
+    expect(screen.getByText(/You can't use SchoolOS for this school/)).toBeInTheDocument();
+    // One fresh /me for the event; its own refusal fires the event again but asks nothing more.
+    expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(2);
+  });
+
+  it("does not ask /me again and again when /me itself answers tenant_suspended", async () => {
+    // Each refused /me fires the client's event; the banner must not refetch /me for it.
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      stub.callsTo("GET /bff/api/v1/me").length > 10
+        ? new Promise<Response>(() => {})
+        : problem(403, "tenant_suspended");
+    renderWithIntl(<SuspendedBanner />);
+    expect(await screen.findByText(/You can't use SchoolOS for this school/)).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(1);
+  });
+
   it("says the school is leaving while it is offboarding", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["principal"], "offboarding"));
     renderWithIntl(<SuspendedBanner />);

@@ -22,6 +22,7 @@ import * as z from "@/lib/zod";
 import {
   ADMISSIONS_ADMIT,
   ADMISSIONS_KEYS,
+  ADMIT_INVALIDATES,
   APPOINTMENT_STAGES,
   CALL_OUTCOMES,
   COUNTER_MODES,
@@ -364,7 +365,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
       confirmDisabled={!p}
       consequence={t("consequence")}
       schema={admitSchema}
-      invalidate={[ADMISSIONS_KEYS.all]}
+      invalidate={ADMIT_INVALIDATES}
       errorNamespace="admissions"
       errorSummary
       submit={(data, key) => admit(api, enquiry, data, key)}

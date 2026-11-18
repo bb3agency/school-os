@@ -220,6 +220,57 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () => Response.json(DETAIL);
   });
 
+  it("support tab: a school's older tickets are reached with the next cursor (FR-PLT-027)", async () => {
+    const ticket = (no: number) => ({
+      id: `0192f3a4-0000-7000-8000-00000000f${String(no).padStart(3, "0")}`,
+      tenant_id: T,
+      number: `SUP-${String(no).padStart(6, "0")}`,
+      ticket_no: no,
+      subject: `Ticket ${no}`,
+      category: "other",
+      channel: "app",
+      priority: "p3",
+      status: "open",
+      assigned_to: null,
+      personal_data_flagged: false,
+      first_response_due_at: null,
+      resolution_due_at: null,
+      first_responded_at: null,
+      resolved_at: null,
+      closed_at: null,
+      created_at: "2026-09-26T04:30:00Z",
+      updated_at: "2026-09-26T04:30:00Z",
+      version: 1,
+      messages: [],
+    });
+    stub.routes["GET /bff/api/v1/platform/support/tickets"] = (request) =>
+      request.url.includes("cursor=")
+        ? page([ticket(1)])
+        : Response.json({ data: [ticket(2)], next_cursor: "c1" });
+    const user = userEvent.setup();
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="tickets" />);
+    expect(await screen.findByText("Ticket 2")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: pm.showMore }));
+    expect(await screen.findByText("Ticket 1")).toBeVisible();
+    const next = stub.callsTo("GET /bff/api/v1/platform/support/tickets").at(-1);
+    expect(next?.url.searchParams.get("cursor")).toBe("c1");
+    expect(next?.url.searchParams.get("tenant_id")).toBe(T);
+  });
+
+  it("subscription tab: an operator who cannot read plans sees the plan code, not an id", async () => {
+    // platform_engineer: tenants.read but neither subscriptions.read nor plans.manage.
+    stub.routes["GET /bff/api/v1/platform/me"] = () =>
+      Response.json({
+        ...ME,
+        roles: ["platform_engineer"],
+        permissions: ["platform.tenants.read"],
+      });
+    stub.routes["GET /bff/api/v1/platform/plans"] = () => problem(403, "forbidden");
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="subscription" />);
+    expect(await screen.findByText("standard")).toBeVisible();
+    expect(screen.queryByText(SUB.plan_id.slice(0, 8))).toBeNull();
+  });
+
   it("suspend needs a reason of 10+ characters and posts it with CSRF", async () => {
     stub.routes[`POST /bff/api/v1/platform/tenants/${T}/suspend`] = () =>
       Response.json({ ...DETAIL, tenant_status: "suspended" });
@@ -947,6 +998,32 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     }
   });
 
+  it("audit: events past the first page are reached with the next cursor (FR-PLT-029)", async () => {
+    const event = (seq: number) => ({
+      id: `0192f3a4-0000-7000-8000-${String(seq).padStart(12, "0")}`,
+      seq,
+      occurred_at: "2026-09-26T04:30:00Z",
+      actor_type: "operator",
+      actor_id: OP,
+      action: `tenant.event_${seq}`,
+      subject_tenant_id: null,
+      resource_type: "tenant",
+      resource_id: null,
+      summary: {},
+    });
+    stub.routes["GET /bff/api/v1/platform/audit/events"] = (request) =>
+      request.url.includes("cursor=")
+        ? page([event(1)])
+        : Response.json({ data: [event(2)], next_cursor: "1" });
+    const user = userEvent.setup();
+    renderWithIntl(<PlatformAuditScreen filters={{}} />);
+    expect(await screen.findByText("tenant.event_2")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: pm.showMore }));
+    expect(await screen.findByText("tenant.event_1")).toBeVisible();
+    const paged = stub.callsTo("GET /bff/api/v1/platform/audit/events").at(-1);
+    expect(paged?.url.searchParams.get("cursor")).toBe("1");
+  });
+
   it("audit: verifies the chain and downloads CSV with Accept: text/csv", async () => {
     stub.routes["GET /bff/api/v1/platform/audit/events"] = (request) =>
       request.headers.get("accept") === "text/csv"
@@ -1226,6 +1303,9 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     renderWithIntl(<PlatformTicketScreen ticketId={ticket.id} />);
     expect(await screen.findByText("Batch 3 does not finish.")).toBeInTheDocument();
     expect(screen.getByText(messages.en.support.piiWarningTitle)).toBeVisible();
+    // The topic is shown in words, as on the list and the new-ticket form, not as its code.
+    expect(screen.getByText(messages.en.support.categories.import)).toBeVisible();
+    expect(screen.queryByText("import")).toBeNull();
     await user.type(screen.getByLabelText(pm.support.reply), "Checking the worker logs.");
     await user.click(screen.getByLabelText(pm.support.internalNote));
     await user.click(screen.getByRole("button", { name: pm.support.send }));
