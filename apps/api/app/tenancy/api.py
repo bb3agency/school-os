@@ -330,9 +330,15 @@ def list_sections(
         class_id=class_id,
         include_archived=include_archived,
     )
-    order = {s.id: i for i, s in enumerate(sections)}
+    # The cursor names the row (class order, name, id), never its position in the list: a
+    # section added or archived between two pages must not repeat or skip rows (audit Q1-1).
+    sort_order = {c.id: c.sort_order for c in tenancy.list_classes(db)}
+
+    def key(s: SectionOut) -> str:
+        return f"{sort_order.get(s.class_id, 0):05d}\x1f{s.name}\x1f{s.id}"
+
     visible = _sections_in_use(db, scope.visible_sections(ctx, READ, sections))
-    return paginate(visible, key=lambda s: f"{order[s.id]:06d}", cursor=cursor, limit=limit)
+    return paginate(visible, key=key, cursor=cursor, limit=limit)
 
 
 @router.get("/sections/{section_id}", response_model=SectionOut)
