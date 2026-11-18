@@ -139,31 +139,13 @@ export const FIXTURE_URLS: Record<string, string> = {
 };
 
 /**
- * Pages that open on the error screen (app/[locale]/error.tsx) because the canned fees API
- * (r2-api.ts, owned by the fees work) answers every fees GET it does not know with a paged
- * empty list, the wrong shape for these screens' single objects. The error screen is still
- * swept (axe, one h1, focus, keyboard); the screen itself is not. A follow-up for the fees
- * stand-in: canned answers for these GETs, then remove the entries.
+ * Pages allowed to open on the error screen (app/[locale]/error.tsx) because the canned API
+ * has no answer of the right shape for them yet; the error screen is still swept (axe, one h1,
+ * focus, keyboard), the screen itself is not. Empty since wave Q2: the 17 fees screens listed
+ * here before now have single-object answers in r2-api.ts (feeScreenAnswer), so a crash on any
+ * page fails the sweep. Add an entry only with a follow-up to remove it.
  */
-export const KNOWN_STAND_IN_GAPS = new Set<string>([
-  "/fees",
-  "/fees/accounts/[accountId]",
-  "/fees/addons",
-  "/fees/approvals",
-  "/fees/autopay",
-  "/fees/before-exams",
-  "/fees/daily",
-  "/fees/dues",
-  "/fees/financing",
-  "/fees/left-with-dues",
-  "/fees/reconcile",
-  "/fees/reconcile/online",
-  "/fees/reports",
-  "/fees/reports/[report]",
-  "/fees/sponsors/[sponsorId]",
-  "/settings/fees",
-  "/settings/fees/financing",
-]);
+export const KNOWN_STAND_IN_GAPS = new Set<string>([]);
 
 /** Pages checked that the filesystem does not list (the not-found page). */
 export const MARKETING_EXTRA = ["/no-such-page-a11y-sweep"];

@@ -74,5 +74,6 @@ export function signed(value: number): string {
 /** "142 of 160 ready" parts: null when a count is hidden (fewer than small_cell_min). */
 export function readyShare(line: ReadinessLine): number | null {
   if (line.ready === null || line.students === null || line.students === 0) return null;
-  return Math.round((line.ready / line.students) * 100);
+  // Multiply first: (23 / 40) * 100 is 57.49999… in floating point; 2300 / 40 is exactly 57.5.
+  return Math.round((line.ready * 100) / line.students);
 }

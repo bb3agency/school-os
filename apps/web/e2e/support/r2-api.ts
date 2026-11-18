@@ -592,6 +592,25 @@ export function r2Answer(
   if (subject !== CASHIER) return undefined;
 
   if (path === "/api/v1/me" && get) return [200, me()];
+  // FR-PAY-001: the school has not connected its own Razorpay account in the stand-in.
+  if (path === "/api/v1/payments/connection" && get) {
+    return [
+      200,
+      {
+        connected: false,
+        manual_keys_allowed: false,
+        oauth_available: true,
+        provider: "razorpay",
+        failed_events: 0,
+        open_links: 0,
+        pending_events: 0,
+      } satisfies Schemas["PaymentConnectionOut"],
+    ];
+  }
+  // The delivery log is a page of `items` (not `data`): no WhatsApp messages yet.
+  if (path === "/api/v1/messages/search" && post) {
+    return [200, { items: [], next_cursor: null } satisfies Schemas["MessagingMessagePage"]];
+  }
   if (path === "/api/v1/fees/status" && get) {
     return [
       200,
@@ -661,7 +680,36 @@ export function r2Answer(
     return [200, family];
   }
   if (path === `/api/v1/fees/accounts/${state.account.id}` && get) return [200, state.account];
-  if (path.startsWith("/api/v1/fees/accounts/") && get) return notFound;
+  // The account page's panels (FR-FEE-030..): no history beyond the charges, nothing pending.
+  const part = path.startsWith(`/api/v1/fees/accounts/${state.account.id}/`)
+    ? path.slice(`/api/v1/fees/accounts/${state.account.id}/`.length)
+    : null;
+  if (part !== null && get) {
+    if (part === "statement") {
+      return [
+        200,
+        {
+          account_id: state.account.id,
+          balance: state.account.totals.balance,
+          entries: [],
+        } satisfies Schemas["StatementOut"],
+      ];
+    }
+    if (part === "autopay") {
+      return [200, { available: false, mandate: null } satisfies Schemas["AutopayAccountOut"]];
+    }
+    const lists = [
+      "adjustments",
+      "concessions",
+      "payment-intents",
+      "financed-payments",
+      "sponsorships",
+    ];
+    if (lists.includes(part)) return [200, []];
+  }
+  if (path.startsWith("/api/v1/fees/accounts/") && get && !path.endsWith("/followups")) {
+    return notFound;
+  }
   if (path === "/api/v1/fees/receipts" && post) return saveReceipt(body);
   // R2-3J "Send on WhatsApp" on the saved panel (FR-MSG-026): WhatsApp is not connected in the
   // stand-in, so the panel shows nothing for it.
@@ -777,6 +825,287 @@ export function r2Answer(
       } satisfies Schemas["FeePromisesOut"],
     ];
   }
+  // No sponsor has this id (the sweep opens a missing one): the screen's not-found state.
+  if (/^\/api\/v1\/fees\/sponsors\/[^/]+(\/statement|\/payments)?$/.test(path) && get) {
+    return notFound;
+  }
+  // Lists the API answers as plain arrays (not pages): nothing yet in the stand-in school.
+  const arrays = [
+    "/api/v1/fees/approvals",
+    "/api/v1/fees/financing/partners",
+    "/api/v1/fees/financing/settlements",
+    "/api/v1/fees/financed-payments",
+    "/api/v1/fees/bank-statement-presets",
+    "/api/v1/fees/bank-statements",
+  ];
+  if (arrays.includes(path) && get) return [200, []];
+  const single = feeScreenAnswer(path, url);
+  if (single !== undefined && get) return [200, single];
   if (path.startsWith("/api/v1/fees/")) return [200, page([])];
   return undefined;
+}
+
+/* ------------------------------------------------------------- fees screens (single objects) */
+
+const AS_OF = "2026-11-16";
+const ZERO = "0.00";
+/** The overdue bands of the ageing and before-exams reports (0-30, 31-60, 61-90, 90+ days). */
+const BANDS: Schemas["AgeingBucket"][] = [
+  { from_days: 0, to_days: 30 },
+  { from_days: 31, to_days: 60 },
+  { from_days: 61, to_days: 90 },
+  { from_days: 91, to_days: null },
+];
+const EXAM: Schemas["ExamChoiceOut"] = {
+  key: "exam:0192f3a4-0000-7000-8000-00000000ee01",
+  kind: "exam",
+  label: "Half-yearly examination",
+  classes: [],
+  confirmed: true,
+  past: false,
+  starts_on: "2026-12-07",
+  ends_on: "2026-12-16",
+};
+const DAY_FROM = "2026-11-01";
+
+/**
+ * The fees screens that read one object, not a page (a11y sweep, KNOWN_STAND_IN_GAPS closed in
+ * wave Q2): an empty school year in every report, settings at their defaults, nothing waiting.
+ * Without these the paged fallback below answered `{data, next_cursor}` and the screens opened
+ * on the error screen. Undefined when the path is not one of them.
+ */
+function feeScreenAnswer(path: string, url: URL): unknown {
+  const from = url.searchParams.get("date_from") ?? DAY_FROM;
+  const to = url.searchParams.get("date_to") ?? AS_OF;
+  switch (path) {
+    case "/api/v1/fees/settings":
+      return {
+        gst_note: "",
+        min_reminder_amount: "100.00",
+        paper_size: "A5",
+        reminder_offsets: [7, 0],
+        version: 1,
+      } satisfies Schemas["FeeSettingsOut"];
+    case "/api/v1/fees/upi-settings":
+      return {
+        configured: false,
+        confirm_within_days: 3,
+        payee_name: null,
+        upi_uri: null,
+        vpa: null,
+        version: 1,
+      } satisfies Schemas["UpiSettingsOut"];
+    case "/api/v1/fees/upi-exceptions":
+      return {
+        as_of: AS_OF,
+        confirm_within_days: 3,
+        lines: [],
+        lines_count: 0,
+        proposed_count: 0,
+        unconfirmed_count: 0,
+        unconfirmed_receipts: [],
+      } satisfies Schemas["UpiExceptionsOut"];
+    case "/api/v1/fees/addons":
+      return { amounts_shown: true, gst_note: "", items: [] } satisfies Schemas["AddonsOut"];
+    case "/api/v1/fees/autopay/settings":
+      return {
+        enabled: false,
+        limit: "15000.00",
+        max_attempts: 3,
+        min_notice_hours: 24,
+        notify_days_before_due: 3,
+        payments_connected: false,
+        plans: [],
+        version: 1,
+      } satisfies Schemas["AutopaySettingsOut"];
+    case "/api/v1/fees/autopay/mandates":
+      return { items: [], next_cursor: null } satisfies Schemas["AutopayMandatePage"];
+    case "/api/v1/fees/before-exams/exams":
+      return { as_of: AS_OF, items: [EXAM] } satisfies Schemas["ExamChoicesOut"];
+    case "/api/v1/fees/before-exams":
+      return {
+        as_of: AS_OF,
+        exam: EXAM,
+        bands: BANDS,
+        band_students: [0, 0, 0, 0],
+        bands_total: [ZERO, ZERO, ZERO, ZERO],
+        due_before_exam_students: 0,
+        due_before_exam_total: ZERO,
+        earlier_years_students: 0,
+        earlier_years_total: ZERO,
+        families_with_dues: 0,
+        min_reminder_amount: "100.00",
+        overdue_total: ZERO,
+        sections: [],
+        students: 0,
+        students_with_dues: 0,
+      } satisfies Schemas["ExamDuesOut"];
+    case "/api/v1/fees/dues":
+      return {
+        as_of: AS_OF,
+        arrears_students: 0,
+        arrears_total: ZERO,
+        rows: [],
+        students: 0,
+        total_overdue: ZERO,
+      } satisfies Schemas["DuesOut"];
+    case "/api/v1/fees/financing/settings":
+      return {
+        catalogue: [],
+        configured: false,
+        enabled: false,
+        settlement_file_verified: false,
+        updated_at: null,
+        version: 1,
+      } satisfies Schemas["FinancingSettingsOut"];
+    case "/api/v1/fees/financing/review":
+      return { lines: [], total: 0 } satisfies Schemas["SettlementReviewOut"];
+    case "/api/v1/fees/reconciliation/online":
+      return {
+        items: [],
+        next_cursor: null,
+        open_count: 0,
+      } satisfies Schemas["ReconciliationPage"];
+    case "/api/v1/fees/reconciliation/online/summary":
+      return {
+        connected: false,
+        failed_events: 0,
+        open_count: 0,
+        pending_events: 0,
+        runs: [],
+      } satisfies Schemas["ReconciliationSummaryOut"];
+    case "/api/v1/fees/reports/daily":
+      return {
+        date: url.searchParams.get("date") ?? todayIst(),
+        by_collector: [],
+        by_mode: [],
+        cancellations: [],
+        cancelled_total: ZERO,
+        cash_to_hand_over: ZERO,
+        cheque_to_hand_over: ZERO,
+        closed: null,
+        net_total: ZERO,
+        receipts: [],
+        receipts_total: ZERO,
+        refunded_total: ZERO,
+        refunds: [],
+        sponsor_count: 0,
+        sponsor_total: ZERO,
+      } satisfies Schemas["DailyReportOut"];
+    case "/api/v1/fees/reports/left-with-dues":
+      return {
+        as_of: AS_OF,
+        rows: [],
+        students: 0,
+        total_balance: ZERO,
+        written_off_total: ZERO,
+      } satisfies Schemas["LeftWithDuesOut"];
+    case "/api/v1/fees/reports/ageing":
+      return {
+        as_of: AS_OF,
+        bands: BANDS,
+        by_class: [],
+        earlier_years_total: ZERO,
+        not_yet_due_total: ZERO,
+        overdue_total: ZERO,
+        rows: [],
+        totals: [ZERO, ZERO, ZERO, ZERO],
+        truncated: false,
+      } satisfies Schemas["AgeingOut"];
+    case "/api/v1/fees/reports/collections":
+      return {
+        date_from: from,
+        date_to: to,
+        by_collector: [],
+        by_day: [],
+        by_head: [],
+        by_mode: [],
+        cancellations: [],
+        cancelled_total: ZERO,
+        net_total: ZERO,
+        receipts: [],
+        receipts_count: 0,
+        receipts_total: ZERO,
+        refunded_total: ZERO,
+        refunds: [],
+        truncated: false,
+      } satisfies Schemas["CollectionRegisterOut"];
+    case "/api/v1/fees/reports/dcb": {
+      const totals: Schemas["DcbRow"] = {
+        accounts: 0,
+        adjustments: ZERO,
+        balance: ZERO,
+        class_id: null,
+        class_label: "All classes",
+        collected: ZERO,
+        concessions: ZERO,
+        demand: ZERO,
+        late_fees: ZERO,
+        net_demand: ZERO,
+        refunded: ZERO,
+        section_id: null,
+        section_label: null,
+        written_off: ZERO,
+      };
+      return {
+        academic_year_id: YEAR_ID,
+        academic_year_label: "2026-27",
+        as_of: AS_OF,
+        earlier_years: [],
+        earlier_years_balance: ZERO,
+        rows: [],
+        totals,
+      } satisfies Schemas["DcbOut"];
+    }
+    case "/api/v1/fees/reports/registers":
+      return {
+        date_from: from,
+        date_to: to,
+        adjustments: [],
+        adjustments_by_reason: [],
+        cancellations: [],
+        cancelled_total: ZERO,
+        concessions: [],
+        concessions_by_type: [],
+        concessions_total: ZERO,
+        refunded_total: ZERO,
+        refunds: [],
+        truncated: false,
+        written_off_total: ZERO,
+      } satisfies Schemas["RegistersOut"];
+    case "/api/v1/fees/reports/receipt-series":
+      return {
+        financial_year: "2026-27",
+        gap_free: true,
+        series: [],
+      } satisfies Schemas["SeriesOut"];
+    case "/api/v1/fees/reports/upi":
+      return {
+        date_from: from,
+        date_to: to,
+        confirmed_count: 0,
+        confirmed_total: ZERO,
+        overdue_count: 0,
+        rows: [],
+        unconfirmed_count: 0,
+        unconfirmed_total: ZERO,
+      } satisfies Schemas["UpiReportOut"];
+    case "/api/v1/fees/reports/financing":
+      return {
+        date_from: from,
+        date_to: to,
+        awaiting_count: 0,
+        awaiting_total: ZERO,
+        clawed_back: ZERO,
+        financed: ZERO,
+        months: [],
+        partners: [],
+        received: ZERO,
+        subvention: ZERO,
+        unmatched_count: 0,
+        unmatched_total: ZERO,
+      } satisfies Schemas["FinancingReportOut"];
+    default:
+      return undefined;
+  }
 }
