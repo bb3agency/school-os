@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import type { ApiClient } from "@schoolos/api-client";
+import { describe, expect, it, vi } from "vitest";
 import { notificationHref } from "@/features/notifications/data";
-import { actionsFor, ifMatch, placeBody, placeSchema, type Hold } from "./data";
+import { actionsFor, ifMatch, placeBody, placeHold, placeSchema, type Hold } from "./data";
 
 /** FC-12 legal holds (ADR-0059, FR-DPDP-039..052): row actions and the place body. */
 
@@ -84,5 +85,23 @@ describe("FR-DPDP-049 review reminder link", () => {
     expect(notificationHref({ resource_type: "legal_hold", resource_id: hold().id })).toBe(
       "/privacy/holds",
     );
+  });
+});
+
+describe("FR-DPDP-039 placing sends the dialog's Idempotency-Key", () => {
+  it("so a retry after a lost answer never places two holds (docs/09 §2)", async () => {
+    const post = vi.fn().mockResolvedValue({
+      data: hold(),
+      response: new Response(null, { status: 201 }),
+    });
+    const api = { POST: post } as unknown as ApiClient;
+    const input = placeSchema.parse({
+      scope: "student",
+      student_id: "00000000-0000-7000-8000-000000000002",
+      reason_code: "court_case",
+      review_on: "2027-01-01",
+    });
+    await placeHold(api, input, "key-1");
+    expect(post.mock.calls[0]?.[1]).toMatchObject({ headers: { "Idempotency-Key": "key-1" } });
   });
 });
