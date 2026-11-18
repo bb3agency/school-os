@@ -7,6 +7,7 @@ Synthetic school from ``tests/insights/support.py`` (9A with a1, a2 and its clas
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import sys
 import uuid
@@ -421,9 +422,16 @@ def test_FR_PTM_013_pack_is_queued_and_builds_the_sheet(
     assert doc.filename.startswith("ptm-pack-")
 
 
-def test_FR_PTM_018_office_admin_pack_leaves_cards_out(school: Any, api: Any) -> None:
+def test_FR_PTM_018_pack_without_report_card_read_leaves_cards_out(school: Any, api: Any) -> None:
+    # Every system role with ptm.* now also holds report_card.read (office admin since D97), so
+    # the "no permission" branch of FR-PTM-016 is exercised with a context that lacks it.
     created = _create(api, school)
-    ctx = S.ctx(school, "office_admin")
+    base = S.ctx(school, "office_admin")
+    ctx = dataclasses.replace(
+        base,
+        permissions=base.permissions - {"report_card.read"},
+        scoped_permissions=base.scoped_permissions - {"report_card.read"},
+    )
     with tenant_session(school.tenant_id, ctx.user_id) as db:
         doc = ptm._pack_document(
             db,
