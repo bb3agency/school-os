@@ -104,7 +104,8 @@ def notify_overdue(session: Session, *, day: dt.date | None = None) -> int:
     created = 0
     for user in _recipients(session):
         ctx = _member_context(tenant_id, user, roles)
-        reach = certificates._reach(session, ctx, RECIPIENT_PERMISSIONS)
+        # The number their own TC requests list shows (FR-CERT-045): the list's readers.
+        reach = certificates._reach(session, ctx, tc_requests._READERS)
         count = repo.count_overdue(session, student_ids=reach, received_before=before)
         if count == 0:
             continue

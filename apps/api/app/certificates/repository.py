@@ -207,6 +207,17 @@ def next_duplicate_no(session: Session, original_id: uuid.UUID) -> int:
     return (value or 0) + 1
 
 
+def duplicate_document_ids(session: Session, original_id: uuid.UUID) -> list[uuid.UUID]:
+    """Stored PDFs of the original's duplicates (void with it when it is cancelled)."""
+    rows = session.execute(
+        select(Certificate.document_id).where(
+            Certificate.original_certificate_id == original_id,
+            Certificate.document_id.is_not(None),
+        )
+    ).scalars()
+    return [document_id for document_id in rows if document_id is not None]
+
+
 def register_entries(
     session: Session,
     certificate_types: Collection[str],
@@ -383,6 +394,7 @@ __all__ = [
     "certificates_of_student",
     "count_check",
     "current_tenant_id",
+    "duplicate_document_ids",
     "export_tables",
     "get_certificate",
     "get_many",

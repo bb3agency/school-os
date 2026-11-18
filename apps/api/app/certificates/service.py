@@ -2065,6 +2065,11 @@ def cancel(
         if row.document_id is not None
         else False
     )
+    # Its duplicates are void with it (A-07): their PDFs leave retrieval too (FR-CERT-008).
+    copies_archived = 0
+    if row.original_certificate_id is None:
+        for document_id in repo.duplicate_document_ids(session, row.id):
+            copies_archived += documents.archive_generated_document(session, document_id)
     _audit(
         session,
         action="certificate.cancelled",
@@ -2075,6 +2080,7 @@ def cancel(
             "serial": row.serial,
             "duplicate_no": row.duplicate_no,
             "document_archived": archived,
+            "duplicate_documents_archived": copies_archived,
         },
     )
     tc_request_hooks.on_tc_dropped(session, certificate_id=row.id)  # FO-09 (FR-CERT-033)
@@ -2304,7 +2310,7 @@ def render_pdf(
         page = templates.render_certificate(
             content,
             reference=_reference(row),
-            mark="cancelled" if row.status == "cancelled" else None,
+            mark="cancelled" if _void(session, row) else None,
             duplicate=_duplicate_mark(row),
             verification=_verification_mark(session, row),
             for_pdf=True,
@@ -2339,7 +2345,7 @@ def render_pdf(
                 row.id,
                 {"document_id": document_id, "pdf_status": "ready", "pdf_error": None},
             )
-        if row.status == "cancelled":
+        if _void(session, row):  # cancelled, or a copy of a cancelled original (A-07)
             documents.archive_generated_document(session, document_id)
         _audit(
             session,
