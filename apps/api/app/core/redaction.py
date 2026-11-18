@@ -298,8 +298,9 @@ def _mobile_regions(groups: list[_Group], taken: set[int]) -> list[tuple[int, in
             if len(total) > _AADHAAR_LEN:
                 break
             if len(total) >= 10 and _is_mobile(total):
+                # Keep the longest window: "91 98 76 54 32 10" is a mobile with its country
+                # code, not the 10-digit "9198765432" followed by "10" (audit Q1-1).
                 match = (i, j)
-                break
         if match:
             regions.append(match)
             i = match[1] + 1

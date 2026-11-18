@@ -286,6 +286,12 @@ def test_PRV_015_redact_normalises_to_nfc() -> None:
         ("09876543210", "XXXXXX3210"),
         ("0 98765-43210", "XXXXXX3210"),
         ("తల్లి ఫోన్ 7012345678", "తల్లి ఫోన్ XXXXXX5678"),
+        # Written in pairs after the country code: "91 98 76 54 32" is itself 10 digits
+        # starting with 9, so the shortest window used to win and left "10" (six digits of the
+        # number) in view (audit Q1-1).
+        ("+91 98 76 54 32 10", "XXXXXX3210"),
+        ("91 98 76 54 32 10", "XXXXXX3210"),
+        ("0 98 76 54 32 10", "XXXXXX3210"),
         ("5123456789", "5123456789"),  # does not start with 6-9: not a mobile
         ("Roll 12 of 40", "Roll 12 of 40"),
         ("2026-09-26", "2026-09-26"),
