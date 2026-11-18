@@ -929,7 +929,7 @@ function family(): Schemas["FamilyCounterOut"] {
   };
 }
 
-function structureNotice(): Schemas["FeeStructureNoticeOut"] {
+export function structureNotice(): Schemas["FeeStructureNoticeOut"] {
   return {
     academic_year_id: YEAR_ID,
     academic_year_label: "2026-27",
@@ -956,7 +956,7 @@ function structureNotice(): Schemas["FeeStructureNoticeOut"] {
   };
 }
 
-function structureChanges(url: URL): Schemas["FeeStructureChangesOut"] {
+export function structureChanges(url: URL): Schemas["FeeStructureChangesOut"] {
   const warn = url.searchParams.get("warn_percent") ?? "10";
   return {
     academic_year_id: YEAR_ID,

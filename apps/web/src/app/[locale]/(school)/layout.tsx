@@ -15,7 +15,13 @@ import { apiGetAsSession, PATH_HEADER, requireStaff } from "@/server/session/rsc
 /** Permissions that use the Tally connector screens (M6); nobody else needs its status. */
 const TALLY_PERMISSIONS = ["finance.read", "tally.device.manage", "tally.configure"];
 
-/** Permissions that use the fee screens (R2-1B); nobody else needs the fee status. */
+/**
+ * Permissions that use the fee screens (R2-1B); nobody else needs the fee status. Every
+ * permission of a shell item behind `feature: "fees"` is here, or the item stays hidden from a
+ * role holding only that one (wave Q3-4: a transport in-charge with `fee.addon.read`, FR-FEE-095;
+ * a reconciler with `fee.reconcile`; the payments set-up with `payments.configure`; the Tally
+ * voucher file with `tally.configure`).
+ */
 const FEE_PERMISSIONS = [
   "finance.read",
   "fee.collect",
@@ -26,6 +32,10 @@ const FEE_PERMISSIONS = [
   "fee.refund.request",
   "fee.refund.approve",
   "fee.report",
+  "fee.reconcile",
+  "fee.addon.read",
+  "payments.configure",
+  "tally.configure",
 ];
 /** Permissions that use the WhatsApp screens (R2-1C, ADR-0043). */
 const MESSAGING_PERMISSIONS = ["message.read", "messaging.configure"];
