@@ -24,6 +24,7 @@ import {
   CHANNELS_BY_EVENT,
   EVENTS_BY_OWNER,
   FOLLOWUP_KEYS,
+  FOLLOWUP_WRITE_INVALIDATES,
   FOLLOWUP_OWNERS,
   READINESS_MANAGE,
   fetchFollowups,
@@ -34,6 +35,7 @@ import {
   type FollowupItem,
   type FollowupState,
 } from "./data";
+import { todayInIndia } from "@/features/change-requests/dates";
 
 const STATE_VARIANTS: Record<FollowupState, PillVariant> = {
   overdue: "negative",
@@ -75,7 +77,7 @@ function RecordStepDialog({
   const owner = item?.fix_owner ?? "parent_aadhaar";
   const events = EVENTS_BY_OWNER[owner];
   const [event, setEvent] = useState<FollowupEvent>(events[0]!);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIndia();
   const channels = CHANNELS_BY_EVENT[event];
   return (
     <ActionDialog
@@ -91,7 +93,7 @@ function RecordStepDialog({
       confirmLabel={t("confirm")}
       note={t("note")}
       schema={stepFormSchema}
-      invalidate={[FOLLOWUP_KEYS.all]}
+      invalidate={FOLLOWUP_WRITE_INVALIDATES}
       errorNamespace="udiseFollowup"
       errorSummary
       submit={(data, key) => {

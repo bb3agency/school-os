@@ -33,6 +33,7 @@ import {
   type UdiseRequestDetail,
   type UdiseRequestStatus,
 } from "./api";
+import { todayInIndia } from "@/features/change-requests/dates";
 
 const STATUS_VARIANTS: Record<UdiseRequestStatus, PillVariant> = {
   prepared: "review",
@@ -393,7 +394,7 @@ export function UdiseRequestScreen({ requestId }: { requestId: string }) {
   const title = t("detail.title");
   const breadcrumb = useHeader(title, [{ label: t("title"), href: "/findings/udise-corrections" }]);
   const request = detail.data;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIndia();
   const header = (
     <PageHeader
       title={title}

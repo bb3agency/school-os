@@ -70,8 +70,15 @@ export async function fetchHolds(api: ApiClient): Promise<HoldList> {
   return unwrap(api.GET(BASE));
 }
 
-export async function placeHold(api: ApiClient, input: PlaceInput): Promise<Hold> {
-  return unwrap(api.POST(BASE, { body: placeBody(input) }));
+/** Placing creates a hold: one Idempotency-Key per intent, so a retry never makes two (docs/09 §2). */
+export async function placeHold(
+  api: ApiClient,
+  input: PlaceInput,
+  idempotencyKey: string,
+): Promise<Hold> {
+  return unwrap(
+    api.POST(BASE, { body: placeBody(input), headers: { "Idempotency-Key": idempotencyKey } }),
+  );
 }
 
 export async function actOnHold(api: ApiClient, hold: Hold, action: HoldAction): Promise<Hold> {

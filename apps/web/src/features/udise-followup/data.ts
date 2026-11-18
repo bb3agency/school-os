@@ -1,4 +1,5 @@
 import type { ApiClient, components } from "@schoolos/api-client";
+import { FIX_LETTER_KEYS } from "@/features/fix-letters/api";
 import { unwrap } from "@/lib/bff/query";
 import * as z from "@/lib/zod";
 
@@ -16,6 +17,11 @@ export const FOLLOWUP_KEYS = {
     ["staff", "dq", "follow-ups", profile, "student", student] as const,
 };
 export const TODO_KEYS = { list: ["staff", "dq", "udise-todo"] as const };
+/**
+ * A recorded step changes the follow-up list and the fix letters' `last_sent_on` (both read the
+ * same follow-up events, FR-DQ-049..060), so either write refreshes both screens.
+ */
+export const FOLLOWUP_WRITE_INVALIDATES = [FOLLOWUP_KEYS.all, FIX_LETTER_KEYS.all] as const;
 
 export const FOLLOWUP_OWNERS = ["parent_aadhaar", "school_udise"] as const;
 export type FollowupOwner = (typeof FOLLOWUP_OWNERS)[number];

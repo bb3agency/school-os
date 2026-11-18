@@ -8,7 +8,14 @@ import type { Locale } from "@/i18n/routing";
 import { useBffClient } from "@/lib/bff/query";
 import { formatCount } from "@/lib/format";
 import * as z from "@/lib/zod";
-import { FOLLOWUP_KEYS, FOLLOWUP_OWNERS, fetchFollowups, ownerCounts, recordStep } from "./data";
+import {
+  FOLLOWUP_KEYS,
+  FOLLOWUP_OWNERS,
+  FOLLOWUP_WRITE_INVALIDATES,
+  fetchFollowups,
+  ownerCounts,
+  recordStep,
+} from "./data";
 
 /**
  * The readiness page's follow-up line (FR-UDI-023): "Waiting on parents: 18 (7 overdue)" for
@@ -69,7 +76,7 @@ export function MarkSlipsGiven({
       description={t("description", { count: formatCount(ids.length, locale) ?? "0" })}
       confirmLabel={t("confirm")}
       schema={z.object({})}
-      invalidate={[FOLLOWUP_KEYS.all]}
+      invalidate={FOLLOWUP_WRITE_INVALIDATES}
       errorNamespace="udiseFollowup"
       submit={(_data, key) =>
         recordStep(
