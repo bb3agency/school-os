@@ -44,7 +44,7 @@ from app.fees import _common as c
 from app.fees import repository as repo
 from app.fees import tax_repository as trepo
 from app.fees import tax_templates
-from app.fees.money import ZERO, group_indian, in_words, total
+from app.fees.money import IST, ZERO, group_indian, in_words, total
 from app.fees.tax_config import fy_bounds, load_config, parent_link_year
 from app.fees.tax_models import TaxCertificate
 from app.fees.tax_schemas import (
@@ -695,7 +695,7 @@ def render_pdf(
             return row.pdf_status
         page = tax_templates.render_certificate(row.content, for_pdf=True)
         title = f"Tuition fee certificate {row.serial_number}"
-        issued_on = row.issued_at.date()
+        issued_on = row.issued_at.astimezone(IST).date()  # Q1: the IST day, not UTC
     pdf = (renderer or get_renderer()).render(page)
     with tenant_session(tenant_id, user_id) as session:
         row = trepo.get_certificate(session, certificate_id, lock=True)
