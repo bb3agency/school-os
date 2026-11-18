@@ -157,6 +157,9 @@ describe("FR-APC-016 fix links", () => {
     // Rounded down: 39 of 40 is 97%, never 98%; nothing to count is 0.
     expect(coverageShare({ students: 40, with_apaar_id: 39 })).toBe(0.97);
     expect(coverageShare({ students: 0, with_apaar_id: 0 })).toBe(0);
+    // 29 / 100 * 100 is 28.999… in floating point: 29 of 100 still reads 29%, not 28%.
+    expect(coverageShare({ students: 100, with_apaar_id: 29 })).toBe(0.29);
+    expect(coverageShare({ students: 200, with_apaar_id: 114 })).toBe(0.57);
   });
 });
 
