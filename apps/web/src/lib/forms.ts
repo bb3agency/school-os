@@ -63,6 +63,17 @@ export function intentSignature(data: unknown): string {
   }
 }
 
+/**
+ * The API kept nothing for this key, so the next try may start afresh: any 4xx except 409
+ * `idempotency_in_progress`, which means the first try with this key is still running (after a
+ * lost answer, e.g. a 502). A new key then would let a second record through (docs/09 §2).
+ */
+function keyIsSpent(error: unknown): boolean {
+  return (
+    error instanceof ApiError && error.status < 500 && error.code !== "idempotency_in_progress"
+  );
+}
+
 export interface IntentKey {
   /** The key to send `body` with: the same key while the same values are tried again. */
   next: (body: unknown) => string;
@@ -96,7 +107,7 @@ export function useIntentKey(): IntentKey {
         sentRef.current = null;
       },
       failed: (error: unknown) => {
-        if (error instanceof ApiError && error.status < 500) {
+        if (keyIsSpent(error)) {
           keyRef.current = "";
           sentRef.current = null;
         }
@@ -207,8 +218,8 @@ export function useApiForm<TSchema extends z.ZodType, TResult>(
         }
         setErrors(mapped);
         if (Object.keys(mapped).length > 0) opts.onInvalid?.(Object.keys(mapped));
-        // A 4xx other than validation always means "don't retry with the same key".
-        if (failure instanceof ApiError && failure.status < 500) {
+        // A 4xx means "don't retry with the same key", unless the first try still runs.
+        if (keyIsSpent(failure)) {
           keyRef.current = newIdempotencyKey();
           sentRef.current = null;
         }
