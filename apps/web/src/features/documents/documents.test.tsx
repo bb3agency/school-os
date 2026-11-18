@@ -773,6 +773,21 @@ describe("document details, archive and uploader (FR-DOC-005, FR-DOC-006, US-701
     expect(screen.queryByRole("button", { name: copy.archive.trigger })).toBeNull();
   });
 
+  it("offers no edit or new version on a document shared with an uploader who did not upload it (document_owner_only)", async () => {
+    setMe([READ, UPLOAD], OTHER_USER);
+    serve();
+    const { unmount } = renderWithIntl(<DocumentDetailScreen documentId={DOC} />);
+    expect(await screen.findByText(copy.detail.aboutTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.edit.trigger })).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.newVersion.trigger })).toBeNull();
+    unmount();
+    // Someone who manages documents may change any document they can see.
+    setMe([READ, UPLOAD, MANAGE], OTHER_USER);
+    renderWithIntl(<DocumentDetailScreen documentId={DOC} />);
+    expect(await screen.findByRole("button", { name: copy.edit.trigger })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.newVersion.trigger })).toBeInTheDocument();
+  });
+
   it("names the uploader from the API instead of 'another staff member'", async () => {
     setMe([READ], OTHER_USER);
     serve({
