@@ -103,12 +103,20 @@ def test_FR_ONB_007_every_section_of_the_current_year_has_a_class_teacher(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     t = tenancy
+    teacher, gone = uuid.uuid4(), uuid.uuid4()
+    monkeypatch.setattr(
+        identity, "active_members", lambda s: [SimpleNamespace(membership_id=teacher)]
+    )
     monkeypatch.setattr(t, "get_current_academic_year", lambda s: _year())
-    monkeypatch.setattr(t, "list_sections", lambda s, **kw: _sections(uuid.uuid4(), None))
+    monkeypatch.setattr(t, "list_sections", lambda s, **kw: _sections(teacher, None))
     out = service.class_teachers_source(DB, _step("class_teachers"), TODAY)
     assert (out.counts, out.done) == ({"sections": 2, "with_class_teacher": 1}, False)
-    monkeypatch.setattr(t, "list_sections", lambda s, **kw: _sections(uuid.uuid4()))
+    monkeypatch.setattr(t, "list_sections", lambda s, **kw: _sections(teacher))
     assert service.class_teachers_source(DB, _step("class_teachers"), TODAY).done is True
+    # Q1: a class teacher who is no longer an active member does not count.
+    monkeypatch.setattr(t, "list_sections", lambda s, **kw: _sections(teacher, gone))
+    out = service.class_teachers_source(DB, _step("class_teachers"), TODAY)
+    assert (out.counts, out.done) == ({"sections": 2, "with_class_teacher": 1}, False)
     # No sections at all is not "every section has one".
     monkeypatch.setattr(t, "list_sections", lambda s, **kw: [])
     assert service.class_teachers_source(DB, _step("class_teachers"), TODAY).done is False
