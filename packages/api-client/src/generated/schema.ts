@@ -11856,7 +11856,10 @@ export interface paths {
         /**
          * List Audit Events
          * @description Filters: actor, action, tenant_id, from, to (``[from, to)``; times need an explicit offset
-         *     such as ``Z`` or ``+05:30``, 422 without one). ``Accept: text/csv`` returns CSV.
+         *     such as ``Z`` or ``+05:30``, 422 without one). ``Accept: text/csv`` returns every matching
+         *     event as CSV, newest first: ``limit`` and ``cursor`` do not apply to the file, more than
+         *     200,000 events is 422 ``too_many_events`` (choose a shorter date range), and each export is
+         *     recorded on the platform chain (``audit.exported``; D98).
          */
         get: operations["list_audit_events_api_v1_platform_audit_events_get"];
         put?: never;

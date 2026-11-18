@@ -80,17 +80,16 @@ test.describe.serial("journey: money and parent communication (Q3-4, D98)", () =
       ["Tally connector", "/settings/tally"],
     ];
     await expect(nav.locator('a[href="/fees/dues"]')).toHaveText(/Fee dues/);
-    await expect(nav.locator('a[href="/fees"]')).toHaveText(/Fee dues/);
+    await expect(nav.locator('a[href="/fees"]')).toHaveText(/Tally fee dues/);
     for (const [name, href] of expected) {
       await expect(nav.getByRole("link", { name, exact: true }), name).toHaveAttribute(
         "href",
         href,
       );
     }
-    // Listed for the lead (Q3-4): with fees and the Tally connector both on, two menu links are
-    // named "Fee dues" (/fees/dues, the ledger; /fees, the Tally dues). Pinned here until the
-    // Tally item is renamed in en.json (held by another agent during wave Q3).
-    await expect(nav.getByRole("link", { name: "Fee dues", exact: true })).toHaveCount(2);
+    // The ledger and the Tally dues have distinct names (lead fix in wave Q3, D98).
+    await expect(nav.getByRole("link", { name: "Fee dues", exact: true })).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: "Tally fee dues", exact: true })).toHaveCount(1);
   });
 
   test("the counter takes a payment and saves a numbered receipt (FR-FEE-010, FR-FEE-022)", async ({
@@ -174,7 +173,7 @@ test.describe.serial("journey: money and parent communication (Q3-4, D98)", () =
 
   test("the Tally fee dues list the synced student (US-1804, FR-TALLY-007)", async ({ page }) => {
     await signIn(page, "/fees/setup");
-    await openFromMenu(page, "Fee dues", "Fee dues", "/fees");
+    await openFromMenu(page, "Tally fee dues", "Tally fee dues", "/fees");
     await expect(page.getByText(MONEY_TEXT.tallyStudent)).toBeVisible();
   });
 });

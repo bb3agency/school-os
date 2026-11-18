@@ -1004,8 +1004,8 @@ async function startApi(): Promise<Server> {
       url.pathname,
       subject,
       moneyAnswer(method, url, subject, body) ??
-      // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
-      academicsAnswer(method, url, subject, body) ??
+        // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
+        academicsAnswer(method, url, subject, body) ??
         f12Answer(
           method,
           url,

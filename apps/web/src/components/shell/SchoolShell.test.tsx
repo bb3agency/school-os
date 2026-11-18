@@ -64,7 +64,7 @@ describe("school navigation (UX only; the API checks every call)", () => {
         <p>x</p>
       </SchoolShell>,
     );
-    expect(navLinks()).not.toContain("Fee dues");
+    expect(navLinks()).not.toContain("Tally fee dues");
     expect(navLinks()).not.toContain("Tally connector");
     unmount();
     renderWithIntl(
@@ -72,7 +72,7 @@ describe("school navigation (UX only; the API checks every call)", () => {
         <p>x</p>
       </SchoolShell>,
     );
-    expect(navLinks()).toEqual(expect.arrayContaining(["Fee dues", "Tally connector"]));
+    expect(navLinks()).toEqual(expect.arrayContaining(["Tally fee dues", "Tally connector"]));
   });
 
   it("hides the Tally items without a Tally permission even when the connector is on", () => {
@@ -81,7 +81,7 @@ describe("school navigation (UX only; the API checks every call)", () => {
         <p>x</p>
       </SchoolShell>,
     );
-    expect(navLinks()).not.toContain("Fee dues");
+    expect(navLinks()).not.toContain("Tally fee dues");
     expect(navLinks()).not.toContain("Tally connector");
   });
 

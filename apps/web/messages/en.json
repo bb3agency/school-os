@@ -9124,7 +9124,7 @@
   },
   "tally": {
     "nav": {
-      "dues": "Fee dues",
+      "dues": "Tally fee dues",
       "connector": "Tally connector",
       "vouchers": "Tally voucher export"
     },
@@ -9142,7 +9142,7 @@
       "settled": "Settled"
     },
     "dues": {
-      "title": "Fee dues",
+      "title": "Tally fee dues",
       "description": "Dues from Tally for students whose ledgers are linked. Compare the figures with Tally before you act on them.",
       "noAccessTitle": "You cannot see fee dues",
       "noAccessBody": "Ask the principal or accountant if you need fee figures.",

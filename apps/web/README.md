@@ -188,7 +188,7 @@ SOS_WEB_TEST_REDIS_URL=redis://127.0.0.1:6390/15 npm test -w @schoolos/web
 
 `npm run e2e -w @schoolos/web` (Playwright, after `npm run build`) starts two servers from the
 build: Telugu off (port `E2E_PORT`, the product default, project `chromium`) and Telugu on
-(`E2E_PORT + 1`, project `chromium-telugu`, which runs only the tests tagged `@telugu`;
+(`E2E_PORT + 100`, project `chromium-telugu`, which runs only the tests tagged `@telugu`;
 ADR-0036). It checks the redirect to sign-in, English only with Telugu off
 (`e2e/english-only.spec.ts`: old `/te` and `/en` URLs answer 308 to the prefix-less page, a
 Telugu browser or a `NEXT_LOCALE=te` cookie still gets English, no Telugu font), the

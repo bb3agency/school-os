@@ -839,7 +839,7 @@ export const PUBLIC_DISCLOSURE: Schemas["PublicDisclosureOut"] = {
 function publicOrigin(): string {
   return (
     process.env.E2E_PUBLIC_BASE_URL ??
-    `http://localhost:${Number(process.env.E2E_PORT ?? 3000) + 4}`
+    `http://localhost:${Number(process.env.E2E_PORT ?? 3000) + 400}`
   ).replace(/\/$/, "");
 }
 
