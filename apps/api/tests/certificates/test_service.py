@@ -785,6 +785,46 @@ def test_SEC_015_a_duplicate_of_a_cancelled_original_is_marked_and_not_handed_ou
     assert exc.value.code == "certificate_cancelled"
 
 
+def _document_status(admin_engine: Engine, certificate_id: Any) -> str:
+    with admin_engine.connect() as c:
+        status: str = c.execute(
+            text("SELECT status FROM kb.documents WHERE id = :d"),
+            {"d": C.row(admin_engine, certificate_id)["document_id"]},
+        ).scalar_one()
+    return status
+
+
+def _cancel_by_principal(school: Any, certificate_id: Any) -> Any:
+    principal = school.people["principal"]
+    return C.cancel(
+        school,
+        C.call(school, principal, "principal", certificates.get_certificate, certificate_id),
+    )
+
+
+def test_FR_CERT_008_cancelling_the_original_archives_its_duplicates_documents(
+    school: Any, admin_engine: Engine
+) -> None:
+    """A duplicate is void with its original (A-07): its stored PDF must leave retrieval too
+    (audit Q1-2)."""
+    original = C.issue(school, C.student(school), "bonafide")
+    copy = C.duplicate(school, original.id)
+    C.render(school, copy)
+    assert _document_status(admin_engine, copy.id) != "archived"
+    _cancel_by_principal(school, original.id)
+    assert _document_status(admin_engine, copy.id) == "archived"
+
+
+def test_FR_CERT_008_a_duplicate_rendered_after_its_original_was_cancelled_is_archived(
+    school: Any, admin_engine: Engine
+) -> None:
+    original = C.issue(school, C.student(school), "bonafide")
+    copy = C.duplicate(school, original.id)
+    _cancel_by_principal(school, original.id)
+    C.render(school, copy)
+    assert _document_status(admin_engine, copy.id) == "archived"
+
+
 def test_FR_CERT_010_failed_render_is_marked_and_can_be_retried(
     school: Any, admin_engine: Engine
 ) -> None:
