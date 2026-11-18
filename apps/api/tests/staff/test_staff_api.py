@@ -667,7 +667,7 @@ def test_FR_STF_005_a_leaving_date_keeps_the_login(
     assert left.status_code == 200, left.text
     assert left.json()["working"] is False
     with admin_engine.connect() as conn:
-        status = conn.execute(
+        status: str = conn.execute(
             text("SELECT status FROM core.memberships WHERE id = :m"),
             {"m": member.membership_id},
         ).scalar_one()
