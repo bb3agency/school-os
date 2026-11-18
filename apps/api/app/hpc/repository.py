@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Collection, Mapping
 from typing import Any
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.ids import new_id
@@ -131,14 +131,20 @@ def entries_of_format_exist(
     academic_year_id: uuid.UUID,
     student_ids: Collection[uuid.UUID],
     format_key: str,
+    section_ids: Collection[uuid.UUID] = (),
 ) -> bool:
-    if not student_ids:
+    """Entries of ``format_key`` in the year keyed in one of ``section_ids`` (students who
+    have left included) or for one of ``student_ids`` (FR-HPC-004)."""
+    if not student_ids and not section_ids:
         return False
     found = session.scalars(
         select(HpcEntry.id)
         .where(
             HpcEntry.academic_year_id == academic_year_id,
-            HpcEntry.student_id.in_(list(student_ids)),
+            or_(
+                HpcEntry.student_id.in_(list(student_ids)),
+                HpcEntry.section_id.in_(list(section_ids)),
+            ),
             HpcEntry.format_key == format_key,
         )
         .limit(1)

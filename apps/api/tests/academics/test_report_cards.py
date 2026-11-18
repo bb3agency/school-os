@@ -556,3 +556,16 @@ def test_FR_RC_001_export_lists_the_new_tables(own: Any) -> None:
         "report_card_batches",
         "report_cards",
     } <= names
+
+
+def test_FR_MRK_005_card_figures_round_half_up_like_the_marks_grid() -> None:
+    """Q1: a stored 72.25 % shows as 72.3 on the card, as ``percent_of`` rounds it on the
+    marks grid (one decimal, half up); never 72.2 (banker's rounding)."""
+    from app.academics import report_card_templates as templates
+
+    assert report_cards._fmt(Decimal("72.25")) == "72.3"
+    assert report_cards._fmt(Decimal("72.05")) == "72.1"
+    assert report_cards._fmt(Decimal("40.00")) == "40"
+    assert templates._pct(Decimal("72.25")) == "72.3"
+    assert templates._pct(Decimal("88.45")) == "88.5"
+    assert academics.percent_of([(Decimal("28.9"), Decimal("40"), False)]) == 72.3
