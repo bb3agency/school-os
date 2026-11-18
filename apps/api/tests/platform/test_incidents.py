@@ -279,6 +279,26 @@ def test_FR_DPDP_030_naive_times_are_refused_not_a_server_error(
     assert patch.status_code == 422, patch.text
 
 
+def test_FR_DPDP_031_cert_in_report_before_t0_is_refused(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    """Audit Q1-5: a CERT-In report time before T0 was accepted, which stopped the 6-hour clock
+    with an impossible time (and passed a drill's CERT-In target with negative minutes)."""
+    op = make_operator("platform_owner")
+    iid = _open(api, op)["id"]
+    before = (dt.datetime.now(dt.UTC) - dt.timedelta(hours=3)).isoformat()
+    res = api.call(
+        "PATCH",
+        f"/incidents/{iid}",
+        op,
+        json={"cert_in_reported_at": before},
+        headers=api.if_match(f"/incidents/{iid}", op),
+    )
+    assert res.status_code == 422, res.text
+    assert res.json()["errors"][0]["code"] == "before_t0"
+    assert api.call("GET", f"/incidents/{iid}", op).json()["cert_in_reported_at"] is None
+
+
 def test_FR_DPDP_030_spaced_aadhaar_in_summary_is_refused() -> None:
     number = next(
         f"{n:012d}" for n in range(234123412340, 234123412350) if contains_full_aadhaar(f"{n:012d}")
