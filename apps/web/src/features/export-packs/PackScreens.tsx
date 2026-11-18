@@ -41,6 +41,7 @@ import {
   type StatsQuery,
 } from "./api";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
+import { todayInIndia } from "@/features/change-requests/dates";
 
 /** Print: check first (step-up, nothing audited), then open the API page in a new tab. */
 function PrintAction({ check, href }: { check: () => Promise<unknown>; href: string }) {
@@ -292,12 +293,6 @@ function StatsTable({ table }: { table: EnrolmentStatsTable }) {
 
 /* --------------------------------------------------------------- FO-11 scheme verification pack */
 
-function todayIso(): string {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-}
-
 /**
  * FO-11 (FR-EXP-020..028, FR-EXP-029): a class-wise attendance list for a scheme's verification
  * (names, admission numbers and the percentage only; no eligibility) and bulk study or bonafide
@@ -352,7 +347,7 @@ function SchemeForm({
   const api = useBffClient("staff");
   const structure = useSchoolStructure();
   const sections = useSectionOptions(structure);
-  const today = todayIso();
+  const today = todayInIndia();
   const [schemeKey, setSchemeKey] = useState(schemes[0]?.key ?? "");
   const [sectionId, setSectionId] = useState("");
   const [fromDate, setFromDate] = useState(`${today.slice(0, 8)}01`);
