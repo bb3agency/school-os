@@ -141,9 +141,12 @@ export interface TicketFilters {
   mine?: boolean;
 }
 
+/** Channels an operator logs a ticket from; the school's own tickets come in as `app`. */
+const OPERATOR_CHANNELS = ["email", "phone", "whatsapp"] as const;
+
 const newTicketSchema = z.object({
   tenant_id: uuid,
-  channel: z.enum(["email", "phone", "whatsapp"], { error: "chooseOption" }),
+  channel: z.enum(OPERATOR_CHANNELS, { error: "chooseOption" }),
   category: z.enum(TICKET_CATEGORIES, { error: "chooseOption" }),
   priority: z.enum(TICKET_PRIORITIES, { error: "chooseOption" }),
   subject: text(200),
@@ -224,7 +227,7 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
                       label={t("channel")}
                       error={errors.channel}
                       defaultValue="email"
-                      options={(["email", "phone", "whatsapp"] as const).map((value) => ({
+                      options={OPERATOR_CHANNELS.map((value) => ({
                         value,
                         label: t(`channels.${value}`),
                       }))}
@@ -340,6 +343,7 @@ export function PlatformTicketScreen({ ticketId }: { ticketId: string }) {
   const tstatus = useTranslations("status.ticket");
   const tprio = useTranslations("status.priority");
   const te = useTranslations("errors");
+  const tcat = useTranslations("support.categories");
   const api = useBffClient("operator");
   const me = useOperatorMe();
   const can = useCan();
@@ -485,9 +489,17 @@ export function PlatformTicketScreen({ ticketId }: { ticketId: string }) {
               <PriorityBadge priority={data.priority} />
             </dd>
             <dt className="text-ink-muted">{t("category")}</dt>
-            <dd>{data.category}</dd>
+            <dd>
+              {(TICKET_CATEGORIES as readonly string[]).includes(data.category)
+                ? tcat(data.category as (typeof TICKET_CATEGORIES)[number])
+                : data.category}
+            </dd>
             <dt className="text-ink-muted">{t("channel")}</dt>
-            <dd>{data.channel}</dd>
+            <dd>
+              {(OPERATOR_CHANNELS as readonly string[]).includes(data.channel)
+                ? t(`channels.${data.channel as (typeof OPERATOR_CHANNELS)[number]}`)
+                : data.channel}
+            </dd>
             <dt className="text-ink-muted">{t("assignee")}</dt>
             <dd>{assignee}</dd>
           </dl>
