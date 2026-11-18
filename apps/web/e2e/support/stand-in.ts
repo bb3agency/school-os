@@ -8,9 +8,11 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { components } from "@schoolos/api-client";
+import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
+import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f4Answer, isF4Subject, lastF4Write, resetF4 } from "./f4-api";
 import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
@@ -868,7 +870,9 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
   // A plain list in the API (not a page): the paged fallback below made the school settings
   // screen's certificate format card fail (`.find` on an object).
   if (path === "/api/v1/certificates/formats") return [200, []];
-  if (path.startsWith("/api/v1/")) return [200, page([])];
+  // A record or single-object GET that no stand-in knows answers 404 as the API would; the
+  // paged empty list in its place made those pages crash (a11y-api.ts, NFR-A11Y-008).
+  if (path.startsWith("/api/v1/")) return a11yFallback(method, path) ?? [200, page([])];
   return [404, { type: "about:blank", title: "Not found", status: 404, code: "not_found" }];
 }
 
@@ -887,6 +891,7 @@ async function startApi(): Promise<Server> {
       resetR3();
       resetF3();
       resetF4();
+      resetF12();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -899,6 +904,9 @@ async function startApi(): Promise<Server> {
     }
     if (url.pathname === "/__e2e/f4/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF4Write()));
+    }
+    if (url.pathname === "/__e2e/f12/last-write" && method === "GET") {
+      return send(response, 200, JSON.stringify(lastF12Write()));
     }
     if (url.pathname === "/__e2e/r2/receipt-request" && method === "GET") {
       return send(response, 200, JSON.stringify(lastReceiptRequest()));
@@ -965,18 +973,27 @@ async function startApi(): Promise<Server> {
     const f3 = isF3Subject(subject);
     // The F4 subjects share the R1 office admin's school too (the profile's student).
     const f4 = isF4Subject(subject);
+    // The F12 teacher (ADR-0078 marks recovery) shares the R1 office admin's school as well.
+    const f12 = isF12Subject(subject);
     const idempotencyKey = request.headers["idempotency-key"];
     const [status, answer] = r3Decorate(
       method,
       url.pathname,
       subject,
-      f4Answer(
+      f12Answer(
         method,
         url,
         subject,
         body,
         typeof idempotencyKey === "string" ? idempotencyKey : null,
       ) ??
+        f4Answer(
+          method,
+          url,
+          subject,
+          body,
+          typeof idempotencyKey === "string" ? idempotencyKey : null,
+        ) ??
         f3Answer(method, url, subject, body) ??
         r3Answer(method, url, subject, body) ??
         askAnswer(method, url.pathname, body) ??
@@ -988,8 +1005,14 @@ async function startApi(): Promise<Server> {
           typeof publicToken === "string" ? publicToken : undefined,
         ) ??
         // The R3 subjects share the R1 office admin's canned school (readiness, students).
-        r1Answer(method, url, isR3SchoolSubject(subject) || f3 || f4 ? OFFICE : subject, body) ??
+        r1Answer(
+          method,
+          url,
+          isR3SchoolSubject(subject) || f3 || f4 || f12 ? OFFICE : subject,
+          body,
+        ) ??
         journeyAnswer(method, url, subject, body) ??
+        a11yAnswer(method, url.pathname) ??
         apiAnswer(method, url.pathname, subject),
     );
     if (status === 204) {

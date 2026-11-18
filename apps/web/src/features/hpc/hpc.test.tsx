@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
@@ -294,10 +294,10 @@ describe("progress cards screen (ADR-0066)", () => {
     expect(await screen.findByText("All changes saved")).toBeInTheDocument();
   });
 
-  it("a failed save keeps the value and offers Try again", async () => {
+  it("a refused save keeps the value and offers Try again", async () => {
     school(["hpc.read", "hpc.record"]);
     stub.routes[`PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`] = () =>
-      Response.json({ status: 503, code: "unavailable", title: "Unavailable" }, { status: 503 });
+      problem(409, "hpc_cards_approved");
     renderWithIntl(<HpcScreen />);
     const user = await pickSection();
     const cell = await screen.findByRole("button", { name: /Bala Synthetic, Works with numbers/ });
@@ -306,7 +306,61 @@ describe("progress cards screen (ADR-0066)", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }, { timeout: 4000 }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     expect(cell).toHaveTextContent("Proficient");
+  });
+
+  it("a save that did not reach the school is retried with the same key (FR-HPC-045)", async () => {
+    school(["hpc.read", "hpc.record"]);
+    const PUT = `PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`;
+    let reachable = false;
+    stub.routes[PUT] = () =>
+      reachable
+        ? Response.json({
+            saved: 1,
+            removed: 0,
+            unchanged: 0,
+            cells: [{ student_id: BALA.student_id, item_key: "numbers", version: 1 }],
+          })
+        : problem(503, "unavailable");
+    renderWithIntl(<HpcScreen />);
+    const user = await pickSection();
+    const cell = await screen.findByRole("button", { name: /Bala Synthetic, Works with numbers/ });
+    cell.focus();
+    await user.keyboard("3");
+    const retry = await screen.findByRole("button", { name: "Retry" }, { timeout: 4000 });
+    expect(screen.getByText("Not saved")).toBeInTheDocument();
+    // HPC keeps nothing on the device (ADR-0078): the alert says so.
+    expect(screen.getByText(/kept on this screen only/)).toBeInTheDocument();
+    expect(cell).toHaveTextContent("Proficient");
+    reachable = true;
+    await user.click(retry);
+    expect(await screen.findByText("All changes saved")).toBeInTheDocument();
+    const calls = stub.callsTo(PUT);
+    expect(calls).toHaveLength(2);
+    const first = calls[0]?.headers.get("idempotency-key");
+    expect(first).toMatch(/^[A-Za-z0-9_-]{8,128}$/);
+    expect(calls[1]?.headers.get("idempotency-key")).toBe(first);
+    expect(calls[1]?.body).toBe(calls[0]?.body);
+  });
+
+  it("an edit after a failed save sends a new key (FR-HPC-046)", async () => {
+    school(["hpc.read", "hpc.record"]);
+    const PUT = `PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`;
+    stub.routes[PUT] = () => problem(503, "unavailable");
+    renderWithIntl(<HpcScreen />);
+    const user = await pickSection();
+    const cell = await screen.findByRole("button", { name: /Bala Synthetic, Works with numbers/ });
+    cell.focus();
+    await user.keyboard("3");
+    await screen.findByRole("button", { name: "Retry" }, { timeout: 4000 });
+    cell.focus();
+    await user.keyboard("2");
+    expect(screen.queryByText("Not saved")).not.toBeInTheDocument();
+    await waitFor(() => expect(stub.callsTo(PUT)).toHaveLength(2), { timeout: 4000 });
+    const [first, second] = stub.callsTo(PUT);
+    expect(second?.headers.get("idempotency-key")).not.toBe(first?.headers.get("idempotency-key"));
+    expect(JSON.parse(String(second?.body)).entries[0].level).toBe(2);
   });
 
   it("readers see the grid without editing it", async () => {

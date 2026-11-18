@@ -443,6 +443,38 @@ def test_SEC_010_plain_text_telugu_and_escaped_backslashes_pass(client: TestClie
     assert raw.json() == {"size": len("x\u202ey".encode())}
 
 
+BACKSLASH = bytes([0x5C])
+
+
+@pytest.mark.parametrize("escape", [b"ud800", b"uDFFF", b"udbff"])
+def test_NFR_SEC_009_lone_surrogate_escapes_are_refused(client: TestClient, escape: bytes) -> None:
+    """A lone UTF-16 surrogate written as a JSON escape decodes in Python but cannot be encoded
+    to UTF-8, so it failed later with a 500 (POST /notices, found by the fuzz suite): 422."""
+    body = b'{"name": "Synthetic ' + BACKSLASH + escape + b'", "dob": "2012-01-01"}'
+    res = client.post(
+        "/api/v1/students", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert (res.status_code, res.json()["code"]) == (422, "invalid_characters")
+
+
+def test_NFR_SEC_009_an_escaped_surrogate_pair_passes(client: TestClient) -> None:
+    """A valid pair (an emoji) is one character after decoding and is not refused."""
+    pair = BACKSLASH + b"ud83d" + BACKSLASH + b"ude00"
+    body = (
+        b'{"name": "Synthetic '
+        + pair
+        + b'", "dob": "'
+        + SYNTHETIC_DOB.encode()
+        + b'", "phone": "'
+        + SYNTHETIC_PHONE.encode()
+        + b'"}'
+    )
+    res = client.post(
+        "/api/v1/students", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert res.status_code == 200, res.text
+
+
 def test_SEC_010_bidi_check_skips_the_signed_machine_routes() -> None:
     """Edge agents and fleet heartbeats sign their bodies and clean their own text; a request
     there is passed through untouched."""

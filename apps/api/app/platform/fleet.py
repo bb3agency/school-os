@@ -54,7 +54,7 @@ from app.core.errors import (
 )
 from app.core.logging import get_logger
 from app.identity.service_token import InMemoryReplayStore, RedisReplayStore, ReplayStore
-from app.platform import announcements, billing, flags, usage
+from app.platform import announcements, billing, flags, host_compat, usage
 from app.platform import models as m
 from app.platform import repository as repo
 from app.platform.common import (
@@ -414,6 +414,10 @@ def verify_heartbeat(
         ) from None
     if payload.deployment_id != dep["id"] or payload.tenant_id != dep["tenant_id"]:
         raise _reject("id_mismatch")
+    # FR-PLT-107, FR-PLT-108: fields of a newer host were ignored (names logged, never values).
+    host_compat.log_ignored_fields(
+        "fleet.heartbeat.unknown_fields", body, payload, tenant_id=str(dep["tenant_id"])
+    )
     if not stores.nonces.claim(
         str(payload.nonce), dt.timedelta(seconds=int(cfg["nonce_ttl_seconds"]))
     ):

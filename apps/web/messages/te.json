@@ -679,6 +679,7 @@
       "usageUnavailable": "మీ పాఠశాల SchoolOS వాడటం మొదలుపెట్టిన మరుసటి రోజు నుండి వినియోగ వివరాలు కనిపిస్తాయి.",
       "limitsNote": "పరిమితి దాటినా మీ పని ఆగదు. ప్లాన్ గురించి SchoolOS మిమ్మల్ని సంప్రదిస్తుంది.",
       "gigabytes": "{value} GB",
+      "storedFiles": "నిల్వలో మీ పత్రాలు ({documents}), SchoolOS మీ కోసం తయారు చేసిన ఫైళ్లు (సర్టిఫికెట్లు, రసీదులు, రిపోర్ట్ కార్డులు, ఎగుమతులు, ప్రింట్ జాబ్‌లు) ({generated}) ఉంటాయి.",
       "usage": {
         "students": "విద్యార్థులు",
         "staff_users": "సిబ్బంది వినియోగదారులు",
@@ -1560,6 +1561,7 @@
       "colStaffUsers": "సిబ్బంది ఖాతాలు",
       "colStudents": "విద్యార్థులు",
       "colStorage": "నిల్వ",
+      "colGeneratedFiles": "అందులో తయారైన ఫైళ్లు",
       "colDocuments": "పత్రాలు",
       "colAiQueries": "AI ప్రశ్నలు",
       "colAiTokens": "AI టోకెన్లు",
@@ -2485,6 +2487,8 @@
     "notFoundTitle": "పేజీ కనబడలేదు",
     "notFoundBody": "చిరునామాను సరిచూడండి, లేదా హోమ్ పేజీకి తిరిగి వెళ్లండి.",
     "goHome": "హోమ్‌కు వెళ్లండి",
+    "crashTitle": "ఈ పేజీని చూపించలేకపోయాము",
+    "crashBody": "దీన్ని తెరిచేటప్పుడు ఏదో తప్పు జరిగింది. మళ్లీ ప్రయత్నించండి. ఇలాగే జరుగుతుంటే, హోమ్ పేజీకి వెళ్లి సపోర్ట్‌ను సంప్రదించండి.",
     "load": {
       "forbidden": "దీనికి మీకు అనుమతి లేదు. అవసరమైతే మీ పాఠశాల ఆఫీస్ అడ్మిన్‌ను అడగండి.",
       "active_tenant_required": "మీరు ఒకటి కంటే ఎక్కువ పాఠశాలల్లో పని చేస్తున్నారు. ముందుగా పాఠశాలను ఎంచుకుని, ఈ పేజీని మళ్లీ తెరవండి.",
@@ -18489,5 +18493,21 @@
         "body": "చిన్న సమూహాన్ని ముద్రించండి, లేదా SchoolOS సపోర్ట్‌ను అడగండి."
       }
     }
+  },
+  "entryRecovery": {
+    "offlineTitle": "You are offline",
+    "offlineBody": "Keep typing: your entries stay on this screen. Save once the connection is back.",
+    "offerTitle": "You have unsaved entries from {time}",
+    "offerBody": "{count, plural, =1 {1 entry was} other {# entries were}} kept on this computer for you only. Nothing has been sent to the school. Restore them to check and save, or discard them.",
+    "restore": "Restore",
+    "discard": "Discard",
+    "failedTitle": "Not saved",
+    "failedBodyUnreached": "The school could not be reached. Check the internet connection, then press Retry.",
+    "failedBodyOffline": "This computer is offline. Press Retry when the connection is back.",
+    "keptHere": "Your entries are kept on this screen and on this computer until you save, sign out or 12 hours pass.",
+    "keptPageOnly": "Your entries are kept on this screen only: do not close or reload this page.",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?"
   }
 }

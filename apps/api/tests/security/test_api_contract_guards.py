@@ -692,7 +692,6 @@ IDEMPOTENCY_EXEMPT = {
     ("POST", "/api/v1/edge/tally/enrol"): "machine route; the one-time code is consumed",
     ("POST", "/api/v1/edge/tally/syncs"): "machine route; sync ids are unique per device",
     ("POST", "/api/v1/sections/{section_id}/attendance"): "an upsert keyed by student and day",
-    ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks"): "an upsert keyed by student",
     ("POST", "/api/v1/sections/{section_id}/attendance/sheet"): "a preview; stores nothing",
     ("POST", "/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet"): "a preview",
     # FT-01 (D84): a repeat answers 409 exam_already_locked / exam_not_locked.
@@ -808,6 +807,9 @@ IDEMPOTENCY_EXEMPT = {
     "bodies dropped by the guard and envelopes unique per route and body (FR-MSG-092)",
     ("POST", "/api/v1/fleet/whatsapp-relay/pull"): "machine route; nonce and timestamp make it "
     "replay-safe, and acknowledging an envelope twice deletes nothing more (FR-MSG-097)",
+    # F12 (ADR-0077): Cognito sign-in events from SchoolOS's own trigger Lambda.
+    ("POST", "/api/v1/webhooks/cognito-auth-events"): "machine route; signed, timestamped and "
+    "each nonce accepted once by the guard's replay store (SEC-055, FR-IAM-021)",
     # FA-13: the Razorpay webhook of SchoolOS's own account (SchoolOS invoices).
     ("POST", "/api/v1/webhooks/schoolos-billing"): "machine route; signed, event ids replay-"
     "checked and each payment recorded once by (provider, provider_payment_id) (FR-PAY-021)",

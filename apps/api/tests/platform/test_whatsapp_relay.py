@@ -172,7 +172,7 @@ def test_FR_MSG_093_a_delivery_is_stored_only_sealed_to_the_host(
     # The route screen shows counts and the fingerprint, never content.
     view = api.call("GET", f"/deployments/{host.deployment_id}/whatsapp-relay", owner).json()
     assert view["pending"] == 1
-    assert view["host_key_fingerprint"] == rows[0]["key_fp"]
+    assert view["host_key_fingerprint"] == sealed.display_fingerprint(rows[0]["key_fp"])
     assert "statuses" not in json.dumps(view)
 
 
@@ -285,6 +285,41 @@ def _raw_pull(api: Api, host: R.Host, **change: Any) -> httpx.Response:
     return res
 
 
+def _digit_shaped_private_key() -> str:
+    """A private key whose stored hex fingerprint the redactor reads as a phone or Aadhaar
+    number (about 0.8% of keys; found deterministically from a fixed seed)."""
+    import random
+
+    from app.core.redaction import redact
+
+    rng = random.Random(53)
+    while True:
+        private = rng.randbytes(32)
+        fp = sealed.fingerprint(sealed.public_key_of(private))
+        if redact(fp) != fp:
+            return sealed.b64encode(private)
+
+
+def test_NFR_SEC_013_a_digit_shaped_key_fingerprint_registers_and_is_audited(
+    api: Api, owner: Operator, host: R.Host
+) -> None:
+    """Regression: the hex fingerprint went into the audit summary as is, and a key whose
+    groups looked like an Aadhaar or mobile number failed the summary check with a 500
+    (``error_type ValidationError``), so the pull tests failed about once in 40 runs."""
+    _activate(api, owner, host, R.waba())
+    host.private_b64 = _digit_shaped_private_key()
+    res = _raw_pull(api, host)
+    assert res.status_code == 200, res.text
+    stored = sealed.fingerprint(sealed.public_key_of(host.private))
+    shown = sealed.display_fingerprint(stored)
+    assert res.json()["key_fingerprint"] == shown
+    assert not any(c.isdigit() for c in shown)
+    events = _audit("deployment.whatsapp_relay_key_registered", host.deployment_id)
+    assert [e["summary"]["key_fingerprint"] for e in events] == [shown]
+    view = api.call("GET", f"/deployments/{host.deployment_id}/whatsapp-relay", owner).json()
+    assert view["host_key_fingerprint"] == shown
+
+
 def test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked(
     api: Api, owner: Operator, host: R.Host, make_plan: Callable[..., uuid.UUID]
 ) -> None:
@@ -320,13 +355,15 @@ def test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked(
         )
     )
     assert api.client.post(R.PULL_URL, content=b3, headers=h3).status_code == 401  # tenant id
-    # Unknown fields are refused.
-    tampered = json.loads(client.build_request(host.settings())[1])
-    tampered["extra"] = 1
-    raw = json.dumps(tampered).encode()
-    h4, _, _ = client.build_request(host.settings())
+    # FR-PLT-107, FR-PLT-109: an unknown field of a newer host is ignored when the host signed
+    # it; added after signing (the raw body changed), the pull is refused.
+    h4, b4, _ = client.build_request(host.settings())
+    newer = json.loads(b4)
+    newer["extra"] = 1
+    raw = json.dumps(newer).encode()
+    assert api.client.post(R.PULL_URL, content=raw, headers=h4).status_code == 401
     h4[fleet.HEADER_SIGNATURE_V2] = fleet.sign_v2(key, "rlq", h4[fleet.HEADER_TIMESTAMP], raw)
-    assert api.client.post(R.PULL_URL, content=raw, headers=h4).status_code == 422
+    assert api.client.post(R.PULL_URL, content=raw, headers=h4).status_code == 200
 
 
 def test_FR_MSG_095_pull_answers_404_while_the_relay_is_off(

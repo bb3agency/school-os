@@ -7,7 +7,9 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
-import { useBffClient } from "@/lib/bff/query";
+import { isUnreachedSave, OfflineNotice, SaveFailedAlert } from "@/features/sheets/EntryRecovery";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
+import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import {
   cellKey,
   changedEntries,
@@ -34,6 +36,12 @@ type SaveState = "idle" | "saving" | "saved" | "failed";
  * for every changed cell with the version read (412 when someone else changed one meanwhile);
  * a failed save keeps every typed value and offers "Try again". Clicking a level cell steps to
  * the next level (then empty), for mouse users.
+ *
+ * Save retries (ADR-0078, FR-HPC-045, FR-HPC-046): every save carries an Idempotency-Key, one
+ * per version of what was typed. A save that did not reach the school keeps the edits on this
+ * screen and offers Retry, which sends the same cells with the same key, so a save whose answer
+ * was lost is replayed by the school instead of refused as changed. Any edit makes a new key.
+ * Nothing is kept on the device: HPC text may describe the child.
  */
 export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean }) {
   const t = useTranslations("hpc.grid");
@@ -42,12 +50,19 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
   const [drafts, setDrafts] = useState<Record<string, CellValue>>({});
   const [state, setState] = useState<SaveState>("idle");
   const [error, setError] = useState<unknown>(undefined);
+  const [unreached, setUnreached] = useState(false);
+  // The key of the typed content as it is now; null after an edit or a successful save.
+  const idempotencyKey = useRef<string | null>(null);
   const refs = useRef<Map<string, HTMLElement>>(new Map());
   const saving = useRef(false);
   const editable = canWrite && !grid.frozen;
   const levels = grid.levels.length;
   const labels = new Map(grid.levels.map((l) => [l.value, l.label]));
   const pending = changedEntries(grid, stored, drafts);
+  // ADR-0078: leaving with cells not saved yet asks first (kept in memory only: HPC text cells
+  // may describe the child, so nothing of this grid is written to the device).
+  const tr = useTranslations("entryRecovery");
+  useUnsavedChangesWarning(editable && pending.length > 0, tr("leaveWarning"));
 
   const save = useCallback(async () => {
     if (saving.current) return;
@@ -56,6 +71,9 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
     saving.current = true;
     setState("saving");
     setError(undefined);
+    setUnreached(false);
+    idempotencyKey.current ??= newIdempotencyKey();
+    const key = idempotencyKey.current;
     try {
       const out = await saveEntries(
         api,
@@ -64,7 +82,9 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
         grid.part as PartKey,
         grid.domain,
         entries,
+        key,
       );
+      if (idempotencyKey.current === key) idempotencyKey.current = null;
       const sent = new Map(entries.map((e) => [cellKey(e.student_id, e.item_key), e]));
       setStored((before) => {
         const next = new Map(before);
@@ -78,7 +98,9 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
       });
       setState("saved");
     } catch (failure) {
-      setError(failure);
+      // FR-HPC-045: the school was not reached; the edits stay and Retry keeps the key.
+      if (isUnreachedSave(failure)) setUnreached(true);
+      else setError(failure);
       setState("failed");
     } finally {
       saving.current = false;
@@ -102,6 +124,9 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
 
   function setValue(studentId: string, itemKey: string, value: CellValue) {
     if (state === "saved" || state === "failed") setState("idle");
+    // FR-HPC-046: an edit is a new version of the typed content, so it gets a new key.
+    idempotencyKey.current = null;
+    setUnreached(false);
     setDrafts((d) => ({ ...d, [cellKey(studentId, itemKey)]: value }));
   }
 
@@ -144,6 +169,7 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
 
   return (
     <div className="space-y-4">
+      {editable ? <OfflineNotice /> : null}
       {grid.frozen ? (
         <Alert tone="info" title={t("frozenTitle")}>
           {t("frozenBody")}
@@ -264,7 +290,7 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
                     ? t("saved")
                     : t("upToDate")}
           </span>
-          {state === "failed" || pending.length > 0 ? (
+          {(state === "failed" && !unreached) || (state !== "failed" && pending.length > 0) ? (
             <Button
               variant="secondary"
               size="sm"
@@ -275,6 +301,9 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
             </Button>
           ) : null}
         </div>
+      ) : null}
+      {editable && unreached && state === "failed" ? (
+        <SaveFailedAlert pending={false} kept={false} onRetry={() => void save()} />
       ) : null}
       <ApiErrorAlert error={error} namespace="hpc" />
     </div>

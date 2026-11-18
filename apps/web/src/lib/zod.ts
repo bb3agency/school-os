@@ -22,6 +22,7 @@ export {
   string,
   undefined,
   union,
+  unknown,
   ZodError,
 } from "zod";
 export type { infer, output, RefinementCtx, ZodType } from "zod";

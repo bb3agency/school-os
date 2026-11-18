@@ -358,6 +358,25 @@ first 10 rows on the document page (FR-IMP-008, FR-DOC-009..011).
 | Downloads                | CSV (UTF-8 with BOM) and Excel buttons in the page header, through the BFF with the step-up prompt; the note under the grid says changes are included, Aadhaar-like numbers masked and formulas turned into text                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Motion                   | None (§2 rule 6: never on tables or keyboard navigation)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
+**Entry recovery (ADR-0078, D95; FR-ATT-081..088, FR-MRK-061..066).** Entry grids that people
+type into on patchy internet (marks; attendance has its FT-11 version; HPC takes the first and
+last parts only) use `features/sheets/EntryRecovery.tsx` with `lib/use-entry-draft.ts`:
+
+- **Offline line** (`OfflineNotice`): a warning `Alert` "You are offline" above the grid while
+  `navigator.onLine` is false (`useOnline`, `online`/`offline` events); typing goes on.
+- **Draft offer** (`DraftOffer`): when the grid opens and this person has a kept draft for it,
+  an info `Alert` "You have unsaved entries from 10:42" with how many, "Nothing has been sent to
+  the school", and two buttons: Restore (primary) and Discard (secondary). Nothing is filled in
+  or sent before Restore; Save stays the only way to send.
+- **Failed save** (`SaveFailedAlert`): a danger `Alert` "Not saved" in plain words (offline, or
+  the school could not be reached), where the entries are kept (this screen and this computer,
+  or this screen only when storage is blocked) and a Retry button. Retry resends the same body
+  with the same `Idempotency-Key`; an edit hides the alert and the next Save uses a new key. A
+  refusal with a reason keeps the screen's own error alert (no Retry).
+- **Leaving**: `useUnsavedChangesWarning` with "You have entries that are not saved yet. Leave
+  this page anyway?".
+- The device copy holds ids and codes only and goes on sign-out (ADR-0078; docs/08 §28).
+
 ## 5. Page recipe (for the page-redesign agents)
 
 Redesign a page **inside** the shell; never add chrome. The shell already gives the sidebar,
@@ -1391,6 +1410,18 @@ their rows are kept so older components stay covered.
 Secondary buttons and round icon buttons use the decorative `border-soft`: a text label or the
 icon itself identifies the control, so WCAG 1.4.11 does not require a 3:1 boundary there. Inputs
 and the switch have no text inside when empty, so they use `border-control` (3:1).
+
+### 7.1 Accessibility checklist (every screen; checked by `e2e/a11y-all.spec.ts`, NFR-A11Y-002..010)
+
+Before a screen is done:
+
+1. **No axe-core violation** with the WCAG 2.0/2.1/2.2 A and AA tags, at 1366×768. Public, parent and verification pages are also checked at 375×812. No rule is switched off. A rule may be disabled only for a named third-party element, with the reason recorded here. There are none today.
+2. **Exactly one visible `h1`.** It is the `PageHeader` title. Empty, error, not-found and no-access states keep it, and a section inside the page uses `h2`.
+3. **Visible focus everywhere.** The 3px `--color-focus` ring (amber on the operator chrome). The first Tab stop is the skip link "Skip to main content" in the shells.
+4. **Keyboard reach.** The skip link moves focus to `<main id="main">`, and every control in `<main>` is in the Tab order. Dialogs take focus inside and give it back on Escape.
+5. **Names and roles.** Icon-only controls carry `label` / `aria-label`. Form fields have a visible `<label>`, and a table has a caption or an `aria-label`.
+6. **Colour.** Every token pair is listed in §7. Colour is never the only signal.
+7. **A new page** is swept the moment it exists. If it has a dynamic segment, add its fixture URL to `e2e/support/a11y-routes.ts`, or add a skip with its reason. A GET that no stand-in answers gets a canned answer in `e2e/support/*.ts`.
 
 ## 8. Open points
 

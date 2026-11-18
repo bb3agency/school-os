@@ -22,6 +22,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, DomainError, Forbidden, ValidationFailed
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
+from app.fees import account_scope as scope
+from app.fees.account_scope import AccountIds
 from app.fees.models import LedgerEntry, Receipt
 from app.fees.money import ZERO
 from app.fees.sponsor_models import (
@@ -208,12 +210,13 @@ def sponsorships_by_id(
 
 
 def sponsorships_of_accounts(
-    session: Session, account_ids: Collection[uuid.UUID], *, statuses: Collection[str] | None = None
+    session: Session, account_ids: AccountIds, *, statuses: Collection[str] | None = None
 ) -> list[Sponsorship]:
-    """Sponsorships of ``account_ids``, oldest decision first (the order shares are taken in)."""
-    if not account_ids:
+    """Sponsorships of ``account_ids`` (a list or a SELECT of ids), oldest decision first (the
+    order shares are taken in)."""
+    if scope.is_empty(account_ids):
         return []
-    stmt = select(Sponsorship).where(Sponsorship.account_id.in_(list(account_ids)))
+    stmt = select(Sponsorship).where(scope.matches(Sponsorship.account_id, account_ids))
     if statuses is not None:
         stmt = stmt.where(Sponsorship.status.in_(list(statuses)))
     stmt = stmt.order_by(

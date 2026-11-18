@@ -108,7 +108,7 @@ apps/api/app/
                  verification status (C3, never content), trainings with ticks; switch
                  staff_register_enabled; counts-only provider (ADR-0067)
   devtools/      synthetic data generator (make seed-synthetic; local/ci only)
-apps/api/migrations/  Alembic revisions 0001_baseline … 0138_invoice_reminders (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0139_file_sizes (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
@@ -137,12 +137,15 @@ make seed-synthetic   # synthetic schools, structure and staff; NEVER real data 
 make openapi          # regenerate apps/api/openapi.json and the TS client (a test fails when it is stale)
 make test             # test-api (pytest + testcontainers) + test-web (vitest)
 make test-security    # security suites only (RLS catalog, isolation, route enumeration, authz matrix, BOLA)
+make test-perf        # large-school statement budgets and plans (marker perf; not in test-api; docs/12 §9.1)
+make test-fuzz        # API fuzz suite (marker fuzz; SOS_FUZZ_EXAMPLES, default 6, nightly 60)
+make web-budgets      # first-load JS per route vs apps/web/perf-budgets.json (after next build)
 make migration-check  # migration upgrade/downgrade round trips (fresh and populated DB)
 make e2e              # playwright
 make lint typecheck   # ruff, import-linter, eslint, prettier; mypy --strict, tsc
 make security         # gitleaks, semgrep, pip-audit, npm audit, trivy fs + config
 make eval             # RAG evaluation harness, hard gates (stub adapter until the knowledge module lands; docs/06 §13)
-make check            # lint typecheck test security (what CI runs; CI adds migrations, authz-suite, terraform, images)
+make check            # lint typecheck test test-perf test-fuzz security (what CI runs; CI adds migrations, authz-suite, web-budgets, terraform, images)
 ```
 
 Also: `make down`, `make logs`, `make db-shell`, `make format`. The dev OIDC stub is in compose profile `dev` (`docker compose --profile dev up -d oidc`). The API image takes build arg `INSTALL_PSQL` (compose passes `SOS_INSTALL_PSQL`, default `false`). Every `SOS_*` setting, its default and the staging/prod start-up guards (no `local-dev` key wrapper, no `dev-only` secrets, no placeholder invoice supplier) are listed in `docs/10-infrastructure-and-devops.md` §11.

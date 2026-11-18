@@ -679,6 +679,7 @@
       "usageUnavailable": "Usage figures appear the day after your school starts using SchoolOS.",
       "limitsNote": "Going over a limit never stops your work. SchoolOS will contact you about the plan.",
       "gigabytes": "{value} GB",
+      "storedFiles": "Storage is your documents ({documents}) and files SchoolOS made for you, such as certificates, receipts, report cards, exports and print jobs ({generated}).",
       "usage": {
         "students": "Students",
         "staff_users": "Staff users",
@@ -1560,6 +1561,7 @@
       "colStaffUsers": "Staff accounts",
       "colStudents": "Students",
       "colStorage": "Storage",
+      "colGeneratedFiles": "Of which generated files",
       "colDocuments": "Documents",
       "colAiQueries": "AI questions",
       "colAiTokens": "AI tokens",
@@ -2485,6 +2487,8 @@
     "notFoundTitle": "Page not found",
     "notFoundBody": "Check the address, or go back to the home page.",
     "goHome": "Go to home",
+    "crashTitle": "This page could not be shown",
+    "crashBody": "Something went wrong while opening it. Try again. If it keeps happening, go to the home page and contact support.",
     "load": {
       "forbidden": "You don't have access to this. Ask your school's office admin if you need it.",
       "active_tenant_required": "You work in more than one school. Choose the school first, then open this page again.",
@@ -18489,5 +18493,21 @@
         "body": "Print a smaller group, or ask SchoolOS support."
       }
     }
+  },
+  "entryRecovery": {
+    "offlineTitle": "You are offline",
+    "offlineBody": "Keep typing: your entries stay on this screen. Save once the connection is back.",
+    "offerTitle": "You have unsaved entries from {time}",
+    "offerBody": "{count, plural, =1 {1 entry was} other {# entries were}} kept on this computer for you only. Nothing has been sent to the school. Restore them to check and save, or discard them.",
+    "restore": "Restore",
+    "discard": "Discard",
+    "failedTitle": "Not saved",
+    "failedBodyUnreached": "The school could not be reached. Check the internet connection, then press Retry.",
+    "failedBodyOffline": "This computer is offline. Press Retry when the connection is back.",
+    "keptHere": "Your entries are kept on this screen and on this computer until you save, sign out or 12 hours pass.",
+    "keptPageOnly": "Your entries are kept on this screen only: do not close or reload this page.",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?"
   }
 }

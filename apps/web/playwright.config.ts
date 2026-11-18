@@ -149,7 +149,12 @@ export default defineConfig({
             port: PUBLIC_PORT,
             base: `http://localhost:${PUBLIC_PORT}`,
             telugu: false,
-            extra: { PUBLIC_BASE_URL: `http://localhost:${PUBLIC_PORT}` },
+            // The certificate verification pages (/v, ADR-0045) share the public origin here,
+            // as on a dedicated host, so the accessibility sweep can open them.
+            extra: {
+              PUBLIC_BASE_URL: `http://localhost:${PUBLIC_PORT}`,
+              VERIFY_BASE_URL: `http://localhost:${PUBLIC_PORT}`,
+            },
           },
         ].map(({ port, base, telugu, extra }) => ({
           command: `npx next start --port ${port}`,

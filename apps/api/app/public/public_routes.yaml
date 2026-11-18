@@ -94,3 +94,9 @@ routes:
     guard: webhook_signature
     provider: meta_relay
   # --- end FP-12 ------------------------------------------------------------------------------
+  # --- F12 Cognito sign-in events (ADR-0077; FR-IAM-019..025, SEC-055): SchoolOS's own Cognito
+  # trigger Lambda; 404 until SOS_COGNITO_AUTH_EVENTS_SECRET is set.
+  POST /api/v1/webhooks/cognito-auth-events:
+    guard: webhook_signature
+    provider: cognito
+  # --- end F12 --------------------------------------------------------------------------------

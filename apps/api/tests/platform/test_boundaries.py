@@ -154,6 +154,12 @@ SQL_ALLOWED = frozenset(
         ("usage.py", "sis.students"),
         ("usage.py", "kb.documents"),
         ("usage.py", "kb.document_versions"),
+        # generated files in stored bytes (sizes recorded at write time, never S3; ADR-0076 as
+        # amended 2026-11-16, FR-PLT-074..079): export, pre-check and print-job files until
+        # their export is purged, and the full data export archive until it is purged
+        ("usage.py", "ops.export_files"),
+        ("usage.py", "ops.exports"),
+        ("usage.py", "ops.tenant_exports"),
         ("service.py", "core.current_subscription"),  # definer, own school's billing
         ("repository.py", "core.create_owner_invite"),  # definer, first owner invite
     }

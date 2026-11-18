@@ -6,6 +6,12 @@
 categories ``one`` and ``other``. Everything is validated when first loaded: both languages
 exist, every placeholder is declared in ``params`` and both languages use the same placeholders.
 
+Read-time member name (F12, ADR-0077): a template that declares ``member_name`` (its fallback
+text per language) links to a ``staff_account`` (resource id: the staff member's user id) and may
+use the placeholder ``{member_name}``. The name is never stored in ``params``: the reader's
+school resolves the staff member's display name when the notification is read (RLS), and the
+fallback is shown when the member is gone.
+
 English first (ADR-0036): the Telugu messages stay in the catalog and are still validated, but
 they are rendered only while Telugu is shown (``app.core.languages``).
 """
@@ -28,6 +34,8 @@ LANGUAGES: Final[tuple[Language, ...]] = ("en", "te")
 DEFAULT_LANGUAGE: Final[Language] = "en"
 _KEY_RE: Final = re.compile(r"^[a-z_]+(\.[a-z_]+)+$")
 _NAME_RE: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+MEMBER_NAME: Final = "member_name"
+MEMBER_RESOURCE: Final = "staff_account"
 _SPACE_BEFORE_PUNCT: Final = re.compile(r"\s+([.,])")
 _MULTI_SPACE: Final = re.compile(r" {2,}")
 
@@ -48,6 +56,9 @@ class Template:
     params: frozenset[str]
     resource_type: str | None
     messages: Mapping[str, Message]
+    member_name: Mapping[str, str] | None = None
+    """Fallback member name per language when the template names a staff member at read
+    time (``{member_name}``), else ``None``."""
 
 
 # --- tiny ICU subset -------------------------------------------------------------------------
@@ -192,6 +203,7 @@ def _parse_template(key: str, spec: Any) -> Template:
         isinstance(resource_type, str) and _NAME_RE.match(resource_type)
     ):
         raise TemplateError(f"{key}: bad resource_type")
+    member_name = _parse_member_name(key, spec, params, resource_type)
     messages: dict[str, Message] = {}
     used_by_language: dict[str, set[str]] = {}
     for lang in LANGUAGES:
@@ -203,15 +215,36 @@ def _parse_template(key: str, spec: Any) -> Template:
             raise TemplateError(f"{key}.{lang}: title and body must be text")
         used_by_language[lang] = placeholders(title) | placeholders(body)
         messages[lang] = Message(title=title.strip(), body=body.strip())
-    declared = set(params)
+    declared = set(params) | ({MEMBER_NAME} if member_name is not None else set())
     for name, used in used_by_language.items():
         if not used <= declared:
             raise TemplateError(f"{key}.{name}: undeclared placeholders {sorted(used - declared)}")
     if used_by_language["en"] != used_by_language["te"]:
         raise TemplateError(f"{key}: en and te use different placeholders")
     return Template(
-        key=key, params=frozenset(params), resource_type=resource_type, messages=messages
+        key=key,
+        params=frozenset(params),
+        resource_type=resource_type,
+        messages=messages,
+        member_name=member_name,
     )
+
+
+def _parse_member_name(
+    key: str, spec: dict[str, Any], params: list[str], resource_type: object
+) -> dict[str, str] | None:
+    raw = spec.get(MEMBER_NAME)
+    if raw is None:
+        return None
+    if resource_type != MEMBER_RESOURCE:
+        raise TemplateError(f"{key}: member_name needs resource_type {MEMBER_RESOURCE}")
+    if MEMBER_NAME in params:
+        raise TemplateError(f"{key}: member_name is filled at read time, not a param")
+    if not isinstance(raw, dict) or set(raw) != set(LANGUAGES):
+        raise TemplateError(f"{key}: member_name needs a fallback in every language")
+    if not all(isinstance(v, str) and v.strip() for v in raw.values()):
+        raise TemplateError(f"{key}: member_name fallbacks must be text")
+    return {lang: str(raw[lang]).strip() for lang in LANGUAGES}
 
 
 @lru_cache(maxsize=1)
@@ -246,10 +279,16 @@ def check_params(template: Template, params: Mapping[str, Any]) -> None:
         raise TemplateError(f"{template.key}: missing {missing}, undeclared {extra}")
 
 
-def render(key: str, params: Mapping[str, Any], language: str) -> Message:
-    """The message in ``language``; English while Telugu is hidden (ADR-0036)."""
+def render(
+    key: str, params: Mapping[str, Any], language: str, *, member_name: str | None = None
+) -> Message:
+    """The message in ``language``; English while Telugu is hidden (ADR-0036). A template that
+    names a staff member gets ``member_name`` (resolved at read time) or its fallback."""
     template = get(key)
-    msg = template.messages[output_language(language)]
+    lang = output_language(language)
+    msg = template.messages[lang]
+    if template.member_name is not None:
+        params = {**params, MEMBER_NAME: member_name or template.member_name[lang]}
     return Message(
         title=_tidy(format_message(msg.title, params)),
         body=_tidy(format_message(msg.body, params)),

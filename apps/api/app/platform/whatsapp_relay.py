@@ -63,6 +63,7 @@ from app.core.errors import (
 from app.core.ids import new_id
 from app.core.logging import get_logger
 from app.identity.service_token import InMemoryReplayStore, RedisReplayStore
+from app.platform import host_compat
 from app.platform import models as m
 from app.platform import repository as repo
 from app.platform.common import Actor, audit_platform, clamp_limit, config, now, parse_cursor
@@ -187,7 +188,9 @@ def _route_out(session: Any, dep: Mapping[Any, Any], route: Any) -> RelayRouteOu
         enabled=route["enabled"],
         waba_id=route["waba_id"],
         callback_url=callback_url(route["route_key"]),
-        host_key_fingerprint=route["host_key_fp"],
+        host_key_fingerprint=(
+            sealed.display_fingerprint(route["host_key_fp"]) if route["host_key_fp"] else None
+        ),
         host_key_registered_at=route["host_key_registered_at"],
         last_pull_at=route["last_pull_at"],
         pending=int(pending),
@@ -537,6 +540,10 @@ def verify_pull(
         ) from None
     if payload.deployment_id != dep["id"] or payload.tenant_id != dep["tenant_id"]:
         raise _reject("id_mismatch")
+    # FR-PLT-107, FR-PLT-108: fields of a newer host were ignored (names logged, never values).
+    host_compat.log_ignored_fields(
+        "fleet.whatsapp_relay.unknown_fields", body, payload, tenant_id=str(dep["tenant_id"])
+    )
     if not stores.nonces.claim(
         "rly:" + str(payload.nonce), dt.timedelta(seconds=int(cfg["nonce_ttl_seconds"]))
     ):
@@ -603,8 +610,12 @@ def pull(verified: VerifiedPull, *, at: dt.datetime | None = None) -> RelayPullO
                 "deployment",
                 dep["id"],
                 {
-                    "key_fingerprint": fp,
-                    "previous": route["host_key_fp"],
+                    "key_fingerprint": sealed.display_fingerprint(fp),
+                    "previous": (
+                        sealed.display_fingerprint(route["host_key_fp"])
+                        if route["host_key_fp"]
+                        else None
+                    ),
                     "discarded": int(discarded),
                 },
                 tenant_id=dep["tenant_id"],
@@ -646,7 +657,7 @@ def pull(verified: VerifiedPull, *, at: dt.datetime | None = None) -> RelayPullO
     return RelayPullOut(
         request_nonce=payload.nonce,
         received_at=current,
-        key_fingerprint=fp,
+        key_fingerprint=sealed.display_fingerprint(fp),
         acknowledged=int(acknowledged),
         envelopes=envelopes,
         more=more,

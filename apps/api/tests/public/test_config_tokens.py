@@ -28,7 +28,13 @@ def test_FR_PUB_006_lifetimes_are_the_owner_decided_ones() -> None:
         "parent_report_card": 30,
     }
     assert cfg.purge_after_days == 30
-    assert set(cfg.webhook_providers) == {"razorpay", "meta", "razorpay_schoolos", "meta_relay"}
+    assert set(cfg.webhook_providers) == {
+        "razorpay",
+        "meta",
+        "razorpay_schoolos",
+        "meta_relay",
+        "cognito",
+    }
     assert cfg.webhook_providers["meta_relay"].max_body_bytes == 3 * 1024 * 1024  # ADR-0070
     assert cfg.webhook_providers["razorpay"].max_body_bytes == 256 * 1024
     assert cfg.webhook_providers["meta"].max_body_bytes == 3 * 1024 * 1024

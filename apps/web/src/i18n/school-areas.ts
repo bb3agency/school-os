@@ -56,6 +56,7 @@ export const SCHOOL_AREAS = {
   attendance: [
     "attendance",
     "common",
+    "entryRecovery",
     "errors",
     "insights",
     "school.nav",
@@ -232,7 +233,17 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  marks: ["boardMarks", "common", "errors", "insights", "marks", "school.nav", "ui", "validation"],
+  marks: [
+    "boardMarks",
+    "common",
+    "entryRecovery",
+    "errors",
+    "insights",
+    "marks",
+    "school.nav",
+    "ui",
+    "validation",
+  ],
   messages: [
     "common",
     "errors",
@@ -283,7 +294,7 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   // ADR-0066 holistic progress cards: the section picker comes from insights.
-  hpc: ["common", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
+  hpc: ["common", "entryRecovery", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   // Wave F7 (FR-PTM-030): parent-teacher meetings.
   ptm: ["common", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
   // ADR-0067 (FR-STF-039): the staff register; trainings pick a policy from the library.

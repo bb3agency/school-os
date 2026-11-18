@@ -19,6 +19,8 @@ from typing import Any
 from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.fees import account_scope as scope
+from app.fees.account_scope import AccountIds
 from app.fees.followup_models import FeeFollowup
 from app.fees.models import Receipt, StudentFeeAccount
 from app.fees.money import ZERO
@@ -60,9 +62,7 @@ def count_of_account(session: Session, account_id: uuid.UUID) -> int:
     return int(session.execute(stmt).scalar_one())
 
 
-def state_entries(
-    session: Session, account_ids: Collection[uuid.UUID] | None = None
-) -> list[FeeFollowup]:
+def state_entries(session: Session, account_ids: AccountIds | None = None) -> list[FeeFollowup]:
     """Entries that can change an account's pause or promise (a pause, a lifted pause, a
     promise or a correction), oldest first; all accounts of the school when ``account_ids`` is
     None."""
@@ -75,9 +75,9 @@ def state_entries(
         )
     )
     if account_ids is not None:
-        if not account_ids:
+        if scope.is_empty(account_ids):
             return []
-        stmt = stmt.where(FeeFollowup.account_id.in_(list(account_ids)))
+        stmt = stmt.where(scope.matches(FeeFollowup.account_id, account_ids))
     return list(session.scalars(stmt.order_by(FeeFollowup.created_at, FeeFollowup.id)))
 
 
@@ -88,7 +88,7 @@ def all_corrections(session: Session) -> set[uuid.UUID]:
 
 
 def last_contacts(
-    session: Session, account_ids: Collection[uuid.UUID] | None = None
+    session: Session, account_ids: AccountIds | None = None
 ) -> dict[uuid.UUID, dt.date]:
     """The latest day staff were in touch about each account (any action but
     ``record_only``)."""
@@ -98,9 +98,9 @@ def last_contacts(
         .group_by(FeeFollowup.account_id)
     )
     if account_ids is not None:
-        if not account_ids:
+        if scope.is_empty(account_ids):
             return {}
-        stmt = stmt.where(FeeFollowup.account_id.in_(list(account_ids)))
+        stmt = stmt.where(scope.matches(FeeFollowup.account_id, account_ids))
     return {row[0]: row[1] for row in session.execute(stmt)}
 
 

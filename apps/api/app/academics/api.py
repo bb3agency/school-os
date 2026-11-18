@@ -296,13 +296,14 @@ def marks_history(
 
 
 @router.post("/sections/{section_id}/exams/{exam_id}/marks", response_model=WriteResultOut)
-def record_marks(
+def record_marks(  # noqa: PLR0917 - FastAPI path, body and header dependencies
     ctx: MarksRecorder,
     db: TenantDB,
     section_id: uuid.UUID,
     exam_id: uuid.UUID,
     body: MarksWrite,
-) -> WriteResultOut:
+    idem: IdempotencyDep,
+) -> Response:
     """Save marks per student and subject with the maximum marks, or absent, all or nothing
     (``marks.record``; a subject teacher with ``marks.subject.record``: their allocated
     subjects only, 422 ``subject_not_allocated`` per entry, 404 for any other section;
@@ -312,8 +313,16 @@ def record_marks(
     ``exam_other_year``...; an entry may carry ``expected_version`` (the mark's ``version``):
     412 ``marks_changed`` when someone else changed that mark since, and nothing is saved. 409
     ``exam_locked`` when the exam is locked (FR-MRK-009). Changes of stored marks are kept in
-    the marks history with the optional ``reason`` (FR-MRK-012)."""
-    return service.record_marks(db, ctx, section_id, exam_id, body)
+    the marks history with the optional ``reason`` (FR-MRK-012). Accepts ``Idempotency-Key``
+    (ADR-0078, FR-MRK-063): a retry after a lost answer with the same key and body replays the
+    first answer (``Idempotent-Replayed: true``) and saves and audits nothing again; a failed
+    save is not kept, so its retry meets the same checks."""
+    return idem.run(
+        db,
+        body,
+        lambda: service.record_marks(db, ctx, section_id, exam_id, body),
+        status_code=200,
+    )
 
 
 @router.post("/sections/{section_id}/exams/{exam_id}/marks/sheet", response_model=MarksSheetOut)

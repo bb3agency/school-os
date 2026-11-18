@@ -49,6 +49,11 @@ from app.core.languages import output_language, telugu_text
 from app.core.logging import get_context
 from app.core.ratelimit import SignInFailure
 from app.identity import repository as repo
+from app.identity.auth_event_rules import AuthEventKind, LockoutSource
+from app.identity.auth_event_rules import (
+    lockout_notice_key as lockout_notice_key,  # noqa: PLC0414 - re-export (notifications)
+)
+from app.identity.auth_event_rules import rules as auth_event_rules
 from app.identity.models import Membership, Role
 from app.identity.schemas import (
     InvitationAnswerOut,
@@ -84,6 +89,11 @@ InvitedHook = Callable[[Session, uuid.UUID, uuid.UUID], None]
 INVITED_HOOKS: list[InvitedHook] = []
 """``hook(session, tenant_id, user_id)`` after :func:`invite_user` created the membership and
 its audit events, in the same transaction (notifications: queue the invitation email)."""
+LockedHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID, LockoutSource], object]
+LOCKED_HOOKS: list[LockedHook] = []
+"""``hook(session, tenant_id, user_id, membership_id, source)`` after ``auth.login.locked`` was
+audited in a school's chain, in the same transaction (FR-IAM-026, ADR-0077; notifications: the
+in-app lockout notices). ``source``: ``schoolos`` (ADR-0075) or ``cognito``."""
 # Allowed membership status transitions (PATCH /users/{id}).
 _TRANSITIONS: Mapping[str, frozenset[str]] = {
     "invited": frozenset({"active", "removed"}),
@@ -471,8 +481,52 @@ def record_login_event(
                 actor_id=user_id,
                 request_id=request_id or _request_id(),
             )
+            for hook in LOCKED_HOOKS:
+                hook(session, tenant_id, user_id, membership_id, "schoolos")
         if succeeded:
             repo.record_login(session, user_id)
+
+
+def record_idp_event(subject: str, kind: AuthEventKind, *, request_id: str | None = None) -> int:
+    """FR-IAM-021..024 (ADR-0077): a verified Cognito event about the staff identity
+    ``subject`` (a password reset requested or completed, a sign-in lockout raised by Cognito).
+
+    The subject is mapped to the person's active, unexpired memberships through the existing
+    login lookup (``core.resolve_login`` in a ``context_free_session``; no new definer
+    function); schools that are not active are skipped. In each such school, one
+    ``tenant_session`` transaction audits the event's action (``auth_events.yaml`` kinds)
+    against the membership, and a lockout also runs
+    :data:`LOCKED_HOOKS` (the notices) in that same transaction. IDs and codes only: the
+    subject is never written or logged. Returns the number of schools; 0 for an unknown,
+    disabled or memberless subject (the route answers the same either way)."""
+    action = auth_event_rules().kinds[kind]
+    issuer = staff_issuer()
+    with context_free_session() as session:
+        found = [
+            m
+            for m in repo.resolve_login(session, subject, issuer=issuer)
+            if m.tenant_status == "active"
+        ]
+    schools = 0
+    for member in found:
+        with tenant_session(member.tenant_id, member.user_id) as session:
+            summary: dict[str, Any] = {"membership_id": member.membership_id, "source": "cognito"}
+            if kind == "sign_in_locked":
+                summary["scope"] = "cognito"
+            audit.record(
+                session,
+                action=action,
+                resource_type="membership",
+                resource_id=member.membership_id,
+                summary=summary,
+                actor_type="system",
+                request_id=request_id or _request_id(),
+            )
+            if kind == "sign_in_locked":
+                for hook in LOCKED_HOOKS:
+                    hook(session, member.tenant_id, member.user_id, member.membership_id, "cognito")
+        schools += 1
+    return schools
 
 
 def _audit_in_school(

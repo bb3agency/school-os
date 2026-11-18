@@ -1393,6 +1393,7 @@ def billing_summary(s: Session, tenant_id: uuid.UUID) -> HbBillingSummary | None
             if latest is not None
             else []
         ),
+        stored_files=meters.stored_files(latest),
     )
 
 

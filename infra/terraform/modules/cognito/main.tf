@@ -98,6 +98,9 @@ resource "aws_cognito_user_pool" "this" {
       lambda_arn     = aws_lambda_function.pre_token.arn
       lambda_version = "V2_0"
     }
+    # ADR-0077 (auth_events.tf): password reset requested / completed, staff pool only, when on.
+    custom_message    = each.key == "tenant" && local.auth_events_on ? aws_lambda_function.auth_events[0].arn : null
+    post_confirmation = each.key == "tenant" && local.auth_events_on ? aws_lambda_function.auth_events[0].arn : null
   }
 
   dynamic "email_configuration" {

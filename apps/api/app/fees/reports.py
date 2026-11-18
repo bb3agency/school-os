@@ -357,16 +357,17 @@ def _dues(
             arrears_students=0,
             arrears_total=ZERO,
         )
-    accounts = arrears.dues_accounts(
+    # NFR-PERF-022 (FR-FEE-277): the batched reads take the accounts' SELECT as a subquery.
+    accounts, selected = arrears.dues_selection(
         session, ctx, years, section_id=section_id, class_id=class_id, arrears_only=arrears_only
     )
-    dues = ledger.dues_of(session, accounts, today)
+    dues = ledger.figures_of(session, accounts, today, selected_by=selected)
     owing = [a for a in accounts if dues[a.id].overdue > 0]
     people = students.summaries(session, ctx, {a.student_id for a in owing})
-    last = repo.last_payment_dates(session, [a.id for a in owing])
+    last = repo.last_payment_dates(session, selected) if owing else {}
     # FM-09 (FR-FEE-257): each row's follow-up status and the list's counts.
     follow, counts = followups.dues_status(
-        session, owing, {a.id: dues[a.id].overdue for a in owing}, today
+        session, owing, {a.id: dues[a.id].overdue for a in owing}, today, selected_by=selected
     )
     rows = []
     for a in owing:

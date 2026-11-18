@@ -71,6 +71,7 @@ from app.platform import (
 )
 from app.platform.breakglass import SchoolBreakGlassRequest
 from app.platform.incidents import SchoolIncidentNotice
+from app.platform.meters import StoredFilesBreakdown
 from app.platform.schemas import (
     AiQuotaAlertOut,
     AnnouncementBrief,
@@ -114,6 +115,7 @@ __all__ = [
     "reply_from_tenant",
     "school_ai_bundle",
     "school_next_invoice",
+    "school_stored_files",
     "set_school_flag_override",
 ]
 
@@ -134,6 +136,15 @@ def school_ai_bundle(tenant_id: uuid.UUID, subscription_id: uuid.UUID) -> School
     """The calling school's AI answer bundle and this month's answer count (platform data only;
     ``None`` without a bundle). ``subscription_id`` comes from ``current_subscription``."""
     return billing.school_ai_bundle(tenant_id, subscription_id)
+
+
+def school_stored_files(
+    tenant_id: uuid.UUID, usage_date: dt.date | None
+) -> StoredFilesBreakdown | None:
+    """FR-PLT-077: the calling school's stored bytes on ``usage_date`` (the usage day its page
+    shows) split into its documents and generated files. Platform data only (its own
+    ``platform.usage_daily`` row); ``None`` when unknown."""
+    return usage.school_stored_files(tenant_id, usage_date)
 
 
 def school_next_invoice(

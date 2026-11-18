@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -23,6 +23,8 @@ from app.core.errors import Conflict, DomainError, Forbidden, ValidationFailed
 from app.core.ids import new_id
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
+from app.fees import account_scope as scope
+from app.fees.account_scope import AccountIds
 from app.fees.models import (
     ALL_MODELS,
     Adjustment,
@@ -492,6 +494,28 @@ def bucket_sums(session: Session, account_ids: Collection[uuid.UUID]) -> list[Bu
     ]
 
 
+def line_dues(
+    session: Session, account_ids: AccountIds
+) -> Iterator[tuple[uuid.UUID, int, uuid.UUID | None, Decimal]]:
+    """``(account, instalment, head, due)`` per line, every entry kind summed, ordered by
+    account: what the dues list's figures need (NFR-PERF-022, FR-FEE-276). Streamed, no row
+    objects kept."""
+    if scope.is_empty(account_ids):
+        return iter(())
+    stmt = (
+        select(
+            LedgerEntry.account_id,
+            LedgerEntry.instalment_no,
+            LedgerEntry.head_id,
+            func.sum(LedgerEntry.amount),
+        )
+        .where(scope.matches(LedgerEntry.account_id, account_ids))
+        .group_by(LedgerEntry.account_id, LedgerEntry.instalment_no, LedgerEntry.head_id)
+        .order_by(LedgerEntry.account_id)
+    )
+    return ((r[0], int(r[1]), r[2], Decimal(r[3])) for r in session.execute(stmt))
+
+
 def entries_of(session: Session, account_id: uuid.UUID) -> list[LedgerEntry]:
     stmt = (
         select(LedgerEntry)
@@ -501,15 +525,13 @@ def entries_of(session: Session, account_id: uuid.UUID) -> list[LedgerEntry]:
     return list(session.scalars(stmt))
 
 
-def last_payment_dates(
-    session: Session, account_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, dt.date]:
-    if not account_ids:
+def last_payment_dates(session: Session, account_ids: AccountIds) -> dict[uuid.UUID, dt.date]:
+    if scope.is_empty(account_ids):
         return {}
     stmt = (
         select(LedgerEntry.account_id, func.max(LedgerEntry.entry_date))
         .where(
-            LedgerEntry.account_id.in_(list(account_ids)),
+            scope.matches(LedgerEntry.account_id, account_ids),
             LedgerEntry.entry_kind == "payment",
         )
         .group_by(LedgerEntry.account_id)

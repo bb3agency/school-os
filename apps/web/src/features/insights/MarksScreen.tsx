@@ -2,7 +2,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  DraftOffer,
+  OfflineNotice,
+  SaveFailedAlert,
+  isUnreachedSave,
+} from "@/features/sheets/EntryRecovery";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
+import { useEntryDraft } from "@/lib/use-entry-draft";
+import * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge } from "@/components/ui/Badge";
@@ -188,6 +197,34 @@ const MAX_ID = "marks-max";
 const cellId = (studentId: string) => `marks-${studentId}`;
 
 /**
+ * What the marks grid keeps on this device (ADR-0078, D95; FR-MRK-061): the subject (a
+ * catalogue subject's name or the typed subject, never a person), the maximum marks and the
+ * typed marks per student id. Only values the grid can save ("AB" or a marks number) are kept;
+ * no names, roll or admission numbers.
+ */
+const MARKS_DRAFT_SCREEN = "marks";
+const DRAFT_ID = /^[A-Za-z0-9-]{1,64}$/;
+const DRAFT_SUBJECT = /^[\p{L}\p{N} .&()/-]{0,60}$/u;
+const DRAFT_MAX = /^[\d.]{0,8}$/;
+const DRAFT_VALUE = /^(?:[Aa][Bb]|\d{1,4}(?:\.\d{0,2})?|\.\d{1,2})$/;
+const marksDraftSchema = z.object({
+  subject: z.string().regex(DRAFT_SUBJECT),
+  max: z.string().regex(DRAFT_MAX),
+  values: z.record(z.string().regex(DRAFT_ID), z.string().regex(DRAFT_VALUE)),
+});
+type MarksDraft = z.infer<typeof marksDraftSchema>;
+
+/** The typed marks the draft may hold: saveable values of students in the grid only. */
+function draftValues(values: Record<string, string>, ids: readonly string[]) {
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    const value = (values[id] ?? "").trim();
+    if (DRAFT_VALUE.test(value)) out[id] = value;
+  }
+  return out;
+}
+
+/**
  * Enter one subject's marks for the whole section (marks.record; FR-MRK-002). One form for both
  * layouts: a keyboard grid from 640px (Enter or the down arrow moves to the next student) and
  * one student at a time with Previous and Next on phones. Values live in state, so switching
@@ -195,6 +232,7 @@ const cellId = (studentId: string) => `marks-${studentId}`;
  */
 function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promise<void> }) {
   const t = useTranslations("marks.entry");
+  const tr = useTranslations("entryRecovery");
   const api = useBffClient("staff");
   const narrow = useMediaQuery(NARROW_QUERY);
   // FT-02 (FR-MRK-032): with a catalogue (or for a subject teacher) the subject is chosen
@@ -220,8 +258,86 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   const versionOf = (row: MarksGrid["students"][number], name: string) =>
     row.marks.find((mark) => mark.subject.toLowerCase() === name.trim().toLowerCase())?.version ??
     0;
-  const ids = students.map((row) => row.student.student_id);
+  const ids = useMemo(() => students.map((row) => row.student.student_id), [students]);
   const current = Math.min(index, Math.max(students.length - 1, 0));
+  // ADR-0078 (FR-MRK-063): one Idempotency-Key per version of what was typed. Any edit makes
+  // a new key; Retry of an unchanged save sends the same key, so a save whose answer was lost
+  // is replayed by the school instead of recorded twice (or refused as changed by someone).
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [unreached, setUnreached] = useState<MarkIn[] | null>(null);
+  const edited = () => {
+    setIdempotencyKey(newIdempotencyKey());
+    setUnreached(null);
+  };
+
+  // ADR-0078 (FR-MRK-061): what was typed is kept on this device per school, member, section
+  // and exam, and offered back (Restore / Discard) when the screen opens again.
+  const me = useStaffMe();
+  const owner = me ? { tenant: me.tenant_id, member: me.membership_id } : null;
+  const kept = useMemo(() => draftValues(values, ids), [values, ids]);
+  const draftData: MarksDraft = useMemo(
+    () => ({
+      subject: DRAFT_SUBJECT.test(subject.trim()) ? subject.trim() : "",
+      max: DRAFT_MAX.test(max.trim()) ? max.trim() : "",
+      values: kept,
+    }),
+    [subject, max, kept],
+  );
+  const draft = useEntryDraft({
+    screen: MARKS_DRAFT_SCREEN,
+    owner,
+    scope: [grid.section.id, grid.exam.id],
+    schema: marksDraftSchema,
+    data: draftData,
+    dirty: Object.keys(kept).length > 0,
+  });
+
+  function restoreDraft() {
+    const data = draft.restore();
+    if (!data) return;
+    const known = columns.some((column) => column.subject === data.subject);
+    if (!choose || known) setSubject(data.subject);
+    if (data.max) setMax(data.max);
+    setValues(draftValues(data.values, ids));
+    edited();
+  }
+
+  async function send(entries: MarkIn[]) {
+    setPending(true);
+    setError(undefined);
+    setUnreached(null);
+    try {
+      const out = await unwrap(
+        api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks", {
+          params: { path: { section_id: grid.section.id, exam_id: grid.exam.id } },
+          headers: { "Idempotency-Key": idempotencyKey },
+          body: { entries, source: "mark" },
+        }),
+      );
+      setSaved(out.written);
+      setValues({});
+      draft.clear();
+      setIdempotencyKey(newIdempotencyKey());
+      await onSaved();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.code === "marks_changed") {
+        // YA-05: show the other person's marks; the typed ones stay for a second look.
+        setConflict(true);
+        await onSaved();
+      } else if (failure instanceof ApiError && failure.code === "exam_locked") {
+        // FR-MRK-009: the exam was locked while the teacher typed; show the lock.
+        setLockedNow(true);
+        await onSaved();
+      } else if (isUnreachedSave(failure)) {
+        // FR-MRK-062: the school was not reached; the typed marks stay, Retry sends them again.
+        setUnreached(entries);
+      } else {
+        setError(failure);
+      }
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -288,35 +404,11 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
       if (first) setIndex(Math.max(ids.indexOf(first), 0));
       return;
     }
-    setPending(true);
-    try {
-      const out = await unwrap(
-        api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks", {
-          params: { path: { section_id: grid.section.id, exam_id: grid.exam.id } },
-          body: { entries, source: "mark" },
-        }),
-      );
-      setSaved(out.written);
-      setValues({});
-      await onSaved();
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.code === "marks_changed") {
-        // YA-05: show the other person's marks; the typed ones stay for a second look.
-        setConflict(true);
-        await onSaved();
-      } else if (failure instanceof ApiError && failure.code === "exam_locked") {
-        // FR-MRK-009: the exam was locked while the teacher typed; show the lock.
-        setLockedNow(true);
-        await onSaved();
-      } else {
-        setError(failure);
-      }
-    } finally {
-      setPending(false);
-    }
+    await send(entries);
   }
 
   function change(id: string, value: string) {
+    edited();
     setValues({ ...values, [id]: value });
     if (bad.has(id)) {
       const next = new Set(bad);
@@ -346,6 +438,8 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
 
   const fieldError = (fieldId: string) => errors.find((e) => e.fieldId === fieldId)?.message;
   const dirty = Object.values(values).some((value) => value.trim() !== "");
+  // FR-MRK-062: closing the tab, reloading or leaving inside SchoolOS asks first.
+  useUnsavedChangesWarning(dirty, tr("leaveWarning"));
 
   const markInput = (position: number, extraClass?: string) => {
     const row = students[position];
@@ -386,6 +480,15 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
     <Card title={t("title")} description={t("description")}>
       <form onSubmit={(event) => void save(event)} noValidate className="space-y-4">
         <ErrorSummary errors={errors} attempt={attempt} />
+        <OfflineNotice />
+        {draft.offer ? (
+          <DraftOffer
+            savedAt={draft.offer.savedAt}
+            count={Object.keys(draft.offer.data.values).length}
+            onRestore={restoreDraft}
+            onDiscard={draft.discard}
+          />
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           {choose ? (
             <SelectField
@@ -397,6 +500,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               onChange={(event) => {
                 const next = event.target.value;
                 setSubject(next);
+                edited();
                 const column = columns.find((c) => c.subject === next);
                 if (column?.max_marks != null) setMax(String(Number(column.max_marks)));
               }}
@@ -412,7 +516,10 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               value={subject}
               maxLength={60}
               error={fieldError(SUBJECT_ID)}
-              onChange={(event) => setSubject(event.target.value)}
+              onChange={(event) => {
+                setSubject(event.target.value);
+                edited();
+              }}
             />
           )}
           <TextField
@@ -424,7 +531,10 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             max={1000}
             value={max}
             error={fieldError(MAX_ID)}
-            onChange={(event) => setMax(event.target.value)}
+            onChange={(event) => {
+              setMax(event.target.value);
+              edited();
+            }}
           />
         </div>
         {narrow ? (
@@ -504,6 +614,13 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             {t("lockedWhileTyping")}
           </Alert>
         ) : null}
+        {unreached ? (
+          <SaveFailedAlert
+            pending={pending}
+            kept={draft.kept}
+            onRetry={() => void send(unreached)}
+          />
+        ) : null}
         <ApiErrorAlert error={error} />
         <ProblemList error={error} />
         <SaveBar dirty={dirty}>
@@ -513,6 +630,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             onClick={() => {
               setValues({});
               setBad(new Set());
+              edited();
             }}
           >
             {t("discard")}

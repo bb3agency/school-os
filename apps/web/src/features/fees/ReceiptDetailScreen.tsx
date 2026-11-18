@@ -483,6 +483,15 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
       </div>
     );
   }
+  if (receipt.status !== "ready") {
+    // Loading, off, unavailable or not found: the page keeps its one h1 (NFR-A11Y-004).
+    return (
+      <div className="space-y-5">
+        {header(null)}
+        <FeesGate data={receipt}>{() => null}</FeesGate>
+      </div>
+    );
+  }
   return (
     <FeesGate data={receipt}>
       {(r) => {

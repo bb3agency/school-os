@@ -99,8 +99,25 @@ def public_key_of(private_raw: bytes) -> bytes:
 def fingerprint(public_raw: bytes) -> str:
     """Short, stable name of a public key for audit lines and the operator screen."""
     digest = hashlib.sha256(b"sos-sealed-fp|" + public_raw).hexdigest()[:16]
-    # Grouped by four, so no long digit run appears in an audit summary (audit.schemas).
+    # Grouped by four. This hex form is what the database stores and compares (CHECK in
+    # 0127_whatsapp_relay); people and audit lines see :func:`display_fingerprint`.
     return "-".join(digest[i : i + 4] for i in range(0, 16, 4))
+
+
+# One lower-case consonant per hex nibble: no digits and no vowels.
+_DISPLAY_TABLE = str.maketrans("0123456789abcdef", "bcdfghjkmnpqrstv")
+
+
+def display_fingerprint(stored: str) -> str:
+    """The stored hex fingerprint as shown in audit summaries, the operator screen and the
+    host's answer: four groups of four letters (``"4f27-3263-5119-8613"`` is shown as
+    ``"gvdk-fdjf-hccn-mjcf"``).
+
+    Hex groups read as digit groups often enough (about 0.8% of keys) that ``core.redaction``
+    took them for an Aadhaar or mobile number and the audit summary check refused the key
+    registration with a 500 (NFR-SEC-013). Letters never match those patterns.
+    """
+    return stored.translate(_DISPLAY_TABLE)
 
 
 def seal(public_raw: bytes, plaintext: bytes, aad: bytes) -> bytes:

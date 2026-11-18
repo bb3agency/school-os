@@ -67,6 +67,8 @@ schoolos/
 - HTTP clients: `httpx` with explicit timeouts, retries with jitter for idempotent calls, circuit breakers for providers.
 - Celery tasks: idempotent, small payloads (IDs), `acks_late=True`, explicit queues, time limits.
 - Config via `pydantic-settings`; no `os.environ` reads scattered in code.
+- Testing notes (robustness, NFR-SEC-009..014): `apps/api/tests/security/test_api_fuzz.py` sends Hypothesis-built hostile requests to every operation of `app.openapi()`, so a new route is fuzzed the day it is mounted. A 500 from bad input is a bug in the owning module: validate in the request model (lengths, ranges, formats; `extra="forbid"`), and leave what only the database can refuse (NUL, lone surrogates, out-of-range numbers, CHECKs) to the central handlers in `app/core/errors.py`, which answer 422 without echoing the value. Never catch a refusal by widening `except Exception`. Keep test data independent of what other suites add to the session-wide synthetic schools (bound loops by the test's own rows, not by "everything in school A"), and never page a list one row per request against a rate-limited route.
+- Identifiers that people see or that go into audit summaries must not look like numbers (the summary check and `core.redaction` refuse digit groups that read as an Aadhaar or mobile number): show hashes and fingerprints in a letter form (`core.sealed.display_fingerprint`).
 
 ## 5. TypeScript/Next.js standards
 
@@ -78,6 +80,7 @@ schoolos/
 - Accessibility: semantic HTML, labels for all inputs, visible focus, keyboard paths, `prefers-reduced-motion` respected.
 - UI: build screens from `components/ui` primitives and the design tokens (docs/17-ui-design-system.md); no one-off colours, no inline styles.
 - Browser support: Baseline Widely Available; check current guidance before adopting newer web platform features.
+- Weight (slow office lines, CLAUDE.md §10; NFR-PERF-030..032): every route has a first-load JS budget in `apps/web/perf-budgets.json` (gzip, measured + 10 %), checked after `next build` by `make web-budgets` in CI. Shared code (the console shell, `components/ui`, `lib/`) imports only what it uses: a constant or type a feature also needs goes in a small module of its own, never in the feature's controller (the Ask sidebar list once pulled the chat and zod into every page). Heavy client-only pieces (charts, grids, PDF previews, rarely opened dialogs) load with `next/dynamic` or stay server components. A new page adds its budget with `node scripts/check-web-budgets.mjs --update`; a raised budget needs a PR note (docs/perf/web-budgets.md).
 - Security: no `dangerouslySetInnerHTML`; CSP nonces; no tokens in `localStorage`/`sessionStorage` (and no personal data: the only records kept there are unsent drafts through `lib/device-drafts`, ids and statuses only, cleared on sign-out; FT-11, FR-ATT-032); no third-party scripts or font CDNs.
 
 ## 6. API design rules
