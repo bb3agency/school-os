@@ -15,6 +15,7 @@ import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f4Answer, isF4Subject, lastF4Write, resetF4 } from "./f4-api";
 import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
+import { onboardingAnswer, resetOnboarding } from "./onboarding-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
 import {
@@ -892,6 +893,7 @@ async function startApi(): Promise<Server> {
       resetF3();
       resetF4();
       resetF12();
+      resetOnboarding();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -967,6 +969,18 @@ async function startApi(): Promise<Server> {
         "cache-control": "no-store",
       });
       return response.end(html);
+    }
+    // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
+    const onboarding = onboardingAnswer(method, url, subject, body, () =>
+      journeyAnswer(method, url, subject, body),
+    );
+    if (onboarding) {
+      return send(
+        response,
+        onboarding[0],
+        onboarding[1],
+        onboarding[0] >= 400 ? "application/problem+json" : "application/json",
+      );
     }
     const publicToken = request.headers["x-sos-public-token"];
     // The F3 principal shares the R2 cashier's counter and the R1 office admin's school.
