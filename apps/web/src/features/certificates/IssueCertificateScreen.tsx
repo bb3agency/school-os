@@ -29,6 +29,7 @@ import { localLabel, useCertificateTypes, useInputLabel } from "./parts";
 import {
   CERT_KEYS,
   CERTIFICATE_TYPES,
+  certificateWrites,
   type Blocker,
   type CertificateInput,
   type CertificatePreview,
@@ -365,7 +366,8 @@ function IssueForm({
     schema: buildInputSchema(info),
     fieldMap: (serverField) => serverField.replace(/^inputs\./, ""),
     onInvalid: () => setAttempt((count) => count + 1),
-    invalidate: [CERT_KEYS.all],
+    // A TC issued without an approval step ends the enrolments at once (FR-CERT-006).
+    invalidate: certificateWrites(info.ends_enrolment && !info.requires_approval),
     submit: (inputs, key) =>
       unwrap(
         api.POST("/api/v1/students/{student_id}/certificates", {

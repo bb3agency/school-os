@@ -80,6 +80,16 @@ export const CERT_KEYS = {
     ["staff", "certificates", "preview", studentId, type] as const,
 } as const;
 
+/**
+ * Issuing a TC (at issue, or at approval when the school approves TCs) ends the student's
+ * enrolments and marks them left (FR-CERT-006): the student pages refresh with the certificates.
+ */
+export function certificateWrites(endsEnrolment: boolean) {
+  return endsEnrolment
+    ? ([CERT_KEYS.all, ["staff", "students"]] as const)
+    : ([CERT_KEYS.all] as const);
+}
+
 /** The three register print views (FR-REG-001..003). */
 export const REGISTERS = ["transfer", "certificates", "admission"] as const;
 export type RegisterKind = (typeof REGISTERS)[number];

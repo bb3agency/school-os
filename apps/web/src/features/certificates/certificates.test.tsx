@@ -17,6 +17,7 @@ import { parseCertificateFilters, parseIssueType } from "./filters";
 import { buildInputSchema, IssueCertificateScreen } from "./IssueCertificateScreen";
 import { LetterheadCard } from "./LetterheadCard";
 import { registerQuery, RegistersScreen } from "./RegistersScreen";
+import { certificateWrites } from "./types";
 
 type Schemas = components["schemas"];
 
@@ -914,5 +915,15 @@ describe("certificate letterhead (US-1108, FR-CERT-013)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Place")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+});
+
+describe("certificateWrites (Q3-2, FR-CERT-006)", () => {
+  it("refreshes the student pages with the certificates when a TC ends the enrolments", () => {
+    expect(certificateWrites(true)).toEqual([
+      ["staff", "certificates"],
+      ["staff", "students"],
+    ]);
+    expect(certificateWrites(false)).toEqual([["staff", "certificates"]]);
   });
 });
