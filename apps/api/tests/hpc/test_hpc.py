@@ -488,6 +488,17 @@ def test_FR_HPC_020_cards_carry_attendance_and_refuse_dates_outside_the_year(sch
     assert "Attendance up to" in page
 
 
+def test_FR_HPC_020_student_without_marks_prints_not_recorded(school: Any) -> None:
+    """Q1: a1 has marks, a2 has none; a2's card must say "not recorded", never "0 of N"."""
+    _ready(school)
+    exam = _exam(school)
+    S.record(school, "section_9a", {school.ids["a1"]: ["present", "absent"]}, S.school_days(2))
+    batch = _run(school, exam, service.generate, school.ids["section_9a"], HpcGenerateIn(term="T1"))
+    page = _run(school, exam, service.batch_print_page, batch.id)
+    assert "Attendance up to" in page
+    assert "Attendance: not recorded" in page
+
+
 def test_FR_HPC_028_other_school_objects_are_404(school: Any, admin_engine: Engine) -> None:
     other = H.hpc_school(admin_engine)
     H.set_format(other)
