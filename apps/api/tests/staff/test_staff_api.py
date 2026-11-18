@@ -635,3 +635,41 @@ def test_FR_STF_003_person_serving_notice_is_listed_with_the_working(
     assert res.status_code == 200, res.text
     order = [uuid.UUID(i["id"]) for i in res.json()["items"]]
     assert order.index(notice) < order.index(working) < order.index(left), order
+
+
+def test_FR_STF_005_a_leaving_date_keeps_the_login(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    # Owner decision 2026-11-18 (D97): the register's leaving date never ends the login;
+    # access ends only through PATCH /users/{id} (FR-TEN-014).
+    clerk = school.people["office_admin"]
+    member = W.add_member(admin_engine, school.tenant_id, ["teacher"])
+    added = _add(
+        api,
+        clerk,
+        full_name="Synthetic Teacher Leaving",
+        designation="TGT Maths",
+        category="teaching",
+        membership_id=str(member.membership_id),
+    )
+    assert added.status_code == 201, added.text
+    body = X.person_body(
+        full_name="Synthetic Teacher Leaving", designation="TGT Maths", category="teaching"
+    )
+    body.pop("phone")
+    left = api.call(
+        clerk,
+        "PUT",
+        f"{BASE}/{added.json()['id']}",
+        json={**body, "membership_id": str(member.membership_id), "left_on": "2026-10-31"},
+        headers={"If-Match": 'W/"1"'},
+    )
+    assert left.status_code == 200, left.text
+    assert left.json()["working"] is False
+    with admin_engine.connect() as conn:
+        status = conn.execute(
+            text("SELECT status FROM core.memberships WHERE id = :m"),
+            {"m": member.membership_id},
+        ).scalar_one()
+    assert status == "active"
+    assert api.call(member, "GET", "/api/v1/me").status_code == 200
