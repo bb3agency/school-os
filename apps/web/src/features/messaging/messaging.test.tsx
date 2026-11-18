@@ -534,6 +534,46 @@ describe("delivery log (US-2208)", () => {
     expect(JSON.parse(call?.body ?? "{}")).toMatchObject({ guardian_id: GUARDIAN, limit: 50 });
   });
 
+  it("says a fee reminder was skipped because the follow-up log paused it (FR-FEE-251)", async () => {
+    signedIn([READ]);
+    const body: MessagePage = {
+      items: [
+        {
+          id: "0192f3a4-0000-7000-8000-00000000f202",
+          purpose: "fee_reminder",
+          kind: "template",
+          template_key: "fee_reminder",
+          template_version: 1,
+          language: "en",
+          language_fallback: false,
+          guardian_id: GUARDIAN,
+          student_id: STUDENT,
+          source_type: "fee_account",
+          source_id: "0192f3a4-0000-7000-8000-00000000f302",
+          phone_last4: "1234",
+          status: "skipped",
+          skip_reason: "reminders_paused",
+          error_code: null,
+          error_reason: null,
+          attempts: 0,
+          has_link: false,
+          queued_at: "2026-10-17T05:30:00Z",
+          sent_at: null,
+          delivered_at: null,
+          read_at: null,
+          failed_at: null,
+        },
+      ],
+      next_cursor: null,
+    };
+    stub.routes["POST /bff/api/v1/messages/search"] = () => Response.json(body);
+    renderWithIntl(<MessagesScreen guardianId={GUARDIAN} />);
+    const reasons = en.log.reasons as Record<string, string>;
+    expect(reasons.reminders_paused).toBeTruthy();
+    expect(await screen.findByText(reasons.reminders_paused ?? "")).toBeInTheDocument();
+    expect(screen.queryByText(en.log.reasons.other)).not.toBeInTheDocument();
+  });
+
   it("filters by status in the POST body and shows the filter as a removable chip", async () => {
     signedIn([READ]);
     stub.routes["POST /bff/api/v1/messages/search"] = () =>

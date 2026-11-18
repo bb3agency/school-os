@@ -10006,6 +10006,7 @@
         "unsupported_message": "The parent's WhatsApp cannot show this message",
         "notice_withdrawn": "The notice was withdrawn",
         "report_card_withdrawn": "The report card was withdrawn",
+        "reminders_paused": "Fee reminders paused by the follow-up log",
         "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again."
       }
     },
