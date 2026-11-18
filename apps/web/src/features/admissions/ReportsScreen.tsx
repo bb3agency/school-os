@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
-import { toLoadable, useBffClient } from "@/lib/bff/query";
+import { listAll, toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { ADMISSIONS_KEYS, fetchReport, type Report } from "./data";
@@ -250,11 +250,17 @@ function YearPicker({
   const t = useTranslations("admissions.reportsPage");
   const api = useBffClient("staff");
   const years = useQuery({
+    // The key the student list and the structure screens share: every page, as they cache
+    // it, and a failed read is an error, never an empty list cached for the other screens.
     queryKey: ["staff", "academic-years"],
-    queryFn: async () => {
-      const res = await api.GET("/api/v1/academic-years");
-      return res.data?.data ?? [];
-    },
+    queryFn: () =>
+      listAll((cursor) =>
+        unwrap(
+          api.GET("/api/v1/academic-years", {
+            params: { query: { limit: 200, ...(cursor ? { cursor } : {}) } },
+          }),
+        ),
+      ),
     retry: false,
   });
   if (!years.data?.length) return null;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIT_INVALIDATES,
   EMPTY_FILTERS,
   MOVE_STAGES,
   admitBody,
@@ -63,6 +64,14 @@ describe("ADR-0061 admissions desk helpers", () => {
       appointment_at: "2026-11-20T10:30",
     });
     expect(visit.data?.appointment_at).toBe("2026-11-20T05:00:00.000Z");
+  });
+
+  it("FR-ENQ-029: an admission refreshes the student lists and fees, not only the register", () => {
+    expect(ADMIT_INVALIDATES).toEqual([
+      ["staff", "admissions"],
+      ["staff", "students"],
+      ["staff", "fees"],
+    ]);
   });
 
   it("FR-ENQ-029: the fee goes in the body only when taken", () => {

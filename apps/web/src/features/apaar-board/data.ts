@@ -44,7 +44,8 @@ export function printHref(sectionId: string | null): string {
 /** Share of students with a verified APAAR ID, rounded down (never 100% while one is missing). */
 export function coverageShare(counts: { students: number; with_apaar_id: number }): number {
   if (counts.students <= 0) return 0;
-  return Math.floor((counts.with_apaar_id / counts.students) * 100) / 100;
+  // Whole numbers first: (29 / 100) * 100 is 28.999… in floating point and floored to 28.
+  return Math.floor((counts.with_apaar_id * 100) / counts.students) / 100;
 }
 
 /** Permissions each fix flow needs (the link is shown only to people who can use it). */

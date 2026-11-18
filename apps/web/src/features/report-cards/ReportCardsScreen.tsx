@@ -31,6 +31,7 @@ import {
   draftRemarks,
   generateCards,
   lockExam,
+  resultPercent,
   retryPdf,
   saveRemarks,
   useBatch,
@@ -139,11 +140,6 @@ export function ReportCardsScreen() {
   );
 }
 
-function pct(value: string | number | null | undefined): string {
-  if (value === null || value === undefined) return "—";
-  return `${Number(value).toFixed(1)}%`;
-}
-
 function ResultsTable({ data }: { data: SectionResults }) {
   const t = useTranslations("reportCards.results");
   if (data.students.length === 0) {
@@ -197,7 +193,7 @@ function ResultsTable({ data }: { data: SectionResults }) {
                         <Td key={s.id} numeric>
                           {r ? (
                             <>
-                              <span className="num block">{pct(r.percent)}</span>
+                              <span className="num block">{resultPercent(r.percent)}</span>
                               <span className="block text-xs text-ink-muted">{r.grade ?? ""}</span>
                             </>
                           ) : (
@@ -207,7 +203,9 @@ function ResultsTable({ data }: { data: SectionResults }) {
                       );
                     })}
                     <Td numeric>
-                      <span className="num block font-semibold">{pct(row.overall_percent)}</span>
+                      <span className="num block font-semibold">
+                        {resultPercent(row.overall_percent)}
+                      </span>
                       <span className="block text-xs text-ink-muted">
                         {row.overall_grade ?? ""}
                       </span>

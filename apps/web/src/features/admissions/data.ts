@@ -26,6 +26,16 @@ export const ADMISSIONS_KEYS = {
   report: (year: string | null) => ["staff", "admissions", "report", year ?? "current"] as const,
 };
 
+/**
+ * What an admission changes (FR-ENQ-029): the register, the new student (the student lists
+ * and sections, as CreateStudent invalidates) and, with a fee taken, the fees screens.
+ */
+export const ADMIT_INVALIDATES = [
+  ADMISSIONS_KEYS.all,
+  ["staff", "students"],
+  ["staff", "fees"],
+] as const;
+
 type S = components["schemas"];
 export type Enquiry = S["EnquiryOut"];
 export type EnquiryDetail = S["EnquiryDetailOut"];
