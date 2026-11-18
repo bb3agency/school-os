@@ -98,11 +98,14 @@ def _labels(session: Session) -> dict[uuid.UUID, str]:
 def _teachers(
     session: Session, sections: Iterable[TenancySection]
 ) -> dict[uuid.UUID, CompletenessTeacherRef]:
-    """Section -> its class teacher (only sections that have one)."""
+    """Section -> its class teacher (only sections that have one who is still an active,
+    unexpired member; FR-TEN-014, D96: a link to someone who left names nobody)."""
+    linked = [s for s in sections if s.class_teacher_membership_id is not None]
+    active = {m.membership_id for m in identity.active_members(session)} if linked else set()
     wanted = {
         s.id: s.class_teacher_membership_id
-        for s in sections
-        if s.class_teacher_membership_id is not None
+        for s in linked
+        if s.class_teacher_membership_id in active
     }
     names = identity.member_display_names(session, set(wanted.values())) if wanted else {}
     return {

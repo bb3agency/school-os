@@ -234,3 +234,30 @@ def test_FR_MRK_022_marks_reminder_checks(cs: Any, reminders_on: None) -> None:
             ),
         )
     assert out.sent == 1
+
+
+# --- Q1-6: a class teacher whose membership ended is not waited on (FR-TEN-014, D96) ---------
+
+
+@pytest.mark.parametrize("status", ["suspended", "removed"])
+def test_FR_TEN_014_FR_ATT_021_ended_class_teacher_is_not_named_or_reminded(
+    world: Any, admin_engine: Engine, api: Any, reminders_on: None, status: str
+) -> None:
+    """The section keeps the link (written past the service here); the answer names nobody and
+    a reminder is 409 ``no_class_teacher`` instead of notifying a person who left."""
+    s = S.insights_school(admin_engine)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE core.memberships SET status = :st WHERE id = :m"),
+            {"st": status, "m": s.people["ct"].membership_id},
+        )
+    got = api.call(s.people["principal"], "GET", "/api/v1/completeness/attendance")
+    assert got.status_code == 200, got.text
+    assert _row(got.json(), s.ids["section_9a"])["class_teacher"] is None
+    who = S.principal_ctx(s)
+    with tenant_session(s.tenant_id, who.user_id) as db, pytest.raises(Conflict) as err:
+        completeness.send_completeness_reminder(
+            db, who, CompletenessReminderIn(section_id=s.ids["section_9a"], kind="attendance")
+        )
+    assert err.value.code == "no_class_teacher"
+    assert S.notifications(admin_engine, s.tenant_id, "academics.completeness_reminder") == []
