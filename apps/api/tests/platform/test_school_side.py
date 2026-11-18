@@ -337,6 +337,45 @@ def test_FR_PLT_029_platform_audit_viewer_filters_csv_and_verify(
     assert api.call("GET", f"/jobs/{verify.json()['job_id']}", other).status_code == 404
 
 
+def test_FR_PLT_029_platform_audit_csv_holds_the_whole_selection_or_refuses(
+    api: Api,
+    make_operator: MakeOperator,
+    owner: Operator,
+    make_plan: Callable[..., uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """D98: the CSV ignored the viewer's page size, so a filtered export stopped at ``limit``
+    (default 50, at most 200) with no warning. It now holds every matching event or is 422
+    ``too_many_events``, like the school export (FR-AUD-005), and each export is audited."""
+    from app.audit import export as audit_export
+
+    viewer = make_operator("platform_viewer")
+    body = provision_payload(make_plan(), start_as="active")
+    tid = api.call("POST", "/tenants", owner, json=body).json()["tenant_id"]
+    api.call("POST", f"/tenants/{tid}/suspend", owner, json={"reason": "non_payment"})
+    shown = api.call("GET", f"/audit/events?tenant_id={tid}&limit=1", viewer).json()
+    assert len(shown["data"]) == 1
+    assert shown["next_cursor"] is not None
+    res = api.call(
+        "GET", f"/audit/events?tenant_id={tid}&limit=1", viewer, headers={"Accept": "text/csv"}
+    )
+    assert res.status_code == 200, res.text
+    lines = res.text.strip().splitlines()[1:]
+    assert len(lines) >= 2
+    assert int(res.headers["X-Audit-Export-Rows"]) == len(lines)
+    seqs = [int(line.split(",")[0]) for line in lines]
+    assert seqs == sorted(seqs, reverse=True)
+    exported = api.call("GET", "/audit/events?action=audit.exported&limit=1", viewer).json()
+    assert exported["data"][0]["summary"]["rows"] == len(lines)
+    assert exported["data"][0]["subject_tenant_id"] == tid
+
+    capped = audit_export.ExportLimits(version=1, max_rows=1, page_size=1)
+    monkeypatch.setattr(audit_export, "limits", lambda: capped)
+    over = api.call("GET", f"/audit/events?tenant_id={tid}", viewer, headers={"Accept": "text/csv"})
+    assert over.status_code == 422
+    assert over.json()["errors"][0]["code"] == "too_many_events"
+
+
 def test_FR_PLT_029_platform_audit_time_filters_need_an_offset(
     api: Api, make_operator: MakeOperator
 ) -> None:
