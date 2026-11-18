@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime, BaseModel
 
 from app.authz.kv import kv_store
@@ -1919,7 +1919,23 @@ def list_audit_events(
     cursor: Annotated[int | None, Query(ge=1)] = None,
 ) -> Any:
     """Filters: actor, action, tenant_id, from, to (``[from, to)``; times need an explicit offset
-    such as ``Z`` or ``+05:30``, 422 without one). ``Accept: text/csv`` returns CSV."""
+    such as ``Z`` or ``+05:30``, 422 without one). ``Accept: text/csv`` returns every matching
+    event as CSV, newest first: ``limit`` and ``cursor`` do not apply to the file, more than
+    200,000 events is 422 ``too_many_events`` (choose a shorter date range), and each export is
+    recorded on the platform chain (``audit.exported``; D98)."""
+    if "text/csv" in request.headers.get("accept", ""):
+        body, rows = audit_view.export_csv(
+            _actor(ctx), actor_id=actor, action=action, tenant_id=tenant_id, start=start, end=end
+        )
+        return StreamingResponse(
+            body,
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Audit-Export-Rows": str(rows),
+            },
+        )
     items, nxt = audit_view.list_events(
         actor_id=actor,
         action=action,
@@ -1929,8 +1945,6 @@ def list_audit_events(
         limit=limit,
         cursor=cursor,
     )
-    if "text/csv" in request.headers.get("accept", ""):
-        return PlainTextResponse(audit_view.to_csv(items), media_type="text/csv")
     return Page[PlatformAuditEventOut](data=items, next_cursor=nxt)
 
 

@@ -486,6 +486,75 @@ describe("FR-DPDP-004 privacy contact in the footer", () => {
   });
 });
 
+describe("FR-DPDP-026 a consent withdrawal request records the withdrawal (Q3)", () => {
+  const PURPOSE = "0192f3a4-0000-7000-8000-0000000003c1";
+  const withdrawCall = `POST /bff/api/v1/privacy/requests/${REQUEST}/consent-withdrawal`;
+  const consentsCall = `GET /bff/api/v1/students/${ID.student}/consents`;
+  const purposeState = (state: "given" | "not_given") => ({
+    purpose_id: PURPOSE,
+    key: "website_photos",
+    label_en: "Photos on the school website",
+    active: true,
+    form_version: 1,
+    answer: state === "given" ? ("given" as const) : ("withdrawn" as const),
+    state,
+    current: null,
+  });
+
+  it("records the withdrawal of an agreed purpose and shows the link", async () => {
+    staff([...MANAGE, "consent.record"]);
+    let links: PrivacyRequest["links"] = [];
+    stub.routes[`GET /bff/api/v1/privacy/requests/${REQUEST}`] = () =>
+      Response.json(detail({ kind: "consent_withdrawal", report: null, links }));
+    stub.routes[consentsCall] = () =>
+      Response.json({ student_id: ID.student, purposes: [purposeState("given")], version: 1 });
+    stub.routes[withdrawCall] = () => {
+      links = [{ link_kind: "consent", target_id: ID.doc, created_at: NOW, status: null }];
+      return Response.json(detail({ kind: "consent_withdrawal", report: null, links }));
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    expect(await screen.findByText(pm.consentWithdrawal.none)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: pm.consentWithdrawal.record }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: pm.consentWithdrawal.record }));
+    await waitFor(() => expect(stub.callsTo(withdrawCall)).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo(withdrawCall)[0]?.body ?? "{}")).toEqual({
+      purpose_id: PURPOSE,
+      relationship: "father",
+      decided_on: "2026-10-18",
+    });
+    await waitFor(() => expect(screen.queryByText(pm.consentWithdrawal.none)).toBeNull());
+  });
+
+  it("offers nothing without consent.record, before the check, or with nothing agreed", async () => {
+    staff(MANAGE);
+    stub.routes[`GET /bff/api/v1/privacy/requests/${REQUEST}`] = () =>
+      Response.json(detail({ kind: "consent_withdrawal", report: null }));
+    const first = renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    expect(await screen.findByText(pm.consentWithdrawal.recordRole)).toBeInTheDocument();
+    expect(stub.callsTo(consentsCall)).toHaveLength(0);
+    first.unmount();
+
+    staff([...MANAGE, "consent.record"]);
+    stub.routes[`GET /bff/api/v1/privacy/requests/${REQUEST}`] = () =>
+      Response.json(
+        detail({ kind: "consent_withdrawal", report: null, verification_method: null }),
+      );
+    const second = renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    expect(await screen.findByText(pm.consentWithdrawal.verifyFirst)).toBeInTheDocument();
+    second.unmount();
+
+    stub.routes[`GET /bff/api/v1/privacy/requests/${REQUEST}`] = () =>
+      Response.json(detail({ kind: "consent_withdrawal", report: null }));
+    stub.routes[consentsCall] = () =>
+      Response.json({ student_id: ID.student, purposes: [purposeState("not_given")], version: 1 });
+    renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    expect(await screen.findByText(pm.consentWithdrawal.nothingGiven)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: pm.consentWithdrawal.record })).toBeNull();
+  });
+});
+
 describe("D60 FR-DPDP-005 mark a request as withdrawn", () => {
   const withdrawCall = `PATCH /bff/api/v1/privacy/requests/${REQUEST}`;
   const can = (permissions: readonly string[]) => (permission: string) =>
