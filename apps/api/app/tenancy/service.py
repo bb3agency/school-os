@@ -780,6 +780,9 @@ def create_section(session: Session, data: SectionCreate) -> SectionOut:
     Audit: ``section.created`` (+ ``section.class_teacher_assigned`` when set).
     """
     tenant_id = repo.current_tenant_id(session)
+    # Serialised with archiving (same lock), so the checks below see a committed archive
+    # rather than racing it (audit Q1-1).
+    repo.lock_academic_structure(session)
     year = repo.get_academic_year(session, data.academic_year_id)
     if year is not None and year.archived_at is not None:
         raise _archived("academic year")

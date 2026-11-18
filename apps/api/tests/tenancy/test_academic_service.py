@@ -270,6 +270,39 @@ def _year_and_class(tid: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
     return y.id, c.id
 
 
+def test_FR_TEN_010_section_is_not_added_to_a_class_archived_meanwhile(
+    make_tenant: MakeTenant,
+) -> None:
+    # Archiving holds the structure lock until it commits; a section created meanwhile must
+    # wait for it and then see the class archived (audit Q1-1: it read the class unlocked and
+    # was added to an archived class).
+    tid = make_tenant()
+    year_id, class_id = _year_and_class(tid)
+    outcome: list[BaseException | None] = []
+    with tenant_session(tid) as s:
+        klass = service.get_class(s, class_id)
+        service.archive_class(s, class_id, archived=True, expected_version=klass.version)
+
+        def add_section() -> None:
+            try:
+                with tenant_session(tid) as s2:
+                    service.create_section(
+                        s2, SectionCreate(academic_year_id=year_id, class_id=class_id, name="A")
+                    )
+                outcome.append(None)
+            except BaseException as exc:
+                outcome.append(exc)
+
+        worker = threading.Thread(target=add_section)
+        worker.start()
+        worker.join(timeout=1.0)
+        assert worker.is_alive()  # waits for the archive to commit
+    worker.join(timeout=30)
+    assert len(outcome) == 1
+    assert isinstance(outcome[0], Conflict)
+    assert outcome[0].code == "structure_archived"
+
+
 def test_FR_TEN_010_section_class_teacher_assign_and_clear(
     make_tenant: MakeTenant, make_member: MakeMember
 ) -> None:
