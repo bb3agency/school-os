@@ -181,6 +181,29 @@ def test_FR_TEN_010_year_update_rejects_inverted_dates(make_tenant: MakeTenant) 
         )
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        # The label alone, no longer matching the stored start year.
+        AcademicYearUpdate(label="2030-31"),
+        # The dates alone, moving the start into another year than the stored label's.
+        AcademicYearUpdate(starts_on=dt.date(2027, 6, 1), ends_on=dt.date(2028, 4, 30)),
+    ],
+)
+def test_FR_TEN_010_year_update_keeps_label_and_dates_consistent(
+    make_tenant: MakeTenant, change: AcademicYearUpdate
+) -> None:
+    # A partial update is checked against the stored values, as a create is (audit Q1-1).
+    tid = make_tenant()
+    with tenant_session(tid) as s:
+        y = service.create_academic_year(s, year("2026-27"))
+    with pytest.raises(ValidationFailed), tenant_session(tid) as s:
+        service.update_academic_year(s, y.id, change, expected_version=y.version)
+    with tenant_session(tid) as s:
+        stored = service.get_academic_year(s, y.id)
+    assert (stored.label, stored.starts_on) == ("2026-27", dt.date(2026, 6, 1))
+
+
 def test_FR_TEN_010_duplicate_and_overlapping_years_rejected(make_tenant: MakeTenant) -> None:
     tid = make_tenant()
     with tenant_session(tid) as s:

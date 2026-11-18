@@ -70,6 +70,7 @@ from app.tenancy.schemas import (
     TenantStatus,
     TenantStatusChange,
     TenantUsage,
+    check_year_dates,
 )
 
 # --- provisioning hooks ---------------------------------------------------------------------
@@ -559,6 +560,13 @@ def update_academic_year(
         raise ValidationFailed(
             [{"field": "ends_on", "code": "invalid", "message_key": "errors.invalid"}]
         )
+    try:
+        # The label against the stored dates too, not only the fields sent (audit Q1-1).
+        check_year_dates(values.get("label", current.label), starts_on, ends_on)
+    except ValueError as exc:
+        raise ValidationFailed(
+            [{"field": "label", "code": "invalid", "message_key": "errors.invalid"}]
+        ) from exc
     if repo.academic_year_overlaps(session, starts_on, ends_on, exclude_id=year_id):
         raise Conflict("The dates overlap another academic year.", code="academic_year_overlap")
     with _db_errors():
