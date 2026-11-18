@@ -176,7 +176,12 @@ export function PlanScreen({ planId }: { planId: string }) {
     queryFn: () => examApi.plan(api, planId),
     retry: false,
   });
-  const store = (out: SeatingPlan) => queryClient.setQueryData(EXAM_KEYS.plan(planId), out);
+  const store = (out: SeatingPlan) => {
+    queryClient.setQueryData(EXAM_KEYS.plan(planId), out);
+    // The exam's schedule shows each session's plan status and seated count (and offers
+    // Remake only while the plan is a draft), so it is read again after any plan change.
+    void queryClient.invalidateQueries({ queryKey: EXAM_KEYS.schedule(out.exam_id) });
+  };
   const move = useApiMutation(
     (input: { student: string; to: SeatTarget }) =>
       plan.data

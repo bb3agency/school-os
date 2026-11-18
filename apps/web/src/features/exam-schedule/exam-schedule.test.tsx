@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, renderWithIntl } from "@/test/render";
@@ -12,6 +13,7 @@ import {
   roomGrid,
   scheduleBody,
   seatLabel,
+  EXAM_KEYS,
   type ExamSchedule,
   type SeatingPlan,
 } from "./data";
@@ -238,6 +240,21 @@ describe("exam schedule screens (FR-EXM-046)", () => {
     );
     const [call] = stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`);
     expect((JSON.parse(String(call!.body)) as { entries: unknown[] }).entries).toHaveLength(2);
+  });
+
+  it("locking a plan marks the exam's schedule stale, so its session shows Locked (FR-EXM-019)", async () => {
+    school(["exam.schedule.read", "exam.schedule.manage"]);
+    vi.spyOn(window, "open").mockReturnValue(null);
+    stub.routes[`POST /bff/api/v1/seating-plans/${PLAN}/lock`] = () =>
+      Response.json({ ...PLAN_VIEW, status: "locked", version: 5 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The schedule read on the exam's page, still fresh when the user comes back to it.
+    client.setQueryData(EXAM_KEYS.schedule(EXAM), SCHEDULE);
+    renderWithIntl(<PlanScreen planId={PLAN} />, { queryClient: client });
+    await userEvent.setup().click(await screen.findByRole("button", { name: /Lock and print/ }));
+    await waitFor(() =>
+      expect(client.getQueryState(EXAM_KEYS.schedule(EXAM))?.isInvalidated).toBe(true),
+    );
   });
 
   it("swaps two students with the keyboard and the plan's version", async () => {
