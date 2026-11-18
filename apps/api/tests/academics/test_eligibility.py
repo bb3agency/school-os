@@ -723,3 +723,14 @@ def test_FR_ATT_060_routes_guard_and_print_csp(cbse: Any, api: Any) -> None:
     )
     assert settings.status_code == 200
     assert settings.headers["etag"] == 'W/"1"'
+
+
+def test_FR_ATT_041_percentages_round_half_up() -> None:
+    """Q1: 61 of 80 days is 76.25 %, shown 76.3 (half up, as FR-MRK-005), not 76.2."""
+    a = assess(
+        attended=61, counted_days=80, window_days=None, threshold=75, relaxation=25, margin=5
+    )
+    assert a.percent == 76.3
+    b = assess(attended=61, counted_days=80, window_days=160, threshold=75, relaxation=25, margin=5)
+    assert b.percent == 76.3
+    assert b.max_percent == 88.1  # 141 of 160 = 88.125
