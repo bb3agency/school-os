@@ -69,7 +69,7 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
   const can = useCan();
   const manage = can("platform.invoices.manage");
   const key = [...PK.invoices, invoice.id, "payment-links"] as const;
-  const invalidate = [PK.invoices, PK.tenants, PK.dashboard] as const;
+  const invalidate = [PK.invoices, PK.subscriptions, PK.tenants, PK.dashboard] as const;
   const links = useApiQuery(key, () => fetchPaymentLinks(api, invoice.id));
   const check = useApiMutation((id: string) => linkAction(api, id, "check"), { invalidate });
   const balance = Number(invoice.balance_due_inr);

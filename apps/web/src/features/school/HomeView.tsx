@@ -264,7 +264,8 @@ export function HomeView({ data }: { data: HomeData }) {
   const certificates = data.compliance?.status === "ready" ? data.compliance.data : null;
   const readinessPercent =
     readiness && readiness.students > 0
-      ? Math.round((readiness.ready / readiness.students) * 100)
+      ? // Multiply first: (23 / 40) * 100 is 57.49999… in floating point and rounded to 57.
+        Math.round((readiness.ready * 100) / readiness.students)
       : null;
 
   // ---- KPI cards (at most four, in the role's order) ----

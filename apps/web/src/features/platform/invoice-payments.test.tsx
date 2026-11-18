@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CSRF,
@@ -12,6 +13,7 @@ import {
 import { messages, renderWithIntl } from "@/test/render";
 import { InvoicesScreen } from "./BillingViews";
 import { InvoiceDetailScreen } from "./InvoiceDetailView";
+import { PK } from "./data";
 
 /**
  * Reverse a payment (owner request 2026-10-04; FR-PLT-018, docs/16 §5.9): the invoice page
@@ -268,6 +270,26 @@ describe("invoice payments (FR-PLT-018, docs/16 §5.9)", () => {
     expect(stub.callsTo(GET_PAYMENTS).length).toBeGreaterThan(1);
     expect(screen.getAllByText(pp.status.reversed)).toHaveLength(2);
     expect(screen.queryByRole("button", { name: pp.reverse })).toBeNull();
+  });
+
+  it("a reversal also refreshes the subscriptions list: the invoice can put it past due again", async () => {
+    stub.routes[REVERSE] = () => Response.json(PAYMENT(PAY_NEW, { status: "reversed" }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData([...PK.subscriptions, "list", {}, "page", null], { data: [] });
+    const user = userEvent.setup();
+    renderWithIntl(<InvoiceDetailScreen invoiceId={INV} />, "en", client);
+    const table = await screen.findByRole("table", { name: pp.title });
+    await within(table).findByText("UPI-SYNTH-0002");
+    await user.click(
+      within(rowOf(table, "UPI-SYNTH-0002")).getByRole("button", { name: pp.reverse }),
+    );
+    const dialog = screen.getByRole("dialog", { name: pp.reverseTitle });
+    await user.type(within(dialog).getByLabelText(pp.reason), "Recorded against the wrong invoice");
+    await user.click(within(dialog).getByRole("button", { name: pp.reverse }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
+    expect(
+      client.getQueryState([...PK.subscriptions, "list", {}, "page", null])?.isInvalidated,
+    ).toBe(true);
   });
 
   it("409 invalid_state: says it was already reversed and reloads the list", async () => {

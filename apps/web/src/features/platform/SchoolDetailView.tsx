@@ -24,7 +24,15 @@ import { ready, type Loadable } from "@/lib/loadable";
 import { optionalInt, reason } from "@/lib/validation";
 import { billingAccountSchema } from "./billing-account";
 import { BillingAccountFields } from "./BillingAccountFields";
-import { PK, ifMatch, useCan, useOperatorMe, usePlanDirectory } from "./data";
+import {
+  LIST_PAGE_SIZE,
+  PK,
+  ifMatch,
+  useCan,
+  useOperatorMe,
+  usePagedList,
+  usePlanDirectory,
+} from "./data";
 import { DeploymentActions } from "./DeploymentActions";
 import { InvoiceTable } from "./InvoiceTable";
 import {
@@ -37,6 +45,7 @@ import { OffboardingProgress } from "./OffboardingProgress";
 import { MonoTime, SchoolStatusPill, TierTag } from "./pills";
 import { TicketTable } from "./SupportScreens";
 import { SCHOOL_TABS, type SchoolTab } from "./school-tabs";
+import { ShowMore } from "./ShowMore";
 import { ReasonField, SubscriptionActions } from "./SubscriptionActions";
 import { AiAnswersMeter } from "./AiAnswersMeter";
 import { PlanUsageMeters } from "./PlanUsageMeters";
@@ -592,9 +601,15 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
   const t = useTranslations("platform.subscriptions");
   const tsub = useTranslations("status.subscription");
   const locale = useLocale();
-  const { nameOf } = usePlanDirectory();
+  const { nameOf: planName, plans } = usePlanDirectory();
   const sub = school.subscription;
   if (!sub) return <p className="text-sm text-ink-muted">{t("none")}</p>;
+  // GET /plans needs subscriptions.read or plans.manage; without it the current plan is named
+  // by the code the school detail carries, never by a cut-off id.
+  const nameOf = (planId: string) =>
+    !plans.some((plan) => plan.id === planId) && planId === sub.plan_id && school.plan_code
+      ? school.plan_code
+      : planName(planId);
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-label-value gap-x-6 gap-y-2 text-sm">
@@ -890,11 +905,19 @@ function FlagsTab({ school }: { school: TenantDetail }) {
 function TicketsTab({ schoolId }: { schoolId: string }) {
   const t = useTranslations("platform.support");
   const api = useBffClient("operator");
-  const query = { tenant_id: schoolId, limit: 100 };
-  const tickets = useApiQuery(
-    [...PK.tickets, "list", query],
-    async () =>
-      (await unwrap(api.GET("/api/v1/platform/support/tickets", { params: { query } }))).data,
+  const query = { tenant_id: schoolId, limit: LIST_PAGE_SIZE };
+  // Cursor-paged: a school's older tickets are on the next pages (they were cut off at 100).
+  const ticketList = usePagedList([...PK.tickets, "list", query], (cursor) =>
+    unwrap(
+      api.GET("/api/v1/platform/support/tickets", {
+        params: { query: { ...query, ...(cursor ? { cursor } : {}) } },
+      }),
+    ),
   );
-  return <TicketTable tickets={tickets} caption={t("title")} />;
+  return (
+    <div className="space-y-4">
+      <TicketTable tickets={ticketList.state} caption={t("title")} />
+      <ShowMore list={ticketList} />
+    </div>
+  );
 }
