@@ -107,6 +107,9 @@ const LIST_LINKS: Record<string, string> = {
   admissions_desk: "/admissions/today",
   // Wave F10 (FR-FEE-266..275): families that now qualify under the sibling rule (counts only).
   fee_sibling_suggestions: "/fees/siblings",
+  // ADR-0038 follow-up, FR-PLT-021 (D57): AI answer quota and plan-limit alerts open the plan
+  // and billing page, where the counts are shown (owner and principal hold tenant.billing.read).
+  plan_billing: "/settings/billing",
 };
 
 type LinkSource = Pick<Notification, "resource_type" | "resource_id"> &

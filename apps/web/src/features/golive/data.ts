@@ -12,6 +12,14 @@ export const GOLIVE_KEYS = {
   checklist: ["staff", "go-live"] as const,
 };
 
+/**
+ * The checklist is counted live (FR-ONB-001): every screen that shows it reads it again when it
+ * opens, so coming back from a step (a year added, an import made or undone, a colleague
+ * invited) never shows the counts from before it (the app default keeps answers 30 s). Wave Q3
+ * journey onboarding (D98).
+ */
+export const GOLIVE_FRESH = { staleTime: 0, refetchOnMount: "always" } as const;
+
 type S = components["schemas"];
 export type GoLive = S["GoLiveOut"];
 export type GoLiveStep = S["GoLiveStepOut"];

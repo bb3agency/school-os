@@ -9,12 +9,15 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { components } from "@schoolos/api-client";
 import { a11yAnswer, a11yFallback } from "./a11y-api";
+import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f4Answer, isF4Subject, lastF4Write, resetF4 } from "./f4-api";
 import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
+import { isMoneySubject, moneyAnswer, resetMoney } from "./money-api";
+import { onboardingAnswer, resetOnboarding } from "./onboarding-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
 import {
@@ -892,6 +895,9 @@ async function startApi(): Promise<Server> {
       resetF3();
       resetF4();
       resetF12();
+      resetMoney();
+      resetAcademics();
+      resetOnboarding();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -904,6 +910,9 @@ async function startApi(): Promise<Server> {
     }
     if (url.pathname === "/__e2e/f4/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF4Write()));
+    }
+    if (url.pathname === "/__e2e/academics/last-admit" && method === "GET") {
+      return send(response, 200, JSON.stringify(lastAcademicsAdmit()));
     }
     if (url.pathname === "/__e2e/f12/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF12Write()));
@@ -968,6 +977,18 @@ async function startApi(): Promise<Server> {
       });
       return response.end(html);
     }
+    // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
+    const onboarding = onboardingAnswer(method, url, subject, body, () =>
+      journeyAnswer(method, url, subject, body),
+    );
+    if (onboarding) {
+      return send(
+        response,
+        onboarding[0],
+        onboarding[1],
+        onboarding[0] >= 400 ? "application/problem+json" : "application/json",
+      );
+    }
     const publicToken = request.headers["x-sos-public-token"];
     // The F3 principal shares the R2 cashier's counter and the R1 office admin's school.
     const f3 = isF3Subject(subject);
@@ -975,18 +996,23 @@ async function startApi(): Promise<Server> {
     const f4 = isF4Subject(subject);
     // The F12 teacher (ADR-0078 marks recovery) shares the R1 office admin's school as well.
     const f12 = isF12Subject(subject);
+    // Q3-4 (D98): the money journey's accountant shares the R2 counter and the R1 school.
+    const money = isMoneySubject(subject);
     const idempotencyKey = request.headers["idempotency-key"];
     const [status, answer] = r3Decorate(
       method,
       url.pathname,
       subject,
-      f12Answer(
-        method,
-        url,
-        subject,
-        body,
-        typeof idempotencyKey === "string" ? idempotencyKey : null,
-      ) ??
+      moneyAnswer(method, url, subject, body) ??
+        // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
+        academicsAnswer(method, url, subject, body) ??
+        f12Answer(
+          method,
+          url,
+          subject,
+          body,
+          typeof idempotencyKey === "string" ? idempotencyKey : null,
+        ) ??
         f4Answer(
           method,
           url,
@@ -1001,7 +1027,7 @@ async function startApi(): Promise<Server> {
           method,
           url,
           // The fee account page also reads the payments connection and the account's messages.
-          f3 &&
+          (f3 || money) &&
             (url.pathname.startsWith("/api/v1/fees/") ||
               url.pathname === "/api/v1/payments/connection" ||
               url.pathname === "/api/v1/messages/search")
@@ -1014,7 +1040,7 @@ async function startApi(): Promise<Server> {
         r1Answer(
           method,
           url,
-          isR3SchoolSubject(subject) || f3 || f4 || f12 ? OFFICE : subject,
+          isR3SchoolSubject(subject) || f3 || f4 || f12 || money ? OFFICE : subject,
           body,
         ) ??
         journeyAnswer(method, url, subject, body) ??

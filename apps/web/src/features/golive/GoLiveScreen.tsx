@@ -12,6 +12,7 @@ import { ProgressRing } from "@/components/ui/ProgressRing";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import {
+  GOLIVE_FRESH,
   GOLIVE_KEYS,
   GOLIVE_READ,
   countArgs,
@@ -46,6 +47,7 @@ export function GoLiveScreen() {
     queryFn: () => fetchGoLive(api),
     enabled: readable,
     retry: false,
+    ...GOLIVE_FRESH,
   });
 
   const header = (

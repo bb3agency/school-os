@@ -507,12 +507,22 @@ export function ProvisionSchoolForm() {
           <Button variant="secondary" onClick={back} disabled={stepIndex === 0 || form.pending}>
             {tc("back")}
           </Button>
+          {/* Distinct keys: React must not turn the clicked "Next" into the submit button
+              while its click is handled, or the browser submits the form and the review step
+              is skipped (journey Q3-1, D98). */}
           {step === "review" ? (
-            <Button type="submit" disabled={form.pending} aria-disabled={form.pending || undefined}>
+            <Button
+              key="submit"
+              type="submit"
+              disabled={form.pending}
+              aria-disabled={form.pending || undefined}
+            >
               {form.pending ? t("submitting") : t("submit")}
             </Button>
           ) : (
-            <Button onClick={next}>{tc("next")}</Button>
+            <Button key="next" onClick={next}>
+              {tc("next")}
+            </Button>
           )}
         </div>
       </form>

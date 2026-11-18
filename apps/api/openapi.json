@@ -131004,7 +131004,7 @@
     },
     "/api/v1/platform/audit/events": {
       "get": {
-        "description": "Filters: actor, action, tenant_id, from, to (``[from, to)``; times need an explicit offset\nsuch as ``Z`` or ``+05:30``, 422 without one). ``Accept: text/csv`` returns CSV.",
+        "description": "Filters: actor, action, tenant_id, from, to (``[from, to)``; times need an explicit offset\nsuch as ``Z`` or ``+05:30``, 422 without one). ``Accept: text/csv`` returns every matching\nevent as CSV, newest first: ``limit`` and ``cursor`` do not apply to the file, more than\n200,000 events is 422 ``too_many_events`` (choose a shorter date range), and each export is\nrecorded on the platform chain (``audit.exported``; D98).",
         "operationId": "list_audit_events_api_v1_platform_audit_events_get",
         "parameters": [
           {

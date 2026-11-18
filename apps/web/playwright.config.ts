@@ -9,7 +9,7 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
  * tagged @telugu (project chromium-telugu). Against a running stack, set
  * E2E_TELUGU_BASE_URL to one started with the switch on, or the project is left out.
  */
-const TELUGU_PORT = Number(process.env.E2E_TELUGU_PORT ?? PORT + 1);
+const TELUGU_PORT = Number(process.env.E2E_TELUGU_PORT ?? PORT + 100);
 const teluguBaseURL =
   process.env.E2E_TELUGU_BASE_URL ??
   (process.env.E2E_BASE_URL ? undefined : `http://localhost:${TELUGU_PORT}`);
@@ -21,8 +21,8 @@ const teluguBaseURL =
  * Against a running stack, set E2E_CONTACT_BASE_URL / E2E_DEDICATED_BASE_URL to servers started
  * that way, or the project is left out.
  */
-const CONTACT_PORT = Number(process.env.E2E_CONTACT_PORT ?? PORT + 2);
-const DEDICATED_PORT = Number(process.env.E2E_DEDICATED_PORT ?? PORT + 3);
+const CONTACT_PORT = Number(process.env.E2E_CONTACT_PORT ?? PORT + 200);
+const DEDICATED_PORT = Number(process.env.E2E_DEDICATED_PORT ?? PORT + 300);
 const localVariant = (port: number) =>
   process.env.E2E_BASE_URL ? undefined : `http://localhost:${port}`;
 const contactBaseURL = process.env.E2E_CONTACT_BASE_URL ?? localVariant(CONTACT_PORT);
@@ -33,7 +33,7 @@ const dedicatedBaseURL = process.env.E2E_DEDICATED_BASE_URL ?? localVariant(DEDI
  * exactly as it is (no public surface on it). Against a running stack, set
  * E2E_PUBLIC_BASE_URL (or PUBLIC_BASE_URL) to the stack's public origin instead.
  */
-const PUBLIC_PORT = Number(process.env.E2E_PUBLIC_PORT ?? PORT + 4);
+const PUBLIC_PORT = Number(process.env.E2E_PUBLIC_PORT ?? PORT + 400);
 const publicBaseURL =
   process.env.E2E_PUBLIC_BASE_URL ?? process.env.PUBLIC_BASE_URL ?? localVariant(PUBLIC_PORT);
 // The spec reads the public origin from the environment (workers load this file too).

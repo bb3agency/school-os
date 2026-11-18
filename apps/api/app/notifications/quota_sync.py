@@ -109,6 +109,7 @@ def _notify(tenant_id: uuid.UUID, items: list[Item], template: str) -> int:
                     params=params,
                     dedupe_key=dedupe_key,
                     email_template=EMAIL_TEMPLATES[template],
+                    resource_id=tenant_id,  # a list notice: opens Plan and billing
                 )
                 continue
             created += notifications.notify(
@@ -117,6 +118,7 @@ def _notify(tenant_id: uuid.UUID, items: list[Item], template: str) -> int:
                 recipients=recipients,
                 template_key=template,
                 params=params,
+                resource_id=tenant_id,
                 dedupe_key=dedupe_key,
             )
     return created

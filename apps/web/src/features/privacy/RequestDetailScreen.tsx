@@ -18,6 +18,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
+import { CONSENT_RECORD } from "@/features/consents/types";
 import { exportRefetchInterval, startDownload } from "@/features/exports/data";
 import { ifMatch } from "@/features/settings/data";
 import { useFormDirty } from "@/features/settings/useFormDirty";
@@ -267,6 +268,8 @@ function KindPanel({ request }: { request: PrivacyRequest }) {
       return <ErasurePanel request={request} />;
     case "nomination":
       return <NominationPanel request={request} />;
+    case "consent_withdrawal":
+      return <ConsentWithdrawalPanel request={request} />;
     default:
       return null;
   }
@@ -714,6 +717,142 @@ function NominationPanel({ request }: { request: PrivacyRequest }) {
               )
             }
           />
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+const WITHDRAWAL_RELATIONSHIPS = ["father", "mother", "guardian"] as const;
+
+/**
+ * FR-DPDP-026 (R3-1B, docs/02 US-2701 as built): a consent withdrawal request about a student
+ * records the withdrawal in the consent register from here, and the two link both ways
+ * (`POST /privacy/requests/{id}/consent-withdrawal`; `privacy.request.manage` and
+ * `consent.record`). Only purposes the family agreed to can be withdrawn.
+ */
+function ConsentWithdrawalPanel({ request }: { request: PrivacyRequest }) {
+  const t = useTranslations("privacy.consentWithdrawal");
+  const tr = useTranslations("privacy.relationships");
+  const tc = useTranslations("common");
+  const api = useBffClient("staff");
+  const can = useStaffCan();
+  const purposeId = useId();
+  const relationshipId = useId();
+  const studentId = request.student_id;
+  const recorded = request.links.filter((link) => link.link_kind === "consent");
+  const allowed =
+    Boolean(studentId) &&
+    can(PRIVACY_MANAGE) &&
+    can(CONSENT_RECORD) &&
+    isOpen(request.status) &&
+    request.verification_method !== null;
+  const register = useQuery({
+    queryKey: ["staff", "consents", "student", studentId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/students/{student_id}/consents", {
+          params: { path: { student_id: studentId ?? "" } },
+        }),
+      ),
+    enabled: allowed,
+    retry: false,
+  });
+  const given = (register.data?.purposes ?? []).filter((purpose) => purpose.state === "given");
+  const asked = (WITHDRAWAL_RELATIONSHIPS as readonly string[]).includes(
+    request.requester_relationship,
+  )
+    ? request.requester_relationship
+    : "";
+  return (
+    <Card title={t("title")} description={t("description")}>
+      <div className="space-y-3">
+        {recorded.length === 0 ? (
+          <p className="text-sm text-ink-muted">{t("none")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {recorded.map((link) => (
+              <li key={link.target_id} className="text-sm">
+                {t("recorded", { date: formatDate(link.created_at) ?? "" })}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!studentId ? <p className="text-sm text-ink-muted">{t("studentsOnly")}</p> : null}
+        {studentId && isOpen(request.status) && request.verification_method === null ? (
+          <p className="text-sm text-ink-muted">{t("verifyFirst")}</p>
+        ) : null}
+        {studentId && isOpen(request.status) && !can(CONSENT_RECORD) ? (
+          <p className="text-sm text-ink-muted">{t("recordRole")}</p>
+        ) : null}
+        {studentId ? (
+          <Link
+            href={`/students/${studentId}`}
+            className="inline-block font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            {t("openStudent")}
+          </Link>
+        ) : null}
+        {allowed && register.isError ? <ApiErrorAlert error={register.error} /> : null}
+        {allowed && register.data && given.length === 0 ? (
+          <p className="text-sm text-ink-muted">{t("nothingGiven")}</p>
+        ) : null}
+        {allowed && given.length > 0 ? (
+          <ActionDialog
+            triggerLabel={t("record")}
+            triggerVariant="secondary"
+            title={t("recordTitle")}
+            description={t("recordBody")}
+            confirmLabel={t("record")}
+            confirmVariant="danger"
+            schema={z.object({
+              purpose_id: z.string().trim().min(1, { error: "chooseOption" }),
+              relationship: z.enum(WITHDRAWAL_RELATIONSHIPS, { error: "chooseOption" }),
+            })}
+            invalidate={[PRIVACY_KEYS.request(request.id), ["staff", "consents"]]}
+            errorNamespace="privacy"
+            submit={(input) =>
+              unwrap(
+                api.POST("/api/v1/privacy/requests/{request_id}/consent-withdrawal", {
+                  params: { path: { request_id: request.id } },
+                  body: {
+                    purpose_id: input.purpose_id,
+                    relationship: input.relationship,
+                    decided_on: request.received_on,
+                  },
+                }),
+              )
+            }
+          >
+            {(errors) => (
+              <div className="space-y-4">
+                <SelectField
+                  id={purposeId}
+                  name="purpose_id"
+                  label={t("purpose")}
+                  error={errors.purpose_id}
+                  defaultValue={given.length === 1 ? given[0]?.purpose_id : ""}
+                  placeholder={tc("chooseOne")}
+                  options={given.map((purpose) => ({
+                    value: purpose.purpose_id,
+                    label: purpose.label_en,
+                  }))}
+                />
+                <SelectField
+                  id={relationshipId}
+                  name="relationship"
+                  label={t("relationship")}
+                  error={errors.relationship}
+                  defaultValue={asked}
+                  placeholder={tc("chooseOne")}
+                  options={WITHDRAWAL_RELATIONSHIPS.map((value) => ({
+                    value,
+                    label: tr(value),
+                  }))}
+                />
+              </div>
+            )}
+          </ActionDialog>
         ) : null}
       </div>
     </Card>

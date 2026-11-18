@@ -384,6 +384,12 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
             <ButtonLink href={`/students/${done.student_id}`} variant="primary">
               {t("openStudent")}
             </ButtonLink>
+            {/* FR-ENQ-029: the admission fee receipt, which leads on to the new fee account. */}
+            {done.receipt_id ? (
+              <ButtonLink href={`/fees/receipts/${done.receipt_id}`} variant="secondary">
+                {t("openReceipt")}
+              </ButtonLink>
+            ) : null}
             <Button variant="secondary" onClick={close}>
               {t("close")}
             </Button>
@@ -661,6 +667,14 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
         {e.student_id ? (
           <Link href={`/students/${e.student_id}`} className="text-sm text-primary underline">
             {t("openStudent")}
+          </Link>
+        ) : null}
+        {e.fee_receipt_id ? (
+          <Link
+            href={`/fees/receipts/${e.fee_receipt_id}`}
+            className="text-sm text-primary underline"
+          >
+            {t("openReceipt")}
           </Link>
         ) : null}
       </div>

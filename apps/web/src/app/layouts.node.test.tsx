@@ -253,6 +253,24 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
     expect(h.apiCalls.some((r) => new URL(r.url).pathname === "/api/v1/tally/status")).toBe(false);
   });
 
+  it.each(["fee.addon.read", "fee.reconcile", "payments.configure", "tally.configure"])(
+    "asks for the fee status for a role holding only %s, so its fee menu item shows (Q3-4, FR-FEE-095)",
+    async (permission) => {
+      await signInDirect("staff", HARNESS_TENANT);
+      h.setApi((request) => {
+        const path = new URL(request.url).pathname;
+        if (path === "/api/v1/me") return json({ ...HARNESS_ME, permissions: [permission] });
+        if (path === "/api/v1/fees/status") {
+          return json({ enabled: true, today: "2026-10-18", financial_year: "2026-27" });
+        }
+        return defaultApi(request);
+      });
+      type Features = ShellProps & { features: { fees?: boolean } };
+      const shell = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Features>;
+      expect(shell.props.features.fees).toBe(true);
+    },
+  );
+
   it("shows the WhatsApp menu only where messaging is offered (R2-1C, FR-MSG-024)", async () => {
     await signInDirect("staff", HARNESS_TENANT);
     const reader = { ...HARNESS_ME, permissions: ["message.read"] };

@@ -9124,7 +9124,7 @@
   },
   "tally": {
     "nav": {
-      "dues": "Fee dues",
+      "dues": "Tally fee dues",
       "connector": "Tally connector",
       "vouchers": "Tally voucher export"
     },
@@ -9142,7 +9142,7 @@
       "settled": "Settled"
     },
     "dues": {
-      "title": "Fee dues",
+      "title": "Tally fee dues",
       "description": "Dues from Tally for students whose ledgers are linked. Compare the figures with Tally before you act on them.",
       "noAccessTitle": "You cannot see fee dues",
       "noAccessBody": "Ask the principal or accountant if you need fee figures.",
@@ -14416,6 +14416,22 @@
       "withdrawTitle": "Withdraw this nomination?",
       "withdrawConsequence": "The nominee can no longer act for this person."
     },
+    "consentWithdrawal": {
+      "title": "Consent withdrawal",
+      "description": "Record the withdrawal in the consent register. The register and this request then link to each other.",
+      "none": "No withdrawal is recorded for this request yet.",
+      "recorded": "Withdrawal recorded in the consent register on {date}.",
+      "studentsOnly": "Withdrawals are recorded for students. For anyone else, answer the request and close it.",
+      "verifyFirst": "Record how you checked who asked under Notes and checks first.",
+      "recordRole": "Recording a family's consent decision needs the consent recording permission.",
+      "openStudent": "Open the student's record",
+      "nothingGiven": "No optional purpose is agreed for this student, so there is nothing to withdraw.",
+      "record": "Record the withdrawal",
+      "recordTitle": "Record the withdrawal?",
+      "recordBody": "The purpose stops at once for this student. The register keeps the earlier answer in its history.",
+      "purpose": "Purpose",
+      "relationship": "Relationship to the student"
+    },
     "work": {
       "title": "Notes and checks",
       "description": "Notes stay inside SchoolOS. They are never printed or logged.",
@@ -14595,6 +14611,10 @@
         "title": "Not a consent withdrawal",
         "body": "Only a consent withdrawal request about a student records a withdrawal."
       },
+      "consent_not_given": {
+        "title": "The family had not agreed",
+        "body": "Only an agreement can be withdrawn. Check the student's consents and answer the request."
+      },
       "notice_not_current": "The privacy notice changed. Prepare the message again.",
       "no_parents_notice": "Record the parents' notice first."
     },
@@ -14760,6 +14780,7 @@
     "title": "Year-end results",
     "description": "SchoolOS proposes each student's annual result from the year's marks and register. The principal confirms every result before the promotion and the UDISE+ progression.",
     "progressionLink": "UDISE+ progression sheet",
+    "promotionsLink": "Promote students to the next year",
     "section": "Section",
     "pickTitle": "Choose a section",
     "pickBody": "Pick a section to see its proposed and confirmed results.",
@@ -17274,6 +17295,7 @@
       "fieldsChanged": "{count, plural, one {# field changed} other {# fields changed}}",
       "by": "By {name}",
       "openStudent": "Open the student record",
+      "openReceipt": "Open the admission fee receipt",
       "clearedTitle": "Contact details removed",
       "clearedBody": "The admission season ended a year ago, so the family's name, phone and notes were removed here. The student record keeps them.",
       "familyTitle": "Family",
@@ -17349,6 +17371,7 @@
       "doneReceipt": "Admission fee receipt {number} for {amount} is issued.",
       "doneBody": "The student record is ready. Add the other details there.",
       "openStudent": "Open the student record",
+      "openReceipt": "Open the receipt",
       "close": "Close",
       "noSeatLimit": "No seat limit is set for this class.",
       "seatsRemaining": "{count, plural, =0 {No seats left in this class.} one {# seat left in this class.} other {# seats left in this class.}}",

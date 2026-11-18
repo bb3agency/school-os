@@ -538,6 +538,20 @@ def test_FR_DPDP_006_daily_job_notifies_managers_with_counts_once(school: Any, a
         second = service.notify_due(db)
     assert first >= 1
     assert second == 0
+    # Q3: the reminder links to Privacy > Requests (web LIST_LINKS privacy_request_list); the
+    # DB keeps resource type and id together, so it carries the school id.
+    from sqlalchemy import text
+
+    with tenant_session(school.tenant_id) as db:
+        links = db.execute(
+            text(
+                "SELECT DISTINCT resource_type, resource_id FROM ops.notifications "
+                "WHERE template_key = 'privacy.requests_due'"
+            )
+        ).all()
+    assert [(r.resource_type, r.resource_id) for r in links] == [
+        ("privacy_request_list", school.tenant_id)
+    ]
 
 
 @pytest.mark.parametrize("status", ["in_progress", "waiting_for_requester", "withdrawn"])

@@ -554,6 +554,16 @@ def test_FR_ENQ_029_admit_takes_the_admission_fee_when_fees_are_on(
     assert S.row(admin_engine, uuid.UUID(out["id"]))["fee_receipt_id"] == uuid.UUID(
         admitted["receipt_id"]
     )
+    # Journey (wave Q3, academics): the enquiry, the receipt and the student's fee accounts lead
+    # from one to the next, the way the admit result and the receipt page link them on screen.
+    detail = _get(api, school, out["id"], role="principal")
+    assert detail["fee_receipt_id"] == admitted["receipt_id"]
+    receipt = api.call(who, "GET", f"/api/v1/fees/receipts/{admitted['receipt_id']}")
+    assert receipt.status_code == 200, receipt.text
+    assert receipt.json()["student_id"] == admitted["student_id"]
+    accounts = api.call(who, "GET", f"/api/v1/students/{admitted['student_id']}/fee-accounts")
+    assert accounts.status_code == 200, accounts.text
+    assert [a["account_id"] for a in accounts.json()] == [receipt.json()["account_id"]]
     # Fees off: the fee part is refused before anything is created.
     fees_support.enable(admin_engine, school.tenant_id, on=False)
     other = _create(api, school)

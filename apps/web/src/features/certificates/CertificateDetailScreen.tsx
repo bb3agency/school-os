@@ -31,6 +31,7 @@ import {
 } from "./parts";
 import {
   CERT_KEYS,
+  certificateWrites,
   ifMatch,
   REASON_MAX,
   REASON_MIN,
@@ -90,7 +91,8 @@ function Decisions({ certificate }: { certificate: Certificate }) {
   const api = useBffClient("staff");
   const path = { certificate_id: certificate.id };
   const headers = { "If-Match": ifMatch(certificate.version) };
-  const invalidate = [CERT_KEYS.all] as const;
+  // Approving a TC ends the student's enrolments (FR-CERT-006): their pages refresh too.
+  const invalidate = certificateWrites(certificate.certificate_type === "transfer");
   return (
     <div className="flex flex-wrap gap-2">
       {certificate.can_approve ? (

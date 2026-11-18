@@ -1720,6 +1720,10 @@ def notify_due(session: Session) -> int:
         recipients=recipients,
         template_key="privacy.requests_due",
         params={"due": due, "overdue": overdue},
+        # A list notice (no one request): the school id, so the reminder carries resource type
+        # privacy_request_list and opens Privacy > Requests (Q3; the DB keeps type and id
+        # together, so without an id the link was dropped).
+        resource_id=tenant_id,
         dedupe_key=f"privacy-due:{today.isoformat()}",
     )
 

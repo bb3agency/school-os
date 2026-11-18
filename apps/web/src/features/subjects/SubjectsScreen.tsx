@@ -15,6 +15,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useStructureLists } from "@/features/academic-structure/data";
+import { KEYS as INSIGHT_KEYS } from "@/features/insights/data";
+import { RC_KEYS } from "@/features/report-cards/data";
 import { LoadGate } from "./LoadGate";
 import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
@@ -437,7 +439,13 @@ function MappingRow({
         newIdempotencyKey(),
       );
       setDone(out.mapped);
-      await queryClient.invalidateQueries({ queryKey: SUBJECT_KEYS.all });
+      // The mapped papers now carry a catalogue subject: the marks grid, the exam list and the
+      // report card results read them, so they refetch too.
+      await Promise.all(
+        [SUBJECT_KEYS.all, INSIGHT_KEYS.exams, INSIGHT_KEYS.marksAll, RC_KEYS.all].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
     } catch (failure) {
       setError(failure);
       setPreview(null);

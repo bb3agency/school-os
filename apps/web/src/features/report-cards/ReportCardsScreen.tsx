@@ -15,6 +15,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
+import { KEYS as INSIGHT_KEYS } from "@/features/insights/data";
 import { LoadGate, SectionPicker } from "@/features/insights/parts";
 import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
@@ -441,7 +442,8 @@ function CardsWork({ readiness }: { readiness: Readiness }) {
   const [generated, setGenerated] = useState<Batch | null>(null);
   const batch = useBatch(generated?.id ?? readiness.batch_id ?? null);
   const lock = useApiMutation((examId: string) => lockExam(api, examId), {
-    invalidate: [RC_KEYS.all],
+    // The marks screen shows the same lock (its grid turns read-only), so its keys go stale too.
+    invalidate: [RC_KEYS.all, INSIGHT_KEYS.exams, INSIGHT_KEYS.marksAll],
   });
   const generate = useApiMutation(
     () => generateCards(api, readiness.section.id, readiness.period, newIdempotencyKey()),

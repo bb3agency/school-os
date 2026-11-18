@@ -750,6 +750,24 @@ export function journeyAnswer(
       };
       return [202, state.batch];
     }
+    // US-401 AC3, FR-IMP-005: undo within 24 hours (the import journey, e2e/journey-onboarding).
+    if (action === "/revert" && post) {
+      if (!batch.can_revert)
+        return [
+          409,
+          { type: "about:blank", title: "Conflict", status: 409, code: "revert_window_closed" },
+        ];
+      state.batch = {
+        ...batch,
+        status: "reverted",
+        reverted_at: iso(),
+        revert_deadline: null,
+        can_revert: false,
+        version: batch.version + 1,
+        updated_at: iso(),
+      };
+      return [200, state.batch];
+    }
     if (action === "/rows" && get) {
       const all = importRows(batch.status === "committed");
       const status = url.searchParams.get("status");

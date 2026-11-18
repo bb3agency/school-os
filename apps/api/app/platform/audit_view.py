@@ -7,13 +7,15 @@ import datetime as dt
 import io
 import json
 import uuid
+from collections.abc import Iterator
 from typing import Any, Final
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from app.audit import export as audit_export
 from app.audit import service as audit
 from app.core.db import platform_session
-from app.core.errors import NotFound
+from app.core.errors import NotFound, ValidationFailed
 from app.core.spreadsheet import safe_cell
 from app.platform import models as m
 from app.platform import repository as repo
@@ -46,17 +48,14 @@ def _shown(row: dict[str, Any]) -> dict[str, Any]:
     return row | {"summary": summary}
 
 
-def list_events(
+def _filtered(
     *,
-    actor_id: uuid.UUID | None = None,
-    action: str | None = None,
-    tenant_id: uuid.UUID | None = None,
-    start: dt.datetime | None = None,
-    end: dt.datetime | None = None,
-    limit: int = 50,
-    cursor: int | None = None,
-) -> tuple[list[PlatformAuditEventOut], str | None]:
-    limit = clamp_limit(limit)
+    actor_id: uuid.UUID | None,
+    action: str | None,
+    tenant_id: uuid.UUID | None,
+    start: dt.datetime | None,
+    end: dt.datetime | None,
+) -> Any:
     t = m.audit_events
     stmt = select(t)
     if actor_id:
@@ -69,6 +68,22 @@ def list_events(
         stmt = stmt.where(t.c.occurred_at >= start)
     if end:
         stmt = stmt.where(t.c.occurred_at < end)
+    return stmt
+
+
+def list_events(
+    *,
+    actor_id: uuid.UUID | None = None,
+    action: str | None = None,
+    tenant_id: uuid.UUID | None = None,
+    start: dt.datetime | None = None,
+    end: dt.datetime | None = None,
+    limit: int = 50,
+    cursor: int | None = None,
+) -> tuple[list[PlatformAuditEventOut], str | None]:
+    limit = clamp_limit(limit)
+    t = m.audit_events
+    stmt = _filtered(actor_id=actor_id, action=action, tenant_id=tenant_id, start=start, end=end)
     if cursor is not None:
         stmt = stmt.where(t.c.seq < cursor)
     with platform_session() as s:
@@ -78,9 +93,14 @@ def list_events(
 
 
 def to_csv(events: list[PlatformAuditEventOut]) -> str:
+    return _csv_rows(events, header=True)
+
+
+def _csv_rows(events: list[PlatformAuditEventOut], *, header: bool) -> str:
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(CSV_COLUMNS)
+    if header:
+        writer.writerow(CSV_COLUMNS)
     for e in events:
         row = e.model_dump(mode="json")
         row["summary"] = json.dumps(row["summary"], sort_keys=True)
@@ -88,6 +108,86 @@ def to_csv(events: list[PlatformAuditEventOut]) -> str:
         # a full-width sign (SEC-017, CSV injection).
         writer.writerow([safe_cell(row[c]) for c in CSV_COLUMNS])
     return buf.getvalue()
+
+
+def _too_many(maximum: int) -> ValidationFailed:
+    return ValidationFailed(
+        [
+            {
+                "field": "from",
+                "code": "too_many_events",
+                "message_key": "errors.audit.too_many_events",
+            }
+        ],
+        detail=f"More than {maximum} events match. Choose a shorter date range and try again.",
+    )
+
+
+def export_csv(
+    actor: Actor,
+    *,
+    actor_id: uuid.UUID | None = None,
+    action: str | None = None,
+    tenant_id: uuid.UUID | None = None,
+    start: dt.datetime | None = None,
+    end: dt.datetime | None = None,
+) -> tuple[Iterator[str], int]:
+    """Every event matching the filters as CSV, newest first (FR-PLT-029; D98).
+
+    The viewer's ``limit`` and ``cursor`` do not apply: the file holds the whole selection, as
+    the school export does (FR-AUD-005). The selection is bounded by the newest ``seq`` when the
+    export starts (a fixed snapshot of an append-only chain) and refused above the school
+    export's ``max_rows`` (``app/audit/export.yaml``) with 422 ``too_many_events``, never cut
+    short. The export is recorded on the chain (``audit.exported``, filters and count) before
+    the first byte is sent (invariant 7); the file never contains its own event."""
+    lim = audit_export.limits()
+    t = m.audit_events
+    base = _filtered(actor_id=actor_id, action=action, tenant_id=tenant_id, start=start, end=end)
+    with platform_session() as s:
+        up_to = int(s.execute(select(func.max(t.c.seq))).scalar_one_or_none() or 0)
+        bounded = base.where(t.c.seq <= up_to)
+        rows = int(
+            s.execute(
+                select(func.count()).select_from(bounded.limit(lim.max_rows + 1).subquery())
+            ).scalar_one()
+        )
+        if rows > lim.max_rows:
+            raise _too_many(lim.max_rows)
+        audit_platform(
+            s,
+            actor,
+            "audit.exported",
+            "audit_chain",
+            None,
+            {
+                "rows": rows,
+                "actor": str(actor_id) if actor_id else None,
+                "action": action,
+                "from": start.isoformat() if start else None,
+                "to": end.isoformat() if end else None,
+            },
+            tenant_id=tenant_id,
+        )
+
+    def stream() -> Iterator[str]:
+        yield _csv_rows([], header=True)
+        cursor = up_to + 1
+        while True:
+            with platform_session() as s:
+                batch = list(
+                    s.execute(
+                        bounded.where(t.c.seq < cursor)
+                        .order_by(t.c.seq.desc())
+                        .limit(lim.page_size)
+                    ).mappings()
+                )
+            if not batch:
+                return
+            events = [PlatformAuditEventOut.model_validate(_shown(dict(r))) for r in batch]
+            yield _csv_rows(events, header=False)
+            cursor = int(batch[-1]["seq"])
+
+    return stream(), rows
 
 
 def verify(actor: Actor) -> AuditVerifyOut:

@@ -68,6 +68,10 @@ describe("bell polling (FR-NOT-001)", () => {
     expect(notificationHref({ resource_type: "fee_sibling_suggestions", resource_id: id })).toBe(
       "/fees/siblings",
     );
+    // billing.ai_answers_quota / billing.plan_limit (quota_sync, D57) open Plan and billing.
+    expect(notificationHref({ resource_type: "plan_billing", resource_id: null })).toBe(
+      "/settings/billing",
+    );
     // document.quarantined opens the document screen (FR-DOC-002).
     expect(notificationHref({ resource_type: "document", resource_id: id })).toBe(
       `/documents/${id}`,
