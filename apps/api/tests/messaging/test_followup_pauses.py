@@ -155,3 +155,32 @@ def test_FR_FEE_252_the_wave_before_an_exam_skips_a_paused_student(
         before["skipped_students"].get("reminders_paused", 0) + 1
     )
     _lift(school, account)
+
+
+def test_FR_FEE_251_a_reminder_queued_before_a_pause_is_not_sent(
+    send_school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """Q1: the pause counts on the send day. A reminder queued (cap, quiet hours) before the
+    office records a pause is skipped as ``reminders_paused`` when the sender reaches it."""
+    school = send_school
+    S.settings(school)
+    sends.send_due(school.tenant_id, now=S.at(12, days=1))
+    student, guardian, _ = S.opted_guardian(api, school, "fees")
+    account = F.account(school, student)
+    principal = school.people["principal"]
+    body = {"account_ids": [str(account)]}
+    preview = api.call(principal, "POST", PREVIEW, json=body).json()
+    assert preview["recipients"] == 1
+    sent = api.call(
+        principal,
+        "POST",
+        "/api/v1/fees/reminders",
+        json={**body, "preview_token": preview["preview_token"]},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert sent.status_code == 202, sent.text
+    assert sent.json()["queued"] == 1
+    _pause(school, account)
+    sends.send_due(school.tenant_id, now=S.at(12))
+    rows = S.message_rows(admin_engine, guardian_id=guardian, purpose="fee_reminder")
+    assert [(r["status"], r["skip_reason"]) for r in rows] == [("skipped", "reminders_paused")]
