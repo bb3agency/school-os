@@ -342,3 +342,31 @@ def test_FR_MSG_074_late_arrival_message_only_with_its_own_switch(
     assert len(rows) == 1
     assert rows[0]["dedupe_key"] == S.today().isoformat()
     assert S.message_rows(admin_engine, guardian_id=guardian, purpose="absence_alert") == []
+
+
+def test_FR_TEN_014_FR_MSG_070_no_call_task_for_a_class_teacher_who_left(
+    reply_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """Q1-6 (D96): the section still names a class teacher whose membership ended; the reply is
+    kept, but no task is given to the person who left (as for a section without one)."""
+    school = reply_school
+    teacher = school.people["class_teacher"].membership_id
+    student, guardian, mobile = S.opted_guardian(api, school, "attendance")
+    _absent(school, student)
+    message_id, sent = _alert(school, student, guardian, mobile)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE core.memberships SET status = 'suspended' WHERE id = :m"), {"m": teacher}
+        )
+    try:
+        M.deliver_webhook(
+            api, school, _tap(_waba(school), "91" + mobile, "SOS_REPLY_CALL_ME", sent["id"])
+        )
+    finally:
+        with admin_engine.begin() as c:
+            c.execute(
+                text("UPDATE core.memberships SET status = 'active' WHERE id = :m"), {"m": teacher}
+            )
+    [reply] = _replies(admin_engine, message_id)
+    assert reply["reply_code"] == "call_me"
+    assert reply["task_id"] is None

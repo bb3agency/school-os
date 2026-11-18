@@ -127,6 +127,31 @@ def test_FR_EW_004_no_eligible_class_teacher_leaves_it_unassigned_and_tells_the_
     assert sent == [school.people["principal"].membership_id]
 
 
+@pytest.mark.parametrize("status", ["suspended", "removed"])
+def test_FR_TEN_014_FR_EW_004_class_teacher_who_left_is_not_the_default_owner(
+    world: Any, admin_engine: Engine, status: str
+) -> None:
+    """Q1-6 (D96) guard: the section still names the class teacher (written past the service);
+    the flag is unassigned and the principal is told, never the person who left."""
+    s = S.insights_school(admin_engine)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE core.memberships SET status = :st WHERE id = :m"),
+            {"st": status, "m": s.people["ct"].membership_id},
+        )
+    S.record(s, "section_9a", {s.ids["a1"]: ["absent"] * 3}, S.school_days(3))
+    S.evaluate(s, [s.ids["a1"]])
+    flag = _open_flag(admin_engine, s, "a1", "attendance_streak")
+    assert flag["owner_membership_id"] is None
+    sent = {
+        n["recipient_membership_id"]
+        for n in S.notifications(admin_engine, s.tenant_id, "insights.flag_raised")
+        if n["resource_id"] == flag["id"]
+    }
+    assert s.people["ct"].membership_id not in sent
+    assert s.people["principal"].membership_id in sent
+
+
 def test_FR_EW_002_course_rules_from_marks(school: Any, admin_engine: Engine) -> None:
     first = S.exam(school, f"Synthetic Q1 {uuid.uuid4().hex[:5]}", S.school_days(30)[0])
     second = S.exam(school, f"Synthetic Q2 {uuid.uuid4().hex[:5]}", S.school_days(2)[0])
