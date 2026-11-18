@@ -119,7 +119,7 @@ A multi-tenant web application (Next.js BFF + FastAPI API + Celery workers) on A
 | FR-IMP-002 | Suggest column mappings from English/Telugu headers; mappings are saved as reusable templates per tenant. | T |
 | FR-IMP-003 | Validate every row (types, dates, required fields, duplicates, scope) and show row-level errors before commit. | T |
 | FR-IMP-004 | Commit MUST be atomic per batch and attribute values to the chosen source. | T |
-| FR-IMP-005 | Batches MUST be reversible within 24 h if no dependent changes exist. | T |
+| FR-IMP-005 | Batches MUST be reversible within 24 h if no dependent changes exist. After a revert (or an import left unfinished) the same spreadsheet MUST be importable again: an upload for an import (`import_file`) is never refused as a duplicate file (`duplicate_document` applies to library documents only). *(Lead decision D98, PO to confirm.)* | T |
 | FR-IMP-006 | 2,000-row files MUST validate in ≤ 60 s. | T |
 | FR-IMP-007 | Imported raw files MUST be retained per retention policy and then deleted. | T |
 | FR-IMP-008 | Before commit the uploaded file MUST be viewable as a sheet (columns with their mapped field, rows in file order with their check result) and its cells editable with optimistic concurrency (`If-Match`). The raw file is never changed: edits are stored as an append-only, encrypted history (who, when, cell) applied whenever the file is read, a checked batch re-checks after each edit, and commit adds the edited values. Restricted (C3) columns (mapped to, or suggested for, a C3 field) are never shown or edited; full Aadhaar numbers are refused and never stored; no edits once the batch is committed, reverted or busy. *(As built; PO to confirm.)* | T |

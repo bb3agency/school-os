@@ -1,6 +1,7 @@
 "use client";
 
 import type { components } from "@schoolos/api-client";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
@@ -20,6 +21,7 @@ import {
 } from "@/features/compliance/data";
 import { KEYS as FEE_KEYS, isFeesOff } from "@/features/fees/data";
 import {
+  GOLIVE_FRESH,
   GOLIVE_KEYS,
   GOLIVE_READ,
   fetchGoLive,
@@ -34,7 +36,7 @@ import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime, formatInr } from "@/lib/format";
@@ -906,9 +908,16 @@ export function HomeScreen() {
     { enabled: canDpdp },
   );
 
-  const goLive = useApiQuery(GOLIVE_KEYS.checklist, () => fetchGoLive(api), {
-    enabled: canGoLive,
-  });
+  // Counted live: read again each time the home page opens (GOLIVE_FRESH).
+  const goLive = toLoadable<GoLive>(
+    useQuery<GoLive>({
+      queryKey: GOLIVE_KEYS.checklist,
+      queryFn: () => fetchGoLive(api),
+      enabled: canGoLive,
+      retry: false,
+      ...GOLIVE_FRESH,
+    }),
+  );
 
   const complianceSummary = useApiQuery(
     COMPLIANCE_KEYS.summary,

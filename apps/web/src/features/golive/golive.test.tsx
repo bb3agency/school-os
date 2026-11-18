@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HomeScreen } from "@/features/school/HomeView";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
@@ -117,6 +118,33 @@ describe("go-live checklist page", () => {
       within(items[0]!).getByRole("link", { name: `${g.view}: ${g.steps.structure.title}` }),
     ).toBeVisible();
     expect(intlErrors).toEqual([]);
+  });
+
+  it("is read again each time it opens, even within the app's 30 s cache (journey Q3-1, D98)", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["tenant.structure.manage"]));
+    let structure: GoLiveStep["status"] = "todo";
+    stub.routes["GET /bff/api/v1/go-live"] = () =>
+      Response.json(
+        checklist({
+          steps: [step("structure", structure, { current_year: 1, classes: 1, sections: 1 })],
+          done: structure === "done" ? 1 : 0,
+          todo: structure === "done" ? 0 : 1,
+          not_applicable: 0,
+          restricted: 0,
+        }),
+      );
+    // The app's defaults (components/providers/QueryProvider.tsx): answers stay fresh 30 s.
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: 30_000, retry: false } },
+    });
+    const first = renderWithIntl(<GoLiveScreen />, "en", client);
+    expect(await screen.findByText(g.status.todo)).toBeVisible();
+    first.unmount();
+    // The office admin adds the structure on its screen, then comes back through the menu.
+    structure = "done";
+    renderWithIntl(<GoLiveScreen />, "en", client);
+    await waitFor(() => expect(stub.callsTo("GET /bff/api/v1/go-live")).toHaveLength(2));
+    expect(await screen.findByText(g.status.done)).toBeVisible();
   });
 
   it("without the permission: an explanation and no call", async () => {
