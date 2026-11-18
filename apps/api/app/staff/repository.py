@@ -68,12 +68,12 @@ def get_member(session: Session, staff_id: uuid.UUID, *, lock: bool = False) -> 
     return session.scalars(stmt).one_or_none()
 
 
-def members(session: Session, *, limit: int) -> list[StaffMember]:
-    """Working people first, then by name."""
+def members(session: Session, *, limit: int, today: dt.date) -> list[StaffMember]:
+    """Working people first (no leaving date, or one after ``today``), then by name."""
     stmt = (
         select(StaffMember)
         .order_by(
-            StaffMember.left_on.is_not(None),
+            func.coalesce(StaffMember.left_on <= today, False),
             func.lower(StaffMember.full_name),
             StaffMember.id,
         )
