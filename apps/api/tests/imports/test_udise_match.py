@@ -185,6 +185,40 @@ def test_FR_UDI_016_admission_number_still_matches_first() -> None:
     assert "admission_no" not in row.values  # a match key only for UDISE+ rows
 
 
+def test_FR_UDI_014_a_row_matching_by_admission_number_and_one_by_pen_are_both_refused() -> None:
+    """Two rows for one student are refused even when one of them matched by admission number
+    and the other by PEN or a person's pick (audit Q1-2)."""
+    mapping = {**MAPPING, "5": "admission_no"}
+    rows = [
+        [*HEADER, "Admission No"],
+        ["Synthetic Asha", "14/03/2012", "IX", "A", "", "A-1"],
+        ["Synthetic Asha", "14/03/2012", "IX", "A", PEN_A, ""],
+        ["Synthetic Charan", "14/03/2012", "IX", "A", "", ""],
+    ]
+    sheet = read_sheet(S.csv_bytes(rows), "csv", CFG.limits)
+    existing = {"a-1": _student("st-a")}
+    result = validate_sheet(sheet, mapping, _ctx(existing=existing, row_matches={4: "st-a"}))
+    by_admission, by_pen, by_pick = result.rows
+    assert (by_admission.match_basis, by_pen.match_basis) == ("admission_no", "pen_verified")
+    for row in (by_admission, by_pen, by_pick):
+        assert "duplicate_student_in_file" in {e["code"] for e in row.errors}, row.row_no
+
+
+def test_FR_UDI_014_same_admission_number_twice_is_reported_once_per_row() -> None:
+    mapping = {**MAPPING, "5": "admission_no"}
+    rows = [
+        [*HEADER, "Admission No"],
+        ["Synthetic Asha", "14/03/2012", "IX", "A", "", "A-1"],
+        ["Synthetic Asha", "14/03/2012", "IX", "A", "", "A-1"],
+    ]
+    sheet = read_sheet(S.csv_bytes(rows), "csv", CFG.limits)
+    result = validate_sheet(sheet, mapping, _ctx(existing={"a-1": _student("st-a")}))
+    for row in result.rows:
+        codes = [e["code"] for e in row.errors]
+        assert codes.count("duplicate_in_file") == 1
+        assert "duplicate_student_in_file" not in codes
+
+
 def test_other_sources_keep_the_admission_number_rule() -> None:
     sheet = _sheet(["Synthetic Asha", "14/03/2012", "IX", "A", PEN_A])
     result = validate_sheet(sheet, MAPPING, _ctx(match_by_pen=False))

@@ -660,13 +660,17 @@ def _duplicate_admission_numbers(rows: Sequence[RowResult]) -> None:
 
 def _same_student_twice(rows: Sequence[RowResult]) -> None:
     """FO-04 (FR-UDI-014): two rows matched to one student without an admission number (by
-    PEN, name or a person's pick) are one child listed twice; neither row is added."""
+    PEN, name or a person's pick) are one child listed twice; neither row is added. A row that
+    matched by admission number counts too when another row reached the same student another
+    way; rows sharing one admission number are already ``duplicate_in_file``."""
     by_student: dict[str, list[RowResult]] = {}
     for result in rows:
-        if result.student_id and result.match_basis not in (None, "admission_no"):
+        if result.student_id and result.match_basis is not None:
             by_student.setdefault(result.student_id, []).append(result)
     for members in by_student.values():
-        for result in members if len(members) > 1 else ():
+        if len(members) < 2 or all(m.match_basis == "admission_no" for m in members):
+            continue
+        for result in members:
             other = next(m.row_no for m in members if m.row_no != result.row_no)
             result.errors.append(issue("student", "duplicate_student_in_file", ref=other))
 
