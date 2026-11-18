@@ -850,6 +850,31 @@ def update_section(
     return SectionOut.model_validate(section)
 
 
+def clear_class_teacher(session: Session, membership_id: uuid.UUID) -> list[uuid.UUID]:
+    """A membership ended (removed): unlink it as class teacher of the live sections, in the
+    caller's transaction (FR-TEN-014, D96). Sections of ended or archived years keep the link as
+    history. Called by ``identity.service`` only; no permission check here (the caller checked
+    ``user.manage``). Audit per section: ``section.updated`` and
+    ``section.class_teacher_assigned`` {membership_id: null, reason: membership_ended}."""
+    cleared = repo.clear_class_teacher(session, membership_id)
+    for section_id in cleared:
+        _audit(
+            session,
+            action="section.updated",
+            resource_type="section",
+            resource_id=section_id,
+            summary={"fields": ["class_teacher_membership_id"]},
+        )
+        _audit(
+            session,
+            action="section.class_teacher_assigned",
+            resource_type="section",
+            resource_id=section_id,
+            summary={"membership_id": None, "reason": "membership_ended"},
+        )
+    return cleared
+
+
 # --- archive (US-202, FR-TEN-010; 0023_api_gaps) ---------------------------------------------
 
 

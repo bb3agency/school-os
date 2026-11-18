@@ -910,8 +910,17 @@ def set_membership_status(
         resource_id=membership.id,
         summary={"user_id": user_id, "from": previous, "to": status},
     )
+    _membership_ended(session, membership.id, status)
     cache.invalidate_on_commit(session, ctx.tenant_id, membership.id)
     return _user_out(session, updated)
+
+
+def _membership_ended(session: Session, membership_id: uuid.UUID, status: str) -> None:
+    """FR-TEN-014 (D96): a removed member is no longer anyone's class teacher (same
+    transaction, audited by tenancy). A suspension keeps the link; readers skip inactive
+    members."""
+    if status == "removed":
+        tenancy.clear_class_teacher(session, membership_id)
 
 
 def _same(field: str, old: object, new: object) -> bool:
@@ -999,6 +1008,7 @@ def update_user(
             resource_id=membership.id,
             summary={"user_id": user_id, "from": previous, "to": status},
         )
+        _membership_ended(session, membership.id, status)
         cache.invalidate_on_commit(session, ctx.tenant_id, membership.id)
     return _user_out(session, updated)
 

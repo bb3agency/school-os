@@ -13,7 +13,8 @@ import uuid
 from collections.abc import Sequence
 from typing import Any, Literal, cast
 
-from sqlalchemy import Row, and_, func, insert, select, text, update
+from sqlalchemy import Date, Row, and_, func, insert, select, text, update
+from sqlalchemy import cast as sa_cast
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -512,6 +513,29 @@ def update_section(
         .returning(Section),
         execution_options={"populate_existing": True, "synchronize_session": False},
     ).one_or_none()
+
+
+def clear_class_teacher(session: Session, membership_id: uuid.UUID) -> list[uuid.UUID]:
+    """Unlink ``membership_id`` as class teacher of every live section (not archived, in a year
+    that is not archived and has not ended, IST); ended years keep the link as history.
+    Returns the sections changed (FR-TEN-014)."""
+    today_ist = sa_cast(func.timezone("Asia/Kolkata", func.now()), Date)
+    live_years = select(AcademicYear.id).where(
+        AcademicYear.archived_at.is_(None), AcademicYear.ends_on >= today_ist
+    )
+    return list(
+        session.scalars(
+            update(Section)
+            .where(
+                Section.class_teacher_membership_id == membership_id,
+                Section.archived_at.is_(None),
+                Section.academic_year_id.in_(live_years),
+            )
+            .values(class_teacher_membership_id=None, version=Section.version + 1)
+            .returning(Section.id),
+            execution_options={"synchronize_session": False},
+        )
+    )
 
 
 # --- archive (0023_api_gaps) ----------------------------------------------------------------
