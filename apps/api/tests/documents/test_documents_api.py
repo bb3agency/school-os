@@ -387,6 +387,27 @@ def test_FR_DOC_001_duplicate_file_is_reported_only_when_visible(
     assert res.status_code == 202, res.text
 
 
+def test_FR_IMP_005_the_same_import_file_can_be_uploaded_again(world: Any, api: Any) -> None:
+    """Journey Q3-1 (D98): after an import is reverted (or left unfinished) the school imports
+    the same spreadsheet again; import files are never refused as duplicates."""
+    admin = world.person("office_admin")
+    data = S.csv_text()
+    ids = []
+    for _ in range(2):
+        up = upload(
+            api,
+            admin,
+            data,
+            purpose="import_file",
+            filename="class-list.csv",
+            content_type="text/csv",
+        )
+        res = register(api, admin, up["upload_id"], title="Synthetic class list")
+        assert res.status_code == 202, res.text
+        ids.append(res.json()["id"])
+    assert ids[0] != ids[1]
+
+
 def test_FR_DOC_005_metadata_rules(world: Any, api: Any) -> None:
     who = world.person("office_admin")
     up = upload(api, who, S.pdf(), purpose="evidence", filename="birth-certificate.pdf")
