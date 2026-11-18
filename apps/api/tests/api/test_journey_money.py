@@ -28,6 +28,7 @@ import datetime as dt
 import importlib.util
 import sys
 import uuid
+from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
@@ -102,8 +103,13 @@ def _relay(
 
 
 @pytest.fixture(scope="module")
-def school(world: Any, admin_engine: Engine) -> Any:
-    return S.make_school(admin_engine)
+def school(world: Any, admin_engine: Engine) -> Iterator[Any]:
+    from app.messaging import runtime
+
+    saved = runtime.current_patch()
+    yield S.make_school(admin_engine)
+    # make_school turns SOS_PUBLIC_BASE_URL on for messaging; later modules expect it unset.
+    runtime.patch_for_tests(saved)
 
 
 def test_journey_money_and_parent_communication(  # noqa: PLR0915 - one journey, step by step

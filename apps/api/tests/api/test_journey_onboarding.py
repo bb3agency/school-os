@@ -84,6 +84,11 @@ def _collect(sink: list[tuple[str, dict[str, Any]]], name: str, kwargs: dict[str
     sink.append((name, kwargs))
 
 
+# The school this journey provisions. The outbox is shared by the whole test session, so events
+# other tests left behind (other schools) are relayed but their consumers are not run here.
+_JOURNEY_TENANTS: set[str] = set()
+
+
 def run_worker() -> list[str]:
     """What beat and the worker do between two clicks: deliver queued school-chain events, relay
     the outbox and run each consumer eagerly (in the order relayed) until nothing is left."""
@@ -91,6 +96,7 @@ def run_worker() -> list[str]:
     from app.platform import tenant_audit
     from sos_worker.celery_app import celery_app
 
+    celery_app.loader.import_default_modules()  # register every task module, as a worker does
     ran: list[str] = []
     for _ in range(10):
         tenant_audit.deliver_pending()
@@ -99,6 +105,8 @@ def run_worker() -> list[str]:
         if not queued:
             return ran
         for name, kwargs in queued:
+            if kwargs.get("tenant_id") not in _JOURNEY_TENANTS:
+                continue
             celery_app.tasks[name].apply(kwargs=kwargs, throw=True)
             ran.append(name)
     raise AssertionError(f"the outbox did not drain: {ran}")
@@ -202,6 +210,7 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     res = api.call("POST", "/tenants", engineer, json=body)
     assert res.status_code == 201, res.text
     tid = res.json()["tenant_id"]
+    _JOURNEY_TENANTS.add(str(tid))
     assert res.json()["owner_invite"] == "created"
     activated = api.call("POST", f"/tenants/{tid}/activate", engineer)
     assert activated.status_code == 200, activated.text
