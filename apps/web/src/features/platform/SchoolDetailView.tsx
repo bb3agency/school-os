@@ -24,7 +24,15 @@ import { ready, type Loadable } from "@/lib/loadable";
 import { optionalInt, reason } from "@/lib/validation";
 import { billingAccountSchema } from "./billing-account";
 import { BillingAccountFields } from "./BillingAccountFields";
-import { PK, ifMatch, useCan, useOperatorMe, usePlanDirectory } from "./data";
+import {
+  LIST_PAGE_SIZE,
+  PK,
+  ifMatch,
+  useCan,
+  useOperatorMe,
+  usePagedList,
+  usePlanDirectory,
+} from "./data";
 import { DeploymentActions } from "./DeploymentActions";
 import { InvoiceTable } from "./InvoiceTable";
 import {
@@ -37,6 +45,7 @@ import { OffboardingProgress } from "./OffboardingProgress";
 import { MonoTime, SchoolStatusPill, TierTag } from "./pills";
 import { TicketTable } from "./SupportScreens";
 import { SCHOOL_TABS, type SchoolTab } from "./school-tabs";
+import { ShowMore } from "./ShowMore";
 import { ReasonField, SubscriptionActions } from "./SubscriptionActions";
 import { AiAnswersMeter } from "./AiAnswersMeter";
 import { PlanUsageMeters } from "./PlanUsageMeters";
@@ -890,11 +899,19 @@ function FlagsTab({ school }: { school: TenantDetail }) {
 function TicketsTab({ schoolId }: { schoolId: string }) {
   const t = useTranslations("platform.support");
   const api = useBffClient("operator");
-  const query = { tenant_id: schoolId, limit: 100 };
-  const tickets = useApiQuery(
-    [...PK.tickets, "list", query],
-    async () =>
-      (await unwrap(api.GET("/api/v1/platform/support/tickets", { params: { query } }))).data,
+  const query = { tenant_id: schoolId, limit: LIST_PAGE_SIZE };
+  // Cursor-paged: a school's older tickets are on the next pages (they were cut off at 100).
+  const ticketList = usePagedList([...PK.tickets, "list", query], (cursor) =>
+    unwrap(
+      api.GET("/api/v1/platform/support/tickets", {
+        params: { query: { ...query, ...(cursor ? { cursor } : {}) } },
+      }),
+    ),
   );
-  return <TicketTable tickets={tickets} caption={t("title")} />;
+  return (
+    <div className="space-y-4">
+      <TicketTable tickets={ticketList.state} caption={t("title")} />
+      <ShowMore list={ticketList} />
+    </div>
+  );
 }

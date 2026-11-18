@@ -1000,11 +1000,15 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
     ...(dayBound(filters.from, false) ? { from: dayBound(filters.from, false) as string } : {}),
     ...(dayBound(filters.to, true) ? { to: dayBound(filters.to, true) as string } : {}),
   };
-  const events = useApiQuery(
-    [...PK.audit, "list", query],
-    async () =>
-      (await unwrap(api.GET("/api/v1/platform/audit/events", { params: { query } }))).data,
+  // FR-PLT-029: the log is cursor-paged; older events are on the next pages.
+  const eventList = usePagedList([...PK.audit, "list", query], (cursor) =>
+    unwrap(
+      api.GET("/api/v1/platform/audit/events", {
+        params: { query: { ...query, ...(cursor ? { cursor: Number(cursor) } : {}) } },
+      }),
+    ),
   );
+  const events = eventList.state;
   const verify = useApiMutation<void, PlatformAuditVerify>(() =>
     unwrap(api.POST("/api/v1/platform/audit/verify")),
   );
@@ -1213,6 +1217,7 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
         emptyTitle={t("emptyTitle")}
         emptyBody={t("emptyBody")}
       />
+      <ShowMore list={eventList} />
     </div>
   );
 }
