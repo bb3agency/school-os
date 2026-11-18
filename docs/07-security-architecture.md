@@ -231,7 +231,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | attendance_eligibility.read (FT-07: board attendance % against the threshold, below-threshold list and A4 sheet, condonation register; the attendance letter register and its A4 letters, wave F10; information only, never blocks an admit card or exam) | — | ✓ | ✓ | — | — | ✓ | S | — | — |
 | attendance_eligibility.manage (FT-07: counting window and classes; condonation register: reason category, supporting document, sent / accepted / rejected as recorded by staff; issuing attendance letters to parents, wave F10) | — | ✓ | — | — | — | ✓ | — | — | — |
 | attendance_eligibility.recommend (FT-07: the principal's recommendation on a condonation request) | — | ✓ | — | — | — | — | — | — | — |
-| report_card.read (FT-04: report-card batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D89) | — | ✓ | — | — | — | ✓ | S | — | — |
+| report_card.read (FT-04: report-card batches, A4 print previews and the stored PDFs; S = the class teacher's sections; D89) | — | ✓ | ✓ | — | — | ✓ | S | — | — |
 | report_card.remark (FT-04: the class teacher's typed remark per student and term; length-limited, Aadhaar-checked, never derived from flags or behaviour notes; D89) | — | ✓ | — | — | — | — | S | — | — |
 | report_card.generate (FT-04: generate and regenerate a section's report cards from locked exams only; school-wide; D89) | — | ✓ | — | — | — | ✓ | — | — | — |
 | report_card.approve (FT-04: approve and release a section's report cards, and the report-card settings: rank on or off, letterhead logo; D89) | — | ✓ | — | — | — | — | — | — | — |

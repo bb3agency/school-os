@@ -56,7 +56,9 @@ from app.authz.catalog import system_roles
 #   class teacher and teacher scoped; exam.schedule.manage: principal, office admin, exam
 #   coordinator; ADR-0074, FR-EXM-001)
 # + F10 FM-09 fee follow-up log (fee.followup.record: principal, accountant; ADR-0073)
-PINNED = "d948cc660180e85255783275a306e19da75033050ed441c3b0943d43d03f60d9"
+# + D97 (owner decision 2026-11-18): report_card.read for office admin, school-wide, so the
+#   report card share panel (FR-PUB-028) is reachable.
+PINNED = "f1a528bf5434dcf0999dfb30693eca14a506a29873834c3ca915234fad0d7323"
 
 
 def fingerprint() -> str:
