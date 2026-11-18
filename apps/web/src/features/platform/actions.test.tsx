@@ -257,6 +257,20 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     expect(next?.url.searchParams.get("tenant_id")).toBe(T);
   });
 
+  it("subscription tab: an operator who cannot read plans sees the plan code, not an id", async () => {
+    // platform_engineer: tenants.read but neither subscriptions.read nor plans.manage.
+    stub.routes["GET /bff/api/v1/platform/me"] = () =>
+      Response.json({
+        ...ME,
+        roles: ["platform_engineer"],
+        permissions: ["platform.tenants.read"],
+      });
+    stub.routes["GET /bff/api/v1/platform/plans"] = () => problem(403, "forbidden");
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="subscription" />);
+    expect(await screen.findByText("standard")).toBeVisible();
+    expect(screen.queryByText(SUB.plan_id.slice(0, 8))).toBeNull();
+  });
+
   it("suspend needs a reason of 10+ characters and posts it with CSRF", async () => {
     stub.routes[`POST /bff/api/v1/platform/tenants/${T}/suspend`] = () =>
       Response.json({ ...DETAIL, tenant_status: "suspended" });

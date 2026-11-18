@@ -601,9 +601,15 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
   const t = useTranslations("platform.subscriptions");
   const tsub = useTranslations("status.subscription");
   const locale = useLocale();
-  const { nameOf } = usePlanDirectory();
+  const { nameOf: planName, plans } = usePlanDirectory();
   const sub = school.subscription;
   if (!sub) return <p className="text-sm text-ink-muted">{t("none")}</p>;
+  // GET /plans needs subscriptions.read or plans.manage; without it the current plan is named
+  // by the code the school detail carries, never by a cut-off id.
+  const nameOf = (planId: string) =>
+    !plans.some((plan) => plan.id === planId) && planId === sub.plan_id && school.plan_code
+      ? school.plan_code
+      : planName(planId);
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-label-value gap-x-6 gap-y-2 text-sm">
