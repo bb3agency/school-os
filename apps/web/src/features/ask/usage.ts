@@ -44,7 +44,8 @@ export function showsNumbers(usage: Usage | undefined): usage is Usage & { answe
 /** Share of the included answers used, 0-100 (rounded down); null without a bundle. */
 export function usedPercent(usage: Usage): number | null {
   if (usage.answers_used == null || usage.included_answers == null) return null;
-  return Math.min(100, Math.floor((usage.answers_used / usage.included_answers) * 100));
+  // Multiply first: (29 / 100) * 100 is 28.999… in floating point and would floor to 28.
+  return Math.min(100, Math.floor((usage.answers_used * 100) / usage.included_answers));
 }
 
 export type UsageBanner =
