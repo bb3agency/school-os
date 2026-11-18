@@ -47,7 +47,7 @@ from app.knowledge.domain import (
     TurnEvent,
 )
 from app.knowledge.gateway import wire
-from app.knowledge.gateway.budget import Admission, BudgetGuard
+from app.knowledge.gateway.budget import DEFERRED_KEEP_S, Admission, BudgetGuard
 from app.knowledge.gateway.codec import AnthropicCodec, Codec, ImageInput, Prepared
 from app.knowledge.gateway.errors import (
     AiDisabled,
@@ -532,7 +532,9 @@ class Gateway:
             self._guard.release(call.admission)  # nothing billed: free the reservation
         else:
             try:
-                after = self._guard.settle(call.admission, cost)
+                # The id is kept as long as a deferred retry may come (a settlement that landed
+                # before its reply was lost must never count twice; audit Q1-5).
+                after = self._guard.settle(call.admission, cost, keep_ms=DEFERRED_KEEP_S * 1000)
             except KVUnavailable:
                 # The store flapped after a billed call: the sink queues the settlement (outbox)
                 # and the worker settles the same reservation later (idempotent; audit W3-10).
