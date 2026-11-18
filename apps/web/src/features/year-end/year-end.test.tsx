@@ -221,6 +221,16 @@ describe("year-end screen (FR-YRE-019)", () => {
     await user.selectOptions(picker, SECTION.id);
     expect(await screen.findByText("Only the principal can confirm results.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
+    // Only people who run the promotion flow get its link (FR-YRE-009).
+    expect(screen.queryByRole("link", { name: "Promote students to the next year" })).toBeNull();
+  });
+
+  it("links on to the promotion flow for those who promote (FR-YRE-008, FR-YRE-009)", async () => {
+    school(["year_result.read", "tenant.structure.manage"]);
+    renderWithIntl(<YearEndScreen />);
+    expect(
+      await screen.findByRole("link", { name: "Promote students to the next year" }),
+    ).toHaveAttribute("href", "/settings/structure/promotions");
   });
 });
 
