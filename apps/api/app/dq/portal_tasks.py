@@ -256,11 +256,11 @@ def send_reminders(session: Session, *, today: dt.date | None = None) -> int:
     sent the same step first wins and this one leaves no task or notification behind."""
     day = today or today_ist()
     tenant_id = repo.current_tenant(session)
-    years = [
-        y
-        for y in tenancy.list_academic_years(session, include_archived=False)
-        if y.ends_on >= day - dt.timedelta(days=cal.MAX_LEAD_DAY)
-    ]
+    # An event may close long after its academic year ends (the calendar file allows dates up
+    # to two years after the year starts, e.g. the UDISE+ progression in July), so the year's
+    # end date says nothing about whether its events are still due: every live year is read
+    # and closed windows are skipped per event below.
+    years = tenancy.list_academic_years(session, include_archived=False)
     ctx = system_context(tenant_id)
     cache: dict[str, tuple[int, int]] = {}
     followup_cache: dict[str, int] = {}
@@ -269,6 +269,8 @@ def send_reminders(session: Session, *, today: dt.date | None = None) -> int:
     sent = 0
     for event in events_in_force(session, years):
         left = cal.days_left(event.window, day)
+        if left < 0 or left > max(event.lead_days, default=-1):
+            continue  # closed, or before its first lead day
         lead = cal.due_lead_day(
             event.lead_days, left, repo.sent_lead_days(session, event.year.id, event.key)
         )
