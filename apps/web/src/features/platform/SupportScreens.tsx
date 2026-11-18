@@ -143,6 +143,8 @@ export interface TicketFilters {
 
 /** Channels an operator logs a ticket from; the school's own tickets come in as `app`. */
 const OPERATOR_CHANNELS = ["email", "phone", "whatsapp"] as const;
+/** Channels a ticket can show: the operator ones plus "app" (opened by the school). */
+const SHOWN_CHANNELS = ["app", ...OPERATOR_CHANNELS] as const;
 
 const newTicketSchema = z.object({
   tenant_id: uuid,
@@ -496,8 +498,8 @@ export function PlatformTicketScreen({ ticketId }: { ticketId: string }) {
             </dd>
             <dt className="text-ink-muted">{t("channel")}</dt>
             <dd>
-              {(OPERATOR_CHANNELS as readonly string[]).includes(data.channel)
-                ? t(`channels.${data.channel as (typeof OPERATOR_CHANNELS)[number]}`)
+              {(SHOWN_CHANNELS as readonly string[]).includes(data.channel)
+                ? t(`channels.${data.channel as (typeof SHOWN_CHANNELS)[number]}`)
                 : data.channel}
             </dd>
             <dt className="text-ink-muted">{t("assignee")}</dt>

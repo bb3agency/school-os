@@ -1758,6 +1758,7 @@
       "newTicketBody": "SchoolOS బయట వచ్చిన అభ్యర్థనల కోసం.",
       "channel": "ఎలా వచ్చింది",
       "channels": {
+        "app": "యాప్‌లో",
         "email": "ఈమెయిల్",
         "phone": "ఫోన్",
         "whatsapp": "వాట్సాప్"

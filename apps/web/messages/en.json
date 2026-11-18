@@ -1758,6 +1758,7 @@
       "newTicketBody": "For requests that arrived outside SchoolOS.",
       "channel": "Received by",
       "channels": {
+        "app": "In the app",
         "email": "Email",
         "phone": "Phone",
         "whatsapp": "WhatsApp"
