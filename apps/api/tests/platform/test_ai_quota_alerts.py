@@ -70,7 +70,8 @@ def _notifications(admin: Engine, tid: uuid.UUID) -> list[dict[str, Any]]:
     with admin.connect() as c:
         rows = c.execute(
             text(
-                "SELECT n.template_key, n.params, n.dedupe_key, r.key AS role "
+                "SELECT n.template_key, n.params, n.dedupe_key, n.resource_type, n.resource_id, "
+                "r.key AS role "
                 "FROM ops.notifications n "
                 "JOIN core.membership_roles mr ON mr.membership_id = n.recipient_membership_id "
                 "AND mr.tenant_id = n.tenant_id "
@@ -211,6 +212,8 @@ def test_Q16_school_side_pull_notifies_owner_and_principal_once(
     assert {n["params"]["level"] for n in near} == {"near"}
     assert {n["params"]["included"] for n in near} == {included}
     assert {n["dedupe_key"] for n in near} == {f"billing.ai_quota:{month:%Y-%m}:80"}
+    # Q3: the notice opens Settings > Plan and billing (web LIST_LINKS plan_billing).
+    assert {(n["resource_type"], n["resource_id"]) for n in near} == {("plan_billing", tid)}
 
     _answers(tid, month + dt.timedelta(days=1), included)
     _check(tid, month)
