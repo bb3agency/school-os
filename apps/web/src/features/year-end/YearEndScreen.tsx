@@ -50,9 +50,17 @@ export function YearEndScreen() {
         description={t("description")}
         actions={
           allowed ? (
-            <ButtonLink href="/year-end/progression" variant="secondary">
-              {t("progressionLink")}
-            </ButtonLink>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="/year-end/progression" variant="secondary">
+                {t("progressionLink")}
+              </ButtonLink>
+              {/* FR-YRE-008/009: confirmed results pre-fill the promotion screen's held-back list. */}
+              {can(YEAR_END_PERM.promote) ? (
+                <ButtonLink href="/settings/structure/promotions" variant="secondary">
+                  {t("promotionsLink")}
+                </ButtonLink>
+              ) : null}
+            </div>
           ) : null
         }
       />

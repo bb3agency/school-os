@@ -9,6 +9,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { components } from "@schoolos/api-client";
 import { a11yAnswer, a11yFallback } from "./a11y-api";
+import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
@@ -894,6 +895,7 @@ async function startApi(): Promise<Server> {
       resetF4();
       resetF12();
       resetMoney();
+      resetAcademics();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -906,6 +908,9 @@ async function startApi(): Promise<Server> {
     }
     if (url.pathname === "/__e2e/f4/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF4Write()));
+    }
+    if (url.pathname === "/__e2e/academics/last-admit" && method === "GET") {
+      return send(response, 200, JSON.stringify(lastAcademicsAdmit()));
     }
     if (url.pathname === "/__e2e/f12/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF12Write()));
@@ -985,6 +990,8 @@ async function startApi(): Promise<Server> {
       url.pathname,
       subject,
       moneyAnswer(method, url, subject, body) ??
+      // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
+      academicsAnswer(method, url, subject, body) ??
         f12Answer(
           method,
           url,

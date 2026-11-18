@@ -14,6 +14,8 @@ export const YEAR_END_PERM = {
   read: "year_result.read",
   confirm: "year_result.confirm",
   portal: "export.portal",
+  /** FR-YRE-009: students move only through the promotion flow (FR-TEN-011). */
+  promote: "tenant.structure.manage",
 } as const;
 
 type S = components["schemas"];

@@ -4,7 +4,7 @@ import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarksScreen } from "@/features/insights/MarksScreen";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, messages, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import { teachersBySubject, type Subject, type SubjectCatalogue } from "./data";
 import { SubjectsScreen } from "./SubjectsScreen";
@@ -207,10 +207,21 @@ describe("subjects screen (FR-MRK-026..029)", () => {
     stub.routes[`POST /bff/api/v1/academic-years/${YEAR}/subject-mapping`] = () =>
       Response.json({ mapped: 12, exams: 2 });
     const user = userEvent.setup();
-    renderWithIntl(<SubjectsScreen />);
+    const client = testQueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderWithIntl(<SubjectsScreen />, "en", client);
     await user.click(await screen.findByRole("button", { name: t.mapping.preview }));
     await user.click(await screen.findByRole("button", { name: "Link 12 marks" }));
     expect(await screen.findByText(/Linked 12 marks/)).toBeVisible();
+    // The linked papers show on the marks grid and report cards: those keys refetch (Q3 journey).
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        ["staff", "exams"],
+        ["staff", "marks"],
+        ["staff", "report-cards"],
+      ]),
+    );
     const [call] = stub.callsTo(`POST /bff/api/v1/academic-years/${YEAR}/subject-mapping`);
     expect(JSON.parse(String(call?.body))).toEqual({
       class_id: CLASS,

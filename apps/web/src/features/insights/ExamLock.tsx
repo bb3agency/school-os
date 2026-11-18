@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField } from "@/components/ui/Input";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { RC_KEYS } from "@/features/report-cards/data";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
@@ -52,6 +53,8 @@ export function ExamLockPanel({ exam, section }: { exam: Exam; section: string }
       queryClient.invalidateQueries({ queryKey: KEYS.exams }),
       queryClient.invalidateQueries({ queryKey: KEYS.marks(section, exam.id) }),
       queryClient.invalidateQueries({ queryKey: KEYS.marksHistory(section, exam.id) }),
+      // Report card readiness lists the exam's lock state.
+      queryClient.invalidateQueries({ queryKey: RC_KEYS.all }),
     ]);
   }
 

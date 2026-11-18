@@ -138,6 +138,8 @@ export const KEYS = {
   month: (section: string, month: string) =>
     ["staff", "attendance", "month", section, month] as const,
   exams: ["staff", "exams"] as const,
+  /** Prefix of every marks grid and marks history query (all sections and exams). */
+  marksAll: ["staff", "marks"] as const,
   marks: (section: string, exam: string) => ["staff", "marks", section, exam] as const,
   marksHistory: (section: string, exam: string) =>
     ["staff", "marks", section, exam, "history"] as const,
