@@ -18,9 +18,10 @@ import { LoadGate } from "@/features/insights/parts";
 import { downloadSheet } from "@/features/sheets/download";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
 import { Link } from "@/i18n/navigation";
-import { newIdempotencyKey, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
+import { useIntentKey } from "@/lib/forms";
 import {
   ATTENDANCE_PERM,
   CERTIFICATE_PERM,
@@ -418,7 +419,16 @@ function SchemeForm({
       ) : null}
       {query ? (
         <LoadGate data={list}>
-          {(data) => <AttendanceCard data={data} query={query} canIssue={canIssue} />}
+          {(data) => (
+            // Another list (from the cache, without a loading state between) starts with no
+            // students chosen and no earlier result: ticks never carry over to other students.
+            <AttendanceCard
+              key={PACK_KEYS.attendance(query).join("|")}
+              data={data}
+              query={query}
+              canIssue={canIssue}
+            />
+          )}
         </LoadGate>
       ) : null}
     </div>
@@ -631,14 +641,19 @@ function BulkCertificates({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const [result, setResult] = useState<SchemeCertificates | null>(null);
-  const [key] = useState(newIdempotencyKey);
+  // One key per intent: a retry of the same students reuses it (the API replays), another
+  // choice after a refusal gets a new one (the API refuses a key reused with another body).
+  const intent = useIntentKey();
   async function issue() {
     setBusy(true);
     setError(undefined);
     try {
+      const key = intent.next({ schemeKey, studentIds: [...studentIds].sort() });
       setResult(await packApi.issueCertificates(api, schemeKey, studentIds, key));
+      intent.succeeded();
       setConfirming(false);
     } catch (failure) {
+      intent.failed(failure);
       setError(failure);
     } finally {
       setBusy(false);
