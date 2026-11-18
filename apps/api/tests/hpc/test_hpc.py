@@ -236,6 +236,38 @@ def test_FR_HPC_004_format_key_is_kept_once_entries_exist(school: Any) -> None:
     assert err.value.code == "hpc_entries_exist"
 
 
+def test_FR_HPC_004_entries_of_a_student_who_left_still_keep_the_key(
+    school: Any, admin_engine: Engine
+) -> None:
+    """Q1: the guard looks at the entries keyed in the class's sections, not only at the
+    students enrolled there now."""
+    _ready(school)
+    _save(
+        school,
+        S.ct_ctx(school),
+        [HpcEntryIn(student_id=school.ids["a1"], item_key="numbers", level=2)],
+    )
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.enrollments SET status = 'transferred' "
+                "WHERE tenant_id = :t AND student_id = :s"
+            ),
+            {"t": school.tenant_id, "s": school.ids["a1"]},
+        )
+    with pytest.raises(Conflict) as err:
+        _run(
+            school,
+            _exam(school),
+            service.set_class_format,
+            school.ids["year"],
+            school.ids["class_ix"],
+            HpcClassFormatWrite(format_key="parakh-middle"),
+            expected_version=None,
+        )
+    assert err.value.code == "hpc_entries_exist"
+
+
 # --- entry grid (FR-HPC-007..FR-HPC-016) ---------------------------------------------------------
 
 

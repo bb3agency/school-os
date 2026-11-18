@@ -358,7 +358,9 @@ def set_class_format(
             session, academic_year_id=year.id, section_ids=[s.id for s in class_sections]
         )
         ids = {e.student_id for e in enrolled}
-        if repo.entries_of_format_exist(session, year.id, ids, row.format_key):
+        if repo.entries_of_format_exist(
+            session, year.id, ids, row.format_key, section_ids=[s.id for s in class_sections]
+        ):
             raise Conflict(
                 "Entries were already keyed in with the class's current format. Keep it for "
                 "this year.",
