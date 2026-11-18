@@ -31,7 +31,9 @@ import { Figure, MonoTime } from "./pills";
 import { ReasonField } from "./SubscriptionActions";
 
 /** Everything a reversal can change: this invoice, its payments, lists, the school, KPIs. */
-const INVALIDATE = [PK.invoices, PK.tenants, PK.dashboard] as const;
+// A payment or reversal re-settles the invoice and can move the subscription in or out of
+// past due (billing._settle), so the subscriptions list reloads too.
+const INVALIDATE = [PK.invoices, PK.subscriptions, PK.tenants, PK.dashboard] as const;
 
 /** Payment states as solid status pills (docs/17 §4): kept on record, or reversed. */
 const PAYMENT_PILL: Record<Payment["status"], PillVariant> = {
