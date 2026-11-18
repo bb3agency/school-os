@@ -158,7 +158,7 @@ class TenantKeysDestroyed(_Out):
 # --- academic years ------------------------------------------------------------------------
 
 
-def _check_year(label: str | None, starts_on: dt.date | None, ends_on: dt.date | None) -> None:
+def check_year_dates(label: str | None, starts_on: dt.date | None, ends_on: dt.date | None) -> None:
     if starts_on is not None and ends_on is not None and not starts_on < ends_on:
         raise ValueError("starts_on must be before ends_on")
     if label is not None:
@@ -177,7 +177,7 @@ class AcademicYearCreate(_In):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        _check_year(self.label, self.starts_on, self.ends_on)
+        check_year_dates(self.label, self.starts_on, self.ends_on)
         return self
 
 
@@ -188,7 +188,7 @@ class AcademicYearUpdate(_In):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        _check_year(self.label, self.starts_on, self.ends_on)
+        check_year_dates(self.label, self.starts_on, self.ends_on)
         return self
 
 
