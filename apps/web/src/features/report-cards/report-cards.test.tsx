@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { intlErrors, renderWithIntl, testQueryClient } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
   changedRemarks,
@@ -353,7 +353,9 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
         version: 2,
         locked: true,
       });
-    renderWithIntl(<ReportCardsScreen />);
+    const client = testQueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderWithIntl(<ReportCardsScreen />, "en", client);
     const user = await pickSection();
     await user.click(await screen.findByRole("tab", { name: "Report cards" }));
     expect(await screen.findByRole("button", { name: "Generate report cards" })).toBeDisabled();
@@ -361,6 +363,17 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/exams/${EXAM}/lock`)).toHaveLength(1),
     );
+    // The marks screen shows the same lock: its exam list and grids refetch (Q3 journey).
+    await waitFor(() => {
+      const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+      expect(keys).toEqual(
+        expect.arrayContaining([
+          ["staff", "report-cards"],
+          ["staff", "exams"],
+          ["staff", "marks"],
+        ]),
+      );
+    });
   });
 
   it("the principal approves a draft batch; print views open the API pages", async () => {
