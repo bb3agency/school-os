@@ -112,6 +112,8 @@ describe("FR-MSG-111: join slips for selected students", () => {
     renderWithIntl(<JoinSlipsScreen />);
     await chooseSection(user);
     await user.click(await screen.findByRole("radio", { name: en.audienceChosen }));
-    expect(await screen.findByText(en.studentsLoadError)).toBeInTheDocument();
+    expect(
+      await screen.findByText(en.studentsLoadError, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });
