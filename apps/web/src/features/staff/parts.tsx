@@ -58,11 +58,14 @@ export function StaffHeader({
   description,
   actions,
   crumbs = [],
+  sticky = false,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   crumbs?: { label: string; href?: string }[];
+  /** A record page (one person or enquiry): keep the header in view (docs/17 §5). */
+  sticky?: boolean;
 }) {
   const tn = useTranslations("school.nav");
   const t = useTranslations("staffRegister");
@@ -71,6 +74,7 @@ export function StaffHeader({
       title={title}
       description={description}
       actions={actions}
+      sticky={sticky}
       breadcrumb={[
         { label: tn("home"), href: "/" },
         ...(crumbs.length

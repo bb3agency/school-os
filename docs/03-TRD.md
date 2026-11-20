@@ -2885,6 +2885,20 @@ This section covers:
   - gzip as the unit;
   - the coverage rule of NFR-MNT-005.
 
+### 3.72 Sticky record headers and the component reference (NFR-A11Y-011..013) (wave F13-5; lead decision D99, PO to confirm)
+
+The last "not built yet" items of docs/17 §8 (v1.0 foundation): a record page keeps its header in
+view, `/dev/ui` shows the v1.0 components under worst-case data, and the remaining record lists
+move to `DataTableV2`.
+
+| ID | Requirement | Verification |
+|---|---|---|
+| NFR-A11Y-011 | A record page (a student, a staff member, an admissions enquiry) MUST keep its header (the name as the page's one `h1`, its status, the key facts such as class, section and admission number, and the primary actions) in view under the top bar while the record scrolls, from 768px wide up (`PageHeader sticky`, CSS `position: sticky`). It MUST NOT shift the layout (the header stays in flow; being stuck only shows a hairline), MUST NOT animate, MUST be plain (not sticky) in print and below 768px, and MUST grow the page's scroll padding by its height so a focused control is never hidden under it (WCAG 2.4.11). *(Lead decision D99, PO to confirm: sticky from md up only; phones keep the screen for the record and the bottom bar.)* | T |
+| NFR-A11Y-012 | The local design-system reference (`/dev/ui`, local development only) MUST show `DataTableV2`, `Pagination`, `FilterChips`, `ErrorSummary`, `SaveBar`, `Steps`, `ActionDialog` and `HeroFigure` under a "Demo data / Worst case" switch with worst-case synthetic data: long and one-letter names, missing values, an unbreakable e-mail address, ₹ in crores, zero, 100 rows, many filters, many errors, long step labels, and the first-use, no-results, error and loading states. | T |
+| NFR-A11Y-013 | A record list MUST use `DataTableV2` (with `Pagination` and `FilterChips` where it pages or filters), keeping its behaviour, API calls and tests; screens still on the first `DataTable` or a hand-built table are listed in docs/17 §8 until they move. | T |
+
+*As built (wave F13-5, 2026-11-20):* NFR-A11Y-011..013 are built: `StickyHeader` and `PageHeader sticky` on the student, staff member and enquiry pages (`StickyHeader.test.tsx`, `e2e/sticky-header.spec.ts`); `WorstCaseReference` on `/dev/ui` (`app/dev-ui.test.tsx`); no screen uses the first `DataTable` any more, and the promises and Autopay lists moved from hand-built tables. The rest are listed in docs/17 §8.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

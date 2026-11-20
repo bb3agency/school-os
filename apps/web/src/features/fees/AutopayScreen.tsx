@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SecretOnce } from "@/components/ui/SecretOnce";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
-import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Toggle } from "@/components/ui/Toggle";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -235,67 +235,79 @@ function NextDebit({ mandate }: { mandate: AutopayMandate }) {
 
 function MandateTable({ items, manage }: { items: readonly AutopayMandate[]; manage: boolean }) {
   const t = useTranslations("fees.autopay");
+  const columns: ColumnV2<AutopayMandate>[] = [
+    {
+      key: "student",
+      header: t("student"),
+      cell: (m) => (
+        <>
+          <Link href={`/fees/accounts/${m.account_id}`}>
+            {m.student_name ?? t("unknownStudent")}
+          </Link>
+          <span className="block text-sm text-ink-muted">
+            {[m.class_section, m.admission_no, m.mandate_code].filter(Boolean).join(" · ")}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "status",
+      header: t("status"),
+      cell: (m) => (
+        <>
+          <Pill variant={STATUS_PILL[m.status]}>{t(`statuses.${m.status}`)}</Pill>
+          <span className="block text-sm text-ink-muted">
+            {m.status === "paused" && m.pause_source
+              ? t(`pausedBy.${m.pause_source}`)
+              : m.status === "cancelled" && m.cancel_source
+                ? t(`cancelledBy.${m.cancel_source}`, {
+                    date: formatDate(m.cancelled_at) ?? "",
+                  })
+                : m.activated_at
+                  ? t("activeSince", { date: formatDate(m.activated_at) ?? "" })
+                  : null}
+          </span>
+        </>
+      ),
+    },
+    { key: "next", header: t("nextDebit"), cell: (m) => <NextDebit mandate={m} /> },
+    {
+      key: "failures",
+      header: t("failures"),
+      numeric: true,
+      cell: (m) => (
+        <>
+          <span className="num">{m.failed_debits}</span>
+          {m.last_failure_code ? (
+            <span className="block text-sm text-ink-muted">{t("lastFailed")}</span>
+          ) : null}
+        </>
+      ),
+    },
+    ...(manage
+      ? [
+          {
+            key: "actions",
+            header: <span className="sr-only">{t("actions")}</span>,
+            name: t("actions"),
+            hideable: false,
+            cell: (m: AutopayMandate) => <MandateActions mandate={m} />,
+          },
+        ]
+      : []),
+  ];
+  // The scroll region keeps its name ("Autopay mandates"); the caption is read with the table.
   return (
-    <TableScroll label={t("tableLabel")}>
-      <Table>
-        <caption className="sr-only">{t("tableCaption")}</caption>
-        <THead>
-          <Tr>
-            <Th>{t("student")}</Th>
-            <Th>{t("status")}</Th>
-            <Th>{t("nextDebit")}</Th>
-            <Th numeric>{t("failures")}</Th>
-            {manage ? (
-              <Th>
-                <span className="sr-only">{t("actions")}</span>
-              </Th>
-            ) : null}
-          </Tr>
-        </THead>
-        <TBody>
-          {items.map((m) => (
-            <Tr key={m.id}>
-              <Td>
-                <Link href={`/fees/accounts/${m.account_id}`}>
-                  {m.student_name ?? t("unknownStudent")}
-                </Link>
-                <span className="block text-sm text-ink-muted">
-                  {[m.class_section, m.admission_no, m.mandate_code].filter(Boolean).join(" · ")}
-                </span>
-              </Td>
-              <Td>
-                <Pill variant={STATUS_PILL[m.status]}>{t(`statuses.${m.status}`)}</Pill>
-                <span className="block text-sm text-ink-muted">
-                  {m.status === "paused" && m.pause_source
-                    ? t(`pausedBy.${m.pause_source}`)
-                    : m.status === "cancelled" && m.cancel_source
-                      ? t(`cancelledBy.${m.cancel_source}`, {
-                          date: formatDate(m.cancelled_at) ?? "",
-                        })
-                      : m.activated_at
-                        ? t("activeSince", { date: formatDate(m.activated_at) ?? "" })
-                        : null}
-                </span>
-              </Td>
-              <Td>
-                <NextDebit mandate={m} />
-              </Td>
-              <Td numeric>
-                <span className="num">{m.failed_debits}</span>
-                {m.last_failure_code ? (
-                  <span className="block text-sm text-ink-muted">{t("lastFailed")}</span>
-                ) : null}
-              </Td>
-              {manage ? (
-                <Td>
-                  <MandateActions mandate={m} />
-                </Td>
-              ) : null}
-            </Tr>
-          ))}
-        </TBody>
-      </Table>
-    </TableScroll>
+    <DataTableV2
+      id="fees-autopay"
+      caption={t("tableLabel")}
+      captionHidden
+      columns={columns}
+      state={{ status: "ready", data: items }}
+      rowKey={(m) => m.id}
+      emptyTitle={t("empty")}
+      stacked
+    />
   );
 }
 

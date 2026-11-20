@@ -15,7 +15,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Toggle } from "@/components/ui/Toggle";
 import { TextField } from "@/components/ui/Input";
 import { Select, SelectField } from "@/components/ui/Select";
-import { DataTable, type Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Label } from "@/components/ui/Label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Value } from "@/components/ui/Value";
@@ -452,7 +452,7 @@ function ClassesCard({
     sections.status === "ready"
       ? String(sections.data.filter((row) => row.class_id === classId).length)
       : null;
-  const columns: Column<SchoolClass>[] = [
+  const columns: ColumnV2<SchoolClass>[] = [
     {
       key: "name",
       header: ts("classes.colName"),
@@ -511,7 +511,7 @@ function ClassesCard({
         ) : undefined
       }
     >
-      <DataTable
+      <DataTableV2
         caption={ts("classes.title")}
         captionHidden
         columns={columns}
@@ -808,7 +808,7 @@ function SectionsCard({
     const parent = classById.get(row.class_id);
     return parent ? classLabel(parent, locale) : null;
   };
-  const columns: Column<Section>[] = [
+  const columns: ColumnV2<Section>[] = [
     {
       key: "class",
       header: ts("sections.colClass"),
@@ -888,7 +888,7 @@ function SectionsCard({
       {years.status === "ready" && yearList.length === 0 ? (
         <Alert tone="info">{t("sections.needYear")}</Alert>
       ) : (
-        <DataTable
+        <DataTableV2
           caption={ts("sections.title")}
           captionHidden
           columns={columns}

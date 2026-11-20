@@ -9,7 +9,6 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { DataTable, type Column } from "@/components/ui/Table";
 import { Value } from "@/components/ui/Value";
 import { Pager, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
@@ -105,7 +104,7 @@ export function UsersScreen() {
     },
   ];
 
-  const roleColumns: Column<StaffRole>[] = [
+  const roleColumns: ColumnV2<StaffRole>[] = [
     {
       key: "name",
       header: t("colRole"),
@@ -181,7 +180,7 @@ export function UsersScreen() {
       />
       {roles.fetchStatus !== "idle" || roles.data ? (
         <Card title={t("rolesTitle")} description={t("rolesDescription")}>
-          <DataTable
+          <DataTableV2
             stacked
             caption={t("rolesTitle")}
             captionHidden

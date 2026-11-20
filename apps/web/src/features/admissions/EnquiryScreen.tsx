@@ -565,6 +565,7 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
     <AdmissionsHeader
       title={e?.child_first_name ?? t("title")}
       crumbs={[{ label: e?.child_first_name ?? t("title") }]}
+      sticky={Boolean(e)}
       actions={
         e && access.manage && e.stage !== "admitted" ? (
           <span className="flex flex-wrap gap-2">
