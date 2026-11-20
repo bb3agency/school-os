@@ -30,6 +30,7 @@ import {
   RECORD,
   SEND,
   isUnavailable,
+  MAX_CHOSEN_SLIPS,
   sectionSlipsHref,
   type Category,
   type Message,
@@ -38,6 +39,9 @@ import {
   type RevokeLinkOut,
 } from "./data";
 import { CLOSURE_SEND } from "./reach-data";
+
+/** Listing a section's students for the slip picker (FR-MSG-111). */
+const STUDENT_READ = "student.read_basic";
 import { AutomaticCard, BroadcastsCard } from "./BroadcastScreens";
 import { MessagingGate } from "./WhatsAppSettingsScreen";
 
@@ -400,9 +404,12 @@ export function MessagesScreen({
 }
 
 /**
- * Printable join slips for a section (US-2202 AC2; FR-MSG-009): each guardian with a mobile
- * number gets a slip in their parent language with a single-use code and the school's QR. The
- * print view opens through the BFF in a new tab (A4, two slips a page, the API's strict CSP).
+ * Printable join slips for a section or for students picked from it (US-2202 AC2; FR-MSG-009,
+ * FR-MSG-111): each guardian with a mobile number gets a slip in their parent language with a
+ * single-use code and the school's QR. The print view opens through the BFF in a new tab (A4,
+ * two slips a page, the API's strict CSP); the link carries ids only. The student picker lists
+ * the section's students the reader may see (`student.read_basic`, their scope); the API
+ * checks every chosen student against the section and the reader's reach again.
  */
 export function JoinSlipsScreen() {
   const t = useTranslations("messaging.slips");
@@ -414,10 +421,19 @@ export function JoinSlipsScreen() {
   const sections = useSectionOptions(structure);
   const [sectionId, setSectionId] = useState("");
   const [chosen, setChosen] = useState<Set<Category>>(() => new Set(CATEGORIES));
+  const [audience, setAudience] = useState<"section" | "chosen">("section");
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const allowed = can(RECORD);
+  const canPick = can(STUDENT_READ);
   const legendId = useId();
+  const audienceId = useId();
   const hintId = useId();
-  const ready = sectionId !== "" && chosen.size > 0;
+  const picking = canPick && audience === "chosen";
+  const pickedIds = [...picked];
+  const ready =
+    sectionId !== "" &&
+    chosen.size > 0 &&
+    (!picking || (pickedIds.length > 0 && pickedIds.length <= MAX_CHOSEN_SLIPS));
   return (
     <div className="space-y-5">
       <PageHeader
@@ -437,7 +453,10 @@ export function JoinSlipsScreen() {
             <SelectField
               label={t("section")}
               value={sectionId}
-              onChange={(event) => setSectionId(event.target.value)}
+              onChange={(event) => {
+                setSectionId(event.target.value);
+                setPicked(new Set());
+              }}
               placeholder={t("chooseSection")}
               options={sections}
             />
@@ -465,28 +484,55 @@ export function JoinSlipsScreen() {
                 </div>
               ))}
             </fieldset>
+            {canPick ? (
+              <fieldset aria-labelledby={audienceId} className="space-y-2">
+                <legend id={audienceId} className="font-semibold text-ink">
+                  {t("audience")}
+                </legend>
+                {(["section", "chosen"] as const).map((value) => (
+                  <div key={value} className="flex min-h-8 items-center gap-2">
+                    <input
+                      id={`slip-audience-${value}`}
+                      type="radio"
+                      name="slip-audience"
+                      className="size-5"
+                      checked={audience === value}
+                      onChange={() => setAudience(value)}
+                    />
+                    <label htmlFor={`slip-audience-${value}`}>
+                      {value === "section" ? t("audienceSection") : t("audienceChosen")}
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+            ) : null}
+            {picking && sectionId !== "" ? (
+              <SlipStudentPicker sectionId={sectionId} picked={picked} onChange={setPicked} />
+            ) : null}
             <p id={hintId} className="text-sm text-ink-muted">
               {t("hint")}
             </p>
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
               {ready ? (
                 <a
-                  href={sectionSlipsHref(sectionId, [...chosen])}
+                  href={sectionSlipsHref(sectionId, [...chosen], picking ? pickedIds : [])}
                   target="_blank"
                   rel="noopener"
                   aria-describedby={hintId}
                   className={buttonClasses("primary")}
                 >
                   <Icon name="file" className="size-4" />
-                  {t("print")}
+                  {picking ? t("printChosen") : t("print")}
                 </a>
               ) : (
                 <>
                   <Button disabled aria-disabled>
                     <Icon name="file" className="size-4" />
-                    {t("print")}
+                    {picking ? t("printChosen") : t("print")}
                   </Button>
-                  <p className="text-sm text-ink-muted">{t("chooseFirst")}</p>
+                  <p className="text-sm text-ink-muted">
+                    {picking ? t("chooseStudentsFirst") : t("chooseFirst")}
+                  </p>
                 </>
               )}
             </div>
@@ -494,5 +540,96 @@ export function JoinSlipsScreen() {
         </Card>
       )}
     </div>
+  );
+}
+
+/**
+ * FR-MSG-111: the section's students (current year, the reader's scope; at most
+ * MAX_CHOSEN_SLIPS listed) with a tick each. Names stay on screen only; the print link carries
+ * the student ids.
+ */
+function SlipStudentPicker({
+  sectionId,
+  picked,
+  onChange,
+}: {
+  sectionId: string;
+  picked: ReadonlySet<string>;
+  onChange: (next: Set<string>) => void;
+}) {
+  const t = useTranslations("messaging.slips");
+  const api = useBffClient("staff");
+  const legendId = useId();
+  const students = useApiQuery(["staff", "messaging", "slip-students", sectionId], () =>
+    unwrap(
+      api.GET("/api/v1/students", {
+        params: { query: { section_id: sectionId, limit: MAX_CHOSEN_SLIPS } },
+      }),
+    ),
+  );
+  if (students.status === "loading") {
+    return <p className="text-sm text-ink-muted">{t("loadingStudents")}</p>;
+  }
+  if (students.status !== "ready") {
+    return (
+      <Alert tone="danger" title={t("studentsLoadError")}>
+        {null}
+      </Alert>
+    );
+  }
+  const rows = students.data.data;
+  if (rows.length === 0) {
+    return <p className="text-sm text-ink-muted">{t("noStudents")}</p>;
+  }
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(picked);
+    if (on) next.add(id);
+    else next.delete(id);
+    onChange(next);
+  };
+  return (
+    <fieldset aria-labelledby={legendId} className="space-y-2">
+      <legend id={legendId} className="font-semibold text-ink">
+        {t("students")}
+      </legend>
+      <p className="text-sm text-ink-muted">{t("studentsHint")}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onChange(new Set(rows.map((row) => row.id)))}
+        >
+          {t("selectAll")}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => onChange(new Set())}>
+          {t("clearAll")}
+        </Button>
+        <p className="num text-sm text-ink" aria-live="polite">
+          {t("chosenCount", { count: picked.size })}
+        </p>
+      </div>
+      <ul className="max-h-80 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+        {rows.map((row) => (
+          <li key={row.id} className="flex min-h-8 items-center gap-2">
+            <input
+              id={`slip-student-${row.id}`}
+              type="checkbox"
+              className="size-5"
+              checked={picked.has(row.id)}
+              onChange={(event) => toggle(row.id, event.target.checked)}
+            />
+            <label htmlFor={`slip-student-${row.id}`} className="min-w-0">
+              <span className="break-words">{row.display_name ?? t("unnamed")}</span>
+              {row.admission_no ? (
+                <span className="ml-2 font-mono text-sm text-ink-muted">{row.admission_no}</span>
+              ) : null}
+            </label>
+          </li>
+        ))}
+      </ul>
+      {students.data.next_cursor ? (
+        <p className="text-sm text-ink-muted">{t("tooMany", { max: MAX_CHOSEN_SLIPS })}</p>
+      ) : null}
+    </fieldset>
   );
 }
