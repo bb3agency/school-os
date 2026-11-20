@@ -967,7 +967,7 @@ Conventions from 09 §2 apply (problem+json, `Idempotency-Key` on creating POSTs
 | GET | `/platform/usage/limit-alerts` | `platform.usage.read` | 200 | `period` (`current` default, or `previous`): each plan-limit crossing in each school's current (previous) billing period, newest first (`PlanLimitAlertOut`: `tenant_id`, `metric`, `threshold`, `period_start`, `usage_value`, `limit_value`, `crossed_at`); 422 for another `period`; not audited (§5.10, D57) |
 | GET | `/platform/tenants/{tenant_id}/billing-account` | `platform.subscriptions.read` or `platform.invoices.read` | 200 | |
 | PUT | `/platform/tenants/{tenant_id}/billing-account` | `platform.subscriptions.manage` ᴿ | 200 | Affects future invoices only |
-| GET | `/platform/plans` · `/platform/plans/{plan_id}` | `platform.subscriptions.read` or `platform.plans.manage` | 200 | |
+| GET | `/platform/plans` · `/platform/plans/{plan_id}` | `platform.subscriptions.read`, `platform.plans.manage` or `platform.tenants.provision` | 200 | Provisioners read the catalogue to pick the school's plan (F13, lead decision D99, PO to confirm) |
 | POST | `/platform/plans` | `platform.plans.manage` ᴿ | 201 | Creates a draft (new code or new version) |
 | PATCH | `/platform/plans/{plan_id}` | `platform.plans.manage` ᴿ | 200 | Drafts only; `If-Match` = `row_version` ETag required (400 `if_match_required`; 412 when stale) |
 | POST | `/platform/plans/{plan_id}/publish` · `/retire` | `platform.plans.manage` ᴿ | 200 | |

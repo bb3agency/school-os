@@ -662,8 +662,12 @@ def put_billing_account(
 
 # --- plans ------------------------------------------------------------------------------------
 
+# F13 (D99, FR-UX-NAV-001): provisioners pick the school's plan, so they read the catalogue too.
 PlanRead = Depends(
-    require_platform("platform.subscriptions.read", any_of=("platform.plans.manage",))
+    require_platform(
+        "platform.subscriptions.read",
+        any_of=("platform.plans.manage", "platform.tenants.provision"),
+    )
 )
 
 

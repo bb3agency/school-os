@@ -10,11 +10,16 @@ import type { SessionKind } from "@/lib/bff/session-client";
 import { AppShell } from "./AppShell";
 import { SCHOOL_ACTIONS, bottomBarFor } from "./school-actions";
 
-interface SchoolNavItem extends NavItem {
+export interface SchoolNavItem extends NavItem {
   /** Effective permission (or any of several) needed to see the item (UX only: the API checks every call). */
   permission?: string | readonly string[];
   /** A per-school feature the item belongs to: shown only while it is on for the school. */
   feature?: keyof SchoolFeatures;
+  /**
+   * Where the entry opens, by permission, tried in order (e.g. a counts-only holder opens the
+   * reports page of the same area); none held: `href`.
+   */
+  landing?: ReadonlyArray<{ permission: string | readonly string[]; href: string }>;
 }
 
 /** Per-school features switched on by SchoolOS (UX only: their API routes answer 404 while off). */
@@ -37,7 +42,7 @@ export interface SchoolFeatures {
   senior?: boolean;
 }
 
-interface SchoolNavSection {
+export interface SchoolNavSection {
   id: string;
   items: SchoolNavItem[];
 }
@@ -50,41 +55,16 @@ export interface ShellAccount {
   roles?: readonly string[] | null;
 }
 
+/** `t` from `useTranslations()` (the labels of the menu). */
+export type NavTranslate = ReturnType<typeof useTranslations<never>>;
+
 /**
- * School office console chrome (AppShell, docs/17 §5.2): one sidebar with the school, the
- * grouped menu and the signed-in account; a top bar with the bell and the language switch.
- * `permissions` (from GET /me) hides menu items the user cannot use; null shows all.
- * Hiding is never a security control: every API route checks its permission.
+ * The school sidebar, every entry with the permission (any of several) and per-school feature
+ * it needs. Each entry's permission matches what the API asks of its landing page's calls; the
+ * vitest suite nav-access.test.ts checks it for every system role against
+ * route-permissions.json (generated from the API, FR-UX-NAV-001).
  */
-export function SchoolShell({
-  children,
-  topbarActions,
-  account = null,
-  schoolName = null,
-  permissions = null,
-  canSwitchSchool = false,
-  languages = null,
-  features = {},
-  banner,
-}: {
-  children: ReactNode;
-  /** Top bar tools before the language switch (the notification bell). */
-  topbarActions?: ReactNode;
-  /** Who is signed in ("Lock now" and the idle warning come with it); null: none shown. */
-  account?: ShellAccount | null;
-  /** The active school's name (GET /me/schools), shown at the top of the sidebar. */
-  schoolName?: string | null;
-  permissions?: readonly string[] | null;
-  canSwitchSchool?: boolean;
-  /** The school's languages from GET /me `settings` (first is the default; FR-TEN-012). */
-  languages?: readonly string[] | null;
-  /** Features switched on for this school; items of a feature that is off are hidden. */
-  features?: SchoolFeatures;
-  /** Platform announcements (FR-PLT-026), shown above the page. */
-  banner?: ReactNode;
-}) {
-  const t = useTranslations();
-  const tr = useTranslations("school.users.roles");
+export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
   const groups: SchoolNavSection[] = [
     {
       id: "overview",
@@ -118,10 +98,15 @@ export function SchoolShell({
           icon: "users",
         },
         {
-          // ADR-0061 (FR-ENQ-002): the admissions desk, while the school's switch is on.
+          // ADR-0061 (FR-ENQ-002): the admissions desk, while the school's switch is on. A
+          // counts-only holder (the owner, admissions.reports) opens the reports (F13, D99).
           href: "/admissions",
           label: t("admissions.nav"),
           permission: ["admissions.read", "admissions.reports"],
+          landing: [
+            { permission: "admissions.read", href: "/admissions" },
+            { permission: "admissions.reports", href: "/admissions/reports" },
+          ],
           feature: "admissions",
           icon: "clipboard",
         },
@@ -181,13 +166,8 @@ export function SchoolShell({
         {
           href: "/marks",
           label: t("marks.nav"),
-          permission: [
-            "marks.read",
-            "marks.record",
-            "exam.manage",
-            "marks.subject.read",
-            "marks.subject.record",
-          ],
+          // The marks grid needs a read permission (GET .../marks); exam.manage sets up exams.
+          permission: ["marks.read", "exam.manage", "marks.subject.read"],
           icon: "chart",
         },
         {
@@ -201,29 +181,33 @@ export function SchoolShell({
           // FT-03 / FT-04 (D89): results, remarks and printed report cards.
           href: "/report-cards",
           label: t("reportCards.nav"),
-          permission: ["report_card.read", "report_card.remark", "report_card.generate"],
+          // Every tab hangs off GET /sections/{id}/results (report_card.read or marks.read).
+          permission: ["report_card.read", "marks.read"],
           icon: "file",
         },
         {
           // ADR-0066 (FR-HPC-039): holistic progress cards, while the school's switch is on.
           href: "/hpc",
           label: t("hpc.nav"),
-          permission: ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"],
+          // hpc.setup alone has no class progress to show: it opens the setup (below).
+          permission: ["hpc.read", "hpc.record", "hpc.generate", "hpc.approve"],
           feature: "hpc",
           icon: "file",
         },
         {
-          // ADR-0066 (FR-HPC-031): where the school's settings holder turns progress cards on.
+          // ADR-0066 (FR-HPC-031): where the school's settings holder turns progress cards on
+          // and the exam coordinator (hpc.setup) picks each class's stage format.
           href: "/hpc/setup",
           label: t("hpc.navSetup"),
-          permission: "tenant.settings.manage",
+          permission: ["tenant.settings.manage", "hpc.setup"],
           icon: "settings",
         },
         {
           // ADR-0067 (FR-STF-039): the staff register, while the school's switch is on.
           href: "/staff-register",
           label: t("staffRegister.nav"),
-          permission: ["staff.read", "staff.safety.read"],
+          // GET /staff-register needs staff.read (staff.safety.read alone has no list).
+          permission: "staff.read",
           feature: "staff",
           icon: "users",
         },
@@ -355,10 +339,11 @@ export function SchoolShell({
           icon: "clipboard",
         },
         {
-          // ADR-0039, US-1901..US-1903: parents' APAAR consent decisions and forms.
+          // ADR-0039, US-1901..US-1903: parents' APAAR consent decisions and forms. The lists
+          // need apaar.consent.read (GET /apaar/consents); recording happens from them.
           href: "/apaar",
           label: t("apaar.nav"),
-          permission: ["apaar.consent.read", "apaar.consent.record"],
+          permission: "apaar.consent.read",
           icon: "check",
         },
         {
@@ -516,6 +501,7 @@ export function SchoolShell({
             "fee.refund.request",
             "fee.manage",
             "fee.collect",
+            "finance.read",
           ],
           feature: "fees",
           icon: "check",
@@ -639,7 +625,7 @@ export function SchoolShell({
           // R2-2D (US-2111, FR-PAY-010): online payment exceptions and the daily check.
           href: "/fees/reconcile/online",
           label: t("payments.nav.reconcile"),
-          permission: "fee.reconcile",
+          permission: ["fee.reconcile", "finance.read"],
           feature: "fees",
           icon: "check",
         },
@@ -859,19 +845,94 @@ export function SchoolShell({
       ],
     },
   ];
+  return groups;
+}
+
+/** Whether the holder of `permissions` (null: unknown, all shown) holds any of `permission`. */
+function holds(permissions: readonly string[] | null, permission?: string | readonly string[]) {
+  return (
+    !permission ||
+    permissions === null ||
+    (typeof permission === "string" ? [permission] : permission).some((key) =>
+      permissions.includes(key),
+    )
+  );
+}
+
+/**
+ * The entries this person sees (UX only; the API checks every call) and where each one opens:
+ * the first `landing` page whose permission they hold, else the entry's own page.
+ */
+export function visibleSchoolNav(
+  groups: readonly SchoolNavSection[],
+  permissions: readonly string[] | null,
+  features: SchoolFeatures,
+): SchoolNavSection[] {
+  return groups.map((group) => ({
+    ...group,
+    items: group.items
+      .filter((item) => allowedFor(item, permissions, features))
+      .map((item) => ({
+        ...item,
+        href:
+          permissions === null
+            ? item.href
+            : (item.landing?.find((l) => holds(permissions, l.permission))?.href ?? item.href),
+      })),
+  }));
+}
+
+function allowedFor(
+  item: Pick<SchoolNavItem, "permission" | "feature">,
+  permissions: readonly string[] | null,
+  features: SchoolFeatures,
+): boolean {
+  return (!item.feature || features[item.feature] === true) && holds(permissions, item.permission);
+}
+
+/**
+ * School office console chrome (AppShell, docs/17 §5.2): one sidebar with the school, the
+ * grouped menu and the signed-in account; a top bar with the bell and the language switch.
+ * `permissions` (from GET /me) hides menu items the user cannot use; null shows all.
+ * Hiding is never a security control: every API route checks its permission.
+ */
+export function SchoolShell({
+  children,
+  topbarActions,
+  account = null,
+  schoolName = null,
+  permissions = null,
+  canSwitchSchool = false,
+  languages = null,
+  features = {},
+  banner,
+}: {
+  children: ReactNode;
+  /** Top bar tools before the language switch (the notification bell). */
+  topbarActions?: ReactNode;
+  /** Who is signed in ("Lock now" and the idle warning come with it); null: none shown. */
+  account?: ShellAccount | null;
+  /** The active school's name (GET /me/schools), shown at the top of the sidebar. */
+  schoolName?: string | null;
+  permissions?: readonly string[] | null;
+  canSwitchSchool?: boolean;
+  /** The school's languages from GET /me `settings` (first is the default; FR-TEN-012). */
+  languages?: readonly string[] | null;
+  /** Features switched on for this school; items of a feature that is off are hidden. */
+  features?: SchoolFeatures;
+  /** Platform announcements (FR-PLT-026), shown above the page. */
+  banner?: ReactNode;
+}) {
+  const t = useTranslations();
+  const tr = useTranslations("school.users.roles");
   const allowed = (item: Pick<SchoolNavItem, "permission" | "feature">) =>
-    (!item.feature || features[item.feature] === true) &&
-    (!item.permission ||
-      permissions === null ||
-      (typeof item.permission === "string" ? [item.permission] : item.permission).some((key) =>
-        permissions.includes(key),
-      ));
-  const sections: NavSection[] = groups.map((group) => ({
+    allowedFor(item, permissions, features);
+  const visible = visibleSchoolNav(schoolNavGroups(t), permissions, features);
+  const sections: NavSection[] = visible.map((group) => ({
     id: group.id,
     label: t(`school.nav.sections.${group.id}` as "school.nav.sections.overview"),
-    items: group.items
-      .filter(allowed)
-      .map(({ href, label, exact, nested, activePattern, icon, sub, subActivePattern }) => ({
+    items: group.items.map(
+      ({ href, label, exact, nested, activePattern, icon, sub, subActivePattern }) => ({
         href,
         label,
         ...(exact ? { exact } : {}),
@@ -880,7 +941,8 @@ export function SchoolShell({
         ...(icon ? { icon } : {}),
         ...(sub ? { sub } : {}),
         ...(subActivePattern ? { subActivePattern } : {}),
-      })),
+      }),
+    ),
   }));
   // Palette quick actions and the phone bottom bar: the same filter as the menu (docs/17 §5.9).
   const actions = SCHOOL_ACTIONS.filter(allowed).map((action) => ({
