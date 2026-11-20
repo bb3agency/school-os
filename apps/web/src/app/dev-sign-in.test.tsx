@@ -91,6 +91,14 @@ describe("dev sign-in guard (local development only; SEC-004, SEC-005)", () => {
     const signIn = screen.getByRole("link", { name: "Sign in as Owner of synth-a" });
     expect(signIn).toHaveAttribute("href", "/bff/auth/login");
 
+    const operators = screen.getByRole("table", { name: "Synthetic platform operators" });
+    for (const role of ["platform_owner", "support_agent", "billing_admin", "platform_viewer"]) {
+      expect(within(operators).getByText(`synthetic|operator|${role}|1`)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole("link", { name: "Sign in as billing_admin (operator console)" }),
+    ).toHaveAttribute("href", "/bff/auth/platform/login");
+
     const ownerRow = screen.getByText("synthetic|synth-a|owner|1").closest("tr");
     expect(ownerRow).not.toBeNull();
     await user.click(within(ownerRow as HTMLElement).getByRole("button", { name: "Copy" }));

@@ -259,7 +259,8 @@ locally; the MFA-denial paths are covered by the API and BFF test suites.
 **Dev sign-in page:** under `next dev` (`make dev-host`) with a local issuer, open
 <http://localhost:3000/dev/sign-in> (the signed-out page links to it). It lists the
 synthetic subjects per school (`synth-a`, `synth-b`) and role, with "Copy" and "Sign in"
-(the normal `/bff/auth/login` flow). It is a 404 unless `NODE_ENV=development` **and**
+(the normal `/bff/auth/login` flow), and the synthetic operators per platform role (sign-in
+through `/bff/auth/platform/login`). It is a 404 unless `NODE_ENV=development` **and**
 `OIDC_ISSUER` is on a loopback or `*.localhost` host, so `next start`/production builds
 (including the compose `web` container) never serve it. `make dev-host` also prints a short
 "Sign in as" list when it starts.

@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { DEV_ROLES, DEV_SCHOOL_CODES, devSignInSchools, devSubject } from "./staff";
+import {
+  DEV_OPERATOR_ROLES,
+  DEV_ROLES,
+  DEV_SCHOOL_CODES,
+  devOperators,
+  devSignInSchools,
+  devSubject,
+} from "./staff";
 
 /**
  * The dev sign-in list must match what `make seed-synthetic` creates (apps/api/app/devtools/
@@ -15,6 +22,7 @@ const read = (path: string) => readFileSync(resolve(repo, path), "utf8").replace
 const plan = read("apps/api/app/devtools/plan.py");
 const rolesYaml = read("apps/api/app/authz/roles.yaml");
 const academic = read("apps/api/app/tenancy/academic_defaults.yaml");
+const platformRoles = read("apps/api/app/platform/roles.yaml");
 
 function constant(name: string): string {
   const match = new RegExp(`^${name}: Final = (.+)$`, "m").exec(plan);
@@ -68,6 +76,17 @@ describe("dev sign-in subjects follow the synthetic seed plan", () => {
       subject: "synthetic|synth-a|owner|1",
       count: 1,
       mfaRequired: true,
+    });
+  });
+
+  it("lists one operator per platform role in roles.yaml order (FR-SEED-001)", () => {
+    const block = platformRoles.slice(platformRoles.indexOf("\nroles:\n"));
+    const roles = [...block.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
+    expect([...DEV_OPERATOR_ROLES]).toEqual(roles);
+    expect(plan).toContain('OPERATOR_CODE: Final = "operator"');
+    expect(devOperators()[0]).toEqual({
+      role: "platform_owner",
+      subject: "synthetic|operator|platform_owner|1",
     });
   });
 });

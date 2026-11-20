@@ -57,3 +57,25 @@ export function devSignInSchools(): DevSchool[] {
     })),
   }));
 }
+
+/**
+ * Synthetic operators (FR-SEED-001): one per platform role of `apps/api/app/platform/roles.yaml`,
+ * in that order, subject `synthetic|operator|<role>|1` (`plan.py` `operator_plan`). They sign in
+ * at the operator console with the stub's `platform` issuer.
+ */
+export const DEV_OPERATOR_ROLES = [
+  "platform_owner",
+  "platform_engineer",
+  "support_agent",
+  "billing_admin",
+  "platform_viewer",
+] as const;
+
+export interface DevOperator {
+  role: (typeof DEV_OPERATOR_ROLES)[number];
+  subject: string;
+}
+
+export function devOperators(): DevOperator[] {
+  return DEV_OPERATOR_ROLES.map((role) => ({ role, subject: devSubject("operator", role, 1) }));
+}
