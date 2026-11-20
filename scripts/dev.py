@@ -27,10 +27,11 @@ WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or delet
 4. ``python -m app.devtools.seed_synthetic``: synthetic schools only (invariant 11); the tool
    refuses outside SOS_ENV=local|ci and re-running it is idempotent. ``--no-seed`` skips it.
 
-Then it prints a "Sign in as" cheat sheet (synthetic subjects from ``app.devtools.plan``, no
-database) and the dev sign-in page, http://localhost:3000/dev/sign-in. The local OIDC stub
-marks every staff sign-in as MFA, so typing a subject is enough; the app's MFA and step-up
-checks are unchanged (apps/web/README.md, "Manual verification with the dev OIDC stub").
+Then it prints a "Sign in as" cheat sheet (synthetic staff and operator subjects from
+``app.devtools.plan``, no database) and the dev sign-in page,
+http://localhost:3000/dev/sign-in. The local OIDC stub marks every staff and operator sign-in
+as MFA, so typing a subject is enough; the app's MFA and step-up checks are unchanged
+(apps/web/README.md, "Manual verification with the dev OIDC stub").
 
 HOST NAMES. docker-compose.yml gives the app containers in-network URLs (db, valkey, s3, oidc).
 Here every process is on the host, so the same settings point at localhost. The OIDC issuer is
@@ -277,10 +278,11 @@ def prepare(env: dict[str, str], *, seed: bool) -> bool:
 # stdlib-only.
 SIGN_IN_PLAN = """
 import json
-from app.devtools.plan import build_plan
+from app.devtools.plan import build_plan, operator_plan
 school = build_plan().tenants[0]
 print(json.dumps({"code": school.code,
-                  "staff": [[s.role, s.subject] for s in school.staff if s.ordinal == 1]}))
+                  "staff": [[s.role, s.subject] for s in school.staff if s.ordinal == 1],
+                  "operators": [[o.role, o.subject] for o in operator_plan()]}))
 """
 CHEAT_SHEET_ROLES = (
     "owner",
@@ -291,6 +293,7 @@ CHEAT_SHEET_ROLES = (
     "teacher",
 )
 DEV_SIGN_IN_URL = "http://localhost:3000/dev/sign-in"
+OPERATOR_SIGN_IN_URL = "http://localhost:3000/platform"
 
 
 def sign_in_lines(plan_json: str) -> list[str]:
@@ -306,6 +309,13 @@ def sign_in_lines(plan_json: str) -> list[str]:
         f"    {role.ljust(14)} {subjects[role]}" for role in CHEAT_SHEET_ROLES if role in subjects
     ]
     lines.append(f"  All roles and schools: {DEV_SIGN_IN_URL}")
+    try:
+        operators = [(str(role), str(subject)) for role, subject in plan.get("operators", [])]
+    except (ValueError, TypeError):
+        operators = []
+    if operators:
+        lines.append(f"  Operators ({OPERATOR_SIGN_IN_URL}; type the subject, no claims):")
+        lines += [f"    {role.ljust(17)} {subject}" for role, subject in operators]
     return lines
 
 

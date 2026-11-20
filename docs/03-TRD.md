@@ -2916,6 +2916,27 @@ The Q3 journeys found sidebar entries that led to a "no permission" page (the ow
 
 *As built (wave F13-3, 2026-11-20):* FR-UX-NAV-001..008 are built.
 
+### 3.74 Synthetic demo data for the control plane and the admissions desk (FR-SEED-001..012) (wave F13-1; lead decision D99, PO to confirm)
+
+Q3 found that a fresh local stack had no operators, plans, subscriptions, invoices, support tickets, announcements or admission enquiries, so those screens could not be walked or demoed. `make seed-synthetic` now fills them. Code: `app/devtools/platform_seeder.py`, `app/devtools/admissions_seeder.py`, `app/devtools/plan.py::operator_plan`, `app/platform/synthetic.py`; docs: docs/10 §11, docs/12 §3, `apps/web/README.md` "Synthetic accounts".
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-SEED-001 | Every `seed-synthetic` run MUST leave one active operator per role of `app/platform/roles.yaml`, keyed by the operator-pool subject `synthetic\|operator\|<role>\|1` and an e-mail under `operator.example.invalid`, with a generated synthetic name. The `platform_owner` is created through `operators.bootstrap_owner` only when no active owner exists, otherwise invited by the first active owner (a developer's own owner is never changed); the others are invited by it; each invited account is activated through the first-sign-in path (`platform.auth.load_operator`). | T |
+| FR-SEED-002 | It MUST create the plans `synth-standard` (shared, monthly, flat ₹4,000, published) and `synth-growth` (shared, per student, left as a draft) through `billing.create_plan` and `billing.set_plan_status`, as the synthetic billing admin. | T |
+| FR-SEED-003 | Each seeded school MUST appear on the operator Schools list: a shared-tier fleet row (`deployments`, active, healthy), a billing account with a fictional address and an `example.invalid` billing e-mail, and a subscription on `synth-standard`. | T |
+| FR-SEED-004 | The first school (and every school with an even index) MUST be active since two months before the run; the others on trial since ten days before. | T |
+| FR-SEED-005 | The fleet row, account and subscription of an existing synthetic school MUST be added by `app.platform.synthetic.ensure_school_billing` through the provisioning billing functions, audited `tenant.synthetic_registered` on the platform chain. It MUST refuse (403 `not_local`) unless `SOS_ENV` is `local` or `ci`, take the school's code, name and boards from the caller, and never read a tenant table, open a `tenant_session` or call `tenancy` (ADR-0020; `tests/platform/test_boundaries.py`). | T |
+| FR-SEED-006 | An active school MUST have its first period's invoice issued on the period start and paid in full by bank transfer five days later, and its second period's invoice issued on that period start and left unpaid, so the console shows one paid and one overdue invoice (`billing.issue_invoice`, `create_manual_draft`, `record_payment`). | T |
+| FR-SEED-007 | The first school MUST have two support tickets: one opened in the app by its office admin (control-plane row plus the school-chain `support.ticket_opened`, as the route), with an operator reply and a school reply; and one the support agent logged from a phone call, with an internal note. Texts are fixed English sentences with no personal data. | T |
+| FR-SEED-008 | Two announcements for all schools MUST exist: an information banner running now and a maintenance window starting in five days (30 days each). | T |
+| FR-SEED-009 | The first school MUST have the admissions desk on (`admissions_enabled`, seats for five classes) and ten enquiries for the current year recorded by the office admin through `admissions.service`, assigned to the office staff, covering new, contacted, visit scheduled, visited, application, interaction scheduled, offered, admission fee paid and closed-lost, with follow-ups overdue, due today and upcoming. Child first names and guardian names are generated; no enquiry has a phone number. | T |
+| FR-SEED-010 | A second run with the same arguments MUST add nothing (summary `created` empty, same counts): operators by e-mail, plans by code, school rows by school, invoices by period, payments by invoice, tickets by subject, announcements by title, enquiries by child first name, class and year, stages by the enquiry's current stage. | T |
+| FR-SEED-011 | The school and platform audit chains MUST verify after seeding; stdout stays one JSON summary with IDs, codes and counts only (a `control_plane` block with `counts` and `created`), never a name or e-mail. | T |
+| FR-SEED-012 | The seed MUST keep refusing outside `SOS_ENV` `local` or `ci` before importing anything (exit 2). `--no-control-plane` and `--no-admissions` skip the new parts. | T |
+
+*As built (wave F13-1, 2026-11-20):* FR-SEED-001..012 are built and tested in `apps/api/tests/devtools/test_seed_control_plane.py`. `make dev-host` prints the operator subjects next to the staff ones. Lead decision D99, PO to confirm: the seed now makes the first `platform_owner` on an empty local database (before, a developer ran `bootstrap_owner`); the synthetic schools get fleet rows, so they show on the operator console and its fleet views like provisioned shared-tier schools; the active school's subscription period is left as it was set two months back, so the beat's `roll_periods` and `mark_past_due` advance it and mark it past due on a running stack, as for any school.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

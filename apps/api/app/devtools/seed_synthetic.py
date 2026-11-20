@@ -15,7 +15,12 @@ enrolments and per-source values with mismatches injected at documented rates
 (:mod:`app.devtools.students`), plus rendered register pages and circulars stored through the
 documents service (``--no-documents`` skips them), and fee ledger plus WhatsApp messaging rows
 (:mod:`app.devtools.finance_seeder`; ``--no-fees-messaging`` skips them; messaging only where
-``SOS_MESSAGING_ENABLED`` makes it available). For each school a manifest of the injected
+``SOS_MESSAGING_ENABLED`` makes it available). Every run also seeds the control plane
+(:mod:`app.devtools.platform_seeder`: one operator per platform role, plans, each school's fleet
+row, billing account and subscription, issued invoices with one paid and one overdue, support
+tickets with a thread, announcements; ``--no-control-plane`` skips it) and the admissions desk
+of the first school (:mod:`app.devtools.admissions_seeder`; ``--no-admissions`` skips it;
+FR-SEED-001..012). For each school a manifest of the injected
 mismatches and the expected findings (admission numbers and rule IDs only) is written to
 ``<out-dir>/manifest-<code>.json`` (default ``.data/synthetic``, git-ignored).
 
@@ -43,8 +48,12 @@ from pydantic import ValidationError
 from app.core.config import Environment, Settings, get_settings
 
 if TYPE_CHECKING:
+    from sqlalchemy import Engine
+
     from app.core.crypto import KeyWrapper
-    from app.devtools.seeder import OwnerBootstrap
+    from app.devtools.plan import DatasetPlan
+    from app.devtools.platform_seeder import ControlPlaneSummary
+    from app.devtools.seeder import OwnerBootstrap, SeedSummary
     from app.devtools.student_seeder import Uploader
 
 ALLOWED_ENVS: Final = frozenset({Environment.LOCAL, Environment.CI})
@@ -98,6 +107,16 @@ def _parser() -> argparse.ArgumentParser:
         help="do not add fee ledger and WhatsApp messaging rows (added with students by default)",
     )
     p.add_argument(
+        "--no-control-plane",
+        action="store_true",
+        help="do not add operators, plans, subscriptions, invoices, tickets and announcements",
+    )
+    p.add_argument(
+        "--no-admissions",
+        action="store_true",
+        help="do not turn the admissions desk on in the first school or add its enquiries",
+    )
+    p.add_argument(
         "--out-dir",
         default=DEFAULT_OUT_DIR,
         help="where the per-school mismatch manifests are written",
@@ -122,6 +141,38 @@ def allowed(settings: Settings | None) -> bool:
     return settings.env in ALLOWED_ENVS
 
 
+def _owner_bootstrap(admin_url: str | None) -> tuple[OwnerBootstrap, Engine | None]:
+    """The default first-owner path, or the legacy admin connection (``--admin-database-url``)."""
+    from sqlalchemy import create_engine  # noqa: PLC0415
+
+    from app.devtools import seeder  # noqa: PLC0415
+
+    if not admin_url:
+        return seeder.PlatformOwnerBootstrap(), None
+    engine = create_engine(admin_url, pool_size=1, max_overflow=0)
+    return seeder.AdminOwnerBootstrap(engine), engine
+
+
+def _seed_extras(
+    args: argparse.Namespace, plan: DatasetPlan, summary: SeedSummary
+) -> ControlPlaneSummary | None:
+    """The first school's admissions desk and the control plane (FR-SEED-001..012)."""
+    from app.devtools import admissions_seeder, platform_seeder, seeder  # noqa: PLC0415
+
+    if not args.no_admissions:
+        first = summary.tenants[0]
+        first.created.update(admissions_seeder.seed_enquiries(plan.tenants[0], seed=plan.seed))
+        first.counts.update(admissions_seeder.counts(plan.tenants[0]))
+        if first.outcome == "unchanged" and any(first.created.values()):
+            first.outcome = "updated"
+    if args.no_control_plane:
+        return None
+    return platform_seeder.seed_control_plane(
+        plan,
+        office_admins={t.tenant_id: seeder.actor(t, "office_admin").user_id for t in plan.tenants},
+    )
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -140,13 +191,14 @@ def main(
     settings = settings or get_settings()
 
     # Imported only now: these modules read settings and configure logging at import time.
-    from sqlalchemy import Engine, create_engine  # noqa: PLC0415
 
     from app.core.crypto import get_key_wrapper  # noqa: PLC0415
+    from app.core.errors import DomainError  # noqa: PLC0415
     from app.core.logging import get_logger  # noqa: PLC0415
-    from app.devtools import manifest, seeder, student_seeder  # noqa: PLC0415
+    from app.devtools import manifest, platform_seeder, seeder, student_seeder  # noqa: PLC0415
     from app.devtools.plan import PlanError, build_plan  # noqa: PLC0415
     from app.devtools.students import MAX_STUDENTS, build_students  # noqa: PLC0415
+    from app.students import crypto as student_crypto  # noqa: PLC0415
 
     try:
         args = _parser().parse_args(argv)
@@ -183,19 +235,20 @@ def main(
     log = get_logger("app.devtools.seed_synthetic")
     admin_engine: Engine | None = None
     if owner_bootstrap is None:
-        if args.admin_database_url:
-            admin_engine = create_engine(args.admin_database_url, pool_size=1, max_overflow=0)
-            owner_bootstrap = seeder.AdminOwnerBootstrap(admin_engine)
-        else:
-            owner_bootstrap = seeder.PlatformOwnerBootstrap()
+        owner_bootstrap, admin_engine = _owner_bootstrap(args.admin_database_url)
+    control_plane: platform_seeder.ControlPlaneSummary | None = None
+    key_wrapper = wrapper or get_key_wrapper(settings)
+    # Admissions (and students) encrypt with the school key: unwrap it with the same wrapper.
+    student_crypto.set_key_wrapper(key_wrapper)
     try:
         summary = seeder.seed(
             plan,
-            wrapper=wrapper or get_key_wrapper(settings),
+            wrapper=key_wrapper,
             owner_bootstrap=owner_bootstrap,
             students=options,
         )
-    except seeder.SeedError as exc:
+        control_plane = _seed_extras(args, plan, summary)
+    except (seeder.SeedError, platform_seeder.ControlPlaneSeedError, DomainError) as exc:
         log.error("devtools.seed_synthetic.failed", error_type=type(exc).__name__)
         err.write(f"seed-synthetic: {exc}\n")
         return EXIT_FAILED
@@ -203,6 +256,8 @@ def main(
         if admin_engine is not None:
             admin_engine.dispose()
     result = summary.as_json()
+    if control_plane is not None:
+        result["control_plane"] = control_plane.as_json()
     if options is not None:
         written = manifest.write_manifests(summary, plan, out_dir=args.out_dir, options=options)
         result["manifests"] = [str(p) for p in written]

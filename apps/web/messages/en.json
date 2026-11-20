@@ -5311,7 +5311,9 @@
     },
     "operators": {
       "title": "Platform operators",
-      "body": "Operators are not seeded. Create the first one with app.platform.bootstrap_owner, then sign in at /platform with that subject."
+      "body": "make seed-synthetic adds one operator per platform role. Copy a subject, select Sign in and type it at the local sign-in page of the operator console.",
+      "tableCaption": "Synthetic platform operators",
+      "signInAs": "Sign in as {role} (operator console)"
     }
   },
   "academicStructure": {
