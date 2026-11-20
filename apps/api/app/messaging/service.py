@@ -1437,6 +1437,13 @@ def join_slips(session: Session, ctx: UserContext, data: JoinSlipsIn) -> str:
     # Scope first: a section or student out of reach is 404 whether or not WhatsApp is connected.
     if data.section_id is not None:
         student_ids = _reach_section(session, ctx, data.section_id, RECORD)
+        if data.student_ids is not None:
+            # FR-MSG-111: chosen students of the section; any other id is 404 (never partial).
+            in_section = set(student_ids)
+            chosen = list(dict.fromkeys(data.student_ids))
+            if any(s not in in_section for s in chosen):
+                raise NotFound("Student not found")
+            student_ids = chosen
     else:
         student_ids = []
         for student_id in dict.fromkeys(data.student_ids or []):
