@@ -68,8 +68,8 @@ test.describe("sticky record header at 1366×768", () => {
     expect(after.headerTop).toBe(after.topbarBottom);
     expect(after.tabsDocTop).toBe(before.tabsDocTop);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-    // Reduced motion: the stuck hairline does not animate.
-    expect(after.transition).toBe("0s");
+    // Reduced motion: the stuck hairline does not animate (the global rule cuts to 0.01ms).
+    expect(parseFloat(after.transition)).toBeLessThanOrEqual(0.0001);
 
     await page.mouse.wheel(0, -2000);
     await expect.poll(async () => (await geometry(page)).stuck).toBe(false);
@@ -90,8 +90,16 @@ test.describe("sticky record header at 1366×768", () => {
         const header = document.querySelector<HTMLElement>(selector);
         if (!active || !header || header.contains(active) || active === document.body) return false;
         if (active.closest(".shell-topbar, nav[data-sidebar-mode], aside, dialog")) return false;
+        // Obscured = wholly covered by the stuck header (WCAG 2.4.11, minimum).
         const rect = active.getBoundingClientRect();
-        return rect.bottom <= header.getBoundingClientRect().bottom && rect.height > 0;
+        const bar = header.getBoundingClientRect();
+        const covered =
+          rect.height > 0 &&
+          rect.top >= bar.top &&
+          rect.bottom <= bar.bottom &&
+          rect.left >= bar.left &&
+          rect.right <= bar.right;
+        return covered ? active.outerHTML.slice(0, 160) : false;
       }, HEADER);
       expect(hidden, `Tab stop ${i + 1} sits under the sticky header`).toBe(false);
     }
