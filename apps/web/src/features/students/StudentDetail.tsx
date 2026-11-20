@@ -11,19 +11,11 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/But
 import { Card } from "@/components/ui/Card";
 import type { IconName } from "@/components/ui/Icon";
 import { Menu } from "@/components/ui/Menu";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
-import {
-  DataTable,
-  Table,
-  TableScroll,
-  TBody,
-  THead,
-  Th,
-  Tr,
-  type Column,
-} from "@/components/ui/Table";
+import { Table, TableScroll, TBody, THead, Th, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { Value } from "@/components/ui/Value";
 import { StudentBoardCandidate } from "@/features/board-candidates/StudentBoardCandidate";
@@ -519,7 +511,7 @@ function GuardiansCard({
     );
   };
 
-  const columns: Column<Guardian>[] = [
+  const columns: ColumnV2<Guardian>[] = [
     {
       key: "name",
       header: t("colName"),
@@ -560,7 +552,7 @@ function GuardiansCard({
       description={t("description")}
       actions={canEdit ? <GuardianDialog studentId={student.id} /> : null}
     >
-      <DataTable
+      <DataTableV2
         caption={t("title")}
         captionHidden
         columns={columns}
@@ -774,6 +766,7 @@ export function StudentDetailView({
           </span>
         }
         badge={<StudentStatusBadge status={data.status} />}
+        sticky
         actions={
           <>
             {canEdit ? <StatusDialog student={data} /> : null}

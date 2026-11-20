@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { Eyebrow } from "./Eyebrow";
 import { Icon } from "./Icon";
+import { StickyHeader } from "./StickyHeader";
 
 export interface Crumb {
   label: ReactNode;
@@ -54,6 +55,10 @@ export function Breadcrumb({ items, label }: { items: readonly Crumb[]; label?: 
  * where the page sits (section and page), so a two-crumb trail ("Home › This page") is not
  * repeated here; a deeper trail (a record under its list) still shows above the title.
  * `plain` is kept for older callers; every header is plain now.
+ *
+ * `sticky` (record pages: a student, a staff member, an enquiry): from md up the title row,
+ * badge, key facts (`description`) and actions stay in view under the top bar while the record
+ * scrolls; the breadcrumb above it scrolls away (`StickyHeader`, docs/17 §5).
  */
 export function PageHeader({
   title,
@@ -62,6 +67,7 @@ export function PageHeader({
   badge,
   breadcrumb,
   eyebrow,
+  sticky = false,
   className,
 }: {
   title: ReactNode;
@@ -73,19 +79,17 @@ export function PageHeader({
   eyebrow?: ReactNode;
   /** No card: for pages outside the shell (sign-in picker) or inside another card. */
   plain?: boolean;
+  /** Record pages: keep the header in view while the page scrolls (md and up, not in print). */
+  sticky?: boolean;
   className?: string;
 }) {
-  return (
-    <header
-      className={cn(
-        "mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 md:mb-6",
-        "pt-2 print:p-0",
-        className,
-      )}
-    >
+  const trail = breadcrumb && breadcrumb.length > 2 ? <Breadcrumb items={breadcrumb} /> : null;
+  const layout = "flex flex-wrap items-start justify-between gap-x-4 gap-y-3";
+  const body = (
+    <>
       {/* Title block takes the row; actions sit on its right when they fit, else below. */}
       <div className="min-w-0 max-w-3xl flex-[1_1_18rem] space-y-1.5">
-        {breadcrumb && breadcrumb.length > 2 ? <Breadcrumb items={breadcrumb} /> : null}
+        {sticky ? null : trail}
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="min-w-0 text-xl font-semibold break-anywhere text-ink sm:text-[1.375rem] sm:leading-7">
@@ -100,6 +104,25 @@ export function PageHeader({
           {actions}
         </div>
       ) : null}
-    </header>
+    </>
+  );
+  if (sticky) {
+    // The trail scrolls away; the header row keeps the same total spacing as a plain header
+    // (pt-2 + 1rem/1.5rem below), split into padding inside the bar and margin under it.
+    return (
+      <>
+        {trail ? (
+          <div className="mb-0 pt-2 print:p-0" data-print="hide">
+            {trail}
+          </div>
+        ) : null}
+        <StickyHeader className={cn(layout, "pt-2 pb-3 mb-1 md:mb-3 print:p-0", className)}>
+          {body}
+        </StickyHeader>
+      </>
+    );
+  }
+  return (
+    <header className={cn(layout, "mb-4 md:mb-6", "pt-2 print:p-0", className)}>{body}</header>
   );
 }
