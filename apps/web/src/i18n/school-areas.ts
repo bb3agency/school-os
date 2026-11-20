@@ -407,6 +407,7 @@ export const SCHOOL_AREAS = {
     "errors",
     "exports",
     "extraction.errors",
+    "fees.studentAccounts",
     "findings",
     "imports.errors",
     "insights",

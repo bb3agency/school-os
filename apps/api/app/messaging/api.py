@@ -261,8 +261,9 @@ def record_optin(
     },
 )
 def join_slips(ctx: Recorder, db: TenantDB, body: JoinSlipsIn) -> HTMLResponse:
-    """Printable join slips for the guardians (with a mobile number) of chosen students or a
-    section, in each guardian's parent language, each with a new single-use code and a QR code
+    """Printable join slips for the guardians (with a mobile number) of chosen students, a
+    section, or chosen students of a section (both given; any other id is 404; FR-MSG-111), in
+    each guardian's parent language, each with a new single-use code and a QR code
     for the school's WhatsApp number (FR-MSG-009; ``messaging.optin.record``, scope). Errors: 409
     ``messaging_not_connected``, ``no_slips``, ``too_many_slips``. Audited (count)."""
     page = service.join_slips(db, ctx, body)
@@ -286,6 +287,7 @@ def join_slips(ctx: Recorder, db: TenantDB, body: JoinSlipsIn) -> HTMLResponse:
     },
 )
 def section_join_slips(
+    *,
     ctx: Recorder,
     db: TenantDB,
     section_id: uuid.UUID,
@@ -297,12 +299,22 @@ def section_join_slips(
         bool,
         Query(description="Only the students a chosen category reaches no guardian of (FP-01)."),
     ] = False,
+    student_ids: Annotated[
+        list[uuid.UUID] | None,
+        Query(
+            max_length=100,
+            description="Only these students of the section (FR-MSG-111); any other id is 404.",
+        ),
+    ] = None,
 ) -> HTMLResponse:
-    """The same slips for a whole section (the web's print link; ids and codes only in the URL,
-    no personal data). ``missing_only``: only the students not reached in a chosen category
-    (FR-MSG-043). ``messaging.optin.record``, scope; errors as ``POST /messaging/join-slips``."""
+    """The same slips for a whole section or chosen students of it (the web's print link; ids
+    and codes only in the URL, no personal data). ``missing_only``: only the students not
+    reached in a chosen category (FR-MSG-043); ``student_ids``: only those students of the
+    section (FR-MSG-111, at most 100). ``messaging.optin.record``, scope; errors as
+    ``POST /messaging/join-slips``."""
     data = JoinSlipsIn(
         section_id=section_id,
+        student_ids=list(dict.fromkeys(student_ids)) if student_ids else None,
         categories=list(dict.fromkeys(categories)),
         missing_only=missing_only,
     )

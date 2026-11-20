@@ -77,6 +77,43 @@ describe("go-live data helpers", () => {
       classes: 0,
     });
   });
+
+  it("the staff register step counts working and teaching people only (FR-ONB-031)", () => {
+    expect(STEP_KEYS.indexOf("staff_register")).toBe(STEP_KEYS.indexOf("staff") + 1);
+    expect(countArgs(step("staff_register", "done", { working: 5, teaching: 3 }, 1))).toEqual({
+      working: 5,
+      teaching: 3,
+    });
+  });
+});
+
+describe("go-live staff register step", () => {
+  it("shows the register's counts and links to the register (FR-ONB-031)", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["tenant.structure.manage"]));
+    stub.routes["GET /bff/api/v1/go-live"] = () =>
+      Response.json(
+        checklist({
+          steps: [
+            {
+              ...step("staff_register", "todo", { working: 0, teaching: 0 }, 1),
+              href: "/staff-register",
+            },
+          ],
+          done: 0,
+          todo: 1,
+          not_applicable: 0,
+          restricted: 0,
+          complete: false,
+        }),
+      );
+    renderWithIntl(<GoLiveScreen />);
+    const [item] = await screen.findAllByRole("listitem");
+    expect(within(item!).getByText(g.steps.staff_register.title)).toBeVisible();
+    expect(within(item!).getByText("Nobody on the register yet · 0 teaching")).toBeVisible();
+    expect(
+      within(item!).getByRole("link", { name: g.steps.staff_register.action }),
+    ).toHaveAttribute("href", "/staff-register");
+  });
 });
 
 describe("go-live checklist page", () => {

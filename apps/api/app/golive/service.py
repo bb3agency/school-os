@@ -11,7 +11,8 @@ the people who set the school up) see while they bring SchoolOS into use: one li
 - **Counts only** (invariants 5 and 14): no names, no student ids, no child-level values and no
   early-warning (``insights``) data; no LLM (import-linter ``golive-counts-only``).
 - **Not applicable**: a step whose module is switched off for the school (fees off, WhatsApp
-  not offered on this deployment, AI features off) is ``not_applicable`` and takes no counts.
+  not offered on this deployment, AI features off, staff register off) is ``not_applicable``
+  and takes no counts.
 - **Per-reader**: a step is ``restricted`` (no counts) when the reader holds none of the
   permissions of the screen behind it, so the checklist never widens what a person can see.
 - **Control plane**: nothing here is sent to or read by ``app.platform`` (ADR-0020; the
@@ -38,6 +39,7 @@ from app.identity import service as identity
 from app.knowledge import service as knowledge
 from app.messaging import service as messaging
 from app.privacy import service as privacy
+from app.staff import service as staff_register
 from app.students import service as students
 from app.tenancy import service as tenancy
 
@@ -111,6 +113,16 @@ def staff_source(session: Session, step: StepConfig, today: dt.date) -> StepCoun
     staff = identity.staff_counts(session)
     counts = {"active": staff.active, "invited": staff.invited, "without_role": staff.without_role}
     return StepCounts(counts, staff.active >= _min(step, 2) and staff.without_role == 0)
+
+
+def staff_register_source(session: Session, step: StepConfig, today: dt.date) -> StepCounts:
+    """FR-ONB-031 (F13; ADR-0067): at least ``min`` people working at the school are on the
+    staff register. Counts only, through ``staff.service.staff_counts``; the count of people
+    without a clear check (verification status, ``staff.safety.read``) is not passed on."""
+    del today
+    found = staff_register.staff_counts(session)
+    counts = {"working": found.working, "teaching": found.by_category.get("teaching", 0)}
+    return StepCounts(counts, found.enabled and found.working >= max(_min(step, 1), 1))
 
 
 def class_teachers_source(session: Session, step: StepConfig, today: dt.date) -> StepCounts:
@@ -207,6 +219,7 @@ SOURCES: Final[Mapping[str, Source]] = {
     "students": students_source,
     "register": register_source,
     "staff": staff_source,
+    "staff_register": staff_register_source,
     "class_teachers": class_teachers_source,
     "whatsapp": whatsapp_source,
     "fees": fees_source,
@@ -223,6 +236,8 @@ def switch_on(session: Session, ctx: UserContext, switch: Switch) -> bool:
         return fees.enabled(session, ctx.tenant_id)
     if switch == "messaging":
         return messaging.available()
+    if switch == "staff":
+        return staff_register.enabled(session)
     return tenancy.session_settings(session).ai_features_enabled
 
 

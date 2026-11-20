@@ -275,7 +275,8 @@ class GuardianOptinsOut(_Out):
 
 
 class JoinSlipsIn(_In):
-    """Students or one section of the current year; the categories the slip opts into."""
+    """Students, one section of the current year, or chosen students of that section (both
+    given: FR-MSG-111); the categories the slip opts into."""
 
     student_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=400)
     section_id: uuid.UUID | None = None
@@ -288,7 +289,7 @@ class JoinSlipsIn(_In):
 
     @model_validator(mode="after")
     def _one_audience(self) -> JoinSlipsIn:
-        if (self.student_ids is None) == (self.section_id is None):
+        if self.student_ids is None and self.section_id is None:
             raise ValueError("give student_ids or section_id")
         if len(set(self.categories)) != len(self.categories):
             raise ValueError("categories repeat")

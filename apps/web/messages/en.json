@@ -3406,7 +3406,8 @@
       "apaarConsentLink": "APAAR consent",
       "metaClass": "Class",
       "goTo": "Go to",
-      "tabConsents": "Consents"
+      "tabConsents": "Consents",
+      "tabFees": "Fees"
     },
     "record": {
       "open": "Record a value",
@@ -10049,7 +10050,22 @@
       },
       "hint": "Each guardian with a mobile number gets a slip with a new code that works once, for 30 days.",
       "print": "Open the slips to print",
-      "chooseFirst": "Choose a section and at least one kind of message."
+      "chooseFirst": "Choose a section and at least one kind of message.",
+      "audience": "Print slips for",
+      "audienceSection": "Every student in the section",
+      "audienceChosen": "Selected students only",
+      "students": "Students",
+      "studentsHint": "Tick the students whose parents should get a slip.",
+      "selectAll": "Select all",
+      "clearAll": "Clear",
+      "chosenCount": "{count, plural, =0 {No student selected} one {# student selected} other {# students selected}}",
+      "printChosen": "Print join slips for selected students",
+      "chooseStudentsFirst": "Choose a section, at least one kind of message and at least one student.",
+      "noStudents": "No students in this section yet.",
+      "loadingStudents": "Loading the section's students…",
+      "studentsLoadError": "The section's students could not be loaded. Try again, or print for every student in the section.",
+      "tooMany": "Only the first {max} students are listed. To print for everyone, choose “Every student in the section”.",
+      "unnamed": "Student without a name"
     },
     "errors": {
       "messaging_already_connected": {
@@ -12694,6 +12710,23 @@
         "status": "Status",
         "lastContact": "Last contact"
       }
+    },
+    "studentAccounts": {
+      "title": "Fee accounts",
+      "description": "This student's fee account for each year with the balance due. Open an account for its dues, statement and receipts.",
+      "colYear": "Year",
+      "colBalance": "Balance due",
+      "colOverdue": "Overdue",
+      "colStatus": "Status",
+      "colOpen": "Account",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "open": "Open account",
+      "unknownYear": "Unknown year",
+      "emptyTitle": "No fee account yet",
+      "emptyBody": "The student gets a fee account when a fee plan is applied to their class."
     }
   },
   "payments": {
@@ -18344,6 +18377,12 @@
         "help": "Upload circulars and policies so Ask can answer from them.",
         "counts": "{indexed, plural, one {# document} other {# documents}} Ask can search (target {target})",
         "action": "Upload documents"
+      },
+      "staff_register": {
+        "title": "Staff register filled in",
+        "help": "Add the people working at the school to the staff register, with or without a login.",
+        "counts": "{working, plural, =0 {Nobody on the register yet} one {# person working} other {# people working}} · {teaching} teaching",
+        "action": "Open the staff register"
       }
     }
   },

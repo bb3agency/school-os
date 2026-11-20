@@ -18,6 +18,7 @@ KEYS = [
     "students",
     "register",
     "staff",
+    "staff_register",
     "class_teachers",
     "whatsapp",
     "fees",
@@ -52,7 +53,7 @@ def test_FR_ONB_015_every_step_links_to_an_existing_web_screen() -> None:
 
 
 def test_FR_ONB_003_module_switches_are_the_known_ones() -> None:
-    assert {s.module for s in load_config().steps} == {None, "fees", "messaging", "ask"}
+    assert {s.module for s in load_config().steps} == {None, "fees", "messaging", "ask", "staff"}
 
 
 def _imports(path: Path) -> set[str]:
@@ -83,3 +84,16 @@ def test_FR_ONB_016_golive_stores_nothing() -> None:
     names = {p.name for p in (APP / "golive").iterdir()}
     assert "models.py" not in names
     assert "repository.py" not in names
+
+
+def test_FR_ONB_031_staff_register_step_reads_counts_through_staff_service_only() -> None:
+    """F13 (ADR-0067; D99): the staff register step takes counts from
+    ``app.staff.service.staff_counts`` only, never the register's repository, models, crypto or
+    API (import-linter golive-counts-only), and only while ``staff_register_enabled`` is on."""
+    step = next(s for s in load_config().steps if s.key == "staff_register")
+    assert step.module == "staff"
+    assert set(step.see) == {"staff.read", "staff.manage"}
+    assert step.href == "/staff-register"
+    for path in (APP / "golive").rglob("*.py"):
+        staff = {m for m in _imports(path) if m.startswith("app.staff")}
+        assert staff <= {"app.staff", "app.staff.service"}, (path, staff)
