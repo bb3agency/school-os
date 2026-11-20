@@ -2,17 +2,23 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
-import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { FollowupLimits, promiseTone } from "./FollowupPanel";
-import { FOLLOWUP_READ, PROMISE_FILTERS, usePromises, type PromiseFilter } from "./followups";
+import {
+  FOLLOWUP_READ,
+  PROMISE_FILTERS,
+  usePromises,
+  type PromiseFilter,
+  type PromiseRow,
+} from "./followups";
 import { FeesGate, NoAccess } from "./parts";
 
 /**
@@ -31,6 +37,79 @@ export function PromisesScreen() {
   const allowed = can(FOLLOWUP_READ);
   const [status, setStatus] = useState<PromiseFilter>("open");
   const promises = usePromises(status, me !== undefined && allowed);
+  const promiseColumns: ColumnV2<PromiseRow>[] = [
+    {
+      key: "student",
+      header: t("columns.student"),
+      cell: (r) => (
+        <>
+          <Link
+            href={`/fees/accounts/${r.account_id}`}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            {r.display_name ?? t("noName")}
+          </Link>
+          <span className="block font-mono text-xs text-ink-muted">{r.admission_no}</span>
+          {r.earlier_year ? (
+            <span className="block text-xs text-ink-muted">
+              {t("earlierYear", { year: r.academic_year_label ?? "" })}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "class",
+      header: t("columns.class"),
+      cell: (r) => r.class_section ?? "—",
+    },
+    {
+      key: "promisedBy",
+      header: t("columns.promisedBy"),
+      className: "num whitespace-nowrap",
+      cell: (r) => formatDate(r.promise.promised_by),
+    },
+    {
+      key: "amount",
+      header: t("columns.amount"),
+      numeric: true,
+      cell: (r) => (r.promise.amount ? formatInr(r.promise.amount, locale) : "—"),
+    },
+    {
+      key: "paidSince",
+      header: t("columns.paidSince"),
+      numeric: true,
+      cell: (r) => formatInr(r.promise.paid_since, locale),
+    },
+    {
+      key: "overdue",
+      header: t("columns.overdue"),
+      numeric: true,
+      cell: (r) => formatInr(r.overdue, locale),
+    },
+    {
+      key: "status",
+      header: t("columns.status"),
+      cell: (r) => (
+        <>
+          <Badge tone={promiseTone(r.promise.status)}>
+            {tf(`promiseStatus.${r.promise.status}`)}
+          </Badge>
+          {r.paused_until ? (
+            <span className="block text-xs text-ink-muted">
+              {t("pausedUntil", { date: formatDate(r.paused_until) ?? "" })}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "lastContact",
+      header: t("columns.lastContact"),
+      className: "num whitespace-nowrap",
+      cell: (r) => formatDate(r.last_contact_on) ?? "—",
+    },
+  ];
   const header = (
     <PageHeader
       title={t("title")}
@@ -75,88 +154,35 @@ export function PromisesScreen() {
                 unavailableLabel={tc("notAvailable")}
               />
             </dl>
-            <form
-              role="search"
-              aria-label={t("filterLabel")}
-              className="flex flex-wrap items-end gap-3"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <SelectField
-                name="status"
-                label={t("show")}
-                value={status}
-                onChange={(e) => {
-                  const next = PROMISE_FILTERS.find((f) => f === e.target.value);
-                  if (next) setStatus(next);
-                }}
-                options={PROMISE_FILTERS.map((f) => ({ value: f, label: t(`filters.${f}`) }))}
-              />
-            </form>
-            {data.rows.length === 0 ? (
-              <p>{t("empty")}</p>
-            ) : (
-              <TableScroll label={t("caption")}>
-                <Table>
-                  <caption className="sr-only">{t("caption")}</caption>
-                  <THead>
-                    <Tr>
-                      <Th>{t("columns.student")}</Th>
-                      <Th>{t("columns.class")}</Th>
-                      <Th>{t("columns.promisedBy")}</Th>
-                      <Th numeric>{t("columns.amount")}</Th>
-                      <Th numeric>{t("columns.paidSince")}</Th>
-                      <Th numeric>{t("columns.overdue")}</Th>
-                      <Th>{t("columns.status")}</Th>
-                      <Th>{t("columns.lastContact")}</Th>
-                    </Tr>
-                  </THead>
-                  <TBody>
-                    {data.rows.map((r) => (
-                      <Tr key={r.account_id}>
-                        <Td>
-                          <Link
-                            href={`/fees/accounts/${r.account_id}`}
-                            className="font-semibold text-primary underline underline-offset-4"
-                          >
-                            {r.display_name ?? t("noName")}
-                          </Link>
-                          <span className="block font-mono text-xs text-ink-muted">
-                            {r.admission_no}
-                          </span>
-                          {r.earlier_year ? (
-                            <span className="block text-xs text-ink-muted">
-                              {t("earlierYear", { year: r.academic_year_label ?? "" })}
-                            </span>
-                          ) : null}
-                        </Td>
-                        <Td>{r.class_section ?? "—"}</Td>
-                        <Td className="num whitespace-nowrap">
-                          {formatDate(r.promise.promised_by)}
-                        </Td>
-                        <Td numeric>
-                          {r.promise.amount ? formatInr(r.promise.amount, locale) : "—"}
-                        </Td>
-                        <Td numeric>{formatInr(r.promise.paid_since, locale)}</Td>
-                        <Td numeric>{formatInr(r.overdue, locale)}</Td>
-                        <Td>
-                          <Badge tone={promiseTone(r.promise.status)}>
-                            {tf(`promiseStatus.${r.promise.status}`)}
-                          </Badge>
-                          {r.paused_until ? (
-                            <span className="block text-xs text-ink-muted">
-                              {t("pausedUntil", { date: formatDate(r.paused_until) ?? "" })}
-                            </span>
-                          ) : null}
-                        </Td>
-                        <Td className="num whitespace-nowrap">
-                          {formatDate(r.last_contact_on) ?? "—"}
-                        </Td>
-                      </Tr>
-                    ))}
-                  </TBody>
-                </Table>
-              </TableScroll>
-            )}
+            <DataTableV2
+              id="fees-promises"
+              caption={t("caption")}
+              captionHidden
+              columns={promiseColumns}
+              state={{ status: "ready", data: data.rows }}
+              rowKey={(r) => r.account_id}
+              toolbar={
+                <form
+                  role="search"
+                  aria-label={t("filterLabel")}
+                  className="flex flex-wrap items-end gap-3"
+                  onSubmit={(e) => e.preventDefault()}
+                >
+                  <SelectField
+                    name="status"
+                    label={t("show")}
+                    value={status}
+                    onChange={(e) => {
+                      const next = PROMISE_FILTERS.find((f) => f === e.target.value);
+                      if (next) setStatus(next);
+                    }}
+                    options={PROMISE_FILTERS.map((f) => ({ value: f, label: t(`filters.${f}`) }))}
+                  />
+                </form>
+              }
+              emptyTitle={t("empty")}
+              stacked
+            />
           </div>
         )}
       </FeesGate>

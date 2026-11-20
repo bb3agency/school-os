@@ -8,7 +8,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { DataTable, type Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { useStructureLists } from "@/features/academic-structure/data";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -61,7 +61,7 @@ export function PromotionsIndexScreen() {
           data: [...years.data].sort((a, b) => Number(b.is_current) - Number(a.is_current)),
         }
       : years;
-  const columns: Column<AcademicYear>[] = [
+  const columns: ColumnV2<AcademicYear>[] = [
     {
       key: "year",
       header: ts("years.colYear"),
@@ -104,7 +104,7 @@ export function PromotionsIndexScreen() {
         breadcrumb={breadcrumb}
       />
       <Card title={t("indexTitle")}>
-        <DataTable
+        <DataTableV2
           caption={t("indexTitle")}
           captionHidden
           columns={columns}

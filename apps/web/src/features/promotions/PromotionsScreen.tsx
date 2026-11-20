@@ -18,7 +18,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Steps as StepList } from "@/components/ui/Steps";
-import { DataTable, type Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { ApiError, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -234,7 +234,7 @@ function StatusCard({
     );
   }
   const current = committedRun(runs.data);
-  const columns: Column<PromotionRun>[] = [
+  const columns: ColumnV2<PromotionRun>[] = [
     {
       key: "status",
       header: t("colStatus"),
@@ -294,7 +294,7 @@ function StatusCard({
           <p className="text-sm text-ink-muted">{t("notYet")}</p>
         )}
         {runs.data.length > 0 ? (
-          <DataTable
+          <DataTableV2
             caption={t("historyTitle")}
             columns={columns}
             state={ready(runs.data)}
@@ -756,7 +756,7 @@ function PreviewCard({
   const api = useBffClient("staff");
   const counts = preview.counts;
   const moving = counts.promoted + counts.held_back + counts.graduated;
-  const groupColumns: Column<PromotionPreview["groups"][number]>[] = [
+  const groupColumns: ColumnV2<PromotionPreview["groups"][number]>[] = [
     { key: "from", header: t("colFrom"), cell: (row) => row.from_label },
     {
       key: "outcome",
@@ -802,7 +802,7 @@ function PreviewCard({
             <p className="mt-2">{t("problemsFix")}</p>
           </Alert>
         ) : null}
-        <DataTable
+        <DataTableV2
           caption={t("groupsTitle")}
           columns={groupColumns}
           state={ready(preview.groups)}
@@ -924,7 +924,7 @@ function StudentOutcomes({
       return <span className="text-ink-muted">{t("nameLoading")}</span>;
     return row.label ?? <span className="text-ink-muted">{t("nameNotAvailable")}</span>;
   };
-  const columns: Column<(typeof rows)[number]>[] = [
+  const columns: ColumnV2<(typeof rows)[number]>[] = [
     { key: "name", header: t("colStudent"), cell: nameCell },
     {
       key: "outcome",
@@ -977,7 +977,7 @@ function StudentOutcomes({
           }))}
         />
       </div>
-      <DataTable
+      <DataTableV2
         caption={t("studentsCaption", { section: sectionLabels.get(sectionId ?? "") ?? "" })}
         columns={columns}
         state={ready(rows)}
