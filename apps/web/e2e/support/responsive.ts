@@ -35,6 +35,8 @@ const R1_STUDENT = "0192f3a4-0000-7000-8000-00000000f601";
 const R1_SECTION = "0192f3a4-0000-7000-8000-000000000500";
 /** Ask conversation with long, mixed-script content (layout-fixtures.ts). */
 const ASK_CHAT = "0192f3a4-0000-7000-8000-00000000e9a1";
+/** A support ticket whose thread has an unbroken 40-character token and a long URL (F13). */
+const TICKET = "0192f3a4-0000-7000-8000-00000000cc01";
 
 export interface ScreenGroup {
   /** Stand-in IdP subject to sign in as (null: public pages). */
@@ -121,6 +123,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       "/settings/retention",
       "/settings/data-export",
       "/support",
+      `/support/${TICKET}`,
       "/break-glass",
     ],
   },
@@ -161,6 +164,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       "/platform/announcements",
       "/platform/operators",
       "/platform/support",
+      `/platform/support/${TICKET}`,
       "/platform/audit",
       "/platform/break-glass",
     ],

@@ -2881,6 +2881,23 @@ This section covers:
   - gzip as the unit;
   - the coverage rule of NFR-MNT-005.
 
+### 3.72 Navigation that matches permissions, idle sign-out on connection errors, long ticket text (FR-UX-NAV-001..008) (wave F13-3; lead decision D99, PO to confirm)
+
+The Q3 journeys found sidebar entries that led to a "no permission" page (the owner's Admissions, a hand-picked APAAR permission) or were missing for a role the API allows (HPC setup for the exam coordinator), and an idle check that signed people out when the network dropped.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UX-NAV-001 | The web MUST be checked against the API's own guards: `make route-permissions` (also run by `make openapi`) writes `apps/web/src/components/shell/route-permissions.json` from the FastAPI app (`app/route_permissions_export.py`): each route's `require`/`require_any`/`require_platform`/`require_principal` permissions and whether a class/section-scoped grant passes (`scope="school"`), the grants of every system role (`app/authz/roles.yaml`, with the implicit permissions) and every operator role (`app/platform/roles.yaml`). Only permission keys, role keys and route templates; public, machine and health routes are left out. A pytest freshness test fails when the file is stale, like `openapi.json`. | T |
+| FR-UX-NAV-002 | `nav-access.test.ts` MUST name, for every page a school sidebar entry, palette action or operator sidebar entry opens, the API calls that make the page useful (one or more alternatives, each a set of routes that must all be allowed; `perm:<key>` only where the route's service checks a permission its guard does not name). For every system role, every operator role and every single tenant permission held alone (a custom role, FR-IAM-012): an entry the role sees MUST open a page it can use, and a page it can use MUST be offered (the reverse check). Palette actions are checked for the system roles. A new entry without landing calls fails the test. | T |
+| FR-UX-NAV-003 | A sidebar entry MAY open a different page by permission (`landing`, tried in order): Admissions opens the enquiry register with `admissions.read` and the admissions reports with `admissions.reports` alone (the owner). | T |
+| FR-UX-NAV-004 | Fixed by FR-UX-NAV-002: HPC setup is offered for `hpc.setup` as well as `tenant.settings.manage`; holistic progress cards no longer for `hpc.setup` alone (no class progress to show); APAAR consent needs `apaar.consent.read` (the lists); marks needs a read permission (`marks.read`, `marks.subject.read`) or `exam.manage`; report cards needs `report_card.read` or `marks.read` (every tab hangs off the section results); the staff register needs `staff.read`; fee approvals also for `finance.read`; online payment reconciliation also for `finance.read`. `GET /platform/plans` (and `/plans/{id}`) also admits `platform.tenants.provision`, so an operator who may provision a school can pick its plan. *(Lead decision D99, PO to confirm.)* | T |
+| FR-UX-NAV-005 | The idle timer and "Stay signed in" MUST sign out only when the session is gone: the BFF says `authenticated: false`, answers 401, or the server's deadline has passed. Offline (no response) and any other failure (5xx, 403) MUST keep the session: the idle dialog stays open and says SchoolOS cannot be reached and the person is still signed in, and the check is tried again every 30 seconds and at once on the browser's `online` event; a retry after "Stay signed in" slides the session, otherwise it reads the server's deadline. The server enforces the idle timeout on every request either way (FR-IAM-003). *(Lead decision D99, PO to confirm.)* | T |
+| FR-UX-NAV-006 | "Sign out now" in the idle dialog still leaves the page when the sign-out call fails (the person asked to leave). | I |
+| FR-UX-NAV-007 | A support ticket message (school and operator views) MUST wrap a long unbroken URL or reference inside its bubble (`overflow-wrap: anywhere`, the bubble `min-w-0`), so neither the thread nor the operator's 2-column ticket page scrolls sideways; the ticket pages are in the responsive e2e sweep with the long-URL fixture. | T |
+| FR-UX-NAV-008 | Hiding an entry stays UX only: every API route keeps its own guard (invariant 2). | I |
+
+*As built (wave F13-3, 2026-11-20):* FR-UX-NAV-001..008 are built.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
