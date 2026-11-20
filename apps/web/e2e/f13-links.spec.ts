@@ -25,7 +25,7 @@ test.describe("wave F13 links (D99)", () => {
     const panel = page.getByRole("tabpanel");
     await expect(panel.getByText("₹12,500.00")).toBeVisible();
     await expect(panel.getByText("₹2,500.00")).toBeVisible();
-    const open = panel.getByRole("link", { name: "Open account: 2026-27" });
+    const open = panel.getByRole("link", { name: /^Open account\s*:\s*2026-27$/ });
     await expect(open).toHaveAttribute("href", `/fees/accounts/${F13_IDS.account}`);
     await expectNoAxeViolations(page, "student record fees tab");
   });
