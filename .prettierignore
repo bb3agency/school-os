@@ -8,3 +8,4 @@ test-results
 package-lock.json
 next-env.d.ts
 packages/api-client/src/generated
+apps/web/src/components/shell/route-permissions.json
