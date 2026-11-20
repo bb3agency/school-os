@@ -2881,7 +2881,7 @@ This section covers:
   - gzip as the unit;
   - the coverage rule of NFR-MNT-005.
 
-### 3.72 Links between records, fees, staff and onboarding (FR-FEE-281, FR-ONB-031, FR-IAM-031, FR-MSG-111) (wave F13; lead decision D99, PO to confirm)
+### 3.75 Links between records, fees, staff and onboarding (FR-FEE-281, FR-ONB-031, FR-IAM-031, FR-MSG-111) (wave F13; lead decision D99, PO to confirm)
 
 Gaps the Q3 end-to-end journeys listed. No migration, no new route, no new permission or role change.
 
