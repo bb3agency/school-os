@@ -35,7 +35,7 @@ export function TicketThread({
           <li key={message.id} className={cn("flex", own ? "justify-end" : "justify-start")}>
             <div
               className={cn(
-                "w-full max-w-2xl rounded-lg border p-4",
+                "w-full max-w-2xl min-w-0 rounded-lg border p-4",
                 message.internal_note
                   ? "border-warning-border bg-warning-soft"
                   : own
@@ -49,7 +49,10 @@ export function TicketThread({
                 <span className="font-mono">{formatDateTime(message.created_at)}</span>
                 {message.internal_note ? <Badge tone="warning">{t("internalNote")}</Badge> : null}
               </p>
-              <p className="mt-2 text-sm whitespace-pre-wrap text-ink">{message.body}</p>
+              {/* A long unbroken URL or ID wraps instead of widening the page (F13). */}
+              <p className="mt-2 text-sm whitespace-pre-wrap text-ink break-anywhere">
+                {message.body}
+              </p>
             </div>
           </li>
         );

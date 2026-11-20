@@ -6,28 +6,22 @@ import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { NavItem, NavSection } from "@/components/ui/SidebarNav";
 import { AppShell } from "./AppShell";
 
-type PlatformNavItem = NavItem & { anyOf?: readonly string[] };
+export type PlatformNavItem = NavItem & { anyOf?: readonly string[] };
+export interface PlatformNavGroup {
+  id: string;
+  items: PlatformNavItem[];
+}
+
+/** `t` from `useTranslations()` (the labels of the menu). */
+type NavTranslate = ReturnType<typeof useTranslations<never>>;
 
 /**
- * Platform admin panel chrome (C14). Same single sidebar as the school console (AppShell,
- * docs/17 §5.2), but deliberately different: a dark neutral sidebar and top bar, an amber
- * "Platform admin" badge, amber active markers and an amber focus ring, so an operator
- * always knows they are in the control plane.
+ * The operator sidebar, each entry with the platform permissions (any of) its landing page's
+ * calls need; nav-access.test.ts checks it for every operator role against
+ * route-permissions.json (FR-UX-NAV-001).
  */
-export function PlatformShell({
-  children,
-  account = null,
-  permissions = null,
-}: {
-  children: ReactNode;
-  /** The signed-in operator (name, role keys); "Sign out" and the idle warning come with it. */
-  account?: { displayName?: string | null; roles?: readonly string[] | null } | null;
-  /** Effective permissions from GET /platform/me; null shows every item. UX only. */
-  permissions?: readonly string[] | null;
-}) {
-  const t = useTranslations();
-  const tr = useTranslations("platform.operators.roles");
-  const groups: Array<{ id: string; items: PlatformNavItem[] }> = [
+export function platformNavGroups(t: NavTranslate): PlatformNavGroup[] {
+  const groups: PlatformNavGroup[] = [
     {
       id: "overview",
       items: [
@@ -150,23 +144,56 @@ export function PlatformShell({
       ],
     },
   ];
-  const sections: NavSection[] = groups.map((group) => ({
-    id: group.id,
-    label: t(`platform.nav.sections.${group.id}` as "platform.nav.sections.overview"),
-    items: group.items
-      .filter(
-        (item) =>
-          !item.anyOf ||
-          permissions === null ||
-          item.anyOf.some((permission) => permissions.includes(permission)),
-      )
-      .map(({ href, label, exact, icon }) => ({
+  return groups;
+}
+
+/** The entries an operator holding `permissions` sees (null: unknown, all shown). UX only. */
+export function visiblePlatformNav(
+  groups: readonly PlatformNavGroup[],
+  permissions: readonly string[] | null,
+): PlatformNavGroup[] {
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) =>
+        !item.anyOf ||
+        permissions === null ||
+        item.anyOf.some((permission) => permissions.includes(permission)),
+    ),
+  }));
+}
+
+/**
+ * Platform admin panel chrome (C14). Same single sidebar as the school console (AppShell,
+ * docs/17 §5.2), but deliberately different: a dark neutral sidebar and top bar, an amber
+ * "Platform admin" badge, amber active markers and an amber focus ring, so an operator
+ * always knows they are in the control plane.
+ */
+export function PlatformShell({
+  children,
+  account = null,
+  permissions = null,
+}: {
+  children: ReactNode;
+  /** The signed-in operator (name, role keys); "Sign out" and the idle warning come with it. */
+  account?: { displayName?: string | null; roles?: readonly string[] | null } | null;
+  /** Effective permissions from GET /platform/me; null shows every item. UX only. */
+  permissions?: readonly string[] | null;
+}) {
+  const t = useTranslations();
+  const tr = useTranslations("platform.operators.roles");
+  const sections: NavSection[] = visiblePlatformNav(platformNavGroups(t), permissions).map(
+    (group) => ({
+      id: group.id,
+      label: t(`platform.nav.sections.${group.id}` as "platform.nav.sections.overview"),
+      items: group.items.map(({ href, label, exact, icon }) => ({
         href,
         label,
         ...(exact ? { exact } : {}),
         ...(icon ? { icon } : {}),
       })),
-  }));
+    }),
+  );
   const role =
     (account?.roles ?? [])
       .filter((key) => tr.has(key as "platform_owner"))

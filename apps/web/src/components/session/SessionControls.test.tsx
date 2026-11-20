@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_EVENT, forgetSessionInfo, refreshSessionInfo } from "@/lib/bff/session-client";
 import { messages, renderWithIntl } from "@/test/render";
-import { IDLE_WARNING_MS, SessionControls } from "./SessionControls";
+import { IDLE_RETRY_MS, IDLE_WARNING_MS, SessionControls } from "./SessionControls";
 
 const CSRF = "k".repeat(43);
 const MINUTE = 60_000;
@@ -13,6 +13,8 @@ let logoutRedirect: string;
 let requests: Request[];
 /** The server's view (BFF session store): set on the first read, slid by activity. */
 let server: { idleAt: number; absoluteAt: number; ended: boolean } | null;
+/** How /bff/auth/session answers: normally, not at all (offline), 503 or 401. */
+let network: "ok" | "offline" | "5xx" | "401";
 
 function serverState() {
   server ??= {
@@ -57,6 +59,7 @@ beforeEach(() => {
   forgetSessionInfo();
   requests = [];
   server = null;
+  network = "ok";
   expiresInMs = 15 * MINUTE;
   idleTimeoutMs = 15 * MINUTE;
   absoluteInMs = 12 * 60 * MINUTE;
@@ -68,6 +71,9 @@ beforeEach(() => {
       requests.push(request);
       const path = new URL(request.url).pathname;
       if (path === "/bff/auth/session") {
+        if (network === "offline") throw new TypeError("Failed to fetch");
+        if (network === "5xx") return new Response(null, { status: 503 });
+        if (network === "401") return Response.json({ code: "unauthenticated" }, { status: 401 });
         if (request.method === "POST") slideOnServer();
         return info();
       }
@@ -330,5 +336,102 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
       await vi.advanceTimersByTimeAsync(10 * MINUTE);
     });
     expect(navigate).toHaveBeenCalledWith("/signed-out?reason=idle");
+  });
+
+  describe("FR-UX-NAV-005: offline or a server error never signs out; only an ended session does", () => {
+    const timers = {
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    } as Parameters<typeof vi.useFakeTimers>[0];
+
+    it("keeps the session when offline at the deadline, says so, and signs out once the server says it ended", async () => {
+      vi.useFakeTimers(timers);
+      expiresInMs = 2 * MINUTE;
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      network = "offline";
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2 * MINUTE + 1_000);
+      });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(requests.some((r) => r.url.includes("/bff/auth/logout"))).toBe(false);
+      expect(screen.getByRole("dialog")).toHaveAttribute("open");
+      expect(screen.getByText(messages.en.auth.idle.unreachable)).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(messages.en.auth.idle.retrying);
+      // Still offline after several retries: still no sign-out.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3 * IDLE_RETRY_MS);
+      });
+      expect(navigate).not.toHaveBeenCalled();
+      // Back online: the server's idle timeout has passed, so now it signs out.
+      network = "ok";
+      await act(async () => {
+        window.dispatchEvent(new Event("online"));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/signed-out?reason=idle"));
+    });
+
+    it("a 5xx on 'Stay signed in' keeps the warning open and retries until the server answers", async () => {
+      vi.useFakeTimers(timers);
+      expiresInMs = 2 * MINUTE;
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(MINUTE + 1_000);
+      });
+      const dialog = screen.getByRole("dialog");
+      network = "5xx";
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: messages.en.auth.idle.stay }));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(dialog).toHaveAttribute("open");
+      expect(screen.getByText(messages.en.auth.idle.unreachable)).toBeInTheDocument();
+      // The server recovers before the session ends: the retry slides it, the warning closes.
+      network = "ok";
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(IDLE_RETRY_MS);
+      });
+      expect(dialog).not.toHaveAttribute("open");
+      expect(screen.queryByText(messages.en.auth.idle.unreachable)).not.toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10 * MINUTE);
+      });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("a 5xx at the deadline does not sign out", async () => {
+      vi.useFakeTimers(timers);
+      expiresInMs = 2 * MINUTE;
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      network = "5xx";
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5 * MINUTE);
+      });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(requests.some((r) => r.url.includes("/bff/auth/logout"))).toBe(false);
+    });
+
+    it("a 401 on 'Stay signed in' means the session ended: signed out", async () => {
+      vi.useFakeTimers(timers);
+      expiresInMs = 2 * MINUTE;
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(MINUTE + 1_000);
+      });
+      network = "401";
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: messages.en.auth.idle.stay }));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(navigate).toHaveBeenCalledWith("/signed-out?reason=idle");
+    });
   });
 });
