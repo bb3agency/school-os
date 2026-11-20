@@ -12,8 +12,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { istLocalInput } from "@/features/breaches/schema";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
+import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format";
-import { useCan, useOperatorMe } from "../data";
+import { useCan, useOperatorMe, usePagedList } from "../data";
+import { ShowMore } from "../ShowMore";
 import {
   CERT_IN_CONTACT,
   CHECK_RESULTS,
@@ -155,13 +157,23 @@ function RestoreDrills({ manage }: { manage: boolean }) {
   const tc = useTranslations("common");
   const api = useBffClient("operator");
   const [now] = useState(() => istLocalInput());
-  const list = useApiQuery(DRILL_KEYS.restore, () => fetchRestoreDrills(api));
+  // FR-PLT-114: cursor-paged like the other operator lists (R-14).
+  const list = usePagedList(DRILL_KEYS.restoreList, (cursor) => fetchRestoreDrills(api, cursor));
   const columns: ColumnV2<RestoreDrill>[] = [
     {
       key: "when",
       stack: "title",
       header: t("colRestoreStarted"),
-      cell: (row) => <span className="num">{formatDateTime(row.restore_started_at)}</span>,
+      // FR-PLT-113: each drill opens its own page.
+      cell: (row) => (
+        <Link
+          href={`/platform/drills/restore/${row.id}`}
+          className="num font-semibold whitespace-nowrap text-primary underline-offset-4 after:absolute after:inset-0 hover:underline"
+          aria-label={t("openDrill", { when: formatDateTime(row.restore_started_at) ?? "" })}
+        >
+          {formatDateTime(row.restore_started_at)}
+        </Link>
+      ),
     },
     {
       key: "environment",
@@ -307,11 +319,12 @@ function RestoreDrills({ manage }: { manage: boolean }) {
         caption={t("restoreTitle")}
         captionHidden
         columns={columns}
-        state={list.status === "ready" ? { status: "ready", data: list.data.data } : list}
+        state={list.state}
         rowKey={(row) => row.id}
         emptyTitle={t("emptyTitle")}
         emptyBody={t("emptyBody")}
       />
+      <ShowMore list={list} />
     </section>
   );
 }

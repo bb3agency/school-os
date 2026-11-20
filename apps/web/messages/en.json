@@ -2481,7 +2481,27 @@
           "body": "Use the times the drill actually ran."
         }
       },
-      "stepUnknown": "Other step"
+      "stepUnknown": "Other step",
+      "openDrill": "Open restore drill of {when}",
+      "detailTitle": "Restore drill",
+      "detailEyebrow": "Restore drill",
+      "detailHeading": "Restore of {when}",
+      "detailNoPermissionTitle": "You cannot see restore drills",
+      "detailNoPermissionBody": "Ask a platform owner for a role that can read drills.",
+      "detailNotFoundTitle": "Restore drill not found",
+      "detailNotFoundBody": "The link may be wrong. Open Drills and choose the drill from the list.",
+      "backToDrills": "Back to Drills",
+      "detailFactsTitle": "Where and when",
+      "detailObjectivesTitle": "Recovery objectives",
+      "detailObjectivesBody": "Minutes achieved against the target for this environment.",
+      "recordedLabel": "Recorded",
+      "recordedByYou": "by you",
+      "recordedByOperator": "by operator {id}",
+      "notRecorded": "Time not kept",
+      "colCheck": "Check",
+      "checkUnknown": "Other check ({code})",
+      "checksEmptyTitle": "No checks recorded",
+      "checksEmptyBody": "This drill was recorded without a checklist."
     }
   },
   "errors": {

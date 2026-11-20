@@ -2,11 +2,12 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { messages, renderWithIntl } from "@/test/render";
 import { contactSchema, drillStepSchema, restoreDrillSchema, RESTORE_CHECKS } from "./data";
 import { DrillReportCard } from "./DrillReportCard";
 import { DrillsScreen } from "./DrillsScreen";
+import { RestoreDrillDetailScreen } from "./RestoreDrillDetailScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
@@ -151,6 +152,103 @@ describe("Drill report card (FR-PLT-095, FR-PLT-096, FR-PLT-099)", () => {
     expect(screen.getAllByText(dm.steps.cert_in_reported).length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole("button", { name: dm.recordStep }));
     expect(await screen.findByLabelText(dm.stepLabel)).toBeInTheDocument();
+  });
+});
+
+describe("Restore drills list paging and links (FR-PLT-113, FR-PLT-114)", () => {
+  it("links each drill to its page and loads the next page with the cursor", async () => {
+    setPermissions(["platform.drills.read"]);
+    const second = { ...DRILL, id: "0192f3a4-0000-7000-8000-00000000r002" };
+    stub.routes["GET /bff/api/v1/platform/restore-drills"] = (request) =>
+      new URL(request.url).searchParams.get("cursor") === "c2"
+        ? page([second])
+        : Response.json({ data: [DRILL], next_cursor: "c2" });
+    renderWithIntl(<DrillsScreen />);
+    const links = await screen.findAllByRole("link", { name: /Open restore drill of/ });
+    expect(links[0]).toHaveAttribute(
+      "href",
+      expect.stringMatching(new RegExp(`/platform/drills/restore/${DRILL.id}$`)),
+    );
+    await userEvent.click(screen.getByRole("button", { name: messages.en.platform.showMore }));
+    expect(await screen.findAllByRole("link", { name: /Open restore drill of/ })).toHaveLength(2);
+    const calls = stub.callsTo("GET /bff/api/v1/platform/restore-drills");
+    expect(calls.at(-1)?.url.searchParams.get("cursor")).toBe("c2");
+    expect(screen.queryByRole("button", { name: messages.en.platform.showMore })).toBeNull();
+  });
+});
+
+describe("Restore drill page (FR-PLT-113, FR-PLT-114)", () => {
+  const PATH = `GET /bff/api/v1/platform/restore-drills/${DRILL.id}`;
+
+  it("shows the facts, RPO and RTO against targets and every check with its result", async () => {
+    setPermissions(["platform.drills.read"]);
+    stub.routes[PATH] = () =>
+      Response.json({
+        ...DRILL,
+        result: "failed",
+        rto_minutes: 300,
+        rto_met: false,
+        checks: {
+          ...DRILL.checks,
+          row_counts: "fail",
+          app_health: "skipped",
+          new_future_check: "pass",
+        },
+      });
+    renderWithIntl(<RestoreDrillDetailScreen drillId={DRILL.id} />);
+    expect(await screen.findByRole("heading", { level: 1, name: /Restore of/ })).toBeVisible();
+    expect(screen.getAllByText(dm.results.failed).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dedicated host (ded-synthetic-01)").length).toBeGreaterThan(0);
+    expect(screen.getByText("5 of 15 min")).toBeInTheDocument();
+    expect(screen.getByText("300 of 480 min")).toBeInTheDocument();
+    expect(screen.getByText(dm.missed)).toBeInTheDocument();
+    for (const code of RESTORE_CHECKS) {
+      expect(screen.getAllByText(dm.checks[code]).length).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByText(dm.checkResults.fail).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(dm.checkResults.skipped).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Other check (new_future_check)").length).toBeGreaterThan(0);
+    expect(screen.getByText(dm.recordedByYou)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: dm.title })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/[/]platform[/]drills$/),
+    );
+  });
+
+  it("names another operator by a short id", async () => {
+    setPermissions(["platform.drills.read"]);
+    stub.routes[PATH] = () =>
+      Response.json({ ...DRILL, recorded_by: "0192f3a4-0000-7000-8000-0000000000f2" });
+    renderWithIntl(<RestoreDrillDetailScreen drillId={DRILL.id} />);
+    expect(await screen.findByText("by operator 0192f3a4")).toBeInTheDocument();
+  });
+
+  it("says so and asks nothing without platform.drills.read", async () => {
+    setPermissions(["platform.incidents.read"]);
+    renderWithIntl(<RestoreDrillDetailScreen drillId={DRILL.id} />);
+    expect(await screen.findByText(dm.detailNoPermissionTitle)).toBeInTheDocument();
+    expect(stub.callsTo(PATH)).toHaveLength(0);
+  });
+
+  it("shows not found with the way back for an unknown drill", async () => {
+    setPermissions(["platform.drills.read"]);
+    stub.routes[PATH] = () => problem(404, "not_found");
+    renderWithIntl(<RestoreDrillDetailScreen drillId={DRILL.id} />);
+    expect(await screen.findByText(dm.detailNotFoundTitle)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: dm.backToDrills })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/[/]platform[/]drills$/),
+    );
+  });
+
+  it("says how to recover when the load fails", async () => {
+    setPermissions(["platform.drills.read"]);
+    stub.routes[PATH] = () => problem(500, "internal");
+    renderWithIntl(<RestoreDrillDetailScreen drillId={DRILL.id} />);
+    expect(
+      await screen.findByText(messages.en.common.loadErrorTitle, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(messages.en.common.loadErrorBody)).toBeInTheDocument();
   });
 });
 
