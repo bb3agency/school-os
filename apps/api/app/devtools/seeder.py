@@ -297,6 +297,11 @@ def _members_by_email(session: Session) -> dict[str, UserOut]:
             return out
 
 
+def members_by_email(session: Session) -> dict[str, UserOut]:
+    """The school's members by lower-case e-mail (synthetic e-mails are unique)."""
+    return _members_by_email(session)
+
+
 def _member_context(tenant_id: uuid.UUID, member: UserOut) -> UserContext:
     """The member's effective roles, permissions and scopes (as after an MFA sign-in)."""
     snap = build_snapshot(identity.membership_access(tenant_id, member.id, member.membership_id))

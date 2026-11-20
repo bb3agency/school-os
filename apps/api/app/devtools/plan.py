@@ -13,6 +13,9 @@ Determinism and identity:
 - Each person's name comes from its own random stream seeded with
   ``(dataset_version, seed, ...)``; changing the number of tenants does not change the names of
   existing people. Streams are independent of ``code_prefix``.
+- Operators (control plane, FR-SEED-001) are keyed by operator-pool subject
+  ``synthetic|operator|<role>|1`` and e-mail ``<role>.1@operator.example.invalid``, one per role
+  of ``app/platform/roles.yaml`` (:func:`operator_plan`).
 - Overlapping names across schools (docs/12 §4.4): the first person of every role and every
   fifth class teacher draw from a *shared* stream that ignores the tenant, so every school has
   staff with exactly the same names as the other schools.
@@ -33,6 +36,7 @@ from typing import Final, Literal
 
 from app.authz.catalog import system_roles
 from app.devtools.names import generate_name
+from app.platform.permissions import catalog as platform_catalog
 from app.tenancy import service as tenancy
 
 DATASET_VERSIONS: Final = ("v1",)
@@ -148,6 +152,37 @@ class DatasetPlan:
 
 def tenant_id_for(code: str, dataset_version: str = DEFAULT_DATASET_VERSION) -> uuid.UUID:
     return uuid.uuid5(NAMESPACE, f"{dataset_version}/tenant/{code}")
+
+
+@dataclass(frozen=True, slots=True)
+class OperatorSpec:
+    """A synthetic control-plane operator (FR-SEED-001)."""
+
+    role: str
+    subject: str
+    email: str
+    display_name: str
+
+
+OPERATOR_CODE: Final = "operator"
+
+
+def operator_plan(
+    *, seed: int = DEFAULT_SEED, dataset_version: str = DEFAULT_DATASET_VERSION
+) -> tuple[OperatorSpec, ...]:
+    """One operator per platform role, in ``app/platform/roles.yaml`` order (pure)."""
+    out: list[OperatorSpec] = []
+    for role in platform_catalog().roles:
+        rng = random.Random(f"{dataset_version}:{seed}:operator:{role}:1")  # noqa: S311 - test data
+        out.append(
+            OperatorSpec(
+                role=role,
+                subject=subject_for(OPERATOR_CODE, role, 1),
+                email=email_for(OPERATOR_CODE, role, 1),
+                display_name=generate_name(rng).canonical,
+            )
+        )
+    return tuple(out)
 
 
 def subject_for(code: str, role: str, ordinal: int) -> str:
