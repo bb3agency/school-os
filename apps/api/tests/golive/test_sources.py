@@ -23,6 +23,8 @@ from app.identity import service as identity
 from app.knowledge import service as knowledge
 from app.messaging import service as messaging
 from app.privacy import service as privacy
+from app.staff import service as staff
+from app.staff.schemas import StaffCounts
 from app.students import service as students
 from app.tenancy import service as tenancy
 
@@ -233,6 +235,39 @@ def test_FR_ONB_013_documents_ask_can_search(
     monkeypatch.setattr(knowledge, "indexed_document_count", lambda s: indexed)
     out = service.documents_source(DB, _step("documents"), TODAY)
     assert (out.counts, out.done) == ({"indexed": indexed}, done)
+
+
+def _staff_counts(working: int, teaching: int, *, enabled: bool = True) -> Any:
+    return StaffCounts(
+        enabled=enabled,
+        working=working,
+        by_category={"teaching": teaching, "transport": working - teaching} if working else {},
+        teaching_by_professional_qualification={},
+        teaching_by_academic_qualification={},
+        working_with_children=working,
+        without_clear_checks=working,
+    )
+
+
+@pytest.mark.parametrize(
+    ("working", "teaching", "done"), [(0, 0, False), (1, 0, True), (5, 3, True)]
+)
+def test_FR_ONB_031_staff_register_needs_people_working_on_it(
+    monkeypatch: pytest.MonkeyPatch, working: int, teaching: int, done: bool
+) -> None:
+    """F13 (ADR-0067): counts only, through ``staff.service.staff_counts``; the safety count
+    (verification status, ``staff.safety.read``) never leaves the register."""
+    found = _staff_counts(working, teaching)
+    monkeypatch.setattr(staff, "staff_counts", lambda s: found)
+    out = service.staff_register_source(DB, _step("staff_register"), TODAY)
+    assert out.counts == {"working": working, "teaching": teaching}
+    assert out.done is done
+
+
+def test_FR_ONB_031_staff_register_switch_is_the_schools(monkeypatch: pytest.MonkeyPatch) -> None:
+    for on in (True, False):
+        monkeypatch.setattr(staff, "enabled", lambda s, on=on: on)
+        assert service.switch_on(DB, _ctx(), "staff") is on
 
 
 def _ctx(*permissions: str) -> UserContext:

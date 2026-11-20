@@ -10,7 +10,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Switch = Literal["fees", "messaging", "ask"]
+Switch = Literal["fees", "messaging", "ask", "staff"]
 
 
 class _Model(BaseModel):

@@ -11,7 +11,8 @@
 #   source     the function in app/golive/service.py SOURCES that takes the counts (each once)
 #   module     null (always applies) or the switch that makes the step "not applicable":
 #              fees (the school's fee switch), messaging (WhatsApp offered on this deployment),
-#              ask (the school's AI features setting)
+#              ask (the school's AI features setting), staff (the school's staff register
+#              switch staff_register_enabled)
 #   see        permissions of the screen behind the step (any one); a reader without them gets
 #              the step as "restricted" with no counts, so the checklist never widens what a
 #              person can see (as the home page and the weekly brief do)
@@ -44,6 +45,15 @@ steps:
     href: /settings/users
     # Active members including the owner: 2 means at least one colleague accepted.
     min: 2
+  # F13 (FR-ONB-031; ADR-0067; lead decision D99): the staff register, counts only through
+  # staff.service.staff_counts; applies only while the school switched the register on.
+  - key: staff_register
+    source: staff_register
+    module: staff
+    see: [staff.read, staff.manage]
+    href: /staff-register
+    # At least this many people working at the school are on the register.
+    min: 1
   - key: class_teachers
     source: class_teachers
     module: null

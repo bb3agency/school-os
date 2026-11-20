@@ -255,3 +255,71 @@ def test_FR_ONB_002_a_step_is_restricted_without_the_screen_permission(
     assert steps["register"]["status"] == "restricted"
     assert res.json()["restricted"] >= 6
     assert res.json()["complete"] is False
+
+
+def _set_staff_register(admin: Engine, tenant_id: uuid.UUID, on: bool) -> None:
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "UPDATE core.tenants SET settings = settings || "
+                "jsonb_build_object('staff_register_enabled', CAST(:on AS boolean)) WHERE id = :t"
+            ),
+            {"on": on, "t": tenant_id},
+        )
+
+
+def test_FR_ONB_031_staff_register_step_only_while_the_register_is_on(
+    school: Any, other: Any, api: Any, admin_engine: Engine
+) -> None:
+    """F13 (ADR-0067; D99): not applicable while ``staff_register_enabled`` is off; once on,
+    the principal and the office admin (``staff.read``) see the working people as counts; the
+    owner (no staff permission, ADR-0067 decision 6) sees the step as restricted."""
+    steps = _steps(api.call(school.principal, "GET", URL))
+    assert steps["staff_register"] == {
+        "key": "staff_register",
+        "status": "not_applicable",
+        "counts": {},
+        "threshold": 1,
+        "href": "/staff-register",
+    }
+
+    _set_staff_register(admin_engine, school.tenant_id, True)
+    _set_staff_register(admin_engine, other.tenant_id, True)
+    steps = _steps(api.call(school.principal, "GET", URL))
+    assert steps["staff_register"]["status"] == "todo"
+    assert steps["staff_register"]["counts"] == {"working": 0, "teaching": 0}
+
+    body = {
+        "full_name": "Synthetic Teacher Lakshmi",
+        "designation": "TGT",
+        "category": "teaching",
+        "works_with_children": True,
+        "joined_on": "2024-06-01",
+    }
+    added = api.call(
+        school.office_admin,
+        "POST",
+        "/api/v1/staff-register",
+        json=body,
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert added.status_code == 201, added.text
+    # Another school's register never changes this school's counts.
+    theirs = api.call(
+        other.office_admin,
+        "POST",
+        "/api/v1/staff-register",
+        json={**body, "full_name": "Synthetic Teacher Other"},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert theirs.status_code == 201, theirs.text
+
+    res = api.call(school.office_admin, "GET", URL)
+    steps = _steps(res)
+    assert steps["staff_register"]["status"] == "done"
+    assert steps["staff_register"]["counts"] == {"working": 1, "teaching": 1}
+    assert "Synthetic Teacher" not in res.text
+
+    owner_steps = _steps(api.call(school.owner, "GET", URL))
+    assert owner_steps["staff_register"]["status"] == "restricted"
+    assert owner_steps["staff_register"]["counts"] == {}
