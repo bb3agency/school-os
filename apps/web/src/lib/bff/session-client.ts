@@ -39,6 +39,35 @@ export function reportActivity(kind: SessionKind): void {
   window.dispatchEvent(new CustomEvent(ACTIVITY_EVENT, { detail: { kind } }));
 }
 
+/**
+ * A session request that failed: `status` is the HTTP status, or null when nothing came back
+ * (offline, DNS, connection reset). Only 401 means the session is gone (FR-UX-NAV-005, F13):
+ * offline and 5xx are passing trouble, and the idle timer keeps the session and tries again.
+ */
+export class SessionRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number | null,
+  ) {
+    super(message);
+    this.name = "SessionRequestError";
+  }
+}
+
+/** Whether a failed session request proves the session ended (401), not a connection problem. */
+export function sessionEnded(error: unknown): boolean {
+  return error instanceof SessionRequestError && error.status === 401;
+}
+
+/** fetch that turns a network failure into SessionRequestError(status null). */
+async function sessionFetch(what: string, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new SessionRequestError(`${what} unreachable`, null);
+  }
+}
+
 const cache = new Map<SessionKind, Promise<SessionInfo>>();
 
 function sessionUrl(kind: SessionKind): string {
@@ -49,12 +78,14 @@ function sessionUrl(kind: SessionKind): string {
 export function loadSessionInfo(kind: SessionKind, options: { fresh?: boolean } = {}) {
   let pending = options.fresh ? undefined : cache.get(kind);
   if (!pending) {
-    pending = fetch(sessionUrl(kind), {
+    pending = sessionFetch("session info", sessionUrl(kind), {
       credentials: "same-origin",
       cache: "no-store",
       headers: { accept: "application/json" },
     }).then(async (response) => {
-      if (!response.ok) throw new Error(`session info ${response.status}`);
+      if (!response.ok) {
+        throw new SessionRequestError(`session info ${response.status}`, response.status);
+      }
       return (await response.json()) as SessionInfo;
     });
     pending.catch(() => cache.delete(kind));
@@ -127,14 +158,16 @@ export function currentPath(): string {
 /** "Stay signed in": slide the idle timeout now. */
 export async function keepAlive(kind: SessionKind): Promise<SessionInfo> {
   const response = await sendWithCsrf(kind, (token) =>
-    fetch(sessionUrl(kind), {
+    sessionFetch("keep alive", sessionUrl(kind), {
       method: "POST",
       credentials: "same-origin",
       cache: "no-store",
       headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
     }),
   );
-  if (!response.ok) throw new Error(`keep alive ${response.status}`);
+  if (!response.ok) {
+    throw new SessionRequestError(`keep alive ${response.status}`, response.status);
+  }
   const info = (await response.json()) as SessionInfo;
   cache.set(kind, Promise.resolve(info));
   return info;

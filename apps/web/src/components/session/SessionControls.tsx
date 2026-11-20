@@ -12,6 +12,7 @@ import {
   keepAlive,
   loadSessionInfo,
   SESSION_INFO_EVENT,
+  sessionEnded,
   signOut,
   signOutEverywhere,
   type Navigate,
@@ -23,6 +24,9 @@ import {
 export const IDLE_WARNING_MS = 60_000;
 /** A server deadline this close is treated as reached (clock and network slack). */
 const RECHECK_SLACK_MS = 5_000;
+/** While the server cannot be reached, ask again this often (and as soon as back online). */
+export const IDLE_RETRY_MS = 30_000;
+const RETRY_MS = IDLE_RETRY_MS;
 
 /** Add reason=idle to our own signed-out page (the IdP's end-session URL is left alone). */
 function idleTarget(target: string): string {
@@ -222,6 +226,10 @@ export function IdleWarning({
   const idleTimeoutRef = useRef(15 * 60_000);
   const absoluteRef = useRef(Number.POSITIVE_INFINITY);
   const [deadline, setDeadline] = useState<number | null>(null);
+  // The server could not be reached (offline, 5xx) when the timer or "Stay signed in" asked.
+  const [unreachable, setUnreachable] = useState(false);
+  // "Stay signed in" was pressed while unreachable: the retry slides the session, not just reads.
+  const wantsStayRef = useRef(false);
   const titleId = useId();
   const bodyId = useId();
 
@@ -264,40 +272,76 @@ export function IdleWarning({
     }
   }, [kind, navigate]);
 
+  /**
+   * "Stay signed in". Only a session the server says is gone (signed out, 401) leaves the page;
+   * offline or a server error (5xx) keeps the session and the dialog with the connection notice,
+   * and the retry below asks again (FR-UX-NAV-005).
+   */
   const stay = useCallback(async () => {
+    wantsStayRef.current = true;
     try {
       const info = await keepAlive(kind);
       if (!info.authenticated) {
         navigate(signedOutIdle(kind));
         return;
       }
+      wantsStayRef.current = false;
+      setUnreachable(false);
       dialogRef.current?.close();
       setDeadline(Date.now() + info.expires_in_ms);
-    } catch {
-      await expire();
+    } catch (error) {
+      if (sessionEnded(error)) navigate(signedOutIdle(kind));
+      else setUnreachable(true);
     }
-  }, [kind, navigate, expire]);
+  }, [kind, navigate]);
 
   /**
    * The session is shared by every tab (WS-02): another tab's calls slide it on the server, and
    * signing out there ends it. Before warning or signing out, read the server's deadline (a
    * read that does not slide it). Returns the later deadline when there is one, "ended" when
-   * the session is gone, or null (keep this tab's timing) when it cannot be read.
+   * the session is gone (signed out or 401), "near" when it ends within `margin`, or
+   * "unreachable" when the server cannot be read (offline, 5xx): never a reason to sign out.
    */
   const serverDeadline = useCallback(
-    async (margin: number): Promise<number | "ended" | null> => {
+    async (margin: number): Promise<number | "ended" | "near" | "unreachable"> => {
       try {
         const info = await loadSessionInfo(kind, { fresh: true });
         if (!info.authenticated) return "ended";
-        if (info.expires_in_ms <= margin) return null;
+        if (info.expires_in_ms <= margin) return "near";
         idleTimeoutRef.current = info.idle_timeout_ms;
         return Date.now() + info.expires_in_ms;
-      } catch {
-        return null;
+      } catch (error) {
+        return sessionEnded(error) ? "ended" : "unreachable";
       }
     },
     [kind],
   );
+
+  /** While the server cannot be reached: ask again (every RETRY_MS and when back online). */
+  const retry = useCallback(async () => {
+    if (wantsStayRef.current) {
+      await stay();
+      return;
+    }
+    const later = await serverDeadline(RECHECK_SLACK_MS);
+    if (later === "unreachable") return;
+    setUnreachable(false);
+    if (typeof later === "number") setDeadline(later);
+    else void expire();
+  }, [expire, serverDeadline, stay]);
+
+  useEffect(() => {
+    if (!unreachable) return;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    const timer = setInterval(() => void retry(), RETRY_MS);
+    const onOnline = () => void retry();
+    window.addEventListener("online", onOnline);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [unreachable, retry]);
 
   useEffect(() => {
     if (deadline === null) return;
@@ -310,7 +354,7 @@ export function IdleWarning({
         void serverDeadline(IDLE_WARNING_MS + RECHECK_SLACK_MS).then((later) => {
           if (stale) return;
           if (later === "ended") void expire();
-          else if (later !== null) setDeadline(later);
+          else if (typeof later === "number") setDeadline(later);
           else if (dialog && !dialog.open) dialog.showModal();
         }),
       Math.max(0, untilWarning),
@@ -320,6 +364,8 @@ export function IdleWarning({
         void serverDeadline(RECHECK_SLACK_MS).then((later) => {
           if (stale) return;
           if (typeof later === "number") setDeadline(later);
+          // Offline or 5xx: keep the session, say so and try again (FR-UX-NAV-005).
+          else if (later === "unreachable") setUnreachable(true);
           else void expire();
         }),
       Math.max(0, deadline - Date.now()),
@@ -348,8 +394,13 @@ export function IdleWarning({
           {t("title")}
         </h2>
         <p id={bodyId} className="text-sm text-ink-muted">
-          {t("body")}
+          {unreachable ? t("unreachable") : t("body")}
         </p>
+        {unreachable ? (
+          <p role="status" className="text-sm font-semibold text-warning-ink">
+            {t("retrying")}
+          </p>
+        ) : null}
       </div>
       <div className="dialog-footer flex flex-wrap justify-end gap-2 rounded-b-xl border-t border-border bg-surface-muted px-5 py-4">
         <Button variant="secondary" onClick={() => void expire()}>

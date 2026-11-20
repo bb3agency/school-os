@@ -3029,7 +3029,9 @@
       "title": "Are you still there?",
       "body": "To keep school records safe on shared computers, you will be signed out in about 1 minute.",
       "stay": "Stay signed in",
-      "signOut": "Sign out now"
+      "signOut": "Sign out now",
+      "unreachable": "We can't reach SchoolOS right now, so you are still signed in. Check your internet connection.",
+      "retrying": "Trying again every 30 seconds and as soon as you are back online."
     },
     "signedOut": {
       "title": "You are signed out",
