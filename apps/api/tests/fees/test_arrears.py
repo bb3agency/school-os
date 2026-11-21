@@ -306,7 +306,7 @@ def test_FR_FEE_036_counter_shows_earlier_years_first(school: Any, admin_engine:
     # By admission number within 9A: the shared 9A fills up with other fee tests' students, and
     # a section listing stops at limits.list_max (200), so a later run could miss this one.
     with admin_engine.connect() as c:
-        adm = c.execute(
+        adm: str = c.execute(
             text("SELECT admission_no FROM sis.students WHERE id = :i"), {"i": sid}
         ).scalar_one()
     found = F.call(
