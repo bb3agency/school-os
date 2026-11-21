@@ -76,7 +76,8 @@ apps/api/app/
   privacy/       DPDP pack (ADR-0048..0050): requests and grievances, access reports, lawful erasure, notices,
                  record classes, subject-report registry subjects.yaml (contributors: each module's
                  service.subject_report); consents for optional purposes (consents_*); the breach register
-                 and the pull of SchoolOS incident notices (breach_*, breach_sync)
+                 and the pull of SchoolOS incident notices (breach_*, breach_sync); legal holds (holds_*;
+                 ADR-0059); the DPDP readiness checklist and notices at admission (readiness_*)
   admin/         tenant admin, retention settings, data export
   ops/           tenant-side job runs, outbox, idempotency keys
   fees/          fee heads, plans, student accounts, append-only ledger, gap-free receipts, concessions,
@@ -107,7 +108,12 @@ apps/api/app/
   staff/         staff register (people with and without a login, UDISE+ teacher fields, encrypted phone),
                  verification status (C3, never content), trainings with ticks; switch
                  staff_register_enabled; counts-only provider (ADR-0067)
-  devtools/      synthetic data generator (make seed-synthetic; local/ci only)
+  brief/         weekly management brief for the owner and principal (FA-05): counts only, small-cell
+                 suppression, config.yaml
+  ptm/           parent-teacher meetings: meetings per term, staff-assigned slots (no parent writes,
+                 ADR-0046), attendance ticks, the section pack PDF; WhatsApp invites via messaging
+  devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
+                 (make restore-drill); local/ci only
 apps/api/migrations/  Alembic revisions 0001_baseline … 0139_file_sizes (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
@@ -145,7 +151,7 @@ make migration-check  # migration upgrade/downgrade round trips (fresh and popul
 make e2e              # playwright
 make lint typecheck   # ruff, import-linter, eslint, prettier; mypy --strict, tsc
 make security         # gitleaks, semgrep, pip-audit, npm audit, trivy fs + config
-make eval             # RAG evaluation harness, hard gates (stub adapter until the knowledge module lands; docs/06 §13)
+make eval             # RAG evaluation harness, hard gates (EVAL_ADAPTER=stub-perfect by default, app-fake runs the real knowledge service; docs/06 §13)
 make check            # lint typecheck test test-perf test-fuzz security (what CI runs; CI adds migrations, authz-suite, web-budgets, terraform, images)
 ```
 
