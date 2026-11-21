@@ -517,6 +517,10 @@ def test_FR_PLT_069_threshold_crossings_email_the_billing_contact_once(
     new_invoice: NewInvoice, email_on: email.FakeEmailSender
 ) -> None:
     tid, _, _ = new_invoice(issue=False)
+    # The job e-mails every school's new crossings: send what other tests left first, so the
+    # count below is this school's alone whatever ran before.
+    billing_emails.send_threshold_emails()
+    email_on.clear()
     period = TODAY.replace(day=1)
     _cross(tid, "students", 80, period, "1000")
     billing_emails.send_threshold_emails()
