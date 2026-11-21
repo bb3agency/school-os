@@ -158,7 +158,7 @@ def slots_of_student(session: Session, student_id: uuid.UUID) -> list[tuple[PtmS
         .where(PtmSlot.student_id == student_id)
         .order_by(PtmEvent.held_on, PtmEvent.id)
     )
-    return [(s, e) for s, e in session.execute(stmt).tuples()]
+    return [(s, e) for s, e in session.execute(stmt)]
 
 
 def export_tables(session: Session) -> list[RecordTable]:

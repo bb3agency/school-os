@@ -51,7 +51,7 @@ Authorization:   Bearer <user's OIDC access token>
    echoed back.
 5. IdP or JWKS unreachable, non-200, not JSON, over 64 KiB, no usable keys, or discovery
    `issuer` mismatch: **503** `service_unavailable`, with no upstream detail. Operators see
-   `jwks_fetch_failed` in the logs (issuer host only).
+   `identity.jwks.fetch_failed` in the logs (issuer host only).
 
 ### JWKS cache (docs/04 §10)
 

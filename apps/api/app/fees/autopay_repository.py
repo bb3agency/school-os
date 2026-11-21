@@ -345,13 +345,6 @@ def stale_debits(session: Session, before: dt.datetime) -> list[AutopayDebit]:
     return list(session.scalars(stmt))
 
 
-def debit_ids_of_receipts(session: Session, receipt_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
-    if not receipt_ids:
-        return set()
-    stmt = select(AutopayDebit.receipt_id).where(AutopayDebit.receipt_id.in_(list(receipt_ids)))
-    return {v for v in session.scalars(stmt) if v is not None}
-
-
 # --- export ---------------------------------------------------------------------------------------
 
 

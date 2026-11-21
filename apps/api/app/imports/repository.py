@@ -300,13 +300,6 @@ def current_cell_edits(session: Session, batch_id: uuid.UUID) -> list[ImportCell
     return list(session.execute(stmt).scalars())
 
 
-def count_cell_edits(session: Session, batch_id: uuid.UUID) -> int:
-    value: int = session.execute(
-        select(func.count()).select_from(ImportCellEdit).where(ImportCellEdit.batch_id == batch_id)
-    ).scalar_one()
-    return value
-
-
 def stale_cell_edits(session: Session, key_version: int, limit: int) -> list[ImportCellEdit]:
     """Edits with ciphertext under another key version (DEK rotation, SEC-012), locked."""
     stmt = (

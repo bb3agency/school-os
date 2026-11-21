@@ -43,11 +43,6 @@ def insert_new(
     return [(r[0], r[1]) for r in session.execute(stmt).all()]
 
 
-def insert_many(session: Session, rows: Sequence[dict[str, Any]]) -> int:
-    """Insert; a row whose (recipient, dedupe_key) already exists is skipped."""
-    return len(insert_new(session, rows))
-
-
 def get_for_recipient(
     session: Session, membership_id: uuid.UUID, notification_id: uuid.UUID
 ) -> RowMapping | None:

@@ -87,6 +87,9 @@ def setup_logging(state_dir: Path, *, verbose: bool = False) -> None:
     ]
     for handler in handlers:
         handler.setFormatter(_SafeFormatter())
+    # Close the handlers being replaced (a second set-up would otherwise leak agent.log open).
+    for old in log.handlers:
+        old.close()
     log.handlers[:] = handlers
     log.setLevel(logging.DEBUG if verbose else logging.INFO)
     log.propagate = False

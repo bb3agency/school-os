@@ -16,7 +16,7 @@ import datetime as dt
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -434,13 +434,3 @@ def reply_from_tenant(
             tenant_id=tenant_id,
         )
         return _out(s, row, include_internal=False)
-
-
-def open_ticket_counts() -> dict[str, int]:
-    with platform_session() as s:
-        rows = s.execute(
-            select(m.support_tickets.c.priority, func.count())
-            .where(m.support_tickets.c.status.not_in(("resolved", "closed")))
-            .group_by(m.support_tickets.c.priority)
-        ).all()
-    return {p: int(n) for p, n in rows}

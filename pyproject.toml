@@ -85,6 +85,18 @@ ignore_missing_imports = true
 testpaths = ["apps/api/tests", "apps/worker/tests", "evals/tests", "apps/edge-agent/tests"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 timeout = 300
+# Warnings policy (wave T1, D100): a deprecation raised from our own code fails the run, so it is
+# fixed at the source. Third-party notes that only a dependency upgrade can clear get a narrow
+# ignore here with the reason, never a blanket one.
+filterwarnings = [
+  "error::DeprecationWarning:app\\.",
+  "error::DeprecationWarning:sos_worker",
+  "error::DeprecationWarning:sos_evals",
+  "error::DeprecationWarning:sos_edge_agent",
+  # Starlette 1.7 asks for the httpx2 package in its TestClient; adding it is a new dependency
+  # (not in this wave). Remove this line when httpx2 is in the lock.
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+]
 markers = [
   "db: needs a PostgreSQL test database (testcontainers or SOS_TEST_DATABASE_URL)",
   "redis: needs Valkey/Redis",

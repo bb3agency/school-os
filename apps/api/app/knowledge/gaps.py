@@ -393,9 +393,7 @@ def summary(
                 select(func.coalesce(g.resolution, g.status), func.count().cast(Integer))
                 .where(g.status != "open", g.closed_at >= start, g.closed_at < end)
                 .group_by(func.coalesce(g.resolution, g.status))
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         months.append(
             KnowledgeGapMonthOut(

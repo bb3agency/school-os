@@ -105,15 +105,6 @@ def pages_of(session: Session, batch_id: uuid.UUID) -> list[ExtractionPage]:
     return list(session.execute(stmt).scalars())
 
 
-def pages_by_id(
-    session: Session, page_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, ExtractionPage]:
-    if not page_ids:
-        return {}
-    stmt = select(ExtractionPage).where(ExtractionPage.id.in_(list(page_ids)))
-    return {p.id: p for p in session.execute(stmt).scalars()}
-
-
 def get_page(
     session: Session, page_id: uuid.UUID, *, for_update: bool = False
 ) -> ExtractionPage | None:

@@ -67,13 +67,6 @@ def set_engine(kind: str, engine: Engine) -> None:
         _engines[kind] = engine
 
 
-def dispose_engines() -> None:
-    with _lock:
-        for engine in _engines.values():
-            engine.dispose()
-        _engines.clear()
-
-
 def _as_uuid(value: uuid.UUID | str, name: str) -> uuid.UUID:
     if isinstance(value, uuid.UUID):
         return value

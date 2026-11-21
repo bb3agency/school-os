@@ -662,15 +662,6 @@ def _issues(items: Sequence[sheets.Issue]) -> list[SheetIssueOut]:
     return [SheetIssueOut(row=i.row, column=i.column, code=i.code, hint=i.hint) for i in items]
 
 
-def _sheet_roster(
-    session: Session, ctx: UserContext, sec: _Section, permission: str
-) -> sheets.Roster:
-    return sheets.Roster.build(
-        (s.student_id, s.admission_no, s.roll_no)
-        for s in _roster(session, ctx, sec.section, permission)
-    )
-
-
 # --- marks reach (FT-02; ADR-0060) ----------------------------------------------------------------
 
 

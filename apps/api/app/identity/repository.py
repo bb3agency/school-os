@@ -427,10 +427,6 @@ def list_roles(session: Session) -> list[Role]:
     return list(session.scalars(select(Role).order_by(Role.key)))
 
 
-def get_role(session: Session, role_id: uuid.UUID) -> Role | None:
-    return session.get(Role, role_id, populate_existing=True)
-
-
 def get_role_by_key(session: Session, key: str) -> Role | None:
     return session.scalars(select(Role).where(Role.key == key)).one_or_none()
 
