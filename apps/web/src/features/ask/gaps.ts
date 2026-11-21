@@ -30,6 +30,9 @@ export const GAP_KEYS = {
   summary: ["staff", "knowledge", "gaps", "summary"],
 } as const;
 
+/** Gaps per page of the list (cursor paging, docs/09 §2). */
+export const GAP_PAGE_SIZE = 20;
+
 /** GET /knowledge/gaps (open: most asked first; closed and dismissed: newest first). */
 export function useKnowledgeGaps(
   status: GapStatus,
@@ -42,7 +45,7 @@ export function useKnowledgeGaps(
     () =>
       unwrap(
         api.GET("/api/v1/knowledge/gaps", {
-          params: { query: { status, limit: 20, ...(cursor ? { cursor } : {}) } },
+          params: { query: { status, limit: GAP_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
         }),
       ),
     { enabled },

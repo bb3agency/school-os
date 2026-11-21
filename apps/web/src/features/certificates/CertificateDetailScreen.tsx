@@ -433,6 +433,7 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
   return (
     <div className="space-y-5">
       <PageHeader
+        sticky
         breadcrumb={crumbs(name)}
         title={name}
         description={

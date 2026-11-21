@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Pager, usePagedList } from "@/features/students/paging";
+import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { auditQuery, type AuditFilters } from "./audit-filters";
 import { AuditView } from "./AuditView";
@@ -32,7 +32,11 @@ export function AuditScreen({ filters = {} }: { filters?: AuditFilters }) {
     <AuditView
       events={rows}
       filters={filters}
-      footer={paged ? <Pager label={t("pagesLabel")} {...pager} /> : undefined}
+      footer={
+        paged ? (
+          <CursorPagination label={t("pagesLabel")} pageSize={query.limit} {...pager} />
+        ) : undefined
+      }
     />
   );
 }

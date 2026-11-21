@@ -16,13 +16,14 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { ASK_PERM } from "./data";
 import {
   GAP_KEYS,
+  GAP_PAGE_SIZE,
   documentIdFrom,
   useGapApi,
   useGapSummary,
@@ -289,9 +290,11 @@ export function KnowledgeGapsScreen() {
           </ul>
         </section>
       ) : null}
-      <Pager
+      <CursorPagination
         label={tl("pagesLabel")}
         page={pages.page}
+        pageSize={GAP_PAGE_SIZE}
+        rowCount={list.status === "ready" ? list.data.data.length : 0}
         onPrevious={pages.hasPrevious ? pages.previous : undefined}
         onNext={
           list.status === "ready" && list.data.next_cursor

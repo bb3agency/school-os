@@ -20,16 +20,6 @@ type S = components["schemas"];
 
 export type BoardScheme = S["BoardSchemeOut"];
 
-export const ISSUE_REASONS = [
-  "missing",
-  "not_in_list",
-  "repeated",
-  "group_missing",
-  "too_many",
-  "photo",
-  "too_few",
-  "exclusive",
-] as const satisfies readonly S["BoardCandidateIssueOut"]["reason"][];
 export type IssueReason = S["BoardCandidateIssueOut"]["reason"];
 export type CandidateIssue = S["BoardCandidateIssueOut"];
 export type CandidateGrid = S["BoardCandidateGridOut"];
@@ -99,7 +89,6 @@ export interface Draft {
 
 const SINGLE_KEYS = ["exam_medium", "first_language", "second_language", "third_language"] as const;
 export type SingleKey = (typeof SINGLE_KEYS)[number];
-export const LANGUAGE_SLOTS = ["first_language", "second_language", "third_language"] as const;
 
 /** The draft of a row as recorded now (subject codes sorted into the scheme's groups). */
 export function draftOf(scheme: BoardScheme, values: Record<string, string | null>): Draft {

@@ -20,13 +20,6 @@ export const STAFF_PERM = {
   settings: "tenant.settings.manage",
 } as const;
 
-export const STAFF_ANY = [
-  STAFF_PERM.read,
-  STAFF_PERM.manage,
-  STAFF_PERM.safetyRead,
-  STAFF_PERM.safetyManage,
-] as const;
-
 export const STAFF_KEYS = {
   all: ["staff", "staff-register"] as const,
   register: ["staff", "staff-register", "list"] as const,
@@ -73,16 +66,6 @@ export const RESULTS = [
 export function ifMatch(version: number): string {
   return `W/"${version}"`;
 }
-
-/** Worst first, as the API sorts the safety overview. */
-export const SAFETY_ORDER: readonly SafetyState[] = [
-  "adverse",
-  "lapsed",
-  "missing",
-  "pending",
-  "due_soon",
-  "clear",
-];
 
 // --- forms ------------------------------------------------------------------------------------
 

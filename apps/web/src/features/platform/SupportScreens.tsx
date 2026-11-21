@@ -25,7 +25,7 @@ import type { Column } from "@/components/ui/Table";
 import { TicketThread } from "@/features/support/TicketThread";
 import { known, priorityTone, ticketTone } from "@/features/status";
 import { Link } from "@/i18n/navigation";
-import { Pager, usePagedList } from "@/features/students/paging";
+import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useApiForm } from "@/lib/forms";
 import type { Loadable } from "@/lib/loadable";
@@ -330,7 +330,7 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
         caption={t("title")}
         schoolName={nameOf}
       />
-      <Pager label={t("pagesLabel")} {...pager} />
+      <CursorPagination label={t("pagesLabel")} pageSize={query.limit} {...pager} />
     </div>
   );
 }

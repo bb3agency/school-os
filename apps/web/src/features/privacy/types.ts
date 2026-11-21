@@ -99,9 +99,6 @@ export const PRIVACY_MANAGE = "privacy.request.manage";
 export const PRIVACY_DECIDE = "privacy.request.decide";
 export const SETTINGS_MANAGE = "tenant.settings.manage";
 
-/** Kinds whose closing is a decision (owner or principal, not the person who logged it). */
-export const DECIDED_KINDS: readonly RequestKind[] = ["access", "erasure", "grievance"];
-
 export const PRIVACY_KEYS = {
   all: ["staff", "privacy"] as const,
   list: (tab: string, kind: string) => ["staff", "privacy", "requests", tab, kind] as const,

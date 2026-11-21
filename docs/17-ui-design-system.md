@@ -258,7 +258,7 @@ marked (client).
 | `Popover` (client) | `trigger`, `label` (icon-only trigger), `title` (names the panel), `align` | Disclosure + non-modal `role="dialog"` panel: Escape returns focus, outside click and focus leaving close it. Column chooser, filter choices, help. (Native Popover API is not Baseline widely available until mid-2027) |
 | `Drawer` (client) | `open`, `onClose`, `title`, `description`, `closeLabel`, `footer` | End-edge side sheet on the native modal `<dialog>` (focus trapped, page inert, Escape and backdrop close, focus returns). Record details, filter panels |
 | `ToastProvider`, `useToast()` (client) | `show({title, body?, tone: success·info·warning})` | CSS-only toasts in one polite `role="status"` region (bottom end), max 3, 6s each, held on hover/focus, dismiss button. Mounted once by `AppShell`. Background results only; **form errors stay inline** |
-| `Pagination` (client) | `from`, `to`, `total?`, `hasPrevious`, `hasNext`, `onPrevious`, `onNext`, `pageSize`, `pageSizes`, `onPageSizeChange` | "1–50 of 1,240" (polite), rows per page, Previous/Next; works with cursor APIs |
+| `Pagination` (client) | `from`, `to`, `total?`, `hasPrevious`, `hasNext`, `onPrevious`, `onNext`, `pageSize`, `pageSizes`, `onPageSizeChange`, `label?` | "1–50 of 1,240" (polite), rows per page, Previous/Next; works with cursor APIs (`CursorPagination` in `features/students/paging` gives it the range of a cursor page); `label` names the landmark when a page has more than one list |
 | `ErrorSummary` (client) | `errors` (`{fieldId, message}[]`), `title` ("There is a problem"), `attempt` | GOV.UK pattern: at the top of a form after a failed submit, takes focus, each message links to and focuses its field; the field still shows its own message |
 | `Steps` | `steps` (`{id, label, href?}[]`), `current`, `label`, `failed` | Ordered list: done (check + "Done", may link back), current (`aria-current="step"`), upcoming. `failed`: the current step stopped (danger mark, "Stopped here", `ui.steps.failed`); the steps after it stay upcoming |
 | `SaveBar` | `dirty`, children (Save, Discard), `savedLabel`, `placement` `inset` (default) · `page` | Sticky footer of an explicit-save form: "Changes not saved" / "No changes"; last child of the `<form>`. `inset` bleeds to the edges of the padded card it sits in; `page` is a framed bar of its own for a form laid on the page without a card. On phones it stands on the bottom bar (`--dock-offset`, §5.7) |
@@ -425,7 +425,7 @@ the top bar with "Where you are" (section › page) and the palette.
 - **Empty states**: first use = what this is + one action; no results = "Clear filters"; no
   permission = who can grant access; error = "Try again".
 - **Sticky record header** (NFR-A11Y-011): a page about one record (a student, a staff member,
-  an enquiry) passes `sticky` to `PageHeader`. From md (768px) up the header (the name as the
+  an enquiry, a fee account, a certificate, an import, a platform school) passes `sticky` to `PageHeader`. From md (768px) up the header (the name as the
   `h1`, the status badge, the key facts in `description`: class and section, admission number,
   and the actions) sticks under the top bar on the canvas, full width over the gutter; the
   breadcrumb above it scrolls away. `StickyHeader` measures the top bar (it wraps on narrow
@@ -1458,12 +1458,15 @@ Before a screen is done:
     (its per-row "can deposit" checkbox needs a selection rule `DataTableV2` does not have yet),
     sponsors, siblings, add-ons, financing, payment links, report-card schemes, Tally vouchers,
     export packs, the insights flags list (one branch), the tasks list (one branch).
-  - *Pager → Pagination*: the cursor lists still use `features/students/paging` `Pager`
-    ("Page n", no range): Ask knowledge gaps and verified answers, notices, tasks, documents,
-    exports, register photos and their batches, imports, insights flags, the platform billing,
-    schools and support lists, the school audit and support lists, users. `Pagination` needs the
-    row range ("51–100"), which a cursor stack can give; each move changes visible text and its
-    tests, so it is done per screen.
+  - *Pager → Pagination*: done (wave T1, 2026-11-21). Every cursor list (Ask knowledge gaps and
+    verified answers, notices, tasks, documents and the document sheet, exports, register photos
+    and their queue, imports, import rows and the import sheet, insights flags, the platform
+    subscriptions, invoices, schools and support lists, the school audit and support lists,
+    users) uses `CursorPagination` (`features/students/paging`), which gives `Pagination` the row
+    range ("51–100") from the page number, the page size and the rows returned; a cursor API has
+    no total, so none is shown. Each list keeps its own landmark name (`Pagination label`). The
+    old `Pager` ("Page n") is gone. For the product owner: the buttons now read "Previous" and
+    "Next" (were "Previous page" and "Next page"), and the range replaces the "Page n" pill.
   - *Forms without `ErrorSummary`* (non-search forms; review which are explicit-save forms and
     which are filters without `role="search"`): admissions settings, board marks, break-glass,
     certificates and letterhead, circular and notice details, inspection, documents, export
@@ -1472,10 +1475,15 @@ Before a screen is done:
     privacy request detail, report cards, school audit, senior streams and subjects, the student
     form dialog, subject teachers, Tally connector and vouchers, user detail. Those marked with a
     `SaveBar` already (board candidates, second exam, siblings, attendance, privacy request,
-    report cards, senior subjects, Tally connector) need only the summary.
+    report cards, senior subjects, Tally connector) were reviewed in wave T1: they are grids,
+    checkbox selections or dialog-backed forms that check nothing on the device before the save
+    (the API answers, shown in `ApiErrorAlert`; the grids mark a typo in the cell), so there is
+    no per-field list for an `ErrorSummary` to show. Adding one means adding device-side
+    validation first, which changes what the office sees on save; that is a design change for
+    each screen, not a mechanical move.
 - Sticky record header (§5, NFR-A11Y-011), for the product owner: it sticks from 768px up only
-  (phones keep the screen for the record; lead decision D99); other record pages (a fee account,
-  a certificate, an import, a platform school) can take `sticky` in their own change.
+  (phones keep the screen for the record; lead decision D99). Since wave T1 the fee account,
+  certificate, import and platform school pages stick too (once the record has loaded).
 
 - Motion (§5.5), for the product owner: the owner asked for a sliding tab/segmented indicator,
   an animated accordion and toasts; they were left out on purpose (keyboard-driven, no Baseline

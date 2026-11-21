@@ -7,14 +7,7 @@ import { TabNav } from "@/components/ui/TabNav";
 import { DownloadButton } from "@/features/documents/parts";
 import { Link } from "@/i18n/navigation";
 import { useStaffCan } from "@/lib/bff/staff-me";
-import {
-  displayText,
-  needsResolve,
-  parseSource,
-  sourceHref,
-  splitMarkers,
-  type SourceRef,
-} from "./answer";
+import { displayText, needsResolve, parseSource, sourceHref, type SourceRef } from "./answer";
 import { CitedPageButton, ResolveSourceLink } from "./ResolveSource";
 import { ASK_PERM } from "./data";
 
@@ -38,54 +31,6 @@ export function AskTabs({ active }: { active: AskTab }) {
 /** Anchor id of source `n` in the source list below an answer. */
 export function sourceAnchor(prefix: string, index: number): string {
   return `${prefix}-source-${index}`;
-}
-
-/**
- * Answer prose as TEXT (never HTML): paragraphs on blank lines, `[n]` markers that match a
- * citation become links to that source in the list below (built here, never from the prose).
- */
-export function AnswerText({
-  text,
-  citations,
-  anchorPrefix,
-}: {
-  text: string;
-  citations: ReadonlyArray<{ index: number; title: string }>;
-  anchorPrefix: string;
-}) {
-  const t = useTranslations("ask.answer");
-  const known = new Set(citations.map((c) => c.index));
-  const titles = new Map(citations.map((c) => [c.index, c.title]));
-  const paragraphs = displayText(text)
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  return (
-    <div className="space-y-3 text-base leading-relaxed">
-      {paragraphs.map((paragraph, i) => (
-        <p key={i} className="whitespace-pre-line">
-          {splitMarkers(paragraph, known).map((part, j) =>
-            part.kind === "text" ? (
-              <span key={j}>{part.value}</span>
-            ) : (
-              <a
-                key={j}
-                href={`#${sourceAnchor(anchorPrefix, part.index)}`}
-                className="mx-0.5 inline-flex rounded-full align-text-bottom hover:opacity-80"
-                aria-label={t("sourceLink", {
-                  index: part.index,
-                  title: titles.get(part.index) || t("untitled"),
-                })}
-              >
-                {/* Numbered source chip; the link's name says which source it opens. */}
-                <Pill variant="command">{part.index}</Pill>
-              </a>
-            ),
-          )}
-        </p>
-      ))}
-    </div>
-  );
 }
 
 type LinkedRef = Exclude<SourceRef, { kind: "count" | "fee" }>;

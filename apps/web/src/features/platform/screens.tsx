@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/Alert";
-import { Pager, usePagedList } from "@/features/students/paging";
+import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { DashboardView } from "./DashboardView";
@@ -76,7 +76,7 @@ export function SchoolsScreen({ filters = {} }: { filters?: SchoolFilters }) {
         filters={filters}
         canProvision={can("platform.tenants.provision")}
       />
-      <Pager label={t("pagesLabel")} {...pager} />
+      <CursorPagination label={t("pagesLabel")} pageSize={query.limit} {...pager} />
     </div>
   );
 }

@@ -17,7 +17,7 @@ import { Steps } from "@/components/ui/Steps";
 import { Value } from "@/components/ui/Value";
 import { TENANT_KEY } from "@/features/settings/data";
 import { PERM, useStaffPermissions, type Permissions } from "@/features/students/me";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { ProblemAlert } from "@/features/students/ProblemAlert";
 import { VALUE_SOURCES, isValueSource } from "@/features/students/types";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -333,6 +333,9 @@ export function ErpRefreshCard({
 }
 
 /** US-401 / FR-IMP-001..007: the school's spreadsheet imports and saved column templates. */
+/** Imports per page of the list (cursor paging, docs/09 §2). */
+const IMPORT_PAGE_SIZE = 25;
+
 export function ImportsView({
   imports,
   templates,
@@ -458,7 +461,14 @@ export function ImportsView({
           emptyAction={canUpload ? uploadLink : undefined}
           footer={
             onNext || onPrevious ? (
-              <Pager label={t("pagesLabel")} page={page} onPrevious={onPrevious} onNext={onNext} />
+              <CursorPagination
+                label={t("pagesLabel")}
+                page={page}
+                pageSize={IMPORT_PAGE_SIZE}
+                rowCount={imports.status === "ready" ? imports.data.length : 0}
+                onPrevious={onPrevious}
+                onNext={onNext}
+              />
             ) : undefined
           }
         />
@@ -492,7 +502,7 @@ export function ImportsScreen() {
   const router = useRouter();
   const permissions = useStaffPermissions();
   const pages = useCursorStack();
-  const query = { limit: 25, ...(pages.cursor ? { cursor: pages.cursor } : {}) };
+  const query = { limit: IMPORT_PAGE_SIZE, ...(pages.cursor ? { cursor: pages.cursor } : {}) };
   const list = useApiQuery([...IMPORTS_KEY, "list", query], () =>
     unwrap(api.GET("/api/v1/imports", { params: { query } })),
   );

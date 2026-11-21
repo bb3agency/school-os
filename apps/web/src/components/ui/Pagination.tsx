@@ -21,6 +21,8 @@ export interface PaginationProps {
   pageSize?: number;
   pageSizes?: readonly number[];
   onPageSizeChange?: (size: number) => void;
+  /** Name of the navigation landmark when a page has more than one list ("Pages of notices"). */
+  label?: string;
   className?: string;
 }
 
@@ -40,6 +42,7 @@ export function Pagination({
   pageSize,
   pageSizes,
   onPageSizeChange,
+  label,
   className,
 }: PaginationProps) {
   const t = useTranslations("ui.pagination");
@@ -56,7 +59,7 @@ export function Pagination({
     "pressable inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-border-soft bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11";
   return (
     <nav
-      aria-label={t("label")}
+      aria-label={label ?? t("label")}
       className={cn("flex flex-wrap items-center justify-between gap-3 text-sm", className)}
       data-print="hide"
     >

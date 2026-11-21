@@ -123,7 +123,7 @@ export function useCirculars(
       unwrap(
         api.GET("/api/v1/circulars", {
           headers: pollHeaders(context),
-          params: { query: { limit: 50, ...(cursor ? { cursor } : {}) } },
+          params: { query: { limit: NOTICE_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
         }),
       ),
     enabled,
@@ -166,6 +166,9 @@ export interface TaskFilters {
   due: "overdue" | "week" | "later" | "any";
 }
 
+/** Tasks per page of the list (cursor paging, docs/09 §2). */
+export const TASK_PAGE_SIZE = 100;
+
 /** GET /tasks with the screen's filters (soonest due first). */
 export function useTasks(
   filters: TaskFilters,
@@ -181,7 +184,7 @@ export function useTasks(
           params: {
             query: {
               view: filters.view,
-              limit: 100,
+              limit: TASK_PAGE_SIZE,
               ...(cursor ? { cursor } : {}),
               ...(filters.status !== "active" ? { status: filters.status } : {}),
               ...(filters.due !== "any" ? { due: filters.due } : {}),
@@ -209,6 +212,9 @@ export function useAssignees(enabled: boolean): Loadable<Assignee[]> {
 }
 
 /** GET /notices (newest first; polls, with backoff, while one is being drafted). */
+/** Notices per page of the list (cursor paging, docs/09 §2). */
+export const NOTICE_PAGE_SIZE = 50;
+
 export function useNotices(enabled: boolean, cursor?: string): Loadable<Paged<Notice>> {
   const api = useBffClient("staff");
   const query = useQuery({
@@ -217,7 +223,7 @@ export function useNotices(enabled: boolean, cursor?: string): Loadable<Paged<No
       unwrap(
         api.GET("/api/v1/notices", {
           headers: pollHeaders(context),
-          params: { query: { limit: 50, ...(cursor ? { cursor } : {}) } },
+          params: { query: { limit: NOTICE_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
         }),
       ),
     enabled,

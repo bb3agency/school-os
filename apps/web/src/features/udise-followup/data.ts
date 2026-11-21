@@ -99,7 +99,6 @@ export function stepBody(input: StepInput): S["FollowupIn"] {
 
 // --- UDISE+ to-do (FO-03) ---------------------------------------------------------------------
 
-export const TODO_KINDS = ["transfer_out", "left_without_tc", "admission", "progression"] as const;
 export const TODO_ACTIONS = [
   "transfer_out",
   "left_without_tc",
@@ -127,18 +126,6 @@ export async function fetchFollowups(
   return unwrap(
     api.GET("/api/v1/dq/readiness/{profile_key}/follow-ups", {
       params: { path: { profile_key: profile }, query },
-    }),
-  );
-}
-
-export async function fetchFollowupHistory(
-  api: ApiClient,
-  profile: string,
-  studentId: string,
-): Promise<FollowupHistory> {
-  return unwrap(
-    api.GET("/api/v1/dq/readiness/{profile_key}/follow-ups/{student_id}", {
-      params: { path: { profile_key: profile, student_id: studentId } },
     }),
   );
 }

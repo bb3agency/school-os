@@ -342,6 +342,7 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
   return (
     <div className="space-y-6">
       <PageHeader
+        sticky={Boolean(school)}
         title={school?.school_name ?? t("title")}
         breadcrumb={[
           { label: tn("dashboard"), href: "/platform" },

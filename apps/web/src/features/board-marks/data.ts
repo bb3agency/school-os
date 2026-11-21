@@ -39,16 +39,6 @@ export type SecondEntry = S["SecondExamEntryIn"];
 export type BestOfTwo = S["BestOfTwoOut"];
 export type Finding = S["FindingOut"];
 
-export const MARK_STATES = [
-  "ok",
-  "missing",
-  "absent",
-  "above_max",
-  "max_differs",
-  "no_exam",
-  "unmapped",
-] as const satisfies readonly MarkState[];
-
 export async function fetchOverview(api: ApiClient): Promise<Overview> {
   return unwrap(api.GET("/api/v1/board-marks"));
 }

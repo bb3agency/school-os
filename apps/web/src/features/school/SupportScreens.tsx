@@ -19,7 +19,7 @@ import { Value } from "@/components/ui/Value";
 import { known, priorityTone, ticketTone } from "@/features/status";
 import { TicketThread } from "@/features/support/TicketThread";
 import { Link } from "@/i18n/navigation";
-import { Pager, usePagedList } from "@/features/students/paging";
+import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
@@ -54,6 +54,9 @@ const ticketSchema = z.object({
   body: text(4000),
 });
 
+/** Tickets per page of the list (cursor paging, docs/09 §2). */
+const TICKET_PAGE_SIZE = 100;
+
 /** FR-PLT-027 (docs/16 §15): the school's own tickets and "open a ticket". */
 export function SupportScreen() {
   const t = useTranslations("school.support");
@@ -72,7 +75,7 @@ export function SupportScreen() {
   const { rows: tickets, pager } = usePagedList([...KEY, "list"], (cursor) =>
     unwrap(
       api.GET("/api/v1/support/tickets", {
-        params: { query: { limit: 100, ...(cursor ? { cursor } : {}) } },
+        params: { query: { limit: TICKET_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
       }),
     ),
   );
@@ -155,7 +158,11 @@ export function SupportScreen() {
             rowKey={(row) => row.id}
             emptyTitle={t("emptyTitle")}
             emptyBody={t("emptyBody")}
-            footer={paged ? <Pager label={t("pagesLabel")} {...pager} /> : undefined}
+            footer={
+              paged ? (
+                <CursorPagination label={t("pagesLabel")} pageSize={TICKET_PAGE_SIZE} {...pager} />
+              ) : undefined
+            }
             stacked
           />
         </section>

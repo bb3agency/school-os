@@ -84,6 +84,9 @@ export interface DocumentPage {
   next_cursor: string | null;
 }
 
+/** Documents per page of the list (cursor paging, docs/09 §2). */
+export const DOCUMENT_PAGE_SIZE = 25;
+
 /** GET /documents (filtered by ACL and scopes in the API), newest first. */
 export function useDocumentList(
   filters: DocumentListFilters,
@@ -99,7 +102,7 @@ export function useDocumentList(
           headers: pollHeaders(context),
           params: {
             query: {
-              limit: 25,
+              limit: DOCUMENT_PAGE_SIZE,
               ...(cursor ? { cursor } : {}),
               ...(filters.purpose ? { purpose: filters.purpose } : {}),
               ...(filters.docType ? { doc_type: filters.docType } : {}),
