@@ -118,6 +118,7 @@ apps/api/migrations/  Alembic revisions 0001_baseline … 0139_file_sizes (linea
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
+apps/edge-agent/ Tally edge agent for the school's PC (package sos_edge_agent, Windows installer; ADR-0032; make test-edge-agent)
 apps/web/        Next.js app (app router, BFF route handlers, i18n; operator UI under /[locale]/platform/*)
 packages/api-client/  TypeScript client generated from apps/api/openapi.json
 infra/terraform/ bootstrap/ + modules/ (incl. shared_platform, dedicated_host) + envs/{staging,prod,dedicated-template (one tfvars per school)}
