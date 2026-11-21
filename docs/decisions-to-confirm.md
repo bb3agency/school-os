@@ -1,0 +1,180 @@
+# Decisions to confirm
+
+| Field | Value |
+|---|---|
+| Purpose | One list of every lead decision still marked "PO to confirm", so the product owner can go through them in one sitting |
+| Sources | The D84-D99 rows of [docs/14](14-roadmap.md) (R4, "Lead decisions after the 2026-11-03 audit") and the `*(Lead decision Dnn, PO to confirm.)*` markers in [docs/03](03-TRD.md) |
+| Status | Compiled 2026-11-21 (wave T1). Nothing here is confirmed yet |
+
+## How to use this list
+
+When the build team (the "lead") had to choose something without you, it took the most
+conservative option, built it, and marked it **"PO to confirm"**. Every one is listed here once,
+grouped by area.
+
+- **D-number:** the lead decision row in [docs/14](14-roadmap.md) that records the choice.
+- **Where:** the section of [docs/03](03-TRD.md) (requirements) that holds the exact wording. Each
+  requirement there ends with *(Lead decision Dnn, PO to confirm.)*.
+- **To confirm:** say "confirmed" for a line, or say what to change. The lead then removes the
+  marker, or opens a change through the normal process (docs/03, tests, code).
+- When a line says "the defaults in §x", the section lists several small choices (limits, time
+  windows, who may do what). Read the requirement rows there marked with that D-number.
+
+Decisions already taken by the owner (for example D97: a staff leaving date keeps the login) are
+not repeated here.
+
+## Fees and payments
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D84 | Automatic reminders never include earlier-year dues | docs/03 §3.20 (FR-FEE-031..037) |
+| D84 | The tuition fee tax certificate is issued only on request; the parent button shows from 1 January, last year's until 30 September; the parent's name is not printed | docs/03 §3.20a (FR-FEE-046..059) |
+| D85 | Add-on fees (transport, hostel, activities): only lowering what a family owes needs a second person; late fees apply to add-ons; amounts are hidden from people who can only read add-ons | docs/03 §3.20b (FR-FEE-081..095) |
+| D85 | Fee reports cover at most 366 days; overdue bands 0-30, 31-90 and over 90 days; typed reasons are left out of downloads unless asked for | docs/03 §3.20d (FR-FEE-061..071) |
+| D86 | Family counter: siblings only through a shared guardian and the clerk's own reach, 2-8 accounts, cash, cheque or transfer (no UPI); the fee notice warns at a 10 % increase | docs/03 §3.20f (FR-FEE-101..120) |
+| D86 | Bank matching: cheques match within -1/+15 days, transfers -10/+3 days, never on amount alone; a cheque is cleared only from a confirmed statement line | docs/03 §3.20e (FR-FEE-127..138) |
+| D87 | Online payment links only (no UPI Autopay or e-mandate at that time), 30-day expiry, no Razorpay SMS or e-mail; refunds of payments needing review are done in Razorpay's dashboard | docs/03 §3.21 (FR-PAY-017..030) |
+| D89 | Fees before exams: the dues picture and one polite reminder wave, the defaults in §3.20g | docs/03 §3.20g (FR-FEE-143..147) |
+| D89 | Fee financing partners: the school records the partner's settlement only, behind a switch that is off; a financing receipt is never refunded to the parent; no EMI schedule shown | docs/03 §3.20h (FR-FEE-160..179) |
+| D89 | UPI Autopay for monthly fees: per-school switch, the debit runs at least 24 hours after the pre-debit notice, late fees are never auto-debited | docs/03 §3.21a (FR-FEE-180..190) |
+| D91 | Sponsors and scheme payers: no new permission; one receipt per student account; the sponsor statement is a print page, not a stored PDF | docs/03 §3.48 (FR-FEE-200 and the "As built" note) |
+| D92-C | Sibling concessions: taken off the family's share before a sponsor's percentage; only current students count; a missing date stops the suggestion; ending a concession affects only instalments not yet due | docs/03 §3.53 |
+| D93-A | Fee follow-up log: pauses per account; principal and accountant record entries; notes up to 200 characters; pauses 60 days, promises 120 days; kept 3 years after the year ends | docs/03 §3.56 |
+| D95 | The dues list has no paging or cap | docs/03 §3.66 (FR-FEE-279) |
+| D99 | The student record shows a "Fees" tab with the student's fee accounts, for fee collectors and finance readers only | docs/03 §3.75 (FR-FEE-281) |
+
+## Parent messages and parent pages
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D84 | Meta rate rechecks are reported to SchoolOS logs, not to schools | docs/03 §3.22 (FR-MSG-031..032) |
+| D85 | Urgent closure messages only 06:00-21:30 IST, sent by the principal only with a fresh sign-in, blocked when notices are off; class teachers see their own sections' not-reached lists | docs/03 §3.22 (FR-MSG-041..052) |
+| D86 | Closure parent page valid 7 days after the closure; one "school reopens" message per closure | docs/03 §3.22 (FR-MSG-056..060), §3.23 (FR-PUB-013) |
+| D88 | A change of phone number by `JOIN` needs staff approval (no second approver); codes last 14 days; at most 3 requests per number a day | docs/03 §3.22 (FR-MSG-076..081) |
+| D88 | Absence replies are kept only from the guardian the alert went to, within 7 days, one thank-you reply, kept 13 months | docs/03 §3.22 (FR-MSG-068..074) |
+| D88 | Meta pricing: in-window utility and service replies priced at Rs 0 from 1 Jul 2025 to 30 Sep 2026 (not yet verified) | docs/03 §3.22 (FR-MSG-086..087) |
+| D88 | Unreviewed Telugu falls back to English per guardian; reviewers are named by role; language counts below 5 are hidden | docs/03 §3.24 (FR-LANG-007..015) |
+| D90 | Read-only parent link for an approved report card | docs/03 §3.23 (FR-PUB-017) |
+| D99 | Join slips can be printed for chosen students only | docs/03 §3.75 (FR-MSG-111) |
+
+## Exams, marks, attendance and report cards
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D84 | Only the principal unlocks an exam, with a fresh sign-in and a reason, no second person | docs/03 §3.15 (FR-MRK-010..015) |
+| D84 | Imported or extracted students are enrolled from the later of the year's start and their admission date | docs/03 §3.15 (FR-ATT-010 onwards) |
+| D85 | Year-end: one overall percentage, pass mark 35, RTE no-detention for Classes I-VIII (both unverified); the principal confirms a section in one save; held-back students are added to promotion only on click | docs/03 §3.33 (FR-YRE-003..006) |
+| D85 | School calendar: Sunday and second Saturday off by default, AP and national holidays suggested (unverified); no new permissions | docs/03 §3.15 (FR-CAL-001..020) |
+| D86 | Attendance and marks completeness reminders off by default; early-warning reviews at most 60 days ahead; the owner sees counts only | docs/03 §3.15 (FR-ATT-016 to FR-EW-030) |
+| D87 | Offline attendance drafts kept 24 hours (1-72 allowed) | docs/03 §3.15 (FR-ATT-026..035) |
+| D88 | Subject teachers get no attendance read; another section answers "not found", another subject "not allowed" | docs/03 §3.15 (FR-MRK-026..040) |
+| D89 | Assessment schemes, derived subject results and printed report cards (overall = unweighted mean of subject percentages, among others) | docs/03 §3.15 (FR-MRK-041 to FR-RC-030) |
+| D89 | Board internal-assessment pre-check sheets and the CBSE Class X second exam list | docs/03 §3.9 (FR-EXP-031..041) |
+| D90 | Report-card remark drafts: phrase bank first, optional checked AI rewrite, draft only | docs/03 §3.15a (FR-RC-031..050) |
+| D90 | Holistic progress cards for Classes I-VIII (formats unverified, keyed in from paper, principal approval) | docs/03 §3.15b (FR-HPC-001..040) |
+| D90 | Parent-teacher meetings: slots assigned by staff (parents never book), attendance ticks, one PDF pack per section | docs/03 §3.15c (FR-PTM-001..030) |
+| D92 | CBSE Classes XI-XII: streams, subject choices and pre-checks from the 2026-27 curriculum (unverified) | docs/03 §3.51 |
+| D92 | Board attendance eligibility (CBSE 75 %): leave does not count as attended; watch margin 5 points; Classes IX and XI optional; the principal's recommendation is needed before "sent" | docs/03 §3.52 |
+| D93 | Attendance-shortage parent letters, the defaults in §3.57 | docs/03 §3.57 (FR-ATT-061..080) |
+| D93 | Internal exams: two sessions a day (09:30-12:30, 14:00-17:00); every student sits every paper of the class; rooms filled one after another; unlock by the exam schedule manager with a reason; no photo on hall tickets | docs/03 §3.60 (FR-EXM-001..050) |
+| D95 | Unsaved marks and attendance kept in the browser for 12 hours, cleared on a school switch; holistic progress cards get the leave warning but no device draft | docs/03 §3.67, §3.68 |
+
+## Student records, certificates and government portals
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D84 | Portal readiness: "admitted after the notice" means a record created after the latest parents' notice; DPA and DPIA recorded as dates | docs/03 §3.30 (FR-RDY-013..018) |
+| D85 | UDISE+: follow-ups and to-do items overdue after 14 days; the to-do window starts 90 days before the year; matching by PEN, then name + date of birth + class; the MEO letter format is unverified | docs/03 §3.34, §3.35 |
+| D86 | TC requests overdue after 7 days; nothing stored about who asked; dues shown for information only (they never block a TC) | docs/03 §3.19 (FR-CERT-026..044) |
+| D86 | Enrolment statistics counted on 30 September; sensitive tables only for school-wide sensitive readers; minority group read from religion text (unverified); scheme lists carry no eligibility column | docs/03 §3.9 (FR-EXP-010..027) |
+| D86 | Fix-owner letters: printing records nothing; reply-by 14 days | docs/03 §3.5 (FR-DQ-051..057) |
+| D87 | Board candidate data only for BSEAP SSC and CBSE IX-X; code lists unverified; no new permission; no photo or signature stored | docs/03 §3.3 (FR-STU-021..035) |
+| D87 | Overdue TC requests: one count a day (no names) to certificate approvers and issuers | docs/03 §3.19 (FR-CERT-045) |
+| D89 | APAAR "will block the form" list per section | docs/03 §3.42 (FR-APC-008..020) |
+| D96 | A section's class teacher counts only while that membership is active | docs/03 §3.2 (FR-TEN-014) |
+| D98 | An import file can be uploaded again after a revert (import files are never refused as duplicates) | docs/03 §3.4 (FR-IMP-005) |
+| D99 | The go-live checklist has a staff register step | docs/03 §3.75 (FR-ONB-031) |
+| D93-D | Go-live checklist reuses `tenant.structure.manage` (no new permission); keeps no "not needed" marks | docs/03 §3.59 |
+
+## Privacy, safety and compliance
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D84 | The CBSE disclosure publishes staff as counts only, never names | docs/03 §3.28 (FR-DISC-016) |
+| D84 | Legal holds cover one student or one record class; placing and lifting need two holders of `privacy.hold.manage` and a fresh sign-in; review date at most 12 months | docs/03 §3.27 (FR-DPDP-039..059) |
+| D84 | No operator readiness view (it would need an ADR-0020 amendment) | docs/03 §3.27 |
+| D85 | Compliance certificates: an expired certificate only warns at disclosure publish; reminders at 90/60/30/7/0 days, then every 30 days | docs/03 §3.37 (FR-COMP-011..022) |
+| D86 | Inspection packs per authority are unverified; registers only when chosen; no inspector names | docs/03 §3.37 (FR-COMP-034..045) |
+| D86 | Safety check kinds and frequencies unverified; policy review every 12 months; acknowledgement per exact document version, signed-in staff only | docs/03 §3.37.1 (FR-COMP-046..075) |
+| D88 | Offboarding: active legal holds block deletion; dedicated hosts confirmed with the school | docs/03 §3.12 (FR-PLT-031..033) |
+| D89 | DPDP Rule 10 verifiable parental consent (not legal advice) | docs/03 §3.43 (FR-DPDP-067..080) |
+| D89 | Student wellbeing guidelines and the restricted referral register (switch off by default) | docs/03 §3.44 (FR-WEL-001..040) |
+| D91 | Staff register and staff safety register (verifications, trainings) | docs/03 §3.46 (FR-STF-001..040) |
+| D91 | Committees register: composition hints only | docs/03 §3.47 |
+| D92 | Follow-ups of waves F7 and F8 (disclosure, PTM, Tally, staff) | docs/03 §3.55 |
+| D93 | Follow-ups of wave F9 (Tally, disclosure, staff, fees) | docs/03 §3.58 |
+
+## Admissions
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D89 | Admissions enquiry register: staff-entered, encrypted guardian name and phone, one WhatsApp confirmation, switch off by default | docs/03 §3.45 (FR-ENQ-001..040) |
+
+## Ask the school (AI)
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D84 | AI unit economics: cost per answer as a soft gate; dated model prices; routing off | docs/03 §3.31 (FR-KB-047..048), §4.8 (NFR-CST-008) |
+| D85 | Evaluations: judge agreement at least 0.90; extraction accuracy 0.90 and row recall 0.95 (soft); a person labels 30 items blind before the live judge counts | docs/03 §3.32 (FR-KB-053..059) |
+| D86 | Ask attendance as counts per section only (none under 5 students); compliance status without names or reference numbers | docs/03 §3.39 (FR-KB-066..070) |
+| D86 | Knowledge gaps keep redacted question text 90 days (schools may shorten to 30), shown only to verified-answer managers, viewing audited | docs/03 §3.32 "Knowledge gaps" (FR-KB-082..091) |
+| D88 | Embeddings and reranking on Vertex AI are candidates only; nothing is selected | docs/03 §3.40 (FR-KB-098..107) |
+| D89 | Draft with AI for parent notices, AI data handling and the staff AI policy | docs/03 §3.41 (FR-KB-108..125) |
+
+## Sign-in and security
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D94 | Account lockout after 10 failures, 60 seconds doubling to 30 minutes; stay on Cognito Essentials for the pilot (Plus is an owner decision before general availability) | docs/03 §3.1 (FR-IAM-015..018) |
+| D95 | Lockout notices in-app to the person and the school's user admins, 60-minute window, no e-mail | docs/03 §3.64 (FR-IAM-025..030) |
+| D95 | Fingerprints and similar identifiers are shown in letter form, so they never look like numbers | docs/03 §3.65 (NFR-SEC-013) |
+| D99 | Every user admin of the school is told when an invited person accepts | docs/03 §3.75 (FR-IAM-031) |
+| D99 | The idle timer signs out only when the session is really gone, not when the connection drops | docs/03 §3.73 (FR-UX-NAV-005) |
+
+## Control plane, billing and operations
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D91 | School groups: discount 5 % from the 2nd school and 10 % from the 5th; group and invoice changes are one-operator actions | docs/03 §3.49 (FR-PLT-047, FR-PLT-051) |
+| D94 | Suspended schools still get invoice reminders, offboarding ones do not; pausing needs `platform.invoices.manage` without a fresh sign-in; only the 100 % e-mail is sent when 80 % and 100 % cross together; no operator digest | docs/03 §3.63, §3.13 (FR-PLT-019) |
+| D94 | Usage meters: "active student" = record status active | docs/03 §3.61 (FR-PLT-073) |
+| D95 | Parent-notice and disclosure renders are not counted in the storage meter | docs/03 §3.61 (FR-PLT-076) |
+| D94 | Drills never page the on-call; drill targets in `drills.yaml`; only platform owners name the CERT-In contact | docs/03 §3.62 (FR-PLT-092..105) |
+| D95 | A heartbeat from a newer dedicated host with a field the control plane does not know (or misspelled) is accepted and the field ignored, not refused | docs/03 §3.69 (FR-PLT-106) |
+| D98 | The control-plane audit CSV holds every matching event, or refuses above 200,000 rows | docs/03 §3.12 (FR-PLT-029) |
+| D99 | Restore drill detail page: paging and "not found" behaviour; other operator reads without a screen stay without one | docs/03 §3.62 (FR-PLT-114 and the "As built" note) |
+| D99 | The synthetic seed creates the first platform owner and fleet rows on an empty local database | docs/03 §3.74 |
+
+## Web app, performance and quality
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D85 | Weekly management brief: owner and principal only, e-mail opt-in, no counts in the notice or e-mail, student counts below 5 hidden, no AI | docs/03 §3.36 (FR-BRF-002..014) |
+| D86 | Demo school: one BSEAP + CBSE school; a reset seeds a new generation; no hosted demo | docs/03 §3.38 (FR-DEMO-001..019) |
+| D87 | Web message budgets: the school console's shared messages stay under 0.10 of the catalogue, shared plus one area under 0.42 | docs/03 §4.3 (NFR-PERF-013..015) |
+| D95 | Large-school performance: the index-build rule, the 50,000-row line and a margin of 3 statements | docs/03 §3.66 (NFR-PERF-019..020) |
+| D95 | Accessibility sweep in English only | docs/03 §3.70 (NFR-A11Y-002..007) |
+| D95 | CI budgets at the measured value plus 3 statements and plus 10 % JavaScript | docs/03 §3.71 (NFR-PERF-030 onwards) |
+| D99 | Record headers stay in view from 768 px wide up | docs/03 §3.72 (NFR-A11Y-011) |
+| D99 | Navigation follows the API's permission checks (HPC setup, APAAR, marks, report cards; plans also readable with `tenants.provision`) | docs/03 §3.73 (FR-UX-NAV-004) |
+
+## Older proposals without a D-number
+
+These were written before lead decisions were numbered. They are marked differently in docs/03
+and still wait for confirmation:
+
+- *(Proposed from the roadmap scope; PO to confirm.)*: certificates and registers (§3.14),
+  circulars, tasks and parent notices (§3.14a), student timeline and early warning (§3.15), the
+  Tally connector (§3.16).
+- *(Proposed; PO to confirm.)*: certificates and registers (§3.14).
+- *(As built; PO to confirm.)*: imports (§3.4) and documents (§3.7).
