@@ -2783,6 +2783,9 @@ def _msg_slips(w: Any, r: str, a: Engine) -> Request:
 
 def _msg_section_slips(w: Any, r: str, a: Engine) -> Request:
     _msg().connect(w.a)
+    # The shared 9A guardian with a mobile number (g9a), so the case does not rely on earlier
+    # tests having added one: run alone it otherwise answered 409 no_slips (FR-MSG-009).
+    _msg_guardian(w)
     section = w.a.ids["section_9a"]
     return f"/api/v1/sections/{section}/join-slips?categories=notices", None, {}
 
