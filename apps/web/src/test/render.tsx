@@ -28,9 +28,18 @@ export interface IntlRenderOptions {
 /** Missing keys / bad ICU arguments seen while rendering (cleared per render). */
 export const intlErrors: string[] = [];
 
-/** A fresh TanStack Query client per render: no retries, nothing shared between tests. */
+/**
+ * A fresh TanStack Query client per render: no retries, nothing shared between tests.
+ *
+ * `useApiQuery` sets its own policy (one retry after a 5xx, lib/bff/query.ts), which wins over
+ * `retry: false`; `retryDelay: 0` keeps that retry and its request but drops TanStack's 1 s
+ * back-off, so a load-error state shows up within the default `findBy` wait instead of needing
+ * a longer timeout per test under full-suite load.
+ */
 export function testQueryClient(): QueryClient {
-  return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0, gcTime: 0 } },
+  });
 }
 
 export function renderWithIntl(
