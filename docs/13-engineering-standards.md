@@ -19,9 +19,10 @@ schoolos/
 │   │   │                    reads it (no root config/): authz/{permissions,roles}.yaml, platform/{roles,billing}.yaml,
 │   │   │                    knowledge/config/models.yaml, knowledge/prompts/, dq/config/ (rules, profiles), …
 │   │   ├── migrations/
-│   │   ├── tests/           per-module tests + cross-module suites: security/, migrations/
+│   │   ├── tests/           per-module tests + cross-module suites: security/, migrations/, api/, deploy/, perf/
 │   │   └── openapi.json     committed OpenAPI document (make openapi)
 │   ├── worker/              Celery entrypoint (imports app.*)
+│   ├── edge-agent/          Tally edge agent for the school's PC (ADR-0032; Windows installer)
 │   └── web/                 Next.js (app router), BFF route handlers, i18n
 ├── packages/
 │   └── api-client/          TS client generated from OpenAPI
@@ -32,7 +33,8 @@ schoolos/
 │   └── db/                  bootstrap.sql (roles, schemas, extensions; run as DB admin)
 ├── deploy/
 │   └── dedicated/           compose.yaml + Caddyfile for dedicated-tier hosts
-├── docs/                    documentation, ADRs, templates
+├── docs/                    documentation, ADRs, guides, runbooks
+├── scripts/                 dev.py (make dev-host), web budget and npm audit checks, check_doc_links.py
 ├── .github/                 workflows, PR template, CODEOWNERS
 ├── CLAUDE.md  README.md  SECURITY.md  Makefile  .env.example  docker-compose.yml  .importlinter
 ```

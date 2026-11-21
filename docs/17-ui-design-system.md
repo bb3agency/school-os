@@ -1148,9 +1148,9 @@ exit), `features/sheets/sheets.test.tsx` (tap to edit), `features/ask/citations-
 e2e `responsive.spec.ts` "key screens" at 360, 390, 768 (touch) and 1366: no sideways scroll,
 stacked lists below 640px only, 44px touch targets, dialogs that fit (sheets on phones), axe.
 
-### 5.8 R2 screens (planned): fees, messaging, parent pages, verification, Ask usage
+### 5.8 R2 screens: fees, messaging, parent pages, verification, Ask usage
 
-**Status: planned (R2; docs/02 C20-C25).** Same shell, tokens, components and rules as the rest of the app; everything below must work at 1366×768 and keyboard-only (WCAG 2.2 AA), print on A4 where printed, and keep personal data out of URLs (searches are `POST`).
+**Status: built in the R2 waves (docs/02 C20-C25).** Same shell, tokens, components and rules as the rest of the app; everything below must work at 1366×768 and keyboard-only (WCAG 2.2 AA), print on A4 where printed, and keep personal data out of URLs (searches are `POST`).
 
 **Sidebar.** A "Fees" item (visible with `fee.collect`, `finance.read` or `fee.manage`; hidden when fees are off or the school runs alongside its ERP) and a "Messages" item (`message.read`); WhatsApp and payments settings live under Settings.
 
