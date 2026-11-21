@@ -13,13 +13,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { TabNav } from "@/components/ui/TabNav";
 import { Value } from "@/components/ui/Value";
 import { useRetentionDays } from "@/features/admin/data";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatCount, formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import { EXPORT_KEYS, useExportList, useExportProfiles } from "./data";
+import { EXPORT_KEYS, EXPORT_PAGE_SIZE, useExportList, useExportProfiles } from "./data";
 import type { ExportListFilters } from "./filters";
 import { ExportStatusBadge, exportTitle, RequesterName } from "./parts";
 import { EXPORT_PERM, EXPORT_SCREEN_PERMISSIONS, isExportBusy, type Export } from "./types";
@@ -222,9 +222,11 @@ export function ExportsScreen({ filters }: { filters: ExportListFilters }) {
         onRetry={() => void queryClient.invalidateQueries({ queryKey: EXPORT_KEYS.all })}
         footer={
           pages.hasPrevious || next ? (
-            <Pager
+            <CursorPagination
               label={tl("pagesLabel")}
               page={pages.page}
+              pageSize={EXPORT_PAGE_SIZE}
+              rowCount={rows.status === "ready" ? rows.data.length : 0}
               onPrevious={pages.hasPrevious ? pages.previous : undefined}
               onNext={next ? () => pages.next(next) : undefined}
             />

@@ -80,6 +80,8 @@ export interface ExportPage {
  * GET /exports?requested_by=me|all, newest first. Polls while an export on the page is being
  * made; a hidden tab does not poll (refetchIntervalInBackground: false).
  */
+export const EXPORT_PAGE_SIZE = 25;
+
 export function useExportList(
   view: RequestedBy,
   cursor: string | undefined,
@@ -92,7 +94,9 @@ export function useExportList(
       unwrap(
         api.GET("/api/v1/exports", {
           headers: pollHeaders(context),
-          params: { query: { requested_by: view, limit: 25, ...(cursor ? { cursor } : {}) } },
+          params: {
+            query: { requested_by: view, limit: EXPORT_PAGE_SIZE, ...(cursor ? { cursor } : {}) },
+          },
         }),
       ),
     enabled,
