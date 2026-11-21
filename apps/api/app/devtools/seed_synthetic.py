@@ -20,7 +20,12 @@ documents service (``--no-documents`` skips them), and fee ledger plus WhatsApp 
 row, billing account and subscription, issued invoices with one paid and one overdue, support
 tickets with a thread, announcements; ``--no-control-plane`` skips it) and the admissions desk
 of the first school (:mod:`app.devtools.admissions_seeder`; ``--no-admissions`` skips it;
-FR-SEED-001..012). For each school a manifest of the injected
+FR-SEED-001..012), the first school's staff register, compliance register and committees
+(:mod:`app.devtools.records_seeder`) and its exam schedule, progress cards, certificates and CBSE
+disclosure draft (:mod:`app.devtools.academics_seeder`; ``--no-school-records`` skips both;
+student steps only with students), and on the control plane a school group, incidents, restore
+drills and an AI answer bundle (:mod:`app.devtools.ops_seeder`; ``--no-operations`` skips it;
+FR-SEED-013..023). For each school a manifest of the injected
 mismatches and the expected findings (admission numbers and rule IDs only) is written to
 ``<out-dir>/manifest-<code>.json`` (default ``.data/synthetic``, git-ignored).
 
@@ -117,6 +122,19 @@ def _parser() -> argparse.ArgumentParser:
         help="do not turn the admissions desk on in the first school or add its enquiries",
     )
     p.add_argument(
+        "--no-school-records",
+        action="store_true",
+        help=(
+            "do not add the first school's staff register, compliance register, committees, "
+            "exam schedule, progress cards, certificates and disclosure"
+        ),
+    )
+    p.add_argument(
+        "--no-operations",
+        action="store_true",
+        help="do not add school groups, incidents, restore drills and AI answer bundles",
+    )
+    p.add_argument(
         "--out-dir",
         default=DEFAULT_OUT_DIR,
         help="where the per-school mismatch manifests are written",
@@ -156,21 +174,36 @@ def _owner_bootstrap(admin_url: str | None) -> tuple[OwnerBootstrap, Engine | No
 def _seed_extras(
     args: argparse.Namespace, plan: DatasetPlan, summary: SeedSummary
 ) -> ControlPlaneSummary | None:
-    """The first school's admissions desk and the control plane (FR-SEED-001..012)."""
-    from app.devtools import admissions_seeder, platform_seeder, seeder  # noqa: PLC0415
+    """The first school's admissions desk and records, and the control plane (FR-SEED-001..023)."""
+    from app.devtools import (  # noqa: PLC0415
+        academics_seeder,
+        admissions_seeder,
+        ops_seeder,
+        platform_seeder,
+        records_seeder,
+        seeder,
+    )
 
+    first, first_plan = summary.tenants[0], plan.tenants[0]
     if not args.no_admissions:
-        first = summary.tenants[0]
-        first.created.update(admissions_seeder.seed_enquiries(plan.tenants[0], seed=plan.seed))
-        first.counts.update(admissions_seeder.counts(plan.tenants[0]))
-        if first.outcome == "unchanged" and any(first.created.values()):
-            first.outcome = "updated"
+        first.created.update(admissions_seeder.seed_enquiries(first_plan, seed=plan.seed))
+        first.counts.update(admissions_seeder.counts(first_plan))
+    if not args.no_school_records:
+        first.created.update(records_seeder.seed_records(first_plan, seed=plan.seed))
+        first.counts.update(records_seeder.counts(first_plan))
+        first.created.update(academics_seeder.seed_academics(first_plan, seed=plan.seed))
+        first.counts.update(academics_seeder.counts(first_plan))
+    if first.outcome == "unchanged" and any(first.created.values()):
+        first.outcome = "updated"
     if args.no_control_plane:
         return None
-    return platform_seeder.seed_control_plane(
+    control_plane = platform_seeder.seed_control_plane(
         plan,
         office_admins={t.tenant_id: seeder.actor(t, "office_admin").user_id for t in plan.tenants},
     )
+    if not args.no_operations:
+        ops_seeder.seed_operations(plan, control_plane)
+    return control_plane
 
 
 def main(
