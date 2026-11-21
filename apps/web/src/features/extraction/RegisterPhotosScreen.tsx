@@ -19,7 +19,7 @@ import {
   type UploadProgress,
 } from "@/features/imports/upload";
 import { PERM, useStaffPermissions, type Permissions } from "@/features/students/me";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { ProblemAlert } from "@/features/students/ProblemAlert";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -219,6 +219,9 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
   );
 }
 
+/** Batches per page of the list (cursor paging, docs/09 §2). */
+const BATCH_PAGE_SIZE = 25;
+
 export interface RegisterPhotosViewProps {
   batches: Loadable<readonly ExtractionBatch[]>;
   permissions: Permissions;
@@ -339,7 +342,14 @@ export function RegisterPhotosView({
           emptyAction={canUpload ? uploadLink : undefined}
           footer={
             onNext || onPrevious ? (
-              <Pager label={t("pagesLabel")} page={page} onPrevious={onPrevious} onNext={onNext} />
+              <CursorPagination
+                label={t("pagesLabel")}
+                page={page}
+                pageSize={BATCH_PAGE_SIZE}
+                rowCount={batches.status === "ready" ? batches.data.length : 0}
+                onPrevious={onPrevious}
+                onNext={onNext}
+              />
             ) : undefined
           }
         />
@@ -354,7 +364,7 @@ export function RegisterPhotosScreen() {
   const router = useRouter();
   const permissions = useStaffPermissions();
   const pages = useCursorStack();
-  const query = { limit: 25, ...(pages.cursor ? { cursor: pages.cursor } : {}) };
+  const query = { limit: BATCH_PAGE_SIZE, ...(pages.cursor ? { cursor: pages.cursor } : {}) };
   const list = useApiQuery([...EXTRACTION_KEY, "batches", query], () =>
     unwrap(api.GET("/api/v1/extraction-batches", { params: { query } })),
   );
