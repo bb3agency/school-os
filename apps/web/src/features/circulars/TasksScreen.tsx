@@ -28,7 +28,7 @@ import {
   type Column,
 } from "@/components/ui/Table";
 import { Value } from "@/components/ui/Value";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -44,6 +44,7 @@ import {
   dueState,
   ifMatch,
   taskSchema,
+  TASK_PAGE_SIZE,
   todayIst,
   useAssignees,
   useTasks,
@@ -502,9 +503,11 @@ export function TasksScreen() {
                     <TaskGroupSection key={group} group={group} tasks={tasks} columns={columns} />
                   ))
                 )}
-                <Pager
+                <CursorPagination
                   label={t("pagesLabel")}
                   page={pages.page}
+                  pageSize={TASK_PAGE_SIZE}
+                  rowCount={page.data.length}
                   onPrevious={pages.hasPrevious ? pages.previous : undefined}
                   onNext={
                     page.next_cursor ? () => pages.next(page.next_cursor as string) : undefined
