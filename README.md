@@ -80,20 +80,25 @@ The product is built **module by module** on a shared core that does not change 
 
 ## Getting started
 
-**Prerequisites:** Docker (with Compose v2), [uv](https://docs.astral.sh/uv/) ≥ 0.8, Node 24 LTS (22.12+ works), GNU make.
+**Prerequisites:** Docker (with Compose v2), [uv](https://docs.astral.sh/uv/) 0.12.19 (pinned by `required-version` in `pyproject.toml`; uv fetches Python 3.12 itself), Node 24 LTS (`.nvmrc`; 22.12+ works), GNU make (on Windows, Git Bash with `make` on the PATH runs every target below).
 
 ```bash
-cp .env.example .env          # dev-only placeholders; never commit .env
-make install                  # uv sync (Python 3.12) + npm ci (web)
-make dev                      # postgres+pgvector, valkey, seaweedfs (S3), migrate, api, worker, beat, web
-make dev-host                 # same backing services in Docker; api, worker, beat, web on this machine with reload
-make migrate                  # re-run migrations + audit partitions (as sos_migrator); make dev already does this
-make seed-synthetic           # synthetic schools only; never real data (refuses unless SOS_ENV is local/ci)
+make install                  # uv sync --locked --all-packages (Python 3.12) + npm ci (web)
+make dev-host                 # backing services in Docker (db, valkey, s3, dev OIDC stub); api, worker, beat, web
+                              # on this machine with reload; migrates, seeds synthetic schools and staff, prints
+                              # the "Sign in as" list (creates .env from .env.example if missing)
+make dev                      # everything in containers instead (postgres+pgvector, valkey, seaweedfs, migrate,
+                              # api, worker, beat, web); also creates .env
+make seed-synthetic           # synthetic data only (refuses unless SOS_ENV is local/ci): schools, staff, students,
+                              # documents, fees, messaging, the control plane and the first school's records
+make seed-demo                # the sales demo school, synthetic only (docs/guides/demo-school.md)
+make migrate                  # re-run migrations + audit partitions (as sos_migrator); dev and dev-host already do
+make help                     # every target with one line each
 make check                    # lint + typecheck + tests + security scans (what CI runs)
 ```
 
 - API: <http://localhost:8000/healthz>, <http://localhost:8000/readyz>, OpenAPI at `/api/v1/docs` (off in staging/prod); the committed contract is `apps/api/openapi.json` (`make openapi`)
-- Web: <http://localhost:3000> (school app at `/`, platform admin panel at `/platform`; no URL carries a locale: the language comes from the `NEXT_LOCALE` cookie, old `/en/...` and `/te/...` links redirect to the same path without the prefix; Telugu is hidden while `SOS_TELUGU_ENABLED=false`, the default, ADR-0036). Signing in locally needs the dev OIDC stub (`docker compose --profile dev up -d oidc`) and the web app run on the host; see `apps/web/README.md`
+- Web: <http://localhost:3000> (school app at `/`, platform admin panel at `/platform`; no URL carries a locale: the language comes from the `NEXT_LOCALE` cookie, old `/en/...` and `/te/...` links redirect to the same path without the prefix; Telugu is hidden while `SOS_TELUGU_ENABLED=false`, the default, ADR-0036). Signing in locally needs the dev OIDC stub: `make dev-host` starts it and serves the dev sign-in page <http://localhost:3000/dev/sign-in> with every synthetic account; with `make dev`, start it with `docker compose --profile dev up -d oidc`. See `apps/web/README.md`, "Manual verification with the dev OIDC stub"
 - Tests need Docker: they start PostgreSQL 16 + pgvector with testcontainers and run `infra/db/bootstrap.sql` + migrations, then connect as the real `sos_app` role (RLS enforced). `make test-security` runs only the security suites; `make migration-check` the migration round trips.
 - Run `uv run pre-commit install` once to get ruff, mypy, eslint, prettier and gitleaks on every commit.
 
