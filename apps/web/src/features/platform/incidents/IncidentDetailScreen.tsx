@@ -247,14 +247,14 @@ function ConfirmationCard({ incident, manage }: { incident: IncidentDetail; mana
     <Card title={t("confirmTitle")} description={t("confirmDescription")}>
       <div className="space-y-3 text-sm">
         {state.state === "confirmed" ? (
-          <Pill variant="done">
+          <Pill variant="done" wrap>
             <span className="num">
               {t("confirmedAt", { when: formatDateTime(state.at) ?? "" })}
             </span>
           </Pill>
         ) : state.state === "waiting" ? (
           <>
-            <Pill variant="review">
+            <Pill variant="review" wrap>
               <span className="num">
                 {state.by ? t("waitingBy", { when: formatDateTime(state.by) ?? "" }) : t("waiting")}
               </span>
@@ -315,7 +315,7 @@ function ReopenCard({ incident, manage }: { incident: IncidentDetail; manage: bo
       <div className="space-y-3 text-sm">
         {state.state === "waiting" ? (
           <>
-            <Pill variant="review">
+            <Pill variant="review" wrap>
               <span className="num">
                 {state.by
                   ? t("reopenWaitingBy", { when: formatDateTime(state.by) ?? "" })
@@ -475,7 +475,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       cell: (row) => {
         if (row.school_notified_at) {
           return (
-            <Pill variant="done" size="sm">
+            <Pill variant="done" size="sm" wrap>
               <span className="num">
                 {t("notifiedAt", { when: formatDateTime(row.school_notified_at) ?? "" })}
               </span>
@@ -484,7 +484,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
         }
         const clock = row.notice_due_at ? clockFor(row.notice_due_at) : null;
         return clock ? (
-          <Pill variant={clock.state === "overdue" ? "negative" : "review"} size="sm">
+          <Pill variant={clock.state === "overdue" ? "negative" : "review"} size="sm" wrap>
             <span className="num">{t("noticeClock", { clock: clockText(clock) })}</span>
           </Pill>
         ) : (
