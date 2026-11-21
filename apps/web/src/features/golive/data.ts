@@ -31,6 +31,7 @@ export const STEP_KEYS = [
   "students",
   "register",
   "staff",
+  "staff_register",
   "class_teachers",
   "whatsapp",
   "fees",
@@ -87,6 +88,8 @@ export function countArgs(step: GoLiveStep): Record<string, string | number> {
       return { checked: yes("checked"), blockers: c("blockers"), warnings: c("warnings") };
     case "staff":
       return { active: c("active"), invited: c("invited"), withoutRole: c("without_role") };
+    case "staff_register":
+      return { working: c("working"), teaching: c("teaching") };
     case "class_teachers":
       return { withTeacher: c("with_class_teacher"), sections: c("sections") };
     case "whatsapp":

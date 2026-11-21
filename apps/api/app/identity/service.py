@@ -94,6 +94,12 @@ LOCKED_HOOKS: list[LockedHook] = []
 """``hook(session, tenant_id, user_id, membership_id, source)`` after ``auth.login.locked`` was
 audited in a school's chain, in the same transaction (FR-IAM-026, ADR-0077; notifications: the
 in-app lockout notices). ``source``: ``schoolos`` (ADR-0075) or ``cognito``."""
+AcceptedHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID], object]
+ACCEPTED_HOOKS: list[AcceptedHook] = []
+"""``hook(session, tenant_id, user_id, membership_id)`` after ``membership.invitation_accepted``
+was audited in the inviting school's chain (sign-in acceptance or the person's explicit answer),
+in the same transaction and that school's context (FR-IAM-031; notifications: the user admins'
+in-app notice)."""
 # Allowed membership status transitions (PATCH /users/{id}).
 _TRANSITIONS: Mapping[str, frozenset[str]] = {
     "invited": frozenset({"active", "removed"}),
@@ -587,6 +593,8 @@ def accept_invitations(
                 action="membership.invitation_accepted",
                 request_id=request_id,
             )
+            for hook in ACCEPTED_HOOKS:
+                hook(session, tenant_id, user_id, membership_id)
             accepted.append(tenant_id)
         _clear_school_context(session)
     return accepted
@@ -645,6 +653,9 @@ def respond_to_invitation(
             ),
             request_id=request_id,
         )
+        if accept:
+            for hook in ACCEPTED_HOOKS:
+                hook(session, tenant_id, user_id, answered)
         _clear_school_context(session)
     return InvitationAnswerOut(
         tenant_id=tenant_id,

@@ -2541,6 +2541,8 @@ allow_indirect_imports = True
 
 # FR-STF-034: staff personal data never reaches Ask, insights, the weekly brief, parent pages or
 # messages (counts reach the disclosure and the compliance packs through app.staff.service).
+# The go-live checklist reads app.staff.service.staff_counts only (F13, FR-ONB-031, D99): its
+# limit is the golive-counts-only contract below.
 [importlinter:contract:staff-purpose-limit]
 name = staff register stays out of Ask, insights, brief, public and messaging
 type = forbidden
@@ -2550,7 +2552,6 @@ source_modules =
     app.brief
     app.public
     app.messaging
-    app.golive
 forbidden_modules =
     app.staff
 allow_indirect_imports = True
@@ -2618,18 +2619,26 @@ forbidden_modules =
     app.golive
 
 # Counts only: no early-warning data (invariant 14), no AI, no control plane (ADR-0020), no
-# children's progress cards or the staff register.
+# children's progress cards, and of the staff register only its service's counts.
 [importlinter:contract:golive-counts-only]
-name = golive: no insights, knowledge gateway, platform, hpc or staff (counts only)
+name = golive: no insights, knowledge gateway, platform, hpc or staff internals (counts only)
 type = forbidden
 source_modules =
     app.golive
+# F13 (FR-ONB-031; ADR-0067; lead decision D99): the staff register step reads
+# app.staff.service.staff_counts (counts only); everything else of app.staff stays out.
 forbidden_modules =
     app.insights
     app.knowledge.gateway
     app.platform
     app.hpc
-    app.staff
+    app.staff.api
+    app.staff.repository
+    app.staff.models
+    app.staff.crypto
+    app.staff.schemas
+    app.staff.config
+    app.staff.tasks
 allow_indirect_imports = True
 
 # The steps file loader stays pure (no database, web or feature modules).

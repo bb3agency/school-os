@@ -7,7 +7,7 @@ import * as z from "@/lib/zod";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/Select";
-import { DataTable, type Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { asList, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useDateInput } from "@/lib/date-format";
@@ -313,7 +313,7 @@ export function EnrolmentsCard({
       .filter(Boolean)
       .join(", ");
 
-  const columns: Column<Enrolment>[] = [
+  const columns: ColumnV2<Enrolment>[] = [
     {
       key: "year",
       header: t("colYear"),
@@ -390,7 +390,7 @@ export function EnrolmentsCard({
         ) : (
           <p className="text-sm text-ink-muted">{td("notEnrolled")}</p>
         )}
-        <DataTable
+        <DataTableV2
           caption={t("table")}
           columns={columns}
           state={enrolments}

@@ -366,12 +366,17 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     assert final["students"]["status"] == "done"
     assert final["staff"]["status"] == "done"
     assert final["class_teachers"]["status"] == "done"
+    # FR-ONB-031 (F13): the register is on and holds the class teacher (counts only).
+    assert final["staff_register"]["status"] == "done", final["staff_register"]
+    assert final["staff_register"]["counts"] == {"working": 1, "teaching": 1}
     bell = office.ok("GET", "/api/v1/notifications")
     kinds = [n["template_key"] for n in bell["data"]]
     assert kinds.count("import.committed") == 2, kinds
     assert kinds.count("import.validated") == 2, kinds
     # FR-NOT-001: no "reverted" notice to the person who reverted their own import.
     assert "import.reverted" not in kinds, kinds
-    assert office.ok("GET", "/api/v1/notifications/unread-count")["count"] == 4
+    # FR-IAM-031 (F13): the office admin (user.manage) heard that the teacher accepted.
+    assert kinds.count("membership.invitation_accepted") == 1, kinds
+    assert office.ok("GET", "/api/v1/notifications/unread-count")["count"] == 5
     # The teacher sees only their own bell, not the office admin's import notices.
     assert teacher.ok("GET", "/api/v1/notifications")["data"] == []

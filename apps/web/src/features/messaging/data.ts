@@ -133,9 +133,22 @@ export function useGuardianOptins(guardianId: string, enabled = true): Loadable<
   );
 }
 
-/** Print view (A4, the API's own strict CSP) through the BFF in a new tab; ids only in the URL. */
-export function sectionSlipsHref(sectionId: string, categories: readonly Category[]): string {
-  const query = categories.map((c) => `categories=${encodeURIComponent(c)}`).join("&");
+/** At most this many chosen students in one print link (the API's limit, FR-MSG-111). */
+export const MAX_CHOSEN_SLIPS = 100;
+
+/**
+ * Print view (A4, the API's own strict CSP) through the BFF in a new tab; ids only in the URL.
+ * With `studentIds`, only those students of the section (FR-MSG-111).
+ */
+export function sectionSlipsHref(
+  sectionId: string,
+  categories: readonly Category[],
+  studentIds: readonly string[] = [],
+): string {
+  const query = [
+    ...categories.map((c) => `categories=${encodeURIComponent(c)}`),
+    ...studentIds.map((id) => `student_ids=${encodeURIComponent(id)}`),
+  ].join("&");
   return `/bff/api/v1/sections/${encodeURIComponent(sectionId)}/join-slips?${query}`;
 }
 

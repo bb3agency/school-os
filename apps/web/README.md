@@ -259,7 +259,8 @@ locally; the MFA-denial paths are covered by the API and BFF test suites.
 **Dev sign-in page:** under `next dev` (`make dev-host`) with a local issuer, open
 <http://localhost:3000/dev/sign-in> (the signed-out page links to it). It lists the
 synthetic subjects per school (`synth-a`, `synth-b`) and role, with "Copy" and "Sign in"
-(the normal `/bff/auth/login` flow). It is a 404 unless `NODE_ENV=development` **and**
+(the normal `/bff/auth/login` flow), and the synthetic operators per platform role (sign-in
+through `/bff/auth/platform/login`). It is a 404 unless `NODE_ENV=development` **and**
 `OIDC_ISSUER` is on a loopback or `*.localhost` host, so `next start`/production builds
 (including the compose `web` container) never serve it. `make dev-host` also prints a short
 "Sign in as" list when it starts.
@@ -283,16 +284,35 @@ development issuer (allowed in `local`, refused in staging/prod).
 1. `cp .env.example .env` (dev-only values; issuers already point at `oidc.localhost`).
 2. `docker compose --profile dev up -d --build` (db, valkey, s3, migrate, api, web, oidc…),
    then `make seed-synthetic` for synthetic schools and staff (subjects like
-   `synthetic|synth-a|principal|1`) and
+   `synthetic|synth-a|principal|1`) and the synthetic operators below. On a database that
+   has no operator yet, the seed makes `synthetic|operator|platform_owner|1` the first
+   `platform_owner`. To make your own account the first owner instead, run
    `uv run python -m app.platform.bootstrap_owner --subject <sub> --email … --display-name …`
-   for the first operator.
+   before the seed; the seed then invites its owner beside yours.
 3. Open <http://localhost:3000/settings/structure> and sign in at the stub by typing a
    synthetic subject (for example `synthetic|synth-a|owner|1`; leave the claims box empty).
    One school → the page; several → the picker.
 4. Check in the browser dev tools: cookie `sos_session` is HttpOnly; no `Authorization`
    header or token appears in any `/bff/*` response, `localStorage` or `sessionStorage`;
    POSTs carry `X-CSRF-Token` (creating POSTs also `Idempotency-Key`).
-5. Operators: <http://localhost:3000/platform> signs in with the `platform` issuer.
+5. Operators: <http://localhost:3000/platform> signs in with the `platform` issuer. Type one
+   of the synthetic operator subjects below (no claims).
+
+**Synthetic accounts made by `make seed-synthetic`** (FR-SEED-001; all fictional, e-mails
+under `.example.invalid`; `make dev-host` prints the same list when it starts):
+
+| Who                             | Issuer     | Subject                                                                                                              | What they see on a fresh stack                                                                                                                                                                  |
+| ------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| School staff, every system role | `schoolos` | `synthetic\|<school>\|<role>\|<n>`, schools `synth-a`, `synth-b` (for example `synthetic\|synth-a\|office_admin\|1`) | All roles and counts: the dev sign-in page. `synth-a` has the admissions desk on with ten enquiries in every stage and due, overdue and upcoming follow-ups, and a support ticket with a thread |
+| `platform_owner`                | `platform` | `synthetic\|operator\|platform_owner\|1`                                                                             | Everything in the operator console                                                                                                                                                              |
+| `platform_engineer`             | `platform` | `synthetic\|operator\|platform_engineer\|1`                                                                          | Schools, fleet, flags, drills, audit                                                                                                                                                            |
+| `support_agent`                 | `platform` | `synthetic\|operator\|support_agent\|1`                                                                              | Support tickets (two on `synth-a`), announcements (two)                                                                                                                                         |
+| `billing_admin`                 | `platform` | `synthetic\|operator\|billing_admin\|1`                                                                              | Plans `synth-standard` (published) and `synth-growth` (draft); `synth-a` active with one paid and one overdue invoice, `synth-b` on trial                                                       |
+| `platform_viewer`               | `platform` | `synthetic\|operator\|platform_viewer\|1`                                                                            | Every read-only list                                                                                                                                                                            |
+
+An invited operator becomes active on the first sign-in; the seed already does that step, so
+every synthetic operator is active. Steps that need step-up (publishing a plan, issuing an
+invoice) still ask for the "Copy step-up claims" paste described above.
 
 Running the web app (or API) on the host instead of in compose: set all four issuer
 variables to `http://localhost:8080/…` (host processes may not resolve `*.localhost`), and

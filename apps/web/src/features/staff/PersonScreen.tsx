@@ -92,6 +92,7 @@ export function PersonScreen({ staffId }: { staffId: string }) {
         title={p.full_name}
         description={`${p.designation} · ${tc(p.category)}`}
         crumbs={[{ label: p.full_name }]}
+        sticky
         actions={
           can(STAFF_PERM.manage) && catalogue ? (
             <Button variant="secondary" onClick={() => setEditing(true)}>

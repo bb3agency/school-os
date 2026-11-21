@@ -11,23 +11,17 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/But
 import { Card } from "@/components/ui/Card";
 import type { IconName } from "@/components/ui/Icon";
 import { Menu } from "@/components/ui/Menu";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
-import {
-  DataTable,
-  Table,
-  TableScroll,
-  TBody,
-  THead,
-  Th,
-  Tr,
-  type Column,
-} from "@/components/ui/Table";
+import { Table, TableScroll, TBody, THead, Th, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { Value } from "@/components/ui/Value";
 import { StudentBoardCandidate } from "@/features/board-candidates/StudentBoardCandidate";
 import { StudentConsentsPanel } from "@/features/consents/StudentConsentsPanel";
+import type { AccountSummary } from "@/features/fees/data";
+import { StudentFeeAccountsCard, useStudentFeeAccounts } from "@/features/fees/StudentFeeAccounts";
 import { StudentInsights } from "@/features/insights/StudentInsights";
 import { GuardianOptinsCard } from "@/features/messaging/GuardianOptins";
 import { Link } from "@/i18n/navigation";
@@ -519,7 +513,7 @@ function GuardiansCard({
     );
   };
 
-  const columns: Column<Guardian>[] = [
+  const columns: ColumnV2<Guardian>[] = [
     {
       key: "name",
       header: t("colName"),
@@ -560,7 +554,7 @@ function GuardiansCard({
       description={t("description")}
       actions={canEdit ? <GuardianDialog studentId={student.id} /> : null}
     >
-      <DataTable
+      <DataTableV2
         caption={t("title")}
         captionHidden
         columns={columns}
@@ -580,6 +574,8 @@ export interface StudentDetailViewProps {
   attributes: Loadable<readonly Attribute[]>;
   guardians: Loadable<readonly Guardian[]>;
   permissions: Permissions;
+  /** FR-FEE-281: the student's fee accounts, when the reader may see fees and fees are on. */
+  fees?: { visible: boolean; accounts: Loadable<AccountSummary[]> };
 }
 
 /** US-301 / FR-STU-001..008: canonical profile with every source's value, guardians, class. */
@@ -588,6 +584,7 @@ export function StudentDetailView({
   attributes,
   guardians,
   permissions,
+  fees,
 }: StudentDetailViewProps) {
   const t = useTranslations("students.detail");
   const tl = useTranslations("students.list");
@@ -774,6 +771,7 @@ export function StudentDetailView({
           </span>
         }
         badge={<StudentStatusBadge status={data.status} />}
+        sticky
         actions={
           <>
             {canEdit ? <StatusDialog student={data} /> : null}
@@ -833,6 +831,16 @@ export function StudentDetailView({
             label: t("tabEnrolments"),
             panel: <EnrolmentsCard student={data} permissions={permissions} />,
           },
+          // FR-FEE-281 (F13): fee accounts with the balance due, linked to each account.
+          ...(fees?.visible
+            ? [
+                {
+                  id: "fees",
+                  label: t("tabFees"),
+                  panel: <StudentFeeAccountsCard accounts={fees.accounts} />,
+                },
+              ]
+            : []),
           {
             id: "history",
             label: t("tabHistory"),
@@ -876,6 +884,7 @@ export function StudentDetailScreen({ studentId }: { studentId: string }) {
     return { ...body, canonical: body.canonical ?? {}, values: body.values ?? {} };
   });
   const attributes = useAttributes();
+  const fees = useStudentFeeAccounts(studentId);
   const guardians = useApiQuery([...studentKey(studentId), "guardians"], async () =>
     asList(
       await unwrap(
@@ -891,6 +900,7 @@ export function StudentDetailScreen({ studentId }: { studentId: string }) {
       attributes={attributes}
       guardians={guardians}
       permissions={permissions}
+      fees={fees}
     />
   );
 }

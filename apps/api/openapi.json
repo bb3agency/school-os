@@ -41291,7 +41291,7 @@
       },
       "JoinSlipsIn": {
         "additionalProperties": false,
-        "description": "Students or one section of the current year; the categories the slip opts into.",
+        "description": "Students, one section of the current year, or chosen students of that section (both\ngiven: FR-MSG-111); the categories the slip opts into.",
         "properties": {
           "categories": {
             "items": {
@@ -128306,7 +128306,7 @@
     },
     "/api/v1/messaging/join-slips": {
       "post": {
-        "description": "Printable join slips for the guardians (with a mobile number) of chosen students or a\nsection, in each guardian's parent language, each with a new single-use code and a QR code\nfor the school's WhatsApp number (FR-MSG-009; ``messaging.optin.record``, scope). Errors: 409\n``messaging_not_connected``, ``no_slips``, ``too_many_slips``. Audited (count).",
+        "description": "Printable join slips for the guardians (with a mobile number) of chosen students, a\nsection, or chosen students of a section (both given; any other id is 404; FR-MSG-111), in\neach guardian's parent language, each with a new single-use code and a QR code\nfor the school's WhatsApp number (FR-MSG-009; ``messaging.optin.record``, scope). Errors: 409\n``messaging_not_connected``, ``no_slips``, ``too_many_slips``. Audited (count).",
         "operationId": "join_slips_api_v1_messaging_join_slips_post",
         "requestBody": {
           "content": {
@@ -150136,7 +150136,7 @@
     },
     "/api/v1/sections/{section_id}/join-slips": {
       "get": {
-        "description": "The same slips for a whole section (the web's print link; ids and codes only in the URL,\nno personal data). ``missing_only``: only the students not reached in a chosen category\n(FR-MSG-043). ``messaging.optin.record``, scope; errors as ``POST /messaging/join-slips``.",
+        "description": "The same slips for a whole section or chosen students of it (the web's print link; ids\nand codes only in the URL, no personal data). ``missing_only``: only the students not\nreached in a chosen category (FR-MSG-043); ``student_ids``: only those students of the\nsection (FR-MSG-111, at most 100). ``messaging.optin.record``, scope; errors as\n``POST /messaging/join-slips``.",
         "operationId": "section_join_slips_api_v1_sections__section_id__join_slips_get",
         "parameters": [
           {
@@ -150180,6 +150180,29 @@
               "description": "Only the students a chosen category reaches no guardian of (FP-01).",
               "title": "Missing Only",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Only these students of the section (FR-MSG-111); any other id is 404.",
+            "in": "query",
+            "name": "student_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these students of the section (FR-MSG-111); any other id is 404.",
+              "title": "Student Ids"
             }
           }
         ],

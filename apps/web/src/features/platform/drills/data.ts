@@ -21,6 +21,8 @@ export const CERT_IN_CONTACT = "platform.incidents.contact";
 export const DRILL_KEYS = {
   all: ["operator", "drills"] as const,
   restore: ["operator", "drills", "restore"] as const,
+  restoreList: ["operator", "drills", "restore", "list"] as const,
+  restoreDetail: (id: string) => ["operator", "drills", "restore", "detail", id] as const,
   contact: ["operator", "drills", "cert-in-contact"] as const,
   report: (id: string) => ["operator", "incidents", "drill-report", id] as const,
 };
@@ -164,9 +166,25 @@ export type RestoreDrillBody = z.output<typeof restoreDrillSchema>;
 
 // --- calls (generated operator client) ------------------------------------------------------
 
-/** The last 50 restore drills, newest first (`platform.drills.read`). */
-export function fetchRestoreDrills(api: ApiClient): Promise<RestoreDrillPage> {
-  return unwrap(api.GET("/api/v1/platform/restore-drills", { params: { query: { limit: 50 } } }));
+/** One page of restore drills, newest first (`platform.drills.read`; FR-PLT-114). */
+export function fetchRestoreDrills(
+  api: ApiClient,
+  cursor: string | null = null,
+): Promise<RestoreDrillPage> {
+  return unwrap(
+    api.GET("/api/v1/platform/restore-drills", {
+      params: { query: { limit: 50, ...(cursor ? { cursor } : {}) } },
+    }),
+  );
+}
+
+/** One restore drill with its RPO, RTO and checks (`platform.drills.read`; FR-PLT-113). */
+export function fetchRestoreDrill(api: ApiClient, drillId: string): Promise<RestoreDrill> {
+  return unwrap(
+    api.GET("/api/v1/platform/restore-drills/{drill_id}", {
+      params: { path: { drill_id: drillId } },
+    }),
+  );
 }
 
 /** Record one restore drill as run (`platform.drills.manage`, step-up, idempotent). */

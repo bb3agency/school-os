@@ -91,13 +91,14 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
     renderWithIntl(<AcademicStructureScreen />, "te");
 
     expect(await screen.findByText("2026-27")).toBeInTheDocument();
+    // DataTableV2 names its scroll region by the caption (NFR-A11Y-013).
     const classes = await screen.findByRole("region", {
-      name: new RegExp(`^${messages.te.school.structure.classes.title}\\.`),
+      name: new RegExp(`^${messages.te.school.structure.classes.title}(\\.|$)`),
     });
     expect(within(classes).getByText("6వ తరగతి")).toBeInTheDocument();
     expect(within(classes).getByText("2")).toBeInTheDocument();
     const sections = await screen.findByRole("region", {
-      name: new RegExp(`^${messages.te.school.structure.sections.title}\\.`),
+      name: new RegExp(`^${messages.te.school.structure.sections.title}(\\.|$)`),
     });
     expect(within(sections).getAllByText("6వ తరగతి")).toHaveLength(2);
   });

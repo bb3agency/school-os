@@ -21,6 +21,7 @@ import { Steps } from "@/components/ui/Steps";
 import { ToastProvider, useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import type { Loadable } from "@/lib/loadable";
+import { WorstCaseReference } from "./WorstCaseReference";
 
 /*
  * The v1.0 console components and the two visual directions, live (docs/17 §4, §5.6;
@@ -221,6 +222,10 @@ export function ConsoleReference() {
           >
             <p className="text-sm text-ink-muted">Record details (sample).</p>
           </Drawer>
+        </Block>
+
+        <Block label="Worst case: the same components under hostile data">
+          <WorstCaseReference />
         </Block>
       </div>
     </ToastProvider>

@@ -540,6 +540,10 @@
       "measured": 259548,
       "budget": 285503
     },
+    "/[locale]/platform/drills/restore/[drillId]": {
+      "measured": 260432,
+      "budget": 286476
+    },
     "/[locale]/platform/flags": {
       "measured": 265774,
       "budget": 292352

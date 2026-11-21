@@ -8,18 +8,29 @@ import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { cn } from "@/lib/cn";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { CopyButton } from "./CopyButton";
-import type { DevSchool } from "./staff";
+import type { DevOperator, DevSchool } from "./staff";
 
 /** Staff sign-in always goes through the normal BFF flow and the local stub's login page. */
 const SIGN_IN = "/bff/auth/login";
+/** Operators use the operator console's own BFF flow (the stub's `platform` issuer). */
+const OPERATOR_SIGN_IN = "/bff/auth/platform/login";
 
 /** Local-development sign-in helper (rendered only when `isDevSignInEnabled()`). */
-export function DevSignInView({ schools }: { schools: DevSchool[] }) {
+export function DevSignInView({
+  schools,
+  operators = [],
+}: {
+  schools: DevSchool[];
+  operators?: DevOperator[];
+}) {
   const t = useTranslations("devSignIn");
   const tAll = useTranslations();
   // Role keys come from the seed plan; fall back to the column heading if one is missing.
   const tr = (role: string) =>
     translateOr(tAll, `school.users.roles.${role}`, "devSignIn.columns.role");
+  // Operator roles show their roles.yaml key: the operator console's labels are not loaded on
+  // this local-only page.
+  const trOperator = (role: string) => role;
   return (
     <MinimalShell wide>
       <div className="space-y-6">
@@ -101,6 +112,48 @@ export function DevSignInView({ schools }: { schools: DevSchool[] }) {
             {t("operators.title")}
           </h2>
           <p className="text-ink">{t("operators.body")}</p>
+          {operators.length > 0 ? (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table>
+                <caption className="sr-only">{t("operators.tableCaption")}</caption>
+                <THead>
+                  <Tr>
+                    <Th>{t("columns.role")}</Th>
+                    <Th>{t("columns.subject")}</Th>
+                    <Th>
+                      <span className="sr-only">{t("columns.actions")}</span>
+                    </Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {operators.map((operator) => (
+                    <Tr key={operator.subject}>
+                      <Td>{trOperator(operator.role)}</Td>
+                      <Td>
+                        <code className="font-mono text-xs break-all select-all">
+                          {operator.subject}
+                        </code>
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <CopyButton text={operator.subject} label={t("copy")} />
+                          <a
+                            href={OPERATOR_SIGN_IN}
+                            className={buttonClasses("primary", "sm")}
+                            aria-label={t("operators.signInAs", {
+                              role: trOperator(operator.role),
+                            })}
+                          >
+                            {t("signIn")}
+                          </a>
+                        </span>
+                      </Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+            </div>
+          ) : null}
         </section>
       </div>
     </MinimalShell>

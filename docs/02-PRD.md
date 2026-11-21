@@ -93,6 +93,7 @@ Format: **US-ID · As a … I want … so that …** followed by acceptance crit
 - AC2: Given I lack `role.assign`, then role controls are hidden and the API returns 403.
 - AC3: Every invite, role change and deactivation creates an audit event showing who did what, when.
 - AC-DL09: An invitation to someone who already has a SchoolOS account is never accepted at sign-in: they accept or decline it themselves (both audited), and the inviting school sees no email until they accept and cannot activate it by hand (owner decision 2026-10-04, ADR-0023 amendment).
+- AC-F13: When an invited person accepts (at first sign-in or with their own answer), the school's user admins (`user.manage`) get an in-app notice naming the person and their role, linked to the person's account, so that they can check the role and the classes at once. *(FR-IAM-031; lead decision D99, PO to confirm: memberships do not record who invited, so every user admin is told.)*
 
 **US-103** · As a principal, I want to approve temporary support access so that the vendor can help without standing access. [FR-OPS-004]
 - AC1: A support request shows reason, scope and duration (max 8 hours).
@@ -652,6 +653,7 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 - AC3: The dues list per class or section shows students with overdue amounts, oldest first, with "Send reminder" and "Send payment link"; downloading it needs step-up (bulk personal financial data).
 - AC4: A student's fee page shows the full account statement (charges, concessions, late fees, payments, cancellations, refunds) with the running balance.
 - AC5: Class teachers and teachers see no fee data. Fee screens are hidden for a school running alongside its ERP unless the owner turns fees on.
+- AC6 (F13): On the student's record, a "Fees" tab lists the student's fee accounts, newest year first, with the balance due, the overdue amount and a link to each account (dues, statement, requests), for school-wide holders of `fee.collect` or `finance.read` while fees are on; nobody else sees the tab. *(FR-FEE-281; lead decision D99, PO to confirm.)*
 
 **US-2111** · As an accountant, I want the reconciliation report for online payments every morning. [FR-PAY-010]
 - AC1: At 06:00 IST SchoolOS compares yesterday's Razorpay payments, refunds and settlements with our receipts and lists: paid but no receipt, receipt but not captured, amount mismatch, refunded, settlement not seen after three working days.
@@ -706,6 +708,7 @@ Stories of the 2026-27 plan, release R2 (docs/18 §3 R2; owner decisions D4-D9 o
 **US-2202** · As an office assistant, I want to record each guardian's WhatsApp opt-in with evidence, so that we message only parents who agreed. [FR-MSG-008, FR-MSG-009]
 - AC1: Given I hold `messaging.optin.record`, on a guardian I record opt-in or opt-out for notices, attendance alerts and fees, with the method (signed form uploaded as evidence, parent's join message, in person) and the date; every decision is a new entry and the history shows who recorded it.
 - AC2: I can print a slip per student or section with the school's QR "Send JOIN to get school messages on WhatsApp" in the school's parent language; a parent who sends the join message is opted in for the categories on the slip and gets a confirmation message.
+- AC2a (F13): On the join slip screen I can choose "Selected students only", tick students of the chosen section (those I may see) and "Print join slips for selected students". *(FR-MSG-111; lead decision D99, PO to confirm: at most 100 students in one print.)*
 - AC3: A guardian without a valid mobile number cannot be opted in. Section counts show opted in, not yet asked, opted out.
 
 **US-2203** · As a parent, I want to stop messages by replying STOP. [FR-MSG-010]
@@ -1249,6 +1252,8 @@ The people who set a school up (owner, principal, office admin) see one checklis
 **US-4903** · As the principal, I want the home page to show how many go-live steps are done and the next one, until all are done, so that setting up does not stall after the first import. [FR-ONB-019]
 
 **US-4904** · As the school's owner, I want the checklist to show only counts from our own records, never names, and never to be sent to SchoolOS, so that it is not a way of watching staff or children. [FR-ONB-016..FR-ONB-018, FR-ONB-020]
+
+**US-4905** · As the office admin, when we keep the staff register, I want the checklist to show whether it is filled in (how many people work at the school and how many teach), so that the register is not forgotten before the UDISE+ and CBSE returns. [FR-ONB-031] *(F13; lead decision D99, PO to confirm.)*
 
 *As built (wave F10, 2026-11-16):* US-4901..US-4904 are built (module `app/golive`, `GET /api/v1/go-live`, web `/go-live` and the home card). No migration: the checklist is stateless. Lead defaults (PO to confirm): read with `tenant.structure.manage`; thresholds in `app/golive/steps.yaml` (at least 2 active members, 50% opt-in share, calendar windows within 60 days, 3 documents for Ask); a school-chosen "not needed" with a coded reason is not built (owner question).
 

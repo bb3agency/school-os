@@ -824,6 +824,7 @@ tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="notifications", count=tenant_data_counts, purge=purge_tenant_data)
 )
 
-# F12 (ADR-0077): the lockout notices live in their own producer module (it registers
-# identity.LOCKED_HOOKS on import and calls notify() above).
+# F12 (ADR-0077) and F13 (FR-IAM-031): the lockout and invitation accepted notices live in
+# their own producer modules (each registers its identity hook on import and calls notify()).
+from app.notifications import invitations as _invitations  # noqa: E402, F401
 from app.notifications import lockouts as _lockouts  # noqa: E402, F401

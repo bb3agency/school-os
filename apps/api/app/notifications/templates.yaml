@@ -736,3 +736,21 @@ templates:
     te:
       title: "{member_name}: సైన్-ఇన్ కొంతసేపు ఆపబడింది"
       body: "{source, select, cognito {{member_name} పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే వారి సైన్-ఇన్ కొంతసేపు ఆపబడింది. కొద్దిసేపటి తర్వాత అది దానంతట అదే ముగుస్తుంది.} other {{member_name} SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది. వారు సహాయం అడిగితే, సైన్-ఇన్ అన్‌లాక్ చేయడానికి వారి ఖాతా తెరవండి.}} వారు సైన్ ఇన్ చేయడానికి ప్రయత్నించకపోతే, పాస్‌వర్డ్ మార్చమని చెప్పండి."
+
+  # F13 invitation accepted (FR-IAM-031; lead decision D99, PO to confirm). In the same
+  # transaction as membership.invitation_accepted (sign-in acceptance or the person's explicit
+  # answer): one notice to each of the school's user admins (active user.manage holders, never
+  # break-glass members, not the person). In-app only. Param: the person's role as a system role
+  # code (a custom role or none: other); the member is named at read time (member_name).
+  membership.invitation_accepted:
+    params: [role]
+    resource_type: staff_account
+    member_name:
+      en: a staff member
+      te: ఒక సిబ్బంది సభ్యుడు
+    en:
+      title: "{member_name} accepted the invitation"
+      body: "{member_name} accepted the invitation and can now sign in as {role, select, owner {owner} principal {principal} office_admin {office admin} office_staff {office staff} accountant {accountant} exam_coordinator {exam coordinator} class_teacher {class teacher} teacher {teacher} auditor_readonly {auditor} other {a staff member}}. Open their account to check their role and the classes they can see."
+    te:
+      title: "{member_name} ఆహ్వానాన్ని అంగీకరించారు"
+      body: "{member_name} ఆహ్వానాన్ని అంగీకరించారు, ఇప్పుడు {role, select, owner {యజమానిగా} principal {ప్రిన్సిపాల్‌గా} office_admin {ఆఫీస్ అడ్మిన్‌గా} office_staff {ఆఫీస్ సిబ్బందిగా} accountant {అకౌంటెంట్‌గా} exam_coordinator {పరీక్షల సమన్వయకర్తగా} class_teacher {క్లాస్ టీచర్‌గా} teacher {టీచర్‌గా} auditor_readonly {ఆడిటర్‌గా} other {సిబ్బంది సభ్యునిగా}} సైన్ ఇన్ చేయవచ్చు. వారి పాత్ర, వారు చూడగల తరగతులు సరిచూడటానికి వారి ఖాతా తెరవండి."

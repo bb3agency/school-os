@@ -14,6 +14,7 @@ import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
+import { f13Answer } from "./f13-links-api";
 import { f4Answer, isF4Subject, lastF4Write, resetF4 } from "./f4-api";
 import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
 import { isMoneySubject, moneyAnswer, resetMoney } from "./money-api";
@@ -977,6 +978,9 @@ async function startApi(): Promise<Server> {
       });
       return response.end(html);
     }
+    // Wave F13 links (f13-links-api.ts, D99): its subject's own paths; the rest falls through.
+    const f13 = f13Answer(method, url, subject);
+    if (f13) return send(response, f13[0], f13[1]);
     // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
     const onboarding = onboardingAnswer(method, url, subject, body, () =>
       journeyAnswer(method, url, subject, body),

@@ -2481,7 +2481,27 @@
           "body": "Use the times the drill actually ran."
         }
       },
-      "stepUnknown": "Other step"
+      "stepUnknown": "Other step",
+      "openDrill": "Open restore drill of {when}",
+      "detailTitle": "Restore drill",
+      "detailEyebrow": "Restore drill",
+      "detailHeading": "Restore of {when}",
+      "detailNoPermissionTitle": "You cannot see restore drills",
+      "detailNoPermissionBody": "Ask a platform owner for a role that can read drills.",
+      "detailNotFoundTitle": "Restore drill not found",
+      "detailNotFoundBody": "The link may be wrong. Open Drills and choose the drill from the list.",
+      "backToDrills": "Back to Drills",
+      "detailFactsTitle": "Where and when",
+      "detailObjectivesTitle": "Recovery objectives",
+      "detailObjectivesBody": "Minutes achieved against the target for this environment.",
+      "recordedLabel": "Recorded",
+      "recordedByYou": "by you",
+      "recordedByOperator": "by operator {id}",
+      "notRecorded": "Time not kept",
+      "colCheck": "Check",
+      "checkUnknown": "Other check ({code})",
+      "checksEmptyTitle": "No checks recorded",
+      "checksEmptyBody": "This drill was recorded without a checklist."
     }
   },
   "errors": {
@@ -3029,7 +3049,9 @@
       "title": "Are you still there?",
       "body": "To keep school records safe on shared computers, you will be signed out in about 1 minute.",
       "stay": "Stay signed in",
-      "signOut": "Sign out now"
+      "signOut": "Sign out now",
+      "unreachable": "We can't reach SchoolOS right now, so you are still signed in. Check your internet connection.",
+      "retrying": "Trying again every 30 seconds and as soon as you are back online."
     },
     "signedOut": {
       "title": "You are signed out",
@@ -3384,7 +3406,8 @@
       "apaarConsentLink": "APAAR consent",
       "metaClass": "Class",
       "goTo": "Go to",
-      "tabConsents": "Consents"
+      "tabConsents": "Consents",
+      "tabFees": "Fees"
     },
     "record": {
       "open": "Record a value",
@@ -5289,7 +5312,9 @@
     },
     "operators": {
       "title": "Platform operators",
-      "body": "Operators are not seeded. Create the first one with app.platform.bootstrap_owner, then sign in at /platform with that subject."
+      "body": "make seed-synthetic adds one operator per platform role. Copy a subject, select Sign in and type it at the local sign-in page of the operator console.",
+      "tableCaption": "Synthetic platform operators",
+      "signInAs": "Sign in as {role} (operator console)"
     }
   },
   "academicStructure": {
@@ -10025,7 +10050,22 @@
       },
       "hint": "Each guardian with a mobile number gets a slip with a new code that works once, for 30 days.",
       "print": "Open the slips to print",
-      "chooseFirst": "Choose a section and at least one kind of message."
+      "chooseFirst": "Choose a section and at least one kind of message.",
+      "audience": "Print slips for",
+      "audienceSection": "Every student in the section",
+      "audienceChosen": "Selected students only",
+      "students": "Students",
+      "studentsHint": "Tick the students whose parents should get a slip.",
+      "selectAll": "Select all",
+      "clearAll": "Clear",
+      "chosenCount": "{count, plural, =0 {No student selected} one {# student selected} other {# students selected}}",
+      "printChosen": "Print join slips for selected students",
+      "chooseStudentsFirst": "Choose a section, at least one kind of message and at least one student.",
+      "noStudents": "No students in this section yet.",
+      "loadingStudents": "Loading the section's students…",
+      "studentsLoadError": "The section's students could not be loaded. Try again, or print for every student in the section.",
+      "tooMany": "Only the first {max} students are listed. To print for everyone, choose “Every student in the section”.",
+      "unnamed": "Student without a name"
     },
     "errors": {
       "messaging_already_connected": {
@@ -12670,6 +12710,23 @@
         "status": "Status",
         "lastContact": "Last contact"
       }
+    },
+    "studentAccounts": {
+      "title": "Fee accounts",
+      "description": "This student's fee account for each year with the balance due. Open an account for its dues, statement and receipts.",
+      "colYear": "Year",
+      "colBalance": "Balance due",
+      "colOverdue": "Overdue",
+      "colStatus": "Status",
+      "colOpen": "Account",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "open": "Open account",
+      "unknownYear": "Unknown year",
+      "emptyTitle": "No fee account yet",
+      "emptyBody": "The student gets a fee account when a fee plan is applied to their class."
     }
   },
   "payments": {
@@ -18320,6 +18377,12 @@
         "help": "Upload circulars and policies so Ask can answer from them.",
         "counts": "{indexed, plural, one {# document} other {# documents}} Ask can search (target {target})",
         "action": "Upload documents"
+      },
+      "staff_register": {
+        "title": "Staff register filled in",
+        "help": "Add the people working at the school to the staff register, with or without a login.",
+        "counts": "{working, plural, =0 {Nobody on the register yet} one {# person working} other {# people working}} · {teaching} teaching",
+        "action": "Open the staff register"
       }
     }
   },
