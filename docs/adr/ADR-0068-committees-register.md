@@ -5,7 +5,7 @@
 | Status | Accepted (lead, 2026-11-15; wave F8, PO to confirm). **Release gate: the privacy review below.** Built without a switch, like the rest of the compliance module (permission-gated, no student data); no school is told about it until the privacy review signs off |
 | Date | 2026-11-15 |
 | Deciders | Lead engineer |
-| Amends / supersedes | Extends the compliance module (FC-01, FC-07, FC-09, FC-10). No change to the authorization model, [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (no definer function or policy) or [ADR-0048](ADR-0048-dpdp-requests-notices-and-record-classes.md) (two more record classes, one more subject-report section) |
+| Amends / supersedes | Extends the compliance module (FC-01, FC-07, FC-09, FC-10). No change to the authorization model, [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (no definer function or policy) or [ADR-0048](ADR-0048-dpdp-processor-pack-and-data-principal-requests.md) (two more record classes, one more subject-report section) |
 
 ## Context
 

@@ -128,7 +128,7 @@ Delivery: phone push + SMS/email to the on-call (founder) for P1/P2; daily diges
    - Provide parent-notice templates (English; bilingual only while `SOS_TELUGU_ENABLED` is on, ADR-0036) and a facts package (nature, extent, timing, likely consequences, mitigation, what families can do, contact).
 5. **Eradicate & recover:** fix root cause, restore from clean backups if needed, rotate secrets/keys, verify audit chain.
    - R3 (built, ADR-0050, ADR-0054; D49 in R3-2G): the incident is recorded in the operator console with these clocks (alerted when due soon or overdue, R13; closing is refused while CERT-In or a school is still owed a notice), and each affected school's breach register receives the notice; step-by-step runbook and notification templates in [`docs/legal/breach-runbook.md`](legal/breach-runbook.md) (not legal advice).
-6. **Post-incident:** blameless postmortem within 5 working days (template `docs/templates/incident-postmortem.md`), action items tracked to closure, threat model updated.
+6. **Post-incident:** blameless postmortem within 5 working days, action items tracked to closure, threat model updated.
 
 ### 7.3 Evidence preservation
 Snapshot affected resources, export relevant logs to the log-archive account, preserve audit exports; record every action taken with timestamps.

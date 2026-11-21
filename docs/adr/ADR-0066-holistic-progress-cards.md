@@ -5,7 +5,7 @@
 | Status | Accepted (lead, 2026-11-15; docs/14 D90, PO to confirm). **Release gate: the privacy review below.** Built behind a per-school switch that is off by default; no school turns it on until the privacy review accepts this ADR and a person has checked the format files against the official PARAKH cards |
 | Date | 2026-11-15 |
 | Deciders | Lead engineer |
-| Amends / supersedes | Adds a new data class (CLAUDE.md §2 "new data class": a child's self-assessment, peers' assessment of a child, and the parent's feedback). No change to the authorization model, [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (no definer function or policy), [ADR-0046](ADR-0046-parent-link-pages-and-tokens.md) (no parent page) or [ADR-0048](ADR-0048-dpdp-requests-notices-and-record-classes.md) (one more contributor) |
+| Amends / supersedes | Adds a new data class (CLAUDE.md §2 "new data class": a child's self-assessment, peers' assessment of a child, and the parent's feedback). No change to the authorization model, [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (no definer function or policy), [ADR-0046](ADR-0046-parent-link-pages-and-tokens.md) (no parent page) or [ADR-0048](ADR-0048-dpdp-processor-pack-and-data-principal-requests.md) (one more contributor) |
 
 ## Context
 
