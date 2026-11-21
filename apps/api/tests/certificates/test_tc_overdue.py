@@ -123,7 +123,10 @@ def test_FR_CERT_045_count_is_the_one_the_recipients_list_shows(
     school.people["wide_reader_clerk"] = clerk
     _overdue_request(api, school, "section_10a")
     _overdue_request(api, school, "section_9a")
-    day = C.today() + dt.timedelta(days=1)  # a day no other test has notified
+    # Today, the day the list counts from: tomorrow's reminder also counts requests that only
+    # become overdue tomorrow, which other tests in the shared school may have left. The clerk
+    # is new, so no earlier reminder today stands in the way (one per recipient and day).
+    day = C.today()
     listed = _overdue_count(api, school, "wide_reader_clerk")
     assert listed > _overdue_count(api, school, "scoped_clerk")
     tc_overdue.send_reminders(school.tenant_id, day=day)
