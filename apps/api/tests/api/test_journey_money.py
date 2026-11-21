@@ -104,12 +104,10 @@ def _relay(
 
 @pytest.fixture(scope="module")
 def school(world: Any, admin_engine: Engine) -> Iterator[Any]:
-    from app.messaging import runtime
-
-    saved = runtime.current_patch()
-    yield S.make_school(admin_engine)
-    # make_school turns SOS_PUBLIC_BASE_URL on for messaging; later modules expect it unset.
-    runtime.patch_for_tests(saved)
+    # The school's URL-button templates need SOS_PUBLIC_BASE_URL while the journey sends; the
+    # block switches it back off for later modules.
+    with S.public_origin():
+        yield S.make_school(admin_engine)
 
 
 def test_journey_money_and_parent_communication(  # noqa: PLR0915 - one journey, step by step

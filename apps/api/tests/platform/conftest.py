@@ -26,7 +26,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
 from app.authz.kv import InMemoryKV
-from app.core.config import Environment, KeyWrapperKind, Settings
+from app.core.config import Environment, KeyWrapperKind, Settings, get_settings
 from app.core.crypto import LocalDevKeyWrapper
 from app.core.db import platform_session
 from app.identity.service_token import (
@@ -252,6 +252,22 @@ class Api:
         return {"If-Match": res.headers["ETag"]}
 
 
+# One app per distinct Settings for the operator-console clients (tests/api/world.py explains
+# why: a new app builds its route contexts, about 2 s, on its first request). Each test sets its
+# own overrides on a cleared map and clears them afterwards.
+_APPS: dict[str, Any] = {}
+
+
+def _shared_app() -> Any:
+    settings = get_settings()
+    key = settings.model_dump_json()
+    app = _APPS.get(key)
+    if app is None:
+        app = _APPS[key] = create_app(settings)
+    app.dependency_overrides.clear()
+    return app
+
+
 @pytest.fixture
 def api(  # noqa: PLR0917 - pytest fixture
     platform_idp: Idp,
@@ -261,7 +277,7 @@ def api(  # noqa: PLR0917 - pytest fixture
     app_engine: Engine,
     platform_engine: Engine,
 ) -> Iterator[Api]:
-    app = create_app()
+    app = _shared_app()
     service = ServiceTokenVerifier(SERVICE_KEY, replay_store=InMemoryReplayStore())
     platform_verifier = platform_idp.verifier(PLATFORM_CLIENT)
     tenant_verifier = tenant_idp.verifier(TENANT_CLIENT)
@@ -273,8 +289,11 @@ def api(  # noqa: PLR0917 - pytest fixture
     app.dependency_overrides[platform_api.get_key_wrapper] = lambda: wrapper
     app.dependency_overrides[fleet.get_fleet_key_wrapper] = lambda: wrapper
     app.dependency_overrides[fleet.get_fleet_stores] = lambda: fleet_stores
-    with TestClient(app) as client:
-        yield Api(client, service, platform_idp, tenant_idp)
+    try:
+        with TestClient(app) as client:
+            yield Api(client, service, platform_idp, tenant_idp)
+    finally:
+        app.dependency_overrides.clear()
 
 
 @pytest.fixture

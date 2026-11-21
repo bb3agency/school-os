@@ -71,8 +71,8 @@ describe("All chats (FR-KB-012)", () => {
     renderWithIntl(<AskHistoryPage />);
     await screen.findByRole("link", { name: /Exam dates/ });
     await userEvent.click(screen.getByRole("button", { name: "Load more chats" }));
-    // A 5xx is asked once more (after about a second) before it counts as failed.
-    await screen.findByRole("alert", {}, { timeout: 4000 });
+    // A 5xx is asked once more before it counts as failed (no back-off in tests: test/render.tsx).
+    await screen.findByRole("alert");
     expect(screen.getByRole("link", { name: /Exam dates/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Load more chats" })).toBeEnabled();
   });

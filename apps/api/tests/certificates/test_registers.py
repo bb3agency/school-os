@@ -35,7 +35,16 @@ def _register_audit(admin: Engine, tenant_id: Any) -> dict[str, Any]:
     return value
 
 
-def test_ADR_0036_registers_are_english_while_telugu_is_hidden(school: Any) -> None:
+@pytest.fixture(scope="module")
+def english_school(make_school: Any, admin_engine: Engine) -> Any:
+    """A school of its own: an issued certificate keeps the class label it was issued with, so
+    the shared school's register also lists certificates that tests with Telugu switched on
+    issued (bilingual labels), depending on which tests ran first."""
+    return make_school(admin_engine)
+
+
+def test_ADR_0036_registers_are_english_while_telugu_is_hidden(english_school: Any) -> None:
+    school = english_school
     C.issued_tc(school)
     C.issue(school, C.student(school), "bonafide")
     pages = [

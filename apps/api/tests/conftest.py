@@ -15,6 +15,7 @@ import contextlib
 import os
 import shutil
 import subprocess
+import threading
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -46,6 +47,10 @@ BOOTSTRAP_SQL = REPO_ROOT / "infra" / "db" / "bootstrap.sql"
 ALEMBIC_INI = REPO_ROOT / "apps" / "api" / "alembic.ini"
 PG_IMAGE = "pgvector/pgvector:0.8.7-pg16-bookworm"
 DB_NAME = "schoolos"
+# TestDatabase.create_at_head(): a database bootstrapped and migrated to head once per process.
+HEAD_TEMPLATE = "schoolos_head_template"
+_HEAD_TEMPLATE_LOCK = threading.Lock()
+_HEAD_TEMPLATE_READY: list[bool] = []
 
 PASSWORDS = {
     "app_password": "test-app-pw",
@@ -77,6 +82,42 @@ class TestDatabase:
         else:
             admin = make_url(self.admin_url).set(database=dbname)
             run_bootstrap_with_local_psql(admin.render_as_string(hide_password=False))
+        return self.url_for("sos_migrator", PASSWORDS["migrator_password"], dbname)
+
+    def create_at_head(self, dbname: str) -> str:
+        """``create_fresh(dbname)`` followed by ``alembic upgrade head``, in about a second.
+
+        The first call per process bootstraps and migrates a template database
+        (``HEAD_TEMPLATE``); every call then clones it with ``CREATE DATABASE ... TEMPLATE``.
+        The clone is a file-level copy of the same database: every schema, table, policy,
+        grant and default privilege made by bootstrap.sql and the migrations, and the alembic
+        version row. Roles and their settings are cluster-wide, so they are shared anyway.
+        Migration tests that start from head use this instead of running every migration again
+        (about 20 s each); tests/migrations/test_migrations.py still runs the full upgrade.
+        ``SOS_TEST_NO_DB_TEMPLATE=1`` runs the full upgrade every time instead (to compare)."""
+        if os.environ.get("SOS_TEST_NO_DB_TEMPLATE") == "1":
+            url = self.create_fresh(dbname)
+            upgrade_head(url)
+            return url
+        with _HEAD_TEMPLATE_LOCK:
+            if not _HEAD_TEMPLATE_READY:
+                upgrade_head(self.create_fresh(HEAD_TEMPLATE))
+                _HEAD_TEMPLATE_READY.append(True)
+            engine = create_engine(self.admin_url, isolation_level="AUTOCOMMIT")
+            try:
+                with engine.connect() as conn:
+                    conn.execute(text(f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE)'))
+                    # A template must have no other sessions (alembic's engine may linger).
+                    conn.execute(
+                        text(
+                            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                            "WHERE datname = :t AND pid <> pg_backend_pid()"
+                        ),
+                        {"t": HEAD_TEMPLATE},
+                    )
+                    conn.execute(text(f'CREATE DATABASE "{dbname}" TEMPLATE "{HEAD_TEMPLATE}"'))
+            finally:
+                engine.dispose()
         return self.url_for("sos_migrator", PASSWORDS["migrator_password"], dbname)
 
     @property
@@ -234,6 +275,30 @@ def _payments_pilot_mode() -> Iterator[None]:
     payments_runtime.patch_for_tests(PAYMENTS_TEST_SETTINGS)
     yield
     payments_runtime.patch_for_tests(None)
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _runtime_patches_restored(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Each test module leaves the messaging and payments settings patches as it found them.
+
+    A module that turned on, say, ``SOS_PUBLIC_BASE_URL`` for messaging and never switched it
+    off made later modules pass or fail by file order (tests/messaging/sends_support.py did, up
+    to wave T1). A leak is put right here, so the next module is unaffected, and reported as an
+    error of the leaking module."""
+    from app.fees import payments_runtime
+    from app.messaging import runtime
+
+    before = (runtime.current_patch(), payments_runtime.current_patch())
+    yield
+    after = (runtime.current_patch(), payments_runtime.current_patch())
+    if after != before:
+        runtime.patch_for_tests(before[0])
+        payments_runtime.patch_for_tests(before[1])
+        pytest.fail(
+            f"{request.node.nodeid} left the messaging/payments settings patched: "
+            f"{after} (expected {before}); restore them in the fixture that sets them",
+            pytrace=False,
+        )
 
 
 @pytest.fixture(autouse=True)

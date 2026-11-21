@@ -63,24 +63,44 @@ async function checkScreens(page: Page, locale: UiLocale, pages: string[]): Prom
   return failures;
 }
 
+/**
+ * At most this many screens per test. The school group has about 40: one test for all of them
+ * ran for about 10 minutes in Telugu, so a CI retry or one transient network error repeated
+ * the whole group and a shard could not split it. Each slice signs in on its own (the tests
+ * share no state), so slicing changes how the work is split, never what is checked.
+ */
+const SCREENS_PER_TEST = 10;
+
+function slices(pages: string[]): string[][] {
+  const out: string[][] = [];
+  for (let i = 0; i < pages.length; i += SCREENS_PER_TEST) {
+    out.push(pages.slice(i, i + SCREENS_PER_TEST));
+  }
+  return out;
+}
+
 for (const [width, height] of REQUIRED_VIEWPORTS) {
   test.describe(`responsive layout at ${width}×${height}`, () => {
     test.use({ viewport: { width, height } });
 
-    for (const [name, group] of Object.entries(SCREEN_GROUPS)) {
-      for (const locale of LOCALES) {
-        test(`${name} screens [${locale}]: no sideways scroll, clipping or small targets (NFR-A11Y-001)${tag(locale)}`, async ({
-          page,
-        }, testInfo) => {
-          test.skip(locale === "te" && !teluguOn(testInfo), TELUGU_OFF_REASON);
-          test.skip(group.subject !== null && !standIn, "set E2E_STAND_IN=1 (needs Valkey)");
-          test.setTimeout(10 * 60_000);
-          if (group.subject) {
-            await installFixtures(page);
-            await signInAs(page, group.signInPath, group.subject);
-          }
-          expect(await checkScreens(page, locale, group.pages)).toEqual([]);
-        });
+    for (const [groupName, group] of Object.entries(SCREEN_GROUPS)) {
+      const parts = slices(group.pages);
+      for (const [index, pages] of parts.entries()) {
+        const name = parts.length > 1 ? `${groupName} ${index + 1}/${parts.length}` : groupName;
+        for (const locale of LOCALES) {
+          test(`${name} screens [${locale}]: no sideways scroll, clipping or small targets (NFR-A11Y-001)${tag(locale)}`, async ({
+            page,
+          }, testInfo) => {
+            test.skip(locale === "te" && !teluguOn(testInfo), TELUGU_OFF_REASON);
+            test.skip(group.subject !== null && !standIn, "set E2E_STAND_IN=1 (needs Valkey)");
+            test.setTimeout(10 * 60_000);
+            if (group.subject) {
+              await installFixtures(page);
+              await signInAs(page, group.signInPath, group.subject);
+            }
+            expect(await checkScreens(page, locale, pages)).toEqual([]);
+          });
+        }
       }
     }
   });

@@ -66,9 +66,8 @@ def test_FR_TEN_010_archive_columns_and_guard_exist(admin_engine: Engine) -> Non
 def populated(
     test_database: Any, make_alembic_config: Callable[[str], Config]
 ) -> Iterator[tuple[Config, Engine]]:
-    url = test_database.create_fresh(DB)
+    url = test_database.create_at_head(DB)
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     engines = {
         "app": create_engine(test_database.url_for("sos_app", "test-app-pw", DB)),
         "platform": create_engine(test_database.url_for("sos_platform", "test-platform-pw", DB)),
