@@ -21,7 +21,7 @@ import { containsFullAadhaar } from "@/features/students/aadhaar";
 import { GuardedTextField } from "@/features/students/fields";
 import { FormDialog } from "@/features/students/FormDialog";
 import { PERM, useStaffPermissions, type Permissions } from "@/features/students/me";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { LoadGate, useAttributeIndex, useAttributes } from "@/features/students/parts";
 import { ProblemAlert } from "@/features/students/ProblemAlert";
 import type { Attribute } from "@/features/students/types";
@@ -359,6 +359,9 @@ function rowQuery(filter: RowFilterChoice): { status?: RowStatusFilter } {
   return filter === "all" ? {} : { status: filter };
 }
 
+/** Import rows per page (cursor paging, docs/09 §2). */
+const ROW_PAGE_SIZE = 50;
+
 function RowsCard({
   batch,
   label,
@@ -383,7 +386,7 @@ function RowsCard({
   const pages = useCursorStack();
   const query = {
     ...rowQuery(filter),
-    limit: 50,
+    limit: ROW_PAGE_SIZE,
     ...(pages.cursor ? { cursor: pages.cursor } : {}),
   };
   const rows = useApiQuery([...importKey(batch.id), "rows", batch.version, query], () =>
@@ -549,9 +552,11 @@ function RowsCard({
         emptyBody={t("emptyBody")}
         footer={
           onPrevious || onNext ? (
-            <Pager
+            <CursorPagination
               label={t("pagesLabel")}
               page={pages.page}
+              pageSize={ROW_PAGE_SIZE}
+              rowCount={list.status === "ready" ? list.data.length : 0}
               onPrevious={onPrevious}
               onNext={onNext}
             />
