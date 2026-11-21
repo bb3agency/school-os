@@ -13,14 +13,21 @@ import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Value } from "@/components/ui/Value";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import { useIntentKey } from "@/lib/forms";
 import type { Loadable } from "@/lib/loadable";
-import { KEYS, NOTICE_DRAFT, looksPersonal, useNotices, type Notice } from "./data";
+import {
+  KEYS,
+  NOTICE_DRAFT,
+  NOTICE_PAGE_SIZE,
+  looksPersonal,
+  useNotices,
+  type Notice,
+} from "./data";
 import { NoticeStatusPill } from "./parts";
 
 /** Start a notice from staff text (AI drafts both languages) or blank (write it yourself). */
@@ -177,9 +184,11 @@ export function NoticesScreen() {
             onRetry={() => void queryClient.invalidateQueries({ queryKey: KEYS.notices })}
             footer={
               pages.hasPrevious || nextCursor ? (
-                <Pager
+                <CursorPagination
                   label={t("pagesLabel")}
                   page={pages.page}
+                  pageSize={NOTICE_PAGE_SIZE}
+                  rowCount={rows.status === "ready" ? rows.data.length : 0}
                   onPrevious={pages.hasPrevious ? pages.previous : undefined}
                   onNext={nextCursor ? () => pages.next(nextCursor) : undefined}
                 />
