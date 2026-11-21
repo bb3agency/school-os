@@ -89,8 +89,9 @@ def iter_events(
     if end is not None:
         stmt = stmt.where(events.c.occurred_at < end)
     stmt = stmt.order_by(events.c.seq, events.c.occurred_at, events.c.id)
-    result = session.execute(stmt.execution_options(yield_per=STREAM_BATCH))
-    yield from result.mappings()
+    # Close the server-side cursor when the caller stops early (a break found mid-chain).
+    with session.execute(stmt.execution_options(yield_per=STREAM_BATCH)) as result:
+        yield from result.mappings()
 
 
 def event_days(
@@ -123,8 +124,9 @@ def iter_events_after(session: Session, tenant_id: uuid.UUID, seq: int) -> Itera
         .where(events.c.tenant_id == tenant_id, events.c.seq > seq)
         .order_by(events.c.seq, events.c.occurred_at, events.c.id)
     )
-    result = session.execute(stmt.execution_options(yield_per=STREAM_BATCH))
-    yield from result.mappings()
+    # Close the server-side cursor when the caller stops early (a break found mid-chain).
+    with session.execute(stmt.execution_options(yield_per=STREAM_BATCH)) as result:
+        yield from result.mappings()
 
 
 def count_events_between(session: Session, tenant_id: uuid.UUID, after: int, upto: int) -> int:
@@ -197,8 +199,9 @@ def get_platform_head(session: Session) -> tuple[int, bytes] | None:
 
 def iter_platform_events(session: Session) -> Iterator[RowMapping]:
     stmt = select(platform_events).order_by(platform_events.c.seq, platform_events.c.id)
-    result = session.execute(stmt.execution_options(yield_per=STREAM_BATCH))
-    yield from result.mappings()
+    # Close the server-side cursor when the caller stops early (a break found mid-chain).
+    with session.execute(stmt.execution_options(yield_per=STREAM_BATCH)) as result:
+        yield from result.mappings()
 
 
 def count_platform_events_between(session: Session, after: int, upto: int) -> int:
