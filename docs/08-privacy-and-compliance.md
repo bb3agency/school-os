@@ -279,9 +279,9 @@ Rules:
 - **Dedicated tier location:** the school's host runs in ap-south-1; its bucket and backups (encrypted with its own KMS key) are in ap-south-1 and ap-south-2. The control plane receives only heartbeat data from it. A custom domain changes the web address, not where data is stored.
 - **After offboarding**, school data is deleted and keys destroyed (§7); billing records remain for their legal retention period because they contain no student data.
 
-## 15. Fees, payments, parent messages and public pages (R2, planned)
+## 15. Fees, payments, parent messages and public pages (R2, built)
 
-**Status: planned (R2).** Decisions: ADR-0042 (fees and payments), ADR-0043 (WhatsApp), ADR-0044 (parent language), ADR-0045 (certificate verification), ADR-0046 (parent link pages). Not legal advice. **Legal documents (owner decision D30, 2026-10-14):** the owner has no lawyer; SchoolOS drafts the DPA, the privacy notice templates for schools, its terms and the DPIA itself, as templates based on the DPDP Act 2023 and the DPDP Rules 2025 (R3 DPDP processor pack), each clearly marked "not legal advice". Residual risk: drafting errors or gaps a lawyer would catch. A one-time professional review is recommended before the first paid school signs; it does not block pilots on synthetic data.
+**Status: built in the R2 waves (2026-10-17..21).** Decisions: ADR-0042 (fees and payments), ADR-0043 (WhatsApp), ADR-0044 (parent language), ADR-0045 (certificate verification), ADR-0046 (parent link pages). Not legal advice. **Legal documents (owner decision D30, 2026-10-14):** the owner has no lawyer; SchoolOS drafts the DPA, the privacy notice templates for schools, its terms and the DPIA itself, as templates based on the DPDP Act 2023 and the DPDP Rules 2025 (R3 DPDP processor pack), each clearly marked "not legal advice". Residual risk: drafting errors or gaps a lawyer would catch. A one-time professional review is recommended before the first paid school signs; it does not block pilots on synthetic data.
 
 ### 15.1 Who is who
 

@@ -730,9 +730,9 @@ Staff log TC requests that reached the office on paper, by phone or in person (n
 
 `ready` is set by SchoolOS when the request's TC is issued; preparing a TC links the open request (`in_preparation`); a rejected, withdrawn or cancelled TC returns it to `in_preparation`. The TC preview's `input_suggestions` gain keys `application_date`, `leaving_date`, `leaving_reason` (source `tc_request`) and `conduct` (source `conduct_certificate`). Overdue: still received or in preparation more than `tc_requests.overdue_after_days` (config, 7, `verified: false`) after the day received. Dues never block (D16).
 
-### R2 planned endpoints (not built; ADR-0042..ADR-0047; docs/03 §3.18-§3.25)
+### R2 endpoints (built 2026-10-17..21; ADR-0042..ADR-0047; docs/03 §3.18-§3.25)
 
-Conventions as above: `Idempotency-Key` on creating POSTs, `If-Match` on changes, cursor pages, problem+json, no personal data in URLs (searches by `POST …/search`), audit in the same transaction. ᴿ = step-up. Permissions are the planned keys of docs/07 §6.7. Hidden modules (`fees` off, alongside mode, messaging on a dedicated host) answer `404 module_hidden` / `404 module_unavailable`.
+Conventions as above: `Idempotency-Key` on creating POSTs, `If-Match` on changes, cursor pages, problem+json, no personal data in URLs (searches by `POST …/search`), audit in the same transaction. ᴿ = step-up. Permissions are the keys of docs/07 §6.7. Hidden modules (`fees` off, alongside mode, messaging on a dedicated host) answer `404 module_hidden` / `404 module_unavailable`.
 
 #### Certificates: format and verification (R2.1; FR-CERT-015..025)
 
