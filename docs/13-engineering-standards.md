@@ -19,7 +19,7 @@ schoolos/
 │   │   │                    reads it (no root config/): authz/{permissions,roles}.yaml, platform/{roles,billing}.yaml,
 │   │   │                    knowledge/config/models.yaml, knowledge/prompts/, dq/config/ (rules, profiles), …
 │   │   ├── migrations/
-│   │   ├── tests/           per-module tests + cross-module suites: security/, migrations/, api/, deploy/
+│   │   ├── tests/           per-module tests + cross-module suites: security/, migrations/, api/, deploy/, perf/
 │   │   └── openapi.json     committed OpenAPI document (make openapi)
 │   ├── worker/              Celery entrypoint (imports app.*)
 │   ├── edge-agent/          Tally edge agent for the school's PC (ADR-0032; Windows installer)
