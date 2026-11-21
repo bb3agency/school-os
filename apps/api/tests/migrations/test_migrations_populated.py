@@ -38,9 +38,8 @@ SETTINGS = Settings(
 def populated(
     test_database: object, make_alembic_config: Callable[[str], Config]
 ) -> Iterator[tuple[Config, str]]:
-    url = test_database.create_fresh(DB)  # type: ignore[attr-defined]
+    url = test_database.create_at_head(DB)  # type: ignore[attr-defined]
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     app_url = test_database.url_for("sos_app", "test-app-pw", DB)  # type: ignore[attr-defined]
     platform_url = test_database.url_for("sos_platform", "test-platform-pw", DB)  # type: ignore[attr-defined]
     admin_url = (

@@ -80,9 +80,8 @@ def test_SEC_001_bills_force_rls_with_narrow_grants(admin_engine: Engine) -> Non
 def test_CLAUDE_6_12_bills_migration_reversible_with_data(
     test_database: Any, make_alembic_config: Callable[[str], Config]
 ) -> None:
-    url = test_database.create_fresh(DB)
+    url = test_database.create_at_head(DB)
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     admin = create_engine(
         make_url(test_database.admin_url).set(database=DB).render_as_string(hide_password=False)
     )
