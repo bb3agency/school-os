@@ -46,10 +46,11 @@ E2E_ARGS ?=
 AUDIT_OUT ?= audit-out
 
 .PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
-        migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate
+        migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate \
+        test-order test-edge-agent eval-live-preflight synthetic-check
 
 help: ## List targets
-	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-16s %s\n",$$1,$$2}'
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-21s %s\n",$$1,$$2}'
 
 install: ## Install Python (uv) and Node (npm) dependencies from lockfiles
 	$(UV) sync --locked --all-packages

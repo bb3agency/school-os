@@ -116,3 +116,70 @@ def test_dev_host_checks_the_app_imports_before_starting(
     assert "app.main" in commands[0][-1]
     assert "sos_worker.celery_app" in commands[0][-1]
     assert len(labels) == 1  # nothing else runs on a stale venv
+
+
+# --- Makefile hygiene (T1, D100) -----------------------------------------------------------------
+
+CLAUDE_MD_TARGETS = [
+    "install",
+    "dev",
+    "dev-host",
+    "migrate",
+    "seed-synthetic",
+    "openapi",
+    "test",
+    "test-security",
+    "test-perf",
+    "test-fuzz",
+    "web-budgets",
+    "migration-check",
+    "e2e",
+    "lint",
+    "typecheck",
+    "security",
+    "eval",
+    "check",
+    "down",
+    "logs",
+    "db-shell",
+    "format",
+]
+
+
+def _make_targets() -> dict[str, str]:
+    """target -> rest of its rule line, for every real target (not .env or .PHONY)."""
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    return {
+        m.group(1): m.group(2)
+        for m in re.finditer(r"^([a-z][a-z0-9-]*):(?!=)(.*)$", makefile, re.M)
+    }
+
+
+def test_every_make_target_has_a_help_comment_and_is_phony() -> None:
+    """`make help` lists a target only if its rule line has `## ` (and names with digits, such as
+    e2e, must match the help pattern); a non-phony target is skipped when a file of that name
+    exists."""
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    targets = _make_targets()
+    help_rule = re.search(r"^help:.*\n\t@grep -hE '(?P<pattern>[^']+)'", makefile, re.M)
+    assert help_rule is not None
+    pattern = re.compile(help_rule["pattern"].replace(".*?", ".*"))
+    phony_text = re.search(r"^\.PHONY:((?:.*\\\n)*.*)$", makefile, re.M)
+    assert phony_text is not None
+    phony = set(phony_text.group(1).replace("\\\n", " ").split())
+    no_help = sorted(t for t, rest in targets.items() if "## " not in rest)
+    hidden = sorted(t for t, rest in targets.items() if not pattern.match(f"{t}:{rest}"))
+    assert no_help == [], f"add a `## ` comment: {no_help}"
+    assert hidden == [], f"make help does not list: {hidden}"
+    assert sorted(set(targets) - phony) == [], "add to .PHONY"
+    assert sorted(phony - set(targets)) == [], "stale .PHONY entries"
+
+
+def test_claude_md_commands_exist() -> None:
+    """CLAUDE.md §5 names these targets; each must exist."""
+    targets = set(_make_targets())
+    assert sorted(set(CLAUDE_MD_TARGETS) - targets) == []
+    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"`make ([a-z][a-z0-9-]*)`", claude))
+    named |= set(re.findall(r"^make ([a-z][a-z0-9-]*)", claude, re.M))
+    assert sorted(named - targets) == []
