@@ -217,11 +217,11 @@ class JwksCache:
             uri = self._jwks_uri or self._discover()
             document = self._get_json(uri)
         except _JwksUnavailable:
-            logger.warning("jwks_fetch_failed", extra={"issuer_host": self._issuer_host})
+            logger.warning("identity.jwks.fetch_failed", extra={"issuer_host": self._issuer_host})
             raise
         keys = self._parse(document)
         if not keys:
-            logger.warning("jwks_no_usable_keys", extra={"issuer_host": self._issuer_host})
+            logger.warning("identity.jwks.no_usable_keys", extra={"issuer_host": self._issuer_host})
             raise _JwksUnavailable
         self._keys = keys
         self._fetched_at = now
@@ -234,7 +234,9 @@ class JwksCache:
         document = self._get_json(self._issuer.rstrip("/") + "/.well-known/openid-configuration")
         # OpenID Connect Discovery 1.0 §4.3: the issuer in the document MUST match exactly.
         if document.get("issuer") != self._issuer:
-            logger.error("oidc_discovery_issuer_mismatch", extra={"issuer_host": self._issuer_host})
+            logger.error(
+                "identity.oidc.discovery_issuer_mismatch", extra={"issuer_host": self._issuer_host}
+            )
             raise _JwksUnavailable
         uri = document.get("jwks_uri")
         if not isinstance(uri, str) or (self._production_like and urlsplit(uri).scheme != "https"):
@@ -408,7 +410,7 @@ class TokenVerifier:
         if not (_is_number(iat) and _is_number(exp)) or exp <= iat:
             raise Unauthenticated(_GENERIC_REJECTION)
         if exp - iat > self._max_lifetime:
-            logger.warning("access_token_lifetime_too_long", extra={"lifetime_s": exp - iat})
+            logger.warning("identity.token.lifetime_too_long", extra={"lifetime_s": exp - iat})
             raise Unauthenticated(_GENERIC_REJECTION)
 
         auth_time: datetime | None = None

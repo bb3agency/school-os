@@ -78,7 +78,7 @@ class InMemoryReplayStore:
             if len(self._seen) >= self._max_entries:
                 self._seen = {k: v for k, v in self._seen.items() if v > now}
                 if len(self._seen) >= self._max_entries:
-                    logger.error("service_token_replay_store_full")
+                    logger.error("identity.service_token.replay_store_full")
                     raise ServiceUnavailable()
             self._seen[jti] = now + ttl.total_seconds()
             return True
@@ -101,7 +101,7 @@ class RedisReplayStore:
                 self._prefix + jti, b"1", nx=True, ex=max(1, int(ttl.total_seconds()))
             )
         except redis.exceptions.RedisError:
-            logger.error("service_token_replay_store_unavailable")
+            logger.error("identity.service_token.replay_store_unavailable")
             raise ServiceUnavailable() from None
         return bool(result)
 
@@ -180,7 +180,7 @@ class ServiceTokenVerifier:
             raise Unauthenticated(_REJECTED)
         # Only fully valid tokens reach the replay store, so junk cannot burn someone's jti.
         if not self.replay_store.claim(jti, REPLAY_WINDOW):
-            logger.warning("service_token_replayed")
+            logger.warning("identity.service_token.replayed")
             raise Unauthenticated(_REJECTED)
         return ServiceTokenClaims(
             token_id=jti,
