@@ -23,7 +23,7 @@ import { DataTableV2 } from "@/components/console/DataTableV2";
 import type { Column } from "@/components/ui/Table";
 import { Value } from "@/components/ui/Value";
 import { planTone, subscriptionTone } from "@/features/status";
-import { Pager, usePagedList } from "@/features/students/paging";
+import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { FieldErrors } from "@/lib/forms";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
@@ -904,7 +904,7 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
         emptyTitle={t("emptyTitle")}
         emptyBody={t("emptyBody")}
       />
-      <Pager label={t("pagesLabel")} {...pager} />
+      <CursorPagination label={t("pagesLabel")} pageSize={query.limit} {...pager} />
     </div>
   );
 }
@@ -1061,7 +1061,7 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
         caption={t("title")}
         schoolName={nameOf}
       />
-      <Pager label={t("pagesLabel")} {...pager} />
+      <CursorPagination label={t("pagesLabel")} pageSize={query.limit} {...pager} />
     </div>
   );
 }
