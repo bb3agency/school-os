@@ -28,6 +28,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
@@ -324,7 +325,8 @@ def test_Q3_2_student_records_through_to_official_outputs(  # noqa: PLR0915 - on
     assert "portal_calendar" in kinds, kinds
 
     # 4b (last). TC: prepared by the office, approved by the principal; the student leaves.
-    today = dt.datetime.now(dt.UTC).date().isoformat()
+    # The school's day (IST), like the enrolment start; the UTC date lags it 00:00-05:30 IST.
+    today = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
     tc = api.call(
         clerk,
         "POST",
