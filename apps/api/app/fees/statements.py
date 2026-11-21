@@ -806,10 +806,6 @@ def reencrypt_batch(
 key_rotation.register_reencryptor("fees_statements", reencrypt_batch)
 
 
-def receipt_ids_in_use(session: Session, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
-    return repo.receipts_in_use(session, ids)
-
-
 __all__ = [
     "STATEMENT_REASON",
     "confirm",

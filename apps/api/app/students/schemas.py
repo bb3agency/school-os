@@ -270,7 +270,6 @@ class EnrollmentEnd(_In):
 # --- promotions (FR-TEN-011, US-202 AC2) --------------------------------------------------------
 
 PromotionOutcome = Literal["promoted", "held_back", "graduated", "skipped"]
-PromotionSkipReason = Literal["left", "graduated", "already_enrolled"]
 PromotionRunStatus = Literal["committed", "undone"]
 MAX_PROMOTION_IDS = 5000
 

@@ -303,11 +303,17 @@ def test_FR_FEE_036_counter_shows_earlier_years_first(school: Any, admin_engine:
     assert out.years[0].earlier_year is True
     assert out.earlier_years_due == D("4800.00")
     assert out.split is None
+    # By admission number within 9A: the shared 9A fills up with other fee tests' students, and
+    # a section listing stops at limits.list_max (200), so a later run could miss this one.
+    with admin_engine.connect() as c:
+        adm: str = c.execute(
+            text("SELECT admission_no FROM sis.students WHERE id = :i"), {"i": sid}
+        ).scalar_one()
     found = F.call(
         school,
         "office_staff",
         fees.search_accounts,
-        AccountSearch(section_id=school.ids["section_9a"]),
+        AccountSearch(query=adm, section_id=school.ids["section_9a"]),
     )
     mine = next(a for a in found if a.account_id == current)
     assert mine.earlier_years_due == D("4800.00")

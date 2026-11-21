@@ -10,12 +10,12 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Value } from "@/components/ui/Value";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import { useRoles, useUserList } from "./data";
+import { USER_PAGE_SIZE, useRoles, useUserList } from "./data";
 import { RoleTags, useRoleLabel, UserStatusBadge, useScopeSummary } from "./parts";
 import { USER_PERM, type StaffRole, type StaffUser } from "./types";
 
@@ -169,9 +169,11 @@ export function UsersScreen() {
         }
         footer={
           paged ? (
-            <Pager
+            <CursorPagination
               label={t("pagesLabel")}
               page={pages.page}
+              pageSize={USER_PAGE_SIZE}
+              rowCount={rows.status === "ready" ? rows.data.length : 0}
               onPrevious={pages.hasPrevious ? pages.previous : undefined}
               onNext={next ? () => pages.next(next) : undefined}
             />

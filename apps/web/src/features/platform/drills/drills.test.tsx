@@ -245,9 +245,7 @@ describe("Restore drill page (FR-PLT-113, FR-PLT-114)", () => {
     setPermissions(["platform.drills.read"]);
     stub.routes[PATH] = () => problem(500, "internal");
     renderWithIntl(<RestoreDrillDetailScreen drillId={DRILL.id} />);
-    expect(
-      await screen.findByText(messages.en.common.loadErrorTitle, undefined, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(messages.en.common.loadErrorTitle)).toBeInTheDocument();
     expect(screen.getByText(messages.en.common.loadErrorBody)).toBeInTheDocument();
   });
 });

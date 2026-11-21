@@ -24,8 +24,14 @@ WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or delet
 3. ``infra/db/bootstrap.sql`` again (idempotent, additive: roles such as ``sos_purger`` that were
    added after the Postgres volume was first created; ``make db-bootstrap``), then ``alembic
    upgrade head`` + audit partitions as ``sos_migrator`` (the compose ``migrate`` job).
-4. ``python -m app.devtools.seed_synthetic``: synthetic schools only (invariant 11); the tool
-   refuses outside SOS_ENV=local|ci and re-running it is idempotent. ``--no-seed`` skips it.
+4. ``python -m app.devtools.seed_synthetic``: synthetic data only (invariant 11). Run bare here it
+   uses ``--profile none``: schools, structure and staff without students, plus the control plane
+   (operators, plans, subscriptions, invoices, tickets, a school group, incidents, restore drills)
+   and the first school's admissions desk, staff register, compliance register, committees, exam
+   schedule and progress cards; ``make seed-synthetic`` adds students, documents, fees, messaging
+   and certificates (``--profile full``).
+   The tool refuses outside SOS_ENV=local|ci and re-running it is idempotent. ``--no-seed``
+   skips it.
 
 Then it prints a "Sign in as" cheat sheet (synthetic staff and operator subjects from
 ``app.devtools.plan``, no database) and the dev sign-in page,
@@ -424,7 +430,7 @@ def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
         print("  created .env from .env.example")
     env = host_env(read_env_file(ROOT / ".env"))
     if env.get("SOS_ENV") not in ("local", "ci"):
-        print(paint("  SOS_ENV in .env must be local: refusing to start.", "1;31"))
+        print(paint("  SOS_ENV in .env must be local (or ci): refusing to start.", "1;31"))
         return None
     busy = [f"{n} :{p}" for n, p in APP_PORTS.items() if check_ports and listening(p)]
     if busy:

@@ -1,10 +1,16 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 afterEach(() => {
   cleanup();
 });
+
+// findBy*/waitFor wait up to 3 s (Testing Library's default is 1 s). A full run keeps every core
+// busy, and a screen that renders in 100 ms alone can then miss 1 s; a longer ceiling only
+// changes how long a passing wait may take, never what is asserted (a failing wait still fails,
+// and tests that need longer pass their own timeout). Vitest's 5 s per-test limit is unchanged.
+configure({ asyncUtilTimeout: 3000 });
 
 // jsdom has no layout and logs "Not implemented" for window.scrollTo: a no-op keeps test
 // output clean (scrolling itself is checked in e2e).

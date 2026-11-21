@@ -19,6 +19,7 @@ import { f4Answer, isF4Subject, lastF4Write, resetF4 } from "./f4-api";
 import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
 import { isMoneySubject, moneyAnswer, resetMoney } from "./money-api";
 import { onboardingAnswer, resetOnboarding } from "./onboarding-api";
+import { opsAnswer } from "./ops-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
 import {
@@ -622,6 +623,9 @@ const OPERATOR_PERMISSIONS = [
   "platform.support.manage",
   "platform.announcements.manage",
   "platform.audit.read",
+  // T1 (D100): the Drills and Incidents nav and screens in the operator sweeps (ops-api.ts).
+  "platform.drills.read",
+  "platform.incidents.read",
 ];
 
 /** D57 plan-limit crossings (counts only): one school at its limit, one at 80 %. */
@@ -857,6 +861,9 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
     ];
   // D57 (D66): this billing period's plan-limit crossings, a plain list (PlanLimitAlertOut).
   if (path === "/api/v1/platform/usage/limit-alerts") return [200, PLAN_LIMIT_ALERTS];
+  // T1 (D100): restore drills, the CERT-In contact and the incident reads (ops-api.ts).
+  const ops = opsAnswer(method, path);
+  if (ops) return ops;
   // The usage page's other lists are plain lists too (the paged fallback below broke the page).
   if (path === "/api/v1/platform/usage/ai-quota-alerts") return [200, []];
   if (path === "/api/v1/platform/usage") return [200, []];

@@ -232,7 +232,7 @@ def test_FR_EW_007_future_actions_and_aadhaar_are_refused(school: Any) -> None:
     assert _codes(err) == {"aadhaar_full_number_rejected"}
 
 
-def test_FR_EW_009_mine_and_all_lists(school: Any) -> None:
+def test_FR_EW_009_mine_and_all_lists(school: Any, admin_engine: Engine) -> None:
     S.manual_flag(school, "a2", who=S.ct_ctx(school))
     ct = S.ct_ctx(school)
     with tenant_session(school.tenant_id, ct.user_id) as db:
@@ -262,8 +262,20 @@ def test_FR_EW_009_mine_and_all_lists(school: Any) -> None:
         )
     assert mine.data
     assert all(f.owner and f.owner.membership_id == ct.membership_id for f in mine.data)
-    # A class teacher never sees another section's students' flags.
-    assert {f.student.id for f in everything.data} <= {school.ids["a1"], school.ids["a2"]}
+    # A class teacher never sees another section's students' flags. Other tests of the shared
+    # school may add flagged students to 9A, so check the section of each, not a fixed pair.
+    seen = {f.student.id for f in everything.data}
+    assert school.ids["a2"] in seen
+    with admin_engine.connect() as c:
+        rows = c.execute(
+            text(
+                "SELECT student_id, section_id FROM sis.enrollments "
+                "WHERE student_id = ANY(:s) AND status = 'active'"
+            ),
+            {"s": list(seen)},
+        ).all()
+    assert {r.student_id for r in rows} == seen
+    assert {r.section_id for r in rows} == {school.ids["section_9a"]}
     assert all(f.student.section_label == "IX-A" for f in everything.data)
 
 

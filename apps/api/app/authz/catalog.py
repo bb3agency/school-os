@@ -19,7 +19,6 @@ from typing import Any, Final, Literal
 import yaml
 
 Sensitivity = Literal["normal", "sensitive", "critical"]
-GrantMode = Literal["school", "scoped", "school_step_up"]
 
 _KEY_RE: Final = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 _ROLE_RE: Final = re.compile(r"^[a-z][a-z0-9_]{1,63}$")

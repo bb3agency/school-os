@@ -38,7 +38,7 @@ from sqlalchemy import Engine, text
 import app.identity.service  # noqa: F401  (registers the system-role cloning hook)
 from app.authz.catalog import system_roles
 from app.authz.kv import InMemoryKV, set_kv_store
-from app.core.config import Environment, KeyWrapperKind, Settings
+from app.core.config import Environment, KeyWrapperKind, Settings, get_settings
 from app.core.crypto import LocalDevKeyWrapper
 from app.core.db import platform_session, tenant_session
 from app.identity.principal import Principal, get_principal
@@ -259,12 +259,32 @@ class Api:
         return res
 
 
+# One app per distinct Settings, reused by every ``api`` client. A new FastAPI app builds its
+# route contexts (about 990 routes) on its first request, which took about 2 s per test when
+# each test made its own app; the app keeps no per-test state (no lifespan; the KV store, rate
+# limiter and engines are process-wide and reset by fixtures), and the overrides are put back
+# below. A test that changes the settings gets a new app, built from them, as before.
+_APPS: dict[str, Any] = {}
+
+
+def shared_app() -> Any:
+    settings = get_settings()
+    key = settings.model_dump_json()
+    app = _APPS.get(key)
+    if app is None:
+        app = _APPS[key] = create_app(settings)
+    app.dependency_overrides.clear()
+    app.dependency_overrides[get_principal] = fake_principal
+    return app
+
+
 def make_client() -> Iterator[Api]:
     set_kv_store(InMemoryKV())
-    app = create_app()
-    app.dependency_overrides[get_principal] = fake_principal
+    app = shared_app()
     with TestClient(app) as client:
         yield Api(client)
+    app.dependency_overrides.clear()
+    app.dependency_overrides[get_principal] = fake_principal
     set_kv_store(None)
 
 

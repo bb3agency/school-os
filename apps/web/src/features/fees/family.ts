@@ -64,20 +64,6 @@ export function useFamily(studentId: string): Loadable<FamilyCounter> {
   );
 }
 
-export function useStructureNotice(yearId: string | null): Loadable<StructureNotice> {
-  const api = useBffClient("staff");
-  return useApiQuery(
-    FAMILY_KEYS.notice(yearId ?? ""),
-    () =>
-      unwrap(
-        api.GET("/api/v1/fees/structure-notice", {
-          params: { query: { academic_year_id: yearId ?? "" } },
-        }),
-      ),
-    { enabled: yearId !== null },
-  );
-}
-
 export function useStructureChanges(
   yearId: string | null,
   warn: string,

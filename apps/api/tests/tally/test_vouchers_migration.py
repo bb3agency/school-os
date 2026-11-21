@@ -92,9 +92,8 @@ def test_FR_TALLY_022_a_voucher_is_recorded_once(admin_engine: Engine) -> None:
 def test_CLAUDE_6_12_vouchers_migration_reversible_with_data(
     test_database: Any, make_alembic_config: Callable[[str], Config]
 ) -> None:
-    url = test_database.create_fresh(DB)
+    url = test_database.create_at_head(DB)
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     admin = create_engine(
         make_url(test_database.admin_url).set(database=DB).render_as_string(hide_password=False)
     )

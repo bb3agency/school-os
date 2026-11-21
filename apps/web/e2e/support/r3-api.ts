@@ -1185,6 +1185,16 @@ function incidentAnswer(method: string, path: string, body: Body): [number, unkn
   return undefined;
 }
 
+/**
+ * The incident reads (list, detail, clocks) for any other operator with
+ * `platform.incidents.read`, such as the stand-in's platform owner in the operator console sweeps
+ * (T1, D100). GET only: the writes stay with SECURITY_OPERATOR's journey.
+ */
+export function incidentReadAnswer(method: string, path: string): [number, unknown] | undefined {
+  if (method !== "GET" || !path.startsWith("/api/v1/platform/incidents")) return undefined;
+  return incidentAnswer(method, path, {});
+}
+
 /* ------------------------------------------------------------------ entry points */
 
 export function r3Answer(

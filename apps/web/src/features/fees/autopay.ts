@@ -23,14 +23,6 @@ export type MandateStatus = AutopayMandate["status"];
 export type CancelReason = S["AutopayCancelIn"]["reason"];
 
 export const AUTOPAY_READERS = ["fee.collect", "fee.manage", "finance.read"] as const;
-export const MANDATE_STATUSES: readonly MandateStatus[] = [
-  "created",
-  "active",
-  "paused",
-  "cancelled",
-  "rejected",
-  "expired",
-];
 export const CANCEL_REASONS: readonly CancelReason[] = [
   "parent_request",
   "left_school",

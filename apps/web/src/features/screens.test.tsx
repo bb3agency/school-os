@@ -113,10 +113,9 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
 
     expect(await screen.findByText("2026-27")).toBeInTheDocument();
     expect(await screen.findByText(messages.te.common.notAvailableYetTitle)).toBeInTheDocument();
-    // Sections load once the year is known, and a 5xx is retried once (about 1 s) first.
-    expect(
-      await screen.findByText(messages.te.common.loadErrorTitle, {}, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    // Sections load once the year is known, and a 5xx is retried once first (no back-off in
+    // tests: test/render.tsx).
+    expect(await screen.findByText(messages.te.common.loadErrorTitle)).toBeInTheDocument();
     expect(seen.map((u) => u.pathname).sort()).toEqual(
       expect.arrayContaining([
         "/bff/api/v1/academic-years",

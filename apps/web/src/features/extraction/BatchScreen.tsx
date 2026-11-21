@@ -17,7 +17,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { POLL_MS, usePolledQuery } from "@/features/imports/poll";
 import { PERM, useStaffPermissions, type Permissions } from "@/features/students/me";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { LoadGate } from "@/features/students/parts";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -219,6 +219,9 @@ function QueueItem({ row, batch }: { row: ExtractionItem; batch: ExtractionBatch
   );
 }
 
+/** Queue items per page (cursor paging, docs/09 §2). */
+const QUEUE_PAGE_SIZE = 50;
+
 function QueueCard({ batch }: { batch: ExtractionBatchDetail }) {
   const batchId = batch.id;
   const version = batch.version;
@@ -228,7 +231,7 @@ function QueueCard({ batch }: { batch: ExtractionBatchDetail }) {
   const pages = useCursorStack();
   const query = {
     batch_id: batchId,
-    limit: 50,
+    limit: QUEUE_PAGE_SIZE,
     ...(isFilter(filter) ? { status: filter } : {}),
     ...(pages.cursor ? { cursor: pages.cursor } : {}),
   };
@@ -270,9 +273,11 @@ function QueueCard({ batch }: { batch: ExtractionBatchDetail }) {
             ))}
           </ul>
         )}
-        <Pager
+        <CursorPagination
           label={t("pagesLabel")}
           page={pages.page}
+          pageSize={QUEUE_PAGE_SIZE}
+          rowCount={list.status === "ready" ? list.data.length : 0}
           onPrevious={pages.hasPrevious ? pages.previous : undefined}
           onNext={next ? () => pages.next(next) : undefined}
         />

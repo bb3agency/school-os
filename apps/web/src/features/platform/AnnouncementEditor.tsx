@@ -74,8 +74,6 @@ export function announcementSchemaFor(telugu: boolean, { update = false } = {}) 
     }));
 }
 
-export const announcementSchema = announcementSchemaFor(true);
-
 /** The edit form: the same fields and limits, plus the version the operator opened. */
 export function announcementEditSchemaFor(telugu: boolean) {
   return z

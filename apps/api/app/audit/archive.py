@@ -42,7 +42,6 @@ logger = logging.getLogger("app.audit.archive")
 
 ARCHIVE_FORMAT = "schoolos.audit.archive.v1"
 # docs/05 §13: audit archive kept 3 years under Object Lock.
-DEFAULT_RETENTION_DAYS = 3 * 365 + 1
 
 
 class ArchiveConflictError(RuntimeError):

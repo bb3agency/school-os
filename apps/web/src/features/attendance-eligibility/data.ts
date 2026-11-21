@@ -21,7 +21,6 @@ export type Condonations = S["CondonationsOut"];
 export type CondonationStatus = Condonation["status"];
 export type EligibilityReason = S["EligibilityReasonOut"];
 
-export const ELIGIBILITY_READ = "attendance_eligibility.read";
 export const ELIGIBILITY_MANAGE = "attendance_eligibility.manage";
 export const ELIGIBILITY_RECOMMEND = "attendance_eligibility.recommend";
 
@@ -221,7 +220,6 @@ export type LetterMessagesResult = S["AttendanceLetterMessagesOut"];
 /** Sending the optional WhatsApp message (R2-3G: principal and office admin). */
 export const MESSAGE_SEND = "message.send";
 
-export const LETTER_KINDS: readonly LetterKind[] = ["watch", "below_threshold", "final_notice"];
 export const LETTER_DELIVERIES: readonly LetterDelivery[] = ["handed", "posted", "whatsapp"];
 
 export const LETTER_KEYS = {

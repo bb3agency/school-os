@@ -225,8 +225,6 @@ export const callSchema = z.object({
 });
 export type CallInput = z.output<typeof callSchema>;
 
-export const duplicateSchema = z.object({ duplicate_of: uuid });
-
 export const admitSchema = z.object({
   full_name: text(120),
   date_of_birth: optionalDate,
@@ -325,13 +323,6 @@ export async function createEnquiry(
       headers: { "Idempotency-Key": idempotencyKey },
     }),
   );
-}
-
-export async function checkDuplicates(
-  api: ApiClient,
-  body: S["DuplicateCheckIn"],
-): Promise<DuplicateCheck> {
-  return unwrap(api.POST("/api/v1/admissions/enquiries/duplicates/search", { body }));
 }
 
 export async function updateEnquiry(

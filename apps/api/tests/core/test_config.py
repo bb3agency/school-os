@@ -97,6 +97,90 @@ def test_every_setting_is_documented_in_docs_10_section_11() -> None:
     assert sorted(names - documented) == []
 
 
+def _settings_defaults() -> dict[str, object]:
+    out: dict[str, object] = {}
+    for field_name, field in Settings.model_fields.items():
+        alias = field.validation_alias
+        name = alias if isinstance(alias, str) else f"SOS_{field_name.upper()}"
+        default = field.default
+        if isinstance(default, SecretStr):
+            default = default.get_secret_value()
+        out[name] = getattr(default, "value", default)  # enums by value
+    return out
+
+
+def _variable_rows() -> list[tuple[list[str], str]]:
+    """(names, default cell) for each row of the ``| Variable | Default | Purpose |`` tables in
+    docs/10 §11 (the settings tables; the web and marketing tables use other headers)."""
+    docs = (
+        Path(__file__).resolve().parents[4] / "docs" / "10-infrastructure-and-devops.md"
+    ).read_text("utf-8")
+    section = docs[docs.index("## 11. Local development") : docs.index("## 12.")]
+    rows: list[tuple[list[str], str]] = []
+    in_table = False
+    for line in section.splitlines():
+        if line.startswith("| Variable | Default | Purpose |"):
+            in_table = True
+            continue
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        if in_table and not line.startswith("|---"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            names = re.findall(r"`([A-Z][A-Z0-9_]+)`", cells[0])
+            if names:
+                rows.append((names, cells[1]))
+    return rows
+
+
+def test_SEC_009_every_documented_setting_exists() -> None:
+    """The reverse of the check above: a name in a docs/10 §11 settings table that
+    ``Settings`` does not read is a stale or never-built setting (T1, D100)."""
+    known = set(_settings_defaults())
+    stale = sorted({n for names, _ in _variable_rows() for n in names} - known)
+    assert stale == [], f"docs/10 §11 lists names config.py never reads: {stale}"
+
+
+_LITERAL = re.compile(r"^`?(?P<v>[A-Za-z0-9_.:/@+-]+)`?$")
+
+
+def _same(default: object, written: str) -> bool:
+    if default is None:
+        return written.lower() in {"none", "unset", "empty"}
+    if isinstance(default, bool):
+        return written.lower() == str(default).lower()
+    if isinstance(default, int | float):
+        try:
+            return float(written) == float(default)
+        except ValueError:
+            return False
+    if isinstance(default, tuple | list | frozenset | set):
+        return written == ",".join(str(v) for v in default)
+    return written == str(default)
+
+
+def test_SEC_009_documented_literal_defaults_match_settings() -> None:
+    """Where docs/10 §11 writes a default as a plain literal (one per name, e.g. ``5000`` or
+    ```shared```), it is the ``Settings`` default. Prose defaults ("local `sos_app` URL",
+    "25 MiB", "unset: `fake` in local/ci") are left to review (T1, D100)."""
+    defaults = _settings_defaults()
+    wrong: list[str] = []
+    checked = 0
+    for names, cell in _variable_rows():
+        parts = [p.strip() for p in re.split(r",\s*(?![^()]*\))", cell)]
+        if len(parts) != len(names):
+            continue
+        for name, part in zip(names, parts, strict=True):
+            m = _LITERAL.match(part)
+            if m is None or name not in defaults or m["v"] in defaults:
+                continue  # prose, an unknown name, or "defaults to another setting"
+            checked += 1
+            if not _same(defaults[name], m["v"]):
+                wrong.append(f"{name}: docs {m['v']!r}, Settings {defaults[name]!r}")
+    assert checked > 50, f"only {checked} literal defaults parsed: did the table format change?"
+    assert wrong == [], wrong
+
+
 @pytest.mark.parametrize(
     "url",
     [

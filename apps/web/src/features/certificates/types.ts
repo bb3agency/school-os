@@ -59,7 +59,6 @@ export const CERT_READ = "certificate.read";
 export const CERT_ISSUE = "certificate.issue";
 export const CERT_APPROVE = "certificate.approve";
 export const REGISTER_READ = "register.read";
-export const CERT_ANY = [CERT_READ, CERT_ISSUE, CERT_APPROVE] as const;
 
 /** Reason bounds (apps/api/app/certificates/config.yaml; DB CHECKs in 0033_certificates). */
 export const REASON_MIN = 10;

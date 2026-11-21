@@ -5,7 +5,7 @@
 | Status | Accepted (lead, 2026-11-15; wave F8, PO to confirm). **Release gate: the privacy review below.** Built behind a per-school switch that is off by default; no school turns it on in production until the privacy review accepts this ADR and the staff privacy notice template is updated |
 | Date | 2026-11-15 |
 | Deciders | Lead engineer |
-| Amends / supersedes | Adds a new data class (CLAUDE.md §2 "new data class": staff personal data of people who may never sign in, and the status of their police verification and psychometric evaluation). No change to the authorization model, [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (no definer function or policy) or [ADR-0048](ADR-0048-dpdp-requests-notices-and-record-classes.md) (one more contributor). Answers docs/research/2026-11-features FO-07 and FC-04 owner question "accept a staff register (people without logins) in the product?" with a lead default |
+| Amends / supersedes | Adds a new data class (CLAUDE.md §2 "new data class": staff personal data of people who may never sign in, and the status of their police verification and psychometric evaluation). No change to the authorization model, [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (no definer function or policy) or [ADR-0048](ADR-0048-dpdp-processor-pack-and-data-principal-requests.md) (one more contributor). Answers docs/research/2026-11-features FO-07 and FC-04 owner question "accept a staff register (people without logins) in the product?" with a lead default |
 
 ## Context
 

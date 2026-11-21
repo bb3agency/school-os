@@ -609,6 +609,7 @@ export function AccountScreen({ accountId }: { accountId: string }) {
     }
     return (
       <PageHeader
+        sticky={Boolean(a)}
         title={a?.display_name ?? t("title")}
         description={
           a ? [a.admission_no, a.class_section, a.plan_name].filter(Boolean).join(" · ") : undefined

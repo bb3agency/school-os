@@ -621,6 +621,25 @@ def test_SEC_009_compose_needs_only_what_the_host_provides() -> None:
         assert service
 
 
+@pytest.mark.parametrize("compose_file", ["compose.yaml", "compose.walg.yaml"])
+def test_SEC_009_every_compose_variable_without_a_default_is_provided(compose_file: str) -> None:
+    """Anywhere in the dedicated compose files (environment, commands, limits, images), a
+    ``${X}`` or ``${X:?}`` with no default must be a name scripts/lib.sh renders into compose.env;
+    a plain ``${X}`` that nobody provides silently becomes "" (T1, D100)."""
+    provided = set(dedicated_host_env())
+    provided |= {"SOS_API_IMAGE", "SOS_WEB_IMAGE", "SOS_WORKER_IMAGE"}  # release.env pins
+    for title, lines in _template_sections().items():
+        if title.startswith("compose.env derived origins"):
+            provided |= {n for line in lines for n in re.findall(r"\b(SOS_[A-Z0-9_]+)\b", line)}
+    text = (DEDICATED / compose_file).read_text(encoding="utf-8").replace("$$", "")
+    body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    missing = sorted(
+        {m.group(1) for m in _INTERPOLATION.finditer(body) if m.group(2) not in (":-", "-")}
+        - provided
+    )
+    assert missing == [], f"{compose_file} needs names compose.env never gets: {missing}"
+
+
 def test_FR_PLT_024_heartbeat_key_is_an_operator_secret() -> None:
     operator = host_hcl().var_defaults["operator_secret_keys"]
     assert '"SOS_HEARTBEAT_KEY"' in operator

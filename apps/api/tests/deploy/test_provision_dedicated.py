@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine, text
@@ -111,7 +110,7 @@ def host(
 ) -> Iterator[Host]:
     """A fresh, migrated database standing in for one dedicated host (one school per host)."""
     name = "sos_host_" + "".join(c for c in request.node.name.lower() if c.isalnum())[-40:]
-    command.upgrade(make_alembic_config(test_database.create_fresh(name)), "head")
+    test_database.create_at_head(name)
     engines = {
         "app": create_engine(test_database.url_for("sos_app", "test-app-pw", name)),
         "platform": create_engine(test_database.url_for("sos_platform", "test-platform-pw", name)),

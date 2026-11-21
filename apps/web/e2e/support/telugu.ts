@@ -29,11 +29,6 @@ export const TELUGU_OFF_REASON =
 
 const TELUGU_SCRIPT = /[ఀ-౿]/;
 
-/** An old address without its locale prefix: `/te/x?y` → `/x?y`, `/en` → `/`. */
-export function withoutPrefix(path: string): string {
-  return path.replace(/^\/(en|te)(?=\/|$|\?)/, "").replace(/^(?=\?|$)/, "/");
-}
-
 /** A locale prefix at the start of a path (`/en`, `/te/...`): never in any URL now. */
 export const LOCALE_PREFIX = /^\/(en|te)(\/|$|\?|#)/;
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Collection, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy import Table, delete, func, select, text, update
@@ -126,20 +126,6 @@ def update_connection(
 ) -> PaymentConnection:
     row: PaymentConnection = _update(session, PaymentConnection, connection_id, values)
     return row
-
-
-def connections_with_tokens_expiring(
-    session: Session, before: dt.datetime
-) -> list[PaymentConnection]:
-    return list(
-        session.scalars(
-            select(PaymentConnection).where(
-                PaymentConnection.status == "active",
-                PaymentConnection.mode == "oauth",
-                PaymentConnection.access_expires_at < before,
-            )
-        )
-    )
 
 
 # --- intents --------------------------------------------------------------------------------------
@@ -402,15 +388,6 @@ def link_payment_receipt(session: Session, provider_payment_id: str, receipt_id:
         .values(receipt_id=receipt_id, updated_at=func.now())
         .execution_options(synchronize_session=False)
     )
-
-
-def payments_by_ids(session: Session, ids: Collection[str]) -> dict[str, ProviderPayment]:
-    if not ids:
-        return {}
-    rows = session.scalars(
-        select(ProviderPayment).where(ProviderPayment.provider_payment_id.in_(list(ids)))
-    )
-    return {r.provider_payment_id: r for r in rows}
 
 
 def unsettled_payments(session: Session, before: dt.datetime) -> list[ProviderPayment]:

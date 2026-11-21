@@ -67,9 +67,8 @@ def _is_wrapper(admin: Engine) -> bool:
 def populated(
     test_database: Any, make_alembic_config: Callable[[str], Config]
 ) -> Iterator[tuple[Config, Engine]]:
-    url = test_database.create_fresh(DB)
+    url = test_database.create_at_head(DB)
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     engines = {
         "app": create_engine(test_database.url_for("sos_app", "test-app-pw", DB)),
         "platform": create_engine(test_database.url_for("sos_platform", "test-platform-pw", DB)),
@@ -82,7 +81,7 @@ def populated(
     core_db.set_engine("platform", engines["platform"])
     try:
         code = cli.main(
-            ["--tenants", "1", "--code-prefix", "iss"],
+            ["--tenants", "1", "--code-prefix", "iss", "--no-operations", "--no-school-records"],
             settings=SETTINGS,
             stdout=io.StringIO(),
             stderr=io.StringIO(),

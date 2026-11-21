@@ -86,6 +86,7 @@ export function Pill({
   variant = "tag",
   size = "sm",
   icon,
+  wrap = false,
   children,
   className,
 }: {
@@ -94,6 +95,8 @@ export function Pill({
   size?: "sm" | "md";
   /** Leading decorative icon. Status variants have one by default; `null` removes it. */
   icon?: IconName | null;
+  /** `sm` chips stay on one line; `wrap` lets an `sm` chip that carries a sentence wrap on phones. */
+  wrap?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -103,7 +106,9 @@ export function Pill({
       className={cn(
         "inline-flex items-center gap-1 rounded-full border font-semibold",
         // md chips carry sentences (hero, headers): they may wrap on phones.
-        size === "md" ? "px-3 py-1 text-sm" : "px-2.5 py-0.5 text-xs whitespace-nowrap",
+        size === "md"
+          ? "px-3 py-1 text-sm"
+          : cn("px-2.5 py-0.5 text-xs", wrap ? "max-w-full break-anywhere" : "whitespace-nowrap"),
         variant === "command" ? "font-mono" : "font-sans",
         pills[variant],
         className,

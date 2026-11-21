@@ -120,7 +120,6 @@ from app.imports.validation import (
     AADHAAR_MESSAGE_KEY,
     ANCHOR_SOURCE,
     NATIONAL_ID_KEYS,
-    REVIEW_CODES,
     SKIP,
     AttributeSpec,
     ExistingStudent,
@@ -996,7 +995,6 @@ def request_commit(
 # --- staged sheet: view, edit, download (FR-IMP-008, FR-IMP-009) ---------------------------------
 
 NOT_READY: Final = ("uploaded", "parsing")
-IN_PROGRESS: Final = ("validating", "committing", "reverting")
 _EDIT_CONTROL_RE: Final = re.compile(r"[\x00-\x1f\x7f]")
 _READ_ONLY_MESSAGES: Final[dict[str, str]] = {
     "committed": (
@@ -1464,11 +1462,6 @@ def match_row(
         errors=[],
         warnings=[],
     )
-
-
-def review_codes() -> frozenset[str]:
-    """Row error codes that wait for a person's match decision (FO-04)."""
-    return REVIEW_CODES
 
 
 def export_sheet(

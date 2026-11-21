@@ -33,4 +33,10 @@ def patch_for_tests(values: Mapping[str, Any] | None) -> None:
         _patch = dict(values) if values is not None else None
 
 
-__all__ = ["patch_for_tests", "settings"]
+def current_patch() -> dict[str, Any] | None:
+    """The override set by :func:`patch_for_tests` (tests save and restore it)."""
+    with _lock:
+        return dict(_patch) if _patch is not None else None
+
+
+__all__ = ["current_patch", "patch_for_tests", "settings"]

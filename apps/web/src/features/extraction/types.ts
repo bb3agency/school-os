@@ -1,5 +1,4 @@
 import type { components, operations } from "@schoolos/api-client";
-import type { BadgeTone } from "@/components/ui/Badge";
 
 /** Register-photo extraction types, all from the generated OpenAPI schema (never hand-written). */
 type Schemas = components["schemas"];
@@ -36,20 +35,6 @@ const itemStatuses = [
   "rejected",
 ] as const satisfies readonly ItemStatus[];
 export const ITEM_STATUSES: Exhaustive<ItemStatus, typeof itemStatuses> = itemStatuses;
-
-export const batchTone: Record<BatchStatus, BadgeTone> = {
-  queued: "info",
-  processing: "info",
-  review: "warning",
-  completed: "success",
-  failed: "danger",
-};
-
-export const itemTone: Record<ItemStatus, BadgeTone> = {
-  pending_review: "warning",
-  confirmed: "success",
-  rejected: "neutral",
-};
 
 /** A worker is still reading the photos: poll until it settles. */
 export const BATCH_BUSY: ReadonlySet<BatchStatus> = new Set(["queued", "processing"]);

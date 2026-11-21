@@ -78,10 +78,6 @@ export function isBreachCategory(value: string): value is BreachCategory {
   return (BREACH_CATEGORIES as readonly string[]).includes(value);
 }
 
-export function isDutyMethod(value: string): value is DutyMethod {
-  return (DUTY_METHODS as readonly string[]).includes(value);
-}
-
 /** `W/"3"` for If-Match from a resource's `version` (the API's ETag form). */
 export function ifMatch(version: number): string {
   return `W/"${version}"`;

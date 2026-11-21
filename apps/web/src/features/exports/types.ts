@@ -4,7 +4,6 @@
  * value. Plain module (no "use client"): server pages may import from it.
  */
 import type { components, operations } from "@schoolos/api-client";
-import type { BadgeTone } from "@/components/ui/Badge";
 
 type Schemas = components["schemas"];
 type ListQuery = NonNullable<operations["list_exports_api_v1_exports_get"]["parameters"]["query"]>;
@@ -67,14 +66,6 @@ export const LIST_FORMATS: Exhaustive<ListFormat, typeof listFormats> = listForm
 
 const languages = ["en", "te"] as const satisfies readonly ExportLanguage[];
 export const EXPORT_LANGUAGES: Exhaustive<ExportLanguage, typeof languages> = languages;
-
-export const exportTone: Record<ExportStatus, BadgeTone> = {
-  queued: "info",
-  running: "info",
-  ready: "success",
-  failed: "danger",
-  expired: "neutral",
-};
 
 /** A worker is still making the files: poll until the export settles. */
 export function isExportBusy(status: ExportStatus): boolean {

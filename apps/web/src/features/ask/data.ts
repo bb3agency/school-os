@@ -71,6 +71,9 @@ export interface VerifiedPage {
   next_cursor: string | null;
 }
 
+/** Verified answers per page of the list (cursor paging, docs/09 §2). */
+export const VERIFIED_PAGE_SIZE = 20;
+
 /** GET /knowledge/verified-answers (kb.ask): only answers whose sources you can all read. */
 export function useVerifiedAnswers(
   status: VerifiedStatus | null,
@@ -84,7 +87,11 @@ export function useVerifiedAnswers(
       unwrap(
         api.GET("/api/v1/knowledge/verified-answers", {
           params: {
-            query: { limit: 20, ...(cursor ? { cursor } : {}), ...(status ? { status } : {}) },
+            query: {
+              limit: VERIFIED_PAGE_SIZE,
+              ...(cursor ? { cursor } : {}),
+              ...(status ? { status } : {}),
+            },
           },
         }),
       ),

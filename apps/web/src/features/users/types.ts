@@ -43,16 +43,12 @@ export const STATUS_ACTIONS: Record<MemberStatus, readonly StatusChange[]> = {
 /** The temporary SchoolOS support role: changed only on the Support access page (07 §6.4). */
 export const BREAKGLASS_ROLE = "platform_support";
 
-/** API bounds (apps/api/app/identity/schemas.py). */
-export const MAX_ROLES = 20;
 export const MAX_SCOPES = 200;
 export const NAME_MAX = 200;
 export const EMAIL_MAX = 254;
 export const SUBJECT_MAX = 255;
 /** Same pattern as the API's `Subject` (the sign-in service's user ID). */
 export const SUBJECT_PATTERN = /^[A-Za-z0-9._:@|+=-]+$/;
-/** Same pattern as the API's `RoleKey`. */
-export const ROLE_KEY_PATTERN = /^[a-z][a-z0-9_]{1,63}$/;
 
 /** `W/"3"` for If-Match from a resource's `version` (the API's ETag format). */
 export function ifMatch(version: number): string {

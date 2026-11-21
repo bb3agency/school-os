@@ -249,9 +249,8 @@ class _Walk:
 
 @pytest.fixture
 def populated(test_database: Any, make_alembic_config: Callable[[str], Config]) -> Iterator[_Walk]:
-    url = test_database.create_fresh(DB)
+    url = test_database.create_at_head(DB)
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     engines = {
         "app": create_engine(test_database.url_for("sos_app", "test-app-pw", DB)),
         "platform": create_engine(test_database.url_for("sos_platform", "test-platform-pw", DB)),
@@ -264,7 +263,7 @@ def populated(test_database: Any, make_alembic_config: Callable[[str], Config]) 
     core_db.set_engine("platform", engines["platform"])
     try:
         code = cli.main(
-            ["--tenants", "1", "--code-prefix", "admm"],
+            ["--tenants", "1", "--code-prefix", "admm", "--no-operations", "--no-school-records"],
             settings=SETTINGS,
             stdout=io.StringIO(),
             stderr=io.StringIO(),

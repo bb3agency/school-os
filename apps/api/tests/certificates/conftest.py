@@ -82,6 +82,18 @@ def _custom_role(
 
 @pytest.fixture(scope="session")
 def school(world: Any, admin_engine: Engine) -> Any:
+    return build_school(admin_engine)
+
+
+@pytest.fixture(scope="session")
+def make_school(world: Any) -> Any:
+    """``build_school`` for a test that needs a school of its own."""
+    return build_school
+
+
+def build_school(admin_engine: Engine) -> Any:
+    """A synthetic school with the certificate suites' members (the session ``school``; a test
+    that must not see other tests' records builds one of its own)."""
     SW.configure_keyring()
     D.memory_store()
     s = W.School(W.provision_school())

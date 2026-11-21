@@ -30,9 +30,8 @@ NEW_TABLES = ("kb.conversations", "kb.user_memories", "kb.user_memory_settings")
 def fresh(
     test_database: Any, make_alembic_config: Callable[[str], Config]
 ) -> Iterator[tuple[Config, Engine]]:
-    url = test_database.create_fresh(DB)
+    url = test_database.create_at_head(DB)
     cfg = make_alembic_config(url)
-    command.upgrade(cfg, "head")
     admin = create_engine(
         make_url(test_database.admin_url).set(database=DB).render_as_string(hide_password=False)
     )

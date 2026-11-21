@@ -65,15 +65,6 @@ export function ifMatch(version: number): string {
   return `W/"${version}"`;
 }
 
-/** The order the register shows: most urgent first (the API sorts the same way). */
-export const STATE_ORDER: Record<CertificateState, number> = {
-  expired: 0,
-  missing: 1,
-  expiring: 2,
-  valid: 3,
-  no_expiry: 4,
-};
-
 export async function fetchRegister(api: ApiClient): Promise<Register> {
   return unwrap(api.GET("/api/v1/compliance/certificates"));
 }

@@ -195,16 +195,24 @@ test.describe("accessibility sweep: signed in (stand-in IdP)", () => {
     const subject = schoolSubjectFor(route.pattern);
     bySubject.set(subject, [...(bySubject.get(subject) ?? []), url]);
   }
-  for (const [subject, urls] of bySubject) {
-    test(`school console as ${subject}: ${urls.length} pages, axe WCAG 2.2 AA, one h1, focus, keyboard (NFR-A11Y-002..006)`, async ({
-      page,
-    }) => {
-      test.setTimeout(urls.length * 20_000 + 30_000);
-      // The principal reads the long synthetic layout fixtures (rows on every list).
-      if (subject === PRINCIPAL) await installFixtures(page);
-      await signInAs(page, "/support", subject);
-      expect(await sweep(page, urls)).toEqual([]);
-    });
+  // At most PAGES_PER_TEST pages per test: the principal's sweep was one test of about six
+  // minutes, so a retry repeated all of it. Each slice signs in again; the pages are only read.
+  const PAGES_PER_TEST = 25;
+  for (const [subject, all] of bySubject) {
+    const count = Math.ceil(all.length / PAGES_PER_TEST);
+    for (let part = 0; part < count; part += 1) {
+      const urls = all.slice(part * PAGES_PER_TEST, (part + 1) * PAGES_PER_TEST);
+      const slice = count > 1 ? ` (${part + 1}/${count})` : "";
+      test(`school console as ${subject}${slice}: ${urls.length} pages, axe WCAG 2.2 AA, one h1, focus, keyboard (NFR-A11Y-002..006)`, async ({
+        page,
+      }) => {
+        test.setTimeout(urls.length * 20_000 + 30_000);
+        // The principal reads the long synthetic layout fixtures (rows on every list).
+        if (subject === PRINCIPAL) await installFixtures(page);
+        await signInAs(page, "/support", subject);
+        expect(await sweep(page, urls)).toEqual([]);
+      });
+    }
   }
 
   test("each main role's home page (NFR-A11Y-007)", async ({ browser }) => {

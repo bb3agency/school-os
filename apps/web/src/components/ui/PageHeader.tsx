@@ -56,9 +56,10 @@ export function Breadcrumb({ items, label }: { items: readonly Crumb[]; label?: 
  * repeated here; a deeper trail (a record under its list) still shows above the title.
  * `plain` is kept for older callers; every header is plain now.
  *
- * `sticky` (record pages: a student, a staff member, an enquiry): from md up the title row,
- * badge, key facts (`description`) and actions stay in view under the top bar while the record
- * scrolls; the breadcrumb above it scrolls away (`StickyHeader`, docs/17 §5).
+ * `sticky` (record pages: a student, a staff member, an enquiry, a fee account, a certificate,
+ * an import, a platform school): from md up the title row, badge, key facts (`description`)
+ * and actions stay in view under the top bar while the record scrolls; the breadcrumb above it
+ * scrolls away (`StickyHeader`, docs/17 §5).
  */
 export function PageHeader({
   title,

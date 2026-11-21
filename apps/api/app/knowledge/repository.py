@@ -1128,15 +1128,6 @@ def get_memory(
     return session.execute(stmt).scalar_one_or_none()
 
 
-def count_memories(session: Session, user_id: uuid.UUID, now: dt.datetime) -> int:
-    value: int = session.execute(
-        select(func.count())
-        .select_from(UserMemory)
-        .where(UserMemory.user_id == user_id, _live_memory(now))
-    ).scalar_one()
-    return value
-
-
 def insert_memory(session: Session, values: Mapping[str, Any]) -> UserMemory:
     row = session.execute(
         insert(UserMemory)

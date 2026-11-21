@@ -10,13 +10,11 @@ Languages: English, Telugu script and code-mixed Telugu in Latin script.
 
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import Any
 
 from sos_evals.fees import FeeCase, expected_total
 
 GROUP = "Sundry Debtors"
-CLASS_GROUP = "Class IX Fees"
 
 
 def _s(key: str, name: str, number: int, section: str = "9A") -> dict[str, Any]:
@@ -462,6 +460,3 @@ and 10 that must get no figure (4 without a link, 5 without finance.read, 1 with
 off). Fee ledger (fees on, FR-KB-044): 9 cases, 6 answerable (5 about one student, 1 school and
 per-class totals) and 3 that must get no figure (1 without a fee account, 2 without
 finance.read)."""
-
-TOTAL = sum((c.expected_total or Decimal("0.00") for c in CASES), Decimal("0.00"))
-"""Sum of every expected figure (a quick drift check in the tests)."""

@@ -12,14 +12,14 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import type { Locale } from "@/i18n/routing";
 import { useLocale } from "next-intl";
 import type { Loadable } from "@/lib/loadable";
-import { DOCUMENT_KEYS, useDocumentList } from "./data";
+import { DOCUMENT_KEYS, DOCUMENT_PAGE_SIZE, useDocumentList } from "./data";
 import type { DocumentListFilters } from "./filters";
 import { VersionStatusBadge } from "./parts";
 import {
@@ -279,9 +279,11 @@ export function DocumentsScreen({
         onRetry={() => void queryClient.invalidateQueries({ queryKey: DOCUMENT_KEYS.all })}
         footer={
           hasPages ? (
-            <Pager
+            <CursorPagination
               label={tl("pagesLabel")}
               page={pages.page}
+              pageSize={DOCUMENT_PAGE_SIZE}
+              rowCount={rows.status === "ready" ? rows.data.length : 0}
               onPrevious={pages.hasPrevious ? pages.previous : undefined}
               onNext={next ? () => pages.next(next) : undefined}
             />

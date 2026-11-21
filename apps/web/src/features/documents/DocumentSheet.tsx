@@ -13,7 +13,7 @@ import { downloadSheet, type SheetFormat } from "@/features/sheets/download";
 import { sheetProblem } from "@/features/sheets/problems";
 import { SheetGrid, type SheetGridColumn, type SheetGridRow } from "@/features/sheets/SheetGrid";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { LoadGate } from "@/features/students/parts";
 import { ProblemAlert } from "@/features/students/ProblemAlert";
 import type { Locale } from "@/i18n/routing";
@@ -291,9 +291,11 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
             busy={saving}
             onCommit={keep}
           />
-          <Pager
+          <CursorPagination
             label={t("pagesLabel")}
             page={pages.page}
+            pageSize={PAGE_SIZE}
+            rowCount={data.data.length}
             onPrevious={pages.hasPrevious ? pages.previous : undefined}
             onNext={data.next_cursor ? () => pages.next(data.next_cursor as string) : undefined}
           />
