@@ -6,6 +6,8 @@
  * 2.5.8), card gutters on phones. Synthetic data only (stand-in API + audit fixtures).
  */
 import { expect, type Locator, type Page } from "@playwright/test";
+import { OPS_IDS } from "./ops-api";
+import { R3_IDS } from "./r3-api";
 
 /**
  * The viewports every screen must pass: the office PC, a phone, the smallest common Android
@@ -167,6 +169,11 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       `/platform/support/${TICKET}`,
       "/platform/audit",
       "/platform/break-glass",
+      // T1 (D100): the stand-in owner reads drills and incidents (ops-api.ts).
+      "/platform/drills",
+      `/platform/drills/restore/${OPS_IDS.restoreDrill}`,
+      "/platform/incidents",
+      `/platform/incidents/${R3_IDS.incident}`,
     ],
   },
 };

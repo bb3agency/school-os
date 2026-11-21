@@ -14,6 +14,7 @@ import { F4_COORDINATOR } from "./f4-api";
 import { F12_TEACHER } from "./f12-api";
 import { IDS as JOURNEY_IDS } from "./journey-api";
 import { FIXTURE_IDS } from "./layout-fixtures";
+import { OPS_IDS } from "./ops-api";
 import { OFFICE, R1_IDS } from "./r1-api";
 import { CASHIER, R2_IDS } from "./r2-api";
 import { DPO_PRINCIPAL, R3_IDS } from "./r3-api";
@@ -129,7 +130,7 @@ export const FIXTURE_URLS: Record<string, string> = {
   "/students/[studentId]": `/students/${FIXTURE_IDS.student}`,
   "/students/[studentId]/certificates/new": `/students/${FIXTURE_IDS.student}/certificates/new`,
   "/support/[ticketId]": `/support/${FIXTURE_IDS.supportTicket}`,
-  "/platform/drills/restore/[drillId]": `/platform/drills/restore/${NO_RECORD}`,
+  "/platform/drills/restore/[drillId]": `/platform/drills/restore/${OPS_IDS.restoreDrill}`,
   "/platform/groups/[groupId]": `/platform/groups/${NO_RECORD}`,
   "/platform/incidents/[incidentId]": `/platform/incidents/${R3_IDS.incident}`,
   "/platform/invoices/[invoiceId]": "/platform/invoices/0192f3a4-0000-7000-8000-0000000c2002",

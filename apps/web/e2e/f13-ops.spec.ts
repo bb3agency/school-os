@@ -1,49 +1,24 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { expectFocusRing, expectNoAxeViolations, signIn } from "./support/a11y-helpers";
 import { measure, problems, settle } from "./support/responsive";
+import { OPS_IDS } from "./support/ops-api";
 import { API_PORT } from "./support/stand-in";
 
 /**
  * Wave F13 (lead decision D99; FR-PLT-113, FR-PLT-114): the restore drill page in the operator
  * console. Drills list → one restore drill (facts, RPO and RTO against targets, every check),
- * by keyboard; not found; and an operator without `platform.drills.read`. The operator's
- * client-side permissions and the drill reads are canned with page.route (control-plane data
- * only: labels, times and check codes; synthetic). WCAG 2.2 AA axe and no layout problems at
- * 1366×768. Needs E2E_STAND_IN=1, like the other signed-in suites.
+ * by keyboard; not found; and an operator without `platform.drills.read`. The stand-in platform
+ * owner reads drills and incidents and the stand-in serves the drill (support/ops-api.ts; T1,
+ * D100); only the last case cans the client-side /platform/me with page.route to take
+ * `platform.drills.read` away. Control-plane data only (labels, times and check codes;
+ * synthetic). WCAG 2.2 AA axe and no layout problems at 1366×768. Needs E2E_STAND_IN=1, like
+ * the other signed-in suites.
  */
 
 const OPERATOR = "operator-1";
 const OP_ID = "0192f3a4-0000-7000-8000-0000000000f1";
-const DRILL_ID = "0192f3a4-0000-7000-8000-0000000d7001";
+const DRILL_ID = OPS_IDS.restoreDrill;
 const MISSING_ID = "0192f3a4-0000-7000-8000-0000000d7999";
-const CHECKS = [
-  "alembic_revision",
-  "row_counts",
-  "rls_forced",
-  "no_bypassrls",
-  "audit_chains",
-  "tenant_isolation",
-  "app_health",
-] as const;
-const DRILL = {
-  id: DRILL_ID,
-  environment: "staging",
-  host_label: null,
-  backup_point_at: "2026-11-10T04:50:00Z",
-  failure_at: "2026-11-10T04:55:00Z",
-  restore_started_at: "2026-11-10T05:00:00Z",
-  restore_finished_at: "2026-11-10T09:30:00Z",
-  checks: { ...Object.fromEntries(CHECKS.map((c) => [c, "pass"])), app_health: "skipped" },
-  result: "failed",
-  rpo_minutes: 5,
-  rto_minutes: 275,
-  rpo_target_minutes: 15,
-  rto_target_minutes: 240,
-  rpo_met: true,
-  rto_met: false,
-  recorded_by: OP_ID,
-  created_at: "2026-11-10T10:00:00Z",
-};
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
@@ -54,7 +29,8 @@ function json(route: Route, body: unknown, status = 200) {
   });
 }
 
-async function cannedDrills(page: Page, permissions: readonly string[]) {
+/** The operator's client-side permissions (the server-side layout keeps the stand-in's). */
+async function cannedMe(page: Page, permissions: readonly string[]) {
   await page.route(
     (url) => url.pathname === "/bff/api/v1/platform/me",
     (route) =>
@@ -64,25 +40,6 @@ async function cannedDrills(page: Page, permissions: readonly string[]) {
         permissions,
         step_up_fresh: true,
       }),
-  );
-  await page.route(
-    (url) => url.pathname === "/bff/api/v1/platform/settings/cert-in-contact",
-    (route) => json(route, { current: null }),
-  );
-  await page.route(
-    (url) => url.pathname === "/bff/api/v1/platform/restore-drills",
-    (route) => json(route, { data: [DRILL], next_cursor: null }),
-  );
-  await page.route(
-    (url) => url.pathname.startsWith("/bff/api/v1/platform/restore-drills/"),
-    (route) =>
-      route.request().url().endsWith(DRILL_ID)
-        ? json(route, DRILL)
-        : json(
-            route,
-            { type: "about:blank", title: "Not found", status: 404, code: "not_found" },
-            404,
-          ),
   );
 }
 
@@ -100,7 +57,6 @@ test.describe("wave F13 restore drill page (stand-in IdP)", () => {
   });
 
   test("drills list → one restore drill by keyboard (FR-PLT-113)", async ({ page }) => {
-    await cannedDrills(page, ["platform.drills.read", "platform.incidents.read"]);
     await signIn(page, "/platform/drills", OPERATOR);
     await expect(page.getByRole("heading", { level: 1, name: "Drills" })).toBeVisible();
     const link = page.getByRole("link", { name: /^Open restore drill of/ });
@@ -125,8 +81,20 @@ test.describe("wave F13 restore drill page (stand-in IdP)", () => {
     await expect(page).toHaveURL(/\/platform\/drills$/);
   });
 
+  test("the stand-in owner sees Drills and Incidents in the nav, with data (T1, D100)", async ({
+    page,
+  }) => {
+    await signIn(page, "/platform", OPERATOR);
+    const nav = page.getByRole("navigation").first();
+    await expect(nav.getByRole("link", { name: "Drills", exact: true })).toBeVisible();
+    await nav.getByRole("link", { name: "Incidents", exact: true }).click();
+    await expect(page).toHaveURL(/\/platform\/incidents$/);
+    await expect(
+      page.getByText("Synthetic: a misconfigured backup bucket was readable for two hours."),
+    ).toBeVisible();
+  });
+
   test("an unknown drill says not found with the way back (FR-PLT-114)", async ({ page }) => {
-    await cannedDrills(page, ["platform.drills.read"]);
     await signIn(page, `/platform/drills/restore/${MISSING_ID}`, OPERATOR);
     await expect(page.getByText("Restore drill not found")).toBeVisible();
     await expectNoAxeViolations(page, "restore drill not found");
@@ -137,7 +105,7 @@ test.describe("wave F13 restore drill page (stand-in IdP)", () => {
   test("without platform.drills.read the page says so and asks nothing (FR-PLT-114)", async ({
     page,
   }) => {
-    await cannedDrills(page, ["platform.incidents.read"]);
+    await cannedMe(page, ["platform.incidents.read"]);
     const asked: string[] = [];
     page.on("request", (request) => {
       if (request.url().includes("/bff/api/v1/platform/restore-drills/")) asked.push(request.url());
