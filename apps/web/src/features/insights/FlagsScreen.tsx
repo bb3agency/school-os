@@ -15,7 +15,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -27,6 +27,7 @@ import {
   KEYS,
   PERM,
   ifMatch,
+  FLAG_PAGE_SIZE,
   useFlags,
   useSettings,
   useSummary,
@@ -409,9 +410,11 @@ export function FlagsScreen() {
             onRetry={() => void queryClient.invalidateQueries({ queryKey: KEYS.all })}
             footer={
               rows.status === "ready" ? (
-                <Pager
+                <CursorPagination
                   label={t("pagesLabel")}
                   page={pages.page}
+                  pageSize={FLAG_PAGE_SIZE}
+                  rowCount={rows.data.length}
                   onPrevious={pages.hasPrevious ? pages.previous : undefined}
                   onNext={nextCursor ? () => pages.next(nextCursor) : undefined}
                 />

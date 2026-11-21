@@ -197,6 +197,9 @@ function retry(count: number, error: unknown): boolean {
   );
 }
 
+/** Flags per page of the list (cursor paging, docs/09 §2). */
+export const FLAG_PAGE_SIZE = 100;
+
 /** GET /insights/flags (soonest due first). */
 export function useFlags(
   filters: FlagFilters,
@@ -212,7 +215,7 @@ export function useFlags(
           params: {
             query: {
               view: filters.view,
-              limit: 100,
+              limit: FLAG_PAGE_SIZE,
               ...(cursor ? { cursor } : {}),
               ...(filters.status !== "active" ? { status: filters.status } : {}),
               ...(filters.indicator !== "any" ? { indicator: filters.indicator } : {}),
