@@ -20,7 +20,6 @@ export type ExamDuesSection = S["ExamDuesSectionRow"];
 export type ExamWavePreview = S["ExamWavePreviewOut"];
 export type ExamWaveSent = S["ExamWaveOut"];
 
-export const BEFORE_EXAMS_PATH = "/api/v1/fees/before-exams";
 export const BEFORE_EXAMS_LIST_PRINT = "/api/v1/fees/before-exams/print";
 export const BEFORE_EXAMS_SUMMARY_PRINT = "/api/v1/fees/before-exams/summary/print";
 

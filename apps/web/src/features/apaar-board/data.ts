@@ -18,7 +18,6 @@ export type ApaarBoardStatus = ApaarBoardStudent["status"];
 export type ApaarBoardAction = ApaarBoardReason["actions"][number];
 export type ApaarBoardOwner = ApaarBoardReason["owner"];
 
-export const APAAR_BOARD_READ = "dq.readiness.read";
 export const APAAR_BOARD_KEYS = {
   all: ["staff", "dq", "apaar-board"] as const,
   summary: ["staff", "dq", "apaar-board", "summary"] as const,

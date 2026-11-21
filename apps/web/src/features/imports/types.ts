@@ -1,5 +1,4 @@
 import type { components, operations } from "@schoolos/api-client";
-import type { BadgeTone } from "@/components/ui/Badge";
 
 /** Import types from the generated OpenAPI schema (never hand-written). */
 type Schemas = components["schemas"];
@@ -33,19 +32,6 @@ const importStatuses = [
 ] as const satisfies readonly ImportStatus[];
 export const IMPORT_STATUSES: Exhaustive<ImportStatus, typeof importStatuses> = importStatuses;
 
-export const importTone: Record<ImportStatus, BadgeTone> = {
-  uploaded: "info",
-  parsing: "info",
-  parsed: "warning",
-  validating: "info",
-  validated: "info",
-  committing: "info",
-  committed: "success",
-  reverting: "info",
-  reverted: "neutral",
-  failed: "danger",
-};
-
 /** A worker is busy with the batch: poll until it settles. */
 export const IMPORT_BUSY: ReadonlySet<ImportStatus> = new Set([
   "uploaded",
@@ -61,10 +47,6 @@ export const MAPPING_EDITABLE: ReadonlySet<ImportStatus> = new Set(["parsed", "v
 /** Mapping targets that are not student attributes (imports/mapping.py SPECIAL_TARGETS). */
 export const SPECIAL_TARGETS = ["class", "section", "class_section", "roll_no"] as const;
 export type SpecialTarget = (typeof SPECIAL_TARGETS)[number];
-
-export function isSpecialTarget(value: string): value is SpecialTarget {
-  return (SPECIAL_TARGETS as readonly string[]).includes(value);
-}
 
 /** Sources whose rows may create students (imports/config.yaml creating_sources). */
 export const CREATING_SOURCES: readonly ImportSource[] = [

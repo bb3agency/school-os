@@ -17,16 +17,6 @@ export const PACKS_KEYS = {
 };
 export const REGISTER_READ = "register.read";
 
-export const ITEM_STATES = [
-  "ready",
-  "expiring",
-  "no_copy",
-  "incomplete",
-  "expired",
-  "missing",
-  "left_out",
-  "not_tracked",
-] as const satisfies readonly Schemas["InspectionPackItemOut"]["state"][];
 export type ItemState = Schemas["InspectionPackItemOut"]["state"];
 
 export const SOURCES = [

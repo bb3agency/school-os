@@ -8,9 +8,6 @@ import { useCallback, useSyncExternalStore } from "react";
  */
 export const NARROW_QUERY = "(width < 40rem)";
 
-/** Coarse primary pointer and no fine pointer anywhere: a touch-first screen (phone, tablet). */
-export const TOUCH_QUERY = "(pointer: coarse) and (not (any-pointer: fine))";
-
 function media(query: string): MediaQueryList | null {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia(query)

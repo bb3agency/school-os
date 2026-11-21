@@ -9,19 +9,7 @@ import { isPayUrl } from "@/lib/public-surface";
 
 type S = components["schemas"];
 
-export const LINK_STATUSES = [
-  "active",
-  "paid",
-  "cancelled",
-  "expired",
-  "needs_review",
-] as const satisfies readonly InvoicePaymentLink["status"][];
 export type LinkStatus = InvoicePaymentLink["status"];
-export const REVIEW_REASONS = [
-  "invoice_not_open",
-  "amount_exceeds_balance",
-  "amount_mismatch",
-] as const satisfies readonly NonNullable<InvoicePaymentLink["review_reason"]>[];
 
 export type InvoicePaymentLink = S["InvoicePaymentLinkOut"];
 export type InvoicePaymentLinks = S["InvoicePaymentLinksOut"];

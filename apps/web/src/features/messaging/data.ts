@@ -289,8 +289,3 @@ export function useAutomatic(enabled = true): Loadable<Automatic> {
 export function deliveredCount(counts: Record<string, number>): number {
   return (counts.delivered ?? 0) + (counts.read ?? 0);
 }
-
-/** Every message of a broadcast (any status). */
-export function totalCount(counts: Record<string, number>): number {
-  return Object.values(counts).reduce((sum, n) => sum + n, 0);
-}
