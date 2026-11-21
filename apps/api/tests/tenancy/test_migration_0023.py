@@ -80,7 +80,7 @@ def populated(
     core_db.set_engine("platform", engines["platform"])
     try:
         code = cli.main(
-            ["--tenants", "1", "--code-prefix", "gaps"],
+            ["--tenants", "1", "--code-prefix", "gaps", "--no-operations", "--no-school-records"],
             settings=SETTINGS,
             stdout=io.StringIO(),
             stderr=io.StringIO(),

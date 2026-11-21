@@ -299,7 +299,7 @@ def populated(test_database: Any, make_alembic_config: Callable[[str], Config]) 
     core_db.set_engine("platform", engines["platform"])
     try:
         code = cli.main(
-            ["--tenants", "1", "--code-prefix", "cal"],
+            ["--tenants", "1", "--code-prefix", "cal", "--no-operations", "--no-school-records"],
             settings=SETTINGS,
             stdout=io.StringIO(),
             stderr=io.StringIO(),

@@ -58,7 +58,7 @@ def populated(
     try:
         out, err = io.StringIO(), io.StringIO()
         code = cli.main(
-            ["--tenants", "1", "--code-prefix", "migr"],
+            ["--tenants", "1", "--code-prefix", "migr", "--no-operations", "--no-school-records"],
             settings=SETTINGS,
             stdout=out,
             stderr=err,
