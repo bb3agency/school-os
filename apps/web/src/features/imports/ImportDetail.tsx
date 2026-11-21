@@ -920,6 +920,7 @@ export function ImportDetailView({
   return (
     <div className="space-y-5">
       <PageHeader
+        sticky
         title={title}
         breadcrumb={[...crumbs, { label: title }]}
         badge={<ImportStatusBadge status={data.status} />}
