@@ -1,13 +1,9 @@
 "use client";
 
 import type { QueryKey } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { asList, useApiQuery, type ApiQueryOptions } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
-import { Pill } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 import { Pagination } from "@/components/ui/Pagination";
 
 /**
@@ -106,38 +102,5 @@ export function CursorPagination({
       onPrevious={() => onPrevious?.()}
       onNext={() => onNext?.()}
     />
-  );
-}
-
-/** Previous / Next buttons with the page number between them. Hidden when printing. */
-export function Pager({
-  label,
-  page,
-  onPrevious,
-  onNext,
-}: {
-  label: string;
-  page: number;
-  onPrevious?: (() => void) | undefined;
-  onNext?: (() => void) | undefined;
-}) {
-  const t = useTranslations("students.list");
-  if (!onPrevious && !onNext) return null;
-  return (
-    <nav
-      aria-label={label}
-      className="flex flex-wrap items-center justify-end gap-3"
-      data-print="hide"
-    >
-      <Button variant="secondary" size="sm" onClick={onPrevious} disabled={!onPrevious}>
-        <Icon name="chevronLeft" className="size-4" />
-        {t("previous")}
-      </Button>
-      <Pill variant="dark">{t("pageNumber", { page })}</Pill>
-      <Button variant="secondary" size="sm" onClick={onNext} disabled={!onNext}>
-        {t("next")}
-        <Icon name="chevronRight" className="size-4" />
-      </Button>
-    </nav>
   );
 }
