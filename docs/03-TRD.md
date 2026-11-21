@@ -2122,7 +2122,7 @@ The school's statutory and board-required committees with members, terms, meetin
 
 *As built (wave F8, 2026-11-15):* FR-CMT-001..030 are built and tested (`apps/api/tests/compliance/test_committees_*.py`, the authz matrix and BOLA suites through `tests/compliance/committees_support.py`; web vitest). Not done: the privacy review sign-off (release gate); student representatives (owner question).
 
-### 3.48 Sponsor and scheme payers (FR-FEE-200..225) (FM-11, wave F8; lead defaults, PO to confirm)
+### 3.48 Sponsor and scheme payers (FR-FEE-200..225) (FM-11, wave F8; lead decision D91, PO to confirm)
 
 A sponsor (management scholarship, trust, CSR, alumni, other) pays part or all of a student's fees (docs/research/2026-11-features/money.md FM-11; module `app/fees` (`sponsors.py`, `sponsor_shares.py`, `api_sponsors.py`); migration `0125_fee_sponsors`; docs/05 §15.1e; docs/09 "Fees"; docs/08 §22). The ledger model does not change (ADR-0042 decision 5): a sponsorship only says who pays a line; a sponsor payment is written as ordinary receipts. No new permission.
 
@@ -2159,7 +2159,7 @@ A sponsor (management scholarship, trust, CSR, alumni, other) pays part or all o
 
 ---
 
-### 3.49 School groups: trusts and societies running several schools, one consolidated invoice (FR-PLT-035..060) (wave F8; ADR-0069; PO to confirm the discount rule)
+### 3.49 School groups: trusts and societies running several schools, one consolidated invoice (FR-PLT-035..060) (wave F8; ADR-0069; lead decision D91, PO to confirm the discount rule)
 
 Control plane only (`app/platform/groups.py`, schema `platform`, migration `0126_school_groups`, routes `/api/v1/platform/groups*`; docs/16 §5.8a; docs/05 §7a). No student data, no tenant read, no definer function (ADR-0020 unchanged). IDs FR-PLT-052..060 are reserved for the group overview and group circulars (FA-09 parts 2 and 3).
 
@@ -2216,7 +2216,7 @@ Meta's events for a dedicated school are posted to the shared deployment's relay
 
 *As built (wave F8, 2026-11-15):* FR-MSG-089..100, 103..109 are built and tested (`tests/core/test_sealed.py`, `tests/platform/test_whatsapp_relay.py`, `tests/platform/test_whatsapp_relay_migration.py`, `tests/messaging/test_relay_host.py`, the route-enumeration, contract-guard, boundary and deploy suites); FR-MSG-109 relies on the unchanged inbox code (`store_events`). No operator screen yet. FR-MSG-110 is a release step.
 
-### 3.51 CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (FR-SNR-001..040) (ADR-0071; wave F9; lead defaults, PO to confirm)
+### 3.51 CBSE Classes XI and XII: streams, subject choices and the XI/XII pre-checks (FR-SNR-001..040) (ADR-0071; wave F9; lead decision D92, PO to confirm)
 
 The CBSE senior secondary scheme of studies as versioned configuration, the school's streams, each student's ordered subjects (the FO-10 board candidate values), the board rules through DQ-032 and the Class XI registration / Class XII list-of-candidates pre-checks (US-4101..US-4104; docs/05 §16.15; docs/09 Students). Codes, marks and rules from the CBSE curriculum 2026-27, Secondary Curriculum Part 2 (XI-XII), section 3, read 2026-11-16, `verified: false`. All *(Lead decision D92, PO to confirm.)*.
 
@@ -2263,7 +2263,7 @@ The CBSE senior secondary scheme of studies as versioned configuration, the scho
 | FR-SNR-039 | Migration `0128_senior_secondary` MUST upgrade, downgrade (lossy: the three tables) and upgrade again cleanly on a fresh database. | T |
 | FR-SNR-040 | The security suites (authz matrix, BOLA, route enumeration, contract guards) MUST include the senior routes; other-school ids MUST answer 404. | T |
 
-### 3.52 Board attendance eligibility (CBSE 75%) and the condonation register (FR-ATT-036..060) (FT-07; wave F9; lead defaults, PO to confirm)
+### 3.52 Board attendance eligibility (CBSE 75%) and the condonation register (FR-ATT-036..060) (FT-07; wave F9; lead decision D92, PO to confirm)
 
 Information only (owner decision D16, as for fees before exams): SchoolOS shows which Class X and XII students of a CBSE school are below the board's attendance threshold, prints an A4 sheet and keeps the school's register of condonation requests; it never blocks an admit card, an exam, a report card or a TC and never feeds the early-warning scores (invariant 14). The rule (`app/academics/eligibility.yaml`) is `verified: false` (D3): cbse.gov.in refused our fetches; the 75% rule, the reported "up to 25%" relaxation for medical emergencies, national or international sports and other serious reasons, and the parents-in-writing advice come from a secondary report of a CBSE notice that cites Rules 13 and 14 of the Examination Bye-Laws (text not read). Medical requests keep the category and an optional supporting document only (docs/08 §25). US-4201..US-4205; migration `0128_attendance_eligibility`.
 
@@ -2297,7 +2297,7 @@ Information only (owner decision D16, as for fees before exams): SchoolOS shows 
 
 *As built (wave F9, 2026-11-16):* FR-ATT-036..060 are built and tested (`tests/academics/test_eligibility.py`, `test_eligibility_migration.py`, the security suites, `apps/web/src/features/attendance-eligibility`). Lead defaults (PO to confirm): leave does not count as attended; the watch margin is 5 points; IX and XI are optional; the principal's recommendation is needed before "sent".
 
-### 3.53 Sibling concessions (FR-FEE-226..245) (wave F9; lead defaults D92-C, PO to confirm)
+### 3.53 Sibling concessions (FR-FEE-226..245) (wave F9; lead decision D92-C, PO to confirm)
 
 Schools commonly give the second and later child of a family a percentage or a fixed amount off some fee heads. SchoolOS keeps the school's rule and **suggests** the concession; every suggestion becomes an ordinary pending `sibling` concession request approved by another person with step-up (FR-FEE-008, ADR-0042; nothing is applied or ended automatically, invariant 6 spirit). The ledger model does not change. Module `app/fees` (`siblings.py`, `sibling_repository.py`, `api_siblings.py`, `siblings.yaml`); migration `0131_sibling_concessions`; docs/05 §15.1f. The family is FM-07's (children sharing a guardian on their records); no family identity is stored.
 
@@ -2419,7 +2419,7 @@ Four small items left open by waves F7 and F8 (US-4501..US-4504; migration `0128
 
 
 
-### 3.56 Fee follow-up log: calls, promises to pay and reminder pauses (FR-FEE-246..265) (FM-09; ADR-0073; wave F10; lead defaults D93-A, PO to confirm)
+### 3.56 Fee follow-up log: calls, promises to pay and reminder pauses (FR-FEE-246..265) (FM-09; ADR-0073; wave F10; lead decision D93-A, PO to confirm)
 
 What the office did about a fee account's dues, as coded entries with an optional short note, so that follow-up is recorded where the dues are and fee reminders stop for an account the office paused. Only for collecting the school's own fees (invariant 14; ADR-0042 decision 14; D16). Module `app/fees` (`followups.py`, `followup_repository.py`, `followup_models.py`, `followup_schemas.py`, `api_followups.py`, `followups.yaml`); migration `0136_fee_followups`; docs/05 §15.1g; docs/08 §26.
 
@@ -2448,7 +2448,7 @@ What the office did about a fee account's dues, as coded entries with an optiona
 
 *As built (wave F10, 2026-11-16):* FR-FEE-246..265 are built and tested (`apps/api/tests/fees/test_followups.py`, `test_followups_migration.py`, `apps/api/tests/messaging/test_followup_pauses.py`, the authz matrix and BOLA through `tests/fees/followups_security_support.py`, web `features/fees/followups.test.tsx`). Lead defaults D93-A, PO to confirm: per-account pauses; principal and accountant record; notes 200 characters; pauses 60 days, promises 120 days; retention 3 years after the entry once the year ended.
 
-### 3.57 Attendance-shortage parent letters (FR-ATT-061..080) (FT-07; wave F10; lead defaults, PO to confirm)
+### 3.57 Attendance-shortage parent letters (FR-ATT-061..080) (FT-07; wave F10; lead decision D93, PO to confirm)
 
 From the board attendance eligibility list (§3.52) the school issues a printable parent letter per student and keeps an append-only register of every letter; an optional utility WhatsApp message carries the school's name, the attendance % and the as-of date only. Information only (D16): a letter never blocks anything and never says what the board will do. US-4701..US-4705; migration `0133_attendance_letters`; privacy docs/08 §27.
 
@@ -2538,7 +2538,7 @@ Four small items left open by wave F9 (US-4801..US-4804; migration `0135_f9_foll
 
 ---
 
-### 3.59 In-school go-live checklist (FR-ONB-001..030) (FA-11 school side; wave F10; lead defaults D93-D, PO to confirm)
+### 3.59 In-school go-live checklist (FR-ONB-001..030) (FA-11 school side; wave F10; lead decision D93-D, PO to confirm)
 
 The school side of FA-11 "time to first value": a checklist for the people who set the school up, each step derived live from the school's own records through the owning module's `service.py` and shown as counts only. Module `app/golive` (`api.py`, `service.py`, `schemas.py`, `config.py`, `steps.yaml`); no migration. The operator half (milestones on the control plane, the onboarding board) is held for an owner decision on an ADR-0020 amendment.
 
@@ -2568,7 +2568,7 @@ The school side of FA-11 "time to first value": a checklist for the people who s
 
 *As built (wave F10, 2026-11-16):* FR-ONB-001..020 are built and tested (`apps/api/tests/golive/`: `test_sources.py` per step source, `test_api.py` over HTTP, `test_config.py`; the authz matrix; web `src/features/golive/golive.test.tsx`; e2e `f3.spec.ts`). Lead defaults D93-D, PO to confirm: the permission `tenant.structure.manage` is reused (no new permission, no role change); the thresholds above; stateless (no "not needed" marks).
 
-### 3.60 Internal exam schedule, seating plans, hall tickets and invigilation (FR-EXM-001..050) (ADR-0074; wave F10; lead defaults, PO to confirm)
+### 3.60 Internal exam schedule, seating plans, hall tickets and invigilation (FR-EXM-001..050) (ADR-0074; wave F10; lead decision D93, PO to confirm)
 
 The school's own exams (`sis.exams`) get a date sheet, rooms, a seating plan per session, hall tickets and invigilation duties. Not a class timetable (docs/01 §7.3). Hall tickets never check fees (D16). Rules and limits in `app/academics/exam_schedule.yaml`. US-5001..US-5007; migration `0137_exam_seating`.
 
@@ -2648,7 +2648,7 @@ Control plane (`app/platform/usage.py`, `app/platform/meters.py`; docs/16 §5.10
 
 *As built (wave F12, 2026-11-16):* FR-PLT-074..079 are built and tested (`apps/api/tests/platform/test_usage_stored_files.py`: counts per kind, purged files excluded, one school's files never in another's numbers, the collector row, the school page, the heartbeat field and the 0141 CHECK; `test_usage_meters.py` and `test_boundaries.py` pin the three new relations and the columns per alias). Certificate, receipt and report card PDFs were already document versions; export, pre-check and print-job files and the full data export are now counted too. Migration `0139_file_sizes` adds `platform.usage_daily.generated_file_bytes` only (every counted file already recorded its size; no tenant table changed). ADR-0076 amended; ADR-0020 amendment B9a. *(Lead decision D95, PO to confirm: see FR-PLT-076.)*
 
-### 3.62 Incident drills, the CERT-In point of contact and restore drills (FR-PLT-090..105) (wave F11-E; pilot gate; lead decisions D94, PO to confirm)
+### 3.62 Incident drills, the CERT-In point of contact and restore drills (FR-PLT-090..105) (wave F11-E; pilot gate; lead decision D94, PO to confirm)
 
 Two pilot-gate lines of docs/14 §3: "Restore drill completed within RPO/RTO; results recorded" and "Incident runbook rehearsed, including the CERT-In 6-hour flow; CERT-In point of contact designated". Control plane only (`app/platform/drills.py`, `drills.yaml`, migration `0137_drills`; no tenant table, no school data). Runbook: [docs/runbooks/drills.md](runbooks/drills.md); docs/10 §9.2.
 
