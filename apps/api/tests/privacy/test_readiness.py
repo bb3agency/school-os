@@ -7,6 +7,7 @@ import datetime as dt
 import importlib.util
 import sys
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -275,11 +276,14 @@ def test_FR_DPDP_060_admission_record_refuses_future_dates(ready_school: Any, ap
 
 
 @pytest.fixture(scope="module")
-def wa_school(world: Any, admin_engine: Engine) -> Any:
+def wa_school(world: Any, admin_engine: Engine) -> Iterator[Any]:
     sends_support = _load(
         "sos_test_messaging_sends_support", TESTS / "messaging" / "sends_support.py"
     )
-    return sends_support.make_school(admin_engine)
+    # The public origin stays on while this module sends (URL-button templates, ADR-0072) and is
+    # switched back off for later modules.
+    with sends_support.public_origin():
+        yield sends_support.make_school(admin_engine)
 
 
 def test_FR_DPDP_061_sending_needs_notice_approval_and_message_send(

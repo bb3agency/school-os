@@ -8,11 +8,13 @@ for messaging only). Times are pinned with ``at(hh, mm)`` (IST on today's date).
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import datetime as dt
 import importlib.util
 import sys
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -52,9 +54,31 @@ def public_origin_on() -> None:
     runtime.patch_for_tests({**current, "public_base_url": PUBLIC_BASE})
 
 
-def make_school(admin: Engine) -> Any:
-    F.install()
+@contextlib.contextmanager
+def public_origin() -> Iterator[None]:
+    """``SOS_PUBLIC_BASE_URL`` on for messaging inside the block, then the previous patch again.
+
+    The school's URL-button templates are created for this origin, and sends refuse a template
+    whose origin is not today's (ADR-0072), so every test that sends from a ``make_school``
+    school runs inside this block (tests/messaging/conftest.py does it for ``send_school``).
+    Nothing leaks into later modules, which must see the origin unset."""
+    saved = runtime.current_patch()
     public_origin_on()
+    try:
+        yield
+    finally:
+        runtime.patch_for_tests(saved)
+
+
+def make_school(admin: Engine) -> Any:
+    """Build the sending school with the public origin on; the origin is switched back off
+    afterwards (callers that send wrap their tests in :func:`public_origin`)."""
+    with public_origin():
+        return _make_school(admin)
+
+
+def _make_school(admin: Engine) -> Any:
+    F.install()
     s = W.School(W.provision_school())
     s.people["owner"] = W.add_member(admin, s.tenant_id, ["owner"])
     W.build_structure(s, s.people["owner"])

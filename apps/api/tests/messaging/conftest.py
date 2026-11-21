@@ -68,3 +68,15 @@ def send_school(world: object, admin_engine: object) -> object:
     with every template approved, a synthetic public origin for URL buttons) so broadcasts,
     caps and runs count only this suite's messages."""
     return S.make_school(admin_engine)
+
+
+@pytest.fixture(autouse=True)
+def _send_school_origin(request: pytest.FixtureRequest) -> Iterator[None]:
+    """The synthetic public origin on for each test that uses ``send_school`` (its URL-button
+    templates were created for it, ADR-0072), and off again after the test, so tests and modules
+    that do not ask for it see ``SOS_PUBLIC_BASE_URL`` unset whatever ran before them."""
+    if "send_school" not in request.fixturenames:
+        yield
+        return
+    with S.public_origin():
+        yield
