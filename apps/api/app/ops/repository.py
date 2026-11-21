@@ -188,16 +188,6 @@ def idem_update(
     )
 
 
-def idem_delete(session: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, key: str) -> None:
-    session.execute(
-        delete(m.idempotency_keys).where(
-            m.idempotency_keys.c.tenant_id == tenant_id,
-            m.idempotency_keys.c.user_id == user_id,
-            m.idempotency_keys.c.key == key,
-        )
-    )
-
-
 def idem_purge_expired(session: Session) -> int:
     result = session.execute(
         delete(m.idempotency_keys)

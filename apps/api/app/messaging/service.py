@@ -138,7 +138,6 @@ INBOX_EVENT: Final = "messaging.inbox"
 INBOX_TASK: Final = "messaging.process_inbox"
 EVENTS_TABLE: Final = "msg.provider_events"
 MESSAGES_TABLE: Final = "msg.messages"
-_STAFF_METHODS: Final = frozenset({"signed_form", "in_person", "staff_recorded_stop"})
 _PARENT_ACTIONS: Final = frozenset({"signed_form", "whatsapp_join"})
 _META_STATUS: Final = {
     "PENDING": "pending",

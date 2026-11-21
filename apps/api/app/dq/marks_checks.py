@@ -26,9 +26,6 @@ SUBJECTS_CODE_KEY: Final = "board_subjects"
 MARKS_CODE_KEYS: Final = (*CANDIDATE_CODE_KEYS, SUBJECTS_CODE_KEY)
 
 MarkState = Literal["ok", "missing", "absent", "above_max", "max_differs", "no_exam", "unmapped"]
-PROBLEM_STATES: Final = frozenset(
-    {"missing", "absent", "above_max", "max_differs", "no_exam", "unmapped"}
-)
 
 
 @dataclass(frozen=True, slots=True)

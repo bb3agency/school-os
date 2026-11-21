@@ -515,7 +515,6 @@ invite_autopay = autopay.invite
 pause_autopay = autopay.pause
 resume_autopay = autopay.resume
 cancel_autopay = autopay.cancel
-run_autopay = autopay.run
 ParentAutopay = autopay.ParentAutopay
 ParentAutopayStart = autopay.ParentAutopayStart
 parent_autopay = autopay.parent_view

@@ -10,7 +10,6 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Collection, Mapping, Sequence
-from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import delete, select, update
@@ -525,7 +524,3 @@ def export_tables(session: Session) -> list[RecordTable]:
             order_by=("batch_id", "student_id"),
         ),
     ]
-
-
-def as_decimal(value: object) -> Decimal | None:
-    return None if value is None else Decimal(str(value))

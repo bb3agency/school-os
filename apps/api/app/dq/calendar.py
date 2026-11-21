@@ -56,7 +56,6 @@ PORTALS: Final[tuple[str, ...]] = (
 BOARDS: Final[tuple[str, ...]] = ("BSEAP", "CBSE", "CISCE")
 STATES: Final[tuple[State, ...]] = ("expected", "confirmed", "open", "closed")
 EVENT_KEY_PATTERN: Final = r"^[a-z][a-z0-9_]{2,63}$"
-OWN_KEY_PATTERN: Final = r"^school:[a-z0-9][a-z0-9-]{1,47}$"
 ANY_KEY_PATTERN: Final = r"^([a-z][a-z0-9_]{2,63}|school:[a-z0-9][a-z0-9-]{1,47})$"
 OWN_PREFIX: Final = "school:"
 YEAR_PATTERN: Final = r"^(20[0-9]{2})-([0-9]{2})$"

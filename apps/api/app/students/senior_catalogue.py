@@ -291,9 +291,3 @@ def stream_issues(
         if required and c not in chosen
     )
     return tuple(out)
-
-
-def marks_split(code: str) -> tuple[int, int, int] | None:
-    """(theory, practical, internal assessment) of a CBSE code, or None when not listed."""
-    subject = load_senior_catalogue().subjects.get(code)
-    return None if subject is None else (subject.theory, subject.practical, subject.ia)

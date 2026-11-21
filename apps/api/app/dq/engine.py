@@ -641,10 +641,6 @@ def execute(
     return stats
 
 
-def utcnow() -> dt.datetime:
-    return dt.datetime.now(dt.UTC)
-
-
 __all__ = [
     "CANONICAL",
     "ChangeRequestLink",

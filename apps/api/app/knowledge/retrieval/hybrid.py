@@ -68,7 +68,6 @@ from app.knowledge.retrieval.fusion import (
 
 BranchName = Literal["vector", "full_text", "trigram"]
 VectorRoute = Literal["exact", "ann"]
-BRANCHES: Final[tuple[BranchName, ...]] = ("vector", "full_text", "trigram")
 MAX_K: Final = 100
 
 log = get_logger(__name__)

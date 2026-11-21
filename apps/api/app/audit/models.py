@@ -102,4 +102,3 @@ platform_chain_head = Table(
 )
 
 EVENT_COLUMNS = tuple(c.name for c in events.columns)
-PLATFORM_EVENT_COLUMNS = tuple(c.name for c in platform_events.columns)
