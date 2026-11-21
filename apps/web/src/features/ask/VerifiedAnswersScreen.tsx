@@ -16,7 +16,7 @@ import { SearchInput } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { Pager, useCursorStack } from "@/features/students/paging";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { useStaffCan, useStaffMe, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { displayText } from "./answer";
@@ -24,6 +24,7 @@ import {
   ASK_KEYS,
   ASK_PERM,
   useKnowledgeApi,
+  VERIFIED_PAGE_SIZE,
   useVerifiedAnswers,
   type VerifiedAnswer,
   type VerifiedStatus,
@@ -299,9 +300,11 @@ export function VerifiedAnswersScreen() {
           </ul>
         </section>
       ) : null}
-      <Pager
+      <CursorPagination
         label={tl("pagesLabel")}
         page={pages.page}
+        pageSize={VERIFIED_PAGE_SIZE}
+        rowCount={list.status === "ready" ? list.data.data.length : 0}
         onPrevious={pages.hasPrevious ? pages.previous : undefined}
         onNext={
           list.status === "ready" && list.data.next_cursor
