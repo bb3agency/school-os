@@ -26,8 +26,10 @@ WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or delet
    upgrade head`` + audit partitions as ``sos_migrator`` (the compose ``migrate`` job).
 4. ``python -m app.devtools.seed_synthetic``: synthetic data only (invariant 11). Run bare here it
    uses ``--profile none``: schools, structure and staff without students, plus the control plane
-   (operators, plans, subscriptions, invoices, tickets) and the first school's admissions desk;
-   ``make seed-synthetic`` adds students, documents, fees and messaging (``--profile full``).
+   (operators, plans, subscriptions, invoices, tickets, a school group, incidents, restore drills)
+   and the first school's admissions desk, staff register, compliance register, committees, exam
+   schedule and progress cards; ``make seed-synthetic`` adds students, documents, fees, messaging
+   and certificates (``--profile full``).
    The tool refuses outside SOS_ENV=local|ci and re-running it is idempotent. ``--no-seed``
    skips it.
 

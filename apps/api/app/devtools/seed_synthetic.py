@@ -20,7 +20,12 @@ documents service (``--no-documents`` skips them), and fee ledger plus WhatsApp 
 row, billing account and subscription, issued invoices with one paid and one overdue, support
 tickets with a thread, announcements; ``--no-control-plane`` skips it) and the admissions desk
 of the first school (:mod:`app.devtools.admissions_seeder`; ``--no-admissions`` skips it;
-FR-SEED-001..012). For each school a manifest of the injected
+FR-SEED-001..012), the first school's staff register, compliance register and committees
+(:mod:`app.devtools.records_seeder`) and its exam schedule, progress cards, certificates and CBSE
+disclosure draft (:mod:`app.devtools.academics_seeder`; ``--no-school-records`` skips both;
+student steps only with students), and on the control plane a school group, incidents, restore
+drills and an AI answer bundle (:mod:`app.devtools.ops_seeder`; ``--no-operations`` skips it;
+FR-SEED-013..023). For each school a manifest of the injected
 mismatches and the expected findings (admission numbers and rule IDs only) is written to
 ``<out-dir>/manifest-<code>.json`` (default ``.data/synthetic``, git-ignored).
 

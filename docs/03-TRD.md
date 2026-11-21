@@ -2950,6 +2950,28 @@ Gaps the Q3 end-to-end journeys listed. No migration, no new route, no new permi
 
 *As built (wave F13, 2026-11-20):* FR-FEE-281, FR-ONB-031, FR-IAM-031 and FR-MSG-111 are built and tested (`apps/api/tests/fees/test_student_fee_accounts.py`, `tests/golive/test_config.py`, `test_sources.py`, `test_api.py`, `tests/api/test_journey_onboarding.py`, `tests/api/test_invitation_accepted_notice.py`, `tests/notifications/test_templates.py`, `tests/messaging/test_join_slips_chosen.py`; web `features/fees/student-accounts.test.tsx`, `features/golive/golive.test.tsx`, `features/messaging/join-slips.test.tsx`). The OpenAPI document and the generated client gain the optional `student_ids` query parameter (lead regenerates).
 
+### 3.76 Synthetic demo data for the remaining empty screens (FR-SEED-013..023) (wave T1-5; lead decision D100, PO to confirm)
+
+F13-1 listed screens that a fresh local stack still left empty: school groups, incidents, restore drills and AI answer bundles on the operator side; the staff register, holistic progress cards, the compliance register, committees, the exam schedule, certificates and the CBSE disclosure in a school. `make seed-synthetic` now fills them, through each owning module's public functions only (control plane: `platform.groups`, `incidents`, `drills`, `billing`; school: `staff.service`, `compliance.service`, `compliance.committees`, `academics.service` with its subject catalogue and exam schedule, `hpc.service`, `certificates.service`, `disclosure.service`). Code: `app/devtools/ops_seeder.py`, `app/devtools/records_seeder.py`, `app/devtools/academics_seeder.py`. Synthetic data only; local and ci only (FR-SEED-012).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-SEED-013 | Every run MUST leave one synthetic school group (trust) per dataset with its own billing account and the first two schools attached, created by the billing admin through `platform.groups`; a school already in another group is left there. | T |
+| FR-SEED-014 | It MUST leave a closed real P3 incident with no affected school, and a contained drill incident listing the first school (categories and counts only) with the first of two confirmations and one hand-kept drill step, recorded by the platform engineer through `platform.incidents`; it designates a synthetic CERT-In point of contact when none is current. The drill never reaches a school. | T |
+| FR-SEED-015 | It MUST leave two restore drills through `platform.drills`: a passed local drill within its RPO/RTO targets and a failed staging drill with a failed row-count check, found again by their host labels. | T |
+| FR-SEED-016 | It MUST put the smallest published AI answer bundle on the first school's monthly subscription when it has none (trial schools are left alone). | T |
+| FR-SEED-017 | The first school MUST have the staff register on and people with and without a login (one who left), UDISE+ fields complete for one teacher, police and psychometric verifications in every safety state (clear, due soon, lapsed, pending, missing) and trainings with attendees, through `staff.service`; no phone numbers. | T |
+| FR-SEED-018 | The first school MUST have compliance certificates: one valid, one expiring within the catalogue's `expiring_days`, one expired and one with no expiry (synthetic reference numbers and issuers), through `compliance.service`; the other catalogue kinds stay missing. | T |
+| FR-SEED-019 | The first school MUST have a School Safety Committee (staff and a typed parent member, a recent meeting with minutes and an action point) and a PTA whose term ends soon and whose only meeting is overdue, through `compliance.committees`; adults only, no phone numbers. | T |
+| FR-SEED-020 | The first school MUST have the board's default subjects for Classes VI-X and a synthetic half-yearly exam with two rooms and a schedule of four forenoon papers per class on working days (no seating plan). | T |
+| FR-SEED-021 | The first school MUST have holistic progress cards on with the suggested format for Classes I-VIII; when it has students, one Term 1 teacher domain of the first section with students is keyed in and its batch generated, waiting for the principal's approval. | T |
+| FR-SEED-022 | When the first school has students, two bonafide certificates and one study certificate (no approval needed) MUST be issued to students not blocked by an open data-quality finding, through `certificates.service`. | T |
+| FR-SEED-023 | When the first school's boards include CBSE, a CBSE disclosure draft with synthetic values MUST be saved; nothing is published. Schools without CBSE are skipped. | T |
+
+Steps that need students skip cleanly under `--profile none` (what `make dev-host` runs). A second run adds nothing (FR-SEED-010). `--no-school-records` skips FR-SEED-017..023 and `--no-operations` skips FR-SEED-013..016 (`--no-control-plane` skips both of the latter's parents).
+
+*As built (wave T1-5, 2026-11-21):* FR-SEED-013..023 are built and tested in `apps/api/tests/devtools/test_seed_operations.py`, `test_seed_records.py` and `test_seed_academics.py`. Lead decision D100, PO to confirm: the drill incident's second confirmation is left open, because the two-person rule accepts only an approver whose role is at least seven days old, which a freshly seeded operator never is; the synthetic plan has no CBSE school (`plan.BOARDS_V1` is BSEAP and CISCE, unchanged to keep the dataset stable), so the disclosure screen stays empty on a default seed and FR-SEED-023 is exercised by a test that switches a school's board to CBSE.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
