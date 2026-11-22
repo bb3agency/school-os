@@ -1,5 +1,6 @@
 import * as z from "@/lib/zod";
 import { DEVICE_DRAFT_PREFIX, deviceDraftKeys, draftStorage } from "@/lib/device-drafts";
+import { UUID_PATTERN } from "@/lib/validation";
 import { ATTENDANCE_STATUSES, type AttendanceStatus } from "./data";
 
 /**
@@ -16,8 +17,11 @@ const KIND = "attendance";
 const KEY_PREFIX = `${DEVICE_DRAFT_PREFIX}${KIND}.`;
 const HOUR_MS = 3_600_000;
 
+// FR-ATT-083 (D95): ids are UUIDs, so a name typed where an id goes is refused, not written.
+const id = z.string().regex(UUID_PATTERN);
+
 const entrySchema = z.object({
-  student_id: z.string().min(1).max(64),
+  student_id: id,
   status: z.enum(ATTENDANCE_STATUSES as [AttendanceStatus, ...AttendanceStatus[]]),
   expected_version: z.number().int().min(0),
 });
@@ -25,8 +29,8 @@ const entrySchema = z.object({
 const draftSchema = z.object({
   v: z.literal(1),
   /** The membership that marked it (an id, never a name). */
-  owner: z.string().min(1).max(64),
-  section: z.string().min(1).max(64),
+  owner: id,
+  section: id,
   /** Not personal data: "9A" (shown in the "not saved yet" list). */
   section_label: z.string().max(80),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

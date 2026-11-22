@@ -32,6 +32,7 @@ import { formatDate } from "@/lib/format";
 import { zodErrorKeys } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { UUID_PATTERN } from "@/lib/validation";
 import {
   KEYS,
   PERM,
@@ -203,7 +204,8 @@ const cellId = (studentId: string) => `marks-${studentId}`;
  * no names, roll or admission numbers.
  */
 const MARKS_DRAFT_SCREEN = "marks";
-const DRAFT_ID = /^[A-Za-z0-9-]{1,64}$/;
+// FR-ATT-083 (D95): student ids are UUIDs, so a name in place of an id is refused.
+const DRAFT_ID = UUID_PATTERN;
 const DRAFT_SUBJECT = /^[\p{L}\p{N} .&()/-]{0,60}$/u;
 const DRAFT_MAX = /^[\d.]{0,8}$/;
 const DRAFT_VALUE = /^(?:[Aa][Bb]|\d{1,4}(?:\.\d{0,2})?|\.\d{1,2})$/;
