@@ -16527,6 +16527,7 @@
     "meetingDescription": "{date}, {from} to {to}, {minutes} minutes per family. Report cards for {period}.",
     "sectionCounts": "{slots} of {students} with a slot · {came} came · {missed} did not come",
     "chooseSection": "Section",
+    "sectionPlaceholder": "Choose a section",
     "periods": {
       "T1": "Term 1",
       "T2": "Term 2",

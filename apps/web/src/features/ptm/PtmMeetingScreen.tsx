@@ -689,7 +689,6 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
   const event = usePtmEvent(ptmId);
   const [chosen, setChosen] = useState("");
   const [cancelling, setCancelling] = useState(false);
-  const ti = useTranslations("insights");
   const data = event.status === "ready" ? event.data : null;
   // FR-UX-SEL-001: one section opens by itself; with several the person picks (never the first).
   const sectionId =
@@ -755,7 +754,7 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
               <SelectField
                 label={t("chooseSection")}
                 value={sectionId}
-                placeholder={ti("chooseSection")}
+                placeholder={t("sectionPlaceholder")}
                 options={e.sections.map((s) => ({ value: s.section_id, label: s.label }))}
                 onChange={(ev) => setChosen(ev.target.value)}
                 className="max-w-xs"
