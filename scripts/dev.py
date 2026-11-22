@@ -3,6 +3,11 @@
     make dev-host            (or: .venv/Scripts/python scripts/dev.py   on Windows)
     make dev-host ARGS=--raw   every log line exactly as the service printed it
     make dev-stop              stop the backing containers (data volumes are kept)
+    make dev-restamp-issuer    after the sign-in port moved: synthetic and demo staff follow it
+
+When the host worker cannot print PDFs (Playwright's Chromium build for the project Python is
+missing), the start-up prints the install command (``uv run python -m playwright install
+chromium``) and carries on; it never downloads anything itself (FR-DEMO-042).
 
 WHY THIS EXISTS NEXT TO ``make dev``. ``make dev`` builds images and runs everything in
 containers, which is what CI and the dedicated hosts do and stays the reference. For day-to-day
@@ -20,8 +25,8 @@ PORTS. The api, web and OIDC stub ports come from ``SOS_API_PORT`` / ``SOS_WEB_P
 and JWKS URLs, ``API_INTERNAL_URL``, ``APP_BASE_URL`` and any other loopback origin of the web app
 or the stub found in ``.env``, the sign-in cheat sheet. An unset or busy port is replaced by the
 next free one above the default and saved in ``.env`` (``choose_ports``; the sign-in port only
-with a warning to run make demo-reset, never silently); ``SOS_AUTO_PORTS=0`` stops with the
-variable to set instead.
+with a warning to run make dev-restamp-issuer or make demo-reset, never silently);
+``SOS_AUTO_PORTS=0`` stops with the variable to set instead.
 
 WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or deletes anything):
 
@@ -129,16 +134,58 @@ def emit(line: str) -> None:
         print(line, flush=True)
 
 
-def step(label: str, command: list[str], env: dict[str, str], cwd: Path = ROOT) -> bool:
-    """Run a setup step; print its output only if it failed."""
+AGAIN = "then run the same command again"
+# What to do next when a setup step fails, in one plain sentence for whoever is at the keyboard
+# (often a presenter, not a developer; FR-DEMO-043). Keyed by the step's label.
+STEP_HINTS = {
+    "buckets": "The file store did not answer: restart Docker Desktop, " + AGAIN + ".",
+    "database roles (bootstrap.sql)": (
+        "The database did not answer: check that Docker Desktop is running, " + AGAIN + "."
+    ),
+    "alembic upgrade head": (
+        "The database could not be brought up to date: check that Docker Desktop is running, "
+        + AGAIN
+        + "; if it fails again, send the lines above to the developer."
+    ),
+    "audit partitions": "The database could not be prepared: " + AGAIN + ".",
+    "synthetic schools": (
+        "The synthetic schools were not finished: run make seed-synthetic, it carries on where "
+        "it stopped."
+    ),
+    "demo school": (
+        "The demo school was not finished: run make demo-reset to start again from a clean demo "
+        "school."
+    ),
+    "sign-in addresses": (
+        "The sign-in addresses were not updated: check that Docker Desktop is running, "
+        + AGAIN
+        + "."
+    ),
+}
+
+
+def step(
+    label: str,
+    command: list[str],
+    env: dict[str, str],
+    cwd: Path = ROOT,
+    stdin: str | None = None,
+) -> bool:
+    """Run a setup step; print its output only if it failed, then what to do next."""
     print(f"  {label}...", end="", flush=True)
-    done = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True, check=False)
+    done = subprocess.run(
+        command, cwd=cwd, env=env, capture_output=True, text=True, check=False, input=stdin
+    )
     if done.returncode == 0:
         print(paint(" ok", "32"))
         return True
     print(paint(" failed", "1;31"))
-    for line in (done.stdout + done.stderr).strip().splitlines()[-20:]:
+    output = (done.stdout + done.stderr).strip()
+    for line in output.splitlines()[-20:]:
         print(f"      {line}")
+    hint = STEP_HINTS.get(label)
+    if hint and hint not in output:
+        print(paint(f"  {hint}", "1;31"))
     return False
 
 
@@ -297,9 +344,35 @@ def container_ports(compose: list[str], env: dict[str, str]) -> set[int]:
     return {int(p) for p in re.findall(r'"PublishedPort":\s*(\d+)', done.stdout)} - {0}
 
 
+SETUP_STOPPED = "  Setup stopped: do what the red line above says, " + AGAIN + "."
+DOCKER_MISSING = "  Docker is not installed or not on PATH: install Docker Desktop, " + AGAIN + "."
+DOCKER_STOPPED = (
+    "  Docker Desktop is not running: start it, wait until it says it is running, " + AGAIN + "."
+)
+
+
+def docker_running(env: Mapping[str, str]) -> bool:
+    """The Docker engine answers (Docker Desktop started, not only installed)."""
+    try:
+        done = subprocess.run(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            env=dict(env),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0 and bool(done.stdout.strip())
+
+
 def start_backing(env: dict[str, str]) -> bool:
     if shutil.which("docker") is None:
-        print(paint("  docker is not on PATH: start Docker Desktop, then retry.", "1;31"))
+        print(paint(DOCKER_MISSING, "1;31"))
+        return False
+    if not docker_running(env):
+        print(paint(DOCKER_STOPPED, "1;31"))
         return False
     compose = COMPOSE
     ours = container_ports(compose, env)
@@ -322,6 +395,7 @@ def start_backing(env: dict[str, str]) -> bool:
     missing = [f"{n} :{p}" for n, p in store_ports(env).items() if not listening(p)]
     if missing:
         print(paint(f"  not reachable from the host: {', '.join(missing)}", "1;31"))
+        print(paint("  Restart Docker Desktop, " + AGAIN + ".", "1;31"))
         return False
     return True
 
@@ -583,10 +657,11 @@ def choose_ports(
     whose default is busy gets the next free port above the default, saved to .env. A saved api
     or web port that is busy now is picked again the same way. The OIDC port is never changed
     silently, because every person is tied to the issuer URL (ADR-0023): an unset one that has to
-    move is saved with a warning to run make demo-reset, and a saved one that is busy stops with
-    a hint. ``pick_app=False`` (the seed commands, which may run beside make dev-host) leaves the
-    api and web ports as they are. Never one of the other app ports, Postgres, Valkey or S3.
-    Raises PortError for a value that is not a port.
+    move is saved with a warning to run make dev-restamp-issuer (FR-DEMO-041) or make
+    demo-reset, and a saved one that is busy stops with a hint. ``pick_app=False`` (the seed
+    commands, which may run beside make dev-host) leaves the api and web ports as they are.
+    Never one of the other app ports, Postgres, Valkey or S3. Raises PortError for a value that
+    is not a port.
     """
     explicit = {
         key: _port(dict(env), var, default)
@@ -613,7 +688,7 @@ def choose_ports(
             plan.error = (
                 f"the sign-in port :{saved} (SOS_OIDC_PORT in .env) is taken ({why}). It is not "
                 "changed automatically because people sign in through it: free it, or set "
-                "SOS_OIDC_PORT to a free port and run make demo-reset."
+                "SOS_OIDC_PORT to a free port and run make dev-restamp-issuer (or make demo-reset)."
             )
             plan.ports[key] = saved
             continue
@@ -639,8 +714,9 @@ def choose_ports(
         )
         if key == "oidc":
             plan.warnings.append(
-                f"the sign-in port changed from {current} to {new}: run make demo-reset (and "
-                "make seed-synthetic if you use the synthetic schools) before signing in"
+                f"the sign-in port changed from {current} to {new}: run make dev-restamp-issuer "
+                "before signing in (it keeps every school as it is), or make demo-reset for a "
+                "fresh demo school"
             )
     return plan
 
@@ -826,7 +902,7 @@ def seed_only(argv: list[str]) -> int:
     if env is None:
         return 2
     if not start_backing(env) or not prepare(env, seed=False):
-        print(paint("  Setup failed: fix the above, then retry.", "1;31"))
+        print(paint(SETUP_STOPPED, "1;31"))
         return 2
     command = [PY, "-m", "app.devtools.seed_synthetic", *seed_args(argv)]
     if not step("synthetic schools", command, env, API_DIR):
@@ -844,7 +920,7 @@ def demo_only(argv: list[str]) -> int:
     if env is None:
         return 2
     if not start_backing(env) or not prepare(env, seed=False):
-        print(paint("  Setup failed: fix the above, then retry.", "1;31"))
+        print(paint(SETUP_STOPPED, "1;31"))
         return 2
     command = [PY, "-m", "app.devtools.seed_demo", *seed_args(argv)]
     if not step("demo school", command, env, API_DIR):
@@ -854,11 +930,80 @@ def demo_only(argv: list[str]) -> int:
     return 0
 
 
+def admin_database_url(env: Mapping[str, str]) -> str:
+    """The database admin connection of the local Postgres container (compose: user postgres,
+    SOS_DB_ADMIN_PASSWORD). Handed to a child on stdin only, never on its command line."""
+    pg = store_ports(dict(env))["Postgres"]
+    password = env.get("SOS_DB_ADMIN_PASSWORD", "")
+    return f"postgresql+psycopg://postgres:{password}@127.0.0.1:{pg}/schoolos"
+
+
+def restamp_only(argv: list[str]) -> int:
+    """``make dev-restamp-issuer`` (FR-DEMO-041): tie the synthetic and demo staff to the current
+    sign-in address after the sign-in port moved, keeping every school as it is. The tool itself
+    refuses outside local/ci and touches only synthetic schools."""
+    env = preflight(check_ports=False)
+    if env is None:
+        return 2
+    if not start_backing(env) or not prepare(env, seed=False):
+        print(paint(SETUP_STOPPED, "1;31"))
+        return 2
+    command = [PY, "-m", "app.devtools.restamp_issuer", "--admin-database-url", "-"]
+    command += seed_args(argv)
+    if not step("sign-in addresses", command, env, API_DIR, stdin=admin_database_url(env) + "\n"):
+        return 1
+    print(f"  Sign-in addresses now follow {env.get('SOS_OIDC_ISSUER', '')}.")
+    print_sign_in(env)
+    return 0
+
+
+# --- PDF browser (the worker prints certificates, report cards and invoices) -------------------
+
+PDF_BROWSER = """
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    print(p.chromium.executable_path)
+"""
+PDF_INSTALL = "uv run python -m playwright install chromium"
+
+
+def pdf_browser_missing(executable: str) -> bool:
+    """True when the Chromium build this Playwright version needs, or its headless shell (what
+    a headless launch starts), is not on this machine. ``executable`` is Playwright's own path
+    (``.../ms-playwright/chromium-<rev>/chrome-<os>/chrome[.exe]``)."""
+    exe = Path(executable.strip())
+    if not executable.strip() or not exe.is_file():
+        return True
+    build = exe.parent.parent  # chromium-<rev>
+    revision = build.name.rpartition("-")[2]
+    return not (build.parent / f"chromium_headless_shell-{revision}").is_dir()
+
+
+def check_pdf_browser(env: dict[str, str]) -> bool:
+    """Warn (never stop, never download) when the host worker cannot print PDFs (FR-DEMO-042)."""
+    done = subprocess.run(
+        [PY, "-c", PDF_BROWSER], cwd=API_DIR, env=env, capture_output=True, text=True, check=False
+    )
+    if done.returncode == 0 and not pdf_browser_missing(done.stdout):
+        return True
+    print(
+        paint(
+            "  WARNING: PDFs (certificates, report cards, invoices) cannot be printed on this "
+            "machine: the browser that prints them is not installed.",
+            "1;33",
+        )
+    )
+    print(paint(f"  To install it (a one-time download), run: {PDF_INSTALL}", "1;33"))
+    return False
+
+
 def main() -> int:
     if "--seed-only" in sys.argv:
         return seed_only(sys.argv)
     if "--demo-only" in sys.argv:
         return demo_only(sys.argv)
+    if "--restamp-only" in sys.argv:
+        return restamp_only(sys.argv)
     raw = "--raw" in sys.argv
     seed = "--no-seed" not in sys.argv
     if isinstance(sys.stdout, io.TextIOWrapper):
@@ -870,8 +1015,9 @@ def main() -> int:
         return 2
     print(paint("SchoolOS dev (host processes)", "1"))
     if not start_backing(env) or not prepare(env, seed=seed):
-        print(paint("  Setup failed: fix the above, then retry.", "1;31"))
+        print(paint(SETUP_STOPPED, "1;31"))
         return 2
+    check_pdf_browser(env)
     schedule_dir = Path(tempfile.mkdtemp(prefix="schoolos-beat-"))
     procs: Running = []
     try:

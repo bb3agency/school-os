@@ -8,6 +8,7 @@ from the Makefile had no database URL or local-dev master key. It now goes throu
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import sys
 from collections.abc import Callable
@@ -431,14 +432,15 @@ def test_FR_DEMO_038_an_oidc_change_warns_and_a_saved_one_is_never_moved() -> No
     assert plan.ports["oidc"] == 8081
     assert plan.save == {"SOS_OIDC_PORT": "8081"}
     assert plan.warnings == [
-        "the sign-in port changed from 8080 to 8081: run make demo-reset (and make "
-        "seed-synthetic if you use the synthetic schools) before signing in"
+        "the sign-in port changed from 8080 to 8081: run make dev-restamp-issuer before signing "
+        "in (it keeps every school as it is), or make demo-reset for a fresh demo school"
     ]
     # People are tied to a saved sign-in port: busy means stop with a hint, never a silent move.
     plan = dev.choose_ports({"SOS_OIDC_PORT": "8081"}, app_busy=_busy(), stub_busy=_busy(8081))
     assert plan.error is not None
     assert "SOS_OIDC_PORT" in plan.error
     assert "make demo-reset" in plan.error
+    assert "make dev-restamp-issuer" in plan.error  # FR-DEMO-041: the alternative to a reset
     assert plan.save == {}
 
 
@@ -529,3 +531,117 @@ def test_FR_DEMO_038_auto_ports_off_refuses_and_writes_nothing(
     assert dev.preflight() is None
     assert "set SOS_API_PORT in .env" in capsys.readouterr().out
     assert (tmp_path / ".env").read_text(encoding="utf-8") == body
+
+
+# --- T2 robustness: restamp, PDF browser, plain next steps (FR-DEMO-041..043) -------------------
+
+
+def test_FR_DEMO_041_restamp_target_hands_the_admin_url_on_stdin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dev = _dev()
+    seen: dict[str, object] = {}
+    env = {"SOS_DB_ADMIN_PASSWORD": "dev-only-admin", "SOS_DB_PORT": "5434"}
+    monkeypatch.setattr(dev, "preflight", lambda check_ports=True: dict(env))
+    monkeypatch.setattr(dev, "start_backing", lambda e: True)
+    monkeypatch.setattr(dev, "prepare", lambda e, seed: True)
+    monkeypatch.setattr(dev, "print_sign_in", lambda e: None)
+
+    def fake_step(
+        label: str,
+        command: list[str],
+        env: dict[str, str],
+        cwd: Path = ROOT,
+        stdin: str | None = None,
+    ) -> bool:
+        seen.update(label=label, command=command, stdin=stdin)
+        return True
+
+    monkeypatch.setattr(dev, "step", fake_step)
+    assert dev.restamp_only(["dev.py", "--restamp-only", "--", "--dry-run"]) == 0
+    command = seen["command"]
+    assert isinstance(command, list)
+    assert command[1:3] == ["-m", "app.devtools.restamp_issuer"]
+    assert command[-3:] == ["--admin-database-url", "-", "--dry-run"]
+    assert not any("dev-only-admin" in part for part in command)  # never on the command line
+    url = "postgresql+psycopg://postgres:dev-only-admin@127.0.0.1:5434/schoolos"
+    assert seen["stdin"] == url + "\n"
+    assert "dev-restamp-issuer" in _make_targets()
+
+
+def test_FR_DEMO_042_pdf_browser_detection(tmp_path: Path) -> None:
+    dev = _dev()
+    exe = tmp_path / "chromium-1194" / "chrome-win" / "chrome.exe"
+    assert dev.pdf_browser_missing(str(exe))  # not installed
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    assert dev.pdf_browser_missing(str(exe))  # no headless shell of the same build
+    (tmp_path / "chromium_headless_shell-1194").mkdir()
+    assert not dev.pdf_browser_missing(f"{exe}\n")
+    assert dev.pdf_browser_missing("")
+
+
+def test_FR_DEMO_042_missing_browser_prints_the_command_and_downloads_nothing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    dev = _dev()
+    calls: list[list[str]] = []
+
+    class Done:
+        returncode = 0
+        stdout = str(tmp_path / "chromium-1194" / "chrome-win" / "chrome.exe")
+
+    def fake_run(command: list[str], **kwargs: object) -> Done:
+        calls.append(command)
+        return Done()
+
+    monkeypatch.setattr(dev.subprocess, "run", fake_run)
+    assert dev.check_pdf_browser({}) is False
+    out = capsys.readouterr().out
+    assert "uv run python -m playwright install chromium" in out
+    assert len(calls) == 1
+    assert "install" not in " ".join(calls[0])  # it only asks Playwright where the browser is
+
+
+def test_FR_DEMO_043_docker_not_running_says_start_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = _dev()
+    monkeypatch.setattr(dev.shutil, "which", lambda name: "docker")
+    monkeypatch.setattr(dev, "docker_running", lambda env: False)
+    assert dev.start_backing({}) is False
+    out = capsys.readouterr().out
+    assert "Docker Desktop is not running: start it" in out
+    assert "run the same command again" in out
+
+
+def test_FR_DEMO_043_a_failed_step_ends_with_one_next_step(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    dev = _dev()
+    fail = [sys.executable, "-c", "import sys; print('boom'); sys.exit(1)"]
+    assert dev.step("demo school", fail, dict(os.environ)) is False
+    out = capsys.readouterr().out
+    assert "boom" in out
+    assert out.count("run make demo-reset") == 1
+    # The tool already said it: not printed twice.
+    said = dev.STEP_HINTS["demo school"]
+    echo = [sys.executable, "-c", f"import sys; print({said!r}); sys.exit(1)"]
+    assert dev.step("demo school", echo, dict(os.environ)) is False
+    assert capsys.readouterr().out.count(said) == 1
+
+
+def test_FR_DEMO_043_every_setup_step_has_a_next_step() -> None:
+    dev = _dev()
+    for label in (
+        "buckets",
+        "database roles (bootstrap.sql)",
+        "alembic upgrade head",
+        "audit partitions",
+        "synthetic schools",
+        "demo school",
+        "sign-in addresses",
+    ):
+        hint = dev.STEP_HINTS[label]
+        assert hint.endswith("."), label
+    assert "run the same command again" in dev.SETUP_STOPPED
