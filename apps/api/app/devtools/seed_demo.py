@@ -144,6 +144,11 @@ def next_generation(tenants: Sequence[DemoTenant], *, after_reset: bool) -> int:
     return max(t.generation for t in tenants) + 1
 
 
+def _plus(total: dict[str, int], more: dict[str, int]) -> dict[str, int]:
+    """``more`` added to the counts already in ``total`` (two steps may create the same kind)."""
+    return {k: total.get(k, 0) + v for k, v in more.items()}
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -166,10 +171,14 @@ def main(
     from app.core.errors import DomainError  # noqa: PLC0415
     from app.core.logging import get_logger  # noqa: PLC0415
     from app.devtools import (  # noqa: PLC0415
+        academics_seeder,
+        admissions_seeder,
         demo,
+        demo_modules,
         demo_seeder,
         finance_seeder,
         manifest,
+        records_seeder,
         seeder,
         student_seeder,
     )
@@ -208,9 +217,24 @@ def main(
             students=options,
         )
         scenario = demo_seeder.seed_scenario(school)
+        # Wave F14 (FR-DEMO-021..034): the newer modules, through the T1 seeders where they fit.
+        scenario.update(_plus(scenario, demo_modules.prepare_school(school)))
+        scenario.update(_plus(scenario, admissions_seeder.seed_enquiries(school, seed=seed)))
+        scenario.update(_plus(scenario, records_seeder.seed_records(school, seed=seed)))
+        scenario.update(_plus(scenario, academics_seeder.seed_academics(school, seed=seed)))
+        scenario.update(
+            _plus(
+                scenario,
+                demo_modules.seed_modules(
+                    school, uploader=None if args.no_documents else options.uploader
+                ),
+            )
+        )
+        scenario = {k: v for k, v in sorted(scenario.items()) if v}
     except (
         seeder.SeedError,
         demo_seeder.DemoSeedError,
+        demo_modules.DemoModulesError,
         demo.DemoPlanError,
         RuntimeError,
         DomainError,
@@ -222,6 +246,7 @@ def main(
     tenant.created.update(scenario)
     tenant.counts.update(finance_seeder.counts(school.tenant_id))
     tenant.counts.update(demo_seeder.counts(school.tenant_id))
+    tenant.counts.update(demo_modules.counts(school.tenant_id))
     if scenario and tenant.outcome == "unchanged":
         tenant.outcome = "updated"
     result = summary.as_json()

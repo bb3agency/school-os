@@ -519,8 +519,9 @@ def _seed_students(plan: TenantPlan, summary: TenantSummary, options: StudentOpt
         _seed_fees_messaging(plan, summary)
 
 
-def actor(plan: TenantPlan, role: str) -> finance_seeder.Actor:
-    spec = next(s for s in plan.staff if s.role == role and s.ordinal == 1)
+def actor(plan: TenantPlan, role: str, *, ordinal: int = 1) -> finance_seeder.Actor:
+    """A synthetic member as an actor (``ordinal``: which one of the role, e.g. a class teacher)."""
+    spec = next(s for s in plan.staff if s.role == role and s.ordinal == ordinal)
     with tenant_session(plan.tenant_id) as session:
         member = _members_by_email(session).get(spec.email)
     if member is None or member.status != "active":
