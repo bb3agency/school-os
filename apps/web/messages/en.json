@@ -7574,6 +7574,26 @@
         "closed_flags": {
           "name": "Closed follow-up flags",
           "about": "Early-warning flags and what was done about them. Deleted a year after the flag is closed; open flags are kept."
+        },
+        "kb_gaps": {
+          "name": "Unanswered questions",
+          "about": "Questions Ask the school could not answer, kept without who asked. Counted from when the question was last asked or closed."
+        },
+        "wellbeing_referrals": {
+          "name": "Wellbeing referrals",
+          "about": "Referrals of a student to a counsellor or service. Deleted a year after the student leaves."
+        },
+        "staff_verifications": {
+          "name": "Staff verification status",
+          "about": "Verification status of staff members. Deleted 3 years after the person leaves."
+        },
+        "fee_followups": {
+          "name": "Fee follow-up log",
+          "about": "Calls and visits about a family's fee dues. Deleted 3 years after the entry, once the school year has ended."
+        },
+        "admission_enquiries": {
+          "name": "Admission enquiries",
+          "about": "Admission enquiries. A year after the admission season closes, enquiries that did not lead to an admission are deleted and admitted ones lose their contact details."
         }
       },
       "shortenTitle": "Shorten the retention periods?",

@@ -50,6 +50,11 @@ export const CATEGORY_ORDER = [
   "kb_queries",
   "behaviour_notes",
   "closed_flags",
+  "kb_gaps",
+  "wellbeing_referrals",
+  "staff_verifications",
+  "fee_followups",
+  "admission_enquiries",
   "audit_events",
 ] as const;
 
