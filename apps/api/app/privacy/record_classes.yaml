@@ -659,10 +659,23 @@ classes:
     erasure: allowed
     source: Tapped by parents on the school's WhatsApp absence message
 
+  # F14 (lead decision D101, PO to confirm): a join code is printed for one guardian, so it is
+  # about that guardian (it was catalogued as set-up before).
+  message_join_codes:
+    label: WhatsApp join slips
+    owner: messaging
+    tables: [msg.join_codes]
+    classification: C2
+    docs_row: WhatsApp join slips
+    retention: 30 days after the code expires
+    basis: A slip printed for one parent so they can join the school's WhatsApp messages; only a fingerprint of the code is kept, with when it was printed, its categories and when it was used.
+    erasure: allowed
+    source: Printed by the school office
+
   messaging_setup:
     label: WhatsApp set-up
     owner: messaging
-    tables: [msg.accounts, msg.settings, msg.templates, msg.join_codes]
+    tables: [msg.accounts, msg.settings, msg.templates]
     classification: C1
     docs_row: School structure, settings and keys
     retention: Life of the school

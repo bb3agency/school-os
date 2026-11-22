@@ -1405,15 +1405,43 @@ def seats_of_student(session: Session, student_id: uuid.UUID) -> list[StudentSea
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class MemberDuty:
+    exam_name: str
+    sits_on: dt.date
+    session_label: str
+    room_name: str
+
+
+def duties_of_member_report(session: Session, membership_id: uuid.UUID) -> list[MemberDuty]:
+    """A staff member's invigilation duties, newest first (the DPDP access report, F14 lead
+    decision D101; no permission check: the privacy module checked its own)."""
+    found = repo.duties_of_member(session, membership_id)
+    names = {
+        k: v.name for k, v in repo.rooms_by_id(session, {d.room_id for d, _, _ in found}).items()
+    }
+    return [
+        MemberDuty(
+            exam_name=exam.name,
+            sits_on=plan.sits_on,
+            session_label=_session_label(plan.session),
+            room_name=names.get(duty.room_id, "-"),
+        )
+        for duty, plan, exam in reversed(found)
+    ]
+
+
 __all__ = [
     "CLASS_KEY",
     "HALL_TICKETS_KIND",
     "MANAGE",
     "READ",
+    "MemberDuty",
     "StudentSeat",
     "create_plan",
     "create_room",
     "door_lists_page",
+    "duties_of_member_report",
     "duty_chart_page",
     "get_plan",
     "get_schedule",

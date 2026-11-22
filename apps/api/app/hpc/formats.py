@@ -15,6 +15,8 @@ Rules checked at load:
 - text items carry ``max_length`` (at most :data:`MAX_TEXT`); level items carry none;
 - no label asks for a peer's name or an identifier (:data:`_IDENTIFYING_WORDS`): the peer who
   gave a view is never recorded (ADR-0066 decision 3);
+- the ``peer`` part carries level items only (F14, lead decision D101): a typed peer view could
+  name the classmate who gave it, and the student's access report shows every entry;
 - ``verified`` is stated (false until a person checked the official PARAKH card).
 """
 
@@ -112,6 +114,8 @@ class Part(_Frozen):
     def _keys(self) -> Part:
         _plain(self.title, f"part {self.key}")
         _unique([d.key for d in self.domains], f"part {self.key}")
+        if self.key == "peer" and any(i.type != "level" for d in self.domains for i in d.items):
+            raise ValueError("the peer part takes levels only (a typed view could name a peer)")
         return self
 
     def domain(self, key: str) -> Domain | None:

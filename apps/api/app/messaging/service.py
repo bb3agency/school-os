@@ -2611,13 +2611,18 @@ def student_absence_replies(
 # --- retention (FR-MSG-023) -------------------------------------------------------------------
 
 
-# Retention step -> (hold-check job name, record class); join codes are setup, not about people.
+# Retention step -> (hold-check job name, record class). F14 (D101): join codes are about one
+# guardian (``message_join_codes``) and old change-of-number slips (``contact_changes``) are
+# deleted only when their class is not held. ``contact_changes_expired`` deletes no row: it
+# closes slips past their date and drops the pending new number, as a decision would (FP-06).
 _HELD_BY: Final[dict[str, tuple[str, str]]] = {
     "provider_events": ("messaging.purge_expired.inbound", "message_inbound"),
     "inbound_events": ("messaging.purge_expired.inbound", "message_inbound"),
     "message_vars": ("messaging.purge_expired", "messages"),
     "absence_replies": ("messaging.purge_expired.replies", "message_replies"),
     "messages": ("messaging.purge_expired", "messages"),
+    "join_codes": ("messaging.purge_expired.join_codes", "message_join_codes"),
+    "contact_changes": ("messaging.purge_expired.contact_changes", "contact_changes"),
 }
 
 

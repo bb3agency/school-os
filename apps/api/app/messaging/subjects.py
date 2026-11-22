@@ -17,6 +17,12 @@ rows (template, status, dates) stay as evidence until their 13-month retention.
 ``message_replies`` (guardian or student; FP-09, FR-MSG-073): their quick replies to absence
 messages are deleted; tasks they created stay (the school's own to-dos). Counts cover only rows
 that change.
+
+**Join slips** (F14, lead decision D101, PO to confirm): ``msg.join_codes`` holds one printed
+code per guardian (only its SHA-256), so it is about that guardian (record class
+``message_join_codes``). The report shows when each slip was printed, its categories, until when
+it was valid and when it was used (never the code or its hash); erasure deletes every code
+printed for the guardian (the opt-in decisions it led to are their own class).
 """
 
 from __future__ import annotations
@@ -48,6 +54,8 @@ INBOUND_CLASS: Final = "message_inbound"
 CONTACT_CLASS: Final = "contact_changes"
 CONTACT_COLUMNS: Final = ("Slip printed on", "Status", "Request sent on")
 REPLIES_CLASS: Final = "message_replies"
+JOIN_CLASS: Final = "message_join_codes"
+JOIN_COLUMNS: Final = ("Printed on", "Categories", "Valid until", "Used on")
 REPLY_COLUMNS: Final = ("Absence date", "Answer", "Answered on")
 _REPLIES: Final = {
     "on_leave": "On leave, the school knows (the school checks)",
@@ -216,6 +224,29 @@ def _replies(
     )
 
 
+def _join_codes(session: Session, guardian_id: uuid.UUID) -> ReportSection | None:
+    found = repo.join_codes_of_guardian(session, guardian_id, MAX_SECTION_ROWS + 1)
+    if not found:
+        return None
+    rows = [
+        (
+            fmt_date(r.created_at.astimezone(IST).date()),
+            ", ".join(humanise(c) for c in r.categories),
+            fmt_date(r.expires_at.astimezone(IST).date()),
+            fmt_date(r.used_at.astimezone(IST).date()) if r.used_at else "",
+        )
+        for r in found
+    ]
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=JOIN_CLASS,
+        title="WhatsApp join slips printed for you",
+        columns=JOIN_COLUMNS,
+        rows=tuple(kept),
+        note=note or "The code on a slip is never kept, only a fingerprint of it.",
+    )
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """Opt-ins, messages and reply kinds of a guardian; messages about a student; [] for staff
     members or when nothing is held."""
@@ -226,6 +257,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
             _inbound(session, subject.id),
             _contact_changes(session, subject.id),
             _replies(session, guardian_id=subject.id),
+            _join_codes(session, subject.id),
         ]
     elif subject.kind == "student":
         sections = [
@@ -363,6 +395,24 @@ def _erase_replies(session: Session, subject: Subject, *, dry_run: bool) -> Eras
     return ErasureOutcome(class_key=REPLIES_CLASS, count=erased)
 
 
+def _erase_join_codes(session: Session, guardian_id: uuid.UUID, *, dry_run: bool) -> ErasureOutcome:
+    """D101: every join-slip code printed for the guardian is deleted (used or not)."""
+    if dry_run:
+        return ErasureOutcome(
+            class_key=JOIN_CLASS, count=repo.count_join_codes_of_guardian(session, guardian_id)
+        )
+    erased = repo.delete_join_codes_of_guardian(session, guardian_id)
+    if erased:
+        _audit(
+            session,
+            "messaging.join_codes.erased",
+            "guardian",
+            guardian_id,
+            {"codes": erased, "reason": REASON},
+        )
+    return ErasureOutcome(class_key=JOIN_CLASS, count=erased)
+
+
 def erase_for_subject(
     session: Session, subject: Subject, class_keys: Collection[str], *, dry_run: bool
 ) -> list[ErasureOutcome]:
@@ -381,6 +431,8 @@ def erase_for_subject(
         out.append(_withdraw_contact_changes(session, subject.id, dry_run=dry_run))
     if REPLIES_CLASS in keys:
         out.append(_erase_replies(session, subject, dry_run=dry_run))
+    if subject.kind == "guardian" and JOIN_CLASS in keys:
+        out.append(_erase_join_codes(session, subject.id, dry_run=dry_run))
     return out
 
 
