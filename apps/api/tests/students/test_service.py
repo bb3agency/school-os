@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import uuid
 from typing import Any
@@ -478,7 +479,11 @@ def test_US_301_AC3_reveal_is_audited_without_the_value(
     assert (out.value, out.display, out.source) == ("4821", "XXXX XXXX 4821", "aadhaar_as_printed")
     ev = events(admin_engine, world, "student.sensitive_revealed", shared["s9a"])[-1]
     assert ev["summary"]["attribute_key"] == "aadhaar_last4"
-    assert "4821" not in str(ev)
+    # Ids are random hex and may contain "4821" by chance; the value must appear nowhere else.
+    without_ids = re.sub(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", str(ev)
+    )
+    assert "4821" not in without_ids
     with pytest.raises(ValidationFailed):
         run(world, students.reveal_sensitive, shared["s9a"], RevealIn(attribute_key="full_name"))
     with pytest.raises(NotFound):
