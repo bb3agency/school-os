@@ -25,7 +25,7 @@ from app.compliance.committees_api import router as compliance_committees_router
 from app.compliance.packs_api import router as compliance_packs_router
 from app.compliance.safety_api import router as compliance_safety_router
 from app.compliance.wellbeing_api import router as compliance_wellbeing_router
-from app.core import ratelimit
+from app.core import ratelimit, warmup
 from app.core.config import DeploymentMode, Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.health import router as health_router
@@ -122,6 +122,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         redoc_url=None,
         # Every route may answer 429 (docs/09 §2.7; only the health checks are exempt).
         responses=ratelimit.OPENAPI_429,
+        # F14 (NFR-PERF-033): build the route table before the first request (no I/O).
+        lifespan=warmup.lifespan,
     )
     install_error_handlers(app)
     # R2-1C (ADR-0043): Meta's webhook deliveries may be up to 3 MB (app/public/config.yaml); the
