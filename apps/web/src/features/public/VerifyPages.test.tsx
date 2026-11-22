@@ -50,7 +50,7 @@ const base: PublicCertificate = {
   },
 };
 
-describe("verification pages", () => {
+describe("verification pages (FR-PUB-004, FR-CERT-021, FR-CERT-022)", () => {
   it("the code box posts to /v/check and offers no other search", () => {
     const { container } = render(<VerifyForm />);
     const form = container.querySelector("form");
