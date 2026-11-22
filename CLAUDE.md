@@ -114,7 +114,7 @@ apps/api/app/
                  ADR-0046), attendance ticks, the section pack PDF; WhatsApp invites via messaging
   devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
                  (make restore-drill); local/ci only
-apps/api/migrations/  Alembic revisions 0001_baseline … 0140_f14_demo (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0141_f14_ports (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)

@@ -55,6 +55,7 @@ from typing import Any, Final
 
 from sqlalchemy import RowMapping
 
+from app.core.config import get_settings
 from app.core.crypto import KeyWrapper
 from app.core.db import platform_session
 from app.core.errors import Conflict, DomainError, NotFound, ServiceUnavailable, ValidationFailed
@@ -435,6 +436,7 @@ def _invite_and_finish(
                     display_name=params.display_name,
                     email=params.email,
                     language=params.language,
+                    issuer=get_settings().oidc_issuer,  # FR-DEMO-036
                 )
         except Conflict:
             # The school already has its owner: an earlier attempt committed this step (only

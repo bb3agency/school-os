@@ -300,16 +300,25 @@ The local stack (`docker-compose.yml`, project name `schoolos`) runs the shared 
 
 | Service | Image | Port | What it does |
 |---|---|---|---|
-| `db` | `pgvector/pgvector:0.8.7-pg16-bookworm` | 5432 | PostgreSQL; on first start `infra/docker/db-init.sh` runs `infra/db/bootstrap.sql` with the role passwords from `.env` |
-| `valkey` | `valkey/valkey:8.1-alpine` | 6379 | Celery broker, rate limits, BFF sessions (DB 1), caches; no persistence |
+| `db` | `pgvector/pgvector:0.8.7-pg16-bookworm` | 5432 (`SOS_DB_PORT`) | PostgreSQL; on first start `infra/docker/db-init.sh` runs `infra/db/bootstrap.sql` with the role passwords from `.env` |
+| `valkey` | `valkey/valkey:8.1-alpine` | 6379 (`SOS_VALKEY_PORT`) | Celery broker, rate limits, BFF sessions (DB 1), caches; no persistence |
 | `s3` | `chrislusf/seaweedfs` (pinned digest) | 8333 | S3-compatible storage (`infra/docker/seaweedfs/s3.json`) |
 | `s3-init` | API image | — | One-off: creates `SOS_S3_BUCKET_FILES` and `SOS_S3_BUCKET_AUDIT` |
 | `migrate` | API image | — | One-off: `alembic upgrade head && python -m app.audit.partitions --months-ahead 12` as `sos_migrator` |
-| `api` | API image (`apps/api/Dockerfile`) | 8000 | FastAPI (tenant and platform routes; `SOS_DEPLOYMENT_MODE=shared`); starts after `migrate` and `s3-init` succeed |
+| `api` | API image (`apps/api/Dockerfile`) | 8000 (`SOS_API_PORT`) | FastAPI (tenant and platform routes; `SOS_DEPLOYMENT_MODE=shared`); starts after `migrate` and `s3-init` succeed |
 | `worker` | API image | — | `celery -A sos_worker.celery_app worker -Q ingest,embed,ocr,dq,exports,pdf,maintenance --concurrency=2` |
 | `beat` | API image | — | `celery -A sos_worker.celery_app beat` |
-| `web` | `apps/web/Dockerfile` | 3000 | Next.js school app, platform route group and BFF (`API_INTERNAL_URL=http://api:8000`, `REDIS_URL=redis://valkey:6379/1` locally; deployments use the `web` Valkey user on database 0, §5.3) |
-| `oidc` (profile `dev`) | `ghcr.io/navikt/mock-oauth2-server:6.1.4` | 8080 | Dev OIDC stub for staff (`/schoolos`) and operators (`/platform`), config `infra/docker/oidc.json` (both issuers assert MFA, so a developer types only a subject); never in staging/prod (`tests/deploy/test_dev_oidc_stub.py`). Not started by `make dev`: use `docker compose --profile dev up -d oidc` |
+| `web` | `apps/web/Dockerfile` | 3000 (`SOS_WEB_PORT`) | Next.js school app, platform route group and BFF (`API_INTERNAL_URL=http://api:8000`, `REDIS_URL=redis://valkey:6379/1` locally; deployments use the `web` Valkey user on database 0, §5.3) |
+| `oidc` (profile `dev`) | `ghcr.io/navikt/mock-oauth2-server:6.1.4` | 8080 (`SOS_OIDC_PORT`, the same port inside the network) | Dev OIDC stub for staff (`/schoolos`) and operators (`/platform`), config `infra/docker/oidc.json` (both issuers assert MFA, so a developer types only a subject); never in staging/prod (`tests/deploy/test_dev_oidc_stub.py`). Not started by `make dev`: use `docker compose --profile dev up -d oidc` |
+
+**Local ports** (FR-DEMO-035..037). The host ports come from `.env`; the defaults are the ports above, so an `.env` without these names behaves as before. They are launcher variables read by `docker-compose.yml` and `scripts/dev.py` (`make dev`, `make dev-host`, `make seed-synthetic`, `make seed-demo`, `make demo-reset`), not `Settings` fields: the API never reads them. Every local URL that names one of them is derived: the staff and operator issuers (`http://localhost:<SOS_OIDC_PORT>/schoolos|platform` for host processes, `http://oidc.localhost:<SOS_OIDC_PORT>/...` in compose) and JWKS URLs, `API_INTERNAL_URL`, `APP_BASE_URL` and any other loopback origin of the web app, API or stub in `.env` (`PUBLIC_BASE_URL`, `VERIFY_BASE_URL`, `SOS_PUBLIC_BASE_URL`, `SOS_VERIFY_BASE_URL`, `SOS_EMAIL_APP_URL`, `SOS_CONTROL_PLANE_URL`, `SOS_SUPPORT_OIDC_ISSUER`, `SOS_SUPPORT_OIDC_JWKS_URI`, `SUPPORT_OIDC_ISSUER`), the stub's listening port and mapping, the dev sign-in page and the "Sign in as" list. When a port is taken, `make dev-host` stops before starting anything and names the variable to set. Identities are issuer-qualified (ADR-0023): people seeded while the stub was on one port sign in only on that port, so run `make demo-reset` after moving `SOS_OIDC_PORT` (the first owner of a new school gets the running issuer, `0141_f14_ports`).
+
+| Variable | Default | Read by |
+|---|---|---|
+| `SOS_API_PORT` | 8000 | API host port (`api` service mapping; `uvicorn --port` under `make dev-host`) |
+| `SOS_WEB_PORT` | 3000 | Web app host port (`web` service mapping; `next dev --port`) |
+| `SOS_OIDC_PORT` | 8080 | Dev OIDC stub port (`oidc` service, profile `dev`; issuers and JWKS URLs) |
+| `SOS_DB_PORT`, `SOS_VALKEY_PORT` | 5432, 6379 | Postgres and Valkey host ports |
 
 All Python services share one image (`schoolos-python:dev`) with a read-only root filesystem, `/tmp` as tmpfs, `no-new-privileges` and all capabilities dropped. The image's build argument `INSTALL_PSQL` (default `true`; release images always install `postgresql-client` for the ECS db-bootstrap task) is set from `SOS_INSTALL_PSQL` in compose (default `false`, because the `db` container runs `bootstrap.sql` itself).
 
@@ -318,7 +327,7 @@ All Python services share one image (`schoolos-python:dev`) with a read-only roo
 | Target | What it does |
 |---|---|
 | `make install` | `uv sync --locked --all-packages` and `npm ci` |
-| `make dev-host` / `dev-stop` | Backing services (db, valkey, s3, oidc) in Docker and the app processes on the host with reload (`scripts/dev.py`: api :8000, worker, beat, web :3000). Idempotent setup first: buckets, `alembic upgrade head` + audit partitions as `sos_migrator`, synthetic seed (`ARGS=--no-seed` skips it). Host processes use `localhost` URLs, including the OIDC issuer `http://localhost:8080/...` (`oidc.localhost` does not resolve outside browsers on Windows). `SOS_DB_PORT` / `SOS_VALKEY_PORT` in `.env` move the host ports when another project uses 5432/6379. `ARGS=--raw` shows every log line unformatted. After setup it prints a "Sign in as" list (synthetic subjects from `app.devtools.plan`) and the dev sign-in page <http://localhost:3000/dev/sign-in> (404 unless `next dev` and a loopback/`*.localhost` issuer). Sign-in: type a subject at the stub (it asserts MFA for every token; no claims JSON); step-up: paste "Copy step-up claims" from that page into the stub's claims box (`apps/web/README.md`). Production MFA and step-up are unchanged: the stub runs only here and the API refuses its issuers outside `local`. `dev-stop` stops the containers and keeps their volumes |
+| `make dev-host` / `dev-stop` | Backing services (db, valkey, s3, oidc) in Docker and the app processes on the host with reload (`scripts/dev.py`: api :8000, worker, beat, web :3000; ports from **Local ports** above). Idempotent setup first: buckets, `alembic upgrade head` + audit partitions as `sos_migrator`, synthetic seed (`ARGS=--no-seed` skips it). Host processes use `localhost` URLs, including the OIDC issuer `http://localhost:<SOS_OIDC_PORT>/...` (`oidc.localhost` does not resolve outside browsers on Windows). `SOS_DB_PORT` / `SOS_VALKEY_PORT` / `SOS_API_PORT` / `SOS_WEB_PORT` / `SOS_OIDC_PORT` in `.env` move the host ports when another project uses 5432/6379/8000/3000/8080. `ARGS=--raw` shows every log line unformatted. After setup it prints a "Sign in as" list (synthetic subjects from `app.devtools.plan`) and the dev sign-in page <http://localhost:3000/dev/sign-in> (404 unless `next dev` and a loopback/`*.localhost` issuer). Sign-in: type a subject at the stub (it asserts MFA for every token; no claims JSON); step-up: paste "Copy step-up claims" from that page into the stub's claims box (`apps/web/README.md`). Production MFA and step-up are unchanged: the stub runs only here and the API refuses its issuers outside `local`. `dev-stop` stops the containers and keeps their volumes |
 | `make dev` / `down` / `logs` | Start (creating `.env` from `.env.example` if missing; builds, waits for health), stop, tail the stack. Migrations run as part of `make dev` (`migrate` service) |
 | `make migrate` | Starts `db` and runs the `migrate` service (migrations + audit partitions) |
 | `make db-shell` | `psql` as the local admin |
@@ -377,7 +386,7 @@ All Python services share one image (`schoolos-python:dev`) with a read-only roo
 | `AWS_REGION` (no prefix) | `ap-south-1` | AWS SDK region |
 | `SOS_OIDC_ISSUER`, `SOS_OIDC_AUDIENCE` | local stub `/schoolos`, `schoolos-web` | Staff tokens (Cognito: audience = app client ID) |
 | `SOS_PLATFORM_OIDC_ISSUER`, `SOS_PLATFORM_OIDC_AUDIENCE` | local stub `/platform`, `schoolos-platform` | Operator tokens |
-| `SOS_OIDC_JWKS_URI`, `SOS_PLATFORM_OIDC_JWKS_URI` | none (discovery) | Explicit JWKS URLs; compose points them at `http://oidc:8080/...` |
+| `SOS_OIDC_JWKS_URI`, `SOS_PLATFORM_OIDC_JWKS_URI` | none (discovery) | Explicit JWKS URLs; compose points them at `http://oidc:<SOS_OIDC_PORT>/...` (default 8080) |
 | `SOS_SUPPORT_OIDC_AUDIENCE` | none (off) | Break-glass support sign-in (ADR-0023): the support app client ID of the OPERATOR pool. Unset = support tokens are refused and approved break-glass access cannot be used (fail closed). Must differ from the staff and operator admin clients |
 | `SOS_SUPPORT_OIDC_ISSUER` | `SOS_PLATFORM_OIDC_ISSUER` | Issuer of support tokens; on the shared tier it must equal the operator pool issuer, never the staff issuer; public https in staging/prod. Dedicated hosts set it explicitly |
 | `SOS_SUPPORT_OIDC_JWKS_URI` | `SOS_PLATFORM_OIDC_JWKS_URI` when the issuers match, else discovery | Explicit JWKS URL for support tokens |
@@ -432,7 +441,7 @@ Shared tier wiring (`modules/shared_platform`): the support app client is create
 
 In staging/prod `SOS_S3_ENDPOINT_URL` and `SOS_S3_PRESIGN_ENDPOINT_URL` stay unset: the API then signs virtual-hosted, regional URLs (`documents/storage.py`). A school's custom domain added after the host was created needs a Terraform apply of its `dedicated_host` stack so the files bucket's CORS rule includes it.
 
-- Local identity: the dev OIDC stub serves both staff and operator logins; the stub's `http://localhost:8080` issuer is not reachable from inside the web container, so for browser sign-in run the web app on the host (`apps/web/README.md`). `SOS_KEY_WRAPPER=local-dev` replaces KMS locally only.
+- Local identity: the dev OIDC stub serves both staff and operator logins; the stub's `http://localhost:<SOS_OIDC_PORT>` issuer is not reachable from inside the web container, so for browser sign-in run the web app on the host (`apps/web/README.md`). `SOS_KEY_WRAPPER=local-dev` replaces KMS locally only.
 - Model calls in local/CI use the offline deterministic fake (`SOS_KB_PROVIDER_MODE` unset), in the Gemini wire format for Gemini roles; `SOS_KB_PROVIDER_MODE=live` with the Vertex AI settings (and an Anthropic key only for a fallback role) calls real providers (M2, knowledge module). Never point a local live run at real school data (invariant 11).
 - To try the dedicated tier locally, run `deploy/dedicated/compose.yaml` with `SOS_DEPLOYMENT_MODE=dedicated` against a separate project name.
 
@@ -507,7 +516,7 @@ Every LLM role runs on Google Gemini through Vertex AI in `asia-south1` (ADR-003
 - WhatsApp relay alarms (**built in F9**, ADR-0072; `modules/observability`): `whatsapp-relay-rejected`, `whatsapp-relay-expired`, `whatsapp-relay-stale` (an enabled route whose host has not pulled for `whatsapp_relay.stale_after_seconds`, 900 s, logged `fleet.whatsapp_relay.stale` by the purge job).
 - Alarms (docs/11): webhook signature failures, failed public lookups, provider event backlog > 15 minutes, token refresh failures, messaging paused, reconciliation exceptions count.
 
-**Local development:** the fake providers need no network; `scripts/dev.py` sets `SOS_PUBLIC_BASE_URL=http://localhost:3000` under `next dev` (http allowed only locally, like `FILES_ORIGIN`) and the web serves the `(public)` group on `/p` and `/v` of the same origin locally only. Razorpay and Meta sandbox testing uses Razorpay test mode and Meta's test numbers in staging, never real parent numbers (invariant 11).
+**Local development:** the fake providers need no network; `SOS_PUBLIC_BASE_URL=http://localhost:3000` in `.env` works under `next dev` (`scripts/dev.py` moves a loopback value to `SOS_WEB_PORT`) (http allowed only locally, like `FILES_ORIGIN`) and the web serves the `(public)` group on `/p` and `/v` of the same origin locally only. Razorpay and Meta sandbox testing uses Razorpay test mode and Meta's test numbers in staging, never real parent numbers (invariant 11).
 
 ### 11.3 R3 settings and infrastructure (none new; built 2026-10-21)
 

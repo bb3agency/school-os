@@ -479,3 +479,110 @@ def test_ADR_0013_owner_invite_denied_to_app(admin_engine: Engine, engines: None
             text("SELECT * FROM core.create_owner_invite(:t, 'x', 'y', NULL, 'en')"),
             {"t": tenant},
         )
+
+
+# --- core.create_owner_invite with the issuer (FR-DEMO-036, 0141) -----------------------------
+
+OTHER_STUB_ISSUER = "http://localhost:8180/schoolos"
+
+
+def _invite_as(
+    tenant: uuid.UUID, subject: str, issuer: str | None
+) -> tuple[uuid.UUID, uuid.UUID, bool]:
+    with platform_session() as s:
+        row = s.execute(
+            text(
+                "SELECT * FROM core.create_owner_invite(:t, :s, 'Synthetic Owner', NULL, 'en', :i)"
+            ),
+            {"t": tenant, "s": subject, "i": issuer},
+        ).one()
+    return row.user_id, row.membership_id, row.owner_role_assigned
+
+
+def _issuer_of(admin_engine: Engine, user_id: uuid.UUID) -> str:
+    with admin_engine.connect() as c:
+        value: str = c.execute(
+            text("SELECT idp_issuer FROM core.users WHERE id = :u"), {"u": user_id}
+        ).scalar_one()
+    return value
+
+
+def test_FR_DEMO_036_owner_invite_stamps_the_given_issuer_not_the_column_default(
+    admin_engine: Engine, engines: None
+) -> None:
+    # The column default is whatever SOS_OIDC_ISSUER was when 0027 ran; a stub on another
+    # port (SOS_OIDC_PORT) must still get owners it can sign in.
+    with admin_engine.connect() as c:
+        default: object = c.execute(
+            text(
+                "SELECT column_default FROM information_schema.columns WHERE "
+                "table_schema = 'core' AND table_name = 'users' AND column_name = 'idp_issuer'"
+            )
+        ).scalar_one()
+    assert OTHER_STUB_ISSUER not in str(default)
+    user_id, membership_id, _assigned = _invite_as(
+        _tenant(admin_engine), f"owner-{uuid.uuid4()}", OTHER_STUB_ISSUER
+    )
+    assert _issuer_of(admin_engine, user_id) == OTHER_STUB_ISSUER
+    with admin_engine.connect() as c:
+        status: object = c.execute(
+            text("SELECT status FROM core.memberships WHERE id = :m"), {"m": membership_id}
+        ).scalar_one()
+    assert status == "invited"
+
+
+def test_FR_DEMO_036_owner_invite_reuses_the_same_identity_only(
+    admin_engine: Engine, engines: None
+) -> None:
+    subject = f"owner-{uuid.uuid4()}"
+    first, _m, _a = _invite_as(_tenant(admin_engine), subject, OTHER_STUB_ISSUER)
+    second, _m2, _a2 = _invite_as(_tenant(admin_engine), subject, OTHER_STUB_ISSUER)
+    assert first == second
+    # The same subject from another identity provider is never handed that identity.
+    with pytest.raises(IntegrityError, match="another identity provider"):
+        _invite_as(_tenant(admin_engine), subject, "http://localhost:8080/schoolos")
+
+
+def test_FR_DEMO_036_owner_invite_requires_an_issuer(admin_engine: Engine, engines: None) -> None:
+    with pytest.raises(DBAPIError, match="issuer is required"):
+        _invite_as(_tenant(admin_engine), f"owner-{uuid.uuid4()}", None)
+
+
+def test_FR_DEMO_036_older_images_keep_the_five_argument_invite(
+    admin_engine: Engine, engines: None
+) -> None:
+    # Expand only (CLAUDE.md §6.12): the 0005 signature stays until ADR-0023's contract step.
+    user_id, _m, _a = _invite(_tenant(admin_engine))
+    assert _issuer_of(admin_engine, user_id)  # the column default
+
+
+def test_ADR_0013_issuer_owner_invite_denied_to_app(admin_engine: Engine, engines: None) -> None:
+    tenant = _tenant(admin_engine)
+    with (
+        pytest.raises(ProgrammingError, match="permission denied"),
+        tenant_session(tenant) as s,
+    ):
+        s.execute(
+            text("SELECT * FROM core.create_owner_invite(:t, 'x', 'y', NULL, 'en', 'z')"),
+            {"t": tenant},
+        )
+
+
+def test_FR_DEMO_036_invite_school_owner_passes_the_configured_issuer(
+    admin_engine: Engine, engines: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import get_settings
+    from app.platform import service as platform_service
+
+    moved = get_settings().model_copy(update={"oidc_issuer": OTHER_STUB_ISSUER})
+    monkeypatch.setattr(platform_service, "get_settings", lambda: moved)
+    with platform_session() as s:
+        user_id, _m, _a = platform_service.invite_school_owner(
+            s,
+            tenant_id=_tenant(admin_engine),
+            subject=f"owner-{uuid.uuid4()}",
+            display_name="Synthetic Owner",
+            email=None,
+            language="en",
+        )
+    assert _issuer_of(admin_engine, user_id) == OTHER_STUB_ISSUER
