@@ -22,6 +22,10 @@ status (no reasons or notes).
 FM-09 follow-ups under ``fee_followups``: each entry's date, what the school did, the outcome,
 the promise and the pause (never the note or who recorded it; ADR-0073).
 
+Sibling concessions made from the school's rule under ``financial_records`` (F14, lead decision
+D101): when it was requested, the position the rule gave the child, how many children were
+counted and whether it was ended; never a sibling's name or id (their own data).
+
 A guardian otherwise: the schema records no payer guardian on receipts or payments, so there is
 no other fee section. Fee records are kept for the school's accounts: this module never erases.
 """
@@ -48,6 +52,7 @@ from app.fees import autopay_repository as autopay_repo
 from app.fees import financing_repository as frepo
 from app.fees import followups, ledger
 from app.fees import repository as repo
+from app.fees import sibling_repository as sibrepo
 from app.fees import sponsor_repository as srepo
 from app.fees import upi_repository as upi_repo
 from app.fees.models import StudentFeeAccount
@@ -326,6 +331,30 @@ def _sponsorships_section(session: Session, account_ids: list[uuid.UUID]) -> Rep
     )
 
 
+def _siblings_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSection | None:
+    """F14 (D101; FR-FEE-226..245): concessions made from the sibling rule: requested on, the
+    child's position, the children counted and whether it was ended (no sibling is named)."""
+    links = sibrepo.links_of_accounts(session, account_ids)
+    if not links:
+        return None
+    ends = sibrepo.ends_of_links(session, [link.id for link in links])
+    rows = []
+    for link in links:
+        statuses = {adjustment.status for _, adjustment in ends.get(link.id, [])}
+        ended = (
+            "Yes" if "approved" in statuses else ("Being ended" if "pending" in statuses else "No")
+        )
+        rows.append((fmt_date(link.created_at), str(link.position), str(link.family_size), ended))
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=FINANCIAL,
+        title="Sibling concessions",
+        columns=("Requested on", "Position among the children", "Children counted", "Ended"),
+        rows=tuple(kept),
+        note=note or "Brothers and sisters are not named here; each has their own report.",
+    )
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """The student's fee records; for a guardian the Autopay mandates they started; [] for a
     member or a student without a fee account."""
@@ -344,6 +373,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         _refunds_section(session, account_ids),
         _financing_section(session, account_ids),
         _sponsorships_section(session, account_ids),
+        _siblings_section(session, account_ids),
         followups.subject_section(session, account_ids),
     ):
         if extra is not None:
