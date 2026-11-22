@@ -8,6 +8,10 @@ A student's attendance as monthly counts per status, their marks per exam and su
 report-card remarks and the report cards generated for them. Attendance registers, marks,
 results and report cards are school records (``refused_official_record``): this module never
 erases.
+
+F14 (lead decision D101, PO to confirm): a staff member (kind ``member``, or kind ``staff``
+through the login linked to their register entry) sees their invigilation duties: exam, date,
+session and room, never the students in the room.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ CLASS_KEY: Final = "attendance_and_marks"
 REPORT_CLASS_KEY: Final = "report_cards"
 SEATING_CLASS_KEY: Final = "exam_seating"
 SEAT_COLUMNS: Final = ("Exam", "Date", "Session", "Room", "Seat")
+DUTY_COLUMNS: Final = ("Exam", "Date", "Session", "Room")
 COMPUTED_COLUMNS: Final = ("Period", "Subject", "Result %", "Grade")
 REMARK_COLUMNS: Final = ("Period", "Remark", "Written on")
 CARD_COLUMNS: Final = ("Period", "Generated on", "Status")
@@ -283,9 +288,38 @@ def _exam_seats(session: Session, subject: Subject) -> ReportSection | None:
     )
 
 
+def _duties(session: Session, subject: Subject) -> list[ReportSection]:
+    """F14 (D101): the invigilation duties of a staff member's login."""
+    from app.academics.exam_schedule import duties_of_member_report  # noqa: PLC0415 - cycle
+    from app.staff import service as staff  # noqa: PLC0415 - staff imports nothing of ours
+
+    membership_id = staff.subject_login(session, subject)
+    if membership_id is None:
+        return []
+    found = duties_of_member_report(session, membership_id)
+    if not found:
+        return []
+    rows = [
+        (fmt_text(d.exam_name), fmt_date(d.sits_on), d.session_label, fmt_text(d.room_name))
+        for d in found
+    ]
+    kept, note = cap_rows(rows)
+    return [
+        ReportSection(
+            class_key=SEATING_CLASS_KEY,
+            title="Invigilation duties",
+            columns=DUTY_COLUMNS,
+            rows=tuple(kept),
+            note=note,
+        )
+    ]
+
+
 def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
-    """The student's monthly attendance and exam marks, newest first; [] for other subject
-    kinds or when nothing is recorded."""
+    """The student's monthly attendance and exam marks, newest first; a staff member's
+    invigilation duties; [] for other subject kinds or when nothing is recorded."""
+    if subject.kind in ("member", "staff"):
+        return _duties(session, subject)
     if subject.kind != "student":
         return []
     sections = [
