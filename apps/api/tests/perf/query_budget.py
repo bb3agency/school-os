@@ -62,8 +62,12 @@ def counting(engine: Engine) -> Iterator[Captured]:
         event.remove(engine, "before_cursor_execute", _record)
 
 
-def assert_within(captured: Captured, budget: int, label: str) -> None:
-    """Fail when the request went over its budget or repeated a statement like an N+1."""
-    repeats = captured.repeats()
+def assert_within(
+    captured: Captured, budget: int, label: str, *, repeat_limit: int = REPEAT_LIMIT
+) -> None:
+    """Fail when the request went over its budget or repeated a statement like an N+1.
+    ``repeat_limit``: a write that records several audit events (one chain step each) sends
+    the same audit statements once per event, a fixed count rather than one per row."""
+    repeats = captured.repeats(repeat_limit)
     assert not repeats, f"{label}: N+1 pattern, statements repeated per row: {repeats}"
     assert captured.total <= budget, f"{label}: {captured.total} SQL statements, budget {budget}"

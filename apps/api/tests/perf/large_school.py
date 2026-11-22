@@ -494,7 +494,13 @@ def _findings(school: LargeSchool, admin: Engine) -> None:
             )
         ]
         rows = []
+        # The certificate_issue hot path's student (FR-CERT-014) stays issuable: a blocker on it
+        # would refuse the issue (409 certificate_blocked), and bulk ids are random, so without
+        # this the probe student would sometimes be "every third".
+        issuable = set(school.probe_students[:1])
         for n, sid in enumerate(ids):
+            if sid in issuable:
+                continue
             for rule, attr, sev, every in (
                 ("DQ-002", "dob", "blocker", 3),
                 ("DQ-003", "gender", "high", 5),
@@ -605,6 +611,18 @@ def _certificates(school: LargeSchool, admin: Engine) -> None:
                 "requested_by) VALUES (:i, :t, :s, 'conduct', :req)"
             ),
             pending,
+        )
+        # The serial counters the issued rows used, as issuing keeps them (FR-CERT-006): the
+        # certificate_issue hot path (FR-CERT-014) takes the next number, not a used one.
+        c.execute(
+            text(
+                "INSERT INTO sis.certificate_counters (id, tenant_id, certificate_type, "
+                "academic_year_id, last_no) VALUES (:i, :t, :k, :y, :n)"
+            ),
+            [
+                {"i": uuid.uuid4(), "t": tid, "k": kind, "y": year, "n": last}
+                for kind, last in serial.items()
+            ],
         )
     school.counts["certificates"] = len(issued) + len(pending)
 
