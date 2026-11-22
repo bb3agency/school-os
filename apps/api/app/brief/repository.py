@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.brief.models import brief_preferences as p
 from app.brief.models import weekly_briefs as b
+from app.core.record_tables import dump_table
+from app.core.records import RecordTable
 
 
 def current_tenant(session: Session) -> uuid.UUID | None:
@@ -116,3 +118,8 @@ def delete_preferences(session: Session, membership_id: uuid.UUID) -> int:
 def count_preferences(session: Session, membership_id: uuid.UUID) -> int:
     stmt = select(func.count()).select_from(p).where(p.c.membership_id == membership_id)
     return int(session.execute(stmt).scalar_one())
+
+
+def export_preferences(session: Session) -> RecordTable:
+    """Each member's weekly brief choices (full data export; wave T2, D102)."""
+    return dump_table(session, p, name="brief_preferences", order_by=("membership_id",))
