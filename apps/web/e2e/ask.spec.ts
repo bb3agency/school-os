@@ -20,7 +20,7 @@ import {
 } from "./support/telugu";
 
 /**
- * Ask the school as a chat (US-801, US-802, FR-KB-005..012, FR-KB-030): the synthetic SSE
+ * Ask the school as a chat (US-801, US-802, US-2504, FR-KB-005..012, FR-KB-030, FR-KB-043): the synthetic SSE
  * answer of the stand-in API (e2e/support/stand-in.ts, ask-api.ts) streamed through the real
  * BFF, keyboard only, with axe (WCAG 2.2 AA) and 1366×768 / 375×812 checks (NFR-A11Y-001).
  * Needs E2E_STAND_IN=1 and Valkey.
