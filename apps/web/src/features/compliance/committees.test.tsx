@@ -6,7 +6,7 @@ import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff
 import { me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { CommitteeDetailScreen } from "./CommitteeDetailScreen";
-import { CommitteesScreen } from "./CommitteesScreen";
+import { CommitteeChips, CommitteesScreen } from "./CommitteesScreen";
 import {
   kindsToSetUp,
   meetingBody,
@@ -281,5 +281,35 @@ describe("committees screens (FC-05)", () => {
       minutes_text: null,
       action_points: [],
     });
+  });
+});
+
+describe("worst case: committee chips wrap on a phone (T2-1, NFR-A11Y-001)", () => {
+  // break-ui: an overdue meeting with a long date and many composition gaps, in English and in
+  // Telugu (switch on). jsdom does not lay out, so the check is each chip's wrapping classes.
+  it("every status chip may wrap and none forces one line", () => {
+    const worst: CommitteeSummary = {
+      ...SUMMARY,
+      meeting_state: "overdue",
+      next_meeting_due: "2026-09-30",
+      composition_state: "incomplete",
+      issues_count: 12345,
+      term_state: "ending",
+    };
+    for (const locale of ["en", "te"] as const) {
+      const { container, unmount } = renderWithIntl(
+        <div className="w-80">
+          <CommitteeChips committee={worst} />
+        </div>,
+        locale,
+      );
+      const chips = [...container.querySelectorAll("span.rounded-full")];
+      expect(chips).toHaveLength(3);
+      for (const chip of chips) {
+        expect(chip.className, `${locale}: ${chip.textContent}`).toContain("break-anywhere");
+        expect(chip.className, `${locale}: ${chip.textContent}`).not.toContain("whitespace-nowrap");
+      }
+      unmount();
+    }
   });
 });

@@ -66,7 +66,7 @@ export function LeftWithDuesScreen() {
         name: t("columns.status"),
         header: t("columns.status"),
         cell: (row) => (
-          <Pill variant="tag" size="sm" icon={null}>
+          <Pill variant="tag" size="sm" icon={null} wrap>
             {t(`status.${row.status}`)}
           </Pill>
         ),

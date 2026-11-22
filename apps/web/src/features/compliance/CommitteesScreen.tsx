@@ -60,18 +60,20 @@ export function CommitteeChips({ committee }: { committee: CommitteeSummary }) {
       <Pill
         variant={COMPOSITION[committee.composition_state]}
         icon={committee.composition_state === "incomplete" ? "alert" : null}
+        wrap
       >
         {t(`composition.${committee.composition_state}`, { count: committee.issues_count })}
       </Pill>
       <Pill
         variant={MEETING[committee.meeting_state]}
         icon={committee.meeting_state === "overdue" ? "alert" : null}
+        wrap
       >
         {t(`meeting.${committee.meeting_state}`, {
           date: committee.next_meeting_due ? (formatDate(committee.next_meeting_due) ?? "") : "",
         })}
       </Pill>
-      <Pill variant={TERM[committee.term_state]}>
+      <Pill variant={TERM[committee.term_state]} wrap>
         {t(`term.${committee.term_state}`, {
           date: committee.term_end ? (formatDate(committee.term_end) ?? "") : "",
         })}
