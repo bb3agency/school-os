@@ -8,6 +8,7 @@ database is shared, so the test reads the generation from the summary instead of
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import io
 import json
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import SecretStr
@@ -26,14 +28,16 @@ from sqlalchemy import Engine, text
 from app.authz.kv import InMemoryKV, set_kv_store
 from app.core.config import Environment, KeyWrapperKind, Settings
 from app.core.crypto import LocalDevKeyWrapper
-from app.devtools import demo, seeder
+from app.devtools import demo, demo_modules, seeder
 from app.devtools import seed_demo as cli
 from app.documents import storage
 from app.students import crypto
 
-pytestmark = pytest.mark.db
+# Three demo runs with a year of attendance (FR-DEMO-022) outlast the 300 s default.
+pytestmark = [pytest.mark.db, pytest.mark.timeout(1500)]
 
 STUDENTS = 300
+IST = ZoneInfo("Asia/Kolkata")
 CI_SETTINGS = Settings(
     env=Environment.CI,
     key_wrapper=KeyWrapperKind.LOCAL_DEV,
@@ -55,6 +59,27 @@ EXPECTED_MIN = {
     "sis.exam_marks": 100,
     "sis.insight_flags": 1,
     "sis.tc_requests": 4,
+    # Wave F14 (FR-DEMO-021..032): the newer modules.
+    "sis.admission_enquiries": 5,
+    "ops.staff_members": 5,
+    "ops.staff_trainings": 1,
+    "ops.committees": 2,
+    "ops.committee_meetings": 1,
+    "sis.hpc_batches": 1,
+    "sis.attendance_marks": 1000,
+    "sis.subjects": 10,
+    "sis.report_card_batches": 2,
+    "sis.report_card_remarks": 1,
+    "sis.attendance_letters": 1,
+    "sis.ptm_events": 1,
+    "sis.ptm_slots": 1,
+    "ops.compliance_checks": 4,
+    "sis.exam_rooms": 3,
+    "sis.seating_plans": 1,
+    "fin.fee_sponsors": 1,
+    "fin.fee_sponsorships": 1,
+    "fin.sibling_rules": 1,
+    "fin.fee_followups": 3,
 }
 
 
@@ -204,7 +229,8 @@ def test_FR_DEMO_009_certificate_states(seeded: Seeded, admin_engine: Engine) ->
 
 def test_FR_DEMO_016_017_exams_marks_and_flags(seeded: Seeded, admin_engine: Engine) -> None:
     created = seeded.first["tenants"][0]["created"]
-    assert created["exams"] == len(demo.EXAMS)
+    # The two demo exams plus the T1 seeder's half-yearly exam with its schedule (FR-DEMO-029).
+    assert created["exams"] == len(demo.EXAMS) + 1
     assert created["marks"] > 0
     assert created["insight_flags"] > 0
     with admin_engine.connect() as c:
@@ -228,7 +254,8 @@ def test_FR_DEMO_016_017_exams_marks_and_flags(seeded: Seeded, admin_engine: Eng
             )
         }
     first, second = (per_exam[e.name] for e in demo.EXAMS)
-    assert first[1] == len(demo.MARKS_SUBJECTS)
+    # VI-VIII papers are renamed to the catalogue's subjects (FR-DEMO-023), so more names.
+    assert first[1] >= len(demo.MARKS_SUBJECTS)
     # FT-14: the second exam is unfinished (sections not started).
     assert second[0] < first[0]
     assert rules & {"course_low", "course_decline"}
@@ -257,12 +284,170 @@ def test_FR_DEMO_018_019_tc_requests_and_one_family(seeded: Seeded, admin_engine
     assert shared >= 1
 
 
+def _rows(admin: Engine, sql: str, tenant_id: uuid.UUID) -> list[Any]:
+    with admin.connect() as c:
+        return list(c.execute(text(sql), {"t": tenant_id}))
+
+
+def test_FR_DEMO_021_reuses_the_t1_seeders(seeded: Seeded, admin_engine: Engine) -> None:
+    created = seeded.first["tenants"][0]["created"]
+    assert created["hpc_batches"] == 1
+    # The T1 compliance certificates are skipped: the demo's own DEMO/ ones are kept.
+    refs = _rows(
+        admin_engine,
+        "SELECT reference_no FROM ops.compliance_certificates WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert refs
+    assert all(str(r[0]).startswith("DEMO/") for r in refs)
+    stages = {
+        str(r[0])
+        for r in _rows(
+            admin_engine,
+            "SELECT stage FROM sis.admission_enquiries WHERE tenant_id = :t",
+            seeded.live_tenant_id,
+        )
+    }
+    assert len(stages) >= 4, stages
+
+
+def test_FR_DEMO_021_switches_stay_off(seeded: Seeded, admin_engine: Engine) -> None:
+    referrals = _rows(
+        admin_engine,
+        "SELECT count(*) FROM sis.wellbeing_referral_settings WHERE tenant_id = :t AND enabled",
+        seeded.live_tenant_id,
+    )
+    assert referrals[0][0] == 0
+    phones = _rows(
+        admin_engine,
+        "SELECT count(*) FROM sis.admission_enquiries WHERE tenant_id = :t "
+        "AND phone_ciphertext IS NOT NULL",
+        seeded.live_tenant_id,
+    )
+    assert phones[0][0] == 0
+    drafts = _rows(
+        admin_engine,
+        "SELECT settings->>'remark_drafts' FROM core.tenants WHERE id = :t",
+        seeded.live_tenant_id,
+    )
+    assert drafts[0][0] != "ai"  # never AI in the demo (FR-DEMO-024)
+
+
+def test_FR_DEMO_022_attendance_up_to_yesterday(seeded: Seeded, admin_engine: Engine) -> None:
+    today = dt.datetime.now(IST).date()
+    rows = _rows(
+        admin_engine,
+        "SELECT max(on_date), count(DISTINCT on_date), count(*) FILTER (WHERE status = 'absent') "
+        "FROM sis.attendance_marks WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    last, days, absent = rows[0]
+    assert last < today  # today is left for a live mark
+    assert days >= 10
+    assert absent > 0
+    # The planted statuses are a pure function of the school, the child and the day.
+    sid, day = uuid.uuid4(), dt.date(2026, 7, 1)
+    first = demo_modules.attendance_status(seeded.live_tenant_id, sid, day)
+    assert first == demo_modules.attendance_status(seeded.live_tenant_id, sid, day)
+
+
+def test_FR_DEMO_023_024_report_cards_and_remarks(seeded: Seeded, admin_engine: Engine) -> None:
+    rows = _rows(
+        admin_engine,
+        "SELECT c.code, s.name, b.status FROM sis.report_card_batches AS b "
+        "JOIN core.sections AS s ON s.tenant_id = b.tenant_id AND s.id = b.section_id "
+        "JOIN core.classes AS c ON c.tenant_id = s.tenant_id AND c.id = s.class_id "
+        "WHERE b.tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    by_section = {f"{r[0]}-{r[1]}": str(r[2]) for r in rows}
+    assert by_section["VI-A"] == "approved"
+    assert by_section["VII-A"] != "approved"  # waits for the principal
+    remarks = _rows(
+        admin_engine,
+        "SELECT count(*) FROM sis.report_card_remarks WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert remarks[0][0] > 0
+    settings = _rows(
+        admin_engine,
+        "SELECT settings->>'remark_drafts', settings->'class_boards'->>'XII', "
+        "settings->'class_boards'->>'X' FROM core.tenants WHERE id = :t",
+        seeded.live_tenant_id,
+    )
+    assert tuple(settings[0]) == ("phrase_bank", "CBSE", "BSEAP")
+
+
+def test_FR_DEMO_025_to_029_letters_ptm_checks_seating(
+    seeded: Seeded, admin_engine: Engine
+) -> None:
+    created = seeded.first["tenants"][0]["created"]
+    assert 1 <= created["attendance_letters"] <= demo_modules.LETTERS
+    assert created["ptm_events"] == 1
+    assert created["ptm_slots"] > 0
+    assert created["safety_checks"] == len(demo_modules.CHECKS)
+    assert created["seating_plans"] == 1
+    assert "policies" not in created  # --no-documents: no policy PDF
+    results = {
+        str(r[0]): str(r[1])
+        for r in _rows(
+            admin_engine,
+            "SELECT kind, result FROM ops.compliance_checks WHERE tenant_id = :t",
+            seeded.live_tenant_id,
+        )
+    }
+    assert results["fire_equipment_check"] == "action_needed"
+
+
+def test_FR_DEMO_030_to_032_fees(seeded: Seeded, admin_engine: Engine) -> None:
+    created = seeded.first["tenants"][0]["created"]
+    assert created["fee_sponsorships"] == 1
+    assert created["sibling_concession_requests"] >= 1
+    assert created["fee_followups"] == len(demo_modules.FOLLOWUPS)
+    sponsorships = _rows(
+        admin_engine,
+        "SELECT status FROM fin.fee_sponsorships WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert [str(r[0]) for r in sponsorships] == ["approved"]
+    pending = _rows(
+        admin_engine,
+        "SELECT count(*) FROM fin.concessions WHERE tenant_id = :t AND status = 'pending'",
+        seeded.live_tenant_id,
+    )
+    assert pending[0][0] >= 1
+
+
+def test_FR_DEMO_028_policy_pdf_is_a_pdf() -> None:
+    data = demo_modules.policy_pdf()
+    assert data.startswith(b"%PDF-")
+    assert b"%%EOF" in data[-16:]
+    assert b"Synthetic" in data
+    assert b"@" not in data
+
+
 def test_FR_DEMO_003_rerun_is_idempotent(seeded: Seeded) -> None:
     a, b = seeded.first["tenants"][0], seeded.second["tenants"][0]
     assert seeded.second["generation"] == seeded.first["generation"]
     assert b["outcome"] == "unchanged"
     assert b["created"] == {}
     assert a["counts"] == b["counts"]
+
+
+F4_ADDITIONS = ("exams", "marks", "insight_flags", "tc_requests", "sibling_links")
+
+
+def test_FR_DEMO_020_additions_are_counts_and_a_rerun_creates_none(seeded: Seeded) -> None:
+    """The wave F4 additions keep FR-DEMO-003 and report counts only (FR-DEMO-020); the
+    local/ci guard (FR-DEMO-014) is covered by the refusal tests in test_demo_plan.py."""
+    first = seeded.first["tenants"][0]["created"]
+    for key in F4_ADDITIONS:
+        assert type(first[key]) is int, key
+        assert first[key] > 0, key
+    again = seeded.second["tenants"][0]
+    assert again["outcome"] == "unchanged"
+    assert not set(F4_ADDITIONS) & set(again["created"])
+    assert all(type(n) is int for n in again["counts"].values())
 
 
 def test_FR_DEMO_004_reset_purges_and_seeds_the_next_generation(

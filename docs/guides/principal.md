@@ -71,7 +71,8 @@ Details of each step are in the [office guide, section 2](office.md#2-checks-rea
    shows how many families and messages, who is left out and why, and the exact wording parents
    read ("It is not a condition for the exam, and your child will sit the exam as usual"). Each
    family gets one reminder wave per exam; earlier-year dues are never in it. Print the counts
-   for a staff meeting: no names, no amounts.
+   for a staff meeting: no names, no amounts. Dues never stop a child from sitting an exam or
+   getting a hall ticket. See [fees before exams](fees-before-exams.md).
 
 ## 5. Parent notices and WhatsApp
 
@@ -183,67 +184,46 @@ facts SchoolOS gives you.
 - **Go-live checklist**: while the school is being set up, what is left (structure, students,
   register checks, staff, class teachers, WhatsApp, fees, certificates, DPDP readiness, the portal
   calendar, documents for Ask), counted from your records, with a button to each fixing screen.
-  The home page shows the progress until every step that applies is done.
+  The home page shows the progress until every step that applies is done. See
+  [go-live checklist](go-live-checklist.md).
 
-## 12. Safety checks and school policies
+## 12. Report cards and progress cards
 
-- **Safety checks** (**Compliance > Safety checks**): after a fire drill, extinguisher refill,
-  electrical, water or CCTV check, click **Log a check** and type the date, who led it, for drills
-  how many people took part and how many minutes it took, and what was found. Type counts and
-  short notes only: never a student's name, and never upload photos that show children. The list
-  shows what is overdue or never logged; SchoolOS reminds the office before the next one is due.
-- **Policies** (**Compliance > Policies**): upload the policy as a PDF in Documents (purpose
-  policy), then **Add a policy**, choose who must read it (for example teachers and class
-  teachers) and the next review date. Open a policy to see who has and has not read it, and
-  **Remind staff who have not read it**. After the yearly review, click **Mark reviewed**.
-- **Policies to read**: every staff member sees the policies asked of them, opens each one and
-  clicks **I have read this version**. A new version of the document needs a new confirmation.
+You approve every batch of report cards and holistic progress cards; nothing prints as final
+before that. Short how-tos: [report cards and progress cards](report-cards-and-hpc.md).
 
-## 13. Report cards
+1. Open **Report cards**, choose a section and the term, then the **Report cards** tab.
+2. Read the drafts with **Print all cards**, then select **Approve** (for example "Approve 38
+   report cards"). SchoolOS makes one A4 PDF per card.
+3. Only you can unlock a locked exam, with a reason. After a change, the exam coordinator
+   generates the cards again.
+4. Progress cards (Classes I-VIII) are off until you switch them on in **Progress card setup**,
+   after the privacy review. You approve them on the **Cards** tab of **Progress cards (HPC)**.
 
-Open **Report cards**, choose a section and the term, then the **Report cards** tab.
+## 13. Parent-teacher meetings
 
-1. Open **Print all cards** to read the draft.
-2. Press **Approve**: SchoolOS makes one PDF per card and keeps it with the school's documents. Print from the print view or download each PDF.
-3. Report-card settings (Report cards > Assessment schemes): the section rank is off by default; turn it on only if the school decided to rank children. You can also set the letterhead logo (an uploaded PNG or JPEG).
+You or the office admin plan the meeting, give every family a slot and invite families on
+WhatsApp; class teachers tick who came. See [parent-teacher meetings](ptm.md).
 
-Approving is refused if an exam was unlocked after the cards were generated: lock it and ask the exam coordinator to generate again.
+## 14. Staff register
 
-### Parent-teacher meetings
+The staff register lists everyone who works at the school, with or without a login, with police
+and psychometric verification status and trainings. It is off until the owner or you switch it on.
+See [staff register](staff-register.md).
 
-Open **Parent-teacher meetings** and press **Plan a meeting**: name, the term whose report cards you will discuss, the date, the first and last slot times, minutes per family and the sections.
+## 15. Compliance: certificates, safety checks, policies, committees and wellbeing
 
-1. Open the meeting, choose a section and press **Give N students a slot**: every student gets a time in roll-number order. Change a family's time in the **Slot** column and press **Save times**.
-2. Press **Invite families**: you see how many parents get the WhatsApp message and who is left out (no slot, not opted in, stopped). Only then press **Send**. Parents cannot book: if a time does not suit them they reply or call, and the office changes the slot and invites them again.
-3. Press **Make section pack (PDF)**, then **Download pack**: the PTM sheet with a signature column, the term's attendance summary and the section's approved report cards.
-4. On the day, class teachers tick who came. The meeting page shows per section how many came.
-## 13. Student wellbeing guidelines
+All under **School admin**: **Compliance certificates**, **Safety checks**, **Policies**,
+**Committees**, **Student wellbeing** and **Wellbeing referrals**. Short how-tos:
+[compliance](compliance.md).
 
-The Supreme Court's guidelines on student mental health (Sukdeb Saha v. State of Andhra
-Pradesh, 25 July 2025) apply to every school. **Compliance > Student wellbeing** shows each
-duty, whether SchoolOS sees it as met, and what is missing. The list follows public summaries of
-the judgment, not its text, so have it checked; it is not legal advice.
-
-- **Set-up**: choose the mental health policy (print the template, adopt it, upload it to
-  Documents and add it to the policy library), the grievance contact, and whether the school has
-  a hostel.
-- **Counsellor and services**: with 100 or more students the school needs its own counsellor.
-  Add the counsellor, the services and hospitals you refer to, and the helplines. Add Tele-MANAS
-  (14416) with one click, then **Print helpline notice** for classrooms, common areas and hostels.
-  Click **Checked today** after you call a number to check it.
-- **Training**: train all staff at least twice a year. After each session, click **Log staff
-  training** and tick who attended. Log parent sessions with how many came. SchoolOS reminds you
-  before the next training is due.
-- **Confirm**: some duties only you can see (no segregation by marks, the annual report, career
-  counselling). Click **Confirm** after you check each one; a confirmation counts for a year.
-- **Print checklist** for an inspector. The inspection packs include it.
-
-**Referral register (restricted).** **Compliance > Wellbeing referrals** keeps which students
-were referred for support, to whom and when to follow up. It is **off** until you switch it on
-in **Settings**, which you should do only after the school's privacy review. Only you and the
-counsellor you designate can open it. The counsellor also needs a custom role with the referral
-permission and student lookup. Every opening is recorded in the audit log. Write no diagnosis
-and nothing the child said. A referral is deleted a year after the student leaves.
+- Check **Compliance certificates** and **Safety checks** once a month for anything expired,
+  overdue or never logged.
+- After each policy review, open the policy and select **Mark reviewed**; use **Remind staff who
+  have not read it** before an inspection.
+- The **Wellbeing referrals** register is restricted and **off**. Switch it on only after the
+  school's privacy review; only you and the designated counsellor open it, and every opening is
+  recorded.
 
 ## If something goes wrong
 
@@ -273,6 +253,8 @@ and nothing the child said. A referral is deleted a year after the student leave
 | Stop a wrong parent link | **Messages** | **Stop link** |
 | Decide a privacy request | **Requests and complaints** | **Build the report** → **Release the report** → **Close the request** |
 | Record a breach | **Breach register** | **Record a breach** → **Count from the school's records** → **Mark done** → **Close the breach** |
+| Approve report cards | **Report cards** → section → **Report cards** tab | **Print all cards** → **Approve** |
+| See what is left before go-live | **Go-live checklist** | the button on each **To do** step |
 | Invite staff | **Users and roles** | **Invite user** |
 | Let support look | **Support access** | approve, and revoke when done |
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |

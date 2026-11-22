@@ -23,7 +23,7 @@ def _failed(result: report.Report) -> set[str]:
 
 
 @pytest.mark.parametrize("suite", ["fast", "full"])
-def test_perfect_stub_passes_every_gate(suite: datasets.Suite) -> None:
+def test_FR_KB_045_perfect_stub_passes_every_gate(suite: datasets.Suite) -> None:
     result = cli.build_report(adapter="stub-perfect", suite=suite, fail_on_soft=True)
     assert _failed(result) == set()
     assert result.exit_code == 0

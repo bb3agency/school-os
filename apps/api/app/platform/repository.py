@@ -679,14 +679,24 @@ def call_create_owner_invite(
     display_name: str,
     email: str | None,
     language: str,
+    issuer: str,
 ) -> RowMapping:
+    """The six-argument definer (0141): the user row carries ``issuer``, never the column
+    default frozen by 0027 (FR-DEMO-036)."""
     return (
         session.execute(
             text(
                 "SELECT user_id, membership_id, owner_role_assigned "
-                "FROM core.create_owner_invite(:t, :s, :n, CAST(:e AS public.citext), :l)"
+                "FROM core.create_owner_invite(:t, :s, :n, CAST(:e AS public.citext), :l, :i)"
             ),
-            {"t": tenant_id, "s": subject, "n": display_name, "e": email, "l": language},
+            {
+                "t": tenant_id,
+                "s": subject,
+                "n": display_name,
+                "e": email,
+                "l": language,
+                "i": issuer,
+            },
         )
         .mappings()
         .one()

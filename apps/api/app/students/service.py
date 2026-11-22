@@ -397,18 +397,24 @@ def _definition_for(defs: Mapping[str, AttributeDef], key: str, field: str) -> A
     return definition
 
 
-def _decrypt(session: Session, row: AttributeValue) -> str:
+def _decrypt(session: Session, row: AttributeValue, tenant_id: uuid.UUID | None = None) -> str:
     if row.value_ciphertext is None:
         raise crypto.CryptoError("value has no ciphertext")
     return crypto.decrypt_value(
-        session, row.value_ciphertext, table=VALUES_TABLE, column=VALUE_COLUMN, row_id=row.id
+        session,
+        row.value_ciphertext,
+        table=VALUES_TABLE,
+        column=VALUE_COLUMN,
+        row_id=row.id,
+        tenant_id=tenant_id,
     )
 
 
-def _plain(session: Session, row: AttributeValue) -> str | None:
-    """The stored value as a string (C3 decrypted); dates in ISO format."""
+def _plain(session: Session, row: AttributeValue, tenant_id: uuid.UUID | None = None) -> str | None:
+    """The stored value as a string (C3 decrypted); dates in ISO format. ``tenant_id``: read once
+    by a caller decrypting many rows (:func:`crypto.current_tenant`)."""
     if row.value_ciphertext is not None:
-        return _decrypt(session, row)
+        return _decrypt(session, row, tenant_id)
     if row.value_date is not None:
         return row.value_date.isoformat()
     return row.value_text
@@ -1959,7 +1965,9 @@ def canonical_values(
     without its own audit)."""
     defs = _definitions(session)
     keys = [k for k in attribute_keys if k in defs and (include_sensitive or not defs[k].sensitive)]
-    grouped = _group_current(repo.current_values(session, list(student_ids), keys))
+    current = repo.current_values(session, list(student_ids), keys)
+    grouped = _group_current(current)
+    tenant_id = crypto.current_tenant(session) if any(r.value_ciphertext for r in current) else None
     out: dict[uuid.UUID, dict[str, CanonicalValue]] = {}
     for sid in student_ids:
         per: dict[str, CanonicalValue] = {}
@@ -1967,7 +1975,7 @@ def canonical_values(
             res = _resolve(defs[key], grouped.get(sid, {}).get(key, {}))
             chosen = res.value
             per[key] = CanonicalValue(
-                value=_plain(session, chosen) if chosen is not None else None,
+                value=_plain(session, chosen, tenant_id) if chosen is not None else None,
                 source=chosen.source if chosen is not None else None,
                 verified=chosen is not None and chosen.verification_status == "verified",
                 provisional=res.provisional,
@@ -1992,8 +2000,10 @@ def source_values(
     keys = [k for k in attribute_keys if k in defs and (include_sensitive or not defs[k].sensitive)]
     rows = repo.current_values(session, list(student_ids), keys)
     out: dict[uuid.UUID, dict[str, dict[str, SourceValue]]] = {}
+    # One tenant lookup for the whole batch, not one per encrypted cell (FR-DEMO-034).
+    tenant_id = crypto.current_tenant(session) if any(r.value_ciphertext for r in rows) else None
     for row in rows:
-        plain = _plain(session, row)
+        plain = _plain(session, row, tenant_id)
         norm = row.value_norm
         if norm is None and plain is not None and defs[row.attribute_key].is_name:
             norm = comparison_key(plain)

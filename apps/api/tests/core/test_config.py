@@ -323,3 +323,68 @@ def test_CP_01_staging_allows_razorpay_oauth_test_mode() -> None:
     s = _prod(env=Environment.STAGING, razorpay_oauth_mode="test")
     assert s.razorpay_oauth_mode == "test"
     assert _prod().razorpay_oauth_mode == "live"
+
+
+# --- local ports (FR-DEMO-035) -------------------------------------------------------------------
+
+LOCAL_PORTS = {"SOS_API_PORT": "8000", "SOS_WEB_PORT": "3000", "SOS_OIDC_PORT": "8080"}
+
+
+def _ports_table() -> dict[str, str]:
+    """name -> default of the ``| Variable | Default | Read by |`` table in docs/10 §11."""
+    docs = (
+        Path(__file__).resolve().parents[4] / "docs" / "10-infrastructure-and-devops.md"
+    ).read_text("utf-8")
+    section = docs[docs.index("## 11. Local development") : docs.index("## 12.")]
+    start = section.index("| Variable | Default | Read by |")
+    rows: dict[str, str] = {}
+    for line in section[start:].splitlines()[2:]:
+        if not line.startswith("|"):
+            break
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        names = re.findall(r"`([A-Z][A-Z0-9_]+)`", cells[0])
+        for name, default in zip(names, re.split(r",\s*", cells[1]), strict=True):
+            rows[name] = default
+    return rows
+
+
+def test_FR_DEMO_035_local_ports_are_documented_with_their_defaults() -> None:
+    table = _ports_table()
+    assert {k: table.get(k) for k in LOCAL_PORTS} == LOCAL_PORTS
+
+
+def test_FR_DEMO_035_local_ports_are_launcher_variables_not_settings() -> None:
+    # The API never reads a port: dev.py and compose turn them into the URLs Settings reads.
+    names = {
+        f.validation_alias if isinstance(f.validation_alias, str) else f"SOS_{n.upper()}"
+        for n, f in Settings.model_fields.items()
+    }
+    assert names.isdisjoint(LOCAL_PORTS)
+    assert names.isdisjoint(_ports_table())
+
+
+def test_FR_DEMO_035_default_issuers_match_the_default_stub_port(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Defaults unchanged: with no override, Settings and make dev-host name the same stub."""
+    for key in ("SOS_OIDC_ISSUER", "SOS_PLATFORM_OIDC_ISSUER", *LOCAL_PORTS):
+        monkeypatch.delenv(key, raising=False)
+    s = Settings()
+    port = LOCAL_PORTS["SOS_OIDC_PORT"]
+    assert s.oidc_issuer == f"http://localhost:{port}/schoolos"
+    assert s.platform_oidc_issuer == f"http://localhost:{port}/platform"
+
+
+def test_FR_DEMO_035_a_moved_stub_issuer_is_still_a_local_dev_issuer() -> None:
+    # make dev-host with SOS_OIDC_PORT=8180 hands these to the API; local accepts them and the
+    # production guards still refuse a loopback issuer (FR-IAM-001).
+    s = Settings(
+        env=Environment.LOCAL,
+        oidc_issuer="http://localhost:8180/schoolos",
+        platform_oidc_issuer="http://localhost:8180/platform",
+    )
+    assert s.oidc_issuer.endswith(":8180/schoolos")
+    from app.identity.tokens import is_dev_issuer
+
+    assert is_dev_issuer(s.oidc_issuer)
+    assert is_dev_issuer(s.platform_oidc_issuer)

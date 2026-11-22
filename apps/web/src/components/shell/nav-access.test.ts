@@ -385,10 +385,54 @@ describe("FR-UX-NAV-001: navigation matches what the API lets each role use", ()
     expect(problems).toEqual([]);
   });
 
-  it("the owner opens the admissions reports, not the register (Q3 gap)", () => {
+  it("FR-UX-NAV-002: every entry and action names its landing calls, checked both ways", () => {
+    // A new entry without landing calls makes canLand throw (the sidebar tests above fail).
+    const entries = schoolNavGroups(t).flatMap((g) => g.items);
+    const pages = entries.flatMap((i) => [i.href, ...(i.landing ?? []).map((l) => l.href)]);
+    expect(pages.filter((page) => !(page in SCHOOL_LANDING))).toEqual([]);
+    expect(SCHOOL_ACTIONS.filter((a) => !(a.id in ACTION_LANDING)).map((a) => a.id)).toEqual([]);
+    const platform = platformNavGroups(t).flatMap((g) => g.items);
+    expect(platform.filter((i) => !(i.href in PLATFORM_LANDING)).map((i) => i.href)).toEqual([]);
+    expect(() => canLand(undefined, {}, "/new-page")).toThrow(/LANDING table/);
+    // The single-permission roles of FR-IAM-012 are part of the check.
+    expect(singlePermissionRoles.length).toBeGreaterThan(20);
+  });
+
+  it("FR-UX-NAV-004: the D99 fixes stay fixed", () => {
+    const groups = schoolNavGroups(t);
+    const hrefsFor = (...permissions: string[]) =>
+      visibleSchoolNav(groups, [...IMPLICIT, ...permissions], ALL_FEATURES)
+        .flatMap((g) => g.items)
+        .map((i) => i.href);
+    expect(hrefsFor("hpc.setup")).toContain("/hpc/setup");
+    expect(hrefsFor("tenant.settings.manage")).toContain("/hpc/setup");
+    expect(hrefsFor("hpc.setup")).not.toContain("/hpc");
+    expect(hrefsFor("apaar.consent.read")).toContain("/apaar");
+    for (const p of ["marks.read", "marks.subject.read", "exam.manage"]) {
+      expect(hrefsFor(p)).toContain("/marks");
+    }
+    for (const p of ["report_card.read", "marks.read"]) {
+      expect(hrefsFor(p)).toContain("/report-cards");
+    }
+    expect(hrefsFor("staff.read")).toContain("/staff-register");
+    expect(hrefsFor("finance.read")).toContain("/fees/approvals");
+    expect(hrefsFor("finance.read")).toContain("/fees/reconcile/online");
+    for (const route of ["GET /api/v1/platform/plans", "GET /api/v1/platform/plans/{plan_id}"]) {
+      expect(ROUTES[route]?.any_of).toContain("platform.tenants.provision");
+    }
+  });
+
+  it("FR-UX-NAV-003: the owner opens the admissions reports, not the register (Q3 gap)", () => {
     const owner = ROLES.owner!;
     const visible = visibleSchoolNav(schoolNavGroups(t), Object.keys(owner), ALL_FEATURES);
     const admissions = visible.flatMap((g) => g.items).find((i) => i.label === "admissions.nav");
     expect(admissions?.href).toBe("/admissions/reports");
+    // With admissions.read the same entry opens the enquiry register (tried first).
+    const reader = visibleSchoolNav(schoolNavGroups(t), [...IMPLICIT, "admissions.read"], {
+      ...ALL_FEATURES,
+    })
+      .flatMap((g) => g.items)
+      .find((i) => i.label === "admissions.nav");
+    expect(reader?.href).toBe("/admissions");
   });
 });

@@ -41,10 +41,14 @@ contributors:
     eraser: false
   messaging:
     subjects: [student, guardian]
-    classes: [messages, message_optins, message_inbound, contact_changes, message_replies]
+    # F14 (D101): `message_join_codes`, the join slips printed for a guardian.
+    classes: [messages, message_optins, message_inbound, contact_changes, message_replies,
+              message_join_codes]
     eraser: true
+  # F14 (D101): a staff member's invigilation duties (`exam_seating`; kind member, or staff by
+  # the login linked to their register entry).
   academics:
-    subjects: [student]
+    subjects: [student, member, staff]
     classes: [attendance_and_marks, report_cards, exam_seating]
     eraser: false
   insights:

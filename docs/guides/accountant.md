@@ -107,7 +107,10 @@ Typed reasons stay out of a register download unless you tick **Include typed re
 students and families in each class owe fees, by how long, and what falls due before the exam.
 Choose the exam, then **Print list for the accountant** (names and amounts) or **Print counts for
 the principal** (numbers only). Earlier-year dues are shown apart. This is information only: fees
-due never stop a child from sitting an exam or getting a hall ticket, report card or TC.
+due never stop a child from sitting an exam or getting a hall ticket, report card or TC. Step by
+step, with the principal's reminder wave: [fees before exams](fees-before-exams.md).
+
+A student's fee accounts for every year are also on the student's record, on the **Fees** tab.
 
 ## 5a. UPI Autopay (monthly fees)
 
@@ -153,7 +156,7 @@ and the parent repays the partner in EMIs. SchoolOS only records what the partne
    financed payment, or **Not ours** with a reason. A wrong amount is never forced: check the
    partner's report.
 4. If the partner takes a settlement back, select **Record clawback** on the financed payment.
-   Another person approves it in **Approvals** like any cancellation.
+   Another person approves it in **Fee approvals** like any cancellation.
 
 ## 7. Tally
 

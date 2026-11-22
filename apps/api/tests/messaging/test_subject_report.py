@@ -143,8 +143,9 @@ def test_FR_DPDP_009_messaging_guardian_report_has_optins_messages_and_reply_kin
 
     sections = _report(world.a, Subject("guardian", guardian))
 
-    # FP-06: the number change section appears only for a guardian with a slip or request.
-    assert {s.class_key for s in sections} == _classes() - {"contact_changes"}
+    # FP-06: the number change section appears only for a guardian with a slip or request;
+    # the join slips section (D101) only for a guardian a join slip was printed for.
+    assert {s.class_key for s in sections} == _classes() - {"contact_changes", "message_join_codes"}
     by_key = {s.class_key: s for s in sections}
     optins = by_key["message_optins"]
     assert optins.columns == ("Category", "Decision", "Decided on", "How")
@@ -299,3 +300,117 @@ def test_FR_DPDP_013_messaging_optout_without_staff_member_is_a_manual_step(
     assert out[0].manual_steps
     assert _current(admin_engine, guardian) == {"notices": "opted_in", "attendance": "opted_in"}
     assert _erase(world.a, Subject("member", guardian), {"messages"}, dry_run=True) == []
+
+
+# --- F14 (lead decision D101): join slips are about one guardian -----------------------------
+
+
+def _join_code(
+    school: Any, guardian: uuid.UUID, *, days: int = 30, used: bool = False
+) -> uuid.UUID:
+    """A printed join-slip code for the guardian (only a synthetic hash is stored)."""
+    now = dt.datetime.now(dt.UTC)
+    with tenant_session(school.tenant_id) as db:
+        row = repo.insert_join_code(
+            db,
+            id=new_id(),
+            code_hash=uuid.uuid4().bytes * 2,
+            guardian_id=guardian,
+            categories=["notices", "fees"],
+            expires_at=now + dt.timedelta(days=days),
+            created_by=None,
+            created_at=now + dt.timedelta(days=min(days, 0) - 30),
+        )
+        if used:
+            repo.mark_join_code_used(db, row.id, now)
+        return row.id
+
+
+def _codes_left(admin: Engine, guardian: uuid.UUID) -> int:
+    found = M.rows(
+        admin, "SELECT count(*) AS n FROM msg.join_codes WHERE guardian_id = :g", g=guardian
+    )
+    return int(found[0]["n"])
+
+
+def test_FR_DPDP_009_join_slips_printed_for_a_guardian_are_in_their_report(world: Any) -> None:
+    _, guardian, _ = M.guardian(world.a)
+    _, other, _ = M.guardian(world.a)
+    _join_code(world.a, guardian, used=True)
+    _join_code(world.a, guardian)
+    _join_code(world.a, other)
+
+    sections = _report(world.a, Subject("guardian", guardian))
+
+    (slips,) = [s for s in sections if s.class_key == "message_join_codes"]
+    assert slips.title == "WhatsApp join slips printed for you"
+    assert slips.columns == ("Printed on", "Categories", "Valid until", "Used on")
+    assert len(slips.rows) == 2
+    assert {r[1] for r in slips.rows} == {"Notices, Fees"}
+    assert sorted(r[3] == "" for r in slips.rows) == [False, True]
+    assert "message_join_codes" in _classes()
+    assert str(other) not in repr(sections)
+    # A staff member holds no join slips.
+    member = world.person("principal").membership_id
+    assert all(
+        s.class_key != "message_join_codes" for s in _report(world.a, Subject("member", member))
+    )
+
+
+def test_FR_DPDP_013_erasure_deletes_the_guardians_join_slips_only(
+    world: Any, admin_engine: Engine
+) -> None:
+    _, guardian, _ = M.guardian(world.a)
+    _, other, _ = M.guardian(world.a)
+    _join_code(world.a, guardian)
+    _join_code(world.a, guardian, used=True)
+    _join_code(world.a, other)
+    keys = {"message_join_codes"}
+
+    dry = _erase(world.a, Subject("guardian", guardian), keys, dry_run=True)
+    assert {o.class_key: o.count for o in dry} == {"message_join_codes": 2}
+    assert _codes_left(admin_engine, guardian) == 2
+
+    done = _erase(world.a, Subject("guardian", guardian), keys, dry_run=False)
+    assert {o.class_key: o.count for o in done} == {"message_join_codes": 2}
+    assert _codes_left(admin_engine, guardian) == 0
+    assert _codes_left(admin_engine, other) == 1
+    erased = M.rows(
+        admin_engine,
+        "SELECT summary FROM audit.events WHERE tenant_id = :t AND resource_id = :g "
+        "AND action = 'messaging.join_codes.erased'",
+        t=world.a.tenant_id,
+        g=guardian,
+    )
+    assert [e["summary"]["codes"] for e in erased] == [2]
+    assert _erase(world.a, Subject("student", guardian), keys, dry_run=True) == []
+
+
+def test_FR_DPDP_043_messaging_purge_keeps_held_join_slips_and_contact_changes(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A legal hold on the record class keeps expired join slips and old change-of-number slips
+    (ADR-0059); without a hold the daily purge deletes them."""
+    from app.core import holds as core_holds
+
+    _, guardian, _ = M.guardian(world.a)
+    _join_code(world.a, guardian, days=-60)  # expired 60 days ago: past the 30 days kept
+    asked: list[tuple[str, str]] = []
+    real = core_holds.check
+
+    def held(session: Any, *, job: str, record_class: str) -> core_holds.HoldScope:
+        asked.append((job, record_class))
+        if record_class in ("message_join_codes", "contact_changes"):
+            return core_holds.HoldScope(whole_class=True)
+        return real(session, job=job, record_class=record_class)
+
+    monkeypatch.setattr(core_holds, "check", held)
+    out = service.purge_expired(world.a.tenant_id)
+    assert out.get("join_codes", 0) == 0
+    assert _codes_left(admin_engine, guardian) == 1
+    assert ("messaging.purge_expired.join_codes", "message_join_codes") in asked
+    assert ("messaging.purge_expired.contact_changes", "contact_changes") in asked
+
+    monkeypatch.setattr(core_holds, "check", lambda _s, **_kw: core_holds.HoldScope())
+    service.purge_expired(world.a.tenant_id)
+    assert _codes_left(admin_engine, guardian) == 0

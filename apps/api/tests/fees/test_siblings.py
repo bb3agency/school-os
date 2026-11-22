@@ -587,3 +587,35 @@ def test_SEC_001_another_schools_accounts_and_concessions_are_skipped(
     )
     assert ends.adjustments == []
     assert [s.code for s in ends.skipped] == ["not_suggested"]
+
+
+# --- access report (F14; FR-DPDP-009; lead decision D101) -----------------------------------------
+
+
+@pytest.mark.db
+def test_FR_DPDP_009_sibling_concession_in_the_childs_report_without_naming_siblings(
+    school: Any,
+) -> None:
+    """The child's access report shows the position the rule gave them, the number of children
+    counted and whether the concession was ended, never a sibling's name or id."""
+    from app.core.subjects import Subject
+
+    _rule(school)
+    (elder, _), (kid, account) = _family(school, "2009-04-04", "2013-04-04")
+    concession = _request(school, [account]).requested[0]
+    _approve(school, concession.id)
+    with tenant_session(school.tenant_id, school.people["owner"].user_id) as db:
+        sections = fees.subject_report(db, Subject("student", kid))
+        elder_sections = fees.subject_report(db, Subject("student", elder))
+    (found,) = [s for s in sections if s.title == "Sibling concessions"]
+    assert found.class_key == "financial_records"
+    assert found.columns == (
+        "Requested on",
+        "Position among the children",
+        "Children counted",
+        "Ended",
+    )
+    assert [r[1:] for r in found.rows] == [("2", "2", "No")]
+    assert str(elder) not in repr(sections)
+    assert "Synthetica Sibling" not in repr(sections)
+    assert not [s for s in elder_sections if s.title == "Sibling concessions"]

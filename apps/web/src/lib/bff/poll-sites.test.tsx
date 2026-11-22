@@ -145,7 +145,7 @@ describe("import status poll (XB-07, FR-IMP-002)", () => {
   });
 });
 
-describe("register photos batch poll (XB-07, FR-EXT-001)", () => {
+describe("register photos batch poll (XB-07, FR-IMP-020)", () => {
   it("is passive after the first load and keeps asking after a transient failure", async () => {
     stub = installBffStub("staff");
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([...ALL_RECORD_PERMISSIONS]));
@@ -186,7 +186,7 @@ describe("data check run poll (XB-07, XO-08, FR-DQ-001)", () => {
   });
 });
 
-describe("conversation poll while an answer is written elsewhere (XB-07, XO-08, FR-AI-001)", () => {
+describe("conversation poll while an answer is written elsewhere (XB-07, XO-08, FR-KB-008)", () => {
   const route = `GET /bff/api/v1/knowledge/conversations/${ID1}`;
   const streaming = () =>
     Response.json({

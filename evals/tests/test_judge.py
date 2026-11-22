@@ -57,6 +57,41 @@ def test_FR_KB_054_min_agreement_is_pinned_to_the_gate() -> None:
     assert data["live"]["faithfulness_system"].strip()
 
 
+def test_FR_KB_056_thresholds_and_prompts_live_in_judge_toml() -> None:
+    """Invariant 13: the judge's thresholds and prompts come from ``evals/judge.toml``, the
+    judge module carries no numeric threshold or prompt text of its own, and the live judge is
+    the offline-only ``eval_judge`` role of models.yaml."""
+    import ast
+    import re
+    from pathlib import Path
+
+    import yaml
+
+    data = tomllib.loads(judge.JUDGE_FILE.read_text(encoding="utf-8"))
+    assert CONFIG.min_agreement == data["calibration"]["min_agreement"]
+    assert CONFIG.stub.claim_word_recall == data["stub"]["claim_word_recall"]
+    assert CONFIG.stub.reference_word_recall == data["stub"]["reference_word_recall"]
+    assert CONFIG.live.faithfulness_system == data["live"]["faithfulness_system"]
+    assert CONFIG.live.correctness_system == data["live"]["correctness_system"]
+
+    source = Path(judge.__file__).read_text(encoding="utf-8")
+    floats = [
+        n.value
+        for n in ast.walk(ast.parse(source))
+        if isinstance(n, ast.Constant) and type(n.value) is float
+    ]
+    # 0.0 and 1.0 are the ends of a ratio (nothing to recall is full recall), not thresholds.
+    assert set(floats) <= {0.0, 1.0}, "judge thresholds belong in judge.toml"
+    assert not re.search(r"You (check|grade)", source), "judge prompts belong in judge.toml"
+
+    root = Path(__file__).resolve().parents[2]
+    models = yaml.safe_load(
+        (root / "apps/api/app/knowledge/config/models.yaml").read_text(encoding="utf-8")
+    )
+    roles = models.get("roles", models)
+    assert roles["eval_judge"]["offline_only"] is True
+
+
 def test_FR_KB_053_stub_judge_agrees_with_every_label() -> None:
     agreement, kappa, outcomes = judge.calibrate(STUB, DATA.judge_calibration)
     assert agreement == 1.0

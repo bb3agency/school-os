@@ -142,6 +142,25 @@ def test_FR_UDI_014_a_persons_pick_or_skip_decides_the_row() -> None:
     assert result.stats["errors"] == 1
 
 
+def test_FR_UDI_017_a_skipped_row_counts_only_a_full_aadhaar_number() -> None:
+    """A skipped row is neither added nor an error (bad date, unknown class, no match), except
+    that a full Aadhaar number anywhere in it still counts against it (invariant 4)."""
+    aadhaar = S.valid_aadhaar()
+    sheet = _sheet(
+        ["Synthetic Nobody", "bad date", "XIV", "Z", ""],
+        ["Synthetic Other", "01/01/2012", "IX", "A", aadhaar],
+    )
+    result = validate_sheet(sheet, MAPPING, _ctx(row_matches={2: "skip", 3: "skip"}))
+    clean, with_aadhaar = result.rows
+    assert (clean.status, clean.errors, clean.warnings) == ("skipped", [], [])
+    assert clean.action is None
+    assert with_aadhaar.status == "error"
+    assert {e["code"] for e in with_aadhaar.errors} == {"aadhaar_full_number_rejected"}
+    assert aadhaar not in str(with_aadhaar.errors)
+    assert result.stats["skipped"] == 1
+    assert result.stats["create"] == 0
+
+
 def test_FR_UDI_014_two_rows_for_one_student_are_both_refused() -> None:
     sheet = _sheet(
         ["Synthetic Asha", "14/03/2012", "IX", "A", PEN_A],

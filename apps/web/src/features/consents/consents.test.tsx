@@ -248,13 +248,19 @@ describe("US-2603 consent register summary", () => {
   });
 });
 
-describe("FR-DPDP-068 parent check", () => {
+describe("FR-DPDP-068, FR-DPDP-072 parent check", () => {
   it("a family's agreement needs how the parent was checked; a refusal does not", () => {
     const schema = buildDecisionSchema("2026-11-15");
     const base = { purpose_id: "p", relationship: "father", decided_on: "15/07/2026" };
     expect(schema.safeParse({ ...base, status: "refused" }).success).toBe(true);
     const missing = schema.safeParse({ ...base, status: "given" });
     expect(missing.error?.issues.map((i) => i.message)).toContain("chooseParentCheck");
+    const noGuardian = schema.safeParse({
+      ...base,
+      status: "given",
+      parent_check: "guardian_on_record",
+    });
+    expect(noGuardian.error?.issues.map((i) => i.message)).toContain("chooseGuardianForCheck");
     const ok = schema.safeParse({
       ...base,
       status: "given",
@@ -310,5 +316,8 @@ describe("one request per click or submit (XP-05, FR-DPDP-020, FR-DPDP-021)", ()
     await user.type(screen.getByLabelText(cm.record.decidedOn), "15/07/2026");
     fireTwice(screen.getByLabelText(cm.record.relationship).closest("form")!, "submit");
     await expectOneCall(stub, `POST /bff/api/v1/students/${ID.student}/consents`);
+    // FR-DPDP-072: parent_check is sent only with a consent, never with a refusal.
+    const [call] = stub.callsTo(`POST /bff/api/v1/students/${ID.student}/consents`);
+    expect(JSON.parse(call?.body ?? "{}")).toMatchObject({ status: "refused", parent_check: null });
   });
 });

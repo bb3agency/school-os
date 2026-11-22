@@ -41,7 +41,7 @@ async function geometry(page: Page) {
   }, HEADER);
 }
 
-test.describe("sticky record header at 1366×768", () => {
+test.describe("NFR-A11Y-011 sticky record header at 1366×768", () => {
   test.skip(!standIn, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
   test.use({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
 
@@ -112,7 +112,7 @@ test.describe("sticky record header at 1366×768", () => {
   });
 });
 
-test.describe("sticky record header on a phone", () => {
+test.describe("NFR-A11Y-011 sticky record header on a phone", () => {
   test.skip(!standIn, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
   test.use({ viewport: { width: 375, height: 812 } });
 

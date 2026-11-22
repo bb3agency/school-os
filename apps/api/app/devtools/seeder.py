@@ -153,11 +153,13 @@ class AdminOwnerBootstrap:
             conn.execute(
                 text(
                     "INSERT INTO core.users "
-                    "(id, idp_subject, display_name, email, preferred_language, status) "
-                    "VALUES (:u, :s, :n, :e, :l, 'active') ON CONFLICT (idp_subject) DO NOTHING"
+                    "(id, idp_issuer, idp_subject, display_name, email, preferred_language, "
+                    "status) VALUES (:u, :i, :s, :n, :e, :l, 'active') "
+                    "ON CONFLICT (idp_subject) DO NOTHING"
                 ),
                 {
                     "u": new_id(),
+                    "i": identity.staff_issuer(),  # never the 0027 column default (FR-DEMO-036)
                     "s": spec.subject,
                     "n": spec.display_name,
                     "e": spec.email,
@@ -519,8 +521,9 @@ def _seed_students(plan: TenantPlan, summary: TenantSummary, options: StudentOpt
         _seed_fees_messaging(plan, summary)
 
 
-def actor(plan: TenantPlan, role: str) -> finance_seeder.Actor:
-    spec = next(s for s in plan.staff if s.role == role and s.ordinal == 1)
+def actor(plan: TenantPlan, role: str, *, ordinal: int = 1) -> finance_seeder.Actor:
+    """A synthetic member as an actor (``ordinal``: which one of the role, e.g. a class teacher)."""
+    spec = next(s for s in plan.staff if s.role == role and s.ordinal == ordinal)
     with tenant_session(plan.tenant_id) as session:
         member = _members_by_email(session).get(spec.email)
     if member is None or member.status != "active":

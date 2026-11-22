@@ -443,3 +443,236 @@ def test_FR_PTM_018_pack_without_report_card_read_leaves_cards_out(school: Any, 
             },
         )
     assert "Report cards: not included" in doc.document.html
+
+
+# --- F14 (D101): requirements the suite did not name yet -----------------------------------------
+
+
+class _Renderer:
+    def __init__(self) -> None:
+        self.pages: list[str] = []
+
+    def render(self, html: str) -> bytes:
+        import io
+
+        import pypdfium2 as pdfium
+
+        self.pages.append(html)
+        doc = pdfium.PdfDocument.new()
+        doc.new_page(595, 842)
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        doc.close()
+        return buffer.getvalue()
+
+
+def _pack(school: Any, ptm_id: str, ctx: Any | None = None) -> Any:
+    ctx = ctx or S.ct_ctx(school)
+    with tenant_session(school.tenant_id, ctx.user_id) as db:
+        return ptm._pack_document(
+            db,
+            ctx,
+            {"ptm_id": ptm_id, "section_id": str(school.ids["section_9a"]), "report_cards": False},
+        )
+
+
+def test_FR_PTM_006_planning_and_changing_are_audited_with_ids_and_counts(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    created = _create(api, school)
+    principal = school.people["principal"]
+    made = W.audit_events(admin_engine, school.tenant_id, "ptm.event.created")[-1]
+    assert made["resource_id"] == uuid.UUID(created["id"])
+    assert created["title"] not in str(made["summary"])
+    etag = api.call(principal, "GET", f"{EVENTS}/{created['id']}").headers["ETag"]
+    body = _body(
+        school,
+        held_on=dt.date.fromisoformat(created["held_on"]),
+        title="Synthetic renamed meeting",
+        ends_at="11:00",
+    )
+    body["section_ids"] = [str(school.ids["section_9a"])]
+    res = api.call(
+        principal, "PUT", f"{EVENTS}/{created['id']}", json=body, headers={"If-Match": etag}
+    )
+    assert res.status_code == 200, res.text
+    event = W.audit_events(admin_engine, school.tenant_id, "ptm.event.updated")[-1]
+    assert event["resource_id"] == uuid.UUID(created["id"])
+    summary = event["summary"]
+    assert summary["fields"] == ["ends_at", "title"]
+    assert (summary["sections_added"], summary["sections_removed"]) == (0, 1)
+    assert "Synthetic renamed meeting" not in str(summary)
+    assert created["title"] not in str(summary)
+    # same transaction: a refused change leaves no audit row
+    before = len(W.audit_events(admin_engine, school.tenant_id, "ptm.event.updated"))
+    stale = api.call(
+        principal, "PUT", f"{EVENTS}/{created['id']}", json=body, headers={"If-Match": etag}
+    )
+    assert stale.status_code == 412
+    assert len(W.audit_events(admin_engine, school.tenant_id, "ptm.event.updated")) == before
+
+
+def test_FR_PTM_012_each_section_shows_came_did_not_come_and_not_marked(
+    school: Any, api: Any
+) -> None:
+    today = _create(api, school, held_on=_today())
+    principal = school.people["principal"]
+    rows = api.call(
+        principal, "POST", _section(today["id"], school, suffix="/slots"), json={}, headers=_idem()
+    ).json()["students"]
+    res = api.call(
+        school.people["ct"],
+        "PUT",
+        _section(today["id"], school, suffix="/attendance"),
+        json={"entries": [{"student_id": rows[0]["student_id"], "attended": True}]},
+    )
+    assert res.status_code == 200, res.text
+
+    def counts(section: dict[str, Any]) -> tuple[int, int, int, int]:
+        return (section["slots"], section["came"], section["did_not_come"], section["not_marked"])
+
+    one = api.call(principal, "GET", f"{EVENTS}/{today['id']}").json()
+    by_section = {s["section_id"]: s for s in one["sections"]}
+    assert counts(by_section[str(school.ids["section_9a"])]) == (2, 1, 0, 1)
+    assert counts(by_section[str(school.ids["section_9c"])]) == (0, 0, 0, 0)
+    listed = api.call(principal, "GET", EVENTS).json()["items"]
+    found = next(e for e in listed if e["id"] == today["id"])
+    nine_a = next(s for s in found["sections"] if s["section_id"] == str(school.ids["section_9a"]))
+    assert counts(nine_a) == (2, 1, 0, 1)
+
+
+def test_FR_PTM_014_the_sheet_lists_families_in_slot_order(school: Any, api: Any) -> None:
+    created = _create(api, school)
+    principal = school.people["principal"]
+    path = _section(created["id"], school, suffix="/slots")
+    rows = api.call(principal, "POST", path, json={}, headers=_idem()).json()["students"]
+    a1, a2 = rows
+    # a2 (roll 2) moves before a1 (roll 1): the sheet follows the slots, not the roll
+    moved = api.call(
+        principal,
+        "PUT",
+        path,
+        json={
+            "entries": [
+                {"student_id": a1["student_id"], "starts_at": "10:20"},
+                {"student_id": a2["student_id"], "starts_at": "10:00"},
+            ]
+        },
+    )
+    assert moved.status_code == 200, moved.text
+    sheet = _pack(school, created["id"]).document.html
+    assert sheet.index("Synthetic Parent Venkat") < sheet.index("Synthetic Parent Lakshmi")
+    assert sheet.index("10:00 am") < sheet.index("10:20 am")
+    for heading in ("Slot", "Roll no.", "Student", "Parent or guardian", "Signature"):
+        assert f">{heading}</th>" in sheet
+    assert "<th>Teacher&#x27;s notes</th>" in sheet or "<th>Teacher's notes</th>" in sheet
+    assert sheet.count('<td class="sign"></td><td class="notes"></td>') == 2
+    assert "@page { size: A4;" in sheet
+    assert "<dt>In this pack</dt><dd>Attendance summary; Report cards: not included</dd>" in sheet
+    assert '<div class="signatures"><div>Class teacher</div><div>Principal</div></div>' in sheet
+    for row in moved.json()["students"]:
+        assert row["admission_no"] in sheet
+        assert f">{row['roll_no']}</td>" in sheet
+
+
+def test_FR_PTM_017_pack_file_state_and_short_link(
+    school: Any, api: Any, world: Any, admin_engine: Engine
+) -> None:
+    from app.exports import service as exports
+
+    created = _create(api, school)
+    api.call(
+        school.people["principal"],
+        "POST",
+        _section(created["id"], school, suffix="/slots"),
+        json={},
+        headers=_idem(),
+    )
+    ct = school.people["ct"]
+    res = api.call(
+        ct, "POST", _section(created["id"], school, suffix="/pack"), json={}, headers=_idem()
+    )
+    assert res.status_code == 202, res.text
+    export_id = res.json()["export_id"]
+    files = f"/api/v1/ptm-pack-files/{export_id}"
+    early = api.call(ct, "GET", f"{files}/download-url")
+    assert early.status_code == 409
+    assert early.json()["code"] == "export_not_ready"
+    assert exports.run_export(school.tenant_id, uuid.UUID(export_id), renderer=_Renderer()) == (
+        "ready"
+    )
+    assert api.call(ct, "GET", files).json()["status"] == "ready"
+    # another section's class teacher and another school: 404 (not revealed)
+    assert api.call(school.people["ct9c"], "GET", f"{files}/download-url").status_code == 404
+    if "ptm_principal" not in world.b.people:
+        world.b.people["ptm_principal"] = W.add_member(
+            admin_engine, world.b.tenant_id, ["principal"]
+        )
+    assert api.call(world.b.people["ptm_principal"], "GET", files).status_code == 404
+    link = api.call(ct, "GET", f"{files}/download-url")
+    assert link.status_code == 200, link.text
+    out = link.json()
+    assert out["filename"].startswith("schoolos-ptm-pack-")
+    assert out["content_type"] == "application/pdf"
+    expires = dt.datetime.fromisoformat(out["expires_at"])
+    assert expires <= dt.datetime.now(dt.UTC) + dt.timedelta(minutes=5, seconds=5)
+    downloaded = W.audit_events(admin_engine, school.tenant_id, "export.downloaded")
+    assert downloaded[-1]["resource_id"] == uuid.UUID(export_id)
+    # an expired file answers export_expired
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE ops.exports SET status = 'expired', files_deleted_at = now() WHERE id = :i"
+            ),
+            {"i": export_id},
+        )
+    gone = api.call(ct, "GET", f"{files}/download-url")
+    assert gone.status_code == 409
+    assert gone.json()["code"] == "export_expired"
+
+
+def test_FR_PTM_015_attendance_summary_over_the_window(school: Any, api: Any) -> None:
+    days = S.school_days(4, end=_today() - dt.timedelta(days=1))
+    a1, a2 = school.ids["a1"], school.ids["a2"]
+    S.record(
+        school,
+        "section_9a",
+        {a1: ["present", "late", "absent", "leave"], a2: ["present"] * 4},
+        days,
+    )
+    created = _create(
+        api,
+        school,
+        attendance_from=days[0].isoformat(),
+        attendance_to=days[-1].isoformat(),
+    )
+    assert (created["attendance_from"], created["attendance_to"]) == (
+        days[0].isoformat(),
+        days[-1].isoformat(),
+    )
+    # without a school calendar: the marked days only (no working days, no percentage)
+    page = _pack(school, created["id"]).parts[0].html
+    assert "Attendance summary" in page
+    assert '<td class="num">-</td><td class="num">2</td><td class="num">1</td>' in page
+    assert '<td class="num">1</td><td class="num">-</td>' in page
+    assert '<td class="num">-</td><td class="num">4</td><td class="num">0</td>' in page
+    # with a calendar (every day a working day): working days and the percentage
+    principal = S.principal_ctx(school)
+    from app.academics.schemas import CalendarPatternIn
+
+    with tenant_session(school.tenant_id, principal.user_id) as db:
+        academics.set_pattern(
+            db, principal, school.ids["year"], CalendarPatternIn(weekly_off=[], saturdays_off=[])
+        )
+    working = (days[-1] - days[0]).days + 1
+    page = _pack(school, created["id"]).parts[0].html
+    a1_pct = f"{2 * 100 / working:.0f}%"
+    a2_pct = f"{4 * 100 / working:.0f}%"
+    assert (
+        f'<td class="num">{working}</td><td class="num">2</td><td class="num">1</td>'
+        f'<td class="num">1</td><td class="num">{a1_pct}</td>'
+    ) in page
+    assert (
+        f'<td class="num">{working}</td><td class="num">4</td><td class="num">0</td>'
+        f'<td class="num">0</td><td class="num">{a2_pct}</td>'
+    ) in page

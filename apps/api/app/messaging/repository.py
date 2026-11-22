@@ -259,6 +259,37 @@ def mark_join_code_used(session: Session, code_id: uuid.UUID, at: dt.datetime) -
     )
 
 
+def join_codes_of_guardian(session: Session, guardian_id: uuid.UUID, limit: int) -> list[JoinCode]:
+    """The guardian's printed join-slip codes, newest first (access report; D101)."""
+    return list(
+        session.scalars(
+            select(JoinCode)
+            .where(JoinCode.guardian_id == guardian_id)
+            .order_by(JoinCode.created_at.desc(), JoinCode.id)
+            .limit(limit)
+        )
+    )
+
+
+def count_join_codes_of_guardian(session: Session, guardian_id: uuid.UUID) -> int:
+    return int(
+        session.scalar(
+            select(func.count()).select_from(JoinCode).where(JoinCode.guardian_id == guardian_id)
+        )
+        or 0
+    )
+
+
+def delete_join_codes_of_guardian(session: Session, guardian_id: uuid.UUID) -> int:
+    """Erasure (D101): every join-slip code printed for the guardian (used or not)."""
+    result = session.execute(
+        delete(JoinCode)
+        .where(JoinCode.guardian_id == guardian_id)
+        .execution_options(synchronize_session=False)
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
 def purge_join_codes(session: Session, before: dt.datetime, batch: int) -> int:
     ids = select(JoinCode.id).where(JoinCode.expires_at < before).limit(batch)
     result = session.execute(
@@ -759,10 +790,12 @@ def export_tables(session: Session) -> list[RecordTable]:
 
 __all__ = [
     "auto_replies_by_month",
+    "count_join_codes_of_guardian",
     "count_vars_about",
     "current_optins",
     "current_tenant_id",
     "current_user_id",
+    "delete_join_codes_of_guardian",
     "ensure_template_rows",
     "erase_message_vars",
     "erase_vars_about",
@@ -780,6 +813,7 @@ __all__ = [
     "insert_provider_event",
     "insert_settings",
     "join_code_by_hash",
+    "join_codes_of_guardian",
     "live_account",
     "mark_inbound",
     "mark_join_code_used",

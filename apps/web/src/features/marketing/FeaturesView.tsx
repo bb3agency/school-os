@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { FEATURE_SECTIONS, PLANNED_FEATURES, type FeatureSection } from "./links";
+import { FEATURE_SECTIONS, isPlanned, type FeatureSection } from "./links";
 import { MarketingShell } from "./MarketingShell";
 import {
   AskCard,
@@ -43,7 +43,8 @@ function Illustration({ feature }: { feature: FeatureSection }): ReactNode {
 
 /**
  * /features: one page with an anchored section per capability (docs/17 §5.6), each with its
- * illustrated mockup, alternating sides on wide screens. Certificates are marked Planned.
+ * illustrated mockup, alternating sides on wide screens. A "Planned" badge shows only where
+ * `FEATURE_STATUS` (links.ts) says so (FR-MKT-001).
  */
 export function FeaturesView({ settings }: { settings: MarketingSettings }) {
   const t = useTranslations("marketing");
@@ -88,7 +89,7 @@ export function FeaturesView({ settings }: { settings: MarketingSettings }) {
                 <p className="eyebrow text-primary">
                   {String(index + 1).padStart(2, "0")} · {t(`features.${feature}.nav`)}
                 </p>
-                {PLANNED_FEATURES.has(feature) ? <PlannedBadge label={t("planned")} /> : null}
+                {isPlanned(feature) ? <PlannedBadge label={t("planned")} /> : null}
               </div>
               <h2
                 id={`${feature}-title`}

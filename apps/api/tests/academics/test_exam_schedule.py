@@ -425,6 +425,36 @@ def test_FR_EXM_034_duties_one_room_per_person_and_my_duties(
     assert "Invigilation duty chart" in chart.text
 
 
+def test_FR_EXM_045_access_report_shows_seats_and_invigilation_duties(
+    xs: Any, api: Any, admin_engine: Engine
+) -> None:
+    """DPDP access report (ADR-0048): a student's exam seats; a staff member's invigilation
+    duties (F14, lead decision D101), by their login (kind ``member``). Never another person."""
+    from app.academics import service as academics
+    from app.core.subjects import Subject
+
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    test_FR_EXM_034_duties_one_room_per_person_and_my_duties(xs, api, admin_engine)
+    with tenant_session(xs.tenant_id, xs.people["owner"].user_id) as db:
+        student = academics.subject_report(db, Subject("student", xs.ids["a1"]))
+        teacher = academics.subject_report(
+            db, Subject("member", xs.people["teacher"].membership_id)
+        )
+        other = academics.subject_report(db, Subject("member", xs.people["ct"].membership_id))
+    (seats,) = [s for s in student if s.title == "Exam seats"]
+    assert seats.class_key == "exam_seating"
+    assert len(seats.rows) >= 1
+    (duties,) = teacher
+    assert duties.class_key == "exam_seating"
+    assert duties.title == "Invigilation duties"
+    assert duties.columns == ("Exam", "Date", "Session", "Room")
+    assert len(duties.rows) == 1
+    assert duties.rows[0][3].startswith("Synthetic Room")
+    assert "Synthetica" not in repr(duties)  # no student is named
+    assert other == []
+
+
 # --- hall tickets ---------------------------------------------------------------------------------
 
 

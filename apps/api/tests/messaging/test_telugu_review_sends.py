@@ -156,3 +156,64 @@ def test_FR_LANG_013_coverage_counts_per_language_with_small_counts_suppressed(
     # The fees category counts its own messages only.
     fees = api.call(office, "GET", "/api/v1/messaging/coverage?category=fees").json()
     assert all(r["messages_sent"] is None for r in fees["languages"])
+
+
+def _notice_preview(api: Any, school: Any, notice_id: uuid.UUID) -> dict[str, Any]:
+    res = api.call(
+        school.people["office_admin"],
+        "POST",
+        f"/api/v1/notices/{notice_id}/broadcasts/preview",
+        json={"section_ids": [str(school.ids["section_9a"])], "resend": True},
+    )
+    assert res.status_code == 200, res.text
+    body: dict[str, Any] = res.json()
+    return body
+
+
+@pytest.mark.usefixtures("telugu_on")
+def test_FR_LANG_004_notice_goes_out_in_telugu_only_with_telugu_text_and_template(
+    send_school: Any,
+    te_guardian: uuid.UUID,
+    api: Any,
+    admin_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A guardian who reads Telugu gets a notice in Telugu only when the notice has a real
+    Telugu title and the Telugu template is usable; otherwise English, counted as a language
+    fallback (the message row records ``language_fallback``). Telugu on and reviewed, so only
+    the FR-LANG-004 rules decide (with Telugu hidden every notice is English, ADR-0036)."""
+    from types import SimpleNamespace
+
+    from app.core import telugu_review
+    from app.messaging.sends import service as sends
+
+    monkeypatch.setattr(telugu_review, "unreviewed_keys", lambda keys=None: [])
+
+    school = send_school
+    notice_id = S.notice(school)  # approved, with a Telugu title
+    ok = _notice_preview(api, school, notice_id)
+    assert ok["languages"].get("te", 0) >= 1, ok["languages"]
+
+    params = {"t": school.tenant_id}
+    sql = (
+        "UPDATE msg.templates SET paused_by_sos = :p WHERE tenant_id = :t "
+        "AND template_key = 'school_notice' AND language = 'te'"
+    )
+    with admin_engine.begin() as c:
+        c.execute(text(sql), {**params, "p": True})
+    try:
+        paused = _notice_preview(api, school, notice_id)
+        assert paused["languages"].get("te", 0) == 0
+        assert paused["language_fallbacks"] >= ok["languages"]["te"]
+        row = _queue(admin_engine, school, te_guardian, purpose="school_notice")
+        assert (row["language"], row["language_fallback"]) == ("en", True)
+    finally:
+        with admin_engine.begin() as c:
+            c.execute(text(sql), {**params, "p": False})
+
+    # The Telugu title must be Telugu: an approved notice repeating the English title there
+    # (Telugu hidden, ADR-0036) never goes out as Telugu.
+    title: Any = sends._telugu_title
+    assert title(SimpleNamespace(title_te="Sports day")) is None
+    assert title(SimpleNamespace(title_te="  ")) is None
+    assert title(SimpleNamespace(title_te="క్రీడా దినోత్సవం")) == "క్రీడా దినోత్సవం"

@@ -47,6 +47,7 @@ or more; an index path exists on every growing tenant table).
 | Home: pending change requests | `GET /change-requests?status=pending` | 6 (9) | ok | 20 | 24 |
 | Home: today's collections | `GET /fees/reports/daily` | 13 (16) | ok | 28 | 37 |
 | Certificates list | `GET /certificates` | 6 (9) | ok | 23 | 25 |
+| Certificates: issue a bonafide certificate (FR-CERT-014; added 2026-11-22, wave F14) | `POST /students/{id}/certificates` | 57 (60) | ok | 80 | 99 |
 | Certificate issue register (print) | `GET /registers/certificates` | 13 (16) | ok | 102 | 328 |
 | Documents list | `GET /documents` | 7 (10) | ok | 24 | 26 |
 

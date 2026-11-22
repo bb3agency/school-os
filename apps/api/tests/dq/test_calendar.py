@@ -315,6 +315,42 @@ def test_FR_RDY_008_one_reminder_per_lead_day(left: int, sent: set[int], expecte
 # --- the school's own events (FR-RDY-005) ------------------------------------------------------
 
 
+EVENT_FIELDS = {
+    "key",
+    "year",
+    "portal",
+    "label_en",
+    "label_te",
+    "profile_keys",
+    "boards",
+    "classes",
+    "opens_on",
+    "opens_approximate",
+    "closes_on",
+    "closes_approximate",
+    "lead_days",
+    "source",
+    "verified",
+}
+
+
+def test_FR_RDY_020_calendar_events_carry_labels_sources_and_dates_only() -> None:
+    """No calendar event may carry student data (FR-RDY-020): the event model has only labels,
+    sources, dates, boards, classes and profile keys, refuses any other field, and no shipped
+    label holds a long number (a phone, PEN or Aadhaar-like value). The reminder's counts-only
+    payload is checked in test_calendar_api.py (US-3103 AC1, FR-RDY-007)."""
+    import re
+
+    from pydantic import ValidationError
+
+    assert set(cal.PortalEvent.model_fields) == EVENT_FIELDS
+    with pytest.raises(ValidationError, match="student_id"):
+        _event(student_id=str(uuid.uuid4()))
+    for event in cal.load_calendar().events:
+        for label in (event.label_en, event.label_te):
+            assert not re.search(r"\d{5,}", label), event.key
+
+
 def test_FR_RDY_005_own_event_keys_are_readable_and_never_personal() -> None:
     salt = uuid.UUID("00000000-0000-0000-0000-0000000abcde")
     key = cal.own_event_key("Mandal UDISE+ review meeting!", salt=salt)

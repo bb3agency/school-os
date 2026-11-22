@@ -391,6 +391,126 @@ def test_FR_TASK_003_manager_reassigns_and_cancels(
     assert closed.json()["code"] == "task_closed"
 
 
+def _make_task(school: Any, owner: Any, due_on: dt.date, **extra: Any) -> uuid.UUID:
+    from app.circulars.schemas import TaskCreate
+
+    actor = C.ctx(school, "principal")
+    with tenant_session(school.tenant_id, actor.user_id) as db:
+        out = service.create_task(
+            db,
+            actor,
+            TaskCreate(
+                title=f"Synthetic task {uuid.uuid4().hex[:6]}",
+                owner_membership_id=owner.membership_id,
+                due_on=due_on,
+                **extra,
+            ),
+        )
+    return out.id
+
+
+def test_FR_TASK_005_lists_filter_by_status_owner_circular_and_due_window_and_page(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    school = ai_on.a
+    owner = C.W.add_member(admin_engine, school.tenant_id, ["teacher"])
+    today = service.today_ist()
+    document_id = C.circular(admin_engine, school)
+    over = _make_task(school, owner, today - dt.timedelta(days=2))
+    week = _make_task(school, owner, today + dt.timedelta(days=3))
+    linked = _make_task(school, owner, today + dt.timedelta(days=4), document_id=document_id)
+    later = _make_task(school, owner, today + dt.timedelta(days=30))
+    done = _make_task(school, owner, today + dt.timedelta(days=5))
+    finished = api.call(
+        owner, "POST", f"/api/v1/tasks/{done}/status", json={"status": "done"}, headers=_if(1)
+    )
+    assert finished.status_code == 200, finished.text
+
+    def ids(who: Any = owner, **params: Any) -> list[str]:
+        res = api.call(who, "GET", "/api/v1/tasks", params={"limit": 200, **params})
+        assert res.status_code == 200, res.text
+        return [t["id"] for t in res.json()["data"]]
+
+    active = [str(over), str(week), str(linked), str(later)]
+    assert ids() == active  # open and in progress, soonest due first
+    assert ids(status="done") == [str(done)]
+    assert ids(due="overdue") == [str(over)]
+    assert ids(due="week") == [str(week), str(linked)]
+    assert ids(due="later") == [str(later)]
+    assert ids(document_id=str(document_id)) == [str(linked)]
+    principal = school.people["principal"]
+    assert ids(principal, view="all", owner=str(owner.membership_id)) == active
+    # cursor paging: two pages of two, no task twice, the last page has no cursor
+    first = api.call(owner, "GET", "/api/v1/tasks", params={"limit": 2}).json()
+    assert [t["id"] for t in first["data"]] == active[:2]
+    assert first["next_cursor"]
+    second = api.call(
+        owner, "GET", "/api/v1/tasks", params={"limit": 2, "cursor": first["next_cursor"]}
+    ).json()
+    assert [t["id"] for t in second["data"]] == active[2:]
+    assert second["next_cursor"] is None
+    bad = api.call(owner, "GET", "/api/v1/tasks", params={"due": "month"})
+    assert bad.status_code == 422
+
+
+def test_FR_TASK_006_task_changes_are_audited_with_ids_and_codes_only(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    school = ai_on.a
+    owner = C.W.add_member(admin_engine, school.tenant_id, ["teacher"])
+    other = C.W.add_member(admin_engine, school.tenant_id, ["teacher"])
+    manager = school.people["office_admin"]
+    created = api.call(
+        manager,
+        "POST",
+        "/api/v1/tasks",
+        json={
+            "title": "Synthetic secret title QZX",
+            "details": "Synthetic secret details QZX",
+            "owner_membership_id": str(owner.membership_id),
+            "due_on": (service.today_ist() + dt.timedelta(days=9)).isoformat(),
+        },
+    )
+    assert created.status_code == 201, created.text
+    task_id = uuid.UUID(created.json()["id"])
+    path = f"/api/v1/tasks/{task_id}"
+    moved = api.call(
+        manager,
+        "PATCH",
+        path,
+        json={"owner_membership_id": str(other.membership_id)},
+        headers=_if(1),
+    )
+    assert moved.status_code == 200, moved.text
+    stale = api.call(
+        manager, "POST", f"{path}/status", json={"status": "cancelled"}, headers=_if(1)
+    )
+    assert stale.status_code == 412
+    done = api.call(other, "POST", f"{path}/status", json={"status": "done"}, headers=_if(2))
+    assert done.status_code == 200, done.text
+    reopened = api.call(other, "POST", f"{path}/status", json={"status": "open"}, headers=_if(3))
+    assert reopened.status_code == 200, reopened.text
+    cancelled = api.call(
+        manager, "POST", f"{path}/status", json={"status": "cancelled"}, headers=_if(4)
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    events = [
+        e for e in C.W.audit_events(admin_engine, school.tenant_id) if e["resource_id"] == task_id
+    ]
+    actions = [e["action"] for e in events]
+    for action in ("task.created", "task.assigned", "task.completed", "task.cancelled"):
+        assert actions.count(action) == 1, (action, actions)  # the stale cancel left no row
+    by_action = {e["action"]: e for e in events}
+    assert by_action["task.created"]["summary"]["owner_membership_id"] == str(owner.membership_id)
+    assert by_action["task.assigned"]["summary"] == {
+        "owner_membership_id": str(other.membership_id)
+    }
+    assert by_action["task.completed"]["actor_id"] == other.user_id
+    assert by_action["task.cancelled"]["summary"] == {"status": "cancelled"}
+    for e in events:
+        assert "QZX" not in str(e["summary"]), e["action"]
+
+
 def test_FR_TASK_007_reminders_are_sent_once(ai_on: Any, admin_engine: Engine) -> None:
     school = ai_on.b
     owner = school.people["owner"]
@@ -854,6 +974,83 @@ def test_FR_NOTICE_005_self_approval_is_allowed_and_marked_in_the_audit_event(
     }
     assert events[ids["own"]]["summary"]["self_approved"] is True
     assert events[ids["other"]]["summary"]["self_approved"] is False
+
+
+def test_FR_NOTICE_007_notice_steps_are_audited_and_every_model_call_metered(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    _runtime, transport = C.KB.install_runtime()
+    school = ai_on.a
+    office = school.people["office_staff"]
+
+    def metered() -> int:
+        return int(
+            C.db_value(
+                admin_engine,
+                "SELECT count(*) FROM kb.llm_calls WHERE tenant_id = :t AND feature = 'notices'",
+                t=school.tenant_id,
+            )
+        )
+
+    calls, sent = metered(), len(transport.sent)
+    started = api.call(
+        office,
+        "POST",
+        "/api/v1/notices",
+        json={"source": "staff_text", "text": "Synthetic sports day QZX is on 14/11/2026."},
+    )
+    assert started.status_code == 202, started.text
+    notice_id = uuid.UUID(started.json()["id"])
+    assert C.draft_now(school, notice_id) == "draft"
+    path = f"/api/v1/notices/{notice_id}"
+    # the editor's "Draft with AI" is a model call too
+    document_id = C.circular(admin_engine, school)
+    api.call(
+        office,
+        "POST",
+        f"{path}/ai-draft",
+        json={"source": "circular", "document_id": str(document_id)},
+    )
+    made = len(transport.sent) - sent
+    assert made >= 2
+    assert metered() - calls == made  # one metered row per model call, feature notices
+    version = api.call(office, "GET", path).json()["version"]
+    edited = api.call(
+        office,
+        "PATCH",
+        path,
+        json={"title_en": "Sports day QZX", "body_en": "Sports day QZX is on 14/11/2026 at 9:00."},
+        headers=_if(version),
+    )
+    assert edited.status_code == 200, edited.text
+    approved = api.call(
+        school.people["principal"],
+        "POST",
+        f"{path}/approve",
+        json={},
+        headers=_if(edited.json()["version"]),
+    )
+    assert approved.status_code == 200, approved.text
+    assert C.render_all(school, notice_id) == "ready"
+    link = api.call(office, "GET", f"{path}/download-url", params={"format": "pdf"})
+    assert link.status_code == 200, link.text
+    events = [
+        e for e in C.W.audit_events(admin_engine, school.tenant_id) if e["resource_id"] == notice_id
+    ]
+    actions = {e["action"] for e in events}
+    assert {
+        "notice.draft_requested",
+        "notice.drafted",
+        "notice.edited",
+        "notice.approved",
+        "notice.downloaded",
+    } <= actions
+    edit = next(e for e in events if e["action"] == "notice.edited")
+    assert edit["summary"] == {"fields": ["body_en", "title_en"]}
+    for e in events:
+        dumped = str(e["summary"])
+        assert "QZX" not in dumped, e["action"]
+        assert "Sports day" not in dumped, e["action"]
 
 
 def test_ADR_0036_english_notice_is_approved_and_rendered_without_telugu(

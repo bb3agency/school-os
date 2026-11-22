@@ -89,6 +89,33 @@ def test_FR_UDI_011_udise_list_without_admission_numbers_matches_and_waits_for_r
     assert [r["match_basis"] for r in listed.json()["data"]] == ["name_dob_class", None]
 
 
+def test_FR_UDI_018_udise_list_without_admission_numbers_can_be_checked_again(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A UDISE+ list with the name (or PEN) mapped and no admission-number column is checked
+    after parsing and through ``POST .../validate``; the register still needs the admission
+    number (422 ``admission_no_not_mapped``)."""
+    from app.imports.service import _has_match_key
+
+    assert _has_match_key("udise_plus", {"0": "full_name"})
+    assert _has_match_key("udise_plus", {"0": "udise_pen"})
+    assert not _has_match_key("udise_plus", {"0": "dob"})
+    assert not _has_match_key("admission_register", {"0": "full_name", "1": "udise_pen"})
+
+    register, _ = _register(admin_engine, world)
+    admin = world.person("office_admin")
+    udise = S.start(admin_engine, world.a, _udise_file(register), source="udise_plus")
+    assert S.batch(admin_engine, udise)["status"] == "validated"
+    again = api.call(admin, "POST", f"/api/v1/imports/{udise}/validate")
+    assert again.status_code == 202, again.text
+    assert S.run_validate(world.a, udise) == "validated"
+
+    plain = S.start(admin_engine, world.a, _udise_file(register))  # the admission register
+    refused = api.call(admin, "POST", f"/api/v1/imports/{plain}/validate")
+    assert refused.status_code == 422, refused.text
+    assert "admission_no_not_mapped" in {e["code"] for e in refused.json()["errors"]}
+
+
 def test_FR_UDI_014_a_person_picks_the_student_audited_in_the_same_transaction(
     world: Any, api: Any, admin_engine: Engine
 ) -> None:

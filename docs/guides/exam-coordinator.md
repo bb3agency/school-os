@@ -67,7 +67,9 @@ changes**, then **Link … marks**. The marks themselves stay the same, also in 
 student has a mark under both names in the same exam, nothing is linked until you correct those
 marks.
 
-### 6. Assessment schemes and report cards
+### Assessment schemes and report cards
+
+Step by step, with the principal's and class teachers' parts: [report cards and progress cards](report-cards-and-hpc.md). The same guide covers progress cards (HPC, Classes I-VIII): you choose each class's format in **Progress card setup** and generate the cards on the **Cards** tab.
 
 **Set up once a year** (Report cards > **Assessment schemes**):
 
@@ -80,11 +82,6 @@ marks.
 2. On the **Report cards** tab, lock every exam listed (only the principal can unlock an exam later, with a reason).
 3. Press **Generate report cards**. The cards wait for the principal's approval and the preview says DRAFT.
 4. To correct something after approval, fix the marks (the principal unlocks the exam) or the remarks, lock again and press **Generate again**. The earlier PDFs are kept as versions.
-
-## If something goes wrong
-
-- "Type a number from 0 to …, or AB": a mark is above the maximum or not a number.
-- "No students in this section": students are not placed in the section yet; ask the office.
 
 **Board internal marks (CBSE Class X and XII, CISCE, AP SSC)**
 
@@ -182,6 +179,8 @@ records you can access" means there is no matching record you may see; SchoolOS 
 
 ## If something goes wrong
 
+- "Type a number from 0 to …, or AB": a mark is above the maximum or not a number.
+- "No students in this section": students are not placed in the section yet; ask the office.
 - "Format not yet confirmed" on readiness: the board's format has not been confirmed by a school yet.
   Compare the pre-check with the portal before you rely on it.
 - The export asks you to confirm it's you and the window closes: allow pop-ups, or choose
@@ -204,6 +203,8 @@ records you can access" means there is no matching record you may see; SchoolOS 
 | Mark a problem fixed | the problem | **Resolve** → **What was done** |
 | See who is ready | **Board readiness** | **Start the check**, **Print slips for this section** |
 | Make the portal sheet | **Exports** | **New pre-check** → **Format** → **Make the pre-check** → **Sign in again** → **Download** |
+| Choose a class's scheme | **Report cards** | **Assessment schemes** → **Choose a scheme** → **Save scheme for** |
+| Generate report cards | **Report cards** → section → **Report cards** tab | lock each exam → **Generate report cards** |
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |
 
 **Remember:** start a month before the window · blockers first · never type an Aadhaar number ·

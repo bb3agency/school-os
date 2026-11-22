@@ -9,10 +9,19 @@ containers, which is what CI and the dedicated hosts do and stays the reference.
 work a rebuild per change is slow, so this runs only the backing services in Docker (Postgres,
 Valkey, SeaweedFS, the dev OIDC stub) and the four app processes on the host with reload:
 
-    api     uvicorn app.main:app --reload          http://localhost:8000
+    api     uvicorn app.main:app --reload          http://localhost:8000   (SOS_API_PORT)
     worker  celery worker (all queues)             (solo pool on Windows: no prefork there)
     beat    celery beat
-    web     next dev                               http://localhost:3000
+    web     next dev                               http://localhost:3000   (SOS_WEB_PORT)
+
+PORTS. The api, web and OIDC stub ports come from ``SOS_API_PORT`` / ``SOS_WEB_PORT`` /
+``SOS_OIDC_PORT`` in ``.env`` (defaults 8000 / 3000 / 8080, as before), like ``SOS_DB_PORT`` and
+``SOS_VALKEY_PORT`` for the stores. Every URL that names one of them is derived here: the issuers
+and JWKS URLs, ``API_INTERNAL_URL``, ``APP_BASE_URL`` and any other loopback origin of the web app
+or the stub found in ``.env``, the sign-in cheat sheet. An unset or busy port is replaced by the
+next free one above the default and saved in ``.env`` (``choose_ports``; the sign-in port only
+with a warning to run make demo-reset, never silently); ``SOS_AUTO_PORTS=0`` stops with the
+variable to set instead.
 
 WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or deletes anything):
 
@@ -35,16 +44,16 @@ WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or delet
 
 Then it prints a "Sign in as" cheat sheet (synthetic staff and operator subjects from
 ``app.devtools.plan``, no database) and the dev sign-in page,
-http://localhost:3000/dev/sign-in. The local OIDC stub marks every staff and operator sign-in
-as MFA, so typing a subject is enough; the app's MFA and step-up checks are unchanged
-(apps/web/README.md, "Manual verification with the dev OIDC stub").
+http://localhost:3000/dev/sign-in (on SOS_WEB_PORT). The local OIDC stub marks every staff
+and operator sign-in as MFA, so typing a subject is enough; the app's MFA and step-up checks
+are unchanged (apps/web/README.md, "Manual verification with the dev OIDC stub").
 
 HOST NAMES. docker-compose.yml gives the app containers in-network URLs (db, valkey, s3, oidc).
 Here every process is on the host, so the same settings point at localhost. The OIDC issuer is
-``http://localhost:8080/...`` for the API, the BFF and the browser alike: ``oidc.localhost``
-(used by the containers) resolves in browsers but not for Python or Node on Windows, and the
-issuer in tokens must equal the one the BFF discovers. Secrets are read from ``.env`` into the
-children's environment only; nothing here prints them.
+``http://localhost:<SOS_OIDC_PORT>/...`` for the API, the BFF and the browser alike:
+``oidc.localhost`` (used by the containers) resolves in browsers but not for Python or Node on
+Windows, and the issuer in tokens must equal the one the BFF discovers. Secrets are read from
+``.env`` into the children's environment only; nothing here prints them.
 """
 
 from __future__ import annotations
@@ -62,6 +71,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
@@ -78,7 +88,19 @@ COMPOSE = ["docker", "compose", "--profile", "dev"]
 # later (sos_purger, ADR-0029) would otherwise be missing from an existing volume.
 BOOTSTRAP = [*COMPOSE, "exec", "-T", "db", "bash", "/docker-entrypoint-initdb.d/10-bootstrap.sh"]
 QUEUES = "ingest,embed,ocr,dq,exports,pdf,maintenance"  # docker-compose.yml worker command
-APP_PORTS = {"api": 8000, "web": 3000}
+# Host ports of the app processes and the OIDC stub: (setting in .env, default). The defaults are
+# the ports every earlier version used, so an .env without these names behaves as before.
+PORT_VARS = {
+    "api": ("SOS_API_PORT", 8000),
+    "web": ("SOS_WEB_PORT", 3000),
+    "oidc": ("SOS_OIDC_PORT", 8080),
+}
+# Which .env setting moves each backing-service port (shown when one is busy).
+STORE_VARS = {
+    "Postgres": "SOS_DB_PORT",
+    "Valkey": "SOS_VALKEY_PORT",
+    "OIDC stub": "SOS_OIDC_PORT",
+}
 WAIT_S = 120
 
 
@@ -134,13 +156,76 @@ def read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
+class PortError(ValueError):
+    """A port setting in .env that is not a whole number from 1 to 65535."""
+
+
+def _port(env: dict[str, str], name: str, default: int) -> int:
+    raw = (env.get(name) or "").strip()
+    if not raw:
+        return default
+    if not raw.isdigit() or not 1 <= int(raw) <= 65535:
+        raise PortError(f"{name}={raw} in .env is not a port (a whole number from 1 to 65535)")
+    return int(raw)
+
+
+def app_ports(env: dict[str, str]) -> dict[str, int]:
+    """Host ports of the api, the web app and the OIDC stub (SOS_API_PORT, SOS_WEB_PORT,
+    SOS_OIDC_PORT; defaults 8000, 3000, 8080). Raises PortError for an unusable value."""
+    ports = {key: _port(env, name, default) for key, (name, default) in PORT_VARS.items()}
+    if len(set(ports.values())) != len(ports):
+        raise PortError(
+            "SOS_API_PORT, SOS_WEB_PORT and SOS_OIDC_PORT must be three different ports"
+        )
+    return ports
+
+
 def store_ports(env: dict[str, str]) -> dict[str, int]:
-    """Host ports of the backing services (SOS_DB_PORT / SOS_VALKEY_PORT, as in compose)."""
+    """Host ports of the backing services (SOS_DB_PORT / SOS_VALKEY_PORT / SOS_OIDC_PORT, as in
+    compose)."""
     return {
-        "Postgres": int(env.get("SOS_DB_PORT") or 5432),
-        "Valkey": int(env.get("SOS_VALKEY_PORT") or 6379),
+        "Postgres": _port(env, "SOS_DB_PORT", 5432),
+        "Valkey": _port(env, "SOS_VALKEY_PORT", 6379),
         "SeaweedFS S3": 8333,
-        "OIDC stub": 8080,
+        "OIDC stub": app_ports(env)["oidc"],
+    }
+
+
+_LOOPBACK = ("localhost", "127.0.0.1")
+# Loopback URLs in .env that name the web app, the API or the stub and so follow their port.
+FOLLOW_WEB = (
+    "APP_BASE_URL",
+    "PUBLIC_BASE_URL",
+    "VERIFY_BASE_URL",
+    "SOS_PUBLIC_BASE_URL",
+    "SOS_VERIFY_BASE_URL",
+    "SOS_EMAIL_APP_URL",
+)
+FOLLOW_API = ("SOS_CONTROL_PLANE_URL",)
+FOLLOW_OIDC = ("SOS_SUPPORT_OIDC_ISSUER", "SOS_SUPPORT_OIDC_JWKS_URI", "SUPPORT_OIDC_ISSUER")
+
+
+def with_port(url: str, port: int) -> str:
+    """``url`` with its port replaced, if it is an http(s) URL on a loopback host; else as is."""
+    m = re.match(r"^(https?://)(localhost|127\.0\.0\.1)(?::\d+)?(/.*)?$", url.strip())
+    if m is None:
+        return url
+    return f"{m.group(1)}{m.group(2)}:{port}{m.group(3) or ''}"
+
+
+def local_urls(ports: dict[str, int]) -> dict[str, str]:
+    """Every URL make dev-host builds from the three ports (the pure part of host_env)."""
+    api, web, oidc = ports["api"], ports["web"], ports["oidc"]
+    return {
+        "SOS_OIDC_ISSUER": f"http://localhost:{oidc}/schoolos",
+        "SOS_OIDC_JWKS_URI": f"http://127.0.0.1:{oidc}/schoolos/jwks",
+        "SOS_PLATFORM_OIDC_ISSUER": f"http://localhost:{oidc}/platform",
+        "SOS_PLATFORM_OIDC_JWKS_URI": f"http://127.0.0.1:{oidc}/platform/jwks",
+        # Web (BFF) side.
+        "API_INTERNAL_URL": f"http://127.0.0.1:{api}",
+        "OIDC_ISSUER": f"http://localhost:{oidc}/schoolos",
+        "PLATFORM_OIDC_ISSUER": f"http://localhost:{oidc}/platform",
+        "APP_BASE_URL": f"http://localhost:{web}",
     }
 
 
@@ -155,6 +240,18 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
     env = {**os.environ, **dotenv}
     ports = store_ports(env)
     pg, valkey = ports["Postgres"], ports["Valkey"]
+    app = app_ports(env)
+    urls = local_urls(app)
+    # A non-loopback APP_BASE_URL set on purpose is kept; a loopback one follows SOS_WEB_PORT.
+    urls["APP_BASE_URL"] = with_port(env.get("APP_BASE_URL") or urls["APP_BASE_URL"], app["web"])
+    for names, port in (
+        (FOLLOW_WEB, app["web"]),
+        (FOLLOW_API, app["api"]),
+        (FOLLOW_OIDC, app["oidc"]),
+    ):
+        for name in names:
+            if env.get(name):
+                env[name] = with_port(env[name], port)
 
     def db(role: str, password_key: str) -> str:
         return f"postgresql+psycopg://{role}:{dotenv[password_key]}@127.0.0.1:{pg}/schoolos"
@@ -167,15 +264,8 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
             "SOS_REDIS_URL": f"redis://127.0.0.1:{valkey}/0",
             "SOS_S3_ENDPOINT_URL": "http://127.0.0.1:8333",
             "SOS_S3_PRESIGN_ENDPOINT_URL": "http://localhost:8333",
-            "SOS_OIDC_ISSUER": "http://localhost:8080/schoolos",
-            "SOS_OIDC_JWKS_URI": "http://127.0.0.1:8080/schoolos/jwks",
-            "SOS_PLATFORM_OIDC_ISSUER": "http://localhost:8080/platform",
-            "SOS_PLATFORM_OIDC_JWKS_URI": "http://127.0.0.1:8080/platform/jwks",
-            # Web (BFF) side.
-            "API_INTERNAL_URL": "http://127.0.0.1:8000",
+            **urls,
             "REDIS_URL": f"redis://127.0.0.1:{valkey}/1",
-            "OIDC_ISSUER": "http://localhost:8080/schoolos",
-            "PLATFORM_OIDC_ISSUER": "http://localhost:8080/platform",
             # Browser uploads go straight to presigned SeaweedFS URLs; next dev accepts this
             # plain-http loopback origin in img-src/connect-src (production is https-only).
             "FILES_ORIGIN": "http://localhost:8333",
@@ -220,7 +310,8 @@ def start_backing(env: dict[str, str]) -> bool:
     ]
     if taken:
         print(paint(f"  already in use by something else: {', '.join(taken)}", "1;31"))
-        print("  Pick free ports in .env, for example SOS_DB_PORT=5434 / SOS_VALKEY_PORT=6381.")
+        for hint in store_hints(env, ours):
+            print(hint)
         return False
     if not step(
         "backing services (db, valkey, s3, oidc)",
@@ -233,6 +324,26 @@ def start_backing(env: dict[str, str]) -> bool:
         print(paint(f"  not reachable from the host: {', '.join(missing)}", "1;31"))
         return False
     return True
+
+
+STORE_EXAMPLES = {"SOS_DB_PORT": 5434, "SOS_VALKEY_PORT": 6381, "SOS_OIDC_PORT": 8180}
+
+
+def store_hints(env: dict[str, str], ours: set[int]) -> list[str]:
+    """One "set X in .env" line per busy backing-service port that a setting can move."""
+    lines = []
+    for name, port in store_ports(env).items():
+        var = STORE_VARS.get(name)
+        if port in ours or not listening(port):
+            continue
+        if var is None:
+            lines.append(f"  {name} needs port {port}: stop what holds it.")
+        else:
+            lines.append(
+                f"  {name} :{port} is taken: set {var} in .env to a free port, "
+                f"for example {var}={STORE_EXAMPLES[var]}."
+            )
+    return lines
 
 
 BUCKETS = """
@@ -298,11 +409,21 @@ CHEAT_SHEET_ROLES = (
     "class_teacher",
     "teacher",
 )
-DEV_SIGN_IN_URL = "http://localhost:3000/dev/sign-in"
-OPERATOR_SIGN_IN_URL = "http://localhost:3000/platform"
 
 
-def sign_in_lines(plan_json: str) -> list[str]:
+def dev_sign_in_url(web_port: int = 3000) -> str:
+    return f"http://localhost:{web_port}/dev/sign-in"
+
+
+def operator_sign_in_url(web_port: int = 3000) -> str:
+    return f"http://localhost:{web_port}/platform"
+
+
+DEV_SIGN_IN_URL = dev_sign_in_url()
+OPERATOR_SIGN_IN_URL = operator_sign_in_url()
+
+
+def sign_in_lines(plan_json: str, web_port: int = 3000) -> list[str]:
     """The "Sign in as" cheat sheet from SIGN_IN_PLAN's output (empty if it is unusable)."""
     try:
         plan = json.loads(plan_json)
@@ -314,13 +435,15 @@ def sign_in_lines(plan_json: str) -> list[str]:
     lines += [
         f"    {role.ljust(14)} {subjects[role]}" for role in CHEAT_SHEET_ROLES if role in subjects
     ]
-    lines.append(f"  All roles and schools: {DEV_SIGN_IN_URL}")
+    lines.append(f"  All roles and schools: {dev_sign_in_url(web_port)}")
     try:
         operators = [(str(role), str(subject)) for role, subject in plan.get("operators", [])]
     except (ValueError, TypeError):
         operators = []
     if operators:
-        lines.append(f"  Operators ({OPERATOR_SIGN_IN_URL}; type the subject, no claims):")
+        lines.append(
+            f"  Operators ({operator_sign_in_url(web_port)}; type the subject, no claims):"
+        )
         lines += [f"    {role.ljust(17)} {subject}" for role, subject in operators]
     return lines
 
@@ -334,15 +457,17 @@ def print_sign_in(env: dict[str, str]) -> None:
         text=True,
         check=False,
     )
-    lines = sign_in_lines(done.stdout) if done.returncode == 0 else []
-    for line in lines or [f"  Dev sign-in: {DEV_SIGN_IN_URL}"]:
+    web = app_ports(env)["web"]
+    lines = sign_in_lines(done.stdout, web) if done.returncode == 0 else []
+    for line in lines or [f"  Dev sign-in: {dev_sign_in_url(web)}"]:
         print(paint(line, "2") if line.startswith("    ") else line)
 
 
 # --- services ----------------------------------------------------------------------------
 
 
-def services(beat_schedule: Path) -> list[Service]:
+def services(beat_schedule: Path, ports: dict[str, int] | None = None) -> list[Service]:
+    api, web = (ports or {}).get("api", 8000), (ports or {}).get("web", 3000)
     celery = [PY, "-m", "celery", "-A", "sos_worker.celery_app"]
     pool = ["--pool=solo"] if WINDOWS else ["--concurrency=2"]
     # next dev started with node directly: through npm.cmd, Ctrl-C on Windows stops at cmd's
@@ -359,11 +484,11 @@ def services(beat_schedule: Path) -> list[Service]:
                 "app.main:app",
                 "--reload",
                 "--port",
-                "8000",
+                str(api),
                 "--no-server-header",
             ],
             API_DIR,
-            "http://localhost:8000/docs",
+            f"http://localhost:{api}/docs",
             "36",
         ),
         Service(
@@ -382,9 +507,9 @@ def services(beat_schedule: Path) -> list[Service]:
         ),
         Service(
             "web",
-            [node, next_bin, "dev", "--port", "3000"],
+            [node, next_bin, "dev", "--port", str(web)],
             ROOT / "apps" / "web",
-            "http://localhost:3000",
+            f"http://localhost:{web}",
             "32",
         ),
     ]
@@ -423,22 +548,203 @@ def pump(service: Service, stream: IO[str], raw: bool, tail: list[str]) -> None:
         emit(f"{label} | {line if raw else compact(line)}")
 
 
+# --- automatic ports (FR-DEMO-038) ---------------------------------------------------------
+
+S3_PORT = 8333
+SCAN = 200  # how far above the default a free port is looked for
+
+
+@dataclass
+class PortPlan:
+    """The app ports to use, the .env lines to write, and what to tell the developer."""
+
+    ports: dict[str, int]
+    save: dict[str, str]
+    notes: list[str]
+    warnings: list[str]
+    error: str | None = None
+
+
+def auto_ports_on(env: Mapping[str, str]) -> bool:
+    """``SOS_AUTO_PORTS=0`` keeps the refuse-with-a-hint behaviour; anything else picks."""
+    return (env.get("SOS_AUTO_PORTS") or "1").strip() != "0"
+
+
+def choose_ports(
+    env: Mapping[str, str],
+    *,
+    app_busy: Callable[[int], bool],
+    stub_busy: Callable[[int], bool],
+    pick_app: bool = True,
+) -> PortPlan:
+    """Pick the api, web and OIDC stub ports (pure: the busy checks are passed in).
+
+    A saved (or exported) port that is free is used as is, so ports stay stable. An unset port
+    whose default is busy gets the next free port above the default, saved to .env. A saved api
+    or web port that is busy now is picked again the same way. The OIDC port is never changed
+    silently, because every person is tied to the issuer URL (ADR-0023): an unset one that has to
+    move is saved with a warning to run make demo-reset, and a saved one that is busy stops with
+    a hint. ``pick_app=False`` (the seed commands, which may run beside make dev-host) leaves the
+    api and web ports as they are. Never one of the other app ports, Postgres, Valkey or S3.
+    Raises PortError for a value that is not a port.
+    """
+    explicit = {
+        key: _port(dict(env), var, default)
+        for key, (var, default) in PORT_VARS.items()
+        if (env.get(var) or "").strip()
+    }
+    stores = {_port(dict(env), "SOS_DB_PORT", 5432), _port(dict(env), "SOS_VALKEY_PORT", 6379)}
+    stores.add(S3_PORT)
+    plan = PortPlan(ports={}, save={}, notes=[], warnings=[])
+    for key, (var, default) in PORT_VARS.items():
+        busy = stub_busy if key == "oidc" else app_busy
+        others = {p for k, p in explicit.items() if k != key} | set(plan.ports.values())
+        reserved = stores | others
+        saved = explicit.get(key)
+        if key != "oidc" and not pick_app:
+            plan.ports[key] = saved if saved is not None else default
+            continue
+        current = saved if saved is not None else default
+        if current not in reserved and not busy(current):
+            plan.ports[key] = current
+            continue
+        why = "is one of the other ports" if current in reserved else "in use by another program"
+        if key == "oidc" and saved is not None:
+            plan.error = (
+                f"the sign-in port :{saved} (SOS_OIDC_PORT in .env) is taken ({why}). It is not "
+                "changed automatically because people sign in through it: free it, or set "
+                "SOS_OIDC_PORT to a free port and run make demo-reset."
+            )
+            plan.ports[key] = saved
+            continue
+        new = next(
+            (
+                p
+                for p in range(default + 1, min(default + SCAN, 65536))
+                if p not in reserved and not busy(p)
+            ),
+            None,
+        )
+        if new is None:
+            plan.error = f"no free port near {default} for {var}: set it in .env."
+            plan.ports[key] = current
+            continue
+        plan.ports[key] = new
+        plan.save[var] = str(new)
+        label = "sign-in (OIDC stub)" if key == "oidc" else key
+        where = f" (saved {var})" if saved is not None else ""
+        plan.notes.append(
+            f"{label} :{current}{where} is taken ({why}); using {new} and saving {var}={new} "
+            "in .env"
+        )
+        if key == "oidc":
+            plan.warnings.append(
+                f"the sign-in port changed from {current} to {new}: run make demo-reset (and "
+                "make seed-synthetic if you use the synthetic schools) before signing in"
+            )
+    return plan
+
+
+def save_env_lines(path: Path, updates: Mapping[str, str]) -> None:
+    """Write ``NAME=value`` for each update into .env: replace the line that sets it (the last one,
+    if set twice) or append one; every other line, comment, blank and the order stay as they are,
+    and so do the file's line endings."""
+    if not updates:
+        return
+    text = path.read_bytes().decode("utf-8")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    for name, value in updates.items():
+        pattern = re.compile(rf"^\s*{re.escape(name)}\s*=")
+        hits = [i for i, line in enumerate(lines) if pattern.match(line)]
+        if hits:
+            i = hits[-1]
+            ending = lines[i][len(lines[i].rstrip("\r\n")) :]
+            lines[i] = f"{name}={value}{ending}"
+        else:
+            if lines and not lines[-1].endswith(("\n", "\r")):
+                lines[-1] += newline
+            lines.append(f"{name}={value}{newline}")
+    path.write_bytes("".join(lines).encode("utf-8"))
+
+
+def own_ports() -> set[int]:
+    """Host ports published by this project's own containers (the OIDC stub on a later run)."""
+    if shutil.which("docker") is None:
+        return set()
+    try:
+        return container_ports(COMPOSE, dict(os.environ))
+    except (OSError, ValueError):
+        return set()
+
+
+def apply_auto_ports(dotenv: dict[str, str], *, pick_app: bool) -> bool:
+    """Choose ports for this run, save the automatic ones in .env and say so. False = stop."""
+    merged = {**os.environ, **dotenv}
+    if not auto_ports_on(merged):
+        return True
+    ours = own_ports()
+    plan = choose_ports(
+        merged,
+        app_busy=listening,
+        stub_busy=lambda port: port not in ours and listening(port),
+        pick_app=pick_app,
+    )
+    for note in plan.notes:
+        print(paint(f"  {note}", "33"))
+    for warning in plan.warnings:
+        print(paint(f"  WARNING: {warning}", "1;33"))
+    if plan.error:
+        print(paint(f"  {plan.error}", "1;31"))
+        return False
+    save_env_lines(ROOT / ".env", plan.save)
+    dotenv.update(plan.save)
+    return True
+
+
 def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
-    """``.env`` (created if missing), SOS_ENV=local, free app ports; the children's env."""
+    """``.env`` (created if missing), SOS_ENV=local, free app ports (picked automatically unless
+    SOS_AUTO_PORTS=0); the children's env."""
     if not (ROOT / ".env").exists():
         shutil.copyfile(ROOT / ".env.example", ROOT / ".env")
         print("  created .env from .env.example")
-    env = host_env(read_env_file(ROOT / ".env"))
+    try:
+        dotenv = read_env_file(ROOT / ".env")
+        if not apply_auto_ports(dotenv, pick_app=check_ports):
+            return None
+        env = host_env(dotenv)
+    except PortError as problem:
+        print(paint(f"  {problem}: fix it in .env, then retry.", "1;31"))
+        return None
     if env.get("SOS_ENV") not in ("local", "ci"):
         print(paint("  SOS_ENV in .env must be local (or ci): refusing to start.", "1;31"))
         return None
-    busy = [f"{n} :{p}" for n, p in APP_PORTS.items() if check_ports and listening(p)]
+    ports = app_ports(env)
+    busy = [k for k in ("api", "web") if check_ports and listening(ports[k])]
     if busy:
-        print(paint(f"  already in use: {', '.join(busy)}.", "1;31"))
-        print("  If `make dev` is running, stop its app containers first:")
-        print("    docker compose stop api worker beat web")
+        print(paint(f"  already in use: {', '.join(f'{k} :{ports[k]}' for k in busy)}.", "1;31"))
+        for line in busy_hints(busy, ports):
+            print(line)
         return None
     return env
+
+
+PORT_EXAMPLES = {"api": 8100, "web": 3100, "oidc": 8180}
+
+
+def busy_hints(busy: list[str], ports: dict[str, int]) -> list[str]:
+    """What to do when the api or web port is taken: the variable to set, and make dev's
+    containers if they are the ones holding it."""
+    lines = []
+    for key in busy:
+        var = PORT_VARS[key][0]
+        lines.append(
+            f"  {key} :{ports[key]} is taken: set {var} in .env to a free port, "
+            f"for example {var}={PORT_EXAMPLES[key]}."
+        )
+    lines.append("  If `make dev` is running, stop its app containers instead:")
+    lines.append("    docker compose stop api worker beat web")
+    return lines
 
 
 Running = list[tuple[Service, "subprocess.Popen[str]", list[str]]]
@@ -446,7 +752,7 @@ Running = list[tuple[Service, "subprocess.Popen[str]", list[str]]]
 
 def launch(env: dict[str, str], schedule: Path, *, raw: bool) -> Running:
     procs: Running = []
-    for service in services(schedule):
+    for service in services(schedule, app_ports(env)):
         # A new process group on Windows so Ctrl-C reaches this process first and the
         # shutdown below stops the children (no orphaned reloaders holding the ports).
         flags = subprocess.CREATE_NEW_PROCESS_GROUP if WINDOWS else 0
@@ -543,7 +849,8 @@ def demo_only(argv: list[str]) -> int:
     command = [PY, "-m", "app.devtools.seed_demo", *seed_args(argv)]
     if not step("demo school", command, env, API_DIR):
         return 1
-    print(f"  Demo school ready. Sign in at {DEV_SIGN_IN_URL} (docs/guides/demo-school.md)")
+    url = dev_sign_in_url(app_ports(env)["web"])
+    print(f"  Demo school ready. Sign in at {url} (docs/guides/demo-school.md)")
     return 0
 
 

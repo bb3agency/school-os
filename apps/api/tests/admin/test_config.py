@@ -64,6 +64,44 @@ def test_FR_ADM_002_retention_defaults_match_each_job_and_configurable_ones_are_
             assert spec.enforced_by, key
 
 
+def test_FR_ADM_002_newer_deletion_jobs_are_shown_as_fixed_categories() -> None:
+    """F14 (lead decision D101): the school's retention screen shows every period after which a
+    newer module deletes data about people (wellbeing referrals, staff verifications, fee
+    follow-ups, closed admission enquiries), fixed and equal to what the job uses."""
+    from app.admissions.config import load_config as admissions_config
+    from app.fees import followups
+    from app.privacy.holds_config import load_config as holds_config
+    from app.staff import config as staff_config
+    from app.wellbeing import config as wellbeing_config
+
+    categories = load_retention().categories
+    expected = {
+        "wellbeing_referrals": (
+            wellbeing_config.rules().retention_days_after_leaving,
+            "wellbeing.purge_expired",
+        ),
+        "staff_verifications": (
+            staff_config.rules().verification_retention_years * 365,
+            "staff.purge_verifications",
+        ),
+        "fee_followups": (
+            followups.load_config().retention.keep_years * 365,
+            "fees.purge_followups",
+        ),
+        "admission_enquiries": (
+            admissions_config().season.retention_days,
+            "admissions.purge_closed",
+        ),
+    }
+    jobs = holds_config().retention_jobs
+    for key, (days, job) in expected.items():
+        spec = categories[key]
+        assert not spec.configurable, key
+        assert spec.default_days == spec.min_days == spec.max_days == days, key
+        assert spec.enforced_by == job, key
+        assert job in jobs, job  # the job asks the legal hold check (ADR-0059)
+
+
 def test_FR_ADM_002_bounds_follow_the_legal_and_backstop_rules() -> None:
     categories = load_retention().categories
     # Working data may only be shortened: the bucket lifecycle rules delete at the default.

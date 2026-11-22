@@ -19,6 +19,7 @@ from typing import Annotated, Any
 
 import pytest
 from fastapi import Depends, FastAPI
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine
@@ -217,3 +218,66 @@ def test_SEC_034_meta_verify_token(client: TestClient, monkeypatch: pytest.Monke
         {"hub.mode": "subscribe", "hub.challenge": "1"},
     ):
         assert client.get("/api/v1/webhooks/meta", params=bad).status_code == 403
+
+
+# --- every webhook route of the real app: its own guard, 404 until its switch is on ------------
+
+
+def test_FR_DED_017_webhook_routes_keep_their_guard_and_are_404_while_switched_off(
+    public_client: TestClient,
+) -> None:
+    """Routing ``/api/v1/webhooks/*`` on the shared ALB (FR-DED-013) changes no route: each
+    keeps the one guard ``public_routes.yaml`` names, and a delivery to a route whose switch is
+    off (no handle, payments off, relay server off, Cognito secret unset, messaging off) answers
+    404 before any signature check, like an unmounted route (ADR-0047)."""
+    from app.core.config import get_settings
+    from app.messaging import runtime
+    from app.platform import payment_links
+    from app.public.allowlist import WEBHOOK_PREFIX, public_routes
+
+    listed = {k: r for k, r in public_routes().routes.items() if WEBHOOK_PREFIX in k}
+    assert {k.partition(" ")[2] for k in listed} >= {
+        "/api/v1/webhooks/meta",
+        "/api/v1/webhooks/razorpay/{route}",
+        "/api/v1/webhooks/schoolos-billing",
+        "/api/v1/webhooks/meta-relay/{route}",
+        "/api/v1/webhooks/cognito-auth-events",
+    }
+    mounted: dict[str, list[Any]] = {}
+    for rc in iter_route_contexts(public_client.app.routes):  # type: ignore[attr-defined]
+        route, path = rc.original_route, str(rc.path)
+        if not isinstance(route, APIRoute) or not path.startswith(WEBHOOK_PREFIX):
+            continue
+        deps = route.dependant.dependencies
+        found = [d.call for d in deps if hasattr(d.call, "sos_public_guard")]
+        for method in rc.methods or ():
+            mounted[f"{method} {path}"] = found
+    assert set(mounted) == set(listed)
+    for key, spec in listed.items():
+        (guard,) = mounted[key]
+        assert guard.sos_public_guard == spec.guard, key
+        assert getattr(guard, "sos_provider", None) == spec.provider, key
+
+    s = get_settings()
+    assert not payment_links.enabled()
+    assert not s.whatsapp_relay_server_enabled
+    assert s.cognito_auth_events_secret is None
+    json_header = {"Content-Type": "application/json"}
+    saved = runtime.current_patch()
+    runtime.patch_for_tests({**(saved or {}), "messaging_enabled": False})
+    try:
+        for key, spec in listed.items():
+            method, _, path = key.partition(" ")
+            url = path.replace("{route}", "A" * 24)
+            if method == "POST":
+                res = public_client.post(url, content=BODY, headers=json_header)
+                assert res.status_code == 404, (key, res.text)
+            else:  # Meta's subscription challenge without the verify token is refused.
+                assert spec.guard == "meta_verify_token"
+                res = public_client.get(url, params={"hub.mode": "subscribe", "hub.challenge": "1"})
+                assert res.status_code in (403, 404), key
+    finally:
+        runtime.patch_for_tests(saved)
+    # Messaging on (the suite's default): Meta's delivery reaches the signature check (401).
+    res = public_client.post("/api/v1/webhooks/meta", content=BODY, headers=json_header)
+    assert res.status_code == 401

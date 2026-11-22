@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import uuid
 from typing import Any
@@ -12,6 +13,7 @@ from sqlalchemy import Engine, text
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.redaction import verhoeff_check_digit
+from app.students import crypto
 from app.students import service as students
 from app.students.schemas import EnrollmentIn, GuardianCreate, GuardianPatch, RevealIn
 
@@ -322,6 +324,45 @@ def test_canonical_and_source_values_for_dq(world: Any, shared: dict[str, Any]) 
     assert "aadhaar_last4" not in per[shared["s9a"]]
 
 
+def test_FR_DEMO_034_batch_decrypt_reads_the_tenant_once(
+    world: Any, shared: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Many encrypted cells cost one tenant lookup, not one each (the readiness overview of a
+    400-student school spent two of its four seconds on per-cell lookups; wave F14)."""
+    calls: list[int] = []
+    real = crypto._current_tenant
+
+    def counted(session: Any) -> uuid.UUID:
+        calls.append(1)
+        return real(session)
+
+    monkeypatch.setattr(crypto, "_current_tenant", counted)
+    ids = [shared["s9a"]]
+    with tenant_session(world.a.tenant_id) as db:
+        sens = students.canonical_values(db, ids, ["health_notes"], include_sensitive=True)
+        assert len(calls) == 1
+        per = students.source_values(db, ids, ["health_notes"], include_sensitive=True)
+        assert len(calls) == 2
+        # The tenant read once is reused for every cell: no lookup per decrypt.
+        tenant_id = crypto.current_tenant(db)
+        row_id = uuid.uuid4()
+        cell = "sis.synthetic_cells"
+        blob, _ = crypto.encrypt_value(
+            db, "Synthetic cell", table=cell, column="value", row_id=row_id
+        )
+        calls.clear()
+        texts = {
+            crypto.decrypt_value(
+                db, blob, table=cell, column="value", row_id=row_id, tenant_id=tenant_id
+            )
+            for _ in range(5)
+        }
+        assert texts == {"Synthetic cell"}
+        assert calls == []
+    assert sens[shared["s9a"]]["health_notes"].value == "Synthetic asthma note"
+    assert per[shared["s9a"]]["health_notes"]
+
+
 def test_SEC_015_scope_helpers(world: Any, shared: dict[str, Any]) -> None:
     ct = SW.ctx_for(
         world.a.tenant_id,
@@ -438,7 +479,11 @@ def test_US_301_AC3_reveal_is_audited_without_the_value(
     assert (out.value, out.display, out.source) == ("4821", "XXXX XXXX 4821", "aadhaar_as_printed")
     ev = events(admin_engine, world, "student.sensitive_revealed", shared["s9a"])[-1]
     assert ev["summary"]["attribute_key"] == "aadhaar_last4"
-    assert "4821" not in str(ev)
+    # Ids are random hex and may contain "4821" by chance; the value must appear nowhere else.
+    without_ids = re.sub(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", str(ev)
+    )
+    assert "4821" not in without_ids
     with pytest.raises(ValidationFailed):
         run(world, students.reveal_sensitive, shared["s9a"], RevealIn(attribute_key="full_name"))
     with pytest.raises(NotFound):

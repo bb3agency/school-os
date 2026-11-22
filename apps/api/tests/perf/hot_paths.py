@@ -29,6 +29,9 @@ class HotPath:
     budget: int
     body: Callable[[Any], Json] | None = None
     headers: Callable[[Any], dict[str, str]] | None = None
+    repeat_limit: int = 3
+    """Times one statement may repeat (query_budget.REPEAT_LIMIT); raised only for a write that
+    records a fixed number of audit events, never for a list."""
 
 
 def _attendance_today(s: Any) -> Json:
@@ -191,6 +194,19 @@ HOT_PATHS: tuple[HotPath, ...] = (
         "GET",
         lambda s: "/api/v1/certificates?limit=50",
         budget=9,
+    ),
+    HotPath(
+        # FR-CERT-014: issuing is a write (NFR-PERF-002); a bonafide certificate issues at once
+        # (no approval), so every call adds one to the register. It records four audit events
+        # (each one chain step of the same statements, two tenant lookups each), not a row loop.
+        "certificate_issue",
+        "Certificates: issue a bonafide certificate",
+        "office_admin",
+        "POST",
+        lambda s: f"/api/v1/students/{s.probe_students[0]}/certificates",
+        budget=60,
+        body=lambda s: {"certificate_type": "bonafide", "inputs": {"purpose": "scholarship"}},
+        repeat_limit=8,
     ),
     HotPath(
         "certificates_register",

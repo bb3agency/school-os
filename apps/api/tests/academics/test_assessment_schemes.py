@@ -5,6 +5,7 @@ FR-MRK-041, FR-MRK-043..FR-MRK-046; invariant 13). Pure: no database. Synthetic 
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import uuid
 from decimal import Decimal
 
@@ -264,3 +265,49 @@ def test_FR_RC_014_print_csp_pins_the_style() -> None:
     assert "style-src 'sha256-" in templates.STYLE_CSP
     assert "img-src data:" in templates.STYLE_CSP
     assert "script-src" not in templates.STYLE_CSP
+
+
+# --- F14 (D101) -----------------------------------------------------------------------------------
+
+
+def test_FR_MRK_058_grade_bands_are_whole_number_ranges() -> None:
+    from app.academics.scheme_service import grade_bands
+
+    for scheme in load_schemes().values():
+        bands = grade_bands(scheme)
+        assert bands, scheme.key
+        assert bands[0].max == 100
+        assert bands[-1].min == 0
+        for band in bands:
+            assert isinstance(band.min, int)
+            assert isinstance(band.max, int)
+            assert band.min <= band.max
+        # contiguous, no gaps or overlaps: each band ends one below the band above it
+        for upper, lower in itertools.pairwise(bands):
+            assert lower.max == upper.min - 1, scheme.key
+    page = templates.render_page([(_content(), "ref1")], title="t", draft=True, approved_on=None)
+    assert "<span>A1: 91-100</span>" in page
+    assert "<span>E: 0-90</span>" in page
+
+
+def test_FR_MRK_054_only_remark_drafts_read_results_for_the_gateway() -> None:
+    """Results reach an AI provider only as the minimum facts of FR-RC-043 (ADR-0065): the
+    gateway never imports academics, and the one knowledge module that reads academics uses the
+    remark-draft input only, never the full card or the section results."""
+    import re
+    from pathlib import Path
+
+    app_dir = Path(templates.__file__).resolve().parents[1]
+    for path in (app_dir / "knowledge" / "gateway").rglob("*.py"):
+        assert "app.academics" not in path.read_text("utf-8"), path
+    readers: dict[str, set[str]] = {}
+    for path in (app_dir / "knowledge").rglob("*.py"):
+        source = path.read_text("utf-8")
+        if "app.academics" not in source:
+            continue
+        readers[path.relative_to(app_dir).as_posix()] = set(
+            re.findall(r"\bacademics\.([A-Za-z_]+)", source)
+        )
+    results = {"report_card_data", "results_of_section", "subject_report", "remark_draft_input"}
+    assert {p for p, used in readers.items() if used & results} == {"knowledge/remark_drafts.py"}
+    assert readers["knowledge/remark_drafts.py"] & results == {"remark_draft_input"}

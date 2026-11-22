@@ -552,6 +552,10 @@
       "measured": 265774,
       "budget": 292352
     },
+    "/[locale]/platform/fleet/[deploymentId]": {
+      "measured": 263473,
+      "budget": 289821
+    },
     "/[locale]/platform/groups": {
       "measured": 257045,
       "budget": 282750

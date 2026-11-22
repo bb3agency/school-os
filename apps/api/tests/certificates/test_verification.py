@@ -166,7 +166,7 @@ def test_FR_CERT_020_without_a_verification_host_nothing_is_printed(school: Any,
 # --- FR-CERT-021, FR-CERT-024: the public lookup -----------------------------------------------
 
 
-def test_FR_CERT_021_valid_code_shows_exactly_the_frozen_printed_content(
+def test_FR_PUB_004_FR_CERT_021_valid_code_shows_exactly_the_frozen_printed_content(
     school: Any, api: Any, admin_engine: Engine
 ) -> None:
     cert = C.issue(school, C.student(school), "bonafide")
@@ -251,7 +251,7 @@ def test_FR_CERT_024_each_check_is_counted_and_audited_with_a_hashed_address(
     assert seen["last_checked_at"] is not None
 
 
-def test_FR_CERT_022_unknown_mistyped_and_malformed_codes_get_one_404(
+def test_FR_PUB_004_FR_CERT_022_unknown_mistyped_and_malformed_codes_get_one_404(
     school: Any, api: Any, admin_engine: Engine
 ) -> None:
     cert = C.issue(school, C.student(school), "bonafide")

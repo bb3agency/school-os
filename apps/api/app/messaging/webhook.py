@@ -25,6 +25,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from app.core.config import DeploymentMode, Settings
 from app.core.logging import get_logger
 from app.messaging.config import classify, load_config, reply_code
 from app.messaging.runtime import settings as messaging_settings
@@ -34,6 +35,7 @@ from app.public.webhooks import (
     VerifiedWebhook,
     WebhookRejected,
     WebhookRequest,
+    WebhookUnknownRoute,
     register_webhook_verifier,
     webhook_verifier,
 )
@@ -43,6 +45,15 @@ log = get_logger(__name__)
 SIGNATURE_HEADER: Final = "x-hub-signature-256"
 _PREFIX: Final = "sha256="
 _MAX_ENTRIES: Final = 200
+
+
+def available(s: Settings) -> bool:
+    """FR-MSG-024: ``SOS_MESSAGING_ENABLED`` on the shared tier (owner decision D24), or on a
+    dedicated host whose Meta events come through the signed relay (``SOS_WHATSAPP_RELAY_
+    ENABLED``; ADR-0070, FR-MSG-089). ``service.available`` reads this."""
+    if not s.messaging_enabled:
+        return False
+    return s.deployment_mode is DeploymentMode.SHARED or s.whatsapp_relay_enabled
 
 
 def signature(secret: bytes, body: bytes) -> str:
@@ -68,14 +79,17 @@ def waba_ids(payload: dict[str, Any]) -> list[str]:
 
 class MetaWebhookVerifier:
     """The real Meta verifier (registered by :func:`install`). The app secret is read from the
-    settings on every call (rotation needs no restart); unset, every delivery is refused."""
+    settings on every call (rotation needs no restart). While messaging is off on this
+    deployment or the app secret is unset, the route answers 404 like an unmounted one, before
+    any signature check (FR-DED-017, ADR-0047)."""
 
     provider: WebhookProvider = "meta"
 
     def verify(self, request: WebhookRequest) -> VerifiedWebhook:
-        secret = messaging_settings().meta_app_secret
-        if secret is None:
-            raise WebhookRejected("app_secret_unset")
+        settings = messaging_settings()
+        secret = settings.meta_app_secret
+        if secret is None or not available(settings):
+            raise WebhookUnknownRoute()
         given = request.headers.get(SIGNATURE_HEADER) or ""
         if not given.startswith(_PREFIX):
             raise WebhookRejected("signature_missing")
