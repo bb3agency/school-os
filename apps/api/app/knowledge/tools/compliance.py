@@ -9,7 +9,8 @@ derived from the school, the line and the day; it opens the register screen): th
 the state, the valid-until date and the days left, and whether a copy is in Documents the
 caller can open. These are school-level facts with no personal data; the renewal owner's name,
 who recorded it, the reference number and the notes are left out. Staff verification (FC-04),
-committees (FC-05) and safeguarding records (FC-06) are not read (not built, or never for AI).
+committees (FC-05) and safeguarding records (FC-06) are not read (the first two need a
+decision before AI reads them; safeguarding records never).
 Read-only; no network.
 """
 
