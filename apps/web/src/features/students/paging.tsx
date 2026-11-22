@@ -27,6 +27,8 @@ export interface PagerState {
   page: number;
   /** Rows on this page, for the range ("51–100"). */
   rowCount: number;
+  /** The page is still loading: the pager says so instead of "No rows". */
+  loading?: boolean;
   onPrevious: (() => void) | undefined;
   onNext: (() => void) | undefined;
 }
@@ -61,6 +63,7 @@ export function usePagedList<T>(
     pager: {
       page: pages.page,
       rowCount: rows.status === "ready" ? rows.data.length : 0,
+      loading: rows.status === "loading",
       onPrevious: pages.hasPrevious ? pages.previous : undefined,
       onNext: next ? () => pages.next(next) : undefined,
     },
@@ -77,6 +80,7 @@ export function CursorPagination({
   page,
   pageSize,
   rowCount,
+  loading = false,
   onPrevious,
   onNext,
   className,
@@ -85,6 +89,7 @@ export function CursorPagination({
   page: number;
   pageSize: number;
   rowCount: number;
+  loading?: boolean;
   onPrevious?: (() => void) | undefined;
   onNext?: (() => void) | undefined;
   className?: string;
@@ -97,6 +102,7 @@ export function CursorPagination({
       {...(className ? { className } : {})}
       from={rowCount === 0 ? 1 : from}
       to={rowCount === 0 ? 0 : from + rowCount - 1}
+      loading={loading}
       hasPrevious={Boolean(onPrevious)}
       hasNext={Boolean(onNext)}
       onPrevious={() => onPrevious?.()}

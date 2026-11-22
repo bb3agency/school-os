@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
+import en from "../../../messages/en.json";
 import { Drawer } from "./Drawer";
 import { ErrorSummary } from "./ErrorSummary";
 import { FilterChips } from "./FilterChips";
@@ -202,6 +203,17 @@ describe("Pagination", () => {
     expect(onNext).toHaveBeenCalled();
     await user.selectOptions(within(nav).getByRole("combobox", { name: "Rows per page" }), "100");
     expect(onSize).toHaveBeenCalledWith(100);
+  });
+
+  it('says the page is loading, never "No rows", while the next page loads (T2-3)', () => {
+    const props = { hasPrevious: true, hasNext: false, onPrevious: vi.fn(), onNext: vi.fn() };
+    const { unmount } = renderWithIntl(<Pagination from={51} to={50} loading {...props} />);
+    const nav = screen.getByRole("navigation", { name: "Pages" });
+    expect(nav).toHaveTextContent(en.common.loading);
+    expect(nav).not.toHaveTextContent(en.ui.pagination.none);
+    unmount();
+    renderWithIntl(<Pagination from={51} to={100} {...props} />);
+    expect(screen.getByRole("navigation", { name: "Pages" })).toHaveTextContent("51–100");
   });
 });
 
