@@ -224,6 +224,31 @@ describe("ErrorSummary (GOV.UK pattern)", () => {
     expect(screen.getByLabelText("Date of birth")).toHaveFocus();
   });
 
+  it("lists two problems with the same field without a duplicate React key (/dev/ui worst case)", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      renderWithIntl(
+        <form>
+          <ErrorSummary
+            errors={[
+              { fieldId: "name", message: "Enter the full name" },
+              { fieldId: "name", message: "Remove the digits from the name" },
+            ]}
+          />
+          <label htmlFor="name">Name</label>
+          <input id="name" />
+        </form>,
+      );
+      expect(screen.getAllByRole("link")).toHaveLength(2);
+      const keyWarnings = spy.mock.calls.filter((call) =>
+        call.some((part) => String(part).includes("same key")),
+      );
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("renders nothing without errors", () => {
     const { container } = renderWithIntl(<ErrorSummary errors={[]} />);
     expect(container).toBeEmptyDOMElement();
