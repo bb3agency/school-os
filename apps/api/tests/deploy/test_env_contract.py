@@ -748,3 +748,68 @@ def test_FR_ADM_001_full_export_lifecycle_rule_matches_the_tag_the_app_sets(
     assert f'"{LIFECYCLE_TAG}" = "{LIFECYCLE_TENANT_EXPORT}"' in rule
     assert re.search(r"\bexpiration_days\s*=\s*2\b", rule)
     assert re.search(r"\bnoncurrent_version_expiration_days\s*=\s*1\b", rule)
+
+
+# --- local compose ports (make dev; FR-DEMO-035) -------------------------------------------------
+
+LOCAL_COMPOSE = REPO / "docker-compose.yml"
+_LOCAL_VAR = re.compile(r"\$\{(?P<name>[A-Z0-9_]+)(?::-(?P<default>[^}]*))?\}")
+
+
+def _local(value: object, env: Mapping[str, str]) -> str:
+    """``${NAME:-default}`` as docker compose interpolates it (only the forms this file uses)."""
+    return _LOCAL_VAR.sub(lambda m: env.get(m["name"]) or (m["default"] or ""), str(value))
+
+
+def _local_services(env: Mapping[str, str]) -> dict[str, dict[str, Any]]:
+    doc = yaml.safe_load(LOCAL_COMPOSE.read_text(encoding="utf-8"))
+    out: dict[str, dict[str, Any]] = {}
+    for name, spec in doc["services"].items():
+        out[name] = {
+            "ports": [_local(p, env) for p in spec.get("ports", [])],
+            "environment": {k: _local(v, env) for k, v in (spec.get("environment") or {}).items()},
+        }
+    return out
+
+
+@pytest.mark.parametrize(
+    ("env", "api", "web", "oidc"),
+    [
+        ({}, 8000, 3000, 8080),
+        (
+            {"SOS_API_PORT": "8100", "SOS_WEB_PORT": "3100", "SOS_OIDC_PORT": "8180"},
+            8100,
+            3100,
+            8180,
+        ),
+    ],
+)
+def test_FR_DEMO_035_local_compose_derives_every_url_from_the_ports(
+    env: dict[str, str], api: int, web: int, oidc: int
+) -> None:
+    services = _local_services(env)
+    assert services["api"]["ports"] == [f"127.0.0.1:{api}:8000"]
+    assert services["web"]["ports"] == [f"127.0.0.1:{web}:3000"]
+    # The stub listens on the same port inside the network: the issuer in its tokens (derived
+    # from the Host header) is then one name for the browser and the containers.
+    assert services["oidc"]["ports"] == [f"127.0.0.1:{oidc}:{oidc}"]
+    assert services["oidc"]["environment"]["SERVER_PORT"] == str(oidc)
+    web_env = services["web"]["environment"]
+    assert web_env["OIDC_ISSUER"] == f"http://oidc.localhost:{oidc}/schoolos"
+    assert web_env["PLATFORM_OIDC_ISSUER"] == f"http://oidc.localhost:{oidc}/platform"
+    assert web_env["APP_BASE_URL"] == f"http://localhost:{web}"
+    assert web_env["API_INTERNAL_URL"] == "http://api:8000"  # in-network, never the host port
+    doc = yaml.safe_load(LOCAL_COMPOSE.read_text(encoding="utf-8"))
+    app_env = {k: _local(v, env) for k, v in doc["x-python-app"]["environment"].items()}
+    assert app_env["SOS_OIDC_ISSUER"] == web_env["OIDC_ISSUER"]
+    assert app_env["SOS_PLATFORM_OIDC_ISSUER"] == web_env["PLATFORM_OIDC_ISSUER"]
+    assert app_env["SOS_OIDC_JWKS_URI"] == f"http://oidc:{oidc}/schoolos/jwks"
+    assert app_env["SOS_PLATFORM_OIDC_JWKS_URI"] == f"http://oidc:{oidc}/platform/jwks"
+
+
+def test_FR_DEMO_035_no_local_compose_url_hard_codes_a_movable_port() -> None:
+    text = LOCAL_COMPOSE.read_text(encoding="utf-8")
+    body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    assert not re.search(r"(localhost|oidc):8080\b", body)
+    assert not re.search(r"localhost:(8000|3000)\b", body)
+    assert not re.search(r'"127\.0\.0\.1:(8000|3000|8080):', body)

@@ -45,8 +45,30 @@ Sign in at `http://localhost:3000/dev/sign-in` and type a subject of the form
 Other class teachers: VII-A is `class_teacher|31`, VIII-A `35`, X-A `43`, XII-A `51`
 (`app.devtools.demo_modules.class_teacher_ordinal`). Every e-mail is under `.example.invalid`.
 
-**If port 8000 or 8080 is taken on your laptop** (another project's containers), `make dev-host`
-stops with "already in use". Free the ports for the demo; do not change SchoolOS settings for it.
+### If ports 8000 or 8080 are busy
+
+Another project on the laptop may already use 8000 (an API) or 8080 (a web app). Do not stop it:
+move SchoolOS instead. `make dev-host` stops before starting anything and says which setting to
+change, for example `api :8000 is taken: set SOS_API_PORT in .env to a free port`.
+
+1. Add these lines to `.env` in the SchoolOS folder (any free ports will do):
+
+   ```
+   SOS_API_PORT=8100
+   SOS_OIDC_PORT=8180
+   ```
+
+   `SOS_WEB_PORT` moves the web app the same way if 3000 is busy (for example `3100`; then open
+   `http://localhost:3100` wherever this guide says `3000`).
+2. Run `make dev-host` and leave it running. Every address is worked out from these ports: the
+   sign-in provider, the links between the web app and the API, the dev sign-in page.
+3. In a second terminal run `make demo-reset`. Do this every time you change `SOS_OIDC_PORT`:
+   people are tied to the sign-in provider's address, so the people of an earlier demo school
+   (made on the old port) cannot sign in on the new one, while a fresh demo school can.
+4. Sign in at `http://localhost:3000/dev/sign-in` as usual.
+
+Keep the same ports from then on. The settings are read only on the laptop; they change nothing in
+a school's deployment (docs/10 §11 "Local ports").
 
 ### What the demo school contains
 
@@ -179,6 +201,8 @@ DEMO_LIVE=1 E2E_BASE_URL=http://localhost:3000 DEMO_CODE=demo-g3-a \
 ```
 
 It fails on a server error, a failed BFF call or an error message on a page (FR-DEMO-034).
+With moved ports, point `E2E_BASE_URL` at `SOS_WEB_PORT` (the API and sign-in ports need nothing
+here: the web app and the sign-in page already use them).
 
 ## 7. Handouts and pages not built
 

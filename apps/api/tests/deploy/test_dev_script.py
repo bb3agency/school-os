@@ -183,3 +183,170 @@ def test_claude_md_commands_exist() -> None:
     named = set(re.findall(r"`make ([a-z][a-z0-9-]*)`", claude))
     named |= set(re.findall(r"^make ([a-z][a-z0-9-]*)", claude, re.M))
     assert sorted(named - targets) == []
+
+
+# --- configurable local ports (FR-DEMO-035..037) --------------------------------------------------
+
+PORT_NAMES = ("SOS_API_PORT", "SOS_WEB_PORT", "SOS_OIDC_PORT")
+DOTENV = {
+    "SOS_DB_APP_PASSWORD": "dev-only-app",
+    "SOS_DB_PLATFORM_PASSWORD": "dev-only-platform",
+    "SOS_DB_MIGRATOR_PASSWORD": "dev-only-migrator",
+}
+# What scripts/dev.py hard-coded before the ports were configurable: the defaults must equal it.
+BEFORE = {
+    "SOS_OIDC_ISSUER": "http://localhost:8080/schoolos",
+    "SOS_OIDC_JWKS_URI": "http://127.0.0.1:8080/schoolos/jwks",
+    "SOS_PLATFORM_OIDC_ISSUER": "http://localhost:8080/platform",
+    "SOS_PLATFORM_OIDC_JWKS_URI": "http://127.0.0.1:8080/platform/jwks",
+    "API_INTERNAL_URL": "http://127.0.0.1:8000",
+    "OIDC_ISSUER": "http://localhost:8080/schoolos",
+    "PLATFORM_OIDC_ISSUER": "http://localhost:8080/platform",
+    "APP_BASE_URL": "http://localhost:3000",
+}
+
+
+@pytest.fixture
+def clean_ports(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No port or URL override leaks in from the developer's shell."""
+    for name in (*PORT_NAMES, *BEFORE, "SOS_DB_PORT", "SOS_VALKEY_PORT", "SOS_CONTROL_PLANE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("PUBLIC_BASE_URL", "VERIFY_BASE_URL", "SOS_SUPPORT_OIDC_ISSUER"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_FR_DEMO_035_default_ports_change_nothing(clean_ports: None) -> None:
+    dev = _dev()
+    assert dev.app_ports({}) == {"api": 8000, "web": 3000, "oidc": 8080}
+    assert dev.local_urls(dev.app_ports({})) == BEFORE
+    env = dev.host_env(dict(DOTENV))
+    assert {k: env[k] for k in BEFORE} == BEFORE
+    assert dev.store_ports(env)["OIDC stub"] == 8080
+    assert dev.DEV_SIGN_IN_URL == "http://localhost:3000/dev/sign-in"
+    api, _worker, _beat, web = dev.services(Path("beat"), dev.app_ports(env))
+    assert api.command[api.command.index("--port") + 1] == "8000"
+    assert web.command[web.command.index("--port") + 1] == "3000"
+    assert (api.url, web.url) == ("http://localhost:8000/docs", "http://localhost:3000")
+
+
+def test_FR_DEMO_035_overrides_flow_into_every_derived_url(clean_ports: None) -> None:
+    dev = _dev()
+    dotenv = {
+        **DOTENV,
+        "SOS_API_PORT": "8100",
+        "SOS_WEB_PORT": "3100",
+        "SOS_OIDC_PORT": "8180",
+        # Loopback origins written for the old ports follow the new ones.
+        "APP_BASE_URL": "http://localhost:3000",
+        "PUBLIC_BASE_URL": "http://localhost:3000",
+        "VERIFY_BASE_URL": "http://localhost:3000",
+        "SOS_CONTROL_PLANE_URL": "http://localhost:8000",
+        "SOS_SUPPORT_OIDC_ISSUER": "http://localhost:8080/platform",
+    }
+    env = dev.host_env(dotenv)
+    assert env["SOS_OIDC_ISSUER"] == "http://localhost:8180/schoolos"
+    assert env["OIDC_ISSUER"] == env["SOS_OIDC_ISSUER"]  # the BFF discovers what tokens name
+    assert env["SOS_OIDC_JWKS_URI"] == "http://127.0.0.1:8180/schoolos/jwks"
+    assert env["SOS_PLATFORM_OIDC_ISSUER"] == "http://localhost:8180/platform"
+    assert env["PLATFORM_OIDC_ISSUER"] == env["SOS_PLATFORM_OIDC_ISSUER"]
+    assert env["SOS_PLATFORM_OIDC_JWKS_URI"] == "http://127.0.0.1:8180/platform/jwks"
+    assert env["SOS_SUPPORT_OIDC_ISSUER"] == "http://localhost:8180/platform"
+    assert env["API_INTERNAL_URL"] == "http://127.0.0.1:8100"
+    assert env["SOS_CONTROL_PLANE_URL"] == "http://localhost:8100"
+    assert env["APP_BASE_URL"] == "http://localhost:3100"
+    assert env["PUBLIC_BASE_URL"] == env["VERIFY_BASE_URL"] == "http://localhost:3100"
+    # No URL in the children's environment still names a default port of a moved service.
+    stale = {
+        k: v
+        for k, v in env.items()
+        if k in dotenv or k in BEFORE
+        if re.search(r"//(localhost|127\.0\.0\.1):(8000|3000|8080)\b", v)
+    }
+    assert stale == {}
+    assert dev.store_ports(env)["OIDC stub"] == 8180
+    api, _worker, _beat, web = dev.services(Path("beat"), dev.app_ports(env))
+    assert api.command[api.command.index("--port") + 1] == "8100"
+    assert web.command[web.command.index("--port") + 1] == "3100"
+    assert api.url == "http://localhost:8100/docs"
+    assert dev.dev_sign_in_url(3100) == "http://localhost:3100/dev/sign-in"
+
+
+def test_FR_DEMO_035_a_public_app_base_url_is_kept(clean_ports: None) -> None:
+    dev = _dev()
+    env = dev.host_env({**DOTENV, "SOS_WEB_PORT": "3100", "APP_BASE_URL": "https://demo.example"})
+    assert env["APP_BASE_URL"] == "https://demo.example"
+    assert dev.with_port("https://demo.example/x", 9) == "https://demo.example/x"
+    assert dev.with_port("http://127.0.0.1:8000/p?q=1", 81) == "http://127.0.0.1:81/p?q=1"
+    assert dev.with_port("http://localhost", 81) == "http://localhost:81"
+
+
+def test_FR_DEMO_035_cheat_sheet_names_the_web_port() -> None:
+    dev = _dev()
+    plan = '{"code": "demo-g5-a", "staff": [["principal", "s|p"]], "operators": [["o", "s|o"]]}'
+    lines = dev.sign_in_lines(plan, 3100)
+    assert any("http://localhost:3100/dev/sign-in" in line for line in lines)
+    assert any("http://localhost:3100/platform" in line for line in lines)
+    assert not any(":3000" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    "dotenv",
+    [
+        {"SOS_API_PORT": "eighty"},
+        {"SOS_OIDC_PORT": "0"},
+        {"SOS_WEB_PORT": "70000"},
+        {"SOS_API_PORT": "8100", "SOS_OIDC_PORT": "8100"},
+    ],
+)
+def test_FR_DEMO_037_unusable_ports_are_refused_with_the_variable(
+    dotenv: dict[str, str], clean_ports: None
+) -> None:
+    dev = _dev()
+    with pytest.raises(dev.PortError, match=r"SOS_(API|WEB|OIDC)_PORT"):
+        dev.host_env({**DOTENV, **dotenv})
+
+
+def test_FR_DEMO_037_busy_port_names_the_variable_to_set(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    clean_ports: None,
+) -> None:
+    # Another project's containers on 8000 and 8080 (the owner's laptop, 2026-11-22).
+    dev = _dev()
+    (tmp_path / ".env").write_text(
+        "SOS_ENV=local\n" + "".join(f"{k}={v}\n" for k, v in DOTENV.items()), encoding="utf-8"
+    )
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 8080))
+    assert dev.preflight() is None
+    out = capsys.readouterr().out
+    assert "api :8000" in out
+    assert "SOS_API_PORT" in out
+    assert "SOS_API_PORT=8100" in out
+    # The stub's port is checked with the backing services; its hint names SOS_OIDC_PORT.
+    hints = dev.store_hints(dev.host_env(dict(DOTENV)), set())
+    assert any("SOS_OIDC_PORT" in h and ":8080" in h for h in hints)
+    # Moved ports: nothing busy, nothing printed.
+    (tmp_path / ".env").write_text(
+        "SOS_ENV=local\nSOS_API_PORT=8100\nSOS_OIDC_PORT=8180\n"
+        + "".join(f"{k}={v}\n" for k, v in DOTENV.items()),
+        encoding="utf-8",
+    )
+    env = dev.preflight()
+    assert env is not None
+    assert env["SOS_OIDC_ISSUER"] == "http://localhost:8180/schoolos"
+    assert dev.store_hints(env, set()) == []
+
+
+def test_FR_DEMO_037_bad_port_value_stops_preflight(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    clean_ports: None,
+) -> None:
+    dev = _dev()
+    (tmp_path / ".env").write_text("SOS_ENV=local\nSOS_OIDC_PORT=abc\n", encoding="utf-8")
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    assert dev.preflight() is None
+    assert "SOS_OIDC_PORT=abc" in capsys.readouterr().out
