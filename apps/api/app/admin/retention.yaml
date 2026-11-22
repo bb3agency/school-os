@@ -71,6 +71,34 @@ categories:
     max_days: 365         # them
     configurable: false
     enforced_by: insights.purge_expired
+  # F14 (lead decision D101, PO to confirm): newer modules that delete data about people by
+  # retention are shown to the school as fixed periods (each equals its module's own setting;
+  # tests/admin/test_config.py). "Years" are counted as 365 days here; the jobs count calendar
+  # years.
+  wellbeing_referrals:
+    default_days: 365     # ADR-0062 (C3): after the student left; app/wellbeing/config.yaml
+    min_days: 365         # retention_days_after_leaving
+    max_days: 365
+    configurable: false
+    enforced_by: wellbeing.purge_expired
+  staff_verifications:
+    default_days: 1095    # ADR-0067 (C3): 3 years after the person left;
+    min_days: 1095        # app/staff/config.yaml verification_retention_years
+    max_days: 1095
+    configurable: false
+    enforced_by: staff.purge_verifications
+  fee_followups:
+    default_days: 1095    # ADR-0073: 3 years after the entry, once the account's year ended;
+    min_days: 1095        # app/fees/followups.yaml retention.keep_years
+    max_days: 1095
+    configurable: false
+    enforced_by: fees.purge_followups
+  admission_enquiries:
+    default_days: 365     # ADR-0061 (C3): after the admission season closes (not admitted:
+    min_days: 365         # deleted; admitted: contact details removed);
+    max_days: 365         # app/admissions/config.yaml season.retention_days
+    configurable: false
+    enforced_by: admissions.purge_closed
   audit_events:
     default_days: 395     # at least 13 months online (PRV-018), archived 3 years (Object Lock)
     min_days: 395
