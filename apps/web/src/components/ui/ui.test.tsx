@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { renderWithIntl } from "@/test/render";
 import { ready, loading, loadError } from "@/lib/loadable";
@@ -146,6 +147,32 @@ describe("Tabs (WAI-ARIA tabs pattern)", () => {
     expect(screen.getByRole("tabpanel", { name: "Telugu" })).toHaveTextContent("TE panel");
     await user.keyboard("{ArrowRight}");
     expect(english).toHaveFocus();
+  });
+
+  it("falls back to the first tab when the open tab goes away (student Fees tab, FR-FEE-281)", async () => {
+    // The student record drops its Fees tab when fees are switched off meanwhile (404) or the
+    // reader is refused (403): the page must not be left with no tab selected and no panel.
+    const user = userEvent.setup();
+    function Record() {
+      const [withFees, setWithFees] = useState(true);
+      const fees = { id: "fees", label: "Fees", panel: <p>Fees panel</p> };
+      return (
+        <>
+          <button type="button" onClick={() => setWithFees(false)}>
+            Fees off
+          </button>
+          <Tabs label="Record" items={withFees ? [...items, fees] : items} />
+        </>
+      );
+    }
+    renderWithIntl(<Record />);
+    await user.click(screen.getByRole("tab", { name: "Fees" }));
+    expect(screen.getByRole("tabpanel", { name: "Fees" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Fees off" }));
+    const [english] = screen.getAllByRole("tab");
+    expect(english).toHaveAttribute("aria-selected", "true");
+    expect(english).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tabpanel", { name: "English" })).toHaveTextContent("EN panel");
   });
 
   it("keeps inactive panels in the DOM (hidden) so form values survive", () => {

@@ -31,7 +31,9 @@ export interface TabsProps {
 export function Tabs({ label, items, defaultTabId, className, variant = "segmented" }: TabsProps) {
   const styles = tabStyles(variant);
   const baseId = useId();
-  const [activeId, setActiveId] = useState(defaultTabId ?? items[0]?.id ?? "");
+  const [chosenId, setActiveId] = useState(defaultTabId ?? items[0]?.id ?? "");
+  // A tab can go away while open (a record's Fees tab once fees are off): show the first one.
+  const activeId = items.some((item) => item.id === chosenId) ? chosenId : (items[0]?.id ?? "");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function focusTab(index: number) {
