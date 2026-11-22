@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection, Mapping, Sequence
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import delete, insert, select, text, update
 from sqlalchemy.orm import Session
@@ -25,6 +25,9 @@ from app.academics.exam_models import (
 from app.academics.models import Exam
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
+
+DUTIES_LIMIT: Final = 200
+"""At most this many of a member's duties are read (the newest)."""
 
 _FRESH = {"populate_existing": True}
 
@@ -314,15 +317,18 @@ def duties_of(session: Session, plan_ids: Collection[uuid.UUID]) -> list[Invigil
 def duties_of_member(
     session: Session, membership_id: uuid.UUID
 ) -> list[tuple[InvigilationDuty, SeatingPlan, Exam]]:
+    """The member's newest :data:`DUTIES_LIMIT` duties, by date (forenoon before afternoon).
+    Wave T2: the newest are kept (it used to keep the oldest, so upcoming duties vanished)."""
     stmt = (
         select(InvigilationDuty, SeatingPlan, Exam)
         .join(SeatingPlan, SeatingPlan.id == InvigilationDuty.plan_id)
         .join(Exam, Exam.id == SeatingPlan.exam_id)
         .where(InvigilationDuty.membership_id == membership_id)
-        .order_by(SeatingPlan.sits_on, SeatingPlan.session)
-        .limit(200)
+        # ``session`` is FN or AN: ascending text puts AN first, so newest first is AN first.
+        .order_by(SeatingPlan.sits_on.desc(), SeatingPlan.session)
+        .limit(DUTIES_LIMIT)
     )
-    return [(r[0], r[1], r[2]) for r in session.execute(stmt)]
+    return [(r[0], r[1], r[2]) for r in reversed(session.execute(stmt).all())]
 
 
 def replace_duties(session: Session, plan_id: uuid.UUID, rows: Sequence[Mapping[str, Any]]) -> None:
