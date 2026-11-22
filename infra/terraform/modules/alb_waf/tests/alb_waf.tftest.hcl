@@ -264,6 +264,7 @@ run "tally_edge_exposes_only_its_path" {
 # ADR-0047 decision 4, ADR-0070, ADR-0072 (FR-DED-013..017; docs/10 §11.2): provider webhooks reach
 # the API only on /api/v1/webhooks/*, only with GET (Meta's challenge) and POST, behind the per-IP
 # webhook rate rule; the body-inspecting managed groups skip that prefix only while it is routed.
+# FR-DED-013 (not routed by default), FR-DED-015 (no scope-down without routed webhooks).
 run "webhooks_not_routed_by_default" {
   command = plan
 
@@ -282,6 +283,8 @@ run "webhooks_not_routed_by_default" {
   }
 }
 
+# FR-DED-013 (only GET and POST on /api/v1/webhooks/*, nothing else of the API),
+# FR-DED-015 (only Common and SQLi skip the prefix; the rate rule still applies).
 run "webhooks_expose_only_their_prefix" {
   command = plan
 
@@ -336,6 +339,7 @@ run "webhooks_expose_only_their_prefix" {
   }
 }
 
+# FR-DED-014: the listener rule refuses to plan unless the webhook rate rule covers the prefix.
 run "webhooks_need_the_webhook_rate_rule" {
   command = plan
 
