@@ -254,3 +254,68 @@ def test_FR_UDI_003_to_008_prepare_print_send_and_follow_up(  # noqa: PLR0915 - 
 
     # A random id is 404 (school B's ids: tests/security/test_bola.py).
     assert api.call(office, "GET", f"{BASE}/{uuid.uuid4()}").status_code == 404
+
+
+def test_FR_UDI_020_logs_and_audit_carry_no_names_dates_of_birth_or_pens(
+    world: Any, api: Any, admin_engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Preparing, printing, sending and closing a request logs ids and counts only, and no
+    audit summary of it carries a name, a date of birth or a PEN (invariants 5 and 7)."""
+    wrong_dob = "2012-04-14"
+    sid, name = _student(world.a, udise_dob=wrong_dob)
+    wrong = name.replace("Sai Kumar", "Saikumar")
+    DS.call(world.a, students.record_value, sid, "full_name", "udise_plus", wrong)
+    office, principal = world.person("office_admin"), world.person("principal")
+    capsys.readouterr()
+    made = api.call(
+        office,
+        "POST",
+        BASE,
+        json={
+            "profile_key": SSC,
+            "lines": [
+                {"student_id": str(sid), "attribute_key": "full_name"},
+                {"student_id": str(sid), "attribute_key": "dob"},
+            ],
+        },
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert made.status_code == 201, made.text
+    request_id = made.json()["id"]
+    pens = {line["pen"] for g in made.json()["groups"] for line in g["lines"] if line["pen"]}
+    assert pens
+    assert api.call(principal, "GET", f"{BASE}/{request_id}/letter").status_code == 200
+    got = api.call(office, "GET", f"{BASE}/{request_id}")
+    sent = api.call(
+        office,
+        "POST",
+        f"{BASE}/{request_id}/sent",
+        json={"sent_on": "2026-11-05", "sent_to": "meo"},
+        headers={"If-Match": got.headers["ETag"]},
+    )
+    assert sent.status_code == 200, sent.text
+    closed = api.call(
+        office,
+        "POST",
+        f"{BASE}/{request_id}/close",
+        json={"outcome": "rejected"},
+        headers={"If-Match": sent.headers["ETag"]},
+    )
+    assert closed.status_code == 200, closed.text
+    captured = capsys.readouterr()
+    with admin_engine.connect() as c:
+        summaries = [
+            str(s)
+            for s in c.execute(
+                text(
+                    "SELECT summary FROM audit.events WHERE resource_id = :r "
+                    "AND action LIKE 'dq.udise_request.%'"
+                ),
+                {"r": request_id},
+            ).scalars()
+        ]
+    assert len(summaries) == 4  # prepared, printed, sent, rejected
+    secrets = [name, wrong, wrong_dob, "14/04/2012", "2012-03-14", *pens]
+    for text_ in (captured.out, captured.err, *summaries):
+        for secret in secrets:
+            assert secret not in text_
