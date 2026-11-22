@@ -108,6 +108,44 @@ def test_FR_DPDP_017_every_tenant_table_is_in_exactly_one_class(admin_engine: En
     assert sorted(set(classified) - tables) == []
 
 
+@pytest.mark.db
+def test_FR_DPDP_008_a_table_pointing_at_a_student_or_guardian_holds_personal_data(
+    admin_engine: Engine,
+) -> None:
+    """F14 (lead decision D101): a table with a foreign key to a student or a guardian is about
+    that person, so its record class may not say ``no_personal_data`` (it must be in the access
+    report and the erasure plan). ``msg.join_codes`` was catalogued as set-up before."""
+    with admin_engine.connect() as c:
+        pointing = {
+            f"{r.schema}.{r.name}"
+            for r in c.execute(
+                text(
+                    """
+                    SELECT DISTINCT n.nspname AS schema, t.relname AS name
+                    FROM pg_constraint k
+                    JOIN pg_class t ON t.oid = k.conrelid
+                    JOIN pg_namespace n ON n.oid = t.relnamespace
+                    JOIN pg_class f ON f.oid = k.confrelid
+                    JOIN pg_namespace fn ON fn.oid = f.relnamespace
+                    WHERE k.contype = 'f' AND fn.nspname = 'sis'
+                      AND f.relname IN ('students', 'guardians')
+                      AND n.nspname = ANY(:s) AND NOT t.relispartition
+                    """
+                ),
+                {"s": list(TENANT_SCHEMAS)},
+            )
+        }
+    classes = cfg.record_classes().classes
+    owner = {t: (key, c) for key, c in classes.items() for t in c.tables}
+    wrong = sorted(
+        f"{t} ({owner[t][0]})"
+        for t in pointing
+        if t in owner and owner[t][1].erasure == "no_personal_data"
+    )
+    assert pointing, "the catalog query found no table"
+    assert wrong == [], f"these tables point at a person but are catalogued as no data: {wrong}"
+
+
 def _strip(markdown: str) -> str:
     out = re.sub(r"[*_`>|#-]", " ", markdown)
     return re.sub(r"\s+", " ", out).strip()
