@@ -304,16 +304,14 @@ def test_FR_UDI_020_logs_and_audit_carry_no_names_dates_of_birth_or_pens(
     assert closed.status_code == 200, closed.text
     captured = capsys.readouterr()
     with admin_engine.connect() as c:
-        summaries = [
-            str(s)
-            for s in c.execute(
-                text(
-                    "SELECT summary FROM audit.events WHERE resource_id = :r "
-                    "AND action LIKE 'dq.udise_request.%'"
-                ),
-                {"r": request_id},
-            ).scalars()
-        ]
+        rows: Any = c.execute(
+            text(
+                "SELECT summary FROM audit.events WHERE resource_id = :r "
+                "AND action LIKE 'dq.udise_request.%'"
+            ),
+            {"r": request_id},
+        ).scalars()
+        summaries = [str(summary) for summary in rows]
     assert len(summaries) == 4  # prepared, printed, sent, rejected
     secrets = [name, wrong, wrong_dob, "14/04/2012", "2012-03-14", *pens]
     for text_ in (captured.out, captured.err, *summaries):

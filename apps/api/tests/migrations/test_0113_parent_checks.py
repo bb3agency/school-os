@@ -51,7 +51,7 @@ def _state(url: str, table: str) -> tuple[bool, bool, dict[str, str], set[str]]:
             )
         }
         for privilege in ("UPDATE", "DELETE", "TRUNCATE"):
-            held = c.execute(
+            held: bool = c.execute(
                 text(f"SELECT has_table_privilege('sos_app', {OID}, '{privilege}')"),
                 {"t": table},
             ).scalar_one()
