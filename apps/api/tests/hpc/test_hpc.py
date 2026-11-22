@@ -141,6 +141,26 @@ def test_FR_HPC_002_a_bad_format_file_is_refused(tmp_path: Path) -> None:
         formats.collect([first.model_copy(update={"version": 3})])
 
 
+def test_FR_HPC_036_the_peer_part_takes_levels_only(tmp_path: Path) -> None:
+    """F14 (lead decision D101): a typed peer view could name the classmate who gave it, and the
+    student's access report shows every entry, so the peer part carries scale levels only."""
+    good = (formats.FORMATS_DIR / "parakh-middle.v1.yaml").read_text(encoding="utf-8")
+    texty = tmp_path / "parakh-middle.v1.yaml"
+    texty.write_text(
+        good.replace(
+            "{key: dependable, label: Can be relied on}",
+            "{key: dependable, label: Can be relied on, type: text, max_length: 120}",
+        ),
+        "utf-8",
+    )
+    with pytest.raises(ValueError, match="peer part takes levels only"):
+        formats.load_file(texty)
+    for found in formats.catalog():
+        peer = found.part("peer")
+        assert peer is not None
+        assert {i.type for d in peer.domains for i in d.items} == {"level"}
+
+
 # --- switch (FR-HPC-031) -------------------------------------------------------------------------
 
 
