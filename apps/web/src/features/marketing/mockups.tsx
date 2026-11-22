@@ -318,10 +318,7 @@ export function CertificateCard({ className }: { className?: string | undefined 
   const ts = useTranslations("marketing");
   return (
     <Card className={cn("relative overflow-hidden", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Chip tone="info" icon="clock">
-          {ts("planned")}
-        </Chip>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <SampleTag label={ts("sample")} />
       </div>
       <div className="mt-4 rounded-lg border border-border-soft bg-surface p-4 shadow-raised">

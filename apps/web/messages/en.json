@@ -6834,7 +6834,7 @@
         "step": "Step {number}",
         "import": {
           "title": "Bring in what you have",
-          "body": "Import the Excel or Google Sheets lists you keep today, or photograph register pages. Staff confirm each row before it becomes a record."
+          "body": "Import the Excel or Google Sheets lists you keep today. Staff confirm each row before it becomes a record."
         },
         "check": {
           "title": "See every mismatch",
@@ -6904,7 +6904,7 @@
         },
         "tools": {
           "q": "Do we have to stop using Excel, Tally or paper registers?",
-          "a": "No. SchoolOS works alongside them. It imports and reads what you already keep."
+          "a": "No. SchoolOS works alongside them. It imports the lists you already keep and reads fee dues from Tally without ever writing to it."
         },
         "training": {
           "q": "Is our student data used to train AI?",
@@ -6912,7 +6912,7 @@
         },
         "exit": {
           "q": "Can we take our data with us?",
-          "a": "Yes. Your school owns its data. The owner can export every record, document and the audit log at any time. If you leave, your data is deleted and its encryption keys are destroyed."
+          "a": "Yes. Your school owns its data. The owner can export every record, document and the audit log at any time. If you leave, your records are deleted and your school's encryption keys are destroyed."
         }
       },
       "closing": {
@@ -6924,7 +6924,7 @@
     "features": {
       "title": "Features",
       "eyebrow": "Features",
-      "headline": "Everything the office needs to keep student records right",
+      "headline": "What SchoolOS does to keep student records right",
       "intro": "From the first import to the portal deadline: records you can trust, corrections you can trace and answers you can check.",
       "jumpLabel": "Jump to a feature",
       "records": {
@@ -6933,7 +6933,7 @@
         "body": "Start from the lists your office already keeps. SchoolOS shows a preview of every import, flags rows it cannot read, and creates records only when you confirm.",
         "points": {
           "one": "Excel, CSV and Google Sheets imports with a row-by-row preview",
-          "two": "Photograph admission register pages and confirm what was read",
+          "two": "Staff confirm each row before it becomes a record",
           "three": "Undo a whole import within 24 hours"
         }
       },
@@ -6980,11 +6980,11 @@
       "certificates": {
         "nav": "Certificates and registers",
         "title": "Certificates and registers",
-        "body": "Transfer, bonafide, study and conduct certificates from the checked record, with serial numbers and the registers that go with them. This module is being prepared for schools.",
+        "body": "Transfer, bonafide, study and conduct certificates from the checked record, with serial numbers and the registers that go with them.",
         "points": {
           "one": "Serial numbers without gaps",
           "two": "Transfer certificates approved by a second person",
-          "three": "Register print views in familiar formats"
+          "three": "Printed TC, certificate issue and admission registers"
         }
       }
     },
@@ -7034,7 +7034,7 @@
         "filter": "Records the person asking may not see are filtered out before the AI reads anything.",
         "sources": "Every answer cites the passages it used, or says it was not found in the school records.",
         "readOnly": "AI tools are read-only. Any change still needs a person, through the normal screens.",
-        "training": "Your school's data is not used to train AI models, and AI requests are processed in India."
+        "training": "Your school's data is not used to train AI models. AI requests are sent to Google Cloud's Mumbai region."
       },
       "support": {
         "title": "No standing access for SchoolOS staff",
@@ -7064,7 +7064,7 @@
         "body": "Under India's Digital Personal Data Protection Act, your school decides why student data is used and SchoolOS processes it only on your school's instructions, under a data processing agreement.",
         "purpose": "Student data is used for school administration, education and safety only: no advertising, no selling, no marketing.",
         "export": "The owner can export every record, document and the audit log at any time.",
-        "exit": "If you leave, your data is deleted within 30 days, its keys are destroyed and you receive a certificate of deletion."
+        "exit": "If you leave, your records are deleted within 30 days (later only while a legal hold your school placed is in force), your school's keys are destroyed and you receive a certificate of deletion. The audit log and the last backups are kept for up to a year, then deleted."
       }
     },
     "pricing": {

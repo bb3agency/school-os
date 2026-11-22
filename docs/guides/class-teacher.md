@@ -163,6 +163,10 @@ Open **Report cards**, choose your section and the term, then the **Remarks** ta
 3. Clear a box to remove its remark.
 4. The **Results** tab shows each student's result per subject, worked out from the marks. You cannot type results; correct the marks instead.
 
+If the school turned on remark drafts, **Draft remarks** suggests a remark per student from the
+school's phrase bank (or a checked AI rewrite). Read and edit each one before **Use this draft
+for** the student; nothing is saved until you select **Save remarks**.
+
 Once the principal approves the section's report cards, remarks are frozen. Ask the exam coordinator to generate the cards again if a remark must change. You can open the print preview of each card and download its PDF once it is ready.
 
 ## 10. Holistic progress cards (Classes I-VIII, when the school turns them on)
@@ -174,7 +178,7 @@ Open **Progress cards (HPC)**, choose your section and the term, then **Enter fr
 3. For the self, peer and parent parts, copy what is on the child's, the class's or the parent's paper sheet. Never write down which classmate said what about whom.
 4. Your typing saves by itself after a short pause. If the line says changes are not saved yet, check the connection and press **Try again**.
 
-The formats are SchoolOS's reading of the PARAKH cards and are not yet checked; every printed card says so. Once the principal approves the cards, the term's entries are frozen.
+The formats are SchoolOS's reading of the PARAKH cards and are not yet checked; every printed card says so. Once the principal approves the cards, the term's entries are frozen. More: [report cards and progress cards](report-cards-and-hpc.md).
 
 ## 11. Parent-teacher meetings
 
@@ -183,6 +187,9 @@ Open **Parent-teacher meetings** and your meeting. You see your section only: ea
 1. Press **Make section pack (PDF)** and then **Download pack** to print the PTM sheet, the attendance summary and the approved report cards.
 2. On the meeting day set **Came** or **Did not come** for each family and press **Save attendance**.
 3. Slot times are set by the office. If a parent asks for another time, tell the office.
+
+More: [parent-teacher meetings](ptm.md). To print WhatsApp join slips for your section's parents,
+see [join slips](join-slips.md).
 
 ## If something goes wrong
 

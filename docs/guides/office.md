@@ -35,7 +35,8 @@ structure, students, the admission register checks, staff and roles, class teach
 parents' agreement, fees, the certificate letterhead, DPDP readiness, the portal calendar,
 documents for Ask) with the count behind it. Each step marked **To do** has a button that opens the
 screen that fixes it; **Not needed** means that part of SchoolOS is switched off for your school.
-The numbers are counted from your records each time you open the page.
+The numbers are counted from your records each time you open the page. Step by step:
+[go-live checklist](go-live-checklist.md).
 
 ## 1. Onboarding: import the admission register
 
@@ -55,8 +56,9 @@ undo this import until …". Select **Undo import** to remove what it added. Und
 24 hours have passed or when someone has already changed those records; then correct individual
 records instead.
 
-**Register photos.** If you only have a paper register, **Register photos** reads photographed
-pages. Every read value waits in a verification queue for a person to confirm it.
+**Register photos.** Reading photographed register pages is not switched on for schools yet (no
+reading service is chosen). Until it is, type the register into a spreadsheet and import it. Once
+it is on, every read value waits in a verification queue for a person to confirm it.
 
 ### If something goes wrong
 
@@ -213,6 +215,10 @@ to the same guardian; add the guardian on that child's record.
 
 Office admins can also **Request concession** on a student's fee account; a second person approves.
 
+**A parent asks what is due.** Open the student's record and the **Fees** tab: each year's fee
+account with the balance due and what is overdue. Select **Open account** for the dues, statement
+and receipts. See [the student's Fees tab](fees-before-exams.md#the-students-fees-tab).
+
 ### UPI Autopay link for a parent
 
 If your school offers UPI Autopay: open the student's fee account, the **Autopay** tab, then
@@ -240,8 +246,9 @@ approves in their UPI app. They can stop Autopay at any time.
 
 Only parents who agreed get WhatsApp messages. To record a parent's decision, open the student,
 find **WhatsApp messages**, select **Record a decision**, choose **Messages about**, the
-**Decision** and its date, then **Save**. **WhatsApp join slips** on **Messages** prints slips
-parents can use to join.
+**Decision** and its date, then **Save**. **Print join slips** on **Messages** prints slips
+parents can use to join, for a whole section or for chosen students: see
+[join slips](join-slips.md).
 
 To stop a parent link sent by mistake, open **Messages**, find the message and select **Stop link**.
 This cannot be undone.

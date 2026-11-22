@@ -4,6 +4,7 @@ import type * as Navigation from "next/navigation";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FEATURE_SECTIONS, FEATURE_STATUS } from "@/features/marketing/links";
 import { readMarketingSettings } from "@/features/marketing/settings";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 
@@ -213,15 +214,28 @@ describe("marketing pages render with structure and calls to action (FR-IAM-001)
     expect(figure?.querySelector('[aria-hidden="true"]')).toHaveTextContent(m.sample);
   });
 
-  it("certificates are marked Planned wherever they appear (docs/14)", () => {
-    render("welcome");
-    const tile = screen
-      .getByRole("heading", { level: 3, name: m.home.highlights.certificates.title })
-      .closest("a");
-    expect(tile).toHaveTextContent(m.planned);
-    render("features");
-    const section = screen.getByRole("region", { name: m.features.certificates.title });
-    expect(section).toHaveTextContent(m.planned);
+  it("a feature shows the Planned badge exactly when FEATURE_STATUS says so (FR-MKT-001)", () => {
+    for (const feature of FEATURE_SECTIONS) {
+      const planned = FEATURE_STATUS[feature].status === "planned";
+      const home = render("welcome");
+      const tile = within(home.container)
+        .getByRole("heading", { level: 3, name: m.home.highlights[feature].title })
+        .closest("a");
+      expect(tile?.textContent?.includes(m.planned), feature).toBe(planned);
+      home.unmount();
+      const page = render("features");
+      const section = within(page.container).getByRole("region", {
+        name: m.features[feature].title,
+      });
+      expect(section.textContent?.includes(m.planned), feature).toBe(planned);
+      page.unmount();
+    }
+  });
+
+  it("certificates are built (docs/14 M3) and carry no Planned badge (FR-MKT-002)", () => {
+    expect(FEATURE_STATUS.certificates.status).toBe("available");
+    const { container } = render("features");
+    expect(container.querySelector("section#certificates")?.textContent).not.toContain(m.planned);
   });
 
   it("features: one anchored section per feature, with a jump list", () => {
@@ -590,6 +604,22 @@ describe("honest claims (docs/01, 07, 08, 14, 16)", () => {
     // AI is sold as question bundles described in words: never "unlimited", never tokens.
     expect(text).not.toMatch(/unlimited|\btokens?\b/i);
     expect(text).not.toMatch(/Telugu/);
+  });
+
+  it("claims nothing that waits on an owner decision or is not built (FR-MKT-004)", () => {
+    const text = JSON.stringify(messages.en.marketing);
+    // RTE register, transport records and report cards on a parent link wait on the owner;
+    // register-photo reading has no provider yet (FA-01, D2).
+    expect(text).not.toMatch(/RTE|right to education|transport|bus route/i);
+    expect(text).not.toMatch(/report cards?|parent link|progress card/i);
+    expect(text).not.toMatch(/photograph|OCR|scan(ned)? register/i);
+    // No status words outside FEATURE_STATUS, and no hype.
+    expect(text).not.toMatch(/coming soon|being prepared|in development|beta/i);
+    expect(text).not.toMatch(
+      /everything (the|your|you)|all-in-one|revolution|seamless|effortless|best-in-class/i,
+    );
+    // AI processing location is not promised beyond the regional endpoint (docs/08 §2 open item).
+    expect(text).not.toMatch(/processed in India/i);
   });
 });
 

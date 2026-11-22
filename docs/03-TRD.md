@@ -2972,6 +2972,20 @@ Steps that need students skip cleanly under `--profile none` (what `make dev-hos
 
 *As built (wave T1-5, 2026-11-21):* FR-SEED-013..023 are built and tested in `apps/api/tests/devtools/test_seed_operations.py`, `test_seed_records.py` and `test_seed_academics.py`. Lead decision D100, PO to confirm: the drill incident's second confirmation is left open, because the two-person rule accepts only an approver whose role is at least seven days old, which a freshly seeded operator never is; the synthetic plan has no CBSE school (`plan.BOARDS_V1` is BSEAP and CISCE, unchanged to keep the dataset stable), so the disclosure screen stays empty on a default seed and FR-SEED-023 is exercised by a test that switches a school's board to CBSE.
 
+### 3.77 Public marketing site accuracy (FR-MKT-001..005) (wave F14-4; lead decision D101, PO to confirm)
+
+The public pages (/welcome, /features, /security, /pricing, /about) marked certificates as "Planned" after M3 had built them, and two claims went beyond the product: reading photographed register pages (no extraction provider is chosen yet, FA-01, D2) and AI requests "processed in India" (docs/14 D88 leaves open whether the Vertex AI regional endpoint guarantees that). These requirements keep the pages in step with the code.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-MKT-001 | Every feature status on the public pages MUST come from one typed source (`FEATURE_STATUS` in `apps/web/src/features/marketing/links.ts`, `available` or `planned`); a "Planned" badge MUST show exactly where it says `planned`, and no page or mock-up may hard-code a status. | T |
+| FR-MKT-002 | Certificates and registers (M3) MUST be shown as available, with no "Planned" badge and no "being prepared" wording; register print views MUST be named as the registers SchoolOS prints (TC, certificate issue, admission), not as official formats. | T |
+| FR-MKT-003 | Each status MUST name the repo paths (API module routes and school console screen) that exist once the feature is built; a test MUST fail when an available feature's paths are missing or a planned feature's paths exist. | T |
+| FR-MKT-004 | The marketing copy MUST NOT claim a feature that waits on an owner decision (RTE register, transport records, report cards on a parent link, Telugu) or has no provider yet (reading photographed registers), MUST NOT promise AI processing in India beyond the regional endpoint, and MUST avoid hype words ("everything", "seamless", "coming soon"); the honest-claims test scans the English catalogue. | T |
+| FR-MKT-005 | The exit promise MUST match offboarding (`billing.yaml` `offboarding`): records deleted within 30 days (later only while a school's legal hold is in force), the school's keys destroyed, a certificate of deletion, and the audit log and last backups kept for up to a year, then deleted. | I |
+
+*As built (wave F14-4, 2026-11-22):* FR-MKT-001..004 are tested in `apps/web/src/features/marketing/feature-status.test.ts` and `apps/web/src/app/marketing.test.tsx`. Lead decision D101, PO to confirm: certificates are shown as available although the M3 stories are still "proposed" (docs/14 M3 status) and the official AP TC format is not yet checked; the copy names no format. The Telugu catalogue (hidden, ADR-0036) still has the old wording and is left for the Telugu review.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
