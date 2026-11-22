@@ -455,6 +455,84 @@ def test_FR_EXM_045_access_report_shows_seats_and_invigilation_duties(
     assert other == []
 
 
+def test_FR_EXM_036_duties_keep_the_newest_when_there_are_more_than_the_limit(
+    xs: Any, api: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Wave T2 audit: the duties read kept the OLDEST rows (ascending, then ``LIMIT``), so once a
+    long-serving invigilator passed the limit, "My duties" (FR-EXM-036) lost the upcoming duties
+    and the access report (FR-EXM-045, "newest first") the recent ones. The newest are kept:
+    "My duties" stays by date, the access report newest first."""
+    from app.academics import exam_repository
+    from app.academics import service as academics
+    from app.core.subjects import Subject
+
+    if "plan" not in xs.ids:
+        test_FR_EXM_013_generate_interleaves_and_respects_capacity(xs, api, admin_engine)
+    test_FR_EXM_034_duties_one_room_per_person_and_my_duties(xs, api, admin_engine)
+    current = _get_plan(api, xs).json()
+    teacher = xs.people["teacher"]
+    by = xs.people["principal"].user_id
+    old_plan, old_room, old_duty = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with admin_engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO sis.seating_plans (id, tenant_id, exam_id, sits_on, session, "
+                "algorithm, created_by, updated_by) VALUES (:p, :t, :e, :d, 'FN', 'manual', :u, :u)"
+            ),
+            {
+                "p": old_plan,
+                "t": xs.tenant_id,
+                "e": xs.ids["exam"],
+                "d": dt.date.fromisoformat(current["sits_on"]) - dt.timedelta(days=30),
+                "u": by,
+            },
+        )
+        conn.execute(
+            text(
+                "INSERT INTO sis.seating_plan_rooms (id, tenant_id, plan_id, room_id, position, "
+                "bench_rows, bench_columns, seats_per_bench) VALUES (:i, :t, :p, :r, 1, 1, 1, 1)"
+            ),
+            {"i": old_room, "t": xs.tenant_id, "p": old_plan, "r": xs.ids["room"]},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO sis.invigilation_duties (id, tenant_id, plan_id, room_id, "
+                "membership_id, created_by) VALUES (:i, :t, :p, :r, :m, :u)"
+            ),
+            {
+                "i": old_duty,
+                "t": xs.tenant_id,
+                "p": old_plan,
+                "r": xs.ids["room"],
+                "m": teacher.membership_id,
+                "u": by,
+            },
+        )
+    try:
+
+        def mine() -> list[str]:
+            res = api.call(teacher, "GET", "/api/v1/invigilation-duties/mine")
+            assert res.status_code == 200, res.text
+            return [d["plan_id"] for d in res.json()["items"]]
+
+        def report_dates() -> list[str]:
+            with tenant_session(xs.tenant_id, xs.people["owner"].user_id) as db:
+                (duties,) = academics.subject_report(db, Subject("member", teacher.membership_id))
+            return [row[1] for row in duties.rows]
+
+        newest = dt.date.fromisoformat(current["sits_on"]).strftime("%d/%m/%Y")
+        assert mine() == [str(old_plan), current["id"]]  # by date
+        assert report_dates()[0] == newest  # newest first
+        monkeypatch.setattr(exam_repository, "DUTIES_LIMIT", 1)
+        assert mine() == [current["id"]]
+        assert report_dates() == [newest]
+    finally:
+        with admin_engine.begin() as conn:
+            conn.execute(text("DELETE FROM sis.invigilation_duties WHERE id = :i"), {"i": old_duty})
+            conn.execute(text("DELETE FROM sis.seating_plan_rooms WHERE id = :i"), {"i": old_room})
+            conn.execute(text("DELETE FROM sis.seating_plans WHERE id = :i"), {"i": old_plan})
+
+
 # --- hall tickets ---------------------------------------------------------------------------------
 
 
