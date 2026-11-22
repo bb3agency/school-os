@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import Engine, text
+from tests.text_checks import without_ids
 
 from app.changes import service as changes
 from app.changes.schemas import ApproveIn, ChangeRequestCreate, RejectIn
@@ -90,7 +91,7 @@ def test_FR_CR_001_submit_snapshots_old_value_and_announces_the_request(
     assert [e["action"] for e in events] == ["change_request.submitted"]
     summary = events[0]["summary"]
     assert summary["attribute_key"] == "dob"
-    assert "2012" not in str(summary), "no values in audit summaries"
+    assert "2012" not in without_ids(summary), "no values in audit summaries"
     assert CR.outbox(admin_engine, school.tenant_id, out.id) == [
         (
             "change_request.submitted",

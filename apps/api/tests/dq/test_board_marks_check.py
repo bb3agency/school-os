@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, cast
 
+from tests.text_checks import without_ids
+
 from app.dq.checks import build_checks, evaluate
 from app.dq.explanations import load_explanations
 from app.dq.marks_checks import (
@@ -132,7 +134,7 @@ def test_FR_EXP_034_missing_absent_and_other_maximum_become_findings() -> None:
     # Codes, labels and maxima only: never the stored mark (80) in a finding.
     details = dict(findings["marks_041_internal_assessment"].details)
     details.pop("exam_id")
-    assert "80" not in str(details)
+    assert "80" not in without_ids(details)
     for finding in findings.values():
         assert finding.details["profile_key"] == IA_X
         assert load_explanations().render(
