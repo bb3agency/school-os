@@ -321,6 +321,24 @@ def _member_context(tenant_id: uuid.UUID, member: UserOut) -> UserContext:
     )
 
 
+def _finish_owner_invite(plan: TenantPlan) -> None:
+    """Steps 2 and 3 of :class:`PlatformOwnerBootstrap` for an owner already invited (FR-DEMO-040):
+    activate the school if it is still provisioning, then accept as on first sign-in. Nothing is
+    accepted when the invite names another sign-in address (the dev OIDC stub moved port after
+    the invite): the caller then fails with the command that fixes it."""
+    if _tenant_status(plan) == "provisioning":
+        with platform_session() as pdb:
+            tenancy.activate_tenant(pdb, plan.tenant_id)
+    accepted = identity.accept_invitations(
+        plan.owner.subject, issuer=identity.staff_issuer(), request_id=REQUEST_ID
+    )
+    if plan.tenant_id not in accepted:
+        raise SeedError(
+            f"tenant {plan.tenant_id}: the synthetic owner's invite was not accepted. If the "
+            "sign-in port changed, run make dev-restamp-issuer, then run the same command again"
+        )
+
+
 def _ensure_tenant(
     plan: TenantPlan, summary: TenantSummary, wrapper: KeyWrapper, bootstrap: OwnerBootstrap
 ) -> UserOut:
@@ -354,6 +372,12 @@ def _ensure_tenant(
     if owner is None:
         bootstrap(plan.tenant_id, plan.owner)
         summary.created["members"] += 1
+        with tenant_session(plan.tenant_id) as session:
+            owner = _members_by_email(session).get(plan.owner.email)
+    elif owner.status == "invited":
+        # A run that stopped between the owner invite and its acceptance (FR-DEMO-040): finish
+        # the platform bootstrap's last two steps instead of failing on every re-run.
+        _finish_owner_invite(plan)
         with tenant_session(plan.tenant_id) as session:
             owner = _members_by_email(session).get(plan.owner.email)
     if owner is None or owner.status != "active" or "owner" not in owner.roles:

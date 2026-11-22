@@ -19,6 +19,14 @@ next generation ``demo-g<n+1>-a``, so a presenter starts every demo from the sam
 schools whose code is ``demo-g<n>-a`` AND whose ID is the generator's UUIDv5 for that code are
 ever touched: a school created by hand is never deleted.
 
+A failed run can leave a generation in ``provisioning`` (FR-DEMO-039; on 2026-11-22 the 0106
+permission gap of FR-DEMO-033 rolled back ``tenancy.initialise_tenant`` after the school row was
+registered, and the next ``--reset`` skipped that school for good). A plain re-run resumes the
+newest live generation; a provisioning generation older than that one, and every provisioning
+generation on ``--reset``, is retired through the same lifecycle as any school:
+``initialise_tenant`` is finished (idempotent), then the school is activated, offboarded and
+purged. Never a raw delete.
+
 Refuses to run unless ``SOS_ENV`` is ``local`` or ``ci`` (exit code 2), with the same check as
 ``seed-synthetic`` (:func:`app.devtools.seed_synthetic.allowed`), before anything else is
 imported; settings that fail validation are a refusal too. There is no demo environment: a demo
@@ -38,6 +46,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, TextIO
 
+from sqlalchemy.exc import SQLAlchemyError
+
 from app.core.config import Settings, get_settings
 from app.devtools.seed_synthetic import EXIT_FAILED, EXIT_OK, EXIT_REFUSED, allowed
 
@@ -49,7 +59,16 @@ if TYPE_CHECKING:
 REFUSED_MESSAGE: Final = "seed-demo is disabled outside local/ci (SOS_ENV)\n"
 DEFAULT_OUT_DIR: Final = ".data/demo"
 LIVE: Final = frozenset({"provisioning", "active"})
-RESETTABLE: Final = frozenset({"active", "suspended", "offboarding"})
+RESETTABLE: Final = frozenset({"provisioning", "active", "suspended", "offboarding"})
+# What a presenter reads when a run fails (FR-DEMO-043): one plain next step.
+NEXT_STEP: Final = (
+    "seed-demo: the demo school was not finished. Run make demo-reset to start again from a "
+    "clean demo school.\n"
+)
+DB_STEP: Final = (
+    "seed-demo: the database could not be reached or is not up to date. Start Docker Desktop, "
+    "then run make demo-reset (it starts the database and applies the migrations).\n"
+)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -102,8 +121,34 @@ def demo_tenants() -> list[DemoTenant]:
     return sorted(found, key=lambda t: t.generation)
 
 
-def reset(tenants: Sequence[DemoTenant]) -> list[dict[str, Any]]:
-    """Offboard and purge every demo school that still holds data (FR-DEMO-004). Fails closed
+def stale(tenants: Sequence[DemoTenant]) -> list[DemoTenant]:
+    """Provisioning generations older than the newest live one (FR-DEMO-039): what a failed
+    earlier run left behind. A plain re-run resumes the newest live generation instead."""
+    live = [t.generation for t in tenants if t.status in LIVE]
+    if not live:
+        return []
+    newest = max(live)
+    return [t for t in tenants if t.status == "provisioning" and t.generation < newest]
+
+
+def _retire_provisioning(t: DemoTenant, wrapper: KeyWrapper) -> None:
+    """Move a half-provisioned demo school to ``active`` with the lifecycle's own steps, so that
+    it can be offboarded (FR-DEMO-039): the database allows provisioning -> active (with a key)
+    -> offboarding only, and the purge needs ``offboarding``. ``initialise_tenant`` is idempotent
+    while the school is provisioning; each step is audited by its service as for any school."""
+    from app.core.db import platform_session  # noqa: PLC0415
+    from app.tenancy import service as tenancy  # noqa: PLC0415
+
+    tenancy.initialise_tenant(t.tenant_id, wrapper=wrapper)
+    with platform_session() as pdb:
+        tenancy.activate_tenant(pdb, t.tenant_id)
+
+
+def reset(
+    tenants: Sequence[DemoTenant], *, wrapper: KeyWrapper | None = None
+) -> list[dict[str, Any]]:
+    """Offboard and purge every demo school that still holds data (FR-DEMO-004), a stuck
+    provisioning one included (FR-DEMO-039; ``wrapper`` finishes its keys first). Fails closed
     when anything is left after the purge."""
     # Every module must have registered its purge owner, as in the worker (the purge refuses
     # otherwise: 409 purge_owner_missing). The app entry point imports them all; it is loaded by
@@ -116,6 +161,10 @@ def reset(tenants: Sequence[DemoTenant]) -> list[dict[str, Any]]:
     for t in tenants:
         if t.status not in RESETTABLE:
             continue
+        if t.status == "provisioning":
+            if wrapper is None:
+                raise RuntimeError(f"demo school {t.code} is provisioning: a key wrapper is needed")
+            _retire_provisioning(t, wrapper)
         if t.status != "offboarding":
             with platform_session() as pdb:
                 tenancy.begin_offboarding(pdb, t.tenant_id)
@@ -134,6 +183,19 @@ def reset(tenants: Sequence[DemoTenant]) -> list[dict[str, Any]]:
     return done
 
 
+def clean_up(
+    *, after_reset: bool, wrapper: KeyWrapper
+) -> tuple[list[DemoTenant], list[dict[str, Any]]]:
+    """Purge what this run replaces: every demo school on ``--reset``, else only the stale
+    provisioning generations (FR-DEMO-039). Returns the demo schools as they are afterwards and
+    the purge summary."""
+    existing = demo_tenants()
+    purged = reset(existing if after_reset else stale(existing), wrapper=wrapper)
+    if purged and not after_reset:
+        existing = demo_tenants()  # the retired generations are offboarding now
+    return existing, purged
+
+
 def next_generation(tenants: Sequence[DemoTenant], *, after_reset: bool) -> int:
     """The live generation to complete, or the next one after a reset (or when none is live)."""
     if not tenants:
@@ -142,6 +204,14 @@ def next_generation(tenants: Sequence[DemoTenant], *, after_reset: bool) -> int:
     if live and not after_reset:
         return max(live)
     return max(t.generation for t in tenants) + 1
+
+
+def failure_message(exc: Exception) -> str:
+    """What a presenter reads when a run fails (FR-DEMO-043). A database error never echoes the
+    driver's message, which can name the connection URL."""
+    if isinstance(exc, SQLAlchemyError):
+        return DB_STEP
+    return f"seed-demo: {exc}\n{NEXT_STEP}"
 
 
 def _plus(total: dict[str, int], more: dict[str, int]) -> dict[str, int]:
@@ -193,8 +263,8 @@ def main(
         return EXIT_REFUSED
     log = get_logger("app.devtools.seed_demo")
     try:
-        existing = demo_tenants()
-        purged = reset(existing) if args.reset else []
+        key_wrapper = wrapper or get_key_wrapper(settings)
+        existing, purged = clean_up(after_reset=args.reset, wrapper=key_wrapper)
         generation = next_generation(existing, after_reset=args.reset)
         plan = demo.build_demo_plan(seed=args.seed, generation=generation)
         school = plan.tenants[0]
@@ -212,7 +282,7 @@ def main(
         )
         summary = seeder.seed(
             plan,
-            wrapper=wrapper or get_key_wrapper(settings),
+            wrapper=key_wrapper,
             owner_bootstrap=owner_bootstrap or seeder.PlatformOwnerBootstrap(),
             students=options,
         )
@@ -238,9 +308,10 @@ def main(
         demo.DemoPlanError,
         RuntimeError,
         DomainError,
+        SQLAlchemyError,
     ) as exc:
         log.error("devtools.seed_demo.failed", error_type=type(exc).__name__)
-        err.write(f"seed-demo: {exc}\n")
+        err.write(failure_message(exc))
         return EXIT_FAILED
     tenant = summary.tenants[0]
     tenant.created.update(scenario)
@@ -265,10 +336,13 @@ __all__ = [
     "EXIT_OK",
     "EXIT_REFUSED",
     "DemoTenant",
+    "clean_up",
     "demo_tenants",
+    "failure_message",
     "main",
     "next_generation",
     "reset",
+    "stale",
 ]
 
 if __name__ == "__main__":
