@@ -3,7 +3,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Illustration } from "@/components/ui/Illustration";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { FEATURE_SECTIONS, PAGE_HREF, PLANNED_FEATURES, type FeatureSection } from "./links";
+import { FEATURE_SECTIONS, PAGE_HREF, isPlanned, type FeatureSection } from "./links";
 import { MarketingShell } from "./MarketingShell";
 import {
   AskCard,
@@ -63,7 +63,7 @@ function Vignette({ feature }: { feature: FeatureSection }) {
  * works as a ruled register of steps beside a line illustration of the office, feature
  * highlights with slices of the real screens, a dark security band, the plans teaser,
  * questions and a closing call to action. Honest content only (docs/01, 07, 08, 14, 16): no
- * prices, logos, testimonials, ratings or counts; certificates are marked Planned. Lenis
+ * prices, logos, testimonials, ratings or counts; badges follow `FEATURE_STATUS`. Lenis
  * smooth wheel scrolling is mounted here only (SmoothScroll).
  */
 export function HomeView({ settings }: { settings: MarketingSettings }) {
@@ -197,7 +197,7 @@ export function HomeView({ settings }: { settings: MarketingSettings }) {
                       <h3 className="text-lg font-semibold tracking-tight text-ink">
                         {t(`home.highlights.${feature}.title`)}
                       </h3>
-                      {PLANNED_FEATURES.has(feature) ? <PlannedBadge label={t("planned")} /> : null}
+                      {isPlanned(feature) ? <PlannedBadge label={t("planned")} /> : null}
                     </div>
                     <p className="mt-2 flex-1 text-ink-muted">
                       {t(`home.highlights.${feature}.body`)}

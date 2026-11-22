@@ -1032,8 +1032,13 @@ implies the school owns the code.
 
 **Honest claims.** Only what docs/01, 07, 08, 14 and 16 say: prices only from the published catalogue (above); no logos, testimonials,
 ratings, customer counts or certifications, no "unlimited", no tokens, no "own server" (tests
-scan the catalog); certificates and registers show "Planned" until the owner confirms them for
-schools.
+scan the catalog). Feature statuses come only from `FEATURE_STATUS` in
+`features/marketing/links.ts`; a "Planned" badge shows only where it says `planned`, and
+`feature-status.test.ts` checks each status against the module and screen paths it names, so a
+status cannot drift from the code (FR-MKT-001..003). Certificates and registers are built (M3) and
+carry no badge (lead decision D101, PO to confirm). The copy never claims a feature that waits on
+an owner decision (RTE, transport records, report cards on a parent link, Telugu) or has no
+provider yet (register-photo reading), and the honest-claims test scans for them (FR-MKT-004).
 
 **Checks.** `app/marketing.test.tsx` (vitest: headings, landmarks, CTA hrefs, contact shown only
 when set, WhatsApp link hidden when unset or invalid and correctly encoded when set, the
