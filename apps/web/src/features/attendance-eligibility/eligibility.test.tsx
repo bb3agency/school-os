@@ -212,6 +212,38 @@ describe("FR-ATT-050 helpers", () => {
   });
 });
 
+describe("FR-UX-SEL-001: one reachable section opens by itself (T2-1)", () => {
+  function routes(sections: EligibilityOverview["sections"]) {
+    signIn(READ);
+    stub.routes["GET /bff/api/v1/attendance-eligibility"] = () =>
+      Response.json(overview({ sections }));
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/attendance-eligibility/settings`] = () =>
+      Response.json(settings());
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance-eligibility`] = () =>
+      Response.json(section());
+  }
+
+  it("a class teacher with one section sees its students without choosing", async () => {
+    routes([{ section: sectionRef, class_code: "X", counts }]);
+    renderWithIntl(<EligibilityScreen sectionId={null} belowOnly={false} />);
+    expect(await screen.findByRole("table", { name: "Students of X-A" })).toBeInTheDocument();
+  });
+
+  it("with several sections nothing opens until one is chosen", async () => {
+    const other = { ...sectionRef, id: "0192f3a4-0000-7000-8000-00000000e0b2", label: "X-B" };
+    routes([
+      { section: sectionRef, class_code: "X", counts },
+      { section: other, class_code: "X", counts },
+    ]);
+    renderWithIntl(<EligibilityScreen sectionId={null} belowOnly={false} />);
+    expect(await screen.findByText("X-B")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Students of X-A" })).toBeNull();
+    expect(stub.callsTo(`GET /bff/api/v1/sections/${SECTION}/attendance-eligibility`)).toHaveLength(
+      0,
+    );
+  });
+});
+
 describe("FR-ATT-060 eligibility screen", () => {
   it("shows counts, the information-only line and the section's students with print links", async () => {
     signIn([...READ, "attendance_eligibility.manage"]);

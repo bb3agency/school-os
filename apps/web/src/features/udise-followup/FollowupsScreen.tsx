@@ -49,6 +49,7 @@ export function FollowupStatePill({ item }: { item: FollowupItem }) {
   return (
     <Pill
       variant={STATE_VARIANTS[item.state]}
+      wrap
       {...(item.state === "overdue" ? { icon: "alert" as const } : {})}
     >
       {item.state === "overdue" && item.overdue_reason

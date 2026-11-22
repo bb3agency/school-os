@@ -125,7 +125,7 @@ function Sheet({ data, canDownload }: { data: Progression; canDownload: boolean 
         <ul className="flex flex-wrap gap-2" aria-label={tp("blanksLabel")}>
           {BLANKS.map((key) => (
             <li key={key}>
-              <Pill variant={(data.blank_counts[key] ?? 0) > 0 ? "negative" : "done"}>
+              <Pill variant={(data.blank_counts[key] ?? 0) > 0 ? "negative" : "done"} wrap>
                 {tp(`blanks.${key}`, { count: data.blank_counts[key] ?? 0 })}
               </Pill>
             </li>

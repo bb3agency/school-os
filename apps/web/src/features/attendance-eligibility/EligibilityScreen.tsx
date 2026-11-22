@@ -263,9 +263,11 @@ function RecordDialog({
  * section the counts against the board's threshold, then one section's students with the days
  * counted, attended, %, the best % still possible at the cut-off and the days still needed.
  * Information only: never blocks an admit card or an exam. The A4 sheet prints from the API.
+ * Without `?section=`, a caller who reaches exactly one section has it opened (FR-UX-SEL-001);
+ * with several the list waits for a choice.
  */
 export function EligibilityScreen({
-  sectionId,
+  sectionId: requested,
   belowOnly,
 }: {
   sectionId: string | null;
@@ -287,6 +289,9 @@ export function EligibilityScreen({
     retry: false,
   });
   const yearId = overview.data?.academic_year_id ?? "";
+  const reachable = overview.data?.sections ?? [];
+  const sectionId =
+    requested ?? (reachable.length === 1 ? (reachable[0]?.section.id ?? null) : null);
   const settings = useQuery({
     queryKey: ELIGIBILITY_KEYS.settings(yearId),
     queryFn: () => eligibilityApi.settings(api, yearId),

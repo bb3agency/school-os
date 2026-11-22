@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -239,6 +239,26 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
     school([]);
     renderWithIntl(<ReportCardsScreen />);
     expect(await screen.findByText("Report cards are not part of your role")).toBeInTheDocument();
+    expect(stub.callsTo(`GET /bff/api/v1/sections/${SECTION.id}/results`)).toHaveLength(0);
+  });
+
+  it("FR-UX-SEL-001: a class teacher's only section is chosen by itself", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    renderWithIntl(<ReportCardsScreen />);
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Section" })).toHaveValue(SECTION.id),
+    );
+    expect(await screen.findAllByText("76.0%")).toHaveLength(2);
+  });
+
+  it("FR-UX-SEL-001: with two sections nothing is chosen", async () => {
+    school(["report_card.read", "marks.read"]);
+    stub.routes["GET /bff/api/v1/sections"] = () =>
+      page([SECTION, { ...SECTION, id: "0192f3a4-0000-7000-8000-00000000e0b2", name: "B" }]);
+    renderWithIntl(<ReportCardsScreen />);
+    const picker = await screen.findByRole("combobox", { name: "Section" });
+    await waitFor(() => expect(within(picker).getAllByRole("option")).toHaveLength(3));
+    expect(picker).toHaveValue("");
     expect(stub.callsTo(`GET /bff/api/v1/sections/${SECTION.id}/results`)).toHaveLength(0);
   });
 

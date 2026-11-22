@@ -148,5 +148,7 @@ export function f13Answer(
     ];
   }
   if (path === "/api/v1/go-live") return [200, goLive()];
+  // WhatsApp is offered here: the layout and the join slips page ask (FR-MSG-024, FR-MSG-112).
+  if (path === "/api/v1/messaging/settings") return [200, { connected: true }];
   return undefined;
 }

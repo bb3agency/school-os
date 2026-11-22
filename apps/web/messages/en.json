@@ -16527,6 +16527,7 @@
     "meetingDescription": "{date}, {from} to {to}, {minutes} minutes per family. Report cards for {period}.",
     "sectionCounts": "{slots} of {students} with a slot · {came} came · {missed} did not come",
     "chooseSection": "Section",
+    "sectionPlaceholder": "Choose a section",
     "periods": {
       "T1": "Term 1",
       "T2": "Term 2",
@@ -16865,7 +16866,7 @@
       "switchHint": "Each parent gets a read-only link to their own child's card and its PDF, valid for {days} days. Turning this off stops every link at once.",
       "offAsk": "Report card links for parents are off. Ask the principal to turn them on.",
       "offTitle": "Report card links are off",
-      "offBody": "The principal can turn on report card links for parents here or in report card settings.",
+      "offBody": "The principal can turn on report card links for parents with the switch under Share with parents.",
       "notApproved": "Only approved report cards can be shared. Approve the cards first.",
       "counts": "{withLink, plural, one {# card has} other {# cards have}} a parent link out of {cards}. {viewed, plural, one {# was} other {# were}} opened.",
       "send": "Send on WhatsApp",
@@ -16908,7 +16909,7 @@
       "errors": {
         "links_off": {
           "title": "Report card links are off",
-          "body": "The principal can turn them on in report card settings."
+          "body": "The principal can turn them on with the switch under Share with parents."
         },
         "not_approved": {
           "title": "These cards are not approved",

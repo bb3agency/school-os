@@ -145,7 +145,7 @@ export function FeeDuesScreen() {
           row.shared_ledger ? (
             <span className="inline-flex flex-wrap items-center gap-2">
               <Amount value={row.total_due} />
-              <Pill variant="tag" icon={null}>
+              <Pill variant="tag" icon={null} wrap>
                 {t("sharedLedger", { count: row.shared_with ?? 1 })}
               </Pill>
             </span>

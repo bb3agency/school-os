@@ -9,7 +9,15 @@ import { notificationHref } from "@/features/notifications/data";
 import { BreachDetailScreen } from "./BreachDetailScreen";
 import { BreachesScreen } from "./BreachesScreen";
 import { NewBreachScreen } from "./NewBreachScreen";
-import { dutyClock, registerOrder, type Breach, type BreachDetail, type Duty } from "./types";
+import { DutyClockPill } from "./parts";
+import {
+  dutyClock,
+  registerOrder,
+  type Breach,
+  type BreachDetail,
+  type Duty,
+  type DutyClock,
+} from "./types";
 
 const push = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => {
@@ -346,5 +354,31 @@ describe("D59 affected-people picker", () => {
     expect(saved.approx_children).toBe(38);
     expect(saved.approx_guardians).toBe(61);
     expect(saved).not.toHaveProperty("section_ids");
+  });
+});
+
+describe("worst case: duty clock chips wrap on a phone (T2-1, NFR-A11Y-001)", () => {
+  // break-ui: the longest duty name and the longest clock sentence, in English and in Telugu
+  // (the switch on), inside a 320px card. jsdom does not lay out, so the check is the chip's
+  // wrapping classes: a nowrap sm chip with a sentence runs past its card at 360px.
+  const cases: Array<[string, DutyClock]> = [
+    ["done", { state: "done", doneAt: "2026-12-31T23:59:00Z" }],
+    ["overdue", { state: "overdue", hours: 1234 }],
+    ["no clock", { state: "noClock" }],
+  ];
+  it.each(cases)("%s: the chip may wrap and never forces one line", (_, clock) => {
+    for (const locale of ["en", "te"] as const) {
+      const { container, unmount } = renderWithIntl(
+        <div className="w-80">
+          <DutyClockPill duty="people_notified" clock={clock} />
+        </div>,
+        locale,
+      );
+      const chip = container.querySelector("span.rounded-full");
+      expect(chip?.textContent?.length, locale).toBeGreaterThan(15);
+      expect(chip?.className, locale).toContain("break-anywhere");
+      expect(chip?.className, locale).not.toContain("whitespace-nowrap");
+      unmount();
+    }
   });
 });

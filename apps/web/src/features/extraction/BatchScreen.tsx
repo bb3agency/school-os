@@ -54,7 +54,12 @@ export function ItemStatusBadge({ status }: { status: ItemStatus }) {
 /** PRV-016: what happened to a page that showed a full Aadhaar number. */
 export function PageAadhaarState({ page }: { page: ExtractionPage }) {
   const t = useTranslations("extraction.pages");
-  if (page.image_withheld) return <Pill variant="negative">{t("withheld")}</Pill>;
+  if (page.image_withheld)
+    return (
+      <Pill variant="negative" wrap>
+        {t("withheld")}
+      </Pill>
+    );
   if (page.image_redacted) return <Badge tone="info">{t("redacted")}</Badge>;
   return <Value>{null}</Value>;
 }

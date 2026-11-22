@@ -19,6 +19,7 @@ import { useSchoolStructure, useSectionOptions } from "@/features/students/Stude
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
+import { useSoleOption } from "@/lib/use-sole-option";
 import type { Loadable } from "@/lib/loadable";
 import * as z from "@/lib/zod";
 import {
@@ -32,6 +33,7 @@ import {
   isUnavailable,
   MAX_CHOSEN_SLIPS,
   sectionSlipsHref,
+  useMessagingSettings,
   type Category,
   type Message,
   type MessagePurpose,
@@ -410,6 +412,10 @@ export function MessagesScreen({
  * two slips a page, the API's strict CSP); the link carries ids only. The student picker lists
  * the section's students the reader may see (`student.read_basic`, their scope); the API
  * checks every chosen student against the section and the reader's reach again.
+ *
+ * FR-MSG-112 (T2-1): where WhatsApp is not offered (the settings probe answers 404
+ * `module_unavailable`, as on the other Messages pages) the page says so instead of a form whose
+ * print link would fail. The page header keeps the trail Home, Messages, join slips.
  */
 export function JoinSlipsScreen() {
   const t = useTranslations("messaging.slips");
@@ -425,6 +431,17 @@ export function JoinSlipsScreen() {
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const allowed = can(RECORD);
   const canPick = can(STUDENT_READ);
+  const settings = useMessagingSettings(me !== undefined && allowed && can(READ));
+  // FR-UX-SEL-001: a class teacher with one section has it chosen; several are left to pick.
+  useSoleOption(
+    sections.map((option) => option.value),
+    me !== undefined &&
+      structure.years.status === "ready" &&
+      structure.classes.status === "ready" &&
+      structure.sections.status === "ready",
+    sectionId,
+    setSectionId,
+  );
   const legendId = useId();
   const audienceId = useId();
   const hintId = useId();
@@ -447,6 +464,12 @@ export function JoinSlipsScreen() {
       />
       {me !== undefined && !allowed ? (
         <EmptyState icon="lock" title={tm("noAccessTitle")} body={tm("noAccessBody")} />
+      ) : isUnavailable(settings) ? (
+        <EmptyState
+          icon="search"
+          title={tm("reach.unavailableTitle")}
+          body={tm("reach.unavailableBody")}
+        />
       ) : (
         <Card className="max-w-2xl">
           <div className="space-y-4">

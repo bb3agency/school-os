@@ -30,7 +30,8 @@
       "hint": "Write up to 1000 characters. Do not type Aadhaar numbers."
     },
     "memory": {
-      "addHint": "For example: I teach Class 7 mathematics and prefer short answers. Up to 200 characters."
+      "addHint": "For example: I teach Class 7 mathematics and prefer short answers. Up to 200 characters.",
+      "introIs": "Memory keeps your own preferences and work context, such as the classes you teach or how you like answers written. Ask uses it in every chat to give you better answers."
     }
   },
   "certificates": {
@@ -68,6 +69,14 @@
         "title": "Dates",
         "description": "How dates are written."
       }
+    },
+    "form": {
+      "memoryHint": "Ask can remember how each person works, such as the classes they teach or how they like answers written, never facts about students or staff. Turn off to stop it for everyone; each person can also turn it off for themselves."
+    }
+  },
+  "messaging": {
+    "slips": {
+      "description": "Slips for parents to join the school's WhatsApp messages."
     }
   }
 }

@@ -36,6 +36,13 @@ test.describe("wave F13 links (D99)", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "WhatsApp join slips" }),
     ).toBeVisible();
+    // FR-MSG-112: the top bar places the page under Messages, like the other Messages pages.
+    const where = page.getByRole("navigation", { name: "Where you are" });
+    await expect(where.getByRole("link", { name: "Messages" })).toHaveAttribute(
+      "href",
+      "/messages",
+    );
+    await expect(page.getByText(/parent's language/)).toHaveCount(0);
     const section = page.getByLabel("Section", { exact: true });
     await expect(section.locator("option", { hasText: "A" }).first()).toBeAttached();
     await section.selectOption(F13_IDS.section);

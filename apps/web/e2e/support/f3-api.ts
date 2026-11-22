@@ -528,6 +528,26 @@ function eligibilityOverview(): Schemas["EligibilityOverviewOut"] {
   };
 }
 
+/** The only section opens by itself (FR-UX-SEL-001): its students, none short here. */
+function eligibilitySection(): Schemas["EligibilitySectionOut"] {
+  const overview = eligibilityOverview();
+  const row = overview.sections[0]!;
+  return {
+    section: row.section,
+    class_code: row.class_code,
+    applies: true,
+    starts_on: overview.starts_on,
+    ends_on: overview.ends_on,
+    counted_to: overview.counted_to,
+    calendar_set_up: true,
+    threshold_percent: 75,
+    verified: false,
+    counts: eligibilityCounts(),
+    information_only: true,
+    students: [],
+  };
+}
+
 function eligibilitySettings(): Schemas["EligibilitySettingsOut"] {
   return {
     academic_year_id: F3_ELIGIBILITY_YEAR,
@@ -1414,6 +1434,12 @@ export function f3Answer(
   if (path === "/api/v1/compliance/committees" && get) return [200, committeesOverview()];
   // FT-07: board attendance eligibility (read-only here).
   if (path === "/api/v1/attendance-eligibility" && get) return [200, eligibilityOverview()];
+  if (
+    path === "/api/v1/sections/0192f3a4-0000-7000-8000-0000000ft072/attendance-eligibility" &&
+    get
+  ) {
+    return [200, eligibilitySection()];
+  }
   if (
     path === `/api/v1/academic-years/${F3_ELIGIBILITY_YEAR}/attendance-eligibility/settings` &&
     get

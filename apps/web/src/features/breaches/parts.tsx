@@ -74,7 +74,7 @@ export function DutyClockPill({ duty, clock }: { duty: DutyKey; clock: DutyClock
           ? "tag"
           : "review";
   return (
-    <Pill variant={variant} size="sm" {...(clock.state === "noClock" ? { icon: null } : {})}>
+    <Pill variant={variant} size="sm" wrap {...(clock.state === "noClock" ? { icon: null } : {})}>
       <span className="num">{text}</span>
     </Pill>
   );

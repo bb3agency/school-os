@@ -232,7 +232,7 @@ function StatsSheet({ data }: { data: EnrolmentStatistics }) {
           <ul className="flex flex-wrap gap-2" aria-label={t("gapsLabel")}>
             {data.gaps.map((gap) => (
               <li key={gap.attribute_key}>
-                <Pill variant="negative">
+                <Pill variant="negative" wrap>
                   {t("gap", { count: gap.count, field: gap.label.toLowerCase() })}
                 </Pill>
               </li>

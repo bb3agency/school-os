@@ -155,7 +155,11 @@ export function UiReference({ telugu = false }: { telugu?: boolean }) {
           description={t("intro")}
           eyebrow="SchoolOS · design system"
           breadcrumb={[{ label: "SchoolOS", href: "/" }, { label: t("title") }]}
-          actions={<Pill variant="sample">{t("sampleNote")}</Pill>}
+          actions={
+            <Pill variant="sample" wrap>
+              {t("sampleNote")}
+            </Pill>
+          }
         />
         <Alert tone="warning">{t("localOnly")}</Alert>
 

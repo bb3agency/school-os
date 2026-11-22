@@ -224,7 +224,7 @@ export function HoldsScreen() {
       header: t("colReview"),
       cell: (row) =>
         row.review_overdue ? (
-          <Pill variant="negative" icon="alert">
+          <Pill variant="negative" icon="alert" wrap>
             {t("overdue", { date: formatDate(row.review_on) ?? row.review_on })}
           </Pill>
         ) : (
