@@ -290,6 +290,7 @@ A multi-tenant web application (Next.js BFF + FastAPI API + Celery workers) on A
 | FR-NOT-001 | In-app notifications for approvals, findings, processing results; templates in EN/TE. Telugu part: **Deferred: hidden while `SOS_TELUGU_ENABLED` is off (ADR-0036).** | T |
 | FR-ADM-001 | Full tenant data export (records CSV/JSON, files, audit CSV), async, MFA-gated, link valid 24 h. | T |
 | FR-ADM-002 | Retention settings per data category within legal bounds. | T |
+| FR-ADM-003 | Every table whose record class holds personal data (`app/privacy/record_classes.yaml`, erasure other than `no_personal_data`) MUST be in the full data export (FR-ADM-001) or on the not-exported list with its reason (docs/05 §7.3); a new personal-data table fails the test until it is placed. WhatsApp join slips and change-of-number slips are exported without the code's hash or any part of a phone number; the school's verified Ask answers and each member's weekly brief choices are exported. *(Lead decision D102, PO to confirm.)* | T |
 | FR-OPS-001 | *Superseded by FR-PLT-001..029 (platform admin panel, §3.12).* | — |
 | FR-OPS-004 | Break-glass: school-approved, time-bound (≤ 8 h), scope-limited, fully audited, visible to the school. | T |
 
@@ -514,7 +515,7 @@ Every row below is proposed from the roadmap scope (14 · M5; stories US-1701..U
 | FR-MRK-051 | Scheme files MUST be served read-only at `GET /assessment-schemes` (exam managers, marks readers and report-card holders). *(Lead decision D89, PO to confirm.)* | T |
 | FR-MRK-052 | The scheme screen MUST say the schemes are unverified starting points. *(Lead decision D89, PO to confirm.)* | T |
 | FR-MRK-053 | Changing a class's scheme or weights MUST recompute the whole class (enrolled students and every student holding a result). *(Lead decision D89, PO to confirm.)* | T |
-| FR-MRK-054 | Results MUST NOT be sent to an AI provider in this wave; later modules read them through the service API (FR-RC-025). Amended by ADR-0065 (wave F7): only the minimum facts of FR-RC-043 may reach the gateway, for remark drafts. *(Lead decision D89, PO to confirm.)* | T |
+| FR-MRK-054 | Results MUST NOT be sent to an AI provider, except the minimum facts of FR-RC-043 for report-card remark drafts (ADR-0065, wave F7, which amended the original "never"); other modules read results through the service API (FR-RC-025). *(Lead decision D89, PO to confirm.)* | T |
 | FR-MRK-055 | Results and remarks MUST be in the student's access report (record class `report_cards`, C2, `refused_official_record`). *(Lead decision D89, PO to confirm.)* | T |
 | FR-MRK-056 | The offboarding purge, the full data export and the record-class registry MUST cover every new table. *(Lead decision D89, PO to confirm.)* | T |
 | FR-MRK-057 | Subject teachers (marks.subject.*) MUST NOT see results in this wave (section-wide `marks.read` or `report_card.read` only). *(Lead decision D89, PO to confirm.)* | T |

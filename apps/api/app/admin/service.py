@@ -83,6 +83,7 @@ from app.authz.catalog import BREAKGLASS_ROLE
 from app.authz.context import UserContext
 from app.authz.http import Page, decode_cursor, encode_cursor
 from app.authz.resolver import build_snapshot
+from app.brief import service as brief
 from app.certificates import service as certificates
 from app.changes import service as changes
 from app.circulars import service as circulars
@@ -604,6 +605,8 @@ def _collect(session: Session, snap: _Snapshot) -> tuple[list[RecordTable], dict
         # query log and conversations are not in the archive, docs/05 §12). Item texts only
         # with include_sensitive (D56).
         *knowledge.export_records(session, include_sensitive=snap.include_sensitive),
+        # Wave T2 (D102): each member's weekly brief choices.
+        *brief.export_records(session),
         # R3-1B (FR-DPDP-018): consent purposes and decisions; the breach register
         # (descriptions and containment steps are ciphertext and left out).
         *consents.export_records(session),

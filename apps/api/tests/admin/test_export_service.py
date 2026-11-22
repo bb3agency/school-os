@@ -295,6 +295,14 @@ EXPECTED_TABLES = {
     "messaging_closure_reopenings",
     # FP-09 (0109_absence_replies): parents' quick replies to absence messages.
     "messaging_absence_replies",
+    # Wave T2 (D102): printed join slips and change-of-number slips, without code hashes or
+    # phone numbers (personal data since F14-5, docs/08 §29).
+    "messaging_join_codes",
+    "messaging_contact_changes",
+    # Wave T2 (D102): answers the school's staff wrote and verified for Ask, and each member's
+    # weekly brief choices.
+    "ask_verified_answers",
+    "brief_preferences",
     # FC-01 (0096_compliance_register): the school's certificate register.
     "compliance_certificates",
     # ADR-0061 (0117_admissions_enquiries): the admission enquiry register and its timeline.
@@ -909,3 +917,318 @@ def test_FR_ADM_001_staff_table_leaves_out_break_glass_support_memberships(
     staff = AD.records_csv(AD.archive(school, export_id), "staff")
     assert {r["membership_id"] for r in staff}.isdisjoint({str(m) for m in support})
     assert str(school.people["owner"].membership_id) in {r["membership_id"] for r in staff}
+
+
+def test_FR_ADM_003_archive_holds_join_slips_contact_slips_verified_answers_and_brief_choices(
+    school: Any, records: dict[str, Any], admin_engine: Engine
+) -> None:
+    """Wave T2 (D102; docs/08 §29): join slips and change-of-number slips are about a parent
+    (F14-5), so they are in the archive, without the code's hash or any part of a phone
+    number; the school's verified Ask answers and each member's weekly brief choices too."""
+    owner = school.people["owner"]
+    join_id, change_id, answer_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO msg.join_codes (id, tenant_id, code_hash, guardian_id, categories, "
+                "expires_at, created_by) VALUES (:i, :t, :h, :g, ARRAY['notices','fees'], "
+                "now() + interval '30 days', :u)"
+            ),
+            {
+                "i": join_id,
+                "t": school.tenant_id,
+                "h": b"\x11" * 32,
+                "g": records["guardian"],
+                "u": owner.user_id,
+            },
+        )
+        c.execute(
+            text(
+                "INSERT INTO msg.contact_changes (id, tenant_id, guardian_id, code_hash, "
+                "categories, expires_at, old_phone_bidx, old_phone_key_version, old_last4, "
+                "created_by) VALUES (:i, :t, :g, :h, ARRAY['notices'], "
+                "now() + interval '30 days', :b, 1, '1234', :u)"
+            ),
+            {
+                "i": change_id,
+                "t": school.tenant_id,
+                "g": records["guardian"],
+                "h": b"\x12" * 32,
+                "b": b"\x13" * 32,
+                "u": owner.user_id,
+            },
+        )
+        c.execute(
+            text(
+                "INSERT INTO kb.verified_answers (id, tenant_id, question_canonical, language, "
+                "answer_text, citations, verified_by, verified_at) VALUES (:i, :t, "
+                "'Synthetic school timings?', 'en', 'Synthetic: 9 to 4', "
+                "CAST(:c AS jsonb), :m, now())"
+            ),
+            {
+                "i": answer_id,
+                "t": school.tenant_id,
+                "c": json.dumps([{"source": "sos://synthetic", "cited_text": "9 to 4"}]),
+                "m": owner.membership_id,
+            },
+        )
+        c.execute(
+            text(
+                "INSERT INTO ops.brief_preferences (tenant_id, membership_id, in_app, email) "
+                "VALUES (:t, :m, false, true) ON CONFLICT (tenant_id, membership_id) "
+                "DO UPDATE SET in_app = false, email = true"
+            ),
+            {"t": school.tenant_id, "m": owner.membership_id},
+        )
+    export_id = AD.ready_export(admin_engine, school)
+    zf = AD.archive(school, export_id)
+
+    joins = {r["id"]: r for r in AD.records_csv(zf, "messaging_join_codes")}
+    join = joins[str(join_id)]
+    assert join["guardian_id"] == str(records["guardian"])
+    assert set(json.loads(join["categories"])) == {"notices", "fees"}
+    assert join["used_at"] == ""
+    assert {"code_hash", "tenant_id"}.isdisjoint(join)
+
+    changes = {r["id"]: r for r in AD.records_csv(zf, "messaging_contact_changes")}
+    change = changes[str(change_id)]
+    assert change["guardian_id"] == str(records["guardian"])
+    assert change["status"] == "issued"
+    never = {
+        "code_hash",
+        "old_phone_bidx",
+        "old_phone_key_version",
+        "old_last4",
+        "new_phone_ciphertext",
+        "new_last4",
+        "tenant_id",
+    }
+    assert never.isdisjoint(change)
+
+    answers = {r["id"]: r for r in AD.records_csv(zf, "ask_verified_answers")}
+    assert answers[str(answer_id)]["answer_text"] == "Synthetic: 9 to 4"
+    assert answers[str(answer_id)]["verified_by"] == str(owner.membership_id)
+
+    prefs = {r["membership_id"]: r for r in AD.records_csv(zf, "brief_preferences")}
+    assert prefs[str(owner.membership_id)]["in_app"] == "false"
+    assert prefs[str(owner.membership_id)]["email"] == "true"
+
+
+# Every tenant table whose record class holds personal data (app/privacy/record_classes.yaml,
+# erasure other than no_personal_data; the F14-5 coverage, docs/08 §29) is either in the archive
+# (as the named records/<file>) or left out for the reason given here, which docs/05 §7.3 also
+# lists. A new personal-data table fails this test until it is placed in one of the two.
+EXPORTED_AS: dict[str, str] = {
+    "sis.students": "students",
+    "sis.enrollments": "enrollments",
+    "sis.attribute_values": "student_values",
+    "sis.promotion_runs": "promotion_runs",
+    "sis.promotion_items": "promotion_items",
+    "sis.senior_student_streams": "senior_student_streams",
+    "sis.guardians": "guardians",
+    "sis.student_guardians": "student_guardians",
+    "core.memberships": "staff",
+    "core.membership_roles": "staff",  # the "roles" column of each member
+    "core.membership_scopes": "staff",  # the "scopes" column of each member
+    "core.roles": "roles",
+    "core.role_permissions": "roles",  # the "permissions" column of each role
+    "kb.documents": "documents",
+    "kb.document_versions": "document_versions",
+    "kb.document_acl": "document_acl",
+    "kb.verified_answers": "ask_verified_answers",
+    "kb.user_memories": "ask_memories",
+    "kb.user_memory_settings": "ask_memory_settings",
+    "kb.circular_readings": "circular_readings",
+    "kb.circular_suggestions": "circular_suggestions",
+    "ops.parent_notices": "parent_notices",
+    "ops.tasks": "tasks",
+    "sis.certificates": "certificates",
+    "sis.certificate_counters": "certificate_counters",
+    "sis.certificate_verifications": "certificate_verifications",
+    "sis.tc_requests": "tc_requests",
+    "sis.attendance_marks": "attendance_marks",
+    "sis.exams": "exams",
+    "sis.exam_marks": "exam_marks",
+    "sis.exam_mark_history": "exam_mark_history",
+    "sis.year_results": "year_results",
+    "sis.attendance_condonations": "attendance_condonations",
+    "sis.attendance_letters": "attendance_letters",
+    "sis.exam_schedule_entries": "exam_schedule_entries",
+    "sis.exam_rooms": "exam_rooms",
+    "sis.seating_plans": "seating_plans",
+    "sis.seating_plan_rooms": "seating_plan_rooms",
+    "sis.seat_assignments": "seat_assignments",
+    "sis.invigilation_duties": "invigilation_duties",
+    "sis.subject_results": "subject_results",
+    "sis.report_card_remarks": "report_card_remarks",
+    "sis.report_card_batches": "report_card_batches",
+    "sis.report_cards": "report_cards",
+    "sis.behaviour_notes": "behaviour_notes",
+    "sis.insight_flags": "insight_flags",
+    "sis.flag_actions": "flag_actions",
+    "sis.insight_settings": "insight_settings",
+    "sis.change_requests": "change_requests",
+    "sis.dq_findings": "dq_findings",
+    "sis.dq_runs": "dq_runs",
+    "sis.dq_followups": "dq_followups",
+    "sis.udise_movement_marks": "udise_movement_marks",
+    "sis.udise_correction_requests": "udise_correction_requests",
+    "sis.udise_correction_lines": "udise_correction_lines",
+    "ops.disclosure_drafts": "disclosure_drafts",
+    "ops.disclosure_snapshots": "disclosure_snapshots",
+    "ops.disclosure_snapshot_documents": "disclosure_snapshot_documents",
+    "ops.compliance_policy_acks": "compliance_policy_acks",
+    "ops.committees": "committees",
+    "ops.committee_meetings": "committee_meetings",
+    "ops.committee_members": "committee_members",
+    "ops.wellbeing_session_attendees": "wellbeing_session_attendees",
+    "sis.wellbeing_referrals": "wellbeing_referrals",
+    "sis.ptm_events": "ptm_events",
+    "sis.ptm_sections": "ptm_sections",
+    "sis.ptm_slots": "ptm_slots",
+    "ops.staff_members": "staff_members",
+    "ops.staff_verifications": "staff_verifications",
+    "ops.staff_trainings": "staff_trainings",
+    "ops.staff_training_attendees": "staff_training_attendees",
+    "sis.import_batches": "import_batches",
+    "sis.import_mapping_templates": "import_mapping_templates",
+    "msg.messages": "messaging_messages",
+    "msg.send_runs": "messaging_send_runs",
+    "msg.broadcasts": "messaging_broadcasts",
+    "msg.closures": "messaging_closures",
+    "msg.closure_reopenings": "messaging_closure_reopenings",
+    "msg.optins": "messaging_optins",
+    "msg.contact_changes": "messaging_contact_changes",
+    "msg.absence_replies": "messaging_absence_replies",
+    "msg.join_codes": "messaging_join_codes",
+    "sis.apaar_consents": "apaar_consents",
+    "sis.apaar_consent_settings": "apaar_consent_settings",
+    "sis.consents": "consents",
+    "ops.breach_records": "breach_records",
+    "ops.breach_affected": "breach_affected",
+    "ops.breach_reminders": "breach_reminders",
+    "ops.tally_parties": "tally_parties",
+    "ops.tally_bills": "tally_bills",
+    "ops.tally_party_links": "tally_party_links",
+    "ops.tally_groups": "tally_groups",
+    "ops.tally_devices": "tally_devices",
+    "ops.tally_enrolment_codes": "tally_enrolment_codes",
+    "ops.tally_export_settings": "tally_export_settings",
+    "ops.tally_voucher_exports": "tally_voucher_exports",
+    "ops.tally_exported_vouchers": "tally_exported_vouchers",
+    "audit.events": "audit/audit-log.csv",
+    "ops.privacy_requests": "privacy_requests",
+    "ops.privacy_request_events": "privacy_request_events",
+    "ops.privacy_request_links": "privacy_request_links",
+    "ops.legal_holds": "legal_holds",
+    "ops.privacy_admission_notices": "privacy_admission_notices",
+    "ops.brief_preferences": "brief_preferences",
+    "sis.admission_enquiries": "admission_enquiries",
+    "sis.admission_enquiry_events": "admission_enquiry_events",
+    "sis.hpc_entries": "hpc_entries",
+    "sis.hpc_batches": "hpc_batches",
+    "sis.hpc_cards": "hpc_cards",
+}
+# The fees module names each fin table fees_<table> (FR-FEE-027).
+_FIN_EXPORTED = [
+    "fee_settings",
+    "fee_heads",
+    "fee_plans",
+    "fee_plan_lines",
+    "fee_plan_instalments",
+    "student_fee_accounts",
+    "concessions",
+    "adjustments",
+    "payment_connections",
+    "payment_intents",
+    "receipt_counters",
+    "receipts",
+    "receipt_allocations",
+    "receipt_cancellations",
+    "refunds",
+    "ledger_entries",
+    "day_closes",
+    "provider_payments",
+    "reconciliation_runs",
+    "reconciliation_items",
+    "upi_settings",
+    "upi_confirmations",
+    "tax_certificates",
+    "cheque_status_events",
+    "financing_settings",
+    "financing_partners",
+    "financed_payments",
+    "financing_settlement_imports",
+    "financing_settlement_lines",
+    "financing_cost_entries",
+    "fee_sponsors",
+    "fee_sponsorships",
+    "sponsor_payments",
+    "sponsor_payment_receipts",
+    "sibling_rules",
+    "sibling_concession_links",
+    "sibling_concession_ends",
+    "sibling_suggestion_notices",
+    "autopay_settings",
+    "autopay_plans",
+    "autopay_mandates",
+    "autopay_debits",
+    "fee_followups",
+    "bank_statement_imports",
+    "bank_statement_lines",
+]
+EXPORTED_AS.update({f"fin.{t}": f"fees_{t}" for t in _FIN_EXPORTED})
+EXPORTED_AS.update(
+    {"fin.fee_addons": "fees_addons", "fin.fee_addon_assignments": "fees_addon_assignments"}
+)
+
+NOT_EXPORTED: dict[str, str] = {
+    "sis.student_profiles": "derived search projection of student_values",
+    "kb.upload_intents": "short-lived upload bookkeeping; the uploaded versions are exported",
+    "kb.document_chunks": "derived search index of the documents, whose files are exported",
+    "kb.embedding_cache": "derived vectors of document and question text",
+    "kb.queries": "the Ask query log is not exported (docs/05 §12)",
+    "kb.conversations": "the Ask conversations are not exported (docs/05 §12)",
+    "kb.knowledge_gaps": "redacted, pooled working list with no asker (docs/05 §12)",
+    "kb.knowledge_gap_queries": "links of the pooled gaps to the query log",
+    "fin.provider_events": "the payment webhook inbox (encrypted payloads, short-lived)",
+    "msg.inbound_events": "kind and time with a phone blind index only; nothing readable",
+    "msg.provider_events": "the WhatsApp webhook inbox (encrypted payloads, short-lived)",
+    "sis.import_rows": "parsed import rows; their values are in student_values",
+    "sis.import_cell_edits": "staged cell edits; their values are in student_values",
+    "sis.extraction_batches": "register-photo working data, deleted after review",
+    "sis.extraction_pages": "register-photo working data, deleted after review",
+    "sis.extraction_items": "register-photo working data, deleted after review",
+    "ops.exports": "pre-check export records (the files expire in days)",
+    "ops.export_files": "pre-check export files (they expire in days)",
+    "ops.notifications": "in-app notifications (working messages)",
+    "core.public_handles": "link secrets; the records they point at are exported",
+    "ops.break_glass_grants": "SchoolOS support staff; every request, decision and use is in "
+    "the audit log",
+    "audit.chain_heads": "hash-chain bookkeeping of the exported audit log",
+    "audit.chain_verifications": "hash-chain bookkeeping of the exported audit log",
+    "ops.privacy_request_counters": "reference-number counters (bookkeeping)",
+}
+
+
+def _personal_data_tables() -> set[str]:
+    from app.privacy import config as privacy_config
+
+    return {
+        table
+        for cls in privacy_config.record_classes().classes.values()
+        if cls.erasure != "no_personal_data"
+        for table in cls.tables
+    }
+
+
+def test_FR_ADM_003_every_personal_data_table_is_exported_or_left_out_for_a_reason() -> None:
+    """Wave T2 (D102): the F14-5 coverage marks which tables hold personal data; each one is in
+    the school's full export or listed with the reason it is left out (docs/05 §7.3)."""
+    personal = _personal_data_tables()
+    assert not set(EXPORTED_AS) & set(NOT_EXPORTED)
+    placed = set(EXPORTED_AS) | set(NOT_EXPORTED)
+    assert personal - placed == set(), "place each in EXPORTED_AS or NOT_EXPORTED"
+    assert placed - personal == set(), "no longer a personal-data table"
+    archive_files = {f for f in EXPORTED_AS.values() if not f.startswith("audit/")}
+    assert archive_files <= EXPECTED_TABLES, archive_files - EXPECTED_TABLES

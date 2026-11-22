@@ -2326,7 +2326,8 @@ def export_records(session: Session, *, include_sensitive: bool) -> list[RecordT
     wrote and may name students, so it is decrypted only when the owner explicitly included
     restricted values (``include_sensitive``) and is ``••••`` otherwise, like the other
     restricted classes (D56); the archive also masks Aadhaar-like numbers in every text value.
-    The query log and conversations are not in the archive (docs/05 §12, 14)."""
+    The query log and conversations are not in the archive (docs/05 §12, 14); the verified
+    answers are (wave T2, D102)."""
     items: list[tuple[object, ...]] = [
         (
             r.id,
@@ -2361,6 +2362,8 @@ def export_records(session: Session, *, include_sensitive: bool) -> list[RecordT
         RecordTable(
             name="ask_memory_settings", columns=("user_id", "enabled", "updated_at"), rows=switches
         ),
+        # Wave T2 (D102): the school's verified answers are the school's own work.
+        repo.export_verified_answers(session),
     ]
 
 

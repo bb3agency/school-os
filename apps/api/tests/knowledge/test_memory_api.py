@@ -485,7 +485,7 @@ def test_ADR_0034_forget_everything_and_people_who_leave_lose_their_memory(
 def _exported_memories(world: Any, who: Any, *, include_sensitive: bool) -> list[Any]:
     with tenant_session(world.a.tenant_id) as s:
         tables = {t.name: t for t in service.export_records(s, include_sensitive=include_sensitive)}
-    assert set(tables) == {"ask_memories", "ask_memory_settings"}
+    assert set(tables) == {"ask_memories", "ask_memory_settings", "ask_verified_answers"}
     rows = [
         dict(zip(tables["ask_memories"].columns, r, strict=True))
         for r in tables["ask_memories"].rows

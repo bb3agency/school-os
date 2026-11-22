@@ -52,6 +52,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.ids import new_id
+from app.core.record_tables import dump_table
+from app.core.records import RecordTable
 from app.knowledge.domain import Chunk, InputType
 from app.knowledge.embeddings.embedder import content_sha256, embedding_input
 from app.knowledge.models import (
@@ -1218,6 +1220,17 @@ def export_memory_settings(session: Session) -> list[UserMemorySettings]:
         session.execute(select(UserMemorySettings).order_by(UserMemorySettings.user_id))
         .scalars()
         .all()
+    )
+
+
+def export_verified_answers(session: Session) -> RecordTable:
+    """The answers the school's staff wrote and verified for Ask (full data export; wave T2,
+    D102). Every column but ``tenant_id``: question, answer, citations, who verified it."""
+    return dump_table(
+        session,
+        VerifiedAnswer.__table__,
+        name="ask_verified_answers",
+        order_by=("created_at", "id"),
     )
 
 
