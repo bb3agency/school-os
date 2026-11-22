@@ -2986,6 +2986,29 @@ The public pages (/welcome, /features, /security, /pricing, /about) marked certi
 
 *As built (wave F14-4, 2026-11-22):* FR-MKT-001..004 are tested in `apps/web/src/features/marketing/feature-status.test.ts` and `apps/web/src/app/marketing.test.tsx`. Lead decision D101, PO to confirm: certificates are shown as available although the M3 stories are still "proposed" (docs/14 M3 status) and the official AP TC format is not yet checked; the copy names no format. The Telugu catalogue (hidden, ADR-0036) still has the old wording and is left for the Telugu review.
 
+### 3.78 The deployment page in the operator console (FR-PLT-115..117) (wave F14-3; lead decision D101, PO to confirm)
+
+Wave F13-4 listed `GET /platform/deployments/{id}` and `GET /platform/deployments/{id}/whatsapp-relay` as reads without a screen (§3.62 as built). F14 gives them one page, next to the Fleet list (docs/16 §5.12). No API change. `GET /platform/jobs/{id}`, `/subscriptions/{id}` and `/plans/{id}` stay embedded (docs/16 places no screen for them).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-PLT-115 | Each row of the Fleet list MUST link to its own read-only deployment page (`/[locale]/platform/fleet/{id}`, `GET /platform/deployments/{id}`, `platform.fleet.read`): the deployment status and last heartbeat (age and time), the school and its status, the running and target version (an upgrade shown as pending while they differ), the mode, region, backup region, hostname, custom domain and EC2 instance ID, and the heartbeat key id and next key id (a rotation shown as in progress while the next key is set). The fleet actions (edit, rotate the heartbeat key, decommission; `platform.fleet.manage`, step-up) MUST be the same dialogs as on the list, shown only to holders of that permission. Control-plane data only; key ids, never keys. *(Lead decision D101, PO to confirm.)* | T |
+| FR-PLT-116 | For a dedicated deployment the page MUST show its WhatsApp relay (`GET /platform/deployments/{id}/whatsapp-relay`, `platform.fleet.read`): the state (off; on, host not connected yet; host stopped pulling; on), the WABA id, the callback URL while on, the host key fingerprint and when it was registered, the last pull, and how many sealed deliveries wait with the oldest one's time (a count only); a notice when the relay server is off (`server_enabled` false) and a warning when the host stopped pulling (`stale`). Switching the relay on or off stays on the WhatsApp relay screen, linked from the card. For a shared deployment the page MUST NOT call the relay read and says the relay serves dedicated hosts only. *(Lead decision D101, PO to confirm.)* | T |
+| FR-PLT-117 | An operator without `platform.fleet.read` MUST see a plain "cannot see the fleet" message on that page, and the page MUST NOT call either read; an unknown id (or one that is not a UUID) MUST show "not found" with the way back to Fleet; a failed load MUST say how to recover. *(Lead decision D101, PO to confirm.)* | T |
+
+*As built (wave F14-3, 2026-11-22):* FR-PLT-115..117 are built and tested: `apps/web/src/features/platform/fleet/DeploymentDetailScreen.tsx` (route `apps/web/src/app/[locale]/platform/fleet/[deploymentId]/page.tsx`), the row link in `FleetScreen`, `apps/web/src/features/platform/fleet/deployment-detail.test.tsx` (vitest), `apps/web/e2e/f14-fleet.spec.ts` (Playwright with axe, 1366×768 and 375 px layout checks; stand-in data in `e2e/support/ops-api.ts`), the a11y sweep fixture and a first-load budget. No API, schema or role change.
+
+### 3.79 API start-up warm-up (NFR-PERF-033..034) (wave F14-3; lead decision D101, PO to confirm)
+
+FastAPI (0.137 and later) builds the matchable route of every endpoint under an `include_router()` lazily, on the first request that walks the route list (the OpenTelemetry `http.route` lookup and FastAPI's matching both do), so the first request after every API start paid about 1.5-2 s for about 990 routes (docs/10 §6).
+
+| ID | Requirement | V |
+|---|---|---|
+| NFR-PERF-033 | The API MUST build its route table during start-up (the app's lifespan, which uvicorn runs before accepting connections), so that the first request after a start builds no route context. A test MUST pin this structurally (counting the route contexts FastAPI builds during the first request after start-up), never with a wall-clock assertion; an opt-in report (`SOS_PERF_REPORT=1`) MAY print the cold and warmed first-request times. | T |
+| NFR-PERF-034 | The warm-up MUST only walk in-memory route objects: no network call, no database connection, no settings read, and it MUST work the same whether or not OpenTelemetry instruments the app. | T |
+
+*As built (wave F14-3, 2026-11-22):* NFR-PERF-033..034 are built and tested: `apps/api/app/core/warmup.py` (`lifespan`, `warm_route_table`), wired in `app/main.py` `create_app`; `apps/api/tests/core/test_warmup.py`. Measured on the workstation: first request of a fresh app 1.4-1.9 s cold, 15-80 ms after the warm-up (the warm-up itself 1.4-1.7 s at start-up).
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

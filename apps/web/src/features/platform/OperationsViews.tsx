@@ -542,6 +542,14 @@ export function FleetScreen({ status = "" }: { status?: string }) {
             {row.school_name}
           </Link>
           <code className="font-mono text-xs text-ink-muted">{row.tenant_code}</code>
+          {/* FR-PLT-115: the deployment page (health, versions, keys, WhatsApp relay). */}
+          <Link
+            href={`/platform/fleet/${row.id}`}
+            aria-label={t("openDeploymentOf", { school: row.school_name })}
+            className="text-xs text-primary underline underline-offset-4"
+          >
+            {t("openDeployment")}
+          </Link>
         </span>
       ),
     },

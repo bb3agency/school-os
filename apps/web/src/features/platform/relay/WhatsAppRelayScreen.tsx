@@ -4,7 +4,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
-import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,31 +20,10 @@ import {
   activateSchema,
   relayState,
   type RelayRoute,
-  type RelayState,
 } from "./data";
-
-const STATE_PILL: Record<RelayState, PillVariant> = {
-  off: "tag",
-  waiting: "progress",
-  stale: "negative",
-  on: "done",
-};
+import { RelayStatePill } from "./RelayStatePill";
 
 const INVALIDATE = [RELAY_KEYS.all, PK.deployments] as const;
-
-function RelayStatePill({ row }: { row: RelayRoute }) {
-  const t = useTranslations("platform.whatsappRelay.states");
-  const state = relayState(row);
-  return (
-    <Pill
-      variant={STATE_PILL[state]}
-      size="sm"
-      {...(state === "stale" ? { icon: "alert" as const } : {})}
-    >
-      {t(state)}
-    </Pill>
-  );
-}
 
 /** The callback URL shown once the relay is on: what the host's settings and Meta need. */
 function CallbackResult({ route, onDone }: { route: RelayRoute; onDone: () => void }) {
