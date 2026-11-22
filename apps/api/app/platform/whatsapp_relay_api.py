@@ -120,15 +120,29 @@ def whatsapp_relay_pull(
 # --- Meta ------------------------------------------------------------------------------------
 
 
+def _relay_server_on() -> None:
+    """FR-DED-017: while the relay server is off the route answers 404 before the token check,
+    like every other webhook route whose switch is off (declared before the guard, so it runs
+    first). Whether a route exists is still only answered after the token matched."""
+    if not relay.server_enabled():
+        raise NotFound()
+
+
 @webhook_router.get(
     "/webhooks/meta-relay/{route}",
     response_class=PlainTextResponse,
-    responses={200: {"content": {"text/plain": {}}}, 403: {"description": "Token mismatch"}},
+    responses={
+        200: {"content": {"text/plain": {}}},
+        403: {"description": "Token mismatch"},
+        404: {"description": "Relay server off, or not an enabled relay route."},
+    },
 )
-def meta_relay_challenge(route: RouteKey, challenge: Challenge) -> PlainTextResponse:
+def meta_relay_challenge(
+    _server_on: Annotated[None, Depends(_relay_server_on)], route: RouteKey, challenge: Challenge
+) -> PlainTextResponse:
     """Meta's check of the WABA's callback override: ``hub.challenge`` back when the verify
     token matches and ``route`` is an enabled relay route (404 otherwise)."""
-    if not relay.server_enabled() or relay.live_route(route) is None:
+    if relay.live_route(route) is None:
         raise NotFound()
     return PlainTextResponse(challenge)
 

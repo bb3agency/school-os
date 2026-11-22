@@ -383,15 +383,27 @@ ChallengeDep = Annotated[str, Depends(require_meta_verify_token())]
 MetaDelivery = Annotated[WebhookCaller, Depends(require_webhook_signature("meta"))]
 
 
+def _messaging_available() -> None:
+    """FR-DED-017: while messaging is off the route answers 404 before the token check, like
+    every other webhook route whose switch is off (declared before the guard, so it runs first)."""
+    service.ensure_available()
+
+
 @webhook_router.get(
     "/webhooks/meta",
     response_class=PlainTextResponse,
-    responses={200: {"content": {"text/plain": {}}}, 403: {"description": "Token mismatch"}},
+    responses={
+        200: {"content": {"text/plain": {}}},
+        403: {"description": "Token mismatch"},
+        404: {"description": "WhatsApp messages are off on this deployment."},
+    },
 )
-def meta_challenge(challenge: ChallengeDep) -> PlainTextResponse:
+def meta_challenge(
+    _available: Annotated[None, Depends(_messaging_available)], challenge: ChallengeDep
+) -> PlainTextResponse:
     """Meta's subscription check: ``hub.challenge`` back when ``hub.mode = subscribe`` and
-    ``hub.verify_token`` matches ``SOS_META_WEBHOOK_VERIFY_TOKEN`` (403 otherwise)."""
-    service.ensure_available()
+    ``hub.verify_token`` matches ``SOS_META_WEBHOOK_VERIFY_TOKEN`` (403 otherwise; 404 while
+    messaging is off)."""
     return PlainTextResponse(challenge)
 
 
