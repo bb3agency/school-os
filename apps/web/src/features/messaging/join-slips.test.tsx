@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -141,5 +141,26 @@ describe("FR-MSG-112: the join slips page header and WhatsApp off (T2-1)", () =>
     renderWithIntl(<JoinSlipsScreen />);
     expect(await screen.findByText(off.reach.unavailableTitle)).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: en.section })).toBeNull();
+  });
+});
+
+describe("FR-UX-SEL-001: one reachable section is chosen by itself (T2-1)", () => {
+  it("chooses a class teacher's only section", async () => {
+    signedIn(["messaging.optin.record"]);
+    renderWithIntl(<JoinSlipsScreen />);
+    const select = await screen.findByRole("combobox", { name: en.section });
+    await waitFor(() => expect(select).toHaveValue(ID.section));
+    expect(await screen.findByRole("link", { name: en.print })).toBeInTheDocument();
+  });
+
+  it("leaves several sections to pick", async () => {
+    signedIn(["messaging.optin.record"]);
+    stub.routes["GET /bff/api/v1/sections"] = () =>
+      page([SECTION, { ...SECTION, id: "0192f3a4-0000-7000-8000-00000000e0b2", name: "B" }]);
+    renderWithIntl(<JoinSlipsScreen />);
+    const select = await screen.findByRole("combobox", { name: en.section });
+    await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(3));
+    expect(select).toHaveValue("");
+    expect(screen.queryByRole("link", { name: en.print })).toBeNull();
   });
 });

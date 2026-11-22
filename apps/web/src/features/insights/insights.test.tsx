@@ -541,6 +541,71 @@ describe("flag detail and intervention log (US-1706; FR-EW-007, FR-EW-014)", () 
   });
 });
 
+describe("one reachable section is chosen by itself (FR-UX-SEL-001, T2-1)", () => {
+  const TWO_SECTIONS = "0192f3a4-0000-7000-8000-00000000e00b";
+
+  function twoSections() {
+    stub.routes["GET /bff/api/v1/sections"] = () =>
+      Response.json({
+        data: [
+          { id: SECTION, class_id: CLASS, academic_year_id: YEAR, name: "A" },
+          { id: TWO_SECTIONS, class_id: CLASS, academic_year_id: YEAR, name: "B" },
+        ],
+        next_cursor: null,
+      });
+  }
+
+  it("attendance: a class teacher with one section sees that section's day at once", async () => {
+    signedIn(["attendance.read", "attendance.record"]);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance`] = () => Response.json(day());
+    renderWithIntl(<AttendanceScreen />);
+    const picker = await screen.findByLabelText(en.attendance.section);
+    await waitFor(() => expect(picker).toHaveValue(SECTION));
+    expect(await screen.findByText(en.attendance.notMarkedYet)).toBeVisible();
+  });
+
+  it("attendance: with two sections nothing is chosen", async () => {
+    signedIn(["attendance.read", "attendance.record"]);
+    twoSections();
+    renderWithIntl(<AttendanceScreen />);
+    const picker = await screen.findByLabelText(en.attendance.section);
+    await waitFor(() => expect(within(picker).getAllByRole("option")).toHaveLength(3));
+    expect(picker).toHaveValue("");
+    expect(stub.callsTo(`GET /bff/api/v1/sections/${SECTION}/attendance`)).toHaveLength(0);
+  });
+
+  it("marks: a class teacher with one section has it chosen; two are left to pick", async () => {
+    signedIn(["marks.read", "marks.record"]);
+    stub.routes["GET /bff/api/v1/exams"] = () => Response.json([]);
+    const first = renderWithIntl(<MarksScreen />);
+    const picker = await screen.findByLabelText(en.marks.section);
+    await waitFor(() => expect(picker).toHaveValue(SECTION));
+    first.unmount();
+
+    twoSections();
+    renderWithIntl(<MarksScreen />);
+    const again = await screen.findByLabelText(en.marks.section);
+    await waitFor(() => expect(within(again).getAllByRole("option")).toHaveLength(3));
+    expect(again).toHaveValue("");
+  });
+
+  it("marks: a subject teacher with one allocated section has it chosen", async () => {
+    signedIn(["marks.subject.read", "marks.subject.record"]);
+    stub.routes["GET /bff/api/v1/exams"] = () => Response.json([]);
+    stub.routes["GET /bff/api/v1/subject-allocations/mine"] = () =>
+      Response.json({
+        academic_year_id: YEAR,
+        allocations: [
+          { section: { id: SECTION, label: "IX-A" }, subject: { id: "s1", name: "Maths" } },
+        ],
+      });
+    renderWithIntl(<MarksScreen />);
+    // The picker is swapped for the allocated one once GET /me says "subject teacher".
+    await waitFor(() => expect(screen.getByLabelText(en.marks.section)).toHaveValue(SECTION));
+    expect(screen.getByLabelText(en.marks.section)).not.toBeDisabled();
+  });
+});
+
 describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
   it("marks a section's day: everyone starts present, one absent is saved", async () => {
     signedIn(["attendance.read", "attendance.record"]);

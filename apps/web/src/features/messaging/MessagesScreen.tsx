@@ -19,6 +19,7 @@ import { useSchoolStructure, useSectionOptions } from "@/features/students/Stude
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
+import { useSoleOption } from "@/lib/use-sole-option";
 import type { Loadable } from "@/lib/loadable";
 import * as z from "@/lib/zod";
 import {
@@ -431,6 +432,16 @@ export function JoinSlipsScreen() {
   const allowed = can(RECORD);
   const canPick = can(STUDENT_READ);
   const settings = useMessagingSettings(me !== undefined && allowed && can(READ));
+  // FR-UX-SEL-001: a class teacher with one section has it chosen; several are left to pick.
+  useSoleOption(
+    sections.map((option) => option.value),
+    me !== undefined &&
+      structure.years.status === "ready" &&
+      structure.classes.status === "ready" &&
+      structure.sections.status === "ready",
+    sectionId,
+    setSectionId,
+  );
   const legendId = useId();
   const audienceId = useId();
   const hintId = useId();
