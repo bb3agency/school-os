@@ -6691,7 +6691,7 @@
       "searchOnlyTitle": "Ask shows matching passages only",
       "next": {
         "ai_budget_exhausted": "Full answers return when the month resets. Ask the principal about a bigger answer bundle.",
-        "ai_disabled": "Ask the principal to switch AI answers on in school settings.",
+        "ai_disabled": "Meanwhile, Search documents finds the passages in the school's own documents.",
         "ai_unavailable": "Ask again in a few minutes."
       },
       "nextBudgetBilling": "Full answers return when the month resets. To get them sooner, ask SchoolOS support about a bigger answer bundle.",
