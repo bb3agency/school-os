@@ -172,7 +172,7 @@ describe("US-1901 recording a decision", () => {
     stub.routes[`GET /bff/api/v1/students/${ID.student}/guardians`] = () => Response.json([]);
   }
 
-  it("records a refusal without a form, with If-Match and an idempotency key", async () => {
+  it("records a refusal without a form or a parent check, with If-Match and an idempotency key (FR-DPDP-072)", async () => {
     staffRoutes(["apaar.consent.read", "apaar.consent.record", "student.read_basic"]);
     studentRoutes(consent());
     stub.routes[`POST /bff/api/v1/students/${ID.student}/apaar-consent`] = () =>
@@ -200,6 +200,7 @@ describe("US-1901 recording a decision", () => {
     const user = userEvent.setup();
     renderWithIntl(<StudentConsentScreen studentId={ID.student} />);
     await user.click(await screen.findByRole("radio", { name: am.record.decisions.refused }));
+    expect(screen.queryByLabelText(am.parentCheck.label)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(am.record.relationship), "father");
     await user.type(screen.getByLabelText(am.record.decidedOn), "15/07/2026");
     await user.click(screen.getByRole("button", { name: am.record.submit }));
@@ -212,6 +213,7 @@ describe("US-1901 recording a decision", () => {
       relationship: "father",
       decided_on: "2026-07-15",
       evidence_document_id: null,
+      parent_check: null,
     });
   });
 
@@ -229,12 +231,15 @@ describe("US-1901 recording a decision", () => {
     expect(stub.callsTo(`POST /bff/api/v1/students/${ID.student}/apaar-consent`)).toEqual([]);
   });
 
-  it("asks how the parent was checked before recording a consent (DPDP Rule 10)", async () => {
+  it("asks how the parent was checked before recording a consent, without any ID number (DPDP Rule 10, FR-DPDP-072)", async () => {
     staffRoutes(["apaar.consent.read", "apaar.consent.record", "student.read_basic"]);
     studentRoutes(consent());
     const user = userEvent.setup();
     renderWithIntl(<StudentConsentScreen studentId={ID.student} />);
     await user.click(await screen.findByRole("radio", { name: am.record.decisions.given }));
+    expect(screen.getByLabelText(am.parentCheck.label)).toBeInTheDocument();
+    expect(screen.getByText(am.parentCheck.hint)).toBeInTheDocument();
+    expect(am.parentCheck.hint).toContain("Do not write down any ID number");
     await user.selectOptions(screen.getByLabelText(am.record.relationship), "mother");
     await user.type(screen.getByLabelText(am.record.decidedOn), "15/07/2026");
     await user.click(screen.getByRole("button", { name: am.record.submit }));
@@ -268,7 +273,7 @@ describe("US-1901 recording a decision", () => {
   });
 });
 
-describe("FR-DPDP-068 parent check", () => {
+describe("FR-DPDP-068, FR-DPDP-072 parent check", () => {
   const base = { relationship: "mother", decided_on: "15/07/2026" };
   it("is required for a consent and needs the guardian when on the record", () => {
     const schema = buildConsentSchema("2026-11-15");
@@ -289,7 +294,7 @@ describe("FR-DPDP-068 parent check", () => {
   });
 });
 
-describe("one request per click or submit (XP-05, FR-APR-004)", () => {
+describe("one request per click or submit (XP-05, FR-APC-001, FR-APC-004)", () => {
   it("the form language card sends one PUT for two synchronous clicks", async () => {
     staffRoutes(["apaar.consent.read", "tenant.settings.manage"]);
     stub.routes["GET /bff/api/v1/apaar/consents/summary"] = () =>
