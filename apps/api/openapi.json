@@ -158936,7 +158936,7 @@
     },
     "/api/v1/webhooks/meta": {
       "get": {
-        "description": "Meta's subscription check: ``hub.challenge`` back when ``hub.mode = subscribe`` and\n``hub.verify_token`` matches ``SOS_META_WEBHOOK_VERIFY_TOKEN`` (403 otherwise).",
+        "description": "Meta's subscription check: ``hub.challenge`` back when ``hub.mode = subscribe`` and\n``hub.verify_token`` matches ``SOS_META_WEBHOOK_VERIFY_TOKEN`` (403 otherwise; 404 while\nmessaging is off).",
         "operationId": "meta_challenge_api_v1_webhooks_meta_get",
         "responses": {
           "200": {
@@ -158951,6 +158951,9 @@
           },
           "403": {
             "description": "Token mismatch"
+          },
+          "404": {
+            "description": "WhatsApp messages are off on this deployment."
           },
           "429": {
             "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
@@ -159062,6 +159065,9 @@
           },
           "403": {
             "description": "Token mismatch"
+          },
+          "404": {
+            "description": "Relay server off, or not an enabled relay route."
           },
           "422": {
             "content": {

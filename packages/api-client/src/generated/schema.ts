@@ -18777,7 +18777,8 @@ export interface paths {
         /**
          * Meta Challenge
          * @description Meta's subscription check: ``hub.challenge`` back when ``hub.mode = subscribe`` and
-         *     ``hub.verify_token`` matches ``SOS_META_WEBHOOK_VERIFY_TOKEN`` (403 otherwise).
+         *     ``hub.verify_token`` matches ``SOS_META_WEBHOOK_VERIFY_TOKEN`` (403 otherwise; 404 while
+         *     messaging is off).
          */
         get: operations["meta_challenge_api_v1_webhooks_meta_get"];
         put?: never;
@@ -96555,6 +96556,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description WhatsApp messages are off on this deployment. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
             429: {
                 headers: {
@@ -96639,6 +96647,13 @@ export interface operations {
             };
             /** @description Token mismatch */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Relay server off, or not an enabled relay route. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
