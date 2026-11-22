@@ -83,6 +83,13 @@ def _current_tenant(session: Session) -> uuid.UUID:
     return uuid.UUID(str(value))
 
 
+def current_tenant(session: Session) -> uuid.UUID:
+    """The transaction's tenant (one query). A caller decrypting many cells in one step reads it
+    once and passes it as ``tenant_id`` to :func:`decrypt_value` (wave F14: one query per cell
+    made the readiness overview of a 400-student school take seconds; FR-DEMO-034)."""
+    return _current_tenant(session)
+
+
 class TenantKeyring:
     """Unwrapped tenant keys, cached in memory for at most :data:`CACHE_TTL_S` seconds."""
 
@@ -157,8 +164,10 @@ class TenantKeyring:
             raise KeyMaterialMissing("the school has no active data encryption key")
         return hit[0]
 
-    def _keys(self, session: Session, key_version: int) -> tuple[uuid.UUID, _Keys]:
-        tenant_id = _current_tenant(session)
+    def _keys(
+        self, session: Session, key_version: int, tenant_id: uuid.UUID | None = None
+    ) -> tuple[uuid.UUID, _Keys]:
+        tenant_id = tenant_id or _current_tenant(session)
         with self._lock:
             keys = self._cache.get((tenant_id, key_version))
         if keys is None or not self._fresh(keys.loaded_at):
@@ -169,8 +178,12 @@ class TenantKeyring:
             raise KeyMaterialMissing("the data encryption key version is not available")
         return tenant_id, keys
 
-    def dek(self, session: Session, key_version: int) -> tuple[uuid.UUID, bytes]:
-        tenant_id, keys = self._keys(session, key_version)
+    def dek(
+        self, session: Session, key_version: int, tenant_id: uuid.UUID | None = None
+    ) -> tuple[uuid.UUID, bytes]:
+        """``tenant_id``: the transaction's tenant when the caller already read it
+        (:func:`current_tenant`); never another school's (the AAD binds the tenant)."""
+        tenant_id, keys = self._keys(session, key_version, tenant_id)
         return tenant_id, keys.dek
 
     def hmac_key(self, session: Session, key_version: int) -> bytes:
@@ -223,10 +236,12 @@ def decrypt_value(
     column: str,
     row_id: uuid.UUID,
     keyring: TenantKeyring | None = None,
+    tenant_id: uuid.UUID | None = None,
 ) -> str:
-    """Decrypt one cell; :class:`CryptoError` if it was tampered with or moved."""
+    """Decrypt one cell; :class:`CryptoError` if it was tampered with or moved. ``tenant_id``:
+    the transaction's tenant from :func:`current_tenant`, read once for many cells."""
     ring = keyring or get_keyring()
-    tenant_id, dek = ring.dek(session, ciphertext_key_version(blob))
+    tenant_id, dek = ring.dek(session, ciphertext_key_version(blob), tenant_id)
     aad = field_aad(tenant_id, table, column, row_id)
     return aead_decrypt(dek, blob, aad).decode("utf-8")
 

@@ -161,6 +161,7 @@ not repeated here.
 |---|---|---|
 | D85 | Weekly management brief: owner and principal only, e-mail opt-in, no counts in the notice or e-mail, student counts below 5 hidden, no AI | docs/03 §3.36 (FR-BRF-002..014) |
 | D86 | Demo school: one BSEAP + CBSE school; a reset seeds a new generation; no hosted demo | docs/03 §3.38 (FR-DEMO-001..019) |
+| D101 | Demo school: a class -> board map (Nursery to X State Board, XI and XII CBSE) replaces "no class map"; a year of daily attendance with planted shortages; VI-A report cards approved, VII-A waiting; remark drafts from the phrase bank only (never AI in the demo); one PTM, one policy, one sponsor, one sibling request left for approval | docs/03 §3.38 (FR-DEMO-021..034) |
 | D87 | Web message budgets: the school console's shared messages stay under 0.10 of the catalogue, shared plus one area under 0.42 | docs/03 §4.3 (NFR-PERF-013..015) |
 | D95 | Large-school performance: the index-build rule, the 50,000-row line and a margin of 3 statements | docs/03 §3.66 (NFR-PERF-019..020) |
 | D95 | Accessibility sweep in English only | docs/03 §3.70 (NFR-A11Y-002..007) |
