@@ -54,9 +54,11 @@ SchoolOS moves out of its way by itself.
    it in `.env` and says so, for example `api :8000 is taken (in use by another program); using
    8001 and saving SOS_API_PORT=8001 in .env`. Every address follows: the sign-in page, the links
    between the web app and the API.
-2. If it also says **"the sign-in port changed"**, run `make demo-reset` in a second terminal
-   before signing in (and `make seed-synthetic` if you use the synthetic schools): people are tied
-   to the sign-in address, so a school made on the old port cannot sign in on the new one.
+2. If it also says **"the sign-in port changed"**, run `make dev-restamp-issuer` in a second
+   terminal before signing in: people are tied to the sign-in address, so people made on the old
+   port cannot sign in on the new one until they are moved to it. It moves only the synthetic and
+   demo people and keeps every school as it is (FR-DEMO-041). `make demo-reset` works too, but
+   only for the demo school, and it takes a few minutes.
 3. Sign in at the dev sign-in page it prints (`http://localhost:3000/dev/sign-in` unless 3000 was
    busy too).
 
@@ -65,6 +67,20 @@ set `SOS_API_PORT`, `SOS_WEB_PORT` or `SOS_OIDC_PORT` in `.env`; `SOS_AUTO_PORTS
 `make dev-host` stop and name the setting instead of picking. `make dev` (everything in
 containers) cannot pick ports. The settings are read only on the laptop; they change nothing in a
 school's deployment (docs/10 §11 "Local ports").
+
+### If something goes wrong
+
+Every message ends with what to do next. The common ones:
+
+| You see | Do this |
+|---|---|
+| "Docker Desktop is not running: start it ..." | Start Docker Desktop, wait until it says it is running, then run the same command again. |
+| "Docker is not installed or not on PATH" | Install Docker Desktop (a developer job), then run the same command again. |
+| "... is taken: set SOS_... in .env to a free port" | Another program holds that port. Set the named line in `.env` to the example value it gives, then run the same command again. |
+| "The database could not be brought up to date" | Check that Docker Desktop is running and run the same command again; if it fails twice, send the lines above it to the developer. |
+| "The demo school was not finished: run make demo-reset ..." | Run `make demo-reset`. A half-made demo school, even one stuck in "provisioning" from an earlier failed run, is cleaned up by the reset through the normal offboarding purge (FR-DEMO-039). |
+| The demo school's people cannot sign in after the sign-in port changed | Run `make dev-restamp-issuer` (see above). `make dev-restamp-issuer ARGS=--dry-run` only counts. |
+| "WARNING: PDFs (certificates, report cards, invoices) cannot be printed on this machine" | The browser that prints PDFs is missing for the project's Python (the worker logs `pdf.render_failed`, for example `platform.invoice_pdf.render_failed`). A developer runs `uv run python -m playwright install chromium` once (a download); everything else works without it (FR-DEMO-042). |
 
 ### What the demo school contains
 
