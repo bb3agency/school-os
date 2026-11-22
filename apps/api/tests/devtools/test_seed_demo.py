@@ -265,6 +265,22 @@ def test_FR_DEMO_003_rerun_is_idempotent(seeded: Seeded) -> None:
     assert a["counts"] == b["counts"]
 
 
+F4_ADDITIONS = ("exams", "marks", "insight_flags", "tc_requests", "sibling_links")
+
+
+def test_FR_DEMO_020_additions_are_counts_and_a_rerun_creates_none(seeded: Seeded) -> None:
+    """The wave F4 additions keep FR-DEMO-003 and report counts only (FR-DEMO-020); the
+    local/ci guard (FR-DEMO-014) is covered by the refusal tests in test_demo_plan.py."""
+    first = seeded.first["tenants"][0]["created"]
+    for key in F4_ADDITIONS:
+        assert type(first[key]) is int, key
+        assert first[key] > 0, key
+    again = seeded.second["tenants"][0]
+    assert again["outcome"] == "unchanged"
+    assert not set(F4_ADDITIONS) & set(again["created"])
+    assert all(type(n) is int for n in again["counts"].values())
+
+
 def test_FR_DEMO_004_reset_purges_and_seeds_the_next_generation(
     seeded: Seeded, admin_engine: Engine
 ) -> None:

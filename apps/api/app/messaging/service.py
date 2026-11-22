@@ -78,6 +78,7 @@ from app.messaging import catalogue as cat
 from app.messaging import eligibility as rules
 from app.messaging import replies, slips, spend
 from app.messaging import repository as repo
+from app.messaging import webhook as meta_webhook
 from app.messaging.config import OPTIN_CATEGORIES, OptinCategory, load_config
 from app.messaging.contacts import inbound as contact_inbound
 from app.messaging.contacts import repository as contact_repo
@@ -212,10 +213,7 @@ def available(settings: Settings | None = None) -> bool:
     """FR-MSG-024: ``SOS_MESSAGING_ENABLED`` on the shared tier (owner decision D24), or on a
     dedicated host whose Meta events come through the signed relay (``SOS_WHATSAPP_RELAY_
     ENABLED``; ADR-0070, FR-MSG-089)."""
-    s = settings or messaging_settings()
-    if not s.messaging_enabled:
-        return False
-    return s.deployment_mode is DeploymentMode.SHARED or s.whatsapp_relay_enabled
+    return meta_webhook.available(settings or messaging_settings())
 
 
 def relay_callback(settings: Settings | None = None) -> tuple[str, str] | None:

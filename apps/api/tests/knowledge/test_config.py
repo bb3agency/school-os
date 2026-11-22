@@ -183,6 +183,29 @@ def test_FR_KB_001_retrieval_matches_docs_06_section_6() -> None:
     assert config.rerank.voyage.model is None  # chosen by evaluation, never by default
 
 
+def test_FR_KB_045_live_switches_stay_off_while_d2_stands() -> None:
+    """Owner decision D2 (no cloud yet): nothing that needs the live evaluation is on by
+    default. The ADR-0035 switches are off in the shipped file and not overridden by default
+    settings, no embeddings model is selected (ADR-0006), and light-model routing stays off
+    (FR-KB-048). The offline hard gates are run by ``make eval``
+    (evals/tests/test_harness.py::test_FR_KB_045_perfect_stub_passes_every_gate)."""
+    from app.core.config import Environment, Settings
+
+    config = retrieval.load_retrieval_config()
+    assert config.contextual_chunks == "off"
+    assert config.rerank.provider == "off"
+    defaults = Settings(env=Environment.CI)
+    assert defaults.kb_contextual_chunks is None
+    assert defaults.kb_rerank is None
+    effective = config.with_overrides(
+        contextual_chunks=defaults.kb_contextual_chunks, rerank=defaults.kb_rerank
+    )
+    assert not effective.contextual
+    assert not effective.rerank.enabled
+    assert embeddings.load_embeddings_config().selected is None
+    assert raw("models.yaml")["routing"]["enabled"] is False
+
+
 def test_FR_KB_001_contextual_and_rerank_switches_accept_yaml_booleans_and_overrides() -> None:
     data = raw("retrieval.yaml")
     data["contextual_chunks"] = True  # a bare `on` in YAML 1.1

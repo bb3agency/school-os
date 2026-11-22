@@ -619,6 +619,26 @@ def test_english_first_answer_language() -> None:
     assert answer_language("mixed", telugu=True) == "mixed"
 
 
+def test_FR_LANG_016_telugu_answers_stay_off_and_fp10_changes_no_ai_behaviour(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """AI answers stay English by default (``SOS_TELUGU_ENABLED`` off until the live Telugu eval
+    gates pass); the FP-10 review records of parent texts never decide the answer language."""
+    from app.core import telugu_review
+    from app.core.config import Environment, Settings
+    from app.knowledge.composition import build_runtime
+
+    settings = Settings(env=Environment.CI)
+    assert settings.telugu_enabled is False
+    for unreviewed in ([], ["messaging.template.school_notice"]):
+        monkeypatch.setattr(telugu_review, "unreviewed_keys", lambda keys=None, u=unreviewed: u)
+        runtime = build_runtime(settings)
+        assert runtime.telugu is False
+        assert answer_language("te", telugu=runtime.telugu) == "en"
+        on = build_runtime(Settings(env=Environment.CI, telugu_enabled=True))
+        assert on.telugu is True  # only the switch decides, not the parent-text reviews
+
+
 FEE_SOURCE = f"sos://doc/{uuid.UUID(int=9)}/v1#p1"
 FEE_TEXT = "Tuition fee for Class IX is ₹10,000 per term. Pay at the office."
 FEE_CITED = "Tuition fee for Class IX is ₹10,000 per term."

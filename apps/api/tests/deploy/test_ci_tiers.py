@@ -93,6 +93,74 @@ def test_NFR_PERF_027_028_nightly_runs_the_report_and_the_deep_fuzz() -> None:
     assert "make test-fuzz" in _runs(fuzz)
 
 
+MAKE_CALL = re.compile(r"\bmake\s+(\"\$TARGET\"|\$TARGET|[a-z][\w-]*)")
+TIER_JOBS = {
+    "ci.yml": ("test", "perf", "authz-suite", "e2e", "migrations"),
+    "nightly.yml": ("full-tests", "perf-report", "fuzz-deep", "test-order"),
+}
+
+
+def _make_targets() -> set[str]:
+    text = (ROOT / "Makefile").read_text(encoding="utf-8")
+    return set(re.findall(r"^([a-z][\w-]*):", text, re.MULTILINE))
+
+
+def test_NFR_MNT_004_every_ci_tier_runs_a_make_target_that_exists_locally() -> None:
+    """Local == CI: each tier job runs ``make <target>`` (a matrix ``$TARGET`` is one of its
+    matrix values) and every target a workflow calls is a target of the Makefile."""
+    targets = _make_targets()
+    for workflow, tiers in TIER_JOBS.items():
+        jobs = _workflow(workflow)["jobs"]
+        for name, job in jobs.items():
+            called: list[str] = []
+            for found in MAKE_CALL.findall(_runs(job)):
+                if "TARGET" in found:
+                    called += list(job["strategy"]["matrix"]["target"])
+                else:
+                    called.append(found)
+            if name in tiers:
+                assert called, f"{workflow} {name}: a tier job runs a make target"
+            missing = sorted(set(called) - targets)
+            assert missing == [], f"{workflow} {name}: {missing}"
+
+
+THIRD_PARTY_ACTIONS = {
+    "actions/attest-build-provenance",
+    "actions/attest-sbom",
+    "actions/checkout",
+    "actions/dependency-review-action",
+    "actions/download-artifact",
+    "actions/setup-node",
+    "actions/upload-artifact",
+    "astral-sh/setup-uv",
+    "aws-actions/configure-aws-credentials",
+    "github/codeql-action/analyze",
+    "github/codeql-action/init",
+    "github/codeql-action/upload-sarif",
+}
+
+
+def test_NFR_MNT_006_tier_jobs_reuse_setup_toolchain_and_no_new_third_party_action() -> None:
+    """The tier jobs set up the toolchain with the local ``setup-toolchain`` action, and the
+    workflows use only the third-party actions pinned here (each pinned by commit SHA:
+    tests/deploy/test_workflows.py). Adding one needs this list changed in review."""
+    for workflow, tiers in TIER_JOBS.items():
+        jobs = _workflow(workflow)["jobs"]
+        for name in tiers:
+            uses = [str(s.get("uses", "")) for s in jobs[name].get("steps", [])]
+            assert "./.github/actions/setup-toolchain" in uses, f"{workflow} {name}"
+    github = ROOT / ".github"
+    used = {
+        ref.split("@")[0]
+        for path in [*github.rglob("*.yml"), *github.rglob("*.yaml")]
+        for ref in re.findall(
+            r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)", path.read_text("utf-8"), re.MULTILINE
+        )
+        if not ref.startswith(("./", "docker://"))
+    }
+    assert used == THIRD_PARTY_ACTIONS
+
+
 def test_NFR_PERF_031_ci_checks_the_web_budgets_after_the_build() -> None:
     steps = _workflow("ci.yml")["jobs"]["e2e"]["steps"]
     runs = [str(s.get("run", "")) for s in steps]

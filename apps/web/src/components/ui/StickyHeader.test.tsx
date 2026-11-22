@@ -49,7 +49,7 @@ function stickyHeader(): HTMLElement {
   return header;
 }
 
-describe("PageHeader sticky (record pages)", () => {
+describe("NFR-A11Y-011 PageHeader sticky (record pages)", () => {
   it("a plain header is not sticky", () => {
     renderWithIntl(<PageHeader title="Students" breadcrumb={CRUMBS} />);
     expect(document.querySelector("[data-sticky-record]")).toBeNull();

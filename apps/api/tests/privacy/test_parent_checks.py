@@ -79,7 +79,7 @@ def test_FR_DPDP_069_adult_age_is_completed_years() -> None:
     assert _adult_on(dt.date(2008, 2, 29), dt.date(2026, 3, 1)) is True
 
 
-def test_FR_DPDP_068_given_needs_a_parent_check_in_both_registers(
+def test_FR_DPDP_068_070_071_079_parent_checks_in_both_registers_and_the_checklist(
     school: Any, api: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     staff = school.people["office_staff"]

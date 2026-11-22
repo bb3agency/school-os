@@ -1465,18 +1465,20 @@ Release R3 of the 2026-27 plan (docs/18 §3 R3; before DPDP's day-to-day duties 
 
 | ID | Requirement | V |
 |---|---|---|
-| FR-RTE-001 | The module MUST be hidden (`404 module_hidden`) unless the school setting `rte_applicable` is true (`tenant.settings.manage`ᴿ); state rules come from `app/rte/config/<state>.yaml` (`verified: false`, `source`; AP first). | T |
-| FR-RTE-002 | `sis.rte_admissions` MUST record per student and entry year the allotment reference (encrypted, C3), allotment date, category code from the state file, entry class, status (`allotted`, `admitted`, `declined`, `left`), admitted-on date; one admission per student (unique). | T |
-| FR-RTE-003 | `sis.rte_documents` MUST link existing documents with a document type from the state file and `verified_by`/`verified_at`; a document used as RTE evidence cannot be deleted (`document_in_use`). | T |
-| FR-RTE-004 | No Aadhaar number, income figure or caste certificate number MUST be stored in RTE tables; notes refuse Aadhaar-like numbers. | T |
-| FR-RTE-005 | RTE data MUST be readable only with `rte.read` (school-wide; never section-scoped); a student's RTE status MUST NOT appear in student lists, profiles or exports for anyone without it. | T |
-| FR-RTE-006 | RTE status MUST NOT be printed on certificates or registers, sent in messages, shown on parent pages or reachable by Ask (import-linter: `knowledge`, `messaging`, `public`, `certificates` must not import `rte`). | T |
-| FR-RTE-007 | `sis.rte_claims` MUST record academic year, period (from the state file), status (`draft`, `submitted`, `part_received`, `received`, `rejected`), portal reference, amounts claimed and received, submitted on/by; `rte.claim.manage`. | T |
-| FR-RTE-008 | Preparing a claim MUST add one `sis.rte_claim_lines` row per RTE child admitted and enrolled in the period, with the amount the state file defines and the eligibility facts it names (attendance percentage via `academics.service` when asked). | T |
-| FR-RTE-009 | Marking a claim submitted MUST freeze its lines (trigger); later corrections are a new claim. | T |
-| FR-RTE-010 | Received amounts MUST be recorded per claim and per line; the money goes to the school's bank and is never handled by SchoolOS. | T |
-| FR-RTE-011 | "Request RTE concession" MUST create a pending concession of type `rte` through `fees.service` (when fees are on) for normal maker-checker approval; nothing is approved automatically. | T |
-| FR-RTE-012 | Every write audited (ids, codes, counts); admissions follow the student record's retention, claims 8 years after the financial year (D21); full data export (C3 masked unless `include_sensitive`) and offboarding purge. | T |
+| FR-RTE-001 | The module MUST be hidden (`404 module_hidden`) unless the school setting `rte_applicable` is true (`tenant.settings.manage`ᴿ); state rules come from `app/rte/config/<state>.yaml` (`verified: false`, `source`; AP first). | R |
+| FR-RTE-002 | `sis.rte_admissions` MUST record per student and entry year the allotment reference (encrypted, C3), allotment date, category code from the state file, entry class, status (`allotted`, `admitted`, `declined`, `left`), admitted-on date; one admission per student (unique). | R |
+| FR-RTE-003 | `sis.rte_documents` MUST link existing documents with a document type from the state file and `verified_by`/`verified_at`; a document used as RTE evidence cannot be deleted (`document_in_use`). | R |
+| FR-RTE-004 | No Aadhaar number, income figure or caste certificate number MUST be stored in RTE tables; notes refuse Aadhaar-like numbers. | R |
+| FR-RTE-005 | RTE data MUST be readable only with `rte.read` (school-wide; never section-scoped); a student's RTE status MUST NOT appear in student lists, profiles or exports for anyone without it. | R |
+| FR-RTE-006 | RTE status MUST NOT be printed on certificates or registers, sent in messages, shown on parent pages or reachable by Ask (import-linter: `knowledge`, `messaging`, `public`, `certificates` must not import `rte`). | R |
+| FR-RTE-007 | `sis.rte_claims` MUST record academic year, period (from the state file), status (`draft`, `submitted`, `part_received`, `received`, `rejected`), portal reference, amounts claimed and received, submitted on/by; `rte.claim.manage`. | R |
+| FR-RTE-008 | Preparing a claim MUST add one `sis.rte_claim_lines` row per RTE child admitted and enrolled in the period, with the amount the state file defines and the eligibility facts it names (attendance percentage via `academics.service` when asked). | R |
+| FR-RTE-009 | Marking a claim submitted MUST freeze its lines (trigger); later corrections are a new claim. | R |
+| FR-RTE-010 | Received amounts MUST be recorded per claim and per line; the money goes to the school's bank and is never handled by SchoolOS. | R |
+| FR-RTE-011 | "Request RTE concession" MUST create a pending concession of type `rte` through `fees.service` (when fees are on) for normal maker-checker approval; nothing is approved automatically. | R |
+| FR-RTE-012 | Every write audited (ids, codes, counts); admissions follow the student record's retention, claims 8 years after the financial year (D21); full data export (C3 masked unless `include_sensitive`) and offboarding purge. | R |
+
+*(Owner decision D10 stands: RTE is closed and nothing of FR-RTE-001..012 is built. Their verify mark was T while the design was written; wave F14 corrected it to R (design review only). Lead decision D101.)*
 
 ### 3.30 Portal calendar and readiness reminders (FR-RDY) (R3.3; ADR-0053)
 
@@ -2363,7 +2365,7 @@ A dedicated school's parent pages, certificate checks and disclosure page are se
 | FR-DED-029 | `modules/observability` MUST alarm the alarm topic from metric filters in the security namespace: `whatsapp-relay-rejected` (API log, `fleet.whatsapp_relay.rejected`, at least `whatsapp_relay_rejections_per_15min` = 10 in 15 min), `whatsapp-relay-expired` (worker log, `fleet.whatsapp_relay.expired`, any in an hour), `whatsapp-relay-stale` (worker log, `fleet.whatsapp_relay.stale`, any in 15 min). | T |
 | FR-DED-030 | Before a dedicated host sets `parent_host` in production or a real account applies `expose_webhooks`, the security review (SEC-036, SEC-053, ADR-0072 decision 6) MUST be recorded as passed. | I |
 
-*As built (wave F9, 2026-11-16):* all built. Tests: `apps/api/tests/deploy/test_dedicated_parent_pages.py`, `tests/deploy/test_tally_edge_exposure.py`, `tests/deploy/test_security_log_events.py`, `tests/messaging/test_dedicated_templates.py`, `tests/platform/test_whatsapp_relay_list.py`, the tftests of `alb_waf`, `dedicated_host` and `observability`, web `features/platform/relay/relay.test.tsx`, `lib/public-surface.test.ts`.
+*As built (wave F9, 2026-11-16):* all built. Tests: `apps/api/tests/deploy/test_dedicated_parent_pages.py`, `tests/deploy/test_tally_edge_exposure.py`, `tests/deploy/test_security_log_events.py`, `tests/messaging/test_dedicated_templates.py`, `tests/platform/test_whatsapp_relay_list.py`, the tftests of `alb_waf`, `dedicated_host` and `observability`, web `features/platform/relay/relay.test.tsx`, `lib/public-surface.test.ts`. *Wave F14 (2026-11-22):* FR-DED-017 is checked on the real app for every webhook route (`tests/public/test_webhooks.py::test_FR_DED_017_*`); it found the Meta delivery route answering 401 instead of 404 while messaging was off or the app secret unset, now 404 like the other routes (lead decision D101).
 
 ---
 

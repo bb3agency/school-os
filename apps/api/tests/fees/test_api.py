@@ -180,6 +180,117 @@ def test_FR_FEE_020_dues_list_and_csv(school: Any, api: Any) -> None:
     assert "overdue" in csv.text
 
 
+# SQL statements per request: measured 26 and 46 on 2026-11-22, set a few above (raise only
+# with a note saying which statements were added, NFR-PERF-024).
+COUNTER_BUDGET = {"open": 30, "save": 52}
+
+
+def test_FR_FEE_029_counter_flow_is_two_bounded_requests(
+    school: Any, api: Any, app_engine: Engine
+) -> None:
+    """The counter flow (US-2102) is one read to open the student's dues and one write to save
+    the receipt; each sends a bounded number of SQL statements with no statement repeated per
+    instalment (the N+1 shape), the server-side part of NFR-PERF-008. The time targets
+    themselves (save p95 <= 800 ms, receipt in <= 60 s) are measured, not asserted (D,
+    docs/perf/large-school.md; NFR-PERF-022)."""
+    from collections import Counter
+
+    from sqlalchemy import event
+
+    account = F.account(school)
+    who = school.people["office_staff"]
+    seen: list[str] = []
+
+    def record(_c: Any, _cur: Any, statement: str, *_rest: Any) -> None:
+        seen.append(" ".join(statement.split()))
+
+    def counted(*args: Any, **kwargs: Any) -> tuple[Any, list[str]]:
+        seen.clear()
+        event.listen(app_engine, "before_cursor_execute", record)
+        try:
+            res = api.call(who, *args, **kwargs)
+        finally:
+            event.remove(app_engine, "before_cursor_execute", record)
+        return res, list(seen)
+
+    opened, open_sql = counted("GET", f"/api/v1/fees/accounts/{account}")
+    assert opened.status_code == 200, opened.text
+    saved, save_sql = counted(
+        "POST",
+        "/api/v1/fees/receipts",
+        json={"account_id": str(account), "amount": "1500.00", "mode": "cash"},
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert saved.status_code == 201, saved.text
+    for label, sql in (("open", open_sql), ("save", save_sql)):
+        repeated = {s[:120]: n for s, n in Counter(sql).items() if n > 3}
+        assert not repeated, (label, repeated)
+        assert len(sql) <= COUNTER_BUDGET[label], (label, len(sql))
+
+
+DUES_PARAMS = {"section_id", "class_id", "arrears_only"}
+DUES_FIELDS = {
+    "arrears_students",
+    "arrears_total",
+    "as_of",
+    "followups",
+    "rows",
+    "students",
+    "total_overdue",
+}
+DUES_ROW_FIELDS = {
+    "academic_year_id",
+    "academic_year_label",
+    "account_id",
+    "admission_no",
+    "balance",
+    "class_section",
+    "display_name",
+    "earlier_year",
+    "last_contact_on",
+    "last_payment_on",
+    "oldest_due_on",
+    "overdue",
+    "paused_until",
+    "promise_status",
+    "promised_by",
+    "sponsored",
+    "student_id",
+}
+
+
+def test_FR_FEE_279_dues_contract_unchanged_and_every_row_returned(school: Any, api: Any) -> None:
+    """The F12-F speed-up of the dues list (FR-FEE-276..278) changed no contract: the same
+    parameters and fields (pinned here; the committed OpenAPI document is kept equal to the app
+    by its freshness test), every row in the JSON (below ``limits.dues_max_rows``) and the same
+    rows in the CSV. No paging or cap (lead decision D95)."""
+    import json
+    from pathlib import Path
+
+    from app.fees.config import load_config
+
+    doc = json.loads((Path(__file__).parents[2] / "openapi.json").read_text("utf-8"))
+    for path in ("/api/v1/fees/dues", "/api/v1/fees/dues.csv"):
+        params = {p["name"] for p in doc["paths"][path]["get"].get("parameters", [])}
+        assert params == DUES_PARAMS, path
+    schemas = doc["components"]["schemas"]
+    assert set(schemas["DuesOut"]["properties"]) == DUES_FIELDS
+    assert set(schemas["DuesRow"]["properties"]) == DUES_ROW_FIELDS
+
+    for _ in range(3):
+        F.account(school)
+    who = school.people["accountant"]
+    body = api.call(who, "GET", "/api/v1/fees/dues").json()
+    assert set(body) == DUES_FIELDS
+    rows = body["rows"]
+    assert 3 <= len(rows) < load_config().limits.dues_max_rows
+    assert all(set(r) == DUES_ROW_FIELDS for r in rows)
+    csv = api.call(who, "GET", "/api/v1/fees/dues.csv")
+    assert csv.status_code == 200
+    data_lines = [line for line in csv.text.lstrip("﻿").splitlines()[1:] if line.strip()]
+    assert len(data_lines) == len(rows)
+
+
 def test_status_says_today_and_fy(school: Any, api: Any) -> None:
     res = api.call(school.people["office_staff"], "GET", "/api/v1/fees/status")
     assert res.status_code == 200
