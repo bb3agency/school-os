@@ -48,27 +48,23 @@ Other class teachers: VII-A is `class_teacher|31`, VIII-A `35`, X-A `43`, XII-A 
 ### If ports 8000 or 8080 are busy
 
 Another project on the laptop may already use 8000 (an API) or 8080 (a web app). Do not stop it:
-move SchoolOS instead. `make dev-host` stops before starting anything and says which setting to
-change, for example `api :8000 is taken: set SOS_API_PORT in .env to a free port`.
+SchoolOS moves out of its way by itself.
 
-1. Add these lines to `.env` in the SchoolOS folder (any free ports will do):
+1. Run `make dev-host` and leave it running. If a port is busy it picks the next free one, saves
+   it in `.env` and says so, for example `api :8000 is taken (in use by another program); using
+   8001 and saving SOS_API_PORT=8001 in .env`. Every address follows: the sign-in page, the links
+   between the web app and the API.
+2. If it also says **"the sign-in port changed"**, run `make demo-reset` in a second terminal
+   before signing in (and `make seed-synthetic` if you use the synthetic schools): people are tied
+   to the sign-in address, so a school made on the old port cannot sign in on the new one.
+3. Sign in at the dev sign-in page it prints (`http://localhost:3000/dev/sign-in` unless 3000 was
+   busy too).
 
-   ```
-   SOS_API_PORT=8100
-   SOS_OIDC_PORT=8180
-   ```
-
-   `SOS_WEB_PORT` moves the web app the same way if 3000 is busy (for example `3100`; then open
-   `http://localhost:3100` wherever this guide says `3000`).
-2. Run `make dev-host` and leave it running. Every address is worked out from these ports: the
-   sign-in provider, the links between the web app and the API, the dev sign-in page.
-3. In a second terminal run `make demo-reset`. Do this every time you change `SOS_OIDC_PORT`:
-   people are tied to the sign-in provider's address, so the people of an earlier demo school
-   (made on the old port) cannot sign in on the new one, while a fresh demo school can.
-4. Sign in at `http://localhost:3000/dev/sign-in` as usual.
-
-Keep the same ports from then on. The settings are read only on the laptop; they change nothing in
-a school's deployment (docs/10 §11 "Local ports").
+The chosen ports are kept in `.env`, so the next run uses the same ones. To choose them yourself,
+set `SOS_API_PORT`, `SOS_WEB_PORT` or `SOS_OIDC_PORT` in `.env`; `SOS_AUTO_PORTS=0` makes
+`make dev-host` stop and name the setting instead of picking. `make dev` (everything in
+containers) cannot pick ports. The settings are read only on the laptop; they change nothing in a
+school's deployment (docs/10 §11 "Local ports").
 
 ### What the demo school contains
 

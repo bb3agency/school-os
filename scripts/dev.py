@@ -18,7 +18,10 @@ PORTS. The api, web and OIDC stub ports come from ``SOS_API_PORT`` / ``SOS_WEB_P
 ``SOS_OIDC_PORT`` in ``.env`` (defaults 8000 / 3000 / 8080, as before), like ``SOS_DB_PORT`` and
 ``SOS_VALKEY_PORT`` for the stores. Every URL that names one of them is derived here: the issuers
 and JWKS URLs, ``API_INTERNAL_URL``, ``APP_BASE_URL`` and any other loopback origin of the web app
-or the stub found in ``.env``, the sign-in cheat sheet. A busy port names the variable to set.
+or the stub found in ``.env``, the sign-in cheat sheet. An unset or busy port is replaced by the
+next free one above the default and saved in ``.env`` (``choose_ports``; the sign-in port only
+with a warning to run make demo-reset, never silently); ``SOS_AUTO_PORTS=0`` stops with the
+variable to set instead.
 
 WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or deletes anything):
 
@@ -68,6 +71,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
@@ -544,13 +548,171 @@ def pump(service: Service, stream: IO[str], raw: bool, tail: list[str]) -> None:
         emit(f"{label} | {line if raw else compact(line)}")
 
 
+# --- automatic ports (FR-DEMO-038) ---------------------------------------------------------
+
+S3_PORT = 8333
+SCAN = 200  # how far above the default a free port is looked for
+
+
+@dataclass
+class PortPlan:
+    """The app ports to use, the .env lines to write, and what to tell the developer."""
+
+    ports: dict[str, int]
+    save: dict[str, str]
+    notes: list[str]
+    warnings: list[str]
+    error: str | None = None
+
+
+def auto_ports_on(env: Mapping[str, str]) -> bool:
+    """``SOS_AUTO_PORTS=0`` keeps the refuse-with-a-hint behaviour; anything else picks."""
+    return (env.get("SOS_AUTO_PORTS") or "1").strip() != "0"
+
+
+def choose_ports(
+    env: Mapping[str, str],
+    *,
+    app_busy: Callable[[int], bool],
+    stub_busy: Callable[[int], bool],
+    pick_app: bool = True,
+) -> PortPlan:
+    """Pick the api, web and OIDC stub ports (pure: the busy checks are passed in).
+
+    A saved (or exported) port that is free is used as is, so ports stay stable. An unset port
+    whose default is busy gets the next free port above the default, saved to .env. A saved api
+    or web port that is busy now is picked again the same way. The OIDC port is never changed
+    silently, because every person is tied to the issuer URL (ADR-0023): an unset one that has to
+    move is saved with a warning to run make demo-reset, and a saved one that is busy stops with
+    a hint. ``pick_app=False`` (the seed commands, which may run beside make dev-host) leaves the
+    api and web ports as they are. Never one of the other app ports, Postgres, Valkey or S3.
+    Raises PortError for a value that is not a port.
+    """
+    explicit = {
+        key: _port(dict(env), var, default)
+        for key, (var, default) in PORT_VARS.items()
+        if (env.get(var) or "").strip()
+    }
+    stores = {_port(dict(env), "SOS_DB_PORT", 5432), _port(dict(env), "SOS_VALKEY_PORT", 6379)}
+    stores.add(S3_PORT)
+    plan = PortPlan(ports={}, save={}, notes=[], warnings=[])
+    for key, (var, default) in PORT_VARS.items():
+        busy = stub_busy if key == "oidc" else app_busy
+        others = {p for k, p in explicit.items() if k != key} | set(plan.ports.values())
+        reserved = stores | others
+        saved = explicit.get(key)
+        if key != "oidc" and not pick_app:
+            plan.ports[key] = saved if saved is not None else default
+            continue
+        current = saved if saved is not None else default
+        if current not in reserved and not busy(current):
+            plan.ports[key] = current
+            continue
+        why = "is one of the other ports" if current in reserved else "in use by another program"
+        if key == "oidc" and saved is not None:
+            plan.error = (
+                f"the sign-in port :{saved} (SOS_OIDC_PORT in .env) is taken ({why}). It is not "
+                "changed automatically because people sign in through it: free it, or set "
+                "SOS_OIDC_PORT to a free port and run make demo-reset."
+            )
+            plan.ports[key] = saved
+            continue
+        new = next(
+            (
+                p
+                for p in range(default + 1, min(default + SCAN, 65536))
+                if p not in reserved and not busy(p)
+            ),
+            None,
+        )
+        if new is None:
+            plan.error = f"no free port near {default} for {var}: set it in .env."
+            plan.ports[key] = current
+            continue
+        plan.ports[key] = new
+        plan.save[var] = str(new)
+        label = "sign-in (OIDC stub)" if key == "oidc" else key
+        where = f" (saved {var})" if saved is not None else ""
+        plan.notes.append(
+            f"{label} :{current}{where} is taken ({why}); using {new} and saving {var}={new} "
+            "in .env"
+        )
+        if key == "oidc":
+            plan.warnings.append(
+                f"the sign-in port changed from {current} to {new}: run make demo-reset (and "
+                "make seed-synthetic if you use the synthetic schools) before signing in"
+            )
+    return plan
+
+
+def save_env_lines(path: Path, updates: Mapping[str, str]) -> None:
+    """Write ``NAME=value`` for each update into .env: replace the line that sets it (the last one,
+    if set twice) or append one; every other line, comment, blank and the order stay as they are,
+    and so do the file's line endings."""
+    if not updates:
+        return
+    text = path.read_bytes().decode("utf-8")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines(keepends=True)
+    for name, value in updates.items():
+        pattern = re.compile(rf"^\s*{re.escape(name)}\s*=")
+        hits = [i for i, line in enumerate(lines) if pattern.match(line)]
+        if hits:
+            i = hits[-1]
+            ending = lines[i][len(lines[i].rstrip("\r\n")) :]
+            lines[i] = f"{name}={value}{ending}"
+        else:
+            if lines and not lines[-1].endswith(("\n", "\r")):
+                lines[-1] += newline
+            lines.append(f"{name}={value}{newline}")
+    path.write_bytes("".join(lines).encode("utf-8"))
+
+
+def own_ports() -> set[int]:
+    """Host ports published by this project's own containers (the OIDC stub on a later run)."""
+    if shutil.which("docker") is None:
+        return set()
+    try:
+        return container_ports(COMPOSE, dict(os.environ))
+    except (OSError, ValueError):
+        return set()
+
+
+def apply_auto_ports(dotenv: dict[str, str], *, pick_app: bool) -> bool:
+    """Choose ports for this run, save the automatic ones in .env and say so. False = stop."""
+    merged = {**os.environ, **dotenv}
+    if not auto_ports_on(merged):
+        return True
+    ours = own_ports()
+    plan = choose_ports(
+        merged,
+        app_busy=listening,
+        stub_busy=lambda port: port not in ours and listening(port),
+        pick_app=pick_app,
+    )
+    for note in plan.notes:
+        print(paint(f"  {note}", "33"))
+    for warning in plan.warnings:
+        print(paint(f"  WARNING: {warning}", "1;33"))
+    if plan.error:
+        print(paint(f"  {plan.error}", "1;31"))
+        return False
+    save_env_lines(ROOT / ".env", plan.save)
+    dotenv.update(plan.save)
+    return True
+
+
 def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
-    """``.env`` (created if missing), SOS_ENV=local, free app ports; the children's env."""
+    """``.env`` (created if missing), SOS_ENV=local, free app ports (picked automatically unless
+    SOS_AUTO_PORTS=0); the children's env."""
     if not (ROOT / ".env").exists():
         shutil.copyfile(ROOT / ".env.example", ROOT / ".env")
         print("  created .env from .env.example")
     try:
-        env = host_env(read_env_file(ROOT / ".env"))
+        dotenv = read_env_file(ROOT / ".env")
+        if not apply_auto_ports(dotenv, pick_app=check_ports):
+            return None
+        env = host_env(dotenv)
     except PortError as problem:
         print(paint(f"  {problem}: fix it in .env, then retry.", "1;31"))
         return None
