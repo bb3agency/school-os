@@ -131,6 +131,7 @@ export const FIXTURE_URLS: Record<string, string> = {
   "/students/[studentId]/certificates/new": `/students/${FIXTURE_IDS.student}/certificates/new`,
   "/support/[ticketId]": `/support/${FIXTURE_IDS.supportTicket}`,
   "/platform/drills/restore/[drillId]": `/platform/drills/restore/${OPS_IDS.restoreDrill}`,
+  "/platform/fleet/[deploymentId]": `/platform/fleet/${OPS_IDS.deployment}`,
   "/platform/groups/[groupId]": `/platform/groups/${NO_RECORD}`,
   "/platform/incidents/[incidentId]": `/platform/incidents/${R3_IDS.incident}`,
   "/platform/invoices/[invoiceId]": "/platform/invoices/0192f3a4-0000-7000-8000-0000000c2002",
