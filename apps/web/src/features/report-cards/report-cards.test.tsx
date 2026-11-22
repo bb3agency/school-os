@@ -17,6 +17,7 @@ import {
   type SectionResults,
 } from "./data";
 import { ReportCardsScreen } from "./ReportCardsScreen";
+import { SchemesScreen } from "./SchemesScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
@@ -399,5 +400,190 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
     await user.click(screen.getByRole("button", { name: "Approve 1 report card" }));
     const [call] = stub.callsTo(`POST /bff/api/v1/report-card-batches/${BATCH.id}/approve`);
     expect(call?.headers.get("if-match")).toBe('W/"1"');
+  });
+});
+
+describe("remarks grid keyboard and per-card download (FR-RC-030)", () => {
+  it("FR-RC-030: Tab moves to the next student, Ctrl+Enter saves, the count tracks the limit", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    stub.routes[`PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks`] = () =>
+      Response.json({ saved: 1, removed: 0, unchanged: 0 });
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Remarks" }));
+    const asha = await screen.findByRole("textbox", { name: "Remark for Asha Synthetic" });
+    const bala = screen.getByRole("textbox", { name: "Remark for Bala Synthetic" });
+    expect(screen.getByText("15 of 300 characters")).toBeInTheDocument();
+    expect(asha).toHaveAccessibleDescription("15 of 300 characters");
+    asha.focus();
+    await user.tab();
+    expect(bala).toHaveFocus();
+    await user.paste("x".repeat(301));
+    expect(screen.getByText("301 of 300 characters")).toBeInTheDocument();
+    expect(bala).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Save 1 remark" })).toBeDisabled();
+    await user.clear(bala);
+    await user.type(bala, "Reads aloud with care.");
+    expect(screen.getByText("22 of 300 characters")).toBeInTheDocument();
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(await screen.findByText("Remarks saved")).toBeInTheDocument();
+    const [call] = stub.callsTo(`PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks`);
+    expect(JSON.parse(String(call?.body))).toEqual({
+      period: "T1",
+      entries: [
+        { student_id: BALA.student_id, remark: "Reads aloud with care.", expected_version: 0 },
+      ],
+    });
+  });
+
+  it("FR-RC-030: a ready card downloads through its short-lived link", async () => {
+    const ready = {
+      ...BATCH,
+      status: "approved" as const,
+      approved_at: "2026-10-02T05:00:00Z",
+      pdfs_ready: 1,
+      items: [{ ...BATCH.items[0]!, pdf_status: "ready" as const, has_pdf: true }],
+    };
+    school(["report_card.read", "marks.read"], {
+      ...READY,
+      exams: [{ ...READY.exams[0]!, locked: true }],
+      unlocked_exam_ids: [],
+      ready: true,
+      batch_id: BATCH.id,
+    });
+    stub.routes[`GET /bff/api/v1/report-card-batches/${BATCH.id}`] = () => Response.json(ready);
+    stub.routes[`GET /bff/api/v1/report-cards/${BATCH.items[0]!.id}/download-url`] = () =>
+      Response.json({
+        url: "javascript:alert(1)",
+        expires_at: "2026-10-02T05:05:00Z",
+        filename: "card.pdf",
+      });
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Report cards" }));
+    await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+    await waitFor(() =>
+      expect(
+        stub.callsTo(`GET /bff/api/v1/report-cards/${BATCH.items[0]!.id}/download-url`),
+      ).toHaveLength(1),
+    );
+    // A link that is not https is never opened; the screen shows an error instead.
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});
+
+describe("assessment scheme screen (FR-MRK-052, FR-MRK-060, FR-RC-030)", () => {
+  const FULL_SCHEME = {
+    key: "bseap-cce",
+    version: 1,
+    name: "AP State Board CCE (FA and SA)",
+    board: "BSEAP",
+    classes: ["IX"],
+    verified: false,
+    source: "Synthetic source note",
+    report_format: "cce",
+    absent: "left_out",
+    terms: [{ key: "T1", name: "Term 1" }],
+    components: [
+      {
+        key: "formative",
+        name: "FA",
+        weight: 20,
+        min_weight: 20,
+        max_weight: 50,
+        combine: "average",
+        best: null,
+        annual: "all",
+      },
+      {
+        key: "summative",
+        name: "SA",
+        weight: 80,
+        min_weight: 50,
+        max_weight: 80,
+        combine: "average",
+        best: null,
+        annual: "all",
+      },
+    ],
+    exam_types: [{ key: "FA1", name: "FA1", component: "formative", term: "T1" }],
+    grades: [
+      { grade: "A1", min: 91, max: 100, points: 10 },
+      { grade: "A2", min: 0, max: 90, points: 9 },
+    ],
+  } as unknown as AssessmentScheme;
+
+  function schemes(permissions: string[]) {
+    school(permissions);
+    stub.routes["GET /bff/api/v1/assessment-schemes"] = () =>
+      Response.json({ schemes: [FULL_SCHEME] });
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR.id}/assessment-schemes`] = () =>
+      Response.json({
+        academic_year_id: YEAR.id,
+        classes: [
+          {
+            class_id: CLASS_IX.id,
+            label: "Class IX",
+            board: "BSEAP",
+            scheme_key: "bseap-cce",
+            scheme_version: 1,
+            weights: { formative: 20, summative: 80 },
+            suggested: ["bseap-cce"],
+            version: 1,
+          },
+        ],
+      });
+    stub.routes["GET /bff/api/v1/exams"] = () =>
+      Response.json([
+        {
+          id: EXAM,
+          academic_year_id: YEAR.id,
+          name: "Synthetic FA1",
+          held_on: "2026-07-01",
+          version: 1,
+          locked: false,
+          scheme_key: "bseap-cce",
+          exam_type: "FA1",
+          term: "T1",
+          component: "formative",
+        },
+      ]);
+    stub.routes["GET /bff/api/v1/report-cards/settings"] = () =>
+      Response.json({ print_rank: false, logo_document_id: null, version: 0 });
+  }
+
+  it("FR-MRK-052: says the schemes are unverified starting points, for every role", async () => {
+    schemes([]);
+    renderWithIntl(<SchemesScreen />);
+    expect(await screen.findByText("Check the schemes against your board")).toBeInTheDocument();
+    expect(screen.getByText(/not checked against the 2026-27 board/)).toBeInTheDocument();
+    expect(screen.getByText("Only exam managers choose schemes")).toBeInTheDocument();
+  });
+
+  it("FR-MRK-060: scheme and weights per class and the exam type of each exam", async () => {
+    schemes(["exam.manage", "marks.read"]);
+    renderWithIntl(<SchemesScreen />);
+    const picker = await screen.findByRole("combobox", { name: "Scheme for Class IX" });
+    expect(picker).toHaveValue("bseap-cce");
+    expect(screen.getByRole("textbox", { name: "FA" })).toHaveValue("20");
+    expect(screen.getByText("Grades: A1 91-100, A2 0-90.")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("combobox", { name: "What Synthetic FA1 counts as" }),
+    ).toHaveValue("bseap-cce:FA1");
+    const user = userEvent.setup();
+    const fa = screen.getByRole("textbox", { name: "FA" });
+    await user.clear(fa);
+    await user.type(fa, "30");
+    expect(screen.getByText("The weights must add up to 100.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save scheme for Class IX" })).toBeDisabled();
+    // the report-card settings are the principal's
+    expect(screen.queryByText("Print the section rank")).not.toBeInTheDocument();
+  });
+
+  it("FR-RC-030: the principal sees the report-card settings", async () => {
+    schemes(["report_card.read", "report_card.approve"]);
+    renderWithIntl(<SchemesScreen />);
+    expect(await screen.findByRole("switch")).not.toBeChecked();
+    expect(screen.getByRole("textbox", { name: /logo/i })).toHaveValue("");
   });
 });

@@ -545,6 +545,187 @@ def test_FR_RC_025_report_card_data_service_api(own: Any) -> None:
     assert data.rank is None
 
 
+# --- F14 (D101): requirements the suite did not name yet -----------------------------------------
+
+
+def test_FR_MRK_051_scheme_files_are_served_read_only(own: Any, api: Any) -> None:
+    for who in ("exam", "ct", "principal"):
+        res = api.call(own.people[who], "GET", "/api/v1/assessment-schemes")
+        assert res.status_code == 200, (who, res.text)
+        keys = {s["key"] for s in res.json()["schemes"]}
+        assert keys == {"bseap-cce", "cbse-secondary", "cisce"}
+        assert all(s["verified"] is False for s in res.json()["schemes"])
+    # a subject teacher holds none of the reader permissions
+    assert api.call(own.people["teacher"], "GET", "/api/v1/assessment-schemes").status_code == 403
+    # read-only: no route writes the scheme files
+    for method in ("POST", "PUT", "PATCH", "DELETE"):
+        res = api.call(own.people["exam"], method, "/api/v1/assessment-schemes", json={})
+        assert res.status_code == 405, (method, res.status_code)
+
+
+def test_FR_MRK_053_scheme_change_recomputes_every_student_holding_a_result(
+    own: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _set_scheme(own)  # the exams are locked by now: a1 holds SA1 60/80
+    assert _pct(_results(own), own.ids["a1"], own.ids["subj_mat"]) == Decimal("76.00")
+    # Nobody is enrolled any more as far as the recompute can tell: the students holding a
+    # result in the class are still recomputed when the weights change.
+    monkeypatch.setattr("app.students.service.enrolled_in_sections", lambda *a, **k: [])
+    with tenant_session(own.tenant_id) as db:
+        held = schemes._class_students(db, own.ids["year"], own.ids["class_ix"])
+    assert {own.ids["a1"], own.ids["a2"]} <= held
+    _set_scheme(own, {"formative": 50, "summative": 50})
+    monkeypatch.undo()
+    # a1: formative (15+17)/40 = 80 %, summative 60/80 = 75 %; 0.5*80 + 0.5*75 = 77.5
+    assert _pct(_results(own), own.ids["a1"], own.ids["subj_mat"]) == Decimal("77.50")
+    _set_scheme(own)
+    out = _results(own)
+    assert _pct(out, own.ids["a1"], own.ids["subj_mat"]) == Decimal("76.00")
+    assert _pct(out, own.ids["a2"], own.ids["subj_mat"]) == Decimal("50.00")
+
+
+def test_FR_MRK_057_subject_teachers_do_not_see_results(own: Any, api: Any) -> None:
+    section = own.ids["section_9a"]
+    res = api.call(own.people["teacher"], "GET", f"/api/v1/sections/{section}/results?period=T1")
+    assert res.status_code == 403
+    teacher = S.ctx(own, "teacher", own.people["teacher"], section_ids=frozenset({section}))
+    assert "marks.subject.read" in teacher.permissions
+    with tenant_session(own.tenant_id, teacher.user_id) as db:
+        from app.tenancy import service as tenancy
+
+        assert not schemes.can_read_results(teacher, tenancy.get_section(db, section))
+    ok = api.call(own.people["ct"], "GET", f"/api/v1/sections/{section}/results?period=T1")
+    assert ok.status_code == 200
+
+
+def test_FR_MRK_059_a_second_paper_of_a_type_is_an_exam_outside_the_scheme(own: Any) -> None:
+    extra = _run(
+        own,
+        _exam_ctx(own),
+        academics.create_exam,
+        ExamCreate(
+            name=f"Synthetic FA1 retest {uuid.uuid4().hex[:4]}", held_on=S.school_days(1)[0]
+        ),
+    )
+    assert (extra.scheme_key, extra.exam_type, extra.term, extra.component) == (
+        None,
+        None,
+        None,
+        None,
+    )
+    with pytest.raises(ValidationFailed) as err:
+        _run(
+            own,
+            _exam_ctx(own),
+            academics.set_exam_assessment,
+            extra.id,
+            ExamAssessmentIn(scheme_key="bseap-cce", exam_type="FA1"),
+        )
+    assert err.value.errors[0]["code"] == "exam_type_taken"
+    out = _results(own)
+    assert extra.id not in {e.exam_id for e in out.exams}
+
+
+def test_FR_MRK_055_FR_RC_027_results_remarks_and_cards_are_in_the_access_report(
+    own: Any,
+) -> None:
+    from app.core.subjects import Subject
+    from app.privacy import config as privacy_config
+
+    with tenant_session(own.tenant_id) as db:
+        sections = academics.subject_report(db, Subject("student", own.ids["a1"]))
+    mine = {s.title: s for s in sections if s.class_key == "report_cards"}
+    assert set(mine) == {"Computed results", "Report-card remarks", "Report cards"}
+    assert any("Works steadily." in row for row in mine["Report-card remarks"].rows)
+    cls = privacy_config.record_classes().classes["report_cards"]
+    assert (cls.classification, cls.erasure) == ("C2", "refused_official_record")
+    assert not hasattr(academics, "erase_for_subject")  # school records: never erased
+
+
+def test_FR_MRK_056_purge_export_and_registry_cover_every_new_table(own: Any) -> None:
+    from app.privacy import config as privacy_config
+
+    new = {
+        "class_schemes",
+        "subject_results",
+        "report_card_settings",
+        "report_card_remarks",
+        "report_card_batches",
+        "report_cards",
+    }
+    with tenant_session(own.tenant_id) as db:
+        purged = set(academics.tenant_data_counts(db))
+        exported = {t.name for t in academics.export_records(db)}
+    assert {f"sis.{t}" for t in new} <= purged
+    assert new <= exported
+    registered = {t for c in privacy_config.record_classes().classes.values() for t in c.tables}
+    assert {f"sis.{t}" for t in new} <= registered
+
+
+def test_FR_RC_026_cards_print_no_telugu_while_the_switch_is_off(own: Any) -> None:
+    from app.core.languages import telugu_enabled
+
+    assert not telugu_enabled()
+    _lock_all(own)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    page = _run(own, _exam_ctx(own), report_cards.batch_print_page, batch.id)
+    # the class has a Telugu name (9వ తరగతి): the card prints the English one only
+    assert "Class IX" in page
+    assert not any("ఀ" <= ch <= "౿" for ch in page)
+    assert "Noto Sans Telugu" not in page
+
+
+def test_FR_RC_028_a_batch_holds_at_most_the_configured_students(
+    own: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.academics.config import load_config
+
+    cfg = load_config()
+    assert cfg.report_cards.max_students_per_batch == 120
+    small = cfg.model_copy(
+        update={"report_cards": cfg.report_cards.model_copy(update={"max_students_per_batch": 1})}
+    )
+    monkeypatch.setattr("app.academics.report_cards.load_config", lambda: small)
+    _lock_all(own)
+    with pytest.raises(ValidationFailed) as err:
+        _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    assert err.value.errors[0]["code"] == "too_many_students"
+
+
+def test_FR_RC_029_logs_and_audit_carry_ids_and_counts_only(own: Any, admin_engine: Engine) -> None:
+    from structlog.testing import capture_logs
+
+    names = [s.student.full_name for s in _results(own).students if s.student.full_name]
+    assert names
+    _lock_all(own)
+    with capture_logs() as logs:
+        _run(
+            own,
+            S.ct_ctx(own),
+            report_cards.save_remarks,
+            own.ids["section_9a"],
+            RemarksWrite(
+                period="T2",
+                entries=[RemarkIn(student_id=own.ids["a2"], remark="Synthetic careful reader.")],
+            ),
+        )
+        _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    texts = ["Works steadily.", "Needs practice", "Synthetic careful reader.", *names]
+    for entry in logs:
+        dumped = repr(entry)
+        assert not any(t in dumped for t in texts), entry
+    events = [
+        e
+        for e in S.W.audit_events(admin_engine, own.tenant_id)
+        if e["action"].startswith(("report_card", "assessment_scheme"))
+    ]
+    assert {"report_card.generated", "report_card.remarks_saved"} <= {e["action"] for e in events}
+    for e in events:
+        dumped = repr(e["summary"])
+        assert not any(t in dumped for t in texts), e["action"]
+        assert "60/80" not in dumped
+
+
 def test_FR_RC_001_export_lists_the_new_tables(own: Any) -> None:
     with tenant_session(own.tenant_id) as db:
         names = {t.name for t in academics.export_records(db)}

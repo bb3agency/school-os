@@ -141,6 +141,34 @@ describe("the draft kept on the device (FR-ATT-026, FR-ATT-032)", () => {
     expect(listDrafts(ME_MEMBERSHIP)).toEqual([]);
   });
 
+  it("FR-ATT-083: holds ids and codes only; a name where an id goes is refused and not written", () => {
+    for (const bad of [
+      stored({ entries: [{ student_id: "Ravi", status: "absent", expected_version: 0 }] }),
+      stored({
+        entries: [{ student_id: "Synthetica Ravi", status: "absent", expected_version: 0 }],
+      }),
+      stored({ owner: "Lakshmi" }),
+      stored({ section: "IX A Ravi" }),
+    ]) {
+      expect(writeDraft(bad)).toBe(false);
+      expect(deviceDraftKeys()).toEqual([]);
+    }
+    // A free-text field nobody declared is dropped before writing (zod strips unknown keys).
+    const extra = { ...stored(), note: "Synthetica Ravi was unwell" } as AttendanceDraft;
+    expect(writeDraft(extra)).toBe(true);
+    const raw = draftStorage()?.getItem(draftKey(SECTION, todayIst())) ?? "";
+    expect(raw).not.toContain("Synthetica");
+    // A stored draft holding a name is unreadable and removed unread.
+    draftStorage()?.setItem(
+      draftKey(SECTION, todayIst()),
+      JSON.stringify(
+        stored({ entries: [{ student_id: "Ravi", status: "absent", expected_version: 0 }] }),
+      ),
+    );
+    expect(listDrafts(ME_MEMBERSHIP)).toEqual([]);
+    expect(deviceDraftKeys()).toEqual([]);
+  });
+
   it("a changed draft gets a new revision and so a new Idempotency-Key (FR-ATT-027)", () => {
     const fields = {
       owner: ME_MEMBERSHIP,
@@ -230,7 +258,7 @@ describe("saving over a bad network (FR-ATT-027, FR-ATT-033)", () => {
     expect(deviceDraftKeys()).toEqual([]);
   });
 
-  it("a kept draft comes back after a reload and is saved only when the teacher saves", async () => {
+  it("FR-ATT-087: a kept draft comes back after a reload and is saved only when the teacher saves", async () => {
     writeDraft(stored());
     stub.routes[POST] = () => Response.json({ written: 2, unchanged: 0, dates: [todayIst()] });
     await openSection();
@@ -243,7 +271,7 @@ describe("saving over a bad network (FR-ATT-027, FR-ATT-033)", () => {
     expect(await screen.findByText("Saved 2 entries.")).toBeVisible();
   });
 
-  it("a queued draft restored after a reload is sent again with its key", async () => {
+  it("FR-ATT-087: a queued draft restored after a reload is sent again with its key", async () => {
     const draft = stored({ queued: true });
     writeDraft(draft);
     stub.routes[POST] = () => Response.json({ written: 1, unchanged: 0, dates: [todayIst()] });

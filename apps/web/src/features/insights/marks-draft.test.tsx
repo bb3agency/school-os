@@ -94,7 +94,7 @@ async function typeMarks() {
 }
 
 describe("marks drafts on the device (FR-MRK-061)", () => {
-  it("keeps ids and marks only, offers Restore after a reload and sends nothing on its own", async () => {
+  it("FR-ATT-087: keeps ids and marks only, offers Restore after a reload and sends nothing on its own", async () => {
     const first = await openGrid();
     await typeMarks();
     await waitFor(() => expect(deviceDraftKeys()).toEqual([KEY]));
@@ -134,6 +134,25 @@ describe("marks drafts on the device (FR-MRK-061)", () => {
     resetUnsavedGuardForTesting();
     await openGrid();
     await userEvent.click(await screen.findByRole("button", { name: tr.discard }));
+    expect(screen.queryByText(/You have unsaved entries from/)).toBeNull();
+    expect(deviceDraftKeys()).toEqual([]);
+  });
+
+  it("FR-ATT-083: a kept draft keyed by anything but a student id is removed unread", async () => {
+    draftStorage()?.setItem(
+      KEY,
+      JSON.stringify({
+        v: 1,
+        screen: "marks",
+        tenant: TENANT,
+        member: ME_MEMBERSHIP,
+        scope: `${SECTION}.${EXAM}`,
+        saved_at: Date.now(),
+        keep_until: Date.now() + 3_600_000,
+        data: { subject: "Telugu", max: "100", values: { Ravi: "10" } },
+      }),
+    );
+    await openGrid();
     expect(screen.queryByText(/You have unsaved entries from/)).toBeNull();
     expect(deviceDraftKeys()).toEqual([]);
   });
