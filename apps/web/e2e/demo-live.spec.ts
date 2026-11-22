@@ -132,8 +132,14 @@ const WALKS: Walk[] = [
 async function signIn(page: Page, subject: string): Promise<void> {
   await page.goto("/bff/auth/login?next=%2F");
   const provider = new URL(page.url()).origin; // the local sign-in page
-  await page.getByLabel("Subject").fill(subject);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  // The dev OIDC stub (mock-oauth2-server: placeholder "Enter any user/subject", button
+  // "Sign-in") or a stand-in provider with a "Subject" label and a "Sign in" button.
+  await page
+    .getByPlaceholder(/user\/subject/i)
+    .or(page.getByLabel("Subject"))
+    .first()
+    .fill(subject);
+  await page.getByRole("button", { name: /^sign[- ]in$/i }).click();
   // Back on the app (not the provider's page, not a BFF hop) with a working session.
   await page.waitForURL((url) => url.origin !== provider && !url.pathname.startsWith("/bff/"), {
     timeout: 30_000,
