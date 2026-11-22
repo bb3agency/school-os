@@ -273,3 +273,20 @@ invitation was pending and have them attached at their next sign-in. Migration
 - The inviting school sees no email of a person who also belongs to another school unless their
   membership is active or suspended (`UserOut.contact_hidden`), and cannot activate such an
   invitation by hand (`409 invitation_needs_consent`).
+
+## Amendment 2026-11-22: the owner invite takes the issuer (wave F14, lead decision D101)
+
+- The contract item "give `core.create_owner_invite` an issuer" is brought forward as an expand
+  step (`0141_f14_ports`, FR-DEMO-036): a six-argument overload
+  `core.create_owner_invite(p_tenant, p_subject, p_display_name, p_email, p_language, p_issuer)`,
+  owned by `sos_definer`, EXECUTE `sos_platform` only, same body as 0005 except that the user row
+  carries `p_issuer` and the lookup is issuer-qualified (a subject of another issuer fails with
+  `unique_violation`, as `core.create_user_for_invite` does). Same function name in the allowlist,
+  same tables, no new `definer_access` policy.
+- Why now: the column default froze the staff issuer at the moment 0027 ran. A local stub moved to
+  another port (`SOS_OIDC_PORT`, so SchoolOS can run beside another project) gave every new
+  school's owner an issuer nobody could sign in with. Production issuers do not move, so the
+  default was harmless there; nothing changes for them.
+- `platform.service.invite_school_owner` and provisioning pass `SOS_OIDC_ISSUER`. The
+  five-argument function and the column default stay for older images; the contract migration
+  drops both with the rest of this ADR's contract step.

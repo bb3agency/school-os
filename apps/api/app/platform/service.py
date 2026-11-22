@@ -56,6 +56,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.platform import (
     announcements,
     billing,
@@ -262,6 +263,7 @@ def invite_school_owner(
     Returns (user_id, membership_id, owner_role_assigned). Allowed only while the school is
     ``provisioning`` and has no members; the invitee activates it on first sign-in (ADR-0019).
     Permission assumed: ``platform.tenants.provision``. Audit is the caller's responsibility.
+    The identity is issued by this deployment's staff pool (``SOS_OIDC_ISSUER``; FR-DEMO-036).
     """
     row = repository.call_create_owner_invite(
         platform_db,
@@ -270,6 +272,7 @@ def invite_school_owner(
         display_name=display_name,
         email=email,
         language=language,
+        issuer=get_settings().oidc_issuer,
     )
     return (
         uuid.UUID(str(row["user_id"])),

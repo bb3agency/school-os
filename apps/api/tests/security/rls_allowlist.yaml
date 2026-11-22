@@ -46,7 +46,8 @@ definer_functions:
   - core.set_tenant_status
   - core.tenant_usage_summary
   - core.current_subscription
-  - core.create_owner_invite
+  - core.create_owner_invite  # (uuid,text,text,citext,text) of 0005 + the issuer overload
+                              # of 0141 (ADR-0023 amendment 2026-11-22; contract drops the first)
   - core.accept_invitations  # ADR-0019; narrowed and issuer-qualified by 0045 (DL-09)
   - core.pending_invitations  # ADR-0023 amendment (DL-09): the caller's own open invitations
   - core.respond_to_invitation  # ADR-0023 amendment (DL-09): accept or decline one of them

@@ -153,11 +153,13 @@ class AdminOwnerBootstrap:
             conn.execute(
                 text(
                     "INSERT INTO core.users "
-                    "(id, idp_subject, display_name, email, preferred_language, status) "
-                    "VALUES (:u, :s, :n, :e, :l, 'active') ON CONFLICT (idp_subject) DO NOTHING"
+                    "(id, idp_issuer, idp_subject, display_name, email, preferred_language, "
+                    "status) VALUES (:u, :i, :s, :n, :e, :l, 'active') "
+                    "ON CONFLICT (idp_subject) DO NOTHING"
                 ),
                 {
                     "u": new_id(),
+                    "i": identity.staff_issuer(),  # never the 0027 column default (FR-DEMO-036)
                     "s": spec.subject,
                     "n": spec.display_name,
                     "e": spec.email,
