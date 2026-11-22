@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Purpose | One list of every lead decision still marked "PO to confirm", so the product owner can go through them in one sitting |
-| Sources | The D84-D99 rows of [docs/14](14-roadmap.md) (R4, "Lead decisions after the 2026-11-03 audit") and the `*(Lead decision Dnn, PO to confirm.)*` markers in [docs/03](03-TRD.md) |
-| Status | Compiled 2026-11-21 (wave T1). Nothing here is confirmed yet |
+| Sources | The D84-D101 rows of [docs/14](14-roadmap.md) (R4, "Lead decisions after the 2026-11-03 audit") and the `*(Lead decision Dnn, PO to confirm.)*` markers in [docs/03](03-TRD.md) (and, for D101's data lifecycle defaults, docs/05 §13 and docs/08 §29) |
+| Status | Compiled 2026-11-21 (wave T1, up to D99); D100 and D101 added 2026-11-22 (wave T2), with the open product questions that have no default built. Nothing here is confirmed yet |
 
 ## How to use this list
 
@@ -113,6 +113,9 @@ not repeated here.
 | D91 | Committees register: composition hints only | docs/03 §3.47 |
 | D92 | Follow-ups of waves F7 and F8 (disclosure, PTM, Tally, staff) | docs/03 §3.55 |
 | D93 | Follow-ups of wave F9 (Tally, disclosure, staff, fees) | docs/03 §3.58 |
+| D101 | WhatsApp join slips are personal data about the parent (record class `message_join_codes`, C2): in the parent's access report, erasable on request, still deleted 30 days after the code expires, and kept while a legal hold applies (old change-of-number slips too) | docs/05 §13, docs/08 §29 |
+| D101 | Access reports: staff see their invigilation duties (never the students in the room); a child sees their sibling concession (no brother or sister named); the peer part of a holistic progress card holds levels only, never typed text | docs/08 §29 |
+| D101 | Four more fixed retention periods on the Data retention screen (wellbeing referrals, staff verifications, fee follow-ups, admission enquiries), each equal to its module's own period | docs/05 §13, docs/08 §7 |
 
 ## Admissions
 
@@ -154,6 +157,8 @@ not repeated here.
 | D98 | The control-plane audit CSV holds every matching event, or refuses above 200,000 rows | docs/03 §3.12 (FR-PLT-029) |
 | D99 | Restore drill detail page: paging and "not found" behaviour; other operator reads without a screen stay without one | docs/03 §3.62 (FR-PLT-114 and the "As built" note) |
 | D99 | The synthetic seed creates the first platform owner and fleet rows on an empty local database | docs/03 §3.74 |
+| D100 | Synthetic seed for the remaining empty screens: the drill incident's second confirmation is left open (a freshly seeded operator can never be the second approver); the synthetic plan keeps no CBSE school, so the disclosure screen is empty on a default seed | docs/03 §3.76 (FR-SEED-013..023 and the "As built" note) |
+| D101 | Operator deployment page: read-only with `platform.fleet.read`; the WhatsApp relay shown with counts only; edit, key rotation, decommission and the relay switch stay on their existing screens; no access shows a plain message and makes no call | docs/03 §3.78 (FR-PLT-115..117) |
 
 ## Web app, performance and quality
 
@@ -168,6 +173,24 @@ not repeated here.
 | D95 | CI budgets at the measured value plus 3 statements and plus 10 % JavaScript | docs/03 §3.71 (NFR-PERF-030 onwards) |
 | D99 | Record headers stay in view from 768 px wide up | docs/03 §3.72 (NFR-A11Y-011) |
 | D99 | Navigation follows the API's permission checks (HPC setup, APAAR, marks, report cards; plans also readable with `tenants.provision`) | docs/03 §3.73 (FR-UX-NAV-004) |
+| D101 | Local ports are settings (`SOS_API_PORT`, `SOS_WEB_PORT`, `SOS_OIDC_PORT`; defaults 8000, 3000, 8080); `make dev-host` picks the next free port and saves it in `.env`; the sign-in port is never moved silently (owner request 2026-11-22) | docs/03 §3.38 (FR-DEMO-035..038) |
+| D101 | Marketing site: every status from one typed source; certificates shown as available although the M3 stories are still "proposed" and the AP TC format is not yet checked (no format named); photo reading removed; AI described as running in Google Cloud's Mumbai region | docs/03 §3.77 (FR-MKT-001..005 and the "As built" note) |
+| D101 | The API builds its route table during start-up, so the first request after a start is not slow | docs/03 §3.79 (NFR-PERF-033..034) |
+
+## Open product questions (no default built)
+
+Wave F14 listed these and the lead built nothing for them, because each needs your decision.
+For each, say which way to go; until then SchoolOS stays as described.
+
+| Question | Today | Where |
+|---|---|---|
+| How should the parent-teacher meeting pack word the attendance summary when the school has no calendar? | Without a school calendar the pack shows days present, absent and leave from the marked days, with no working days and no percentage; the requirement ("only the marked days") does not say whether a percentage of the marked days should be shown | docs/03 §3.15c (FR-PTM-015) |
+| Should the owner see the staff register? | The register's read permission (`staff.read`) is held by the principal and the office admin, not the owner, so the owner cannot open it (a system role change, docs/07 matrix) | docs/03 §3.46, `app/authz/roles.yaml` |
+| How should a request from a parent or outsider typed into a committee, or from a sponsor who is a private person, be answered? | They have no subject kind in access reports; the privacy contact answers from the register by hand (matching by name is not done, a wrong match would disclose someone else's data) | docs/08 §29 |
+| Should operators be able to abandon a school stuck in provisioning? | A failed or stopped provisioning run can only be resumed; there is no operator action to give it up and clear it | docs/16, `POST /platform/tenants/{id}/provisioning:resume` |
+| Should a student's Class XI-XII stream appear in their access report? | `students/senior.stream_names_of` exists but nothing calls it: wire it into the access report, or remove it | docs/08 §29 (lead decision D100 list) |
+| May the test suite use pytest-xdist to run in parallel? | Not added: it is a new dependency; the full API suite takes about an hour | docs/14 D100 |
+| May the newer dev sign-in stub image be downloaded? | `docker-compose.yml` names `mock-oauth2-server:6.1.4`, which is not on the development machine (only 6.0.3); fetching it is a download that needs your yes | `docker-compose.yml` (profile `dev`) |
 
 ## Older proposals without a D-number
 
