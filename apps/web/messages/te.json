@@ -16527,6 +16527,7 @@
     "meetingDescription": "{date}, {from} నుండి {to} వరకు, ప్రతి కుటుంబానికి {minutes} నిమిషాలు. {period} రిపోర్ట్ కార్డులు.",
     "sectionCounts": "{students}లో {slots} మందికి సమయం · {came} వచ్చారు · {missed} రాలేదు",
     "chooseSection": "సెక్షన్",
+    "sectionPlaceholder": "సెక్షన్ ఎంచుకోండి",
     "periods": {
       "T1": "టర్మ్ 1",
       "T2": "టర్మ్ 2",

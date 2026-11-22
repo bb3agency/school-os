@@ -128,6 +128,13 @@ describe("share approved report cards with parents (FR-PUB-023..FR-PUB-026)", ()
     ).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Send on WhatsApp" })).not.toBeInTheDocument();
+    // FR-RC-051 (T2-1): the switch lives only in this panel, not in report card settings.
+    expect(
+      screen.getByText(
+        "The principal can turn on report card links for parents with the switch under Share with parents.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/report card settings/i)).toBeNull();
   });
 
   it("previews who gets a message and sends with an Idempotency-Key", async () => {

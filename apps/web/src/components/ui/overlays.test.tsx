@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
+import en from "../../../messages/en.json";
 import { Drawer } from "./Drawer";
 import { ErrorSummary } from "./ErrorSummary";
 import { FilterChips } from "./FilterChips";
@@ -203,6 +204,17 @@ describe("Pagination", () => {
     await user.selectOptions(within(nav).getByRole("combobox", { name: "Rows per page" }), "100");
     expect(onSize).toHaveBeenCalledWith(100);
   });
+
+  it('says the page is loading, never "No rows", while the next page loads (T2-3)', () => {
+    const props = { hasPrevious: true, hasNext: false, onPrevious: vi.fn(), onNext: vi.fn() };
+    const { unmount } = renderWithIntl(<Pagination from={51} to={50} loading {...props} />);
+    const nav = screen.getByRole("navigation", { name: "Pages" });
+    expect(nav).toHaveTextContent(en.common.loading);
+    expect(nav).not.toHaveTextContent(en.ui.pagination.none);
+    unmount();
+    renderWithIntl(<Pagination from={51} to={100} {...props} />);
+    expect(screen.getByRole("navigation", { name: "Pages" })).toHaveTextContent("51–100");
+  });
 });
 
 describe("ErrorSummary (GOV.UK pattern)", () => {
@@ -222,6 +234,31 @@ describe("ErrorSummary (GOV.UK pattern)", () => {
     ).toBeInTheDocument();
     await user.click(within(summary).getByRole("link", { name: "Enter the date of birth" }));
     expect(screen.getByLabelText("Date of birth")).toHaveFocus();
+  });
+
+  it("lists two problems with the same field without a duplicate React key (/dev/ui worst case)", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      renderWithIntl(
+        <form>
+          <ErrorSummary
+            errors={[
+              { fieldId: "name", message: "Enter the full name" },
+              { fieldId: "name", message: "Remove the digits from the name" },
+            ]}
+          />
+          <label htmlFor="name">Name</label>
+          <input id="name" />
+        </form>,
+      );
+      expect(screen.getAllByRole("link")).toHaveLength(2);
+      const keyWarnings = spy.mock.calls.filter((call) =>
+        call.some((part) => String(part).includes("same key")),
+      );
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("renders nothing without errors", () => {

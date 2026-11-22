@@ -385,6 +385,62 @@ export function academicsAnswer(
     state.locked = true;
     return [200, exam()];
   }
+  // The only section is chosen by itself on attendance, HPC and year-end results (FR-UX-SEL-001).
+  if (path === "/api/v1/hpc/formats" && get) return [200, { formats: [] }];
+  if (path === `${section}/hpc/progress` && get) {
+    return [
+      200,
+      {
+        section: SECTION_OUT,
+        term: url.searchParams.get("term") ?? "T1",
+        format_key: null,
+        students: 0,
+        domains: [],
+        batch_id: null,
+        batch_status: null,
+      } satisfies Schemas["HpcProgressOut"],
+    ];
+  }
+  if (path === `${section}/attendance` && get) {
+    return [
+      200,
+      {
+        section: SECTION_OUT,
+        on_date: url.searchParams.get("date") ?? "2026-06-10",
+        marked: false,
+        draft_keep_hours: 24,
+        students: [],
+        counts: {},
+      } satisfies Schemas["AttendanceDayOut"],
+    ];
+  }
+  if (path === `${section}/year-results` && get) {
+    return [
+      200,
+      {
+        section: SECTION_OUT,
+        academic_year_label: "2026-27",
+        no_detention_class: false,
+        rules: {
+          rule_version: 1,
+          pass_percent: 35,
+          pass_percent_verified: false,
+          no_detention_class_codes: [],
+          no_detention_verified: false,
+        },
+        counts: {
+          students: 0,
+          confirmed: 0,
+          unconfirmed: 0,
+          passed: 0,
+          promoted: 0,
+          detained: 0,
+          not_appeared: 0,
+        },
+        students: [],
+      } satisfies Schemas["YearResultsOut"],
+    ];
+  }
   const marks = `${section}/exams/${ACADEMICS_IDS.exam}/marks`;
   if (path === marks && get) return [200, grid()];
   if (path === `${marks}/history` && get) {

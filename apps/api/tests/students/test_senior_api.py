@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import Engine, text
+from tests.text_checks import without_ids
 
 pytestmark = pytest.mark.db
 SW = sys.modules["sos_test_student_world"]
@@ -232,7 +233,7 @@ def test_FR_SNR_018_save_and_read_the_subject_grid(
     mine = [e for e in saved if e["resource_id"] == section_id]
     assert mine
     assert {"recorded", "unchanged", "students", "streams_recorded"} <= set(mine[-1]["summary"])
-    assert "042" not in str(mine[-1]["summary"])
+    assert "042" not in without_ids(mine[-1]["summary"])
     # The FO-10 per-student view shows the senior scheme for a Class XI student.
     one = api.call(admin, "GET", f"/api/v1/students/{sid}/board-candidate")
     assert one.json()["scheme"]["key"] == "cbse-senior-secondary"

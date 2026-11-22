@@ -135,7 +135,7 @@ function SourceColumns({ finding }: { finding: Finding }) {
                     {item.value ?? item.masked ?? t("noValue")}
                   </span>
                   {item.sensitive || item.value === null ? (
-                    <Pill variant="tag">
+                    <Pill variant="tag" wrap>
                       <Icon name="lock" className="size-3" />
                       {t("maskedNote")}
                     </Pill>

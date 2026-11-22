@@ -94,6 +94,12 @@ _PARAMS: Final = {
 }
 
 
+def marker_patterns() -> dict[str, str]:
+    """The staff markers as escaped LIKE patterns (``subject``, ``email``), for other devtools
+    that must recognise the same people (``make dev-restamp-issuer``, FR-DEMO-041)."""
+    return {"subject": _PARAMS["subject"], "email": _PARAMS["email"]}
+
+
 @dataclass(frozen=True, slots=True)
 class Counts:
     total: int

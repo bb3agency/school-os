@@ -32,6 +32,7 @@ import { formatDate } from "@/lib/format";
 import { zodErrorKeys } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { useSoleOption } from "@/lib/use-sole-option";
 import { UUID_PATTERN } from "@/lib/validation";
 import {
   KEYS,
@@ -646,7 +647,10 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   );
 }
 
-/** The subject teacher's allocated sections of the current year (FR-MRK-034). */
+/**
+ * The subject teacher's allocated sections of the current year (FR-MRK-034); one is chosen by
+ * itself, several are left to pick (FR-UX-SEL-001).
+ */
 function AllocatedSectionPicker({
   value,
   onChange,
@@ -663,6 +667,7 @@ function AllocatedSectionPicker({
   if (mine.status === "ready") {
     for (const a of mine.data.allocations) sections.set(a.section.id, a.section.label);
   }
+  useSoleOption([...sections.keys()], mine.status === "ready", value, onChange);
   return (
     <SelectField
       label={label}

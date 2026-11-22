@@ -209,6 +209,24 @@ describe("PTM screens (FR-PTM-030)", () => {
     });
   });
 
+  it("FR-UX-SEL-001: with two sections the meeting waits for a choice, never the first", async () => {
+    school(["ptm.read", "ptm.manage", "ptm.attendance"]);
+    const OTHER = "0192f3a4-0000-7000-8000-00000000e0b2";
+    stub.routes[`GET /bff/api/v1/ptm-events/${PTM}`] = () =>
+      Response.json({
+        ...EVENT,
+        sections: [...EVENT.sections, { ...EVENT.sections[0], section_id: OTHER, label: "IX B" }],
+      });
+    renderWithIntl(<PtmMeetingScreen ptmId={PTM} />);
+    const picker = await screen.findByRole("combobox", { name: "Section" });
+    expect(picker).toHaveValue("");
+    expect(stub.callsTo(`GET /bff/api/v1/ptm-events/${PTM}/sections/${SECTION}`)).toHaveLength(0);
+    await userEvent.setup().selectOptions(picker, SECTION);
+    await waitFor(() =>
+      expect(stub.callsTo(`GET /bff/api/v1/ptm-events/${PTM}/sections/${SECTION}`)).toHaveLength(1),
+    );
+  });
+
   it("a class teacher sees the times but cannot change them or send invitations", async () => {
     school(["ptm.read", "ptm.attendance"]);
     stub.routes[`GET /bff/api/v1/ptm-events/${PTM}/sections/${SECTION}`] = () =>

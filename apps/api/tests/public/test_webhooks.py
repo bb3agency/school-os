@@ -272,10 +272,10 @@ def test_FR_DED_017_webhook_routes_keep_their_guard_and_are_404_while_switched_o
             if method == "POST":
                 res = public_client.post(url, content=BODY, headers=json_header)
                 assert res.status_code == 404, (key, res.text)
-            else:  # Meta's subscription challenge without the verify token is refused.
+            else:  # Meta's subscription challenge: 404 before the verify-token check.
                 assert spec.guard == "meta_verify_token"
                 res = public_client.get(url, params={"hub.mode": "subscribe", "hub.challenge": "1"})
-                assert res.status_code in (403, 404), key
+                assert res.status_code == 404, key
     finally:
         runtime.patch_for_tests(saved)
     # Messaging on (the suite's default): Meta's delivery reaches the signature check (401).

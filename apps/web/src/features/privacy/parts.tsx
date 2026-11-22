@@ -86,7 +86,7 @@ export function OutcomePill({ row }: { row: ErasurePlanRow }) {
         : t("retention_running")
       : t(row.outcome);
   return (
-    <Pill variant={OUTCOME_VARIANTS[row.outcome]} size="sm">
+    <Pill variant={OUTCOME_VARIANTS[row.outcome]} size="sm" wrap>
       <span className="num">{label}</span>
     </Pill>
   );

@@ -125,6 +125,33 @@ describe("message loader (ADR-0036)", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("the off catalog never promises a language or two languages it cannot give (ADR-0036)", async () => {
+    // T2-1 (FR-LANG-017): "each in the parent's language" on the join slips page promised
+    // Telugu with the switch off. Staff copy about a parent's or person's own language, bilingual
+    // text or two languages is reworded in en.telugu-off.json. Allowed: lines that appear only
+    // when the data shows a parent language other than English is really in use (ADR-0044,
+    // owner decision D9: parent-facing output keeps the school's parent language whatever the
+    // staff switch says), listed here with where each is gated.
+    const { messages } = await loadMessages("en", false);
+    const PROMISE =
+      /(parent'?s|parents'?|guardian'?s|their|own|preferred) language|bilingual|two languages|both languages|languages parents|language (they|you) (read|receive|prefer|like)/i;
+    const shownOnlyForANonEnglishParentLanguage = [
+      // ReachScreens LanguageCard: returns null unless a row has a language other than "en".
+      /^messaging\.reach\.languages\./,
+      // WhatsAppSettingsScreen: only when the account lists unreviewed (non-English) texts.
+      /^messaging\.unreviewedBody$/,
+      // MessagesScreen log: only on a row with language_fallback set.
+      /^messaging\.log\.fallback$/,
+      // SendNoticePanel: only when preview.language_fallbacks > 0.
+      /^messaging\.send\.fallbacks$/,
+    ];
+    const offenders = [...flattenMessages(messages).entries()]
+      .filter(([, value]) => PROMISE.test(value))
+      .map(([key]) => key)
+      .filter((key) => !shownOnlyForANonEnglishParentLanguage.some((pattern) => pattern.test(key)));
+    expect(offenders).toEqual([]);
+  });
+
   it("every English-only override replaces an existing key with the same ICU arguments", () => {
     const base = flattenMessages(en);
     for (const [key, value] of flattenMessages(enTeluguOff)) {

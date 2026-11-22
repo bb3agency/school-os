@@ -308,7 +308,7 @@ function ReceiptPreview({ r, pdfNote }: { r: Receipt; pdfNote: string | null }) 
             {r.utr ? <span className="block font-mono">{t("utr", { utr: r.utr })}</span> : null}
             {r.mode === "upi_qr" ? (
               <span className="mt-1 block">
-                <Pill variant={r.bank_confirmed_at ? "done" : "review"}>
+                <Pill variant={r.bank_confirmed_at ? "done" : "review"} wrap>
                   {r.bank_confirmed_at
                     ? t("bankSeen", { date: formatDate(r.bank_confirmed_at) ?? "" })
                     : t("bankNotSeen")}

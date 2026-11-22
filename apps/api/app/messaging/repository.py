@@ -23,6 +23,7 @@ from app.core.records import RecordTable
 from app.messaging.models import (
     AbsenceReply,
     Account,
+    ContactChange,
     InboundEvent,
     JoinCode,
     Message,
@@ -784,6 +785,30 @@ def export_tables(session: Session) -> list[RecordTable]:
             AbsenceReply.__table__,
             name="messaging_absence_replies",
             order_by=("absent_on", "id"),
+        ),
+        # Wave T2 (D102; docs/08 §29): join slips and change-of-number slips are about one
+        # guardian. Never the code's hash, and no part of a phone number (index, last four
+        # digits or the pending new number).
+        dump_table(
+            session,
+            JoinCode.__table__,
+            name="messaging_join_codes",
+            exclude=("code_hash",),
+            order_by=("created_at", "id"),
+        ),
+        dump_table(
+            session,
+            ContactChange.__table__,
+            name="messaging_contact_changes",
+            exclude=(
+                "code_hash",
+                "old_phone_bidx",
+                "old_phone_key_version",
+                "old_last4",
+                "new_phone_ciphertext",
+                "new_last4",
+            ),
+            order_by=("created_at", "id"),
         ),
     ]
 

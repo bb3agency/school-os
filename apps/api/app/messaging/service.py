@@ -2788,8 +2788,9 @@ key_rotation.register_reencryptor("messaging", reencrypt_batch)
 def export_records(session: Session) -> list[RecordTable]:
     """The school's messaging records for its full data export: accounts (no token or PIN),
     templates, settings, opt-ins and message history (no blind indexes, variables or handles).
-    Join codes, inbound kinds and the provider inbox are not exported (hashes, raw payloads).
-    R2-3G adds the notice broadcasts and the automatic-run history."""
+    R2-3G adds the notice broadcasts and the automatic-run history; wave T2 (D102) the join
+    slips and change-of-number slips (without code hashes or any part of a phone number).
+    Inbound kinds and the provider inbox are not exported (blind indexes, raw payloads)."""
     return [*repo.export_tables(session), *sends_repo.export_tables(session)]
 
 

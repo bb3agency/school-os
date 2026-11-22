@@ -66,8 +66,9 @@ export function ErrorSummary({
         {title ?? t("title")}
       </h2>
       <ul className="mt-2 list-none space-y-1.5">
-        {errors.map((error) => (
-          <li key={error.fieldId}>
+        {/* One field can carry more than one problem: the key is the line, not the field. */}
+        {errors.map((error, index) => (
+          <li key={`${index}-${error.fieldId}`}>
             <a
               href={`#${error.fieldId}`}
               onClick={(event) => jump(event, error.fieldId)}

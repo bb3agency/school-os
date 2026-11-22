@@ -128,7 +128,11 @@ function MemoryRow({ item, off }: { item: MemoryItem; off: boolean }) {
         <p className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
           {created ? <span className="num">{created}</span> : null}
           {item.source === "suggested" ? <span>{t("fromChat")}</span> : null}
-          {item.status === "pending" ? <Pill variant="review">{t("pending")}</Pill> : null}
+          {item.status === "pending" ? (
+            <Pill variant="review" wrap>
+              {t("pending")}
+            </Pill>
+          ) : null}
         </p>
         {item.status === "pending" ? (
           <div className="flex flex-wrap gap-2 pt-1">

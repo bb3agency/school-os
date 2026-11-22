@@ -407,7 +407,9 @@ function TemplatesCard({
                     ) : null}
                     {/* ADR-0072: made for another parent page address; sends are skipped. */}
                     {item.origin_changed ? (
-                      <Pill variant="negative">{t("originChanged")}</Pill>
+                      <Pill variant="negative" wrap>
+                        {t("originChanged")}
+                      </Pill>
                     ) : null}
                   </span>
                 </Td>

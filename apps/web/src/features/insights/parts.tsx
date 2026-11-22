@@ -10,8 +10,10 @@ import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useSectionOptions } from "@/features/findings/data";
 import { ApiError } from "@/lib/bff/query";
+import { useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
+import { useSoleOption } from "@/lib/use-sole-option";
 import type { Loadable } from "@/lib/loadable";
 import { columnLetter, evidenceValues, type Flag, type FlagStatus, type SheetIssue } from "./data";
 
@@ -123,7 +125,10 @@ export function ProblemList({ error }: { error: unknown }) {
   );
 }
 
-/** Sections of the current year the user can see (class teachers: their own). */
+/**
+ * Sections of the current year the user can see (class teachers: their own). One section is
+ * chosen by itself once loaded; several are left to pick (FR-UX-SEL-001).
+ */
 export function SectionPicker({
   value,
   onChange,
@@ -135,6 +140,15 @@ export function SectionPicker({
 }) {
   const t = useTranslations("insights");
   const { sections, loading } = useSectionOptions();
+  // Wait for GET /me too: a screen may swap this picker for another once it knows the role
+  // (marks: a subject teacher's allocated sections), and nothing is chosen before that.
+  const meLoaded = useStaffMe() !== undefined;
+  useSoleOption(
+    sections.map((s) => s.id),
+    !loading && meLoaded,
+    value,
+    onChange,
+  );
   return (
     <SelectField
       label={label}

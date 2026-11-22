@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,7 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 const en = messages.en.messaging.slips;
+const off = messages.englishOnly.messaging;
 const FIRST = summary({ id: ID.student, display_name: "Synthetica First Child" });
 const SECOND = summary({ id: ID.student2, display_name: "Synthetica Second Child" });
 
@@ -37,6 +38,7 @@ beforeEach(() => {
   stub.routes["GET /bff/api/v1/classes"] = () => page([CLASS]);
   stub.routes["GET /bff/api/v1/sections"] = () => page([SECTION]);
   stub.routes["GET /bff/api/v1/students"] = () => page([FIRST, SECOND]);
+  stub.routes["GET /bff/api/v1/messaging/settings"] = () => Response.json({ version: 1 });
 });
 afterEach(() => {
   uninstallBffStub();
@@ -113,5 +115,52 @@ describe("FR-MSG-111: join slips for selected students", () => {
     await chooseSection(user);
     await user.click(await screen.findByRole("radio", { name: en.audienceChosen }));
     expect(await screen.findByText(en.studentsLoadError)).toBeInTheDocument();
+  });
+});
+
+describe("FR-MSG-112: the join slips page header and WhatsApp off (T2-1)", () => {
+  it("shows the trail Home, Messages, join slips like the other Messages pages", async () => {
+    signedIn(["messaging.optin.record", "message.read"]);
+    renderWithIntl(<JoinSlipsScreen />);
+    const trail = await screen.findByRole("navigation", { name: messages.en.common.breadcrumb });
+    const links = within(trail).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/messages"]);
+    expect(within(trail).getByText(en.title)).toBeInTheDocument();
+  });
+
+  it("does not promise the parent's language while Telugu is off (FR-LANG-017)", async () => {
+    signedIn(["messaging.optin.record"]);
+    renderWithIntl(<JoinSlipsScreen />);
+    expect(await screen.findByText(off.slips.description)).toBeInTheDocument();
+    expect(off.slips.description).not.toMatch(/language/i);
+  });
+
+  it("says WhatsApp is not offered here instead of a form whose slips would fail", async () => {
+    signedIn(["messaging.optin.record", "message.read"]);
+    stub.routes["GET /bff/api/v1/messaging/settings"] = () => problem(404, "module_unavailable");
+    renderWithIntl(<JoinSlipsScreen />);
+    expect(await screen.findByText(off.reach.unavailableTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: en.section })).toBeNull();
+  });
+});
+
+describe("FR-UX-SEL-001: one reachable section is chosen by itself (T2-1)", () => {
+  it("chooses a class teacher's only section", async () => {
+    signedIn(["messaging.optin.record"]);
+    renderWithIntl(<JoinSlipsScreen />);
+    const select = await screen.findByRole("combobox", { name: en.section });
+    await waitFor(() => expect(select).toHaveValue(ID.section));
+    expect(await screen.findByRole("link", { name: en.print })).toBeInTheDocument();
+  });
+
+  it("leaves several sections to pick", async () => {
+    signedIn(["messaging.optin.record"]);
+    stub.routes["GET /bff/api/v1/sections"] = () =>
+      page([SECTION, { ...SECTION, id: "0192f3a4-0000-7000-8000-00000000e0b2", name: "B" }]);
+    renderWithIntl(<JoinSlipsScreen />);
+    const select = await screen.findByRole("combobox", { name: en.section });
+    await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(3));
+    expect(select).toHaveValue("");
+    expect(screen.queryByRole("link", { name: en.print })).toBeNull();
   });
 });

@@ -87,7 +87,9 @@ export function MatchCell({
   return (
     <span className="flex flex-col items-start gap-2">
       {basis ? (
-        <Pill variant={BASIS_VARIANTS[basis]}>{t(`basis.${basis}`)}</Pill>
+        <Pill variant={BASIS_VARIANTS[basis]} wrap>
+          {t(`basis.${basis}`)}
+        </Pill>
       ) : review ? (
         <Pill variant="negative">{t("toReview")}</Pill>
       ) : null}

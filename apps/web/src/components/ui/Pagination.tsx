@@ -13,6 +13,8 @@ export interface PaginationProps {
   to: number;
   /** Total rows when the API returns it; cursor lists leave it out ("1–50"). */
   total?: number | null;
+  /** The page is loading: the range says "Loading…", never "No rows". */
+  loading?: boolean;
   hasPrevious: boolean;
   hasNext: boolean;
   onPrevious: () => void;
@@ -35,6 +37,7 @@ export function Pagination({
   from,
   to,
   total = null,
+  loading = false,
   hasPrevious,
   hasNext,
   onPrevious,
@@ -46,11 +49,13 @@ export function Pagination({
   className,
 }: PaginationProps) {
   const t = useTranslations("ui.pagination");
+  const tCommon = useTranslations("common");
   const locale = useLocale() as Locale;
   const sizeId = useId();
   const number = (value: number) => formatCount(value, locale) ?? String(value);
-  const range =
-    to < from
+  const range = loading
+    ? tCommon("loading")
+    : to < from
       ? t("none")
       : total === null
         ? t("range", { from: number(from), to: number(to) })

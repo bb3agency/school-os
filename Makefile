@@ -45,7 +45,7 @@ E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset dev-restamp-issuer restore-drill sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate \
         test-order test-edge-agent eval-live-preflight synthetic-check
 
@@ -98,6 +98,9 @@ seed-demo: .env ## Demo school for sales demos, synthetic only (FA-12; DEMO_ARGS
 
 demo-reset: .env ## Delete the demo school (offboarding purge) and seed the next generation (local/ci only)
 	$(UV) run python scripts/dev.py --demo-only -- --reset $(DEMO_ARGS)
+
+dev-restamp-issuer: .env ## After the sign-in port moved: synthetic and demo staff follow SOS_OIDC_ISSUER (local/ci; ARGS=--dry-run)
+	$(UV) run python scripts/dev.py --restamp-only -- $(ARGS)
 
 restore-drill: ## Local backup/restore drill on synthetic data in throwaway containers (SEC-024; DRILL_ARGS)
 	SOS_ENV=$${SOS_ENV:-local} SOS_LOG_LEVEL=$${SOS_LOG_LEVEL:-WARNING} $(UV) run python -m app.devtools.restore_drill $(DRILL_ARGS)

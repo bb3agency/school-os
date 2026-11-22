@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import Engine, text
+from tests.text_checks import without_ids
 
 from app.compliance import committees
 from app.core.db import tenant_session
@@ -180,7 +181,7 @@ def test_FR_CMT_007_set_up_posh_and_check_composition(
     events = W.audit_events(admin_engine, school.tenant_id, "compliance.committee_member.added")
     assert len(events) == 4
     assert "Asha" not in str(events)
-    assert "98480" not in str(events)
+    assert "98480" not in without_ids(events)
     # One active committee per kind.
     res = api.call(
         office,

@@ -253,7 +253,9 @@ function Preview({
                     <span className="flex flex-wrap items-center gap-1">
                       {field.source ? <SourceChip source={field.source} /> : null}
                       {field.fill && field.fill !== "record" ? (
-                        <Pill variant="tag">{t(`fill.${field.fill as "input"}`)}</Pill>
+                        <Pill variant="tag" wrap>
+                          {t(`fill.${field.fill as "input"}`)}
+                        </Pill>
                       ) : null}
                       {field.verified ? (
                         <Pill variant="positive">{t("verified")}</Pill>

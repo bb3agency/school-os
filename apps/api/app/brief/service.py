@@ -63,6 +63,7 @@ from app.core.config import get_settings
 from app.core.errors import Forbidden, NotFound, PreconditionFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.core.records import RecordTable
 from app.dq import service as dq
 from app.fees import service as fees
 from app.knowledge import service as knowledge
@@ -525,6 +526,16 @@ def build_week(session: Session, *, today: dt.date | None = None) -> int:
     return notified
 
 
+# --- full data export (FR-ADM-001) --------------------------------------------------------------
+
+
+def export_records(session: Session) -> list[RecordTable]:
+    """Worker only: each member's weekly brief choices for the school's full data export (wave
+    T2, D102). The stored weeks are school counts, rebuilt from the other records, and are not
+    exported."""
+    return [repo.export_preferences(session)]
+
+
 # --- offboarding (FR-PLT-005) -------------------------------------------------------------------
 
 _PURGE = purging.PurgeTables(deleted=("ops.brief_preferences", "ops.weekly_briefs"))
@@ -554,6 +565,7 @@ __all__ = [
     "TEMPLATE",
     "build_week",
     "erase_for_subject",
+    "export_records",
     "gather",
     "get",
     "get_preferences",
