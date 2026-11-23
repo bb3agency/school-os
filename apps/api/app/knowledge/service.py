@@ -65,6 +65,7 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.knowledge import (
     answer_cache,
+    backfill,
     circular_ai,
     composition,
     conversations,
@@ -2075,6 +2076,13 @@ def indexed_document_count(session: Session) -> int:
     return len(repo.indexed_document_ids(session))
 
 
+def queue_unindexed_documents(tenant_id: uuid.UUID) -> int:
+    """Queue ingestion for the school's ready, indexable documents that have no passages yet
+    (scanned while ``SOS_KB_ENABLED`` was off); the demo seed uses it (FR-DEMO-044). Returns how
+    many were queued: 0 while ``SOS_KB_ENABLED`` is off. Audited ``kb.backfill.enqueued``."""
+    return backfill.backfill_unindexed(tenant_id)
+
+
 __all__ = [
     "ASK",
     "BRIEF_SOURCE",
@@ -2145,6 +2153,7 @@ __all__ = [
     "purge_old_queries",
     "purge_orphan_vectors",
     "purge_tenant_data",
+    "queue_unindexed_documents",
     "read_circular",
     "reencrypt_queries",
     "settle_spend",

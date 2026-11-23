@@ -145,6 +145,34 @@ def backfill_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolBackfill:
     return SchoolBackfill(tenant_id, len(found), enqueued, len(prune))
 
 
+def backfill_unindexed(tenant_id: uuid.UUID) -> int:
+    """Queue ingestion for the school's indexable ready documents that have no passages yet
+    (the demo seed, FR-DEMO-044): documents scanned while ``SOS_KB_ENABLED`` was off. Documents
+    already indexed are not queued again, so a re-run queues nothing new for them. One audit
+    event ``kb.backfill.enqueued`` (system; the count only) when anything was queued. Does
+    nothing while ``SOS_KB_ENABLED`` is off (the worker would refuse to ingest)."""
+    if not get_settings().kb_enabled:
+        return 0
+    with tenant_session(tenant_id) as s:
+        indexed = set(repo.indexed_document_ids(s))
+        found = [(d, v) for d, v in ready_versions(s, tenant_id) if d not in indexed]
+        for document_id, version_id in found:
+            ops.enqueue_event(
+                s, READY_EVENT, {"document_id": document_id, "version_id": version_id}
+            )
+        if found:
+            audit.record(
+                s,
+                action="kb.backfill.enqueued",
+                resource_type="tenant",
+                resource_id=tenant_id,
+                summary={"documents": len(found), "only_unindexed": True},
+                actor_type="system",
+            )
+    log.info("knowledge.backfill.unindexed", tenant_id=tenant_id, count=len(found))
+    return len(found)
+
+
 def school_ids(named: Sequence[uuid.UUID]) -> list[uuid.UUID]:
     if named:
         return list(dict.fromkeys(named))
@@ -183,6 +211,7 @@ if __name__ == "__main__":  # pragma: no cover - operator entry point
 __all__ = [
     "SchoolBackfill",
     "backfill_school",
+    "backfill_unindexed",
     "main",
     "not_indexable",
     "ready_versions",
