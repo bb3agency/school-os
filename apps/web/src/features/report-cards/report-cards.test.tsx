@@ -8,6 +8,7 @@ import { me } from "@/test/school-fixtures";
 import {
   changedRemarks,
   resultPercent,
+  setBatchPollDelayForTesting,
   weightProblem,
   weightsFor,
   type AssessmentScheme,
@@ -420,6 +421,54 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
     await user.click(screen.getByRole("button", { name: "Approve 1 report card" }));
     const [call] = stub.callsTo(`POST /bff/api/v1/report-card-batches/${BATCH.id}/approve`);
     expect(call?.headers.get("if-match")).toBe('W/"1"');
+  });
+
+  it("FR-RC-018: after approval the batch is read again (passively) until the PDFs are made", async () => {
+    setBatchPollDelayForTesting(() => 20);
+    try {
+      school(["report_card.read", "report_card.approve", "marks.read"], {
+        ...READY,
+        exams: [{ ...READY.exams[0]!, locked: true }],
+        unlocked_exam_ids: [],
+        ready: true,
+        batch_id: BATCH.id,
+      });
+      const approved = { ...BATCH, status: "approved" as const, approved_at: "2026-10-02T05:00Z" };
+      const queued = {
+        ...approved,
+        items: [{ ...BATCH.items[0]!, pdf_status: "queued" as const }],
+      };
+      const made = {
+        ...approved,
+        pdfs_ready: 1,
+        items: [{ ...BATCH.items[0]!, pdf_status: "ready" as const, has_pdf: true }],
+      };
+      // The worker finishes when the flag is set (not after a number of reads).
+      let workerDone = false;
+      let isApproved = false;
+      stub.routes[`GET /bff/api/v1/report-card-batches/${BATCH.id}`] = () =>
+        Response.json(isApproved ? (workerDone ? made : queued) : BATCH);
+      stub.routes[`POST /bff/api/v1/report-card-batches/${BATCH.id}/approve`] = () => {
+        isApproved = true;
+        return Response.json(queued);
+      };
+      renderWithIntl(<ReportCardsScreen />);
+      const user = await pickSection();
+      await user.click(await screen.findByRole("tab", { name: "Report cards" }));
+      await user.click(await screen.findByRole("button", { name: "Approve 1 report card" }));
+      expect(await screen.findByText(/0 of 1 PDFs ready/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Download PDF" })).not.toBeInTheDocument();
+      workerDone = true;
+      expect(await screen.findByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+      const reads = stub.callsTo(`GET /bff/api/v1/report-card-batches/${BATCH.id}`);
+      expect(reads.at(-1)?.headers.get("x-sos-passive")).toBe("1");
+      // Every PDF is made: no more reads.
+      const settled = stub.callsTo(`GET /bff/api/v1/report-card-batches/${BATCH.id}`).length;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(stub.callsTo(`GET /bff/api/v1/report-card-batches/${BATCH.id}`)).toHaveLength(settled);
+    } finally {
+      setBatchPollDelayForTesting(null);
+    }
   });
 });
 

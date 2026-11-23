@@ -9,6 +9,7 @@ import {
   changedEntries,
   levelFromKey,
   moveCell,
+  setHpcBatchPollDelayForTesting,
   storedCells,
   type Batch,
   type Grid,
@@ -412,5 +413,48 @@ describe("progress cards screen (ADR-0066)", () => {
     );
     const [call] = stub.callsTo(`POST /bff/api/v1/hpc-batches/${BATCH.id}/approve`);
     expect(call?.headers.get("if-match")).toBe('W/"1"');
+  });
+
+  it("FR-HPC-026: after approval the batch is read again (passively) until the PDFs are made", async () => {
+    setHpcBatchPollDelayForTesting(() => 20);
+    try {
+      school(["hpc.read", "hpc.approve", "hpc.generate"], { ...PROGRESS, batch_id: BATCH.id });
+      const approved = { ...BATCH, status: "approved" as const, approved_at: "2026-10-02T05:00Z" };
+      const queued = {
+        ...approved,
+        items: [{ ...BATCH.items[0]!, pdf_status: "queued" as const }],
+      };
+      const made = {
+        ...approved,
+        pdfs_ready: 1,
+        items: [{ ...BATCH.items[0]!, pdf_status: "ready" as const, has_pdf: true }],
+      };
+      // The worker finishes when the flag is set (not after a number of reads).
+      let workerDone = false;
+      let isApproved = false;
+      stub.routes[`GET /bff/api/v1/hpc-batches/${BATCH.id}`] = () =>
+        Response.json(isApproved ? (workerDone ? made : queued) : BATCH);
+      stub.routes[`POST /bff/api/v1/hpc-batches/${BATCH.id}/approve`] = () => {
+        isApproved = true;
+        return Response.json(queued);
+      };
+      renderWithIntl(<HpcScreen />);
+      const user = await pickSection();
+      await user.click(await screen.findByRole("tab", { name: "Cards" }));
+      await user.click(await screen.findByRole("button", { name: "Approve 2 cards" }));
+      await waitFor(() => expect(isApproved).toBe(true));
+      await waitFor(() =>
+        expect(
+          stub.callsTo(`GET /bff/api/v1/hpc-batches/${BATCH.id}`).length,
+        ).toBeGreaterThanOrEqual(2),
+      );
+      expect(screen.queryByRole("button", { name: "Download PDF" })).not.toBeInTheDocument();
+      workerDone = true;
+      expect(await screen.findByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+      const reads = stub.callsTo(`GET /bff/api/v1/hpc-batches/${BATCH.id}`);
+      expect(reads.at(-1)?.headers.get("x-sos-passive")).toBe("1");
+    } finally {
+      setHpcBatchPollDelayForTesting(null);
+    }
   });
 });
