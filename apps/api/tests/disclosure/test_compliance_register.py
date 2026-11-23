@@ -12,6 +12,7 @@ import datetime as dt
 import sys
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
@@ -49,7 +50,7 @@ def test_FR_COMP_020_draft_shows_register_certificates(
     api: Any, school: Any, admin_engine: Engine
 ) -> None:
     doc = S.document(admin_engine, school, purpose="other")
-    today = dt.datetime.now(dt.UTC).date()
+    today = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()
     cid = _certificate(admin_engine, school, "fire_noc", today - dt.timedelta(days=3), doc)
     res = api.call(school.people["office_admin"], "GET", f"{BASE}/draft")
     assert res.status_code == 200, res.text
@@ -67,7 +68,7 @@ def test_FR_COMP_021_publish_with_expired_certificate_warns_and_audits(
     api: Any, school: Any, admin_engine: Engine, renderer: Any
 ) -> None:
     doc = S.document(admin_engine, school, purpose="other")
-    today = dt.datetime.now(dt.UTC).date()
+    today = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()
     _certificate(admin_engine, school, "fire_noc", today - dt.timedelta(days=3), doc)
     owner = school.people["owner"]
     saved = S.save_draft(api, owner, documents={"fire_safety": [str(doc)]})
@@ -82,7 +83,7 @@ def test_FR_COMP_022_publish_refuses_when_configured(
     api: Any, school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     doc = S.document(admin_engine, school, purpose="other")
-    today = dt.datetime.now(dt.UTC).date()
+    today = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()
     _certificate(admin_engine, school, "building_safety", today - dt.timedelta(days=1), doc)
     refuse = cfg.catalogue().model_copy(update={"disclosure": "refuse"})
     monkeypatch.setattr(cfg, "catalogue", lambda: refuse)

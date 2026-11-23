@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { Toggle } from "@/components/ui/Toggle";
 import { unwrap, useBffClient } from "@/lib/bff/query";
+import { useRouter } from "@/i18n/navigation";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { ADMISSIONS_KEYS, SETTINGS_MANAGE, ifMatch, seatsFromForm, validSeats } from "./data";
 import { AdmissionsHeader, AdmissionsTabs, Loading, NoPermission } from "./parts";
@@ -26,6 +27,7 @@ export function SettingsScreen() {
   const t = useTranslations("admissions.settings");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
+  const router = useRouter();
   const can = useStaffCan();
   const meLoaded = useStaffMe() !== undefined;
   const allowed = can(SETTINGS_MANAGE);
@@ -117,6 +119,8 @@ export function SettingsScreen() {
       setEnabled(null);
       await queryClient.invalidateQueries({ queryKey: TENANT_KEY });
       await queryClient.invalidateQueries({ queryKey: ADMISSIONS_KEYS.all });
+      // The school shell hides the Admissions menu entries from the server's modules_hidden.
+      if (patch["admissions_enabled"] !== undefined) router.refresh();
     } catch (failure) {
       setError(failure);
     } finally {

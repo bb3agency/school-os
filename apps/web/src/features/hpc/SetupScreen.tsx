@@ -15,6 +15,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { useStructureLists } from "@/features/academic-structure/data";
 import { LoadGate } from "@/features/insights/parts";
 import { unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
+import { useRouter } from "@/i18n/navigation";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import {
   HPC_KEYS,
@@ -74,6 +75,7 @@ function SwitchCard() {
   });
   const [error, setError] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
+  const router = useRouter();
   if (!tenant.data) {
     return tenant.error ? <ApiErrorAlert error={tenant.error} /> : null;
   }
@@ -91,6 +93,8 @@ function SwitchCard() {
       );
       await queryClient.invalidateQueries({ queryKey: TENANT_KEY });
       await queryClient.invalidateQueries({ queryKey: HPC_KEYS.all });
+      // The school shell hides the HPC menu entries from the server's modules_hidden.
+      router.refresh();
     } catch (failure) {
       setError(failure);
     } finally {
