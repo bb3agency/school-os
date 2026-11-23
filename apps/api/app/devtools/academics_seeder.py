@@ -21,8 +21,10 @@ permission, so RLS, validation and the school audit chain apply as for the offic
   (bonafide and study certificates: no approval, no withdrawal) for the first students of the
   current year whose record is not blocked by an open data-quality finding.
 - **CBSE disclosure** (FR-SEED-023): only when the school's boards include CBSE (the synthetic
-  plan's schools are BSEAP and CISCE, so it is skipped there): the principal saves a draft with
-  :data:`DISCLOSURE_INPUTS`; nothing is published.
+  plan's third school since wave F15, FR-SEED-029; skipped in the BSEAP and CISCE schools): the
+  principal saves a draft with :data:`DISCLOSURE_INPUTS`; nothing is published.
+
+Since wave F15 ``make seed-synthetic`` runs this for every school, not only the first.
 
 Steps that need students are skipped when the school has none (``--profile none``, as
 ``make dev-host`` runs it). Dates come from the current academic year (deterministic for the

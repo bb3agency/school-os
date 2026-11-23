@@ -103,11 +103,28 @@ describe("ADR-0061 admissions desk helpers", () => {
       section_id: "",
       roll_no: "",
       relationship: "mother",
+      father_name: "",
+      mother_name: "",
+      guardian_name: "",
       plan_id: YEAR,
       amount: "1000.00",
       mode: "",
     });
     expect(admitBody(input)).not.toHaveProperty("fee");
+    // FR-ENQ-041: empty parents' names are sent as null; typed ones as typed.
+    expect(admitBody(input)).toMatchObject({
+      father_name: null,
+      mother_name: null,
+      guardian_name: null,
+    });
+    const named = admitSchema.shape.father_name.parse("  Synthetic Father  ");
+    expect(
+      admitBody({ ...input, father_name: named, mother_name: "Synthetic Mother" }),
+    ).toMatchObject({
+      father_name: "Synthetic Father",
+      mother_name: "Synthetic Mother",
+      guardian_name: null,
+    });
     const withFee = admitBody({ ...input, take_fee: true });
     expect(withFee.fee).toEqual({
       plan_id: YEAR,

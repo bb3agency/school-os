@@ -4,8 +4,9 @@
  * and `platform.incidents.read`, so the operator console sweeps (a11y-all, responsive) open
  * both screens with data. One restore drill (with its detail), no CERT-In contact yet, and the
  * incident reads of r3-api.ts; since F14 also the fleet list with one dedicated deployment, its
- * page and its WhatsApp relay (FR-PLT-115..117; `platform.fleet.read`). GET only, stateless. Control-plane data only (labels, times,
- * check codes); synthetic.
+ * page and its WhatsApp relay (FR-PLT-115..117; `platform.fleet.read`); since F15 the
+ * subscriptions list with one subscription and one platform job (FR-PLT-118..121). GET only,
+ * stateless. Control-plane data only (labels, times, check codes); synthetic.
  */
 import type { components } from "@schoolos/api-client";
 import { incidentReadAnswer } from "./r3-api";
@@ -19,6 +20,9 @@ export const OPS_IDS = {
   restoreDrill: "0192f3a4-0000-7000-8000-0000000d7001",
   // F14 (FR-PLT-115..117): one dedicated deployment with its WhatsApp relay.
   deployment: "0192f3a4-0000-7000-8000-0000000de701",
+  // F15 (FR-PLT-118..121): one subscription and one platform job, each with its page.
+  subscription: "0192f3a4-0000-7000-8000-0000000005f1",
+  job: "0192f3a4-0000-7000-8000-0000000006f1",
 } as const;
 
 /** A degraded dedicated deployment mid key rotation, one version behind its target. */
@@ -88,6 +92,40 @@ export const RESTORE_DRILL = {
   created_at: "2026-11-10T10:00:00Z",
 } satisfies Schemas["RestoreDrillOut"];
 
+/** The stand-in school's subscription: past due, in its grace period, with a negotiated price. */
+export const SUBSCRIPTION = {
+  id: OPS_IDS.subscription,
+  tenant_id: "0192f3a4-0000-7000-8000-000000000001",
+  billing_account_id: "0192f3a4-0000-7000-8000-0000000005f2",
+  plan_id: "0192f3a4-0000-7000-8000-00000000a001",
+  pending_plan_id: null,
+  status: "past_due",
+  trial_ends_at: null,
+  current_period_start: "2026-11-01",
+  current_period_end: "2026-11-30",
+  price_override_inr: "3999.00",
+  override_reason: "Pilot price agreed for the first year",
+  past_due_since: "2026-11-10",
+  grace_ends_on: "2026-11-25",
+  cancel_at_period_end: false,
+  cancelled_at: null,
+  ai_bundle_id: null,
+  ai_bundle_from: null,
+  version: 4,
+} satisfies Schemas["SubscriptionOut"];
+
+/** A finished invoice run started by the stand-in operator (counts only). */
+export const JOB = {
+  id: OPS_IDS.job,
+  task_name: "billing.generate_invoices",
+  idempotency_key: "invoices.generate:2026-11",
+  status: "succeeded",
+  progress: { due: 12, generated: 12, failed: 0 },
+  error: null,
+  started_at: "2026-11-01T00:30:00Z",
+  finished_at: "2026-11-01T00:31:10Z",
+} satisfies Schemas["JobOut"];
+
 const notFound: [number, unknown] = [
   404,
   { type: "about:blank", title: "Not found", status: 404, code: "not_found" },
@@ -111,5 +149,11 @@ export function opsAnswer(method: string, path: string): [number, unknown] | und
   if (path === `/api/v1/platform/deployments/${OPS_IDS.deployment}/whatsapp-relay`)
     return [200, DEPLOYMENT_RELAY];
   if (path.startsWith("/api/v1/platform/deployments/")) return notFound;
+  // F15 (FR-PLT-118..121): the subscriptions list, one subscription and one job.
+  if (path === "/api/v1/platform/subscriptions")
+    return [200, { data: [SUBSCRIPTION], next_cursor: null }];
+  if (path === `/api/v1/platform/subscriptions/${OPS_IDS.subscription}`) return [200, SUBSCRIPTION];
+  if (path === `/api/v1/platform/jobs/${OPS_IDS.job}`) return [200, JOB];
+  if (path.startsWith("/api/v1/platform/jobs/")) return notFound;
   return incidentReadAnswer(method, path);
 }

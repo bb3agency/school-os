@@ -888,9 +888,12 @@ def _check_duplicate(
     for match in matches:
         if repo.get_document(session, match.document_id, visibility=visibility) is not None:
             _request_discard_committed(intent.tenant_id, intent.object_key)
+            # FR-DOC-012 (wave F15): the id as an extension member, so the upload screen can
+            # offer "Open the existing file". Only reached for a document the caller can read.
             raise Conflict(
                 f"This file is already in SchoolOS as document {match.document_id}.",
                 code="duplicate_document",
+                extensions={"existing_document_id": str(match.document_id)},
             )
 
 

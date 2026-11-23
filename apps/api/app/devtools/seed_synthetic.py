@@ -21,11 +21,14 @@ row, billing account and subscription, issued invoices with one paid and one ove
 tickets with a thread, announcements; ``--no-control-plane`` skips it) and the admissions desk
 of the first school (:mod:`app.devtools.admissions_seeder`; ``--no-admissions`` skips it;
 FR-SEED-001..012), the first school's staff register, compliance register and committees
-(:mod:`app.devtools.records_seeder`) and its exam schedule, progress cards, certificates and CBSE
-disclosure draft (:mod:`app.devtools.academics_seeder`; ``--no-school-records`` skips both;
+(:mod:`app.devtools.records_seeder`), every school's exam schedule, progress cards, certificates
+and CBSE disclosure draft (:mod:`app.devtools.academics_seeder`) and its recent attendance, exams
+with marks, report cards, parent-teacher meetings and TC requests
+(:mod:`app.devtools.activity_seeder`, FR-SEED-024..028; ``--no-school-records`` skips all three;
 student steps only with students), and on the control plane a school group, incidents, restore
 drills and an AI answer bundle (:mod:`app.devtools.ops_seeder`; ``--no-operations`` skips it;
-FR-SEED-013..023). For each school a manifest of the injected
+FR-SEED-013..023). ``--tenants`` defaults to 3 here: the plan's third school is CBSE (wave F15).
+For each school a manifest of the injected
 mismatches and the expected findings (admission numbers and rule IDs only) is written to
 ``<out-dir>/manifest-<code>.json`` (default ``.data/synthetic``, git-ignored).
 
@@ -68,6 +71,8 @@ EXIT_REFUSED: Final = 2
 REFUSED_MESSAGE: Final = "seed-synthetic is disabled outside local/ci (SOS_ENV)\n"
 DEFAULT_OUT_DIR: Final = ".data/synthetic"
 CLI_DEFAULT_PROFILE: Final = "none"  # make seed-synthetic passes --profile full
+# Three schools by default so the CBSE school (the plan's third) is seeded (wave F15, D104).
+CLI_DEFAULT_TENANTS: Final = 3
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -77,7 +82,12 @@ def _parser() -> argparse.ArgumentParser:
         prog="python -m app.devtools.seed_synthetic",
         description="Create deterministic SYNTHETIC schools and staff (local/ci only).",
     )
-    p.add_argument("--tenants", type=int, default=plan.DEFAULT_TENANTS, help="number of schools")
+    p.add_argument(
+        "--tenants",
+        type=int,
+        default=CLI_DEFAULT_TENANTS,
+        help="number of schools (the third is CBSE)",
+    )
     p.add_argument("--seed", type=int, default=plan.DEFAULT_SEED, help="random seed")
     p.add_argument(
         "--dataset-version",
@@ -125,8 +135,9 @@ def _parser() -> argparse.ArgumentParser:
         "--no-school-records",
         action="store_true",
         help=(
-            "do not add the first school's staff register, compliance register, committees, "
-            "exam schedule, progress cards, certificates and disclosure"
+            "do not add the first school's staff register, compliance register and committees, "
+            "nor any school's exam schedule, progress cards, certificates, disclosure, "
+            "attendance, marks, report cards, meetings and TC requests"
         ),
     )
     p.add_argument(
@@ -177,6 +188,7 @@ def _seed_extras(
     """The first school's admissions desk and records, and the control plane (FR-SEED-001..023)."""
     from app.devtools import (  # noqa: PLC0415
         academics_seeder,
+        activity_seeder,
         admissions_seeder,
         ops_seeder,
         platform_seeder,
@@ -191,10 +203,16 @@ def _seed_extras(
     if not args.no_school_records:
         first.created.update(records_seeder.seed_records(first_plan, seed=plan.seed))
         first.counts.update(records_seeder.counts(first_plan))
-        first.created.update(academics_seeder.seed_academics(first_plan, seed=plan.seed))
-        first.counts.update(academics_seeder.counts(first_plan))
-    if first.outcome == "unchanged" and any(first.created.values()):
-        first.outcome = "updated"
+        # Every school (wave F15): exam schedule, progress cards, certificates and the CBSE
+        # disclosure, then attendance, marks, report cards, meetings and TC requests.
+        for school, school_plan in zip(summary.tenants, plan.tenants, strict=True):
+            school.created.update(academics_seeder.seed_academics(school_plan, seed=plan.seed))
+            school.counts.update(academics_seeder.counts(school_plan))
+            school.created.update(activity_seeder.seed_activity(school_plan))
+            school.counts.update(activity_seeder.counts(school_plan))
+    for school in summary.tenants:
+        if school.outcome == "unchanged" and any(school.created.values()):
+            school.outcome = "updated"
     if args.no_control_plane:
         return None
     control_plane = platform_seeder.seed_control_plane(

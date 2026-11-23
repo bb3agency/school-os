@@ -277,3 +277,60 @@ def test_FR_PLT_111_a_changed_known_field_or_a_new_schema_version_is_still_refus
     bad_value["health"] = {**bad_value["health"], "api": "sleeping"}
     assert _post(api, dep, bad_value).status_code == 422
     assert _post(api, dep, _payload(dep, schema_version=2)).status_code == 422
+
+
+# --- the per-deployment count (FR-PLT-130..132; lead decision D104) ---------------------------
+
+
+@pytest.mark.db
+def test_FR_PLT_130_131_the_deployment_shows_how_many_fields_the_last_heartbeat_had_ignored(
+    api: Api,
+    owner: Operator,
+    make_plan: Callable[..., uuid.UUID],
+    fleet_stores: fleet.FleetStores,
+) -> None:
+    dep = _dedicated(api, owner, make_plan)
+    path = f"/deployments/{dep['deployment_id']}"
+    before = api.call("GET", path, owner)
+    assert before.status_code == 200, before.text
+    assert before.json()["ignored_field_count"] is None  # no heartbeat yet
+
+    assert _post(api, dep, _newer(dep)).status_code == 200
+    seen = api.call("GET", path, owner).json()
+    assert seen["ignored_field_count"] == 5
+    listed = api.call("GET", "/deployments", owner, params={"tenant_id": dep["tenant_id"]})
+    assert [d["ignored_field_count"] for d in listed.json()["data"]] == [5]
+    # FR-PLT-131: the count only, never a field name or value.
+    with platform_session() as s:
+        kept: Any = s.execute(
+            text("SELECT last_heartbeat FROM platform.deployments WHERE id = :d"),
+            {"d": dep["deployment_id"]},
+        ).scalar_one()
+    assert kept[fleet.IGNORED_COUNT_KEY] == 5
+    for name in ("future_metric", "future_block", "mail", "p95_s", "next_meter", SECRET_VALUE):
+        assert name not in json.dumps(kept)
+        assert name not in json.dumps(seen)
+
+    # The next heartbeat from a host at the same release replaces it with 0.
+    _next_minute(fleet_stores)
+    assert _post(api, dep, _payload(dep)).status_code == 200
+    assert api.call("GET", path, owner).json()["ignored_field_count"] == 0
+
+
+def test_FR_PLT_131_a_host_field_can_never_be_mistaken_for_the_count() -> None:
+    """The count is kept under a name no host field can have: pydantic fields never start with
+    an underscore, and a host sending that name has it ignored like any other unknown name."""
+    assert fleet.IGNORED_COUNT_KEY.startswith("_")
+    assert all(not name.startswith("_") for name in HeartbeatIn.model_fields)
+    dep = {"deployment_id": str(uuid.uuid4()), "tenant_id": str(uuid.uuid4())}
+    body = _payload(dep)
+    body[fleet.IGNORED_COUNT_KEY] = 0
+    raw = json.dumps(body).encode()
+    model = HeartbeatIn.model_validate_json(raw)
+    assert fleet.IGNORED_COUNT_KEY not in model.model_dump()
+    assert host_compat.ignored_field_names(raw, model) == ["?"]
+    assert fleet.ignored_count_of(None) is None
+    assert fleet.ignored_count_of({"schema_version": 1}) is None
+    assert fleet.ignored_count_of({fleet.IGNORED_COUNT_KEY: 3}) == 3
+    assert fleet.ignored_count_of({fleet.IGNORED_COUNT_KEY: "3"}) is None
+    assert fleet.ignored_count_of({fleet.IGNORED_COUNT_KEY: True}) is None

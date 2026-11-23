@@ -580,6 +580,10 @@
       "measured": 267949,
       "budget": 294744
     },
+    "/[locale]/platform/jobs/[jobId]": {
+      "measured": 218772,
+      "budget": 240649
+    },
     "/[locale]/platform/operators": {
       "measured": 258386,
       "budget": 284225
@@ -603,6 +607,10 @@
     "/[locale]/platform/subscriptions": {
       "measured": 269906,
       "budget": 296897
+    },
+    "/[locale]/platform/subscriptions/[subscriptionId]": {
+      "measured": 263308,
+      "budget": 289638
     },
     "/[locale]/platform/support": {
       "measured": 261199,

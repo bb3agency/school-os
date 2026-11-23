@@ -90,6 +90,8 @@ test.describe("wave Q4 journey: admissions to leaving (stand-in IdP)", () => {
     await dialog.getByLabel("Child's full name").fill(Q4_TEXT.admittedChild);
     await dialog.getByLabel("Date of admission").fill("2026-06-10");
     await dialog.getByLabel("Section (optional)").selectOption(ACADEMICS_IDS.section9A);
+    // FR-ENQ-041 (wave F15): the parents' names from the register, so the TC is not blocked.
+    await dialog.getByLabel("Father's name").fill("Synthetic Father Rao");
     await dialog.getByLabel("Take the admission fee now").check();
     await dialog.getByLabel("Fee plan").selectOption(ACADEMICS_IDS.plan);
     await dialog.getByLabel("Amount received (₹)").fill("1000");
@@ -97,6 +99,14 @@ test.describe("wave Q4 journey: admissions to leaving (stand-in IdP)", () => {
     await expect(
       dialog.getByText(`Admission fee receipt ${ACADEMICS_TEXT.receiptNumber}`),
     ).toBeVisible();
+    const sent = (await (
+      await page.request.get(`${STAND_IN_API}/__e2e/academics/last-admit`)
+    ).json()) as Record<string, unknown>;
+    expect(sent).toMatchObject({
+      father_name: "Synthetic Father Rao",
+      mother_name: null,
+      guardian_name: null,
+    });
     await page.keyboard.press("Escape");
 
     // Back on the register within the cache's fresh window: the child is listed at once.

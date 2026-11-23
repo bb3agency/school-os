@@ -74,6 +74,12 @@ test.describe("wave F14 deployment page (stand-in IdP)", () => {
     await expect(page.getByText("2026.11.2")).toBeVisible();
     await expect(page.getByText("Upgrade to the target version pending")).toBeVisible();
     await expect(page.getByText("hbk_synthetic_next")).toBeVisible();
+    // FR-PLT-132: the stand-in deployment has no ignored-field count yet.
+    await expect(
+      page
+        .getByText("Fields ignored in the last heartbeat")
+        .locator("xpath=following-sibling::dd[1]"),
+    ).toHaveText("Not reported yet");
     await expect(page.getByText("104857600123")).toBeVisible();
     await expect(page.getByText("SHA256:synthetic-host-key")).toBeVisible();
     await expectNoAxeViolations(page, "deployment page");

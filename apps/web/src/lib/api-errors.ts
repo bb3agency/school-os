@@ -120,6 +120,18 @@ function isKnown(code: string | undefined): code is KnownApiCode {
   return code !== undefined && (KNOWN_API_CODES as readonly string[]).includes(code);
 }
 
+const DOCUMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * FR-DOC-012: the id of the file already in SchoolOS that a `duplicate_document` upload
+ * matched. The API gives it only when the caller can open that document; null otherwise.
+ */
+export function existingDocumentId(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "duplicate_document") return null;
+  const id = (error.problem as Record<string, unknown>).existing_document_id;
+  return typeof id === "string" && DOCUMENT_ID.test(id) ? id : null;
+}
+
 export function describeApiError(error: unknown): ApiErrorKind {
   if (error instanceof AuthRedirectError) return { kind: "redirecting" };
   if (error instanceof NotAvailableError) return { kind: "unavailable" };

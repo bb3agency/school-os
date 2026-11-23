@@ -54,6 +54,7 @@ import { DeploymentActions } from "./DeploymentActions";
 import { FilterCard, activeFilters, knownLabel } from "./FilterCard";
 import { FlagSwitch } from "./FlagSwitch";
 import { HeartbeatPill } from "./HeartbeatPill";
+import { jobHref } from "./jobs/data";
 import { Figure, Mono, MonoTime, TierTag } from "./pills";
 import { ShowMore } from "./ShowMore";
 import { AiQuotaAlerts } from "./AiQuotaAlerts";
@@ -1093,11 +1094,21 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
     {
       key: "resource",
       header: t("colResource"),
-      cell: (row) => (
-        <code className="font-mono text-xs">
-          {`${row.resource_type}${row.resource_id ? ` · ${row.resource_id.slice(0, 8)}` : ""}`}
-        </code>
-      ),
+      cell: (row) =>
+        // FR-PLT-119: a job event (the chain check, audit.verify_run) opens the job's page.
+        row.resource_type === "job" && row.resource_id ? (
+          <Link
+            href={jobHref(row.resource_id)}
+            className="inline-flex min-h-6 items-center font-mono text-xs text-primary underline underline-offset-4"
+            aria-label={t("openJob", { id: row.resource_id.slice(0, 8) })}
+          >
+            {`${row.resource_type} · ${row.resource_id.slice(0, 8)}`}
+          </Link>
+        ) : (
+          <code className="font-mono text-xs">
+            {`${row.resource_type}${row.resource_id ? ` · ${row.resource_id.slice(0, 8)}` : ""}`}
+          </code>
+        ),
     },
     {
       key: "summary",
@@ -1127,11 +1138,17 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
       {result ? (
         result.ok ? (
           <Alert tone="success" live title={t("verifyOk")}>
-            {t("verifyOkBody", { count: result.checked })}
+            {t("verifyOkBody", { count: result.checked })}{" "}
+            <Link href={jobHref(result.job_id)} className="underline underline-offset-4">
+              {t("viewJob")}
+            </Link>
           </Alert>
         ) : (
           <Alert tone="danger" live title={t("verifyFailed")}>
-            {t("verifyFailedBody", { seq: result.first_bad_seq ?? 0 })}
+            {t("verifyFailedBody", { seq: result.first_bad_seq ?? 0 })}{" "}
+            <Link href={jobHref(result.job_id)} className="underline underline-offset-4">
+              {t("viewJob")}
+            </Link>
           </Alert>
         )
       ) : null}
