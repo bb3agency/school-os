@@ -47,7 +47,7 @@ from app.circulars import service as circulars
 from app.core import pdf
 from app.core.config import get_settings
 from app.core.db import platform_session, tenant_session
-from app.knowledge import composition
+from app.knowledge import composition, gaps
 from app.knowledge.ingestion import hooks
 from app.messaging.providers.fake import STATE
 from app.messaging.sends import service as sends
@@ -101,7 +101,7 @@ PRIVATE = (
     "The quindecagon appraisal panel meets in the principal's office on Thursday."
 )
 QUESTION = "When must the library stock register be submitted?"
-HIDDEN_QUESTION = "When does the quindecagon appraisal panel meet?"
+HIDDEN_QUESTION = "Quindecagon appraisal panel?"
 
 
 @pytest.fixture
@@ -226,6 +226,56 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
     all_roles = [{"principal_type": "role", "principal_ref": r} for _kind, r in KB.ALL_ROLES_ACL]
 
     # --- 1. Upload, scan, versions, ACL and a restricted file ----------------------------------
+    # A principal-only paper first (ACL: the principal role), in two versions (FR-DOC-006).
+    up_p = upload(api, office, docx("Draft only."), DOCX, "appraisal.docx", purpose="policy")
+    private = register(
+        api,
+        office,
+        up_p["upload_id"],
+        "Synthetic appraisal schedule",
+        doc_type="policy",
+        acl=[{"principal_type": "role", "principal_ref": "principal"}],
+    )
+    drain(admin_engine, tid)
+    up_v2 = upload(
+        api, office, docx(PRIVATE), DOCX, "appraisal.docx", purpose="policy",
+        document_id=private["id"],
+    )  # fmt: skip
+    v2 = api.call(
+        office,
+        "POST",
+        f"/api/v1/documents/{private['id']}/versions",
+        json={"upload_id": up_v2["upload_id"]},
+    )
+    assert v2.status_code == 202, v2.text
+    assert "kb.version.ready" in drain(admin_engine, tid)
+    detail = api.call(office, "GET", f"/api/v1/documents/{private['id']}").json()
+    assert [v["version_no"] for v in detail["versions"]] == [2, 1]
+    assert detail["current_version"]["status"] == "ready"
+    assert api.call(class_teacher, "GET", f"/api/v1/documents/{private['id']}").status_code == 404
+
+    # A question about it: "not found" for the class teacher (nothing of it reaches them or the
+    # model, invariant 8), answered from version 2 for the principal.
+    _store, transport, _pdf = C.install()
+    KB.enable_ai(admin_engine, tid)
+    words, cited, done = ask(api, class_teacher, HIDDEN_QUESTION)
+    assert done["status"] == "not_found", (done, words, cited)
+    assert cited == []
+    assert "office on Thursday" not in words
+    assert all("office on Thursday" not in str(body) for body in transport.sent)
+    hidden_chip = f"sos://doc/{private['id']}/v2#p1"
+    assert (
+        api.call(
+            class_teacher, "GET", "/api/v1/knowledge/resolve", params={"source": hidden_chip}
+        ).status_code
+        == 404
+    )
+    words, cited, done = ask(api, principal, HIDDEN_QUESTION)
+    assert done["status"] == "answered", (done, words)
+    assert cited, words
+    assert all(c.startswith(f"sos://doc/{private['id']}/v2#p") for c in cited), cited
+
+    # The circular, for everyone.
     up = upload(api, office, docx(CIRCULAR), DOCX, "library-audit.docx", purpose="circular")
     doc = register(
         api,
@@ -265,19 +315,6 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
     assert c3_url.status_code == 403, c3_url.text
     assert api.call(principal, "GET", f"/api/v1/documents/{c3['id']}/download-url").status_code == 200
 
-    # A principal-only circular for the "not found" check below (ACL: principal role only).
-    up_p = upload(api, office, docx(PRIVATE), DOCX, "appraisal.docx", purpose="circular")
-    private = register(
-        api,
-        office,
-        up_p["upload_id"],
-        "Synthetic appraisal schedule",
-        doc_type="circular",
-        acl=[{"principal_type": "role", "principal_ref": "principal"}],
-    )
-    drain(admin_engine, tid)
-    assert chunk_count(admin_engine, private["id"]) >= 1
-
     # --- 3. The circular's reading → a task → its reminder → "What's due this week?" ----------
     circ = api.call(office, "GET", f"/api/v1/circulars/{doc_id}")
     assert circ.status_code == 200, circ.text
@@ -308,3 +345,103 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
     due_text = " ".join(r["content"][0]["text"] for r in transport.results)
     assert "Submit the library stock register" in due_text
     assert f"sos://task/{task['id']}" in [d["source"] for e, d in events if e == "citation"]
+
+    # --- 4. Ask the school ---------------------------------------------------------------------
+    # A grounded answer: every citation is a passage of the circular that the caller can see.
+    # (The office admin manages ACLs school-wide, so retrieval lets them see every document.)
+    words, cited, done = ask(api, office, QUESTION)
+    assert done["status"] == "answered", done
+    assert done["cited_sources"] == len(cited), done
+    assert any(c.startswith(f"sos://doc/{doc_id}/v1#p") for c in cited), (cited, words)
+    # The source chip resolves to the cited page of the document (US-2503, FR-KB-042).
+    chip = api.call(office, "GET", "/api/v1/knowledge/resolve", params={"source": cited[0]})
+    assert chip.status_code == 200, chip.text
+    assert chip.json()["href"].startswith(f"/documents/{doc_id}"), chip.json()
+
+    # Attendance counts and the compliance register through their read-only tools.
+    for tool, kind, href in (
+        ("get_attendance_summary", "attendance", "/attendance"),
+        ("list_compliance_status", "compliance", "/compliance"),
+    ):
+        _transport, events = R.ask_with(api, principal, tool, {})
+        tool_cited = [d["source"] for e, d in events if e == "citation"]
+        assert tool_cited, (tool, events)
+        assert all(c.startswith(f"sos://{kind}") for c in tool_cited), tool_cited
+        res = api.call(
+            principal, "GET", "/api/v1/knowledge/resolve", params={"source": tool_cited[0]}
+        )
+        assert res.status_code == 200, res.text
+        assert res.json()["href"] == href
+    C.install()
+    KB.enable_ai(admin_engine, tid)
+
+    # A verified answer quoting the circular is found first by the next asker (FR-KB-030).
+    due_quote = f"on or before {DUE:%d/%m/%Y}"
+    verified = api.call(
+        principal,
+        "POST",
+        "/api/v1/knowledge/verified-answers",
+        json={
+            "question": QUESTION,
+            "language": "en",
+            "answer_text": f"The library stock register is due on {DUE:%d/%m/%Y}.",
+            "citations": [{"source": f"sos://doc/{doc_id}/v1#p1", "cited_text": due_quote}],
+        },
+    )
+    assert verified.status_code == 201, verified.text
+    vid = verified.json()["id"]
+    _words, cited, _done = ask(api, school.people["office_staff"], QUESTION)
+    assert f"sos://verified/{vid}" in cited, cited
+
+    # The unanswered question becomes a knowledge gap (the knowledge.collect_gaps job); a
+    # verified answer written from the gap screen closes it.
+    with tenant_session(tid) as db:
+        assert gaps.collect(db).questions >= 1
+    listed = api.call(principal, "GET", "/api/v1/knowledge/gaps", params={"limit": 200})
+    assert listed.status_code == 200, listed.text
+    gap = next(g for g in listed.json()["data"] if "quindecagon" in g["question"].lower())
+    closed = api.call(
+        principal,
+        "POST",
+        f"/api/v1/knowledge/gaps/{gap['id']}/verified-answer",
+        json={
+            "question": gap["question"],
+            "language": "en",
+            "answer_text": "The appraisal panel meets on Thursday.",
+            "citations": [{"source": f"sos://doc/{private['id']}/v2#p1",
+                           "cited_text": "meets in the principal's office on Thursday"}],
+        },
+        headers={"If-Match": f'"{gap["version"]}"'},
+    )  # fmt: skip
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["resolution"] == "verified_answer"
+
+    # Usage: this month's answers for the school, counted by the control plane's collector,
+    # and the quota alert pulled into the owner's and principal's bells.
+    used = api.call(principal, "GET", "/api/v1/knowledge/usage")
+    assert used.status_code == 200, used.text
+    assert used.json()["state"] == "ok", used.json()
+    answers = used.json()["answers_used"]
+    assert answers is not None, used.json()
+    assert answers >= 3, used.json()
+    collected = usage.collect_tenant(tid, TODAY)
+    assert collected["ai_answers"] >= answers, collected
+    with platform_session() as pdb:
+        # What usage.check_ai_quota records once a bundle's included answers are crossed (the
+        # bundle set-up is the control plane's journey: tests/platform/test_ai_quota_alerts.py).
+        assert platform_repo.record_threshold(
+            pdb,
+            {
+                "tenant_id": tid,
+                "metric": usage.AI_QUOTA_METRIC,
+                "threshold": 80,
+                "period_start": TODAY.replace(day=1),
+                "usage_value": Decimal(answers),
+                "limit_value": Decimal(answers + 1),
+            },
+        )
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(quota_sync, "control_plane_here", lambda settings=None: True)
+        assert quota_sync.sync_school(tid) == 2
+    for who in (owner, principal):
+        assert any(n["resource_type"] == "plan_billing" for n in bell(api, who))
