@@ -2111,6 +2111,8 @@ A register of everyone who works at the school, including people who never sign 
 
 *As built (wave F8, 2026-11-15):* FR-STF-001..040 are built and tested (`apps/api/tests/staff/`, the authz matrix and BOLA suites through `tests/staff/support.py`, `apps/web/src/features/staff/staff.test.tsx`). Open items: the UDISE+ code lists are not checked against the DCF (`verified: false`); the privacy review of ADR-0067 has not happened; the Telugu strings are unreviewed (dormant while `SOS_TELUGU_ENABLED` is off).
 
+*Wave Q4 (journey people and compliance, 2026-11-23):* the register's menu entry shows only while the switch is on, so the switched-off state of FR-STF-039 could not be reached from the menu. The switch now also has its own entry, `/staff-register/settings` ("Staff register settings", `tenant.settings.manage`, `PATCH /tenant`), as the admissions desk and progress cards do, and turning it on or off renders the shell again so the register's entry appears or goes without a reload. *(Lead decision D103, PO to confirm.)* The owner still holds no `staff.read` (ADR-0067 decision 6; owner decision open).
+
 ### 3.47 Committees register (FR-CMT) (FC-05, ADR-0068, wave F8)
 
 The school's statutory and board-required committees with members, terms, meetings, minutes, composition hints and reminders (module `app/compliance`, `committees*.py`; migration `0123_committees`; docs/05 §16.13; docs/09 "Committees"; docs/08 §21). Lead defaults (wave F8, PO to confirm). Release gate: the privacy review in ADR-0068.

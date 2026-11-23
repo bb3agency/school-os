@@ -17719,6 +17719,11 @@
   },
   "staffRegister": {
     "nav": "Staff register",
+    "navSettings": "Staff register settings",
+    "settings": {
+      "title": "Staff register settings",
+      "description": "Turn the staff register on or off for your school."
+    },
     "title": "Staff register",
     "description": "Everyone who works at the school, with or without a SchoolOS login: teachers, office, drivers, ayahs, cooks and security.",
     "addButton": "Add a person",
