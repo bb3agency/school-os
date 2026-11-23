@@ -241,6 +241,39 @@ def test_backfill_dry_run_changes_nothing_and_apply_enqueues_and_audits(
     assert backfill.main(["--tenant", str(b.tenant_id), "--apply"]) == backfill.EXIT_REFUSED
 
 
+def test_FR_DEMO_044_backfill_unindexed_queues_only_documents_without_passages(
+    world: Any, admin_engine: Engine, runtime: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The demo seed's catch-up: ready documents scanned while knowledge was off are queued once;
+    indexed ones never; nothing at all while ``SOS_KB_ENABLED`` is off."""
+    b = world.b
+    waiting, version = K.text_document(admin_engine, b, BODY, acl=[("role", "owner")], ingest=False)
+    indexed, _ = K.text_document(admin_engine, b, BODY, acl=[("role", "owner")])
+
+    def queued(doc: uuid.UUID) -> list[dict[str, Any]]:
+        return [
+            e
+            for e in K.D.outbox_events(admin_engine, b.tenant_id, hooks.READY_EVENT)
+            if e["document_id"] == str(doc)
+        ]
+
+    off = runtime.settings.model_copy(update={"kb_enabled": False})
+    monkeypatch.setattr(backfill, "get_settings", lambda: off)
+    assert backfill.backfill_unindexed(b.tenant_id) == 0
+    assert queued(waiting) == []
+
+    on = runtime.settings.model_copy(update={"kb_enabled": True})
+    monkeypatch.setattr(backfill, "get_settings", lambda: on)
+    before = len(K.D.outbox_events(admin_engine, b.tenant_id, hooks.READY_EVENT))
+    count = backfill.backfill_unindexed(b.tenant_id)
+    assert count >= 1
+    assert queued(waiting) == [{"document_id": str(waiting), "version_id": str(version)}]
+    assert queued(indexed) == []
+    assert len(K.D.outbox_events(admin_engine, b.tenant_id, hooks.READY_EVENT)) == before + count
+    audits = W.audit_events(admin_engine, b.tenant_id, "kb.backfill.enqueued")
+    assert audits[-1]["summary"] == {"documents": count, "only_unindexed": True}
+
+
 def test_repository_latest_page_texts_reads_only_searchable_chunks(
     world: Any, admin_engine: Engine, runtime: Any
 ) -> None:
