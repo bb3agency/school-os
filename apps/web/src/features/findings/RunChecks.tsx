@@ -18,12 +18,10 @@ import { formatCount, formatDateTime } from "@/lib/format";
 import { formList } from "@/lib/forms";
 import { uuid } from "@/lib/validation";
 import { DQ_KEYS, useProfiles, useSectionOptions } from "./data";
+import { runPollDelay } from "@/lib/poll-delay";
 import type { DqRun, RunStatus } from "./types";
 
-/** Poll a queued/running check: 2 s, 3 s, 4.5 s … at most every 15 s (slow office links). */
-export function runPollDelay(attempt: number): number {
-  return Math.min(Math.round(2000 * 1.5 ** Math.max(0, attempt)), 15_000);
-}
+export { runPollDelay };
 
 export function isRunFinished(status: RunStatus): boolean {
   return status === "completed" || status === "failed";

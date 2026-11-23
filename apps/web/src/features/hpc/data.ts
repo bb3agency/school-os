@@ -2,7 +2,7 @@
 
 import type { ApiClient, components } from "@schoolos/api-client";
 import { useRef } from "react";
-import { runPollDelay } from "@/features/findings/RunChecks";
+import { runPollDelay } from "@/lib/poll-delay";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";

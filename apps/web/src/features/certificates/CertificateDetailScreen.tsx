@@ -14,7 +14,7 @@ import { Menu } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
-import { runPollDelay } from "@/features/findings/RunChecks";
+import { runPollDelay } from "@/lib/poll-delay";
 import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";

@@ -2,7 +2,7 @@
 
 import type { components } from "@schoolos/api-client";
 import { ApiError } from "@/lib/bff/query";
-import { runPollDelay } from "@/features/findings/RunChecks";
+import { runPollDelay } from "@/lib/poll-delay";
 
 /**
  * Tuition fee certificate for income tax (FM-06; FR-FEE-046..060). Issued only on request by
