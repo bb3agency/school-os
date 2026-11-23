@@ -6504,6 +6504,12 @@
       ],
       "school_wide": true
     },
+    "PUT /api/v1/tally/devices/{device_id}/auto-update": {
+      "any_of": [
+        "tally.device.manage"
+      ],
+      "school_wide": true
+    },
     "PUT /api/v1/tally/groups/selection": {
       "any_of": [
         "tally.configure"

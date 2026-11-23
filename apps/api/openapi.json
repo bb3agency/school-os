@@ -2914,6 +2914,37 @@
         "title": "AgentConfigOut",
         "type": "object"
       },
+      "AgentReleaseOut": {
+        "properties": {
+          "auto_update": {
+            "description": "Install automatically; false: notify only",
+            "title": "Auto Update",
+            "type": "boolean"
+          },
+          "check_interval_hours": {
+            "title": "Check Interval Hours",
+            "type": "integer"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseEnvelope"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The offered release, or null for none"
+          }
+        },
+        "required": [
+          "release",
+          "auto_update",
+          "check_interval_hours"
+        ],
+        "title": "AgentReleaseOut",
+        "type": "object"
+      },
       "AiBundleIn": {
         "additionalProperties": false,
         "properties": {
@@ -6027,6 +6058,22 @@
           }
         },
         "title": "AuditVerifyRequest",
+        "type": "object"
+      },
+      "AutoUpdateIn": {
+        "additionalProperties": false,
+        "description": "ADR-0079: whether this PC installs verified updates by itself (default off).",
+        "properties": {
+          "auto_update": {
+            "description": "true: install automatically; false: notify only",
+            "title": "Auto Update",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "auto_update"
+        ],
+        "title": "AutoUpdateIn",
         "type": "object"
       },
       "AutomaticOut": {
@@ -22149,6 +22196,11 @@
             ],
             "title": "Agent Version"
           },
+          "auto_update": {
+            "description": "Install verified updates automatically (off: the agent only notifies)",
+            "title": "Auto Update",
+            "type": "boolean"
+          },
           "enrolled_at": {
             "format": "date-time",
             "title": "Enrolled At",
@@ -22239,6 +22291,18 @@
             ],
             "title": "Tally Product"
           },
+          "update_available": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newer agent version SchoolOS offers this active agent, else null",
+            "title": "Update Available"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -22257,6 +22321,8 @@
           "last_sync_at",
           "silent",
           "outdated",
+          "auto_update",
+          "update_available",
           "version"
         ],
         "title": "DeviceOut",
@@ -63194,6 +63260,37 @@
           "enabled"
         ],
         "title": "RelayRouteOut",
+        "type": "object"
+      },
+      "ReleaseEnvelope": {
+        "description": "The signed release envelope, relayed unchanged; the agent verifies it (ADR-0079).",
+        "properties": {
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "manifest": {
+            "description": "base64 of the manifest JSON bytes",
+            "title": "Manifest",
+            "type": "string"
+          },
+          "signature": {
+            "description": "base64 Ed25519 signature over context + manifest",
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "key_id",
+          "manifest",
+          "signature"
+        ],
+        "title": "ReleaseEnvelope",
         "type": "object"
       },
       "RemarkDraftOut": {
@@ -105751,6 +105848,52 @@
           }
         },
         "summary": "Rotate Key",
+        "tags": [
+          "tally-agent"
+        ]
+      }
+    },
+    "/api/v1/edge/tally/release": {
+      "get": {
+        "description": "The signed agent release SchoolOS offers (or null) and whether this PC installs updates\nautomatically (ADR-0079). The agent verifies the Ed25519 signature with its pinned key and\nthe MSI's SHA-256 before anything runs, and never installs an older version.",
+        "operationId": "agent_release_api_v1_edge_tally_release_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentReleaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Agent Release",
         "tags": [
           "tally-agent"
         ]
@@ -156010,6 +156153,84 @@
           }
         },
         "summary": "List Devices",
+        "tags": [
+          "tally"
+        ]
+      }
+    },
+    "/api/v1/tally/devices/{device_id}/auto-update": {
+      "put": {
+        "description": "Switch automatic updates for one Tally agent (``tally.device.manage``, recent MFA\nsign-in; ``If-Match``; ADR-0079). Off by default: the agent only reports that an update is\navailable. On: it downloads a release signed with the pinned SchoolOS release key, checks its\nSHA-256 and installs it; never an older version. 409 ``already_revoked``.",
+        "operationId": "set_auto_update_api_v1_tally_devices__device_id__auto_update_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Auto Update",
         "tags": [
           "tally"
         ]

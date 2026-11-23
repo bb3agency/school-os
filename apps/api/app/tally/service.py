@@ -60,6 +60,7 @@ from app.core.records import RecordTable
 from app.notifications import service as notifications
 from app.students import service as students
 from app.students.schemas import SearchFilters, StudentSummary
+from app.tally import release as releases
 from app.tally import repository as repo
 from app.tally.agent_auth import AgentCaller, EnrolmentCaller
 from app.tally.config import rules, version_tuple
@@ -67,6 +68,8 @@ from app.tally.models import Bill, Device, Group, Party
 from app.tally.schemas import (
     MAX_AMOUNT,
     AgentConfigOut,
+    AgentReleaseOut,
+    AutoUpdateIn,
     CatalogIn,
     CatalogOut,
     ClassDuesOut,
@@ -86,6 +89,7 @@ from app.tally.schemas import (
     LinkFilter,
     PartyDetail,
     PartyOut,
+    ReleaseEnvelope,
     StudentDuesOut,
     SyncIn,
     SyncOut,
@@ -251,6 +255,10 @@ def _device_out(device: Device, now: dt.datetime) -> DeviceOut:
         last_sync_at=device.last_sync_at,
         silent=device.status == "active" and last < _silent_before(now),
         outdated=device.status == "active" and _outdated(device.agent_version),
+        auto_update=device.auto_update,
+        update_available=(
+            releases.update_available(device.agent_version) if device.status == "active" else None
+        ),
         version=device.version,
     )
 
@@ -296,6 +304,43 @@ def revoke_device(
         summary={},
     )
     log.info("tally.device.revoked", resource_type="tally_device", resource_id=device_id)
+    return _device_out(device, now)
+
+
+def set_auto_update(
+    session: Session,
+    ctx: UserContext,
+    device_id: uuid.UUID,
+    expected_version: int,
+    data: AutoUpdateIn,
+) -> DeviceOut:
+    """Switch automatic updates for one agent (FR-TALLY-055; ADR-0079). Off by default: the
+    agent then only reports that an update is available. Audited in the same transaction."""
+    _require_on(session, ctx)
+    device = repo.get_device(session, device_id, lock=True)
+    if device is None:
+        raise NotFound("Tally agent not found")
+    if device.version != expected_version:
+        raise PreconditionFailed()
+    if device.status == "revoked":
+        raise Conflict("This Tally agent is revoked.", code="already_revoked")
+    now = _now()
+    if device.auto_update != data.auto_update:
+        device = repo.update_device(
+            session, device_id, {"auto_update": data.auto_update, "updated_at": now}
+        )
+        audit.record(
+            session,
+            action="tally.device.auto_update_changed",
+            resource_type="tally_device",
+            resource_id=device_id,
+            summary={"auto_update": data.auto_update},
+        )
+        log.info(
+            "tally.device.auto_update_changed",
+            resource_type="tally_device",
+            resource_id=device_id,
+        )
     return _device_out(device, now)
 
 
@@ -936,6 +981,20 @@ def agent_config(caller: AgentCaller) -> AgentConfigOut:
     with tenant_session(caller.tenant_id) as session:
         _touch(session, _active_device(session, caller), caller, now)
         return _config_out(session, now)
+
+
+def agent_release(caller: AgentCaller) -> AgentReleaseOut:
+    """The release SchoolOS offers (FR-TALLY-046; ADR-0079) and this agent's automatic-update
+    switch. The envelope is relayed unchanged; the agent verifies it with its pinned keys."""
+    now = _now()
+    with tenant_session(caller.tenant_id) as session:
+        device = _touch(session, _active_device(session, caller), caller, now)
+        offered = releases.offered()
+        return AgentReleaseOut(
+            release=ReleaseEnvelope(**offered.envelope) if offered is not None else None,
+            auto_update=device.auto_update,
+            check_interval_hours=rules().updates.check_interval_hours,
+        )
 
 
 def put_catalog(caller: AgentCaller, data: CatalogIn) -> CatalogOut:

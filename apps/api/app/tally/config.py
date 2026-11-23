@@ -43,6 +43,7 @@ class RateLimits(_Model):
     catalog: int = Field(ge=1, le=3600)
     sync: int = Field(ge=1, le=3600)
     key_rotation: int = Field(ge=1, le=86400)
+    release: int = Field(ge=1, le=86400)
 
 
 class SyncRules(_Model):
@@ -50,6 +51,13 @@ class SyncRules(_Model):
     max_parties: int = Field(ge=1, le=20000)
     max_groups: int = Field(ge=1, le=2000)
     min_agent_version: str = Field(pattern=VERSION_PATTERN)
+
+
+class UpdateRules(_Model):
+    """ADR-0079: the release keys (also pinned in the agent) and the agent's check interval."""
+
+    public_keys: dict[str, str] = Field(default_factory=dict)
+    check_interval_hours: int = Field(ge=1, le=168)
 
 
 class SilenceRules(_Model):
@@ -101,6 +109,7 @@ class TallyRules(_Model):
     signing: SigningRules
     rate_limits_seconds: RateLimits
     sync: SyncRules
+    updates: UpdateRules
     silence: SilenceRules
     retention: RetentionRules
     mapping: MappingRules
