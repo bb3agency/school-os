@@ -85,6 +85,8 @@ function device(overrides: Partial<Device> = {}): Device {
     last_sync_at: "2026-09-29T04:30:00Z",
     silent: false,
     outdated: false,
+    auto_update: false,
+    update_available: null,
     version: 2,
     ...overrides,
   };
@@ -298,6 +300,37 @@ describe("connector screen (US-1801, US-1802, US-1803; FR-TALLY-001/002/004/009)
     );
     const call = stub.callsTo(`POST /bff/api/v1/tally/devices/${DEVICE}/revoke`)[0];
     expect(call?.headers.get("If-Match")).toBe('W/"2"');
+  });
+
+  it("says when an update is available and is notify-only by default (ADR-0079)", async () => {
+    signedIn([DEVICE_MANAGE]);
+    connectorOn();
+    stub.routes["GET /bff/api/v1/tally/devices"] = () =>
+      Response.json([device({ update_available: "0.2.0" })]);
+    renderWithIntl(<TallyConnectorScreen />);
+    expect(
+      await screen.findByText(en.devices.updateAvailable.replace("{version}", "0.2.0")),
+    ).toBeInTheDocument();
+    expect(screen.getByText(en.devices.updatesNotify)).toBeInTheDocument();
+  });
+
+  it("switches automatic updates on with If-Match and a recent MFA sign-in (FR-TALLY-055)", async () => {
+    signedIn([DEVICE_MANAGE]);
+    connectorOn();
+    stub.routes[`PUT /bff/api/v1/tally/devices/${DEVICE}/auto-update`] = () =>
+      Response.json(device({ auto_update: true, version: 3 }));
+    renderWithIntl(<TallyConnectorScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: en.devices.autoOn }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(en.devices.autoOnBody)).toBeInTheDocument();
+    expect(within(dialog).getByText(en.devices.autoOnConsequence)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: en.devices.autoOn }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/tally/devices/${DEVICE}/auto-update`)).toHaveLength(1),
+    );
+    const call = stub.callsTo(`PUT /bff/api/v1/tally/devices/${DEVICE}/auto-update`)[0];
+    expect(call?.headers.get("If-Match")).toBe('W/"2"');
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ auto_update: true });
   });
 
   it("lets the accountant choose the ledger groups, keyboard only", async () => {
