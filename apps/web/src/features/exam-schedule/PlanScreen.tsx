@@ -113,7 +113,11 @@ function Duties({ plan }: { plan: SeatingPlan }) {
         plan,
         Object.entries(chosen).map(([room_id, membership_ids]) => ({ room_id, membership_ids })),
       ),
-    { onSuccess: (out) => queryClient.setQueryData(EXAM_KEYS.plan(plan.id), out) },
+    {
+      // "Your invigilation duties" (FR-EXM-036) of whoever saves may have changed too.
+      invalidate: [EXAM_KEYS.mine],
+      onSuccess: (out) => queryClient.setQueryData(EXAM_KEYS.plan(plan.id), out),
+    },
   );
   const items = people.data?.items ?? [];
   return (

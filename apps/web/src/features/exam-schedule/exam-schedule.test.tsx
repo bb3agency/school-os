@@ -257,6 +257,21 @@ describe("exam schedule screens (FR-EXM-046)", () => {
     );
   });
 
+  it("saving invigilators refreshes the saver's own duties (FR-EXM-034, FR-EXM-036)", async () => {
+    school(["exam.schedule.read", "exam.schedule.manage"]);
+    stub.routes[`PUT /bff/api/v1/seating-plans/${PLAN}/invigilators`] = () =>
+      Response.json({ ...PLAN_VIEW, version: 5 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // "Your invigilation duties", read on the exam list and still fresh.
+    client.setQueryData(EXAM_KEYS.mine, { items: [] });
+    renderWithIntl(<PlanScreen planId={PLAN} />, { queryClient: client });
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Save invigilators" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/seating-plans/${PLAN}/invigilators`)).toHaveLength(1),
+    );
+    await waitFor(() => expect(client.getQueryState(EXAM_KEYS.mine)?.isInvalidated).toBe(true));
+  });
+
   it("swaps two students with the keyboard and the plan's version", async () => {
     school(["exam.schedule.read", "exam.schedule.manage"]);
     stub.routes[`POST /bff/api/v1/seating-plans/${PLAN}/seat-moves`] = () =>
