@@ -54,10 +54,27 @@ the key). The service syncs every 30 minutes and rotates its key every 90 days (
 
 ## Upgrade
 
-No auto-update. When SchoolOS says the agent is outdated (`min_agent_version`), run the new MSI as
+By hand: when SchoolOS says an update is available (Tally connector screen, or
+`tally-agent.cmd status`) or that the agent is outdated (`min_agent_version`), run the new MSI as
 an administrator: it stops the service, replaces the program files, and starts it again.
 Enrolment, configuration and the key in `ProgramData` are kept. Installing an older MSI over a
 newer one is refused.
+
+Signed updates (ADR-0079). Once a day the agent asks SchoolOS which release is offered. It trusts
+a release only when its manifest is signed with the SchoolOS release key pinned in this program
+(`sos_edge_agent/release_keys.py`; **none is pinned yet**, so nothing is trusted) and it is newer
+than the installed version. By default it only reports the update. When the school's owner
+switches "Install updates automatically" on for this PC, the service downloads the MSI into
+`C:\ProgramData\SchoolOS\TallyAgent-updates` and keeps it only when its SHA-256 matches; the
+scheduled task **SchoolOS\Tally agent update** (SYSTEM, daily 03:30) runs
+`tally-agent-update.cmd`, which checks the signature, version and hash again on a private copy
+and installs it. An administrator may run `tally-agent-update.cmd` from an elevated prompt to
+install a downloaded update at once.
+
+Rollback: the MSI applied last and the one before are kept in
+`C:\ProgramData\SchoolOS\TallyAgent-apply\kept\` (`installed`, `previous`). Switch automatic
+updates off on SchoolOS, uninstall the agent (its data stays), check the kept MSI's SHA-256
+against the release's `.sha256`, and install it as an administrator.
 
 ## Uninstall
 

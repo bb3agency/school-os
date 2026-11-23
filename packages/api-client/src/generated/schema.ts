@@ -5082,6 +5082,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/edge/tally/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Release
+         * @description The signed agent release SchoolOS offers (or null) and whether this PC installs updates
+         *     automatically (ADR-0079). The agent verifies the Ed25519 signature with its pinned key and
+         *     the MSI's SHA-256 before anything runs, and never installs an older version.
+         */
+        get: operations["agent_release_api_v1_edge_tally_release_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/edge/tally/syncs": {
         parameters: {
             query?: never;
@@ -17986,6 +18008,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tally/devices/{device_id}/auto-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Auto Update
+         * @description Switch automatic updates for one Tally agent (``tally.device.manage``, recent MFA
+         *     sign-in; ``If-Match``; ADR-0079). Off by default: the agent only reports that an update is
+         *     available. On: it downloads a release signed with the pinned SchoolOS release key, checks its
+         *     SHA-256 and installs it; never an older version. 409 ``already_revoked``.
+         */
+        put: operations["set_auto_update_api_v1_tally_devices__device_id__auto_update_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tally/devices/{device_id}/revoke": {
         parameters: {
             query?: never;
@@ -20124,6 +20169,18 @@ export interface components {
             /** Sync Interval Minutes */
             sync_interval_minutes: number;
         };
+        /** AgentReleaseOut */
+        AgentReleaseOut: {
+            /**
+             * Auto Update
+             * @description Install automatically; false: notify only
+             */
+            auto_update: boolean;
+            /** Check Interval Hours */
+            check_interval_hours: number;
+            /** @description The offered release, or null for none */
+            release: components["schemas"]["ReleaseEnvelope"] | null;
+        };
         /** AiBundleIn */
         AiBundleIn: {
             /**
@@ -22004,6 +22061,17 @@ export interface components {
              * @description 0 until the school first saves the switch.
              */
             version: number;
+        };
+        /**
+         * AutoUpdateIn
+         * @description ADR-0079: whether this PC installs verified updates by itself (default off).
+         */
+        AutoUpdateIn: {
+            /**
+             * Auto Update
+             * @description true: install automatically; false: notify only
+             */
+            auto_update: boolean;
         };
         /**
          * BatchCreate
@@ -27825,6 +27893,11 @@ export interface components {
             /** Agent Version */
             agent_version: string | null;
             /**
+             * Auto Update
+             * @description Install verified updates automatically (off: the agent only notifies)
+             */
+            auto_update: boolean;
+            /**
              * Enrolled At
              * Format: date-time
              */
@@ -27861,6 +27934,11 @@ export interface components {
             status: "active" | "revoked";
             /** Tally Product */
             tally_product: string | null;
+            /**
+             * Update Available
+             * @description The newer agent version SchoolOS offers this active agent, else null
+             */
+            update_available: string | null;
             /** Version */
             version: number;
         };
@@ -43616,6 +43694,26 @@ export interface components {
             tenant_id: string;
             /** Waba Id */
             waba_id?: string | null;
+        };
+        /**
+         * ReleaseEnvelope
+         * @description The signed release envelope, relayed unchanged; the agent verifies it (ADR-0079).
+         */
+        ReleaseEnvelope: {
+            /** Format */
+            format: string;
+            /** Key Id */
+            key_id: string;
+            /**
+             * Manifest
+             * @description base64 of the manifest JSON bytes
+             */
+            manifest: string;
+            /**
+             * Signature
+             * @description base64 Ed25519 signature over context + manifest
+             */
+            signature: string;
         };
         /** RemarkDraftOut */
         RemarkDraftOut: {
@@ -63965,6 +64063,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeyRotationOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agent_release_api_v1_edge_tally_release_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentReleaseOut"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -94735,6 +94866,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceOut"][];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_auto_update_api_v1_tally_devices__device_id__auto_update_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */

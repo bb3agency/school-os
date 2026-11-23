@@ -22,6 +22,7 @@ rate_limits_seconds:            # at most one accepted request per device and wi
   catalog: 60
   sync: 240
   key_rotation: 3600
+  release: 600                  # ADR-0079: the agent asks once a day
 sync:
   interval_minutes: 30          # told to the agent in /config
   max_parties: 5000
@@ -31,6 +32,14 @@ silence:
   notify_after_hours: 48        # in-app notification when an active agent has not called since
 retention:
   sync_days: 400                # sync records (counts only) older than this are deleted
+# Signed update channel of the edge agent (ADR-0079; FR-TALLY-046..060). The release envelope
+# offered to agents is agent_release.json next to this file (null: none offered), copied there
+# from a release in a reviewed change. SchoolOS cannot forge one: the agent verifies the Ed25519
+# signature with the keys pinned in its own code (apps/edge-agent/sos_edge_agent/release_keys.py,
+# kept equal to the map below by a test). Empty map: no release key yet, nothing is offered.
+updates:
+  public_keys: {}               # key id -> base64 raw 32-byte Ed25519 public key
+  check_interval_hours: 24      # told to the agent with each answer
 mapping:
   max_candidates: 5             # students suggested for an unlinked ledger (a person links)
 # FM-03 voucher export file and ledger-vs-Tally check (FR-TALLY-011..030). SchoolOS never writes

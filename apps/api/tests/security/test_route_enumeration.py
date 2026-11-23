@@ -65,6 +65,7 @@ EDGE_AGENT = {
     ("PUT", "/api/v1/edge/tally/catalog"): "signature",
     ("POST", "/api/v1/edge/tally/syncs"): "signature",
     ("POST", "/api/v1/edge/tally/key-rotation"): "signature",
+    ("GET", "/api/v1/edge/tally/release"): "signature",  # ADR-0079
 }
 EDGE_AGENT_PSEUDO_PERMISSION = "tally.agent"
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}

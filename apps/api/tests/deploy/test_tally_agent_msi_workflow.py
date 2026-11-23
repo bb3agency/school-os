@@ -78,10 +78,11 @@ def test_D69_signing_only_with_the_secrets_otherwise_named_unsigned() -> None:
     unsigned = _step("unsigned")
     assert unsigned["if"] == "env.SIGNING_ENABLED != 'true'"
     assert "-x64-unsigned.msi" in unsigned["run"]
-    # Only the signing step sees the secrets, through its env (never inline in a script).
+    # Only the two signing steps see the secrets, through their env (never inline in a script).
+    manifest = _step("Release manifest")
     for step in _steps():
         assert "secrets." not in step.get("run", "")
-        if step.get("name") != sign["name"]:
+        if step.get("name") not in (sign["name"], manifest["name"]):
             assert "secrets." not in str(step.get("env", {}))
 
 
@@ -91,3 +92,28 @@ def test_D69_no_secret_is_echoed() -> None:
         if re.search(r"\b(echo|Write-(Output|Host))\b", line):
             assert "CERT_" not in line, line
     assert "Out-Null" in next(line for line in run.splitlines() if "signtool.FullName sign" in line)
+
+
+def test_ADR_0079_the_release_manifest_is_signed_only_with_the_key_and_a_signed_msi() -> None:
+    enabled = _job()["env"]["MANIFEST_ENABLED"]
+    for part in (
+        "secrets.TALLY_AGENT_RELEASE_SIGNING_KEY != ''",
+        "vars.TALLY_AGENT_RELEASE_KEY_ID != ''",
+        "vars.TALLY_AGENT_DOWNLOAD_BASE_URL != ''",
+    ):
+        assert part in enabled
+    step = _step("Release manifest")
+    assert step["if"] == "env.SIGNING_ENABLED == 'true' && env.MANIFEST_ENABLED == 'true'"
+    assert (
+        step["env"]["SOS_RELEASE_SIGNING_KEY"] == "${{ secrets.TALLY_AGENT_RELEASE_SIGNING_KEY }}"
+    )
+    assert "apps/edge-agent/installer/release_manifest.py sign --msi $env:MSI" in step["run"]
+    assert "uv run --locked --package sos-edge-agent" in step["run"]
+    for line in step["run"].splitlines():
+        if re.search(r"\b(echo|Write-(Output|Host))\b", line):
+            assert "SOS_RELEASE_SIGNING_KEY" not in line, line
+    skipped = _step("No release manifest")
+    assert skipped["if"] == "env.SIGNING_ENABLED != 'true' || env.MANIFEST_ENABLED != 'true'"
+    assert "::warning::" in skipped["run"]
+    upload = _step("Upload the MSI")
+    assert "dist/tally-agent/release.json" in upload["with"]["path"]

@@ -56,6 +56,8 @@ class Device(Base):
     last_seen_at: Mapped[dt.datetime | None]
     last_sync_at: Mapped[dt.datetime | None]
     silent_notified_at: Mapped[dt.datetime | None]
+    # ADR-0079 (0142_f16_edge): install verified updates automatically; off = notify only.
+    auto_update: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"))

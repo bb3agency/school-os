@@ -32,6 +32,8 @@ from app.tally.agent_auth import (
 )
 from app.tally.schemas import (
     AgentConfigOut,
+    AgentReleaseOut,
+    AutoUpdateIn,
     CatalogIn,
     CatalogOut,
     ConnectorStatus,
@@ -110,6 +112,25 @@ def revoke_device(
     """Revoke a Tally agent at once (``tally.device.manage``, recent MFA sign-in; ``If-Match``).
     Its keys are erased; synced data stays until offboarding. 409 ``already_revoked``."""
     out = service.revoke_device(db, ctx, device_id, version)
+    response.headers["ETag"] = etag(out.version)
+    return out
+
+
+@router.put("/devices/{device_id}/auto-update", response_model=DeviceOut)
+def set_auto_update(
+    ctx: DeviceManager,
+    db: TenantDB,
+    body: AutoUpdateIn,
+    *,
+    device_id: uuid.UUID,
+    version: IfMatch,
+    response: Response,
+) -> DeviceOut:
+    """Switch automatic updates for one Tally agent (``tally.device.manage``, recent MFA
+    sign-in; ``If-Match``; ADR-0079). Off by default: the agent only reports that an update is
+    available. On: it downloads a release signed with the pinned SchoolOS release key, checks its
+    SHA-256 and installs it; never an older version. 409 ``already_revoked``."""
+    out = service.set_auto_update(db, ctx, device_id, version, body)
     response.headers["ETag"] = etag(out.version)
     return out
 
@@ -217,6 +238,16 @@ def agent_config(
 ) -> AgentConfigOut:
     """The company and ledger groups to read, the sync interval and the minimum agent version."""
     return service.agent_config(caller)
+
+
+@agent_router.get("/release", response_model=AgentReleaseOut)
+def agent_release(
+    caller: Annotated[AgentCaller, Depends(require_edge_agent_signature("release"))],
+) -> AgentReleaseOut:
+    """The signed agent release SchoolOS offers (or null) and whether this PC installs updates
+    automatically (ADR-0079). The agent verifies the Ed25519 signature with its pinned key and
+    the MSI's SHA-256 before anything runs, and never installs an older version."""
+    return service.agent_release(caller)
 
 
 @agent_router.put("/catalog", response_model=CatalogOut)

@@ -305,6 +305,11 @@ class SchoolOSClient:
     def rotate_key(self) -> dict[str, Any]:
         return self.signed("POST", "/key-rotation")
 
+    def get_release(self) -> dict[str, Any]:
+        """The release SchoolOS offers (a signed envelope or null) and whether this PC installs
+        automatically (ADR-0079). The agent verifies the envelope itself."""
+        return self.signed("GET", "/release")
+
 
 # --- Tally ----------------------------------------------------------------------------------------
 
