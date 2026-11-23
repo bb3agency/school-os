@@ -159,6 +159,7 @@ not repeated here.
 | D99 | The synthetic seed creates the first platform owner and fleet rows on an empty local database | docs/03 §3.74 |
 | D100 | Synthetic seed for the remaining empty screens: the drill incident's second confirmation is left open (a freshly seeded operator can never be the second approver); the synthetic plan keeps no CBSE school, so the disclosure screen is empty on a default seed | docs/03 §3.76 (FR-SEED-013..023 and the "As built" note) |
 | D101 | Operator deployment page: read-only with `platform.fleet.read`; the WhatsApp relay shown with counts only; edit, key rotation, decommission and the relay switch stay on their existing screens; no access shows a plain message and makes no call | docs/03 §3.78 (FR-PLT-115..117) |
+| D104 | Ignored heartbeat fields per deployment: the latest heartbeat's count only (not a running total, never names), kept in the stored last heartbeat (no column), shown on the deployment page with "upgrade the control plane first"; relay pulls are not counted | docs/03 §3.69 (FR-PLT-130..132) |
 
 ## Web app, performance and quality
 

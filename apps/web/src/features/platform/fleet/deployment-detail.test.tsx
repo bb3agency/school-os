@@ -160,6 +160,33 @@ describe("deployment page (FR-PLT-115..117)", () => {
     expect(stub.callsTo(RELAY)).toHaveLength(0);
   });
 
+  it("FR-PLT-132: shows how many fields the last heartbeat had ignored, and what to do", async () => {
+    setPermissions(["platform.fleet.read"]);
+    stub.routes[DETAIL] = () => Response.json({ ...DEDICATED, ignored_field_count: 5 });
+    stub.routes[RELAY] = () => Response.json(RELAY_ON);
+    const { unmount } = renderWithIntl(<DeploymentDetailScreen deploymentId={DEP} />);
+    const label = await screen.findByText(fm.ignoredFields);
+    expect(label.nextElementSibling).toHaveTextContent("5");
+    expect(screen.getByText(fm.ignoredFieldsNewerHost)).toBeInTheDocument();
+    unmount();
+
+    stub.routes[DETAIL] = () => Response.json({ ...DEDICATED, ignored_field_count: 0 });
+    const second = renderWithIntl(<DeploymentDetailScreen deploymentId={DEP} />);
+    expect((await screen.findByText(fm.ignoredFields)).nextElementSibling).toHaveTextContent(
+      fm.ignoredFieldsNone,
+    );
+    expect(screen.queryByText(fm.ignoredFieldsNewerHost)).not.toBeInTheDocument();
+    second.unmount();
+
+    // Before the first heartbeat that kept the count (or from an older API: no field at all).
+    stub.routes[DETAIL] = () => Response.json(DEDICATED);
+    renderWithIntl(<DeploymentDetailScreen deploymentId={DEP} />);
+    expect((await screen.findByText(fm.ignoredFields)).nextElementSibling).toHaveTextContent(
+      fm.ignoredFieldsUnknown,
+    );
+    expect(screen.queryByText(fm.ignoredFieldsNewerHost)).not.toBeInTheDocument();
+  });
+
   it("says so and asks nothing without platform.fleet.read", async () => {
     setPermissions(["platform.tenants.read"]);
     renderWithIntl(<DeploymentDetailScreen deploymentId={DEP} />);

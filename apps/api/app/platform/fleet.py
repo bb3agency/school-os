@@ -91,6 +91,28 @@ HEADER_SIGNATURE_V2 = "X-SOS-Signature-V2"
 REQUEST = "req"
 ANSWER = "ans"
 _REJECTED = "Heartbeat rejected"
+# FR-PLT-130..132 (lead decision D104): how many fields the control plane ignored in the last
+# accepted heartbeat, kept in ``last_heartbeat`` under a name no host field can have (pydantic
+# fields never start with an underscore; a host sending it has it ignored like any unknown name).
+# A count only: the names stay in the log line (FR-PLT-108), the values nowhere.
+IGNORED_COUNT_KEY = "_ignored_field_count"
+
+
+def ignored_count_of(last_heartbeat: Mapping[str, Any] | None) -> int | None:
+    """The ignored-field count of the stored last heartbeat; ``None`` when there is none yet or it
+    was accepted before the count was kept."""
+    if not isinstance(last_heartbeat, Mapping):
+        return None
+    value = last_heartbeat.get(IGNORED_COUNT_KEY)
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
+def _deployment_out(row: Mapping[Any, Any]) -> DeploymentOut:
+    return DeploymentOut.model_validate(
+        {**row, "ignored_field_count": ignored_count_of(row.get("last_heartbeat"))}
+    )
 
 
 # --- deployments ------------------------------------------------------------------------------
@@ -111,7 +133,7 @@ def list_deployments(
         conds.append(m.deployments.c.tenant_id == tenant_id)
     with platform_session() as s:
         rows = repo.list_rows(s, m.deployments, *conds, limit=limit, cursor=parse_cursor(cursor))
-    items = [DeploymentOut.model_validate(dict(r)) for r in rows[:limit]]
+    items = [_deployment_out(r) for r in rows[:limit]]
     return items, (str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
 
@@ -120,7 +142,7 @@ def get_deployment(deployment_id: uuid.UUID) -> DeploymentOut:
         row = repo.get(s, m.deployments, deployment_id)
     if row is None:
         raise NotFound("Deployment not found")
-    return DeploymentOut.model_validate(dict(row))
+    return _deployment_out(row)
 
 
 def versions() -> list[FleetVersionOut]:
@@ -156,7 +178,7 @@ def update_deployment(
             {"fields": sorted(values)},
             tenant_id=row["tenant_id"],
         )
-        return DeploymentOut.model_validate(dict(row))
+        return _deployment_out(row)
 
 
 def rotate_key(actor: Actor, deployment_id: uuid.UUID, *, wrapper: KeyWrapper) -> HeartbeatKeyOut:
@@ -237,7 +259,7 @@ def decommission(actor: Actor, deployment_id: uuid.UUID) -> DeploymentOut:
             {},
             tenant_id=row["tenant_id"],
         )
-        return DeploymentOut.model_validate(dict(row))
+        return _deployment_out(row)
 
 
 def _promoted(row: Mapping[Any, Any]) -> dict[str, Any]:
@@ -285,6 +307,8 @@ class VerifiedHeartbeat:
     # The key that verified the request signs the answer (ADR-0058). Never logged or shown.
     key_id: str = ""
     key: bytes = field(default=b"", repr=False)
+    # FR-PLT-130: how many fields of the raw body validation ignored (names only in the log).
+    ignored_fields: int = 0
 
 
 def sign(key: bytes, timestamp: str, body: bytes) -> str:
@@ -415,7 +439,7 @@ def verify_heartbeat(
     if payload.deployment_id != dep["id"] or payload.tenant_id != dep["tenant_id"]:
         raise _reject("id_mismatch")
     # FR-PLT-107, FR-PLT-108: fields of a newer host were ignored (names logged, never values).
-    host_compat.log_ignored_fields(
+    ignored = host_compat.log_ignored_fields(
         "fleet.heartbeat.unknown_fields", body, payload, tenant_id=str(dep["tenant_id"])
     )
     if not stores.nonces.claim(
@@ -428,7 +452,7 @@ def verify_heartbeat(
             "One heartbeat per minute per deployment.",
             retry_after_s=int(cfg["rate_limit_seconds"]),
         )
-    return VerifiedHeartbeat(dep, payload, key_id=key_id, key=key)
+    return VerifiedHeartbeat(dep, payload, key_id=key_id, key=key, ignored_fields=ignored)
 
 
 class RequireFleetSignature:
@@ -524,7 +548,10 @@ def accept_heartbeat(verified: VerifiedHeartbeat, *, at: dt.datetime | None = No
         dep = must(dep)
         values: dict[str, Any] = {
             "last_heartbeat_at": current,
-            "last_heartbeat": json.loads(payload.model_dump_json()),
+            "last_heartbeat": {
+                **json.loads(payload.model_dump_json()),
+                IGNORED_COUNT_KEY: verified.ignored_fields,
+            },
             "app_version": payload.app_version,
             "status": status,
         }

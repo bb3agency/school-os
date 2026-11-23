@@ -1109,6 +1109,9 @@ class DeploymentOut(Out):
     heartbeat_key_id: str | None
     heartbeat_next_key_id: str | None
     version: int
+    # FR-PLT-130: fields the control plane ignored in the last accepted heartbeat (a newer host);
+    # None before the first heartbeat that kept the count. A count only, never names or values.
+    ignored_field_count: int | None = Field(default_factory=lambda: None)
 
 
 class DeploymentPatch(In):

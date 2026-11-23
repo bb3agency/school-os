@@ -27762,6 +27762,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Ignored Field Count */
+            ignored_field_count?: number | null;
             /** Last Heartbeat At */
             last_heartbeat_at: string | null;
             /**

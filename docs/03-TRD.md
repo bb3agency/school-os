@@ -2838,7 +2838,7 @@ The holistic progress card entry grid (`apps/web/src/features/hpc/EntryGrid.tsx`
 
 *As built (wave F12-G, 2026-11-17):* FR-HPC-041..046 are built and tested (`apps/api/tests/hpc/test_hpc_retries.py`; `apps/web/src/features/hpc/hpc.test.tsx`: retry with the same key, an edit makes a new key). The route is a `PUT`, so the API6 POST guard in `tests/security/test_api_contract_guards.py` had no HPC exemption to remove. The committed OpenAPI document and the client gain the optional header when the lead regenerates them.
 
-### 3.69 Host and control-plane version skew (FR-PLT-106..112) (ADR-0015 amendment 2026-11-17; wave F12-H; lead decision D95, PO to confirm)
+### 3.69 Host and control-plane version skew (FR-PLT-106..112, FR-PLT-130..132) (ADR-0015 amendment 2026-11-17; wave F12-H; lead decision D95, PO to confirm)
 
 Code: `app/platform/host_compat.py` (pinned lenient models, ignored-name logging), `app/platform/schemas.py` (`_HostIn`), `app/platform/whatsapp_relay_schemas.py`, `app/platform/fleet.py::verify_heartbeat`, `app/platform/whatsapp_relay.py::verify_pull`. Policy: docs/16 §12.6; upgrade order: docs/10 §15.5.
 
@@ -2852,7 +2852,13 @@ Code: `app/platform/host_compat.py` (pinned lenient models, ignored-name logging
 | FR-PLT-111 | Lenient means unknown names only: known fields stay typed (a wrong type or unknown enum value is `422`), any `schema_version` other than 1 is `422`, and every other control-plane `In` model keeps `extra="forbid"`. A new field is added optional first and made required only in expand → migrate → contract steps; a breaking change bumps `schema_version` with receiver support shipped first. | T |
 | FR-PLT-112 | Each accepted heartbeat MUST record the host's `app_version` (fleet versions view) and keep `schema_version`, `git_sha` and `db_revision` in `last_heartbeat`; releases upgrade the control plane before the dedicated hosts (docs/10 §15.5). | T, R |
 
-*As built (wave F12-H, 2026-11-17):* FR-PLT-106..112 are built and tested (`apps/api/tests/platform/test_host_compat.py`; `test_heartbeat.py::test_SEC_028_fuzzed_unknown_fields_are_ignored_not_kept`; `test_whatsapp_relay.py::test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked`). No schema, migration or OpenAPI change (the heartbeat and relay bodies are read raw, not declared). Not built: a per-deployment count of ignored fields in the fleet view (it would need a column; the log line carries it).
+*As built (wave F12-H, 2026-11-17):* FR-PLT-106..112 are built and tested (`apps/api/tests/platform/test_host_compat.py`; `test_heartbeat.py::test_SEC_028_fuzzed_unknown_fields_are_ignored_not_kept`; `test_whatsapp_relay.py::test_SEC_053_pull_signature_clock_nonce_and_identity_are_checked`). No schema, migration or OpenAPI change (the heartbeat and relay bodies are read raw, not declared). *Wave F15 (2026-11-23):* the per-deployment count listed here (FR-PLT-130..132) is built without a column: `app/platform/fleet.py` (`IGNORED_COUNT_KEY`, `ignored_count_of`), `DeploymentOut.ignored_field_count`, the deployment page's Version card (`DeploymentDetailScreen.tsx`); tests `tests/platform/test_host_compat.py::test_FR_PLT_130_131_*`, `test_FR_PLT_131_*` and web `deployment-detail.test.tsx`.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-PLT-130 | Each accepted heartbeat MUST keep how many of its fields the control plane ignored (FR-PLT-108's count) with the stored last heartbeat, replacing the previous count, and `GET /platform/deployments` and `GET /platform/deployments/{id}` (`platform.fleet.read`) MUST return it as `ignored_field_count` (`null` before the first heartbeat that kept it). *(Lead decision D104, PO to confirm: the latest heartbeat's count, not a running total; no column; relay pulls not counted.)* | T |
+| FR-PLT-131 | The count MUST be a number only, never the ignored names or values (those stay in the log line or nowhere), kept under a key no host field can have (`_ignored_field_count`; a host sending that name has it ignored like any unknown name). *(Lead decision D104, PO to confirm.)* | T |
+| FR-PLT-132 | The deployment page MUST show the count in its Version card ("None" at 0, "Not reported yet" while `null`) and, above 0, say that the host runs a newer release and the control plane upgrades first (docs/10 §15.5). *(Lead decision D104, PO to confirm.)* | T |
 
 ### 3.70 Accessibility sweep (NFR-A11Y-002..010) (wave F12-I; pilot gate; lead decision D95, PO to confirm)
 
@@ -2901,6 +2907,8 @@ This section covers:
 | NFR-MNT-004 | Every CI tier MUST be runnable locally with the same make target its CI job calls (local == CI). | T |
 | NFR-MNT-005 | The coverage gate (`fail_under`) applies to the `make test-api` run, which now leaves out the perf and fuzz tiers. The lead re-measures it on the next full run and lowers `fail_under` only if that run shows those tiers carried coverage. *(Lead decision D95, PO to confirm.)* | I |
 | NFR-MNT-006 | New CI jobs MUST reuse the existing local actions (`setup-toolchain`) and the third-party actions the workflows already use, each pinned by full commit SHA (W3-04, `tests/deploy/test_workflows.py`). No new third-party action is added for the tiers or the budgets. | T |
+| NFR-MNT-007 | Every requirement in this document verified by test (`T`) MUST be named by at least one test file: its id, the id with underscores in a test name, a chain of one prefix (`FR_DEMO_018_019`, `FR-DPDP-070/071`) or a range (`FR-RC-001..025`). `scripts/check_requirement_tests.py` lists the rows that are not; `apps/api/tests/deploy/test_requirement_tests.py` keeps the list empty. *(Wave F15; lead decision D104, PO to confirm.)* | T |
+| NFR-MNT-008 | The checker MUST read `T` and `T, R` rows (a row id may be a range), count only test files (API, edge agent and eval tests, web `*.test.ts[x]`, Playwright specs and support, Terraform `*.tftest.hcl`), never product code, and use the standard library only. *(Wave F15; lead decision D104, PO to confirm.)* | T |
 
 *As built (wave F12-J, 2026-11-17):*
 
