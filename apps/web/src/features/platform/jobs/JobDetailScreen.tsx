@@ -33,7 +33,9 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
   const tc = useTranslations("common");
   const te = useTranslations("errors");
   const api = useBffClient("operator");
-  const job = useApiQuery(JOB_KEYS.detail(jobId), () => fetchJob(api, jobId), {
+  // The polls of a running job are passive (XB-07): a job stuck in running never keeps an
+  // unattended operator session signed in.
+  const job = useApiQuery(JOB_KEYS.detail(jobId), (context) => fetchJob(api, jobId, context), {
     refetchInterval: (data) => (data?.status === "running" ? JOB_POLL_MS : false),
   });
   const crumbs = [{ label: tn("dashboard"), href: "/platform" }, { label: t("title") }];

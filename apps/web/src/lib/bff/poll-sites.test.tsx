@@ -8,6 +8,7 @@ import { ImportDetailScreen } from "@/features/imports/ImportDetail";
 import { POLL_MS, usePolledQuery } from "@/features/imports/poll";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { IncidentsScreen } from "@/features/platform/incidents/IncidentsScreen";
+import { JobDetailScreen } from "@/features/platform/jobs/JobDetailScreen";
 import { DashboardScreen } from "@/features/platform/screens";
 import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import {
@@ -262,6 +263,30 @@ describe("platform incident clocks (XB-07, XO-08, FR-DPDP-031)", () => {
     stub.routes[route] = () => Response.json([]);
     renderWithIntl(<DashboardScreen />);
     await advance(60_000, 3);
+    expectPassivePolls(stub.callsTo(route));
+  });
+});
+
+describe("platform job page poll (XB-07, FR-PLT-118)", () => {
+  const JOB = "0192f3a4-0000-7000-8000-0000000bb301";
+  const route = `GET /bff/api/v1/platform/jobs/${JOB}`;
+  const running = () =>
+    Response.json({
+      id: JOB,
+      task_name: "billing.generate_invoices",
+      idempotency_key: "invoices:2026-11",
+      status: "running",
+      progress: { due: 3 },
+      error: null,
+      created_by: null,
+      started_at: "2026-11-23T05:00:00Z",
+      finished_at: null,
+    });
+  it("polls a running job passively after the first load", async () => {
+    stub = installBffStub("operator");
+    stub.routes[route] = running;
+    renderWithIntl(<JobDetailScreen jobId={JOB} />);
+    await advance(5_000, 3);
     expectPassivePolls(stub.callsTo(route));
   });
 });
