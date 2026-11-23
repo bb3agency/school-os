@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabNav, type TabNavItem } from "@/components/ui/TabNav";
 import { Toggle } from "@/components/ui/Toggle";
+import { useRouter } from "@/i18n/navigation";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { STAFF_KEYS, STAFF_PERM, ifMatch, type SafetyState } from "./data";
@@ -104,9 +105,15 @@ export function HiddenNotice() {
   );
 }
 
-function RegisterSwitch() {
+/**
+ * The school's switch `staff_register_enabled` (FR-STF-001; PATCH /tenant, If-Match). After a
+ * change the shell is rendered again (`router.refresh()`), so the register's menu entry appears
+ * or goes without a reload (the layout reads `modules_hidden` on the server).
+ */
+export function RegisterSwitch() {
   const t = useTranslations("staffRegister.hidden");
   const api = useBffClient("staff");
+  const router = useRouter();
   const queryClient = useQueryClient();
   const tenant = useQuery({
     queryKey: TENANT_KEY,
@@ -129,6 +136,7 @@ function RegisterSwitch() {
       );
       await queryClient.invalidateQueries({ queryKey: TENANT_KEY });
       await queryClient.invalidateQueries({ queryKey: STAFF_KEYS.all });
+      router.refresh();
     } catch (failure) {
       setError(failure);
     } finally {

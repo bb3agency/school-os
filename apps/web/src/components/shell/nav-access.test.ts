@@ -71,6 +71,8 @@ const SCHOOL_LANDING: Record<string, Landing> = {
     ],
   ],
   "/staff-register": [["GET /api/v1/staff-register"]],
+  // The register's switch (staff_register_enabled) is a school setting: PATCH /tenant.
+  "/staff-register/settings": [["PATCH /api/v1/tenant"]],
   "/ptm": [["GET /api/v1/ptm-events"]],
   "/year-end": [[SECTIONS, "GET /api/v1/sections/{section_id}/year-results"]],
   "/exam-schedule": [["GET /api/v1/exams", "GET /api/v1/invigilation-duties/mine"]],
