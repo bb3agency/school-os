@@ -382,9 +382,12 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
               : t("doneBody")}
           </Alert>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href={`/students/${done.student_id}`} variant="primary">
-              {t("openStudent")}
-            </ButtonLink>
+            {/* FR-ENQ-043: only for roles that can read the student record. */}
+            {access.student ? (
+              <ButtonLink href={`/students/${done.student_id}`} variant="primary">
+                {t("openStudent")}
+              </ButtonLink>
+            ) : null}
             {/* FR-ENQ-029: the admission fee receipt, which leads on to the new fee account. */}
             {done.receipt_id && access.receipt ? (
               <ButtonLink href={`/fees/receipts/${done.receipt_id}`} variant="secondary">
@@ -694,7 +697,7 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
         <StagePill stage={e.stage} />
         <FollowUpPill state={e.follow_up_state} />
         {e.lost_reason ? <span className="text-sm text-ink-muted">{tl(e.lost_reason)}</span> : null}
-        {e.student_id ? (
+        {e.student_id && access.student ? (
           <Link href={`/students/${e.student_id}`} className="text-sm text-primary underline">
             {t("openStudent")}
           </Link>
