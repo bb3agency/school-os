@@ -15,6 +15,7 @@ import {
   ADMISSIONS_READ,
   ADMISSIONS_REPORTS,
   RECEIPT_READERS,
+  STUDENT_READ,
   SETTINGS_MANAGE,
   type FollowUpState,
   type Stage,
@@ -149,5 +150,7 @@ export function useAdmissionsCan() {
     reports: can(ADMISSIONS_REPORTS),
     /** FR-ENQ-042: the admission fee receipt link only for roles that can open it. */
     receipt: can(RECEIPT_READERS),
+    /** FR-ENQ-043: the student record link only for roles that can read students. */
+    student: can(STUDENT_READ),
   };
 }

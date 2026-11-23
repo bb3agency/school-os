@@ -1,6 +1,7 @@
 "use client";
 
 import type { ApiClient, Job } from "@schoolos/api-client";
+import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap } from "@/lib/bff/query";
 
 /**
@@ -46,6 +47,16 @@ export function jobHref(jobId: string): string {
   return `/platform/jobs/${jobId}`;
 }
 
-export function fetchJob(api: ApiClient, jobId: string): Promise<Job> {
-  return unwrap(api.GET("/api/v1/platform/jobs/{job_id}", { params: { path: { job_id: jobId } } }));
+export function fetchJob(
+  api: ApiClient,
+  jobId: string,
+  context?: Parameters<typeof pollHeaders>[0],
+): Promise<Job> {
+  return unwrap(
+    api.GET("/api/v1/platform/jobs/{job_id}", {
+      // Polls after the first load are passive (XB-07).
+      headers: context ? pollHeaders(context) : {},
+      params: { path: { job_id: jobId } },
+    }),
+  );
 }
