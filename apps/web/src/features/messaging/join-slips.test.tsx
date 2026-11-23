@@ -116,6 +116,22 @@ describe("FR-MSG-111: join slips for selected students", () => {
     await user.click(await screen.findByRole("radio", { name: en.audienceChosen }));
     expect(await screen.findByText(en.studentsLoadError)).toBeInTheDocument();
   });
+
+  it("asks for the students again from the load error (FR-MSG-113)", async () => {
+    signedIn(["messaging.optin.record", "student.read_basic"]);
+    let failing = true;
+    stub.routes["GET /bff/api/v1/students"] = () =>
+      failing ? problem(500, "internal_error") : page([FIRST, SECOND]);
+    const user = userEvent.setup();
+    renderWithIntl(<JoinSlipsScreen />);
+    await chooseSection(user);
+    await user.click(await screen.findByRole("radio", { name: en.audienceChosen }));
+    expect(await screen.findByText(en.studentsLoadError)).toBeInTheDocument();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: messages.en.common.retry }));
+    expect(await screen.findByText("Synthetica First Child")).toBeInTheDocument();
+    expect(screen.queryByText(en.studentsLoadError)).toBeNull();
+  });
 });
 
 describe("FR-MSG-112: the join slips page header and WhatsApp off (T2-1)", () => {
