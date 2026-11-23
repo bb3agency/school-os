@@ -91,7 +91,7 @@ Each screen lists the permission needed to see it; actions list their own permis
 ### 5.3 School detail
 *Permission:* `platform.tenants.read`. Tabs:
 - **Overview:** code, name, boards, state, tier, tenant status (with reason and who changed it), created date, owner invite status (sent/accepted; email masked), provisioning state (`provisioning`: state, failed step and error code, attempts, `in_progress`, `resumable`; a **Resume provisioning** action when resumable).
-- **Plan & subscription** (`platform.subscriptions.read`): plan and version, status, period, trial end, price override and reason, pending plan change.
+- **Plan & subscription** (`platform.subscriptions.read`): plan and version, status, period, trial end, past-due and grace dates (a warning while past due), cancellation, price override and reason, pending plan change; a summary of the subscription page (§5.7), which it links to for the AI answer bundle, invoices and audit (FR-PLT-122, D105).
 - **Billing account** (`platform.subscriptions.read` or `platform.invoices.read`): legal name, GSTIN, billing email, address, state code.
 - **Invoices** (`platform.invoices.read`): list with number, period, total, paid, status.
 - **Usage** (`platform.usage.read`): 90-day chart of daily aggregates vs plan limits.
