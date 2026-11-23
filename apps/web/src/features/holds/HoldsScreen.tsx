@@ -301,7 +301,7 @@ export function HoldsScreen() {
         stepUp
         consequence={pending ? t(`actions.${pending.action}.consequence`) : undefined}
         schema={z.object({})}
-        invalidate={[HOLD_KEYS.list]}
+        invalidate={[HOLD_KEYS.list, HOLD_KEYS.requests]}
         errorNamespace="holds"
         submit={() => {
           if (!pending) return Promise.reject(new Error("no hold"));
