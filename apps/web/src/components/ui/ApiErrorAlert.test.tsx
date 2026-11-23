@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { describeApiError } from "@/lib/api-errors";
+import { describeApiError, existingDocumentId } from "@/lib/api-errors";
 import { ApiError } from "@/lib/bff/query";
 import { renderWithIntl } from "@/test/render";
 import { ApiErrorAlert } from "./ApiErrorAlert";
@@ -67,5 +67,36 @@ describe("ApiErrorAlert for the 2026-10-06 decisions", () => {
     expect(
       screen.getByText("One of the values isn't allowed. Check the form and try again."),
     ).toBeTruthy();
+  });
+});
+
+/** FR-DOC-012 (wave F15): a duplicate upload offers the file already in SchoolOS. */
+describe("ApiErrorAlert on duplicate_document", () => {
+  const id = "0190a6b2-1111-7222-8333-944455566677";
+
+  it.each([undefined, "documents"] as const)(
+    "links to the existing document when the API gives its id (namespace %s)",
+    (namespace) => {
+      const error = new ApiError(409, "duplicate_document", {
+        status: 409,
+        code: "duplicate_document",
+        existing_document_id: id,
+      } as never);
+      renderWithIntl(<ApiErrorAlert error={error} namespace={namespace} />);
+      const link = screen.getByRole("link", { name: "Open the existing file" });
+      expect(link.getAttribute("href")).toContain(`/documents/${id}`);
+    },
+  );
+
+  it("shows no link when the id is missing or not an id", () => {
+    for (const problem of [{}, { existing_document_id: "../admin" }]) {
+      const error = new ApiError(409, "duplicate_document", { status: 409, ...problem } as never);
+      expect(existingDocumentId(error)).toBeNull();
+      const { unmount } = renderWithIntl(<ApiErrorAlert error={error} />);
+      expect(screen.queryByRole("link", { name: "Open the existing file" })).toBeNull();
+      unmount();
+    }
+    const other = new ApiError(409, "conflict", { existing_document_id: id } as never);
+    expect(existingDocumentId(other)).toBeNull();
   });
 });

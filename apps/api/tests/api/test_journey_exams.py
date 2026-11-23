@@ -485,13 +485,14 @@ def step_6_report_cards(s: Any, api: Any, admin: Engine) -> None:
 
 def step_7_hpc(s: Any, api: Any, admin: Engine) -> None:
     owner, principal = s.people["owner"], s.people["principal"]
-    # A Class V section with two children (HPC is for Classes I-VIII).
+    # A Class V section with two children (HPC is for Classes I-VIII). No Telugu name while
+    # Telugu is off (ADR-0036, FR-TEN-003; F15 checked the Q4 note: already optional).
     klass = ok(
         api.call(
             owner,
             "POST",
             "/api/v1/classes",
-            json={"code": "V", "display_en": "Class V", "display_te": "Class V", "sort_order": 50},
+            json={"code": "V", "display_en": "Class V", "sort_order": 50},
         ),
         201,
     )

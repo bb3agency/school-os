@@ -26,11 +26,23 @@ class DomainError(Exception):
     code: str = "internal_error"
     title: str = "Something went wrong"
 
-    def __init__(self, detail: str | None = None, *, code: str | None = None) -> None:
+    # Extra RFC 9457 extension members of the problem body (ids and codes only, never personal
+    # data), e.g. ``existing_document_id`` on ``duplicate_document`` (FR-DOC-012).
+    extensions: dict[str, Any] | None = None
+
+    def __init__(
+        self,
+        detail: str | None = None,
+        *,
+        code: str | None = None,
+        extensions: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(detail or self.title)
         self.detail = detail
         if code is not None:
             self.code = code
+        if extensions:
+            self.extensions = dict(extensions)
 
 
 class BadRequest(DomainError):
@@ -136,6 +148,11 @@ def problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON, headers=headers)
 
 
+_STANDARD_MEMBERS = frozenset(
+    {"type", "title", "status", "code", "instance", "request_id", "detail", "errors"}
+)
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def _domain(request: Request, exc: DomainError) -> JSONResponse:
@@ -146,6 +163,10 @@ def install_error_handlers(app: FastAPI) -> None:
         if isinstance(exc, RateLimited) and exc.retry_after_s is not None:
             headers = {"Retry-After": str(exc.retry_after_s)}
             extra = {"retry_after": exc.retry_after_s}
+        if exc.extensions:
+            # The standard members (type, title, status, code, errors...) always win.
+            own = {k: v for k, v in exc.extensions.items() if k not in _STANDARD_MEMBERS}
+            extra = {**own, **(extra or {})}
         return problem(
             request,
             status=exc.status,

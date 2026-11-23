@@ -229,6 +229,21 @@ class AdmitIn(_In):
         description="Link the confirmed sibling's guardian (sibling_guardian_id) instead of "
         "creating a new guardian from the enquiry.",
     )
+    father_name: PersonName | None = Field(
+        default=None,
+        description="The father's name as in the register (optional; FR-ENQ-041): recorded as "
+        "the register value and, unless the primary guardian is the father, a guardian.",
+    )
+    mother_name: PersonName | None = Field(
+        default=None,
+        description="The mother's name as in the register (optional; FR-ENQ-041): recorded as "
+        "the register value and, unless the primary guardian is the mother, a guardian.",
+    )
+    guardian_name: PersonName | None = Field(
+        default=None,
+        description="Another guardian's name (optional; FR-ENQ-041): a guardian, unless the "
+        "primary guardian's relationship is already guardian.",
+    )
     fee: AdmissionFeeIn | None = None
 
 

@@ -204,7 +204,8 @@ def admit(
     idem: IdempotencyDep,
 ) -> Response:
     """Admit the enquiry: create the student (admission register values, recorded unverified;
-    BR-01) and guardian (or link the confirmed sibling's), and with ``fee`` the admission fee
+    BR-01) and guardian (or link the confirmed sibling's), the father, mother and other guardian
+    named on the form (optional; FR-ENQ-041), and with ``fee`` the admission fee
     receipt (permission ``admissions.admit``; also ``student.create``,
     ``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts
     ``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;
