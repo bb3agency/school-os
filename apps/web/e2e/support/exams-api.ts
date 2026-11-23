@@ -297,7 +297,8 @@ export function examsAnswer(
     return [200, batch()];
   }
   if (path === "/api/v1/report-card-batches" && get) {
-    const { items: _items, ...summary } = batch();
+    const summary: Partial<Schemas["ReportCardBatchDetailOut"]> = batch();
+    delete summary.items;
     return [200, { academic_year_id: YEAR_ID, batches: [summary] }];
   }
   // The parent link waits on an owner decision: off, nothing shareable.
