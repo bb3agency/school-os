@@ -88,6 +88,15 @@ describe("problem messages (FR-PLT-012, FR-DISC-005)", () => {
     expect(api.invoice_number_length?.title).toBeTruthy();
   });
 
+  it("a 409 duplicate_document says the file already exists, not 'reload the page' (FR-DOC-001, wave Q4)", () => {
+    const error = new ApiError(409, "duplicate_document", { status: 409 });
+    expect(describeApiError(error)).toMatchObject({ key: "duplicate" });
+    // Any other unknown 409 still gets the generic conflict message.
+    expect(describeApiError(new ApiError(409, "something_else", { status: 409 }))).toMatchObject({
+      key: "conflict",
+    });
+  });
+
   it.each(DISCLOSURE_CODES)("disclosure.errors.%s has a title and body", (code) => {
     for (const locale of ["en", "te"] as const) {
       const own = (messages[locale].disclosure as Record<string, unknown>).errors as

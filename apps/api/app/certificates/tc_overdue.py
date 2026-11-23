@@ -115,6 +115,9 @@ def notify_overdue(session: Session, *, day: dt.date | None = None) -> int:
             recipients=[user.membership_id],
             template_key=TEMPLATE,
             params={"count": count, "days": days},
+            # A list notice: the school id, so it carries resource type tc_request_list and
+            # opens Certificates > TC requests (the DB keeps type and id together; Q4-1).
+            resource_id=tenant_id,
             dedupe_key=dedupe,
         )
     if created:

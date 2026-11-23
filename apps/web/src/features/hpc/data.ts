@@ -1,6 +1,9 @@
 "use client";
 
 import type { ApiClient, components } from "@schoolos/api-client";
+import { useRef } from "react";
+import { runPollDelay } from "@/lib/poll-delay";
+import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
 
@@ -113,17 +116,46 @@ export function useProgress(sectionId: string, term: string): Loadable<Progress>
   );
 }
 
+/**
+ * Pause before reading an approved batch again while the print workers make its card PDFs
+ * (2 s, 3 s, 4.5 s … at most 15 s; XO-03; FR-HPC-026). Tests shorten it.
+ */
+let batchPollDelay: (attempt: number) => number = runPollDelay;
+export function setHpcBatchPollDelayForTesting(delay: ((attempt: number) => number) | null) {
+  batchPollDelay = delay ?? runPollDelay;
+}
+
+/** True while an approved batch still has a card whose PDF is being made. */
+export function pdfsPending(batch: Batch | undefined): boolean {
+  return batch?.status === "approved" && batch.items.some((card) => card.pdf_status === "queued");
+}
+
 export function useBatch(batchId: string | null): Loadable<Batch> {
   const api = useBffClient("staff");
+  const polls = useRef(0);
   return useApiQuery(
     HPC_KEYS.batch(batchId ?? ""),
-    () =>
+    (context) =>
       unwrap(
         api.GET("/api/v1/hpc-batches/{hpc_batch_id}", {
+          // The PDF polls after approval are passive (XB-07).
+          headers: pollHeaders(context),
           params: { path: { hpc_batch_id: batchId ?? "" } },
         }),
       ),
-    { enabled: batchId !== null },
+    {
+      enabled: batchId !== null,
+      // Approving queues one PDF per card on the print workers: read the batch again until
+      // every card shows ready or failed, so Download appears without a reload.
+      refetchInterval: (current) => {
+        if (!pdfsPending(current)) {
+          polls.current = 0;
+          return false;
+        }
+        polls.current += 1;
+        return batchPollDelay(polls.current - 1);
+      },
+    },
   );
 }
 

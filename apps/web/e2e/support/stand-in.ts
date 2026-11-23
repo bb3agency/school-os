@@ -10,8 +10,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { components } from "@schoolos/api-client";
 import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
+import { q4Answer } from "./admissions-journey-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
+import { examsAnswer, resetExams } from "./exams-api";
+import { askJourneyAnswer, resetAskJourney } from "./ask-journey-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f13Answer } from "./f13-links-api";
@@ -20,6 +23,7 @@ import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
 import { isMoneySubject, moneyAnswer, resetMoney } from "./money-api";
 import { onboardingAnswer, resetOnboarding } from "./onboarding-api";
 import { opsAnswer } from "./ops-api";
+import { peopleAnswer, resetPeople } from "./people-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
 import {
@@ -898,6 +902,7 @@ async function startApi(): Promise<Server> {
       resetR1();
       resetR2();
       resetAsk();
+      resetAskJourney();
       resetSheets();
       resetR3();
       resetF3();
@@ -905,7 +910,9 @@ async function startApi(): Promise<Server> {
       resetF12();
       resetMoney();
       resetAcademics();
+      resetExams();
       resetOnboarding();
+      resetPeople();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -988,6 +995,21 @@ async function startApi(): Promise<Server> {
     // Wave F13 links (f13-links-api.ts, D99): its subject's own paths; the rest falls through.
     const f13 = f13Answer(method, url, subject);
     if (f13) return send(response, f13[0], f13[1]);
+    // Journey Q4-3 (people-api.ts, D103): its two subjects' own paths; the rest falls through.
+    const people = peopleAnswer(method, url, subject, body, () =>
+      apiAnswer(method, url.pathname, subject),
+    );
+    if (people) {
+      return send(
+        response,
+        people[0],
+        people[1],
+        people[0] >= 400 ? "application/problem+json" : "application/json",
+      );
+    }
+    // Journey Q4-5 (ask-journey-api.ts, D103): its two subjects' own paths; the rest falls through.
+    const q4Ask = askJourneyAnswer(method, url, subject, body);
+    if (q4Ask) return send(response, q4Ask[0], q4Ask[1]);
     // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
     const onboarding = onboardingAnswer(method, url, subject, body, () =>
       journeyAnswer(method, url, subject, body),
@@ -1001,20 +1023,21 @@ async function startApi(): Promise<Server> {
       );
     }
     const publicToken = request.headers["x-sos-public-token"];
-    // The F3 principal shares the R2 cashier's counter and the R1 office admin's school.
-    const f3 = isF3Subject(subject);
-    // The F4 subjects share the R1 office admin's school too (the profile's student).
-    const f4 = isF4Subject(subject);
-    // The F12 teacher (ADR-0078 marks recovery) shares the R1 office admin's school as well.
-    const f12 = isF12Subject(subject);
-    // Q3-4 (D98): the money journey's accountant shares the R2 counter and the R1 school.
-    const money = isMoneySubject(subject);
     const idempotencyKey = request.headers["idempotency-key"];
-    const [status, answer] = r3Decorate(
-      method,
-      url.pathname,
-      subject,
-      moneyAnswer(method, url, subject, body) ??
+    // The shared answer chain for one subject (Q4-1 asks it again as the owning journey's).
+    const answerAs = (subject: string): [number, unknown] => {
+      // The F3 principal shares the R2 cashier's counter and the R1 office admin's school.
+      const f3 = isF3Subject(subject);
+      // The F4 subjects share the R1 office admin's school too (the profile's student).
+      const f4 = isF4Subject(subject);
+      // The F12 teacher (ADR-0078 marks recovery) shares the R1 office admin's school as well.
+      const f12 = isF12Subject(subject);
+      // Q3-4 (D98): the money journey's accountant shares the R2 counter and the R1 school.
+      const money = isMoneySubject(subject);
+      return (
+        moneyAnswer(method, url, subject, body) ??
+        // Wave Q4 exams journey (its principal and subject teacher; on the Q3 academics school).
+        examsAnswer(method, url, subject, body) ??
         // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
         academicsAnswer(method, url, subject, body) ??
         f12Answer(
@@ -1056,7 +1079,15 @@ async function startApi(): Promise<Server> {
         ) ??
         journeyAnswer(method, url, subject, body) ??
         a11yAnswer(method, url.pathname) ??
-        apiAnswer(method, url.pathname, subject),
+        apiAnswer(method, url.pathname, subject)
+      );
+    };
+    const [status, answer] = r3Decorate(
+      method,
+      url.pathname,
+      subject,
+      // Wave Q4-1 (D103): admissions to leaving, over the screens other journeys hold.
+      q4Answer(method, url, subject, body, answerAs) ?? answerAs(subject),
     );
     if (status === 204) {
       response.writeHead(204, { "cache-control": "no-store" });

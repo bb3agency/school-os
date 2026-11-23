@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Version | 0.3 · 2026-11-22 (FA-12; feature waves F3, F4 and F14) |
-| Requirements | FR-DEMO-001..034 ([docs/03 §3.38](../03-TRD.md)); decisions D86, D87, D101 ([decisions-to-confirm](../decisions-to-confirm.md)) |
+| Requirements | FR-DEMO-001..034, FR-DEMO-044..045 ([docs/03 §3.38](../03-TRD.md)); decisions D86, D87, D101 ([decisions-to-confirm](../decisions-to-confirm.md)) |
 | Audience | The SchoolOS owner (selling and testing the requirements with schools), association partners who present SchoolOS |
 | Data | **Synthetic only** (CLAUDE.md invariant 11). The demo school "Sunrise Synthetic Demo School" and every person in it are made up by the generator. Never show, type or import a real school's data in a demo. |
 
@@ -25,6 +25,16 @@ owner's decision on hosting money (D2), so it is not built (FR-DEMO-015).
 | `make seed-demo` | Creates the demo school, or completes it if it exists. Safe to re-run. |
 | `make demo-reset` | Deletes the demo school (the same purge as an offboarded school) and creates a fresh copy with the next code (`demo-g2-a`, `demo-g3-a`, ...). Run it before every demo so you start from the same state. It takes a few minutes: it records a school year of attendance. |
 | `make seed-demo DEMO_ARGS="--no-documents"` | Faster: no register-page images, circulars or the demo policy PDF (the Ask, extraction and policy parts of the script then have nothing to show). |
+
+**Ask the school on a laptop.** `make dev-host` runs the API and the worker with
+`SOS_KB_ENABLED=true` unless `.env` sets it, and says so in one line when it starts: "Ask the
+school is on, with the offline stand-in AI". The stand-in runs on the laptop, needs no internet
+and calls no real AI model: its written answer repeats the passages it found (at most three),
+each citing its source, or says it was not found. To turn Ask off, put `SOS_KB_ENABLED=false` in `.env`.
+With `make dev` (everything in containers) put `SOS_KB_ENABLED=true` in `.env` yourself. The demo
+seed turns Ask on for the demo school (its AI answers setting and the school's `kb.ask.enabled`
+switch; FR-DEMO-044) and queues its documents for indexing. The worker indexes them, so keep
+`make dev-host` running for a minute or two after `make demo-reset` before you show Ask.
 
 Both commands refuse to run unless `SOS_ENV` is `local` or `ci`, exactly like
 `make seed-synthetic`. They print one JSON line with codes and counts; the school's code is in
@@ -80,6 +90,7 @@ Every message ends with what to do next. The common ones:
 | "The database could not be brought up to date" | Check that Docker Desktop is running and run the same command again; if it fails twice, send the lines above it to the developer. |
 | "The demo school was not finished: run make demo-reset ..." | Run `make demo-reset`. A half-made demo school, even one stuck in "provisioning" from an earlier failed run, is cleaned up by the reset through the normal offboarding purge (FR-DEMO-039). |
 | The demo school's people cannot sign in after the sign-in port changed | Run `make dev-restamp-issuer` (see above). `make dev-restamp-issuer ARGS=--dry-run` only counts. |
+| Ask shows only matching passages and no written answer, or finds nothing | Check that `make dev-host` printed "Ask the school is on" (if not, `.env` sets `SOS_KB_ENABLED`: remove that line or set it to true, then restart). The documents are indexed by the worker: keep `make dev-host` running a minute after `make demo-reset`, then ask again. Documents made while Ask was off are queued again by `make seed-demo` (FR-DEMO-044). |
 | "WARNING: PDFs (certificates, report cards, invoices) cannot be printed on this machine" | The browser that prints PDFs is missing for the project's Python (the worker logs `pdf.render_failed`, for example `platform.invoice_pdf.render_failed`). A developer runs `uv run python -m playwright install chromium` once (a download); everything else works without it (FR-DEMO-042). |
 
 ### What the demo school contains
@@ -114,7 +125,8 @@ Every message ends with what to do next. The common ones:
 | CBSE disclosure | A draft with a few fictional values; nothing published | Settings → Disclosure |
 | Weekly brief | Last week's management brief | Brief (owner, principal) |
 | Go-live checklist | Counted live: most steps done, the open blockers and a few steps to do | Go-live checklist |
-| Switched off | WhatsApp is never connected; AI answers are off (Ask shows matching passages until the principal switches answers on in Settings, and on a laptop answers come from the local stand-in unless a real provider is configured with a service identity); the wellbeing referral register stays off; Telugu stays off | Settings |
+| Ask the school | On for the demo school: AI answers on (Settings) and the school's `kb.ask.enabled` switch on; the circulars, register pages and the AI policy indexed by the worker. On a laptop the answers come from the offline stand-in (see "Ask the school on a laptop") | Ask (principal) |
+| Switched off | WhatsApp is never connected; the wellbeing referral register stays off; Telugu stays off | Settings |
 
 ## 2. The 10-minute core walkthrough
 
@@ -128,7 +140,7 @@ admin. Say once, at the start: "Everything you see is made-up sample data."
 | 2-4 | **Findings → Board readiness** (AP SSC 2027) | Which Class X students are ready for the board portal and which are not, and why. Open one student: the register says one spelling, Aadhaar-as-printed another. |
 | 4-5 | **Follow-ups** and **UDISE+ to-do** | Who must fix it: the parent (Aadhaar update) or the MEO (UDISE+). Slips already given; the two UDISE+ requests are overdue after 14 days. Print a parent slip. |
 | 5-6 | **A change with evidence** | Correct a field only through a change request with an evidence document; another person approves it. SchoolOS never auto-corrects an official record. (Do it live with a synthetic student.) |
-| 6-7 | **Ask the school** (sign in as principal) | Ask about a circular: the passages it found, each with its source. Switch AI answers on in Settings if you want to show a written answer; it cites its passages or says it was not found. |
+| 6-7 | **Ask the school** (sign in as principal) | Ask about a circular, for example "When are the half-yearly exams?": the answer cites the passages it used, each with a source chip that opens the document, or says it was not found in school records. Ask about something that is not in the documents to show "not found". Say that on a laptop the wording comes from an offline stand-in, not the real AI model, which the school's own deployment uses. |
 | 7-8 | **Fees → Dues** (sign in as accountant) | This year's dues, earlier-year dues first at the counter, transport bands, maker-checker for cancellations, refunds and concessions. The school is always the merchant; SchoolOS never holds money. |
 | 8-9 | **Compliance** and **Settings → Disclosure** | The fire NOC expires in three weeks and the reminder goes to its owner; the expired water certificate warns before the CBSE disclosure is published; the fire drill is overdue. |
 | 9-10 | **Brief** (sign in as owner) and **Go-live checklist** | What management reads every Monday: counts only, no student names. What is left before the school runs on SchoolOS. Close with the pricing page and "a demonstration on your own sample sheet". |
@@ -144,7 +156,7 @@ the ones that do not apply to that school.
 | Office admin, records of people (7-10) | Staff register → Staff safety → Trainings → Compliance → Checks → Committees → Parent-teacher meetings | Log a fire drill done today (the overdue warning clears); open the PTM and show the slots and the section pack. |
 | Class teacher of VI-A (10-14) | Attendance (choose VI-A, today) → Marks → Report cards (VI-A) → Flags → Policies to read | Mark today's attendance; open the approved report cards; read and confirm the AI policy. Then sign in as VIII-A's teacher (`class_teacher\|35`) and draft remarks from the phrase bank. |
 | Exam coordinator (14-18) | Marks → Entry progress → Settings → Subjects (link IX/X free-text subjects) → Report cards → Assessment schemes → Exam schedule → Half-yearly exam → Rooms → seating plan | Generate VIII-A's report cards (lock "Unit test 1" is already done); print hall tickets and door lists from the seating plan. |
-| Principal (18-24) | Report cards (VII-A) → Fee approvals → Board attendance → Letters to parents → Progress cards (HPC) → Year-end → Flags → Compliance → Policies | Approve VII-A's report cards; approve the sibling concession (fresh sign-in); confirm a few year-end results; approve the HPC batch. |
+| Principal (18-24) | Report cards (VII-A) → Fee approvals → Board attendance → Letters to parents → Progress cards (HPC) → Year-end → Flags → Compliance → Policies → Ask | Approve VII-A's report cards; approve the sibling concession (fresh sign-in); confirm a few year-end results; approve the HPC batch; ask about a circular and open a source chip. |
 | Accountant (24-28) | Fees → Dues → Collect (the family of two) → Add-ons → Sponsors → Siblings → Promises to pay → Receipts → Reports | Take a part payment at the counter; record a call with a promise to pay. |
 | Owner (28-30) | Brief → Go-live checklist → Settings → Users → Privacy readiness → Billing | Show that the owner sees counts, never student lists in the brief. |
 
@@ -213,6 +225,19 @@ DEMO_LIVE=1 E2E_BASE_URL=http://localhost:3000 DEMO_CODE=demo-g3-a \
 ```
 
 It fails on a server error, a failed BFF call or an error message on a page (FR-DEMO-034).
+
+The same file also makes real changes through the screens, as the role that makes them in a
+school (wave Q4): the office admin adds a student, raises a correction with an uploaded evidence
+file (the real presigned upload to the local file store), prepares a TC and records an admissions
+enquiry; the principal approves the correction and the TC (with the "confirm it's you" step
+against the local sign-in page), confirms a year-end result and approves VII-A's report cards; the
+class teacher of VI-A marks today's attendance and enters marks; the exam coordinator locks the
+quarterly exam; the accountant takes a payment and asks to cancel that receipt; the owner reads
+the brief. After each step it checks what the worker should have done (the requester's
+notification, the certificate's PDF). Every name it types carries a stamp, so it can run again,
+but run `make demo-reset` first for a clean walk (a second walk skips the exam lock). Set
+`DEMO_PDFS=0` when the worker cannot print PDFs (the warning in "If something goes wrong"): only
+the PDF checks are skipped.
 With moved ports, point `E2E_BASE_URL` at `SOS_WEB_PORT` (the API and sign-in ports need nothing
 here: the web app and the sign-in page already use them).
 

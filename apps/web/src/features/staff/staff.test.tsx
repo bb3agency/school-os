@@ -18,14 +18,22 @@ import {
 } from "./data";
 import { RegisterScreen } from "./RegisterScreen";
 import { SafetyScreen } from "./SafetyScreen";
+import { SettingsScreen } from "./SettingsScreen";
 import { TrainingScreen } from "./TrainingScreen";
+
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
   return {
     ...actual,
     usePathname: () => "/staff-register",
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({
+      push: vi.fn(),
+      replace: vi.fn(),
+      refresh: router.refresh,
+      prefetch: vi.fn(),
+    }),
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: "en" }),
   };
@@ -202,6 +210,34 @@ describe("staff register screens (FR-STF-039)", () => {
     const [patched] = stub.callsTo("PATCH /bff/api/v1/tenant");
     expect(patched?.headers.get("if-match")).toBe('W/"4"');
     expect(JSON.parse(String(patched?.body))).toEqual({ staff_register_enabled: true });
+  });
+
+  it("the settings page offers the switch to the owner (no staff.read) and refreshes the shell (FR-STF-001, D103)", async () => {
+    router.refresh.mockClear();
+    school(["tenant.settings.manage"]);
+    stub.routes["GET /bff/api/v1/tenant"] = () =>
+      Response.json({ id: id("t1"), version: 4, settings: { staff_register_enabled: false } });
+    stub.routes["PATCH /bff/api/v1/tenant"] = () =>
+      Response.json({ id: id("t1"), version: 5, settings: { staff_register_enabled: true } });
+    renderWithIntl(<SettingsScreen />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Staff register settings" }),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("switch", { name: /Keep the staff register in SchoolOS/ }),
+    );
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+    const [patched] = stub.callsTo("PATCH /bff/api/v1/tenant");
+    expect(JSON.parse(String(patched?.body))).toEqual({ staff_register_enabled: true });
+    expect(stub.callsTo("GET /bff/api/v1/staff-register")).toHaveLength(0);
+  });
+
+  it("the settings page explains itself to someone without the settings permission", async () => {
+    school(["staff.read"]);
+    renderWithIntl(<SettingsScreen />);
+    expect(await screen.findByText("You cannot see the staff register")).toBeInTheDocument();
+    expect(stub.callsTo("GET /bff/api/v1/tenant")).toHaveLength(0);
   });
 
   it("the safety overview counts people working with children without a clear check", async () => {

@@ -12,7 +12,13 @@ with trainings, the committees and the exam schedule with HPC (they are called b
 1. **School settings** (owner; :func:`prepare_school`, run before the T1 seeders): the class ->
    board map says Nursery to X follow the AP State Board and XI and XII CBSE (the subject
    catalogue, the exam schedule and the board attendance rule of FT-07 need each class's board);
-   remark drafts from the phrase bank are on (ADR-0065; never AI in the demo).
+   remark drafts from the phrase bank are on (ADR-0065; never AI in the demo). "Ask the school"
+   is on for the demo school only (FR-DEMO-044): the school setting ``ai_features_enabled``
+   (owner, ``tenancy.update_tenant_settings``) and the per-school override of the platform flag
+   ``kb.ask.enabled`` through ``platform.service.set_school_flag_override`` (system actor,
+   audited ``flag.override_set`` on the platform chain with source ``demo_seed``; a no-op when
+   already on). The model calls still need ``SOS_KB_ENABLED`` (``make dev-host`` turns it on in
+   local with the offline fake provider unless ``.env`` sets it).
 2. **Daily attendance** (office admin; FR-DEMO-022): every working day of the current year so far
    (school calendar), up to yesterday, for every section; most children present, a few with
    frequent absences (some below 75%, some close to it) and a short recent streak for the
@@ -42,6 +48,10 @@ with trainings, the committees and the exam schedule with HPC (they are called b
 11. **Fee follow-ups** (accountant; FR-DEMO-032): a promise due in five days, a broken promise
     and a paused account (hardship).
 12. **Early-warning evaluation** (system job): the rules run again, now with attendance.
+13. **Ask's documents** (system; FR-DEMO-044): while ``SOS_KB_ENABLED`` is on, every ready
+    document of the school without passages yet is queued for ingestion through the outbox
+    (``knowledge.service.queue_unindexed_documents``); the worker indexes them. Uploads the
+    worker scans later are indexed on their own when the worker runs with ``SOS_KB_ENABLED``.
 
 Idempotent like the rest of the demo: each step looks for what it would create and adds only
 what is missing; the summary counts only what this run created. No phone numbers, no e-mail
@@ -97,6 +107,8 @@ from app.fees.sibling_schemas import SiblingRequestsIn, SiblingRuleIn, SiblingTi
 from app.fees.sponsor_schemas import SponsorIn, SponsorshipCreate
 from app.hpc import service as hpc
 from app.insights import service as insights
+from app.knowledge import service as knowledge
+from app.platform import service as control_plane
 from app.ptm import service as ptm
 from app.ptm.schemas import PtmEventWrite, PtmSlotsGenerateIn
 from app.staff import service as staff
@@ -112,6 +124,9 @@ CBSE_CLASSES: Final = frozenset({"XI", "XII"})
 STATE_BOARD: Final = "BSEAP"
 CBSE: Final = "CBSE"
 REMARK_DRAFTS: Final = "phrase_bank"
+# "Ask the school" for the demo school (FR-DEMO-044): the flag knowledge.policy reads.
+ASK_FLAG: Final = "kb.ask.enabled"
+FLAG_SOURCE: Final = "demo_seed"
 
 # 2. daily attendance: a pure function of the school, the child and the day (FR-DEMO-003).
 ATTENDANCE_CHUNK: Final = 2000
@@ -305,6 +320,8 @@ def _ensure_settings(plan: TenantPlan, actor: Actor, created: Counter[str]) -> N
             patch["class_boards"] = wanted
         if current.remark_drafts != REMARK_DRAFTS:
             patch["remark_drafts"] = REMARK_DRAFTS
+        if not current.ai_features_enabled:
+            patch["ai_features_enabled"] = True
         if not patch:
             return
         tenancy.update_tenant_settings(
@@ -313,6 +330,14 @@ def _ensure_settings(plan: TenantPlan, actor: Actor, created: Counter[str]) -> N
             expected_version=tenancy.get_tenant(session).version,
         )
         created["school_settings"] += 1
+
+
+def _ensure_ask_flag(plan: TenantPlan, created: Counter[str]) -> None:
+    """The demo school's ``kb.ask.enabled`` override (see the module docstring)."""
+    if control_plane.set_school_flag_override(
+        ASK_FLAG, plan.tenant_id, True, source=FLAG_SOURCE, request_id="seed-demo"
+    ):
+        created["ask_flags"] += 1
 
 
 # --- 2. daily attendance -------------------------------------------------------------------------
@@ -930,9 +955,11 @@ def _ensure_flags(plan: TenantPlan, created: Counter[str]) -> None:
 
 def prepare_school(plan: TenantPlan) -> dict[str, int]:
     """Step 1, before the T1 seeders: the class -> board map (their subject catalogue and exam
-    schedule need each class's board) and remark drafts from the phrase bank."""
+    schedule need each class's board), remark drafts from the phrase bank, and Ask on for this
+    school (``ai_features_enabled`` and the ``kb.ask.enabled`` override; FR-DEMO-044)."""
     created: Counter[str] = Counter()
     _ensure_settings(plan, actors_for(plan).owner, created)
+    _ensure_ask_flag(plan, created)
     return dict(created)
 
 
@@ -954,6 +981,7 @@ def seed_modules(plan: TenantPlan, *, uploader: Uploader | None) -> dict[str, in
     _ensure_sibling_concession(plan, actors.accountant, created)
     _ensure_followups(plan, actors.accountant, accounts, created)
     _ensure_flags(plan, created)
+    created["ask_documents_queued"] += knowledge.queue_unindexed_documents(plan.tenant_id)
     return {k: v for k, v in sorted(created.items()) if v}
 
 
@@ -971,6 +999,7 @@ def counts(tenant_id: uuid.UUID) -> dict[str, int]:
 
 
 __all__ = [
+    "ASK_FLAG",
     "CARD_SECTIONS",
     "CHECKS",
     "FOLLOWUPS",

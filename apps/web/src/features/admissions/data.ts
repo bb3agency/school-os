@@ -28,12 +28,15 @@ export const ADMISSIONS_KEYS = {
 
 /**
  * What an admission changes (FR-ENQ-029): the register, the new student (the student lists
- * and sections, as CreateStudent invalidates) and, with a fee taken, the fees screens.
+ * and sections, as CreateStudent invalidates), with a fee taken the fees screens, and, placed in
+ * a section, that section's attendance register and board eligibility list (Q4-1, D103).
  */
 export const ADMIT_INVALIDATES = [
   ADMISSIONS_KEYS.all,
   ["staff", "students"],
   ["staff", "fees"],
+  ["staff", "attendance"],
+  ["staff", "attendance-eligibility"],
 ] as const;
 
 type S = components["schemas"];
@@ -162,10 +165,13 @@ const phone = z
   })
   .transform((value) => (value === "" ? null : value));
 
+// A form that has no such field leaves it out altogether (the register's fast entry has no
+// sibling field): missing and empty both mean "none".
 const optionalUuid = z
   .string()
   .trim()
-  .transform((value) => (value === "" ? null : value));
+  .optional()
+  .transform((value) => (value === undefined || value === "" ? null : value));
 
 const optionalDate = z
   .string()

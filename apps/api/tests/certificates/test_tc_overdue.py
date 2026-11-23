@@ -58,7 +58,9 @@ def _notes(admin: Engine, tenant_id: uuid.UUID, day: dt.date) -> dict[uuid.UUID,
         out: dict[uuid.UUID, dict[str, Any]] = {}
         for r in rows:
             assert r.recipient_membership_id not in out, "one notification per recipient"
-            assert r.resource_id is None
+            # A list notice: the school id links it to Certificates > TC requests (no request
+            # id; Q4-1, D103).
+            assert r.resource_id == tenant_id
             out[r.recipient_membership_id] = dict(r.params)
         return out
 

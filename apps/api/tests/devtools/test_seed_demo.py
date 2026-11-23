@@ -333,6 +333,37 @@ def test_FR_DEMO_021_switches_stay_off(seeded: Seeded, admin_engine: Engine) -> 
     assert drafts[0][0] != "ai"  # never AI in the demo (FR-DEMO-024)
 
 
+def test_FR_DEMO_044_ask_is_on_for_the_demo_school(seeded: Seeded, admin_engine: Engine) -> None:
+    """Ask's per-school switches: the setting and the platform flag override, set once through
+    the services (audited on the platform chain with the seed's source), never again on a
+    re-run. ``SOS_KB_ENABLED`` stays a process setting (scripts/dev.py)."""
+    assert seeded.first["tenants"][0]["created"]["ask_flags"] == 1
+    assert "ask_flags" not in seeded.second["tenants"][0]["created"]
+    assert seeded.reset["tenants"][0]["created"]["ask_flags"] == 1
+    setting = _rows(
+        admin_engine,
+        "SELECT coalesce(settings->>'ai_features_enabled', 'true') FROM core.tenants WHERE id = :t",
+        seeded.live_tenant_id,
+    )
+    assert setting[0][0] == "true"
+    assert demo_modules.ASK_FLAG == "kb.ask.enabled"
+    flag = _rows(
+        admin_engine,
+        "SELECT enabled FROM platform.feature_flags "
+        "WHERE key = 'kb.ask.enabled' AND tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert [bool(r[0]) for r in flag] == [True]
+    audits = _rows(
+        admin_engine,
+        "SELECT summary->>'source' FROM platform.audit_events "
+        "WHERE action = 'flag.override_set' AND subject_tenant_id = :t "
+        "AND summary->>'key' = 'kb.ask.enabled'",
+        seeded.live_tenant_id,
+    )
+    assert [r[0] for r in audits] == [demo_modules.FLAG_SOURCE]
+
+
 def test_FR_DEMO_022_attendance_up_to_yesterday(seeded: Seeded, admin_engine: Engine) -> None:
     today = dt.datetime.now(IST).date()
     rows = _rows(

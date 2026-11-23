@@ -47,6 +47,11 @@ WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or delet
    The tool refuses outside SOS_ENV=local|ci and re-running it is idempotent. ``--no-seed``
    skips it.
 
+ASK THE SCHOOL. With ``SOS_ENV=local`` and no ``SOS_KB_ENABLED`` in ``.env``, the app processes and
+the seeders run with ``SOS_KB_ENABLED=true``: the local provider mode is the offline fake, so this
+needs no network and calls no real model. One line says so; ``SOS_KB_ENABLED=false`` in ``.env``
+turns it off (``local_kb_default``; FR-DEMO-045).
+
 Then it prints a "Sign in as" cheat sheet (synthetic staff and operator subjects from
 ``app.devtools.plan``, no database) and the dev sign-in page,
 http://localhost:3000/dev/sign-in (on SOS_WEB_PORT). The local OIDC stub marks every staff
@@ -317,9 +322,38 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
             # plain-http loopback origin in img-src/connect-src (production is https-only).
             "FILES_ORIGIN": "http://localhost:8333",
             "PYTHONUNBUFFERED": "1",
+            # The pumps read the children's pipes as UTF-8. Without this, Python on Windows
+            # writes a pipe in the ANSI code page (cp1252), and a log line with a character it
+            # cannot encode (Playwright's box-drawing error text) became "--- Logging error
+            # --- UnicodeEncodeError" in the worker and the real error was lost.
+            "PYTHONIOENCODING": "utf-8",
         }
     )
     return env
+
+
+KB_VAR = "SOS_KB_ENABLED"
+KB_NOTE = (
+    "Ask the school is on, with the offline stand-in AI (no network, no real model; "
+    "SOS_KB_ENABLED=true). To turn it off, set SOS_KB_ENABLED=false in .env."
+)
+
+
+def local_kb_default(env: dict[str, str]) -> bool:
+    """Turn "Ask the school" on for the local processes when nothing says otherwise (FR-DEMO-045).
+
+    Only with ``SOS_ENV=local`` (never ci, staging or prod), only when ``SOS_KB_ENABLED`` is not
+    set in ``.env`` or the shell (an explicit value, ``false`` included, always wins), and only
+    while the provider mode is the local default ``fake`` (unset or ``fake``): the offline,
+    deterministic stand-in, so no network and no real model. A ``live`` mode set by hand is left
+    alone. The staging/prod start-up guards in ``app/core/config.py`` are not touched. Returns
+    whether it was turned on (the caller prints :data:`KB_NOTE`)."""
+    if env.get("SOS_ENV") != "local" or env.get(KB_VAR, "").strip():
+        return False
+    if env.get("SOS_KB_PROVIDER_MODE", "").strip().lower() not in ("", "fake"):
+        return False
+    env[KB_VAR] = "true"
+    return True
 
 
 def listening(port: int) -> bool:
@@ -795,6 +829,8 @@ def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
     if env.get("SOS_ENV") not in ("local", "ci"):
         print(paint("  SOS_ENV in .env must be local (or ci): refusing to start.", "1;31"))
         return None
+    if local_kb_default(env):
+        print(f"  {KB_NOTE}")
     ports = app_ports(env)
     busy = [k for k in ("api", "web") if check_ports and listening(ports[k])]
     if busy:

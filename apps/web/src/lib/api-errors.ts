@@ -106,6 +106,16 @@ const STATUS_FALLBACK: Record<number, KnownApiCode> = {
   503: "service_unavailable",
 };
 
+/**
+ * Specific codes shown with a broader known message. `duplicate_document` (409, the same file
+ * is already in SchoolOS, e.g. one birth certificate used as evidence for two corrections) fell
+ * back to the generic 409 "This changed while you were working: reload the page", which sent
+ * the clerk nowhere (found on the real stack, wave Q4).
+ */
+const CODE_ALIASES: Partial<Record<string, KnownApiCode>> = {
+  duplicate_document: "duplicate",
+};
+
 function isKnown(code: string | undefined): code is KnownApiCode {
   return code !== undefined && (KNOWN_API_CODES as readonly string[]).includes(code);
 }
@@ -118,7 +128,10 @@ export function describeApiError(error: unknown): ApiErrorKind {
     return { kind: "api", key: "step_up_cancelled", status: 428, requestId: null };
   }
   if (error instanceof ApiError) {
-    const key = isKnown(error.code) ? error.code : (STATUS_FALLBACK[error.status] ?? "generic");
+    const alias = error.code === undefined ? undefined : CODE_ALIASES[error.code];
+    const key = isKnown(error.code)
+      ? error.code
+      : (alias ?? STATUS_FALLBACK[error.status] ?? "generic");
     const retry = (error.problem as { retry_after?: unknown }).retry_after;
     return {
       kind: "api",

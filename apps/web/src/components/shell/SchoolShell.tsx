@@ -212,6 +212,14 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           icon: "users",
         },
         {
+          // FR-STF-001 (lead decision D103): where the school's settings holder turns the staff
+          // register on or off (the register's own entry shows only while it is on).
+          href: "/staff-register/settings",
+          label: t("staffRegister.navSettings"),
+          permission: "tenant.settings.manage",
+          icon: "settings",
+        },
+        {
           // Wave F7 (FR-PTM-030): parent-teacher meetings, slots, who came and the PTM pack.
           href: "/ptm",
           label: t("ptm.nav"),

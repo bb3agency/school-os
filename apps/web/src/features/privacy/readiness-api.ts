@@ -13,6 +13,14 @@ export const READINESS_KEYS = {
   delivery: (id: string) => ["staff", "privacy", "notice-delivery", id] as const,
 };
 
+/**
+ * The checklist and the admission list are counted live from other screens' records (the
+ * privacy contact in settings, notices, requests, consents, new students): the readiness screen
+ * reads them again whenever it opens, so coming back from a step never shows the answer from
+ * before it (the app default keeps answers 30 s). Wave Q4 journey privacy (D103).
+ */
+export const READINESS_FRESH = { staleTime: 0, refetchOnMount: "always" } as const;
+
 export const MARK_ITEMS = [
   "dpa_signed",
   "dpia_done",

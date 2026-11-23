@@ -24,6 +24,7 @@ import * as z from "@/lib/zod";
 import {
   ADMISSION_CHANNELS,
   MARK_ITEMS,
+  READINESS_FRESH,
   READINESS_KEYS,
   readinessApi,
   type AdmissionPending,
@@ -99,12 +100,14 @@ export function ReadinessScreen() {
     queryFn: () => readinessApi.readiness(api),
     enabled: readable,
     retry: false,
+    ...READINESS_FRESH,
   });
   const pending = useQuery({
     queryKey: READINESS_KEYS.pending,
     queryFn: () => readinessApi.pending(api),
     enabled: readable,
     retry: false,
+    ...READINESS_FRESH,
   });
 
   const header = (

@@ -46,7 +46,7 @@ import {
 } from "./parts";
 import { PASSIVE_HEADER } from "@/lib/bff/fetch";
 import { openFileUrl } from "@/lib/open-file-url";
-import { runPollDelay } from "@/features/findings/RunChecks";
+import { runPollDelay } from "@/lib/poll-delay";
 
 const reason = z
   .string()

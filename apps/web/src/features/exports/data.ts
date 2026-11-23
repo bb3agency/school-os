@@ -3,7 +3,7 @@
 import { pollHeaders } from "@/lib/bff/poll";
 import { useQuery, type Query } from "@tanstack/react-query";
 import { DQ_KEYS } from "@/features/findings/data";
-import { runPollDelay } from "@/features/findings/RunChecks";
+import { runPollDelay } from "@/lib/poll-delay";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import {
   ApiError,

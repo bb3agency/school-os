@@ -8,7 +8,15 @@ import * as z from "@/lib/zod";
  */
 
 export const HOLD_MANAGE = "privacy.hold.manage";
-export const HOLD_KEYS = { list: ["staff", "privacy", "holds"] as const };
+export const HOLD_KEYS = {
+  list: ["staff", "privacy", "holds"] as const,
+  /**
+   * What a hold taking or losing effect changes elsewhere: each privacy request's erasure plan
+   * ("held for legal reasons") and its access report (FR-DPDP-045, FR-DPDP-046). Same prefix as
+   * `PRIVACY_KEYS.request` (features/privacy/types.ts).
+   */
+  requests: ["staff", "privacy", "request"] as const,
+};
 const BASE = "/api/v1/privacy/holds";
 
 type Schemas = components["schemas"];

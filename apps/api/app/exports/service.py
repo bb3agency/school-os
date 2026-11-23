@@ -1702,15 +1702,19 @@ def _fail(tenant_id: uuid.UUID, export_id: uuid.UUID, code: str) -> bool:
             {"kind": row.kind, "error_code": code},
             actor_id=row.requested_by,
         )
-        notifications.notify(
-            session,
-            tenant_id=tenant_id,
-            recipients=[row.requested_by_membership],
-            template_key="export.failed",
-            params={"export_id": export_id},
-            resource_id=export_id,
-            dedupe_key=f"export:{export_id}:failed",
-        )
+        # A module document (hall tickets, PTM pack, ...) is not on /exports (its detail is 404
+        # there): its own screen shows the failure and offers "Make again", as for "ready"
+        # (lead decision D103, PO to confirm). Only portal and generic exports notify.
+        if row.kind not in MODULE_KINDS:
+            notifications.notify(
+                session,
+                tenant_id=tenant_id,
+                recipients=[row.requested_by_membership],
+                template_key="export.failed",
+                params={"export_id": export_id},
+                resource_id=export_id,
+                dedupe_key=f"export:{export_id}:failed",
+            )
     log.warning("exports.failed", resource_type="export", resource_id=export_id, error_code=code)
     return True
 

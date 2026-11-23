@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NoticeDelivery, Readiness } from "./readiness-api";
+import { READINESS_FRESH, type NoticeDelivery, type Readiness } from "./readiness-api";
 import { buildAdmissionSchema, buildDateSchema } from "./ReadinessScreen";
 
 describe("DPDP readiness (FC-03, FR-DPDP-053..060)", () => {
@@ -65,5 +65,11 @@ describe("DPDP readiness (FC-03, FR-DPDP-053..060)", () => {
       ],
     };
     expect(out.not_reached).toHaveLength(1);
+  });
+});
+
+describe("FR-DPDP-053 the checklist is counted live (wave Q4 journey privacy, D103)", () => {
+  it("is read again whenever the screen opens, never served from the 30 s cache", () => {
+    expect(READINESS_FRESH).toEqual({ staleTime: 0, refetchOnMount: "always" });
   });
 });

@@ -645,3 +645,79 @@ def test_FR_DEMO_043_every_setup_step_has_a_next_step() -> None:
         hint = dev.STEP_HINTS[label]
         assert hint.endswith("."), label
     assert "run the same command again" in dev.SETUP_STOPPED
+
+
+def test_FR_DEMO_042_children_write_utf8_to_the_pumps(clean_ports: None) -> None:
+    """The pumps decode the app processes' pipes as UTF-8; on Windows a child Python writes a pipe
+    in the ANSI code page unless told otherwise, and the worker's logging then failed with
+    "UnicodeEncodeError: 'charmap' codec" on Playwright's error text (found on the real stack,
+    wave Q4)."""
+    dev = _dev()
+    env = dev.host_env(dict(DOTENV))
+    assert env["PYTHONIOENCODING"] == "utf-8"
+
+
+@pytest.mark.parametrize(
+    ("extra", "turned_on"),
+    [
+        ({"SOS_ENV": "local"}, True),
+        ({"SOS_ENV": "local", "SOS_KB_ENABLED": ""}, True),
+        ({"SOS_ENV": "local", "SOS_KB_PROVIDER_MODE": "fake"}, True),
+        # An explicit value always wins, false included.
+        ({"SOS_ENV": "local", "SOS_KB_ENABLED": "false"}, False),
+        ({"SOS_ENV": "local", "SOS_KB_ENABLED": "true"}, False),
+        # A real provider set by hand is never switched on by default.
+        ({"SOS_ENV": "local", "SOS_KB_PROVIDER_MODE": "live"}, False),
+        # Never outside local.
+        ({"SOS_ENV": "ci"}, False),
+        ({"SOS_ENV": "staging"}, False),
+        ({"SOS_ENV": "prod"}, False),
+        ({}, False),
+    ],
+)
+def test_FR_DEMO_045_ask_is_on_locally_unless_env_says_otherwise(
+    extra: dict[str, str], turned_on: bool
+) -> None:
+    dev = _dev()
+    env = {**DOTENV, **extra}
+    before = dict(env)
+    assert dev.local_kb_default(env) is turned_on
+    if turned_on:
+        assert env == {**before, "SOS_KB_ENABLED": "true"}
+    else:
+        assert env == before
+
+
+def test_FR_DEMO_045_preflight_says_ask_is_on_and_how_to_turn_it_off(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    clean_ports: None,
+) -> None:
+    dev = _dev()
+    monkeypatch.delenv("SOS_KB_ENABLED", raising=False)
+    monkeypatch.delenv("SOS_KB_PROVIDER_MODE", raising=False)
+    body = "SOS_ENV=local\n" + "".join(f"{k}={v}\n" for k, v in DOTENV.items())
+    (tmp_path / ".env").write_text(body, encoding="utf-8")
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    monkeypatch.setattr(dev, "own_ports", set)
+    monkeypatch.setattr(dev, "listening", lambda port: False)
+    env = dev.preflight()
+    assert env is not None
+    assert env["SOS_KB_ENABLED"] == "true"
+    out = capsys.readouterr().out
+    assert out.count("Ask the school is on") == 1
+    assert "SOS_KB_ENABLED=false in .env" in out
+    # .env is never written for it: the default lives in the children's environment only.
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == body
+    # Turned off in .env: no line, and the value reaches the children unchanged.
+    (tmp_path / ".env").write_text(body + "SOS_KB_ENABLED=false\n", encoding="utf-8")
+    env = dev.preflight()
+    assert env is not None
+    assert env["SOS_KB_ENABLED"] == "false"
+    assert "Ask the school" not in capsys.readouterr().out
+    # ci (and anything but local): never.
+    (tmp_path / ".env").write_text(body.replace("local", "ci"), encoding="utf-8")
+    env = dev.preflight()
+    assert env is not None
+    assert "SOS_KB_ENABLED" not in env

@@ -53,6 +53,22 @@ describe("ADR-0061 admissions desk helpers", () => {
     expect(bad.success).toBe(false);
   });
 
+  it("FR-ENQ-002: the register's fast entry form, which has no sibling field, still saves (Q4-6)", () => {
+    const ok = enquirySchema.safeParse({
+      academic_year_id: YEAR,
+      class_id: CLASS,
+      child_first_name: "Anvika",
+      guardian_name: "Synthetic Parent",
+      phone: "",
+      source: "walk_in",
+      assigned_membership_id: "",
+      next_follow_up_on: "",
+      notes: "",
+    });
+    expect(ok.success).toBe(true);
+    expect(ok.data).toMatchObject({ sibling_guardian_id: null, phone: null });
+  });
+
   it("FR-ENQ-007/008: a visit needs a time, closing needs a reason, admitted is not offered", () => {
     expect(MOVE_STAGES).not.toContain("admitted");
     const base = { lost_reason: "", appointment_at: "", note: "", next_follow_up_on: "" };
@@ -71,6 +87,9 @@ describe("ADR-0061 admissions desk helpers", () => {
       ["staff", "admissions"],
       ["staff", "students"],
       ["staff", "fees"],
+      // Q4-1 (D103): the section the child is placed in shows them on its register at once.
+      ["staff", "attendance"],
+      ["staff", "attendance-eligibility"],
     ]);
   });
 
