@@ -251,6 +251,7 @@ BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     # M6 Tally connector (ADR-0032; flag on for school A during the call): school B's agent and
     # ledger are 404 like a random id.
     ("POST", "/api/v1/tally/devices/{device_id}/revoke"): None,
+    ("PUT", "/api/v1/tally/devices/{device_id}/auto-update"): {"auto_update": True},  # ADR-0079
     ("POST", "/api/v1/tally/parties/{party_id}/links"): {
         "student_id": "01920000-0000-7000-8000-000000000001"
     },

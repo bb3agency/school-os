@@ -156,3 +156,4 @@ FR-…, NFR-…, SEC-…, PRV-…; docs sections affected.
 | [ADR-0076](ADR-0076-usage-meters-student-document-and-storage-counts.md) | Usage meters: student, document and storage counts | Accepted (lead, 2026-11-16; wave F11, D94, PO to confirm) |
 | [ADR-0077](ADR-0077-cognito-sign-in-events-into-the-school-audit-chain.md) | Cognito sign-in events into the school audit chain, and lockout notices | Accepted (lead, 2026-11-16; wave F12, D95, PO to confirm) |
 | [ADR-0078](ADR-0078-unsaved-entry-drafts-in-the-browser.md) | Unsaved entry drafts in the browser on shared office PCs | Accepted (lead, 2026-11-17; wave F12, D95, PO to confirm) |
+| [ADR-0079](ADR-0079-signed-update-channel-for-the-tally-edge-agent.md) | Signed update channel for the Tally edge agent (notify only by default) | Accepted (lead, 2026-11-23; wave F16, D105, PO to confirm); security review of the SYSTEM update task is the release gate |

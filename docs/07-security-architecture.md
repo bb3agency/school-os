@@ -640,6 +640,8 @@ Tests (built in R3-1C): the route in the public-surface suite (`tests/public/tes
 
 ## 16. Security controls checklist (with milestones)
 
+Evidence per control (status, tests, Terraform, what the live account must show) is in [`docs/security/controls-evidence.md`](security/controls-evidence.md). Its "Pilot-gate verification" table splits each pilot-gate control (SEC-001..017, 021..024, 026..029) into parts and gives each part's asserting test and verdict (wave F16-3, 2026-11-23). `apps/api/tests/security/test_controls_evidence.py` keeps both tables in step with this list and with the tests.
+
 | ID | Control | Milestone |
 |---|---|---|
 | SEC-001 | RLS ENABLE+FORCE on all tenant tables + catalog test | M0 |

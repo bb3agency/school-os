@@ -2548,6 +2548,16 @@ def _tally_revoke(w: Any, r: str, a: Engine) -> Request:
     return f"/api/v1/tally/devices/{device}/revoke", None, {"If-Match": 'W/"1"'}
 
 
+def _tally_auto_update(w: Any, r: str, a: Engine) -> Request:
+    """ADR-0079: switch automatic updates for one agent (owner, step-up)."""
+    device = _tally().seed_device(a, w.a.tenant_id, w.person("owner").user_id)
+    return (
+        f"/api/v1/tally/devices/{device}/auto-update",
+        {"auto_update": True},
+        {"If-Match": 'W/"1"'},
+    )
+
+
 def _tally_link(w: Any, r: str, a: Engine) -> Request:
     student = SW.ensure_students(w)["s9a"]
     return (
@@ -2569,6 +2579,7 @@ SPECS.update(
         ("GET", "/api/v1/tally/devices"): lambda w, r, a: ("/api/v1/tally/devices", None, {}),
         ("POST", "/api/v1/tally/enrolment-codes"): _tally_code,
         ("POST", "/api/v1/tally/devices/{device_id}/revoke"): _tally_revoke,
+        ("PUT", "/api/v1/tally/devices/{device_id}/auto-update"): _tally_auto_update,
         ("GET", "/api/v1/tally/groups"): lambda w, r, a: ("/api/v1/tally/groups", None, {}),
         ("PUT", "/api/v1/tally/groups/selection"): lambda w, r, a: (
             "/api/v1/tally/groups/selection",

@@ -23,10 +23,11 @@
    snapshot of each run names a random run id instead, so a restart between B and A cannot
    turn A into a repeat either).
 
-:meth:`Agent.run` repeats that every ``sync_interval_minutes``; a failure waits with exponential
-backoff and jitter (1 minute doubling to 30 minutes), a 429 waits for ``Retry-After``, and a
-revoked credential or a switched-off connector waits an hour and tries again (the owner may
-re-enable it). The device key is rotated after ``rotate_after_days``.
+:meth:`Agent.run` repeats that every ``sync_interval_minutes`` (after a successful sync it also
+asks for an update once a day, :meth:`Agent.check_updates`, ADR-0079); a failure waits with
+exponential backoff and jitter (1 minute doubling to 30 minutes), a 429 waits for
+``Retry-After``, and a revoked credential or a switched-off connector waits an hour and tries
+again (the owner may re-enable it). The device key is rotated after ``rotate_after_days``.
 
 Nothing personal is logged or written: log lines carry counts and error codes only; the snapshot
 lives in memory for one attempt.
@@ -73,6 +74,7 @@ from sos_edge_agent.tally_xml import (
     parse_groups,
     parse_ledgers,
 )
+from sos_edge_agent.updates import Updater
 
 log = logging.getLogger("sos_edge_agent")
 
@@ -232,8 +234,10 @@ class Agent:
         today: Callable[[], dt.date] | None = None,
         on_key_rotated: Callable[[AgentConfig, bytes], None] | None = None,
         now: Callable[[], dt.datetime] | None = None,
+        updater: Updater | None = None,
     ) -> None:
         self.server = server
+        self.updater = updater
         self.tally = tally
         self._today = today or (lambda: dt.datetime.now().date())  # noqa: DTZ005 - Tally's local date
         self._now = now or (lambda: dt.datetime.now(dt.UTC))
@@ -349,6 +353,20 @@ class Agent:
         log.info("tally.key.rotated", extra={"code": "rotated"})
         return True
 
+    # --- updates (ADR-0079) ---------------------------------------------------------------------
+
+    def check_updates(self) -> None:
+        """Ask SchoolOS for the offered release when the check is due. Never stops syncing: an
+        unreachable server or a refused release is logged with a code and tried next time."""
+        if self.updater is None or not self.updater.due():
+            return
+        try:
+            self.updater.check(self.server.get_release())
+        except AgentError as err:
+            log.warning("tally.update.check_failed", extra={"code": err.code})
+        except OSError as err:  # the updates folder: disk full, permissions
+            log.warning("tally.update.check_failed", extra={"code": type(err).__name__})
+
     # --- the service loop -----------------------------------------------------------------------
 
     def next_wait(self, failures: int, error: AgentError | None) -> float:
@@ -371,6 +389,7 @@ class Agent:
                 self.sync_once()
                 self.rotate_if_due()
                 failures = 0
+                self.check_updates()
             except AgentError as err:
                 failures += 1
                 error = err

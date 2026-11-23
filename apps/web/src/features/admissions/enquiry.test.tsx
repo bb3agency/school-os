@@ -78,9 +78,30 @@ describe("admitted enquiry receipt link", () => {
   });
 
   it("hides it for a custom role with admissions but no fee permission", async () => {
-    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["admissions.read"]));
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["admissions.read", "student.read_basic"]));
     renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
     expect(await screen.findByRole("link", { name: "Open the student record" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Open the admission fee receipt" })).toBeNull();
+  });
+});
+
+/** FR-ENQ-043: the student record link shows only for roles that can read students. */
+describe("admitted enquiry student record link", () => {
+  it("shows the student link with student.read_basic", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["admissions.read", "student.read_basic"]));
+    renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+    const link = await screen.findByRole("link", { name: "Open the student record" });
+    expect(link.getAttribute("href")).toContain(`/students/${STUDENT}`);
+  });
+
+  it("hides it for a custom role with admissions but no student read", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["admissions.read", "fee.collect"]));
+    renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+    expect(
+      await screen.findByRole("link", { name: "Open the admission fee receipt" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open the student record" })).toBeNull();
   });
 });

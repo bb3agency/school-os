@@ -151,6 +151,60 @@ function DeviceStatus({ device }: { device: Device }) {
   );
 }
 
+/**
+ * The agent's version, "update available" when SchoolOS offers a newer signed release (ADR-0079),
+ * and whether this PC installs updates by itself or only tells the office.
+ */
+function UpdateLine({ device }: { device: Device }) {
+  const t = useTranslations("tally.devices");
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <span className="num whitespace-nowrap">
+        <Value>{device.agent_version}</Value>
+      </span>
+      {device.update_available ? (
+        <Pill variant="review">{t("updateAvailable", { version: device.update_available })}</Pill>
+      ) : null}
+      {device.status === "active" ? (
+        <span className="text-sm text-ink-muted">
+          {device.auto_update ? t("updatesAuto") : t("updatesNotify")}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Switch automatic updates for one PC (owner, recent MFA sign-in; off by default, ADR-0079). */
+function AutoUpdateSwitch({ device }: { device: Device }) {
+  const t = useTranslations("tally.devices");
+  const api = useBffClient("staff");
+  const on = device.auto_update;
+  return (
+    <ActionDialog
+      triggerLabel={on ? t("autoOff") : t("autoOn")}
+      triggerSize="sm"
+      triggerDescription={device.name}
+      title={on ? t("autoOffTitle") : t("autoOnTitle")}
+      description={on ? t("autoOffBody") : t("autoOnBody")}
+      consequence={on ? undefined : t("autoOnConsequence")}
+      confirmLabel={on ? t("autoOff") : t("autoOn")}
+      stepUp
+      schema={z.object({})}
+      invalidate={[KEYS.all]}
+      errorNamespace="tally"
+      submit={() =>
+        unwrap(
+          api.PUT("/api/v1/tally/devices/{device_id}/auto-update", {
+            params: { path: { device_id: device.id } },
+            headers: { "If-Match": ifMatch(device.version) },
+            body: { auto_update: !on },
+          }),
+        )
+      }
+    />
+  );
+}
+
 function DevicesCard({ tenantId }: { tenantId: string }) {
   const t = useTranslations("tally.devices");
   const te = useTranslations("tally.enrol");
@@ -230,37 +284,40 @@ function DevicesCard({ tenantId }: { tenantId: string }) {
                       <Td className="num whitespace-nowrap">
                         <Value>{formatDateTime(device.last_sync_at)}</Value>
                       </Td>
-                      <Td className="num whitespace-nowrap">
-                        <Value>{device.agent_version}</Value>
+                      <Td>
+                        <UpdateLine device={device} />
                       </Td>
                       <Td>
                         <Value>{device.tally_product}</Value>
                       </Td>
                       <Td>
                         {device.status === "active" ? (
-                          <ActionDialog
-                            triggerLabel={t("revoke")}
-                            triggerVariant="danger"
-                            triggerSize="sm"
-                            triggerDescription={device.name}
-                            title={t("revokeTitle")}
-                            description={t("revokeBody")}
-                            consequence={t("revokeConsequence")}
-                            confirmLabel={t("revoke")}
-                            confirmVariant="danger"
-                            stepUp
-                            schema={z.object({})}
-                            invalidate={invalidate}
-                            errorNamespace="tally"
-                            submit={() =>
-                              unwrap(
-                                api.POST("/api/v1/tally/devices/{device_id}/revoke", {
-                                  params: { path: { device_id: device.id } },
-                                  headers: { "If-Match": ifMatch(device.version) },
-                                }),
-                              )
-                            }
-                          />
+                          <span className="flex flex-wrap gap-2">
+                            <AutoUpdateSwitch device={device} />
+                            <ActionDialog
+                              triggerLabel={t("revoke")}
+                              triggerVariant="danger"
+                              triggerSize="sm"
+                              triggerDescription={device.name}
+                              title={t("revokeTitle")}
+                              description={t("revokeBody")}
+                              consequence={t("revokeConsequence")}
+                              confirmLabel={t("revoke")}
+                              confirmVariant="danger"
+                              stepUp
+                              schema={z.object({})}
+                              invalidate={invalidate}
+                              errorNamespace="tally"
+                              submit={() =>
+                                unwrap(
+                                  api.POST("/api/v1/tally/devices/{device_id}/revoke", {
+                                    params: { path: { device_id: device.id } },
+                                    headers: { "If-Match": ifMatch(device.version) },
+                                  }),
+                                )
+                              }
+                            />
+                          </span>
                         ) : (
                           <span className="num whitespace-nowrap">
                             <Value>{formatDate(device.revoked_at)}</Value>

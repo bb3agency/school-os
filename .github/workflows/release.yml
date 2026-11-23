@@ -232,6 +232,13 @@ jobs:
     #   WINDOWS_SIGNING_CERT_PFX_BASE64   the code-signing certificate and key (PFX, base64)
     #   WINDOWS_SIGNING_CERT_PASSWORD     its password
     # Optional variable: WINDOWS_SIGNING_TIMESTAMP_URL (RFC 3161; default DigiCert's)
+    #
+    # Signed update channel (ADR-0079), also optional: with the Ed25519 release key and a signed
+    # MSI, release.json (the envelope agents verify with their pinned key) is signed too. Without
+    # them the step is skipped with a warning and the release cannot be offered to agents.
+    #   secret   TALLY_AGENT_RELEASE_SIGNING_KEY  base64 of the raw 32-byte Ed25519 private key
+    #   variable TALLY_AGENT_RELEASE_KEY_ID       its key id (pinned in sos_edge_agent/release_keys.py)
+    #   variable TALLY_AGENT_DOWNLOAD_BASE_URL    https://<our release storage>/tally-agent
     name: Tally agent MSI (Windows)
     needs: preflight
     runs-on: windows-latest
@@ -242,6 +249,7 @@ jobs:
     env:
       WIX_VERSION: "4.0.5" # = [wix] version in apps/edge-agent/installer/pins.toml (a test checks)
       SIGNING_ENABLED: ${{ secrets.WINDOWS_SIGNING_CERT_PFX_BASE64 != '' && secrets.WINDOWS_SIGNING_CERT_PASSWORD != '' }}
+      MANIFEST_ENABLED: ${{ secrets.TALLY_AGENT_RELEASE_SIGNING_KEY != '' && vars.TALLY_AGENT_RELEASE_KEY_ID != '' && vars.TALLY_AGENT_DOWNLOAD_BASE_URL != '' }}
     defaults:
       run:
         shell: pwsh
@@ -300,6 +308,21 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $env:MSI -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path -Leaf $env:MSI)" | Out-File -Encoding ascii "$($env:MSI).sha256"
           "### Tally agent MSI`n- ``$(Split-Path -Leaf $env:MSI)``: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+      - name: Release manifest for agent updates (ADR-0079; Ed25519, only with the release key and an Authenticode-signed MSI)
+        if: env.SIGNING_ENABLED == 'true' && env.MANIFEST_ENABLED == 'true'
+        env:
+          SOS_RELEASE_SIGNING_KEY: ${{ secrets.TALLY_AGENT_RELEASE_SIGNING_KEY }}
+          SOS_RELEASE_KEY_ID: ${{ vars.TALLY_AGENT_RELEASE_KEY_ID }}
+          DOWNLOAD_BASE_URL: ${{ vars.TALLY_AGENT_DOWNLOAD_BASE_URL }}
+        run: |
+          # The tool reads the key from its environment, never prints it, refuses an unsigned MSI
+          # and checks the envelope against the keys pinned in the agent before writing it.
+          uv run --locked --package sos-edge-agent python apps/edge-agent/installer/release_manifest.py sign --msi $env:MSI --release $env:VERSION --base-url $env:DOWNLOAD_BASE_URL --out dist/tally-agent/release.json
+          if ($LASTEXITCODE -ne 0) { Write-Output '::error::the release manifest was not signed'; exit 1 }
+          "- release manifest: ``release.json`` (copy it into apps/api/app/tally/agent_release.json in a reviewed change to offer it)" >> $env:GITHUB_STEP_SUMMARY
+      - name: No release manifest (no release key or no Authenticode signature; agents are not offered this build)
+        if: env.SIGNING_ENABLED != 'true' || env.MANIFEST_ENABLED != 'true'
+        run: Write-Output '::warning::No signed release manifest (ADR-0079). Agents cannot update to this build automatically.'
       - name: Upload the MSI
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -307,5 +330,6 @@ jobs:
           path: |
             dist/tally-agent/schoolos-tally-agent-*.msi
             dist/tally-agent/schoolos-tally-agent-*.msi.sha256
+            dist/tally-agent/release.json
           retention-days: 90
           if-no-files-found: error

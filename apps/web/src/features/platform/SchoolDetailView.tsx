@@ -616,13 +616,21 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
       : planName(planId);
   return (
     <div className="space-y-4">
+      {/* FR-PLT-122: the tab is a summary of the subscription page's key fields. */}
+      {sub.status === "past_due" ? (
+        <Alert tone="warning" title={t("pastDueTitle")}>
+          {t("pastDueBody", {
+            since: formatDate(sub.past_due_since) ?? "",
+            grace: formatDate(sub.grace_ends_on) ?? "",
+          })}
+        </Alert>
+      ) : null}
       <dl className="grid grid-cols-label-value gap-x-6 gap-y-2 text-sm">
         <dt className="text-ink-muted">{t("colPlan")}</dt>
         <dd>{nameOf(sub.plan_id)}</dd>
         <dt className="text-ink-muted">{t("colStatus")}</dt>
         <dd>
           <Badge tone={subscriptionTone[sub.status]}>{tsub(sub.status)}</Badge>
-          {sub.cancel_at_period_end ? ` · ${t("cancelsAtPeriodEnd")}` : ""}
         </dd>
         <dt className="text-ink-muted">{t("colPeriod")}</dt>
         <dd>
@@ -631,6 +639,24 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
         <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
         <dd>
           <Value>{formatDate(sub.trial_ends_at)}</Value>
+        </dd>
+        <dt className="text-ink-muted">{t("pastDueSince")}</dt>
+        <dd>
+          <Value>{formatDate(sub.past_due_since)}</Value>
+        </dd>
+        <dt className="text-ink-muted">{t("graceEndsOn")}</dt>
+        <dd>
+          <Value>{formatDate(sub.grace_ends_on)}</Value>
+        </dd>
+        <dt className="text-ink-muted">{t("cancellation")}</dt>
+        <dd>
+          {sub.cancelled_at ? (
+            t("cancelledAt", { when: formatDateTime(sub.cancelled_at) ?? "" })
+          ) : sub.cancel_at_period_end ? (
+            t("cancelsAtPeriodEnd")
+          ) : (
+            <Value>{null}</Value>
+          )}
         </dd>
         <dt className="text-ink-muted">{t("pendingPlan")}</dt>
         <dd>
@@ -649,7 +675,7 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
       </dl>
       <div className="flex flex-wrap items-center gap-3">
         <SubscriptionActions subscription={sub} label={school.school_name} />
-        {/* FR-PLT-120: grace and past-due dates, cancellation and the AI bundle. */}
+        {/* FR-PLT-120: the AI bundle and the invoice and audit links are on the page. */}
         {canReadSubscriptions ? (
           <Link
             href={`/platform/subscriptions/${sub.id}`}

@@ -13,7 +13,7 @@ import uuid
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, field_validator
 
 from app.core.redaction import mask_aadhaar
 from app.core.textnorm import nfc
@@ -88,6 +88,12 @@ class DeviceOut(_Out):
     last_sync_at: dt.datetime | None
     silent: bool = Field(description="Active, and no call for longer than the silence limit")
     outdated: bool = Field(description="Older than the minimum agent version; it stops syncing")
+    auto_update: bool = Field(
+        description="Install verified updates automatically (off: the agent only notifies)"
+    )
+    update_available: str | None = Field(
+        description="The newer agent version SchoolOS offers this active agent, else null"
+    )
     version: int
 
 
@@ -335,6 +341,27 @@ class SyncOut(_Out):
     received_at: dt.datetime
 
 
+class AutoUpdateIn(_In):
+    """ADR-0079: whether this PC installs verified updates by itself (default off)."""
+
+    auto_update: StrictBool = Field(description="true: install automatically; false: notify only")
+
+
+class ReleaseEnvelope(_Out):
+    """The signed release envelope, relayed unchanged; the agent verifies it (ADR-0079)."""
+
+    format: str
+    key_id: str
+    manifest: str = Field(description="base64 of the manifest JSON bytes")
+    signature: str = Field(description="base64 Ed25519 signature over context + manifest")
+
+
+class AgentReleaseOut(_Out):
+    release: ReleaseEnvelope | None = Field(description="The offered release, or null for none")
+    auto_update: bool = Field(description="Install automatically; false: notify only")
+    check_interval_hours: int
+
+
 class KeyRotationOut(_Out):
     """The new key, returned ONCE. The old key works until the new one is first used, or for
     the rotation overlap at most."""
@@ -345,6 +372,8 @@ class KeyRotationOut(_Out):
 
 __all__ = [
     "AgentConfigOut",
+    "AgentReleaseOut",
+    "AutoUpdateIn",
     "BillIn",
     "CatalogGroupIn",
     "CatalogIn",
@@ -370,6 +399,7 @@ __all__ = [
     "PartyIn",
     "PartyOut",
     "PartySearchIn",
+    "ReleaseEnvelope",
     "StudentDuesOut",
     "SyncIn",
     "SyncOut",

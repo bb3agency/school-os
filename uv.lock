@@ -2059,6 +2059,7 @@ name = "sos-edge-agent"
 version = "0.1.0"
 source = { editable = "apps/edge-agent" }
 dependencies = [
+    { name = "cryptography" },
     { name = "defusedxml" },
 ]
 
@@ -2069,7 +2070,10 @@ test = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "defusedxml", specifier = "==0.7.1" }]
+requires-dist = [
+    { name = "cryptography", specifier = "==50.0.1" },
+    { name = "defusedxml", specifier = "==0.7.1" },
+]
 
 [package.metadata.requires-dev]
 test = [

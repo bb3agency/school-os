@@ -9,6 +9,11 @@ dependencies = [
   # vulnerabilities (PyPI/OSV, 2026-09-29). Everything else is the standard library: urllib (HTTP),
   # tomllib (configuration), ctypes (Windows DPAPI), logging.
   "defusedxml==0.7.1",
+  # Ed25519 verification of signed release manifests (ADR-0079). Licence Apache-2.0 OR BSD-3-Clause;
+  # already pinned by the API (apps/api) at this exact version, so the lockfile gains no package;
+  # binary wheels for CPython 3.12 on x64 Windows (abi3) are in uv.lock. Its dependency cffi
+  # (MIT) and pycparser (BSD) are in the lockfile too. Scanned by pip-audit in CI.
+  "cryptography==50.0.1",
 ]
 
 [dependency-groups]

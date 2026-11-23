@@ -271,6 +271,28 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     expect(screen.queryByText(SUB.plan_id.slice(0, 8))).toBeNull();
   });
 
+  it("subscription tab: a past-due school shows the warning, past-due and grace dates (FR-PLT-122)", async () => {
+    stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () =>
+      Response.json({
+        ...DETAIL,
+        subscription_status: "past_due",
+        subscription: {
+          ...SUB,
+          status: "past_due",
+          past_due_since: "2026-09-05",
+          grace_ends_on: "2026-09-19",
+        },
+      });
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="subscription" />);
+    expect(await screen.findByText(pm.subscriptions.pastDueTitle)).toBeVisible();
+    expect(screen.getByText(pm.subscriptions.pastDueSince)).toBeVisible();
+    expect(screen.getByText(pm.subscriptions.graceEndsOn)).toBeVisible();
+    expect(screen.getByText(pm.subscriptions.cancellation)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: pm.subscriptions.openSubscriptionShort }),
+    ).toHaveAttribute("href", expect.stringContaining(`/platform/subscriptions/${SUB.id}`));
+  });
+
   it("suspend needs a reason of 10+ characters and posts it with CSRF", async () => {
     stub.routes[`POST /bff/api/v1/platform/tenants/${T}/suspend`] = () =>
       Response.json({ ...DETAIL, tenant_status: "suspended" });

@@ -1,6 +1,6 @@
 """Edge-agent authentication: the enrolment guard and request signing (ADR-0032 §2-§3, TB9).
 
-Machine authentication for the five routes under ``/api/v1/edge/tally/``; no user session, no
+Machine authentication for the six routes under ``/api/v1/edge/tally/``; no user session, no
 BFF service token. Two FastAPI dependencies, both carrying ``sos_edge_agent`` so the
 route-enumeration test can accept exactly them on exactly those routes (CLAUDE.md §6.2 as amended
 by ADR-0032, Proposed):
@@ -86,7 +86,7 @@ _KEY_ID = re.compile(r"^tdk-[a-z]{20}$")
 _VERSION = re.compile(VERSION_PATTERN)
 _REJECTED: Final = "Edge agent request rejected"
 
-RouteName = Literal["config", "catalog", "sync", "key_rotation"]
+RouteName = Literal["config", "catalog", "sync", "key_rotation", "release"]
 
 
 # --- signing (shared definition with the agent) -------------------------------------------------

@@ -1,0 +1,4 @@
+{
+  "_comment": "ADR-0079: the signed Tally agent release offered to edge agents, copied from a release (release.json) in a reviewed change; null offers none.",
+  "envelope": null
+}

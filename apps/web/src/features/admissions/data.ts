@@ -21,6 +21,11 @@ export const SETTINGS_MANAGE = "tenant.settings.manage";
  * (FR-ENQ-042; listed in D102).
  */
 export const RECEIPT_READERS = ["fee.collect", "finance.read"] as const;
+/**
+ * Who can open the student record (`GET /students/{id}`: `student.read_basic`). A custom role
+ * with admissions but no student read sees no student link (FR-ENQ-043; listed in D104).
+ */
+export const STUDENT_READ = "student.read_basic";
 
 export const ADMISSIONS_KEYS = {
   all: ["staff", "admissions"] as const,
