@@ -20,6 +20,7 @@ import { FILES_PREFIX, journeyAnswer, resetJourney } from "./journey-api";
 import { isMoneySubject, moneyAnswer, resetMoney } from "./money-api";
 import { onboardingAnswer, resetOnboarding } from "./onboarding-api";
 import { opsAnswer } from "./ops-api";
+import { peopleAnswer, resetPeople } from "./people-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
 import {
@@ -906,6 +907,7 @@ async function startApi(): Promise<Server> {
       resetMoney();
       resetAcademics();
       resetOnboarding();
+      resetPeople();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -988,6 +990,18 @@ async function startApi(): Promise<Server> {
     // Wave F13 links (f13-links-api.ts, D99): its subject's own paths; the rest falls through.
     const f13 = f13Answer(method, url, subject);
     if (f13) return send(response, f13[0], f13[1]);
+    // Journey Q4-3 (people-api.ts, D103): its two subjects' own paths; the rest falls through.
+    const people = peopleAnswer(method, url, subject, body, () =>
+      apiAnswer(method, url.pathname, subject),
+    );
+    if (people) {
+      return send(
+        response,
+        people[0],
+        people[1],
+        people[0] >= 400 ? "application/problem+json" : "application/json",
+      );
+    }
     // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
     const onboarding = onboardingAnswer(method, url, subject, body, () =>
       journeyAnswer(method, url, subject, body),
