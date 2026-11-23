@@ -13,6 +13,7 @@ import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics
 import { q4Answer } from "./admissions-journey-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
+import { examsAnswer, resetExams } from "./exams-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f13Answer } from "./f13-links-api";
@@ -907,6 +908,7 @@ async function startApi(): Promise<Server> {
       resetF12();
       resetMoney();
       resetAcademics();
+      resetExams();
       resetOnboarding();
       resetPeople();
       return send(response, 204, "");
@@ -1029,6 +1031,8 @@ async function startApi(): Promise<Server> {
       const money = isMoneySubject(subject);
       return (
         moneyAnswer(method, url, subject, body) ??
+        // Wave Q4 exams journey (its principal and subject teacher; on the Q3 academics school).
+        examsAnswer(method, url, subject, body) ??
         // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
         academicsAnswer(method, url, subject, body) ??
         f12Answer(
