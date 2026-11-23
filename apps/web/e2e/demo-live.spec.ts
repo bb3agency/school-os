@@ -360,17 +360,32 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     const failures = watchFailures(page);
     await signIn(page, `synthetic|${CODE}|office_admin|1`);
     await page.goto("/certificates/tc-requests");
+    const links = page.getByRole("link", { name: /^Prepare the TC : / });
+    await expect(links.first()).toBeVisible({ timeout: 15_000 });
+    const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute("href") ?? ""));
+    // A child with a blocking data-check finding cannot get a TC until it is fixed (the screen
+    // says "Fix these first"); the demo plants such mismatches, so take the first clean one.
+    let ready = false;
+    for (const href of hrefs) {
+      await page.goto(href);
+      const blocked = page.getByText("Fix these first");
+      const date = page.getByLabel("Date of leaving", { exact: true });
+      await expect(blocked.or(date).first()).toBeVisible({ timeout: 15_000 });
+      await page.waitForLoadState("networkidle");
+      if (!(await blocked.isVisible())) {
+        ready = true;
+        break;
+      }
+    }
+    test.skip(!ready, "every logged TC request has a blocking finding");
+    await page.getByLabel("Date of leaving", { exact: true }).fill(TODAY);
     await page
-      .getByRole("link", { name: /^Prepare the TC : / })
-      .first()
-      .click();
-    await page.waitForURL(/\/certificates\/new\?type=transfer$/);
-    await page.getByLabel("Date of leaving").fill(TODAY);
-    await page.getByLabel("Reason for leaving").selectOption({ label: "Parent transferred" });
+      .getByLabel("Reason for leaving", { exact: true })
+      .selectOption({ label: "Parent transferred" });
     await page
-      .getByLabel("Qualified for promotion to a higher class")
+      .getByLabel("Qualified for promotion to a higher class", { exact: true })
       .selectOption({ label: "Not applicable" });
-    await page.getByLabel("Conduct and character").selectOption({ label: "Good" });
+    await page.getByLabel("Conduct and character", { exact: true }).selectOption({ label: "Good" });
     await page.getByRole("button", { name: "Send for approval" }).click();
     await page.waitForURL(/\/certificates\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     shared.tcId = page.url().split("/").pop();
@@ -553,7 +568,12 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     await page.goto("/report-cards");
     await pickSection(page, "VII-A");
     await page.getByRole("tab", { name: "Report cards" }).click();
-    await page.getByRole("button", { name: /^Approve \d+ report cards?$/ }).click();
+    const approve = page.getByRole("button", { name: /^Approve \d+ report cards?$/ });
+    const done = page.getByText(/Approved by the principal on/).first();
+    await expect(approve.or(done)).toBeVisible({ timeout: 15_000 });
+    // A second walk on the same demo school finds them approved already (make demo-reset first).
+    test.skip(await done.isVisible(), "already approved by an earlier walk");
+    await approve.click();
     const dialog = page.getByRole("dialog");
     if (await dialog.isVisible().catch(() => false))
       await dialog.getByRole("button", { name: /^Approve/ }).click();
