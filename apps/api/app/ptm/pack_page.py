@@ -174,7 +174,8 @@ def attendance_page(
     head: PackHeader, rows: Sequence[AttendanceRow], first: dt.date, last: dt.date
 ) -> str:
     """Days present (present and late) out of working days per student over the meeting's
-    attendance window (FR-PTM-015); without a school calendar, the marked days only."""
+    attendance window (FR-PTM-015); while the year has no school calendar, the marked days only
+    (working days and the percentage show a dash)."""
     lines = "".join(
         "<tr>"
         f'<td class="num">{_e(r.roll_no)}</td>'
@@ -192,8 +193,9 @@ def attendance_page(
         '<th class="num">Working days</th><th class="num">Days present</th>'
         '<th class="num">Absent</th><th class="num">Leave</th><th class="num">Present</th>'
         f"</tr></thead><tbody>{lines}</tbody></table>"
-        '<p class="note">Days present count present and late days. Working days come from the '
-        "school calendar; without one only the marked days are known.</p>"
+        '<p class="note">Days present count present and late days. Working days and the '
+        "percentage come from this year's school calendar; until the office sets it up, only "
+        "the marked days are counted and both show a dash.</p>"
     )
     extra = f"<dt>Attendance from</dt><dd>{_e(_date(first))} to {_e(_date(last))}</dd>"
     return _page(head, "Attendance summary", extra, body)

@@ -581,9 +581,12 @@ function SlipStudentPicker({
   onChange: (next: Set<string>) => void;
 }) {
   const t = useTranslations("messaging.slips");
+  const tc = useTranslations("common");
   const api = useBffClient("staff");
+  const queryClient = useQueryClient();
   const legendId = useId();
-  const students = useApiQuery(["staff", "messaging", "slip-students", sectionId], () =>
+  const queryKey = ["staff", "messaging", "slip-students", sectionId];
+  const students = useApiQuery(queryKey, () =>
     unwrap(
       api.GET("/api/v1/students", {
         params: { query: { section_id: sectionId, limit: MAX_CHOSEN_SLIPS } },
@@ -594,9 +597,18 @@ function SlipStudentPicker({
     return <p className="text-sm text-ink-muted">{t("loadingStudents")}</p>;
   }
   if (students.status !== "ready") {
+    // FR-MSG-113: the same "Try again" as the other pickers; the whole-section print stays open.
     return (
       <Alert tone="danger" title={t("studentsLoadError")}>
-        {null}
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-3"
+          onClick={() => void queryClient.refetchQueries({ queryKey })}
+        >
+          <Icon name="refresh" className="size-4" />
+          {tc("retry")}
+        </Button>
       </Alert>
     );
   }
