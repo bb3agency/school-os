@@ -653,6 +653,7 @@ def test_FR_PTM_015_attendance_summary_over_the_window(school: Any, api: Any) ->
     # without a school calendar: the marked days only (no working days, no percentage)
     page = _pack(school, created["id"]).parts[0].html
     assert "Attendance summary" in page
+    assert "until the office sets it up, only the marked days are counted" in page
     assert '<td class="num">-</td><td class="num">2</td><td class="num">1</td>' in page
     assert '<td class="num">1</td><td class="num">-</td>' in page
     assert '<td class="num">-</td><td class="num">4</td><td class="num">0</td>' in page
