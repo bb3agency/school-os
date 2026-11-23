@@ -832,6 +832,10 @@
       "measured": 293905,
       "budget": 323296
     },
+    "/[locale]/staff-register/settings": {
+      "measured": 296653,
+      "budget": 326318
+    },
     "/[locale]/staff-register/trainings": {
       "measured": 298725,
       "budget": 328598
