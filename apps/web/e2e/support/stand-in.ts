@@ -12,6 +12,7 @@ import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
+import { askJourneyAnswer, resetAskJourney } from "./ask-journey-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f13Answer } from "./f13-links-api";
@@ -898,6 +899,7 @@ async function startApi(): Promise<Server> {
       resetR1();
       resetR2();
       resetAsk();
+      resetAskJourney();
       resetSheets();
       resetR3();
       resetF3();
@@ -988,6 +990,9 @@ async function startApi(): Promise<Server> {
     // Wave F13 links (f13-links-api.ts, D99): its subject's own paths; the rest falls through.
     const f13 = f13Answer(method, url, subject);
     if (f13) return send(response, f13[0], f13[1]);
+    // Journey Q4-5 (ask-journey-api.ts, D103): its two subjects' own paths; the rest falls through.
+    const q4Ask = askJourneyAnswer(method, url, subject, body);
+    if (q4Ask) return send(response, q4Ask[0], q4Ask[1]);
     // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
     const onboarding = onboardingAnswer(method, url, subject, body, () =>
       journeyAnswer(method, url, subject, body),
