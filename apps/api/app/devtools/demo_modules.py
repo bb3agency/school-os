@@ -376,7 +376,7 @@ def frequent_absentee(tenant_id: uuid.UUID, student_id: uuid.UUID) -> bool:
     return _hash("band", tenant_id, student_id) % 100 < SHORT_SHARE
 
 
-def _section_attendance(  # noqa: PLR0917 - one section of one school
+def section_attendance(  # noqa: PLR0917 - one section of one school
     session: Session,
     plan: TenantPlan,
     actor: Actor,
@@ -385,11 +385,17 @@ def _section_attendance(  # noqa: PLR0917 - one section of one school
     yesterday: dt.date,
     *,
     board_class: bool,
+    since: dt.date | None = None,
 ) -> int:
+    """Record one section's attendance for every working day from the year start (or from
+    ``since``, whichever is later) to ``yesterday``; nothing when the last day is already marked.
+    Also used by ``make seed-synthetic`` for its recent school days (FR-SEED-024)."""
+    first_day = max(year.starts_on, since) if since is not None else year.starts_on
     days: list[dt.date] = []
-    for month in _months(year.starts_on, yesterday):
+    roster = []
+    for month in _months(first_day, yesterday):
         view = academics.attendance_month(session, actor.ctx, section_id, month)
-        days.extend(d for d in view.working_days if year.starts_on <= d <= yesterday)
+        days.extend(d for d in view.working_days if first_day <= d <= yesterday)
         roster = [s.student for s in view.students]
     if not days or not roster:
         return 0
@@ -437,7 +443,7 @@ def _ensure_attendance(plan: TenantPlan, actor: Actor, created: Counter[str]) ->
         return
     for (code, _), section_id in sections:
         with tenant_session(plan.tenant_id, actor.user_id) as session:
-            created["attendance_marks"] += _section_attendance(
+            created["attendance_marks"] += section_attendance(
                 session,
                 plan,
                 actor,
@@ -615,9 +621,13 @@ def _ensure_letters(plan: TenantPlan, actor: Actor, created: Counter[str]) -> No
 
 
 def _meeting_day(
-    session: Session, actor: Actor, section_id: uuid.UUID, year: AcademicYearOut
+    session: Session,
+    actor: Actor,
+    section_id: uuid.UUID,
+    year: AcademicYearOut,
+    days_ahead: int = PTM_DAYS_AHEAD,
 ) -> dt.date | None:
-    earliest = academics.today_ist() + dt.timedelta(days=PTM_DAYS_AHEAD)
+    earliest = academics.today_ist() + dt.timedelta(days=days_ahead)
     for month in _months(earliest, min(earliest + dt.timedelta(days=62), year.ends_on)):
         view = academics.attendance_month(session, actor.ctx, section_id, month)
         found = [d for d in view.working_days if earliest <= d <= year.ends_on]
@@ -626,26 +636,37 @@ def _meeting_day(
     return None
 
 
-def _ensure_ptm(plan: TenantPlan, actor: Actor, created: Counter[str]) -> None:
+def ensure_ptm(
+    plan: TenantPlan,
+    actor: Actor,
+    created: Counter[str],
+    *,
+    title: str = PTM_TITLE,
+    class_code: str = PTM_CLASS,
+    days_ahead: int = PTM_DAYS_AHEAD,
+) -> None:
+    """A Term 1 meeting for every section of ``class_code`` on the first working day at least
+    ``days_ahead`` days ahead, with a slot for every child (once per title). Also used by
+    ``make seed-synthetic`` (FR-SEED-027)."""
     with tenant_session(plan.tenant_id, actor.user_id) as session:
-        if any(e.title == PTM_TITLE for e in ptm.list_events(session, actor.ctx).items):
+        if any(e.title == title for e in ptm.list_events(session, actor.ctx).items):
             return
         year = _year(session)
         sections = sorted(
             (name, sid)
             for (code, name), sid in _sections(session, year.id).items()
-            if code == PTM_CLASS
+            if code == class_code
         )
         if not sections:
             return
-        held_on = _meeting_day(session, actor, sections[0][1], year)
+        held_on = _meeting_day(session, actor, sections[0][1], year, days_ahead)
         if held_on is None:
             return
         event = ptm.create_event(
             session,
             actor.ctx,
             PtmEventWrite(
-                title=PTM_TITLE,
+                title=title,
                 period=CARD_PERIOD,
                 held_on=held_on,
                 starts_at=PTM_STARTS,
@@ -971,7 +992,7 @@ def seed_modules(plan: TenantPlan, *, uploader: Uploader | None) -> dict[str, in
     _ensure_attendance(plan, actors.office_admin, created)
     _ensure_report_cards(plan, actors, created)
     _ensure_letters(plan, actors.principal, created)
-    _ensure_ptm(plan, actors.office_admin, created)
+    ensure_ptm(plan, actors.office_admin, created)
     _ensure_checks(plan, actors.office_admin, actors.principal, created)
     if uploader is not None:
         _ensure_policy(plan, actors.principal, uploader, created)
@@ -1007,8 +1028,10 @@ __all__ = [
     "attendance_status",
     "class_teacher_ordinal",
     "counts",
+    "ensure_ptm",
     "frequent_absentee",
     "policy_pdf",
     "prepare_school",
+    "section_attendance",
     "seed_modules",
 ]

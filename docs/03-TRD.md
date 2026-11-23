@@ -3055,6 +3055,23 @@ FastAPI (0.137 and later) builds the matchable route of every endpoint under an 
 
 *As built (wave F14-3, 2026-11-22):* NFR-PERF-033..034 are built and tested: `apps/api/app/core/warmup.py` (`lifespan`, `warm_route_table`), wired in `app/main.py` `create_app`; `apps/api/tests/core/test_warmup.py`. Measured on the workstation: first request of a fresh app 1.4-1.9 s cold, 15-80 ms after the warm-up (the warm-up itself 1.4-1.7 s at start-up).
 
+### 3.80 Synthetic schools' day-to-day records and a CBSE school (FR-SEED-024..029) (wave F15-3; lead decision D104, PO to confirm)
+
+Wave Q4 found the synthetic schools had no attendance, marks, report cards, parent-teacher meetings or TC requests (the demo school had them), and earlier waves noted that the synthetic plan had no CBSE school, so the CBSE disclosure (R3-1C) and the CBSE pre-check exports could not be walked on a `make seed-synthetic` stack. `make seed-synthetic` now fills them in every school, through each owning module's public functions only (`academics.service` with its calendar, scheme and report card services, `ptm.service`, `certificates.tc_requests`), reusing the demo's code paths (`demo_modules.section_attendance`, `demo_modules.ensure_ptm`, `demo.demo_mark`). Code: `app/devtools/activity_seeder.py`; `app/devtools/plan.py`; `app/devtools/seed_synthetic.py`. Synthetic data only; local and ci only (FR-SEED-012).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-SEED-024 | Every school MUST have attendance for every section on the school calendar's working days of the last 14 calendar days up to yesterday (IST), statuses a pure function of the school, child and day (`demo_modules.attendance_status`); today is left unmarked. A year without a calendar gets the demo's weekly pattern (Sundays and the second Saturday off) first, because attendance is taken on working days only (FR-CAL-010). | T |
+| FR-SEED-025 | Every school MUST have two exams of the current year ("Unit test 1 (synthetic)", "Quarterly exam (synthetic)") with marks for every section of Classes VI-X in the first five non-optional subjects of the class catalogue (FR-SEED-020; the demo's subject names when a class has none); the second exam is not started in the last two sections, so the completeness page has work. | T |
+| FR-SEED-026 | Every school with marks MUST have its board's assessment scheme (BSEAP `bseap-cce`, CISCE `cisce`, CBSE `cbse-secondary`) on the marks classes it covers, the first exam tagged with the scheme's first exam type and locked, and Term 1 report cards generated for the first two sections with marks: the principal approves the first batch, the second waits for approval. | T |
+| FR-SEED-027 | Every school MUST have two Term 1 parent-teacher meetings (Class X at least 7 days ahead, Class V at least 14 days ahead, on the first working day) with a slot for every child, through `ptm.service`. | T |
+| FR-SEED-028 | Every school with Class X children MUST have four TC requests logged by the office: two left received (one overdue), one in preparation, one cancelled with a synthetic reason. Issuing a TC stays a live step (the certificate needs the principal's approval). | T |
+| FR-SEED-029 | The v1 plan's third school MUST be CBSE-affiliated (`BOARDS_V1` BSEAP, CISCE, CBSE in turn; the first two schools of every plan unchanged) and `python -m app.devtools.seed_synthetic` (so `make seed-synthetic` and `make dev-host`) MUST seed three schools by default, so the CBSE disclosure draft (FR-SEED-023) and the CBSE pre-check exports have a school. The library default (`plan.DEFAULT_TENANTS`) stays two. *(Lead decision D104, PO to confirm; supersedes the D100 note in 3.76 that the plan has no CBSE school.)* | T |
+
+FR-SEED-020..023 now apply to every school, not only the first (the staff register, compliance register and committees of FR-SEED-017..019 stay first-school only). Steps that need students skip cleanly under `--profile none`; a second run adds nothing (FR-SEED-010); `--no-school-records` skips FR-SEED-017..028, so the migration tests' `--no-operations --no-school-records` seeds are unchanged.
+
+*As built (wave F15-3, 2026-11-23):* FR-SEED-024..029 are built and tested in `apps/api/tests/devtools/test_seed_activity.py`. The full school data export already holds the WhatsApp join slips (table `messaging_join_codes`: guardian, categories, printed, expires and used times; never the code or its hash), added in wave T2 (D102) and tested by `tests/admin/test_export_service.py::test_FR_ADM_003_archive_holds_join_slips_contact_slips_verified_answers_and_brief_choices`; the D101 "join codes are not in the school export" item is closed.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

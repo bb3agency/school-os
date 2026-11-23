@@ -99,7 +99,8 @@ def seeded(admin_engine: Engine, app_engine: Engine, platform_engine: Engine, kv
     assert first.code == 0, first.err
     second = run_seed(admin_engine, "--code-prefix", prefix, "--seed", str(SEED))
     assert second.code == 0, second.err
-    return Seeded(prefix, synth.build_plan(seed=SEED, code_prefix=prefix), first, second)
+    plan = synth.build_plan(seed=SEED, code_prefix=prefix, tenants=cli.CLI_DEFAULT_TENANTS)
+    return Seeded(prefix, plan, first, second)
 
 
 def _staff_rows(admin: Engine, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
@@ -192,7 +193,8 @@ def test_docs12_s3_summary_counts_ids_only(seeded: Seeded) -> None:
     summary = seeded.first.summary
     assert summary["dataset_version"] == "v1"
     assert summary["seed"] == SEED
-    assert [t["code"] for t in summary["tenants"]] == [f"{seeded.prefix}-a", f"{seeded.prefix}-b"]
+    # three by default: the third school is CBSE (FR-SEED-029)
+    assert [t["code"] for t in summary["tenants"]] == [f"{seeded.prefix}-{c}" for c in "abc"]
     roles = system_roles()
     for t, plan in zip(summary["tenants"], seeded.plan.tenants, strict=True):
         assert t["tenant_id"] == str(plan.tenant_id)
@@ -335,7 +337,7 @@ def test_docs12_s3_deterministic_for_the_same_seed(
     other = _prefix()
     run = run_seed(admin_engine, "--code-prefix", other, "--seed", str(SEED))
     assert run.code == 0, run.err
-    again = synth.build_plan(seed=SEED, code_prefix=other)
+    again = synth.build_plan(seed=SEED, code_prefix=other, tenants=cli.CLI_DEFAULT_TENANTS)
 
     def people(tenant_id: uuid.UUID, code: str) -> list[tuple[str, str, str]]:
         rows = _staff_rows(admin_engine, tenant_id)
