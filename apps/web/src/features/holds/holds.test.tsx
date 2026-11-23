@@ -1,7 +1,16 @@
 import type { ApiClient } from "@schoolos/api-client";
 import { describe, expect, it, vi } from "vitest";
 import { notificationHref } from "@/features/notifications/data";
-import { actionsFor, ifMatch, placeBody, placeHold, placeSchema, type Hold } from "./data";
+import { PRIVACY_KEYS } from "@/features/privacy/types";
+import {
+  actionsFor,
+  HOLD_KEYS,
+  ifMatch,
+  placeBody,
+  placeHold,
+  placeSchema,
+  type Hold,
+} from "./data";
 
 /** FC-12 legal holds (ADR-0059, FR-DPDP-039..052): row actions and the place body. */
 
@@ -103,5 +112,14 @@ describe("FR-DPDP-039 placing sends the dialog's Idempotency-Key", () => {
     });
     await placeHold(api, input, "key-1");
     expect(post.mock.calls[0]?.[1]).toMatchObject({ headers: { "Idempotency-Key": "key-1" } });
+  });
+});
+
+describe("FR-DPDP-045 a hold taking or losing effect refreshes the requests", () => {
+  it("the key the hold actions invalidate is the prefix of every request's erasure plan", () => {
+    const id = "0192f3a4-0000-7000-8000-0000000003e1";
+    for (const key of [PRIVACY_KEYS.request(id), PRIVACY_KEYS.erasurePlan(id)]) {
+      expect(key.slice(0, HOLD_KEYS.requests.length)).toEqual([...HOLD_KEYS.requests]);
+    }
   });
 });

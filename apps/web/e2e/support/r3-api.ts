@@ -16,6 +16,14 @@
  * Synthetic data only ("Synthetica …" names, SYN-… admission numbers).
  */
 import type { components } from "@schoolos/api-client";
+import {
+  DPO_OWNER,
+  HOLD_MANAGE,
+  holdsAnswer,
+  readinessAnswer,
+  resetHolds,
+  withHolds,
+} from "./privacy-api";
 
 type Schemas = components["schemas"];
 type Body = Record<string, unknown>;
@@ -26,7 +34,9 @@ export const DPO_OFFICE = "dpo-office";
 export const DPO_PRINCIPAL = "dpo-principal";
 /** A SchoolOS operator who can see incidents (platform sign-in). */
 export const SECURITY_OPERATOR = "security-op";
-const SCHOOL_SUBJECTS = [DPO_OFFICE, DPO_PRINCIPAL];
+const SCHOOL_SUBJECTS = [DPO_OFFICE, DPO_PRINCIPAL, DPO_OWNER];
+/** Wave Q4-4 (D103): the two holders of legal holds (owner and principal, ADR-0059). */
+const HOLDERS = [DPO_PRINCIPAL, DPO_OWNER];
 /** The R1 subject whose canned answers (readiness, students, guardians) these subjects share. */
 export const R3_DELEGATE = "office";
 
@@ -108,7 +118,16 @@ const MEMBERS: Record<string, { user: string; membership: string; name: string; 
     name: "Synthetica Principal",
     role: "principal",
   },
+  [DPO_OWNER]: {
+    user: "0192f3a4-0000-7000-8000-0000000003a5",
+    membership: "0192f3a4-0000-7000-8000-0000000003a6",
+    name: "Synthetica Owner",
+    role: "owner",
+  },
 };
+const MEMBER_NAMES = Object.fromEntries(
+  Object.entries(MEMBERS).map(([subject, member]) => [subject, member.name]),
+);
 
 const page = <T>(data: T[]) => ({ data, next_cursor: null });
 const problem = (status: number, code: string): [number, unknown] => [
@@ -131,7 +150,7 @@ function me(subject: string): Schemas["app__identity__schemas__MeOut"] {
     display_name: member.name,
     preferred_language: "en",
     roles: [member.role],
-    permissions: PERMISSIONS,
+    permissions: HOLDERS.includes(subject) ? [...PERMISSIONS, HOLD_MANAGE] : PERMISSIONS,
     scopes: [{ type: "school", ref: null }],
     mfa: true,
     tenant_status: "active",
@@ -406,6 +425,7 @@ let state: R3State;
 export function resetR3(): void {
   state = fresh();
   lastWrite = null;
+  resetHolds();
 }
 
 /**
@@ -615,13 +635,31 @@ function privacyAnswer(
   if (rest === "/erasure-plan" && method === "GET") {
     return [
       200,
-      { request_id: request.id, rows: ERASURE_PLAN } satisfies Schemas["PrivacyErasurePlanOut"],
+      {
+        request_id: request.id,
+        rows: withHolds(ERASURE_PLAN),
+      } satisfies Schemas["PrivacyErasurePlanOut"],
     ];
+  }
+  if (rest === "/close" && method === "POST") {
+    // Q4-4 (D103): a grievance closes only with a response (FR-DPDP-016).
+    const response = typeof body.response_text === "string" ? body.response_text.trim() : "";
+    if (request.status === "closed") return problem(409, "request_closed");
+    if (request.kind === "grievance" && !response) return problem(422, "validation_failed");
+    request.status = "closed";
+    request.closed_at = new Date().toISOString();
+    request.response_text = response || null;
+    addEvent(stored, "closed", subject);
+    return [200, view(stored, subject)];
   }
   if (rest === "/erasure" && method === "POST") {
     if (stored.loggedBy === subject) return problem(403, "maker_checker");
     const keys = Array.isArray(body.class_keys) ? (body.class_keys as string[]) : [];
-    const erased = ERASURE_PLAN.filter(
+    const rows = withHolds(ERASURE_PLAN);
+    if (rows.some((row) => row.outcome !== "erasable" && keys.includes(row.class_key))) {
+      return problem(409, "class_not_erasable");
+    }
+    const erased = rows.filter(
       (plan) => plan.outcome === "erasable" && keys.includes(plan.class_key),
     );
     addEvent(stored, "erasure_executed", subject);
@@ -1238,6 +1276,15 @@ export function r3Answer(
     return [200, page(studentSearch(url.searchParams.get("query") ?? ""))];
   }
   return (
+    holdsAnswer(method, path, subject, body, HOLDERS.includes(subject), MEMBER_NAMES) ??
+    readinessAnswer(
+      method,
+      path,
+      subject,
+      body,
+      [...state.requests.values()].filter((s) => s.request.status === "closed").length,
+      MEMBER_NAMES,
+    ) ??
     noticeAnswer(method, url, subject, body) ??
     privacyAnswer(method, url, subject, body) ??
     breachAnswer(method, path, body) ??
