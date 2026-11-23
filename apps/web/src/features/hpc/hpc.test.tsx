@@ -286,6 +286,10 @@ describe("progress cards screen (ADR-0066)", () => {
     const cell = await screen.findByRole("button", {
       name: /Bala Synthetic, Works with numbers/,
     });
+    const gridReads = stub.callsTo(`GET /bff/api/v1/sections/${SECTION.id}/hpc/entries`).length;
+    const progressReads = stub.callsTo(
+      `GET /bff/api/v1/sections/${SECTION.id}/hpc/progress`,
+    ).length;
     cell.focus();
     await user.keyboard("4");
     expect(cell).toHaveTextContent("Advanced");
@@ -309,6 +313,18 @@ describe("progress cards screen (ADR-0066)", () => {
       ],
     });
     expect(await screen.findByText("All changes saved")).toBeInTheDocument();
+    // The saved versions and the filled counts are read again (no stale grid or counts after
+    // moving to another domain and back).
+    await waitFor(() =>
+      expect(stub.callsTo(`GET /bff/api/v1/sections/${SECTION.id}/hpc/entries`).length).toBe(
+        gridReads + 1,
+      ),
+    );
+    await waitFor(() =>
+      expect(stub.callsTo(`GET /bff/api/v1/sections/${SECTION.id}/hpc/progress`).length).toBe(
+        progressReads + 1,
+      ),
+    );
   });
 
   it("a refused save keeps the value and offers Try again", async () => {

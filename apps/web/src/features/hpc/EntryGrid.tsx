@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
@@ -13,6 +14,7 @@ import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import {
   cellKey,
   changedEntries,
+  HPC_KEYS,
   levelFromKey,
   moveCell,
   saveEntries,
@@ -46,6 +48,7 @@ type SaveState = "idle" | "saving" | "saved" | "failed";
 export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean }) {
   const t = useTranslations("hpc.grid");
   const api = useBffClient("staff");
+  const queryClient = useQueryClient();
   const [stored, setStored] = useState<Map<string, StoredCell>>(() => storedCells(grid));
   const [drafts, setDrafts] = useState<Record<string, CellValue>>({});
   const [state, setState] = useState<SaveState>("idle");
@@ -97,6 +100,15 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
         return next;
       });
       setState("saved");
+      // The cached grid (versions) and the filled counts (domain picker, Cards tab) changed:
+      // read them again now, so coming back to this domain within the cache's fresh window
+      // shows what was saved and the next save sends the current versions (no 412).
+      void queryClient.invalidateQueries({
+        queryKey: HPC_KEYS.grid(grid.section.id, grid.term, grid.part, grid.domain),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: HPC_KEYS.progress(grid.section.id, grid.term),
+      });
     } catch (failure) {
       // FR-HPC-045: the school was not reached; the edits stay and Retry keeps the key.
       if (isUnreachedSave(failure)) setUnreached(true);
@@ -105,7 +117,7 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
     } finally {
       saving.current = false;
     }
-  }, [api, drafts, grid, stored]);
+  }, [api, drafts, grid, queryClient, stored]);
 
   useEffect(() => {
     if (!editable || pending.length === 0 || state === "failed" || state === "saving") return;
