@@ -322,7 +322,7 @@ def test_FR_IAM_012_class_teachers_scoped_to_and_assigned_their_section(
 
 
 def test_docs12_s4_4_tenants_share_overlapping_names(seeded: Seeded, admin_engine: Engine) -> None:
-    a, b = seeded.plan.tenants
+    a, b = seeded.plan.tenants[:2]
     names_a = {r["display_name"] for r in _staff_rows(admin_engine, a.tenant_id)}
     names_b = {r["display_name"] for r in _staff_rows(admin_engine, b.tenant_id)}
     overlap = names_a & names_b
