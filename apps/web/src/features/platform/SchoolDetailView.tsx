@@ -7,6 +7,7 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
+import { Link } from "@/i18n/navigation";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -603,6 +604,8 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
   const tsub = useTranslations("status.subscription");
   const locale = useLocale();
   const { nameOf: planName, plans } = usePlanDirectory();
+  const me = useOperatorMe();
+  const canReadSubscriptions = Boolean(me?.permissions.includes("platform.subscriptions.read"));
   const sub = school.subscription;
   if (!sub) return <p className="text-sm text-ink-muted">{t("none")}</p>;
   // GET /plans needs subscriptions.read or plans.manage; without it the current plan is named
@@ -644,7 +647,18 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
           </>
         ) : null}
       </dl>
-      <SubscriptionActions subscription={sub} label={school.school_name} />
+      <div className="flex flex-wrap items-center gap-3">
+        <SubscriptionActions subscription={sub} label={school.school_name} />
+        {/* FR-PLT-120: grace and past-due dates, cancellation and the AI bundle. */}
+        {canReadSubscriptions ? (
+          <Link
+            href={`/platform/subscriptions/${sub.id}`}
+            className="inline-flex min-h-6 items-center text-sm text-primary underline underline-offset-4"
+          >
+            {t("openSubscriptionShort")}
+          </Link>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -1371,7 +1371,29 @@
       "examWindowOverride": "Today is inside a protected board-exam window and I approve this suspension as platform owner",
       "reactivateBody": "Overdue invoices must be paid first. A school suspended for non-payment can sign in again straight away.",
       "overrideReason": "Reason for the negotiated price",
-      "pagesLabel": "Pages of subscriptions"
+      "pagesLabel": "Pages of subscriptions",
+      "detailTitle": "Subscription",
+      "detailEyebrow": "Subscription",
+      "detailDescription": "On the {plan} plan",
+      "detailPlanTitle": "Plan and price",
+      "detailDatesTitle": "Dates",
+      "pastDueSince": "Past due since",
+      "graceEndsOn": "Grace period ends",
+      "cancellation": "Cancellation",
+      "cancelledAt": "Cancelled {when}",
+      "pastDueTitle": "Payment is overdue",
+      "pastDueBody": "Past due since {since}. The grace period ends on {grace}; after that the subscription can be suspended for non-payment.",
+      "detailLinksLabel": "Related pages",
+      "openSchool": "Open the school",
+      "openInvoices": "Invoices of this school",
+      "openAudit": "Audit events of this school",
+      "openSubscription": "Open subscription details of {school}",
+      "openSubscriptionShort": "Subscription details",
+      "detailNoPermissionTitle": "You cannot see subscriptions",
+      "detailNoPermissionBody": "Ask a platform owner for a role that can read subscriptions.",
+      "detailNotFoundTitle": "Subscription not found",
+      "detailNotFoundBody": "The link may be wrong. Open Subscriptions and choose the school from the list.",
+      "backToSubscriptions": "Back to Subscriptions"
     },
     "invoices": {
       "title": "Invoices",
@@ -1545,7 +1567,8 @@
             "body": "These reminders were resumed already, perhaps by someone else. The card now shows their current state."
           }
         }
-      }
+      },
+      "viewJob": "View the job"
     },
     "usage": {
       "title": "Usage and quotas",
@@ -1941,7 +1964,9 @@
       "system": "System",
       "operatorShort": "Operator",
       "emptyTitle": "No platform audit events",
-      "emptyBody": "Try a wider date range or clear the filters."
+      "emptyBody": "Try a wider date range or clear the filters.",
+      "viewJob": "View the job",
+      "openJob": "Open job {id}"
     },
     "billingAccount": {
       "title": "Billing account",
@@ -2530,6 +2555,49 @@
       "checkUnknown": "Other check ({code})",
       "checksEmptyTitle": "No checks recorded",
       "checksEmptyBody": "This drill was recorded without a checklist."
+    },
+    "jobs": {
+      "title": "Platform job",
+      "eyebrow": "Platform job",
+      "taskNames": {
+        "generateInvoices": "Invoice run",
+        "auditVerify": "Audit chain check"
+      },
+      "taskUnknown": "Job {task}",
+      "statuses": {
+        "running": "Running",
+        "succeeded": "Finished",
+        "failed": "Failed"
+      },
+      "startedAt": "Started {when}",
+      "runningTitle": "This job is still running",
+      "runningBody": "This page updates by itself every few seconds until the job finishes.",
+      "errorTitle": "The job stopped with an error",
+      "factsTitle": "About this job",
+      "colStarted": "Started",
+      "colFinished": "Finished",
+      "notFinished": "Not finished yet",
+      "colKey": "Run key",
+      "colId": "Job ID",
+      "progressTitle": "Result",
+      "progressEmpty": "Nothing recorded yet.",
+      "progress": {
+        "due": "Subscriptions due",
+        "generated": "Draft invoices made",
+        "failed": "Could not be made",
+        "ok": "Chain intact",
+        "checked": "Events checked",
+        "first_bad_seq": "First bad entry",
+        "reason": "Reason"
+      },
+      "progressUnknown": "Other result ({key})",
+      "back": {
+        "generateInvoices": "Open invoices",
+        "auditVerify": "Open the audit log"
+      },
+      "backToDashboard": "Back to the dashboard",
+      "notFoundTitle": "Job not found",
+      "notFoundBody": "The link may be wrong. A job opens only for the operator who started it and for operators who can read the platform audit log."
     }
   },
   "errors": {
