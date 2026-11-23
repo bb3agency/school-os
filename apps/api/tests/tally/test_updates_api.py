@@ -109,22 +109,13 @@ def test_ADR_0079_the_server_and_agent_sign_the_same_bytes_and_ship_no_release()
         assert release.offered() is not None, "agent_release.json does not verify"
 
 
-def test_FR_TALLY_057_update_available_is_newer_only() -> None:
+def test_FR_TALLY_057_update_available_is_newer_only(monkeypatch: pytest.MonkeyPatch) -> None:
     key, keys = _key()
-    offered = release.verify(_envelope(key), keys)
-    assert offered is not None
-    release.offered.cache_clear()
-    import app.tally.release as module
-
-    original = module.offered
-    try:
-        module.offered = lambda: offered  # type: ignore[assignment]
-        assert module.update_available("0.1.0") == "0.2.0"
-        assert module.update_available("0.2.0") is None
-        assert module.update_available("0.3.0") is None  # never a downgrade
-        assert module.update_available(None) is None
-    finally:
-        module.offered = original  # type: ignore[assignment]
+    _offer(monkeypatch, _envelope(key), keys)
+    assert release.update_available("0.1.0") == "0.2.0"
+    assert release.update_available("0.2.0") is None
+    assert release.update_available("0.3.0") is None  # never a downgrade
+    assert release.update_available(None) is None
 
 
 # --- the agent route ------------------------------------------------------------------------------

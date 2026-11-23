@@ -36,7 +36,7 @@ def test_FR_TALLY_055_auto_update_defaults_off_and_only_that_column_is_newly_upd
                 "AND column_name = 'auto_update'"
             )
         ).one()
-        updatable = set(
+        updatable: set[str] = set(
             c.execute(
                 text(
                     "SELECT column_name FROM information_schema.column_privileges "
