@@ -259,6 +259,8 @@ const COVERAGE: Schemas["CoverageOut"] = {
 const AUTOMATIC: Schemas["AutomaticOut"] = {
   absence_alerts_enabled: true,
   absence_alert_time: "11:00:00",
+  absence_replies_enabled: false,
+  late_alerts_enabled: false,
   fee_reminders_enabled: false,
   fee_reminder_time: "10:00:00",
   fee_receipts_enabled: false,
