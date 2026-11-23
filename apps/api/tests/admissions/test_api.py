@@ -497,6 +497,61 @@ def test_FR_ENQ_024_admit_creates_the_student_and_guardian(
     assert ix["admitted"] == 0
 
 
+def test_FR_ENQ_041_admit_with_parents_names_unblocks_the_tc(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    out = _create(api, school, child_first_name="Navya", guardian_name="Synthetic Mother Latha")
+    who = school.people["office_admin"]
+    path = f"{BASE}/enquiries/{out['id']}:admit"
+    body = {
+        "full_name": "Navya Synthetica",
+        "date_of_birth": "2012-03-04",
+        "gender": "female",
+        "admission_no": f"P/{uuid.uuid4().hex[:6]}",
+        "admission_date": "2026-06-10",
+        "section_id": str(school.ids["section_9a"]),
+        "relationship": "mother",
+        "father_name": "Synthetic Father Ravi",
+        "mother_name": "Synthetic Mother Latha",
+        "guardian_name": "Synthetic Uncle Mohan",
+    }
+    # A 12-digit Aadhaar-like number in a name is refused (invariant 4).
+    bad = api.call(
+        who, "POST", path, json={**body, "father_name": "Ravi 2345 6789 0124"}, headers=IF1
+    )
+    assert bad.status_code == 422, bad.text
+    res = api.call(who, "POST", path, json=body, headers=IF1)
+    assert res.status_code == 201, res.text
+    sid = res.json()["student_id"]
+    reader = school.people["principal"]
+    guardians = api.call(reader, "GET", f"/api/v1/students/{sid}/guardians").json()
+    # The enquiry's guardian stays primary (she is the mother); father and uncle are added.
+    assert sorted((g["full_name"], g["relationship"], g["is_primary"]) for g in guardians) == [
+        ("Synthetic Father Ravi", "father", False),
+        ("Synthetic Mother Latha", "mother", True),
+        ("Synthetic Uncle Mohan", "guardian", False),
+    ]
+    with admin_engine.connect() as c:
+        sources: dict[str, str] = dict(
+            c.execute(
+                text(
+                    "SELECT attribute_key, source FROM sis.attribute_values WHERE student_id = :s "
+                    "AND attribute_key IN ('father_name', 'mother_name')"
+                ),
+                {"s": sid},
+            ).all()
+        )
+    assert sources == {"father_name": "admission_register", "mother_name": "admission_register"}
+    pv = api.call(
+        who,
+        "GET",
+        f"/api/v1/students/{sid}/certificates/preview",
+        params={"certificate_type": "transfer"},
+    )
+    assert pv.status_code == 200, pv.text
+    assert "father_name" not in [b["attribute_key"] for b in pv.json()["blockers"]]
+
+
 def test_FR_ENQ_026_admit_links_the_confirmed_siblings_guardian(api: Any, school: Any) -> None:
     phone = S.phone_number()
     elder = SW.create(school, name="Synthetica Elder", section_key="section_9a")

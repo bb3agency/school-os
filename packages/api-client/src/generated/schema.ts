@@ -782,7 +782,8 @@ export interface paths {
         /**
          * Admit
          * @description Admit the enquiry: create the student (admission register values, recorded unverified;
-         *     BR-01) and guardian (or link the confirmed sibling's), and with ``fee`` the admission fee
+         *     BR-01) and guardian (or link the confirmed sibling's), the father, mother and other guardian
+         *     named on the form (optional; FR-ENQ-041), and with ``fee`` the admission fee
          *     receipt (permission ``admissions.admit``; also ``student.create``,
          *     ``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts
          *     ``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;
@@ -19855,6 +19856,11 @@ export interface components {
             admission_no: string;
             /** Date Of Birth */
             date_of_birth?: string | null;
+            /**
+             * Father Name
+             * @description The father's name as in the register (optional; FR-ENQ-041): recorded as the register value and, unless the primary guardian is the father, a guardian.
+             */
+            father_name?: string | null;
             fee?: components["schemas"]["AdmissionFeeIn"] | null;
             /**
              * Full Name
@@ -19864,11 +19870,21 @@ export interface components {
             /** Gender */
             gender?: ("female" | "male" | "transgender") | null;
             /**
+             * Guardian Name
+             * @description Another guardian's name (optional; FR-ENQ-041): a guardian, unless the primary guardian's relationship is already guardian.
+             */
+            guardian_name?: string | null;
+            /**
              * Link Sibling Guardian
              * @description Link the confirmed sibling's guardian (sibling_guardian_id) instead of creating a new guardian from the enquiry.
              * @default false
              */
             link_sibling_guardian: boolean;
+            /**
+             * Mother Name
+             * @description The mother's name as in the register (optional; FR-ENQ-041): recorded as the register value and, unless the primary guardian is the mother, a guardian.
+             */
+            mother_name?: string | null;
             /**
              * Relationship
              * @default guardian

@@ -347,6 +347,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
   const locale = useLocale() as Locale;
   const [takeFee, setTakeFee] = useState(false);
   const [result, setResult] = useState<AdmitResult | null>(null);
+  const access = useAdmissionsCan();
   const preview = useQuery({
     queryKey: ADMISSIONS_KEYS.preview(enquiry.id),
     queryFn: () => fetchAdmitPreview(api, enquiry.id),
@@ -385,7 +386,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
               {t("openStudent")}
             </ButtonLink>
             {/* FR-ENQ-029: the admission fee receipt, which leads on to the new fee account. */}
-            {done.receipt_id ? (
+            {done.receipt_id && access.receipt ? (
               <ButtonLink href={`/fees/receipts/${done.receipt_id}`} variant="secondary">
                 {t("openReceipt")}
               </ButtonLink>
@@ -482,6 +483,34 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
                 {t("newGuardian", { guardian: p.guardian_name ?? "" })}
               </p>
             )}
+            {/* FR-ENQ-041: the parents' names from the register, so the TC is not blocked. */}
+            <fieldset className="space-y-3 rounded-md border border-border-soft p-3">
+              <legend className="px-1 text-sm font-semibold text-ink">{t("parentsLegend")}</legend>
+              <p className="text-xs text-ink-muted">{t("parentsHint")}</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <TextField
+                  label={t("fatherName")}
+                  name="father_name"
+                  maxLength={120}
+                  autoComplete="off"
+                  error={errors.father_name}
+                />
+                <TextField
+                  label={t("motherName")}
+                  name="mother_name"
+                  maxLength={120}
+                  autoComplete="off"
+                  error={errors.mother_name}
+                />
+                <TextField
+                  label={t("otherGuardianName")}
+                  name="guardian_name"
+                  maxLength={120}
+                  autoComplete="off"
+                  error={errors.guardian_name}
+                />
+              </div>
+            </fieldset>
             {p.fees_on && p.can_collect_fee && p.plans.length ? (
               <fieldset className="space-y-3 rounded-md border border-border-soft p-3">
                 <legend className="px-1 text-sm font-semibold text-ink">{t("feeLegend")}</legend>
@@ -670,7 +699,7 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
             {t("openStudent")}
           </Link>
         ) : null}
-        {e.fee_receipt_id ? (
+        {e.fee_receipt_id && access.receipt ? (
           <Link
             href={`/fees/receipts/${e.fee_receipt_id}`}
             className="text-sm text-primary underline"

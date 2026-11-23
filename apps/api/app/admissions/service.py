@@ -113,7 +113,7 @@ from app.students import crypto
 from app.students import rotation as key_rotation
 from app.students import service as students
 from app.students.definitions import normalize_phone
-from app.students.schemas import GuardianCreate, StudentCreate, ValueIn
+from app.students.schemas import GuardianCreate, Relationship, StudentCreate, ValueIn
 from app.tenancy import service as tenancy
 
 READ: Final = "admissions.read"
@@ -1216,6 +1216,8 @@ _VALUE_FIELDS: Final = {
     "admission_no": "admission_no",
     "admission_date": "admission_date",
     "udise_pen": "udise_pen",
+    "father_name": "father_name",
+    "mother_name": "mother_name",
 }
 
 
@@ -1238,6 +1240,10 @@ def _student_values(data: AdmitIn) -> list[ValueIn]:
         values.append(
             ValueIn(attribute_key="udise_pen", source="tc_incoming", value=data.udise_pen)
         )
+    # FR-ENQ-041 (wave F15): the parents' names as in the register, so a TC is not blocked.
+    for key, name in (("father_name", data.father_name), ("mother_name", data.mother_name)):
+        if name is not None:
+            values.append(ValueIn(attribute_key=key, source=register, value=name))
     return values
 
 
@@ -1256,7 +1262,14 @@ def _remap(exc: ValidationFailed, values: list[ValueIn]) -> ValidationFailed:
 
 
 def _check_admit(session: Session, ctx: UserContext, row: Row, data: AdmitIn) -> None:
-    errors: list[dict[str, str]] = _texts({"full_name": data.full_name})
+    errors: list[dict[str, str]] = _texts(
+        {
+            "full_name": data.full_name,
+            "father_name": data.father_name,
+            "mother_name": data.mother_name,
+            "guardian_name": data.guardian_name,
+        }
+    )
     if data.section_id is not None and data.section_id not in {
         s.id for s in _sections(session, row)
     }:
@@ -1309,6 +1322,32 @@ def _admit_guardian(
         )
 
 
+def _admit_parents(
+    session: Session, ctx: UserContext, data: AdmitIn, student_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """FR-ENQ-041: the father, mother and other guardian named on the admit form become the new
+    student's guardians (name only, not primary) through ``students.service``, which keeps the
+    guardian rules (classification, audit). The primary guardian already stands for its own
+    relationship, so that name is not added twice."""
+    added: list[uuid.UUID] = []
+    named: tuple[tuple[Relationship, str | None], ...] = (
+        ("father", data.father_name),
+        ("mother", data.mother_name),
+        ("guardian", data.guardian_name),
+    )
+    for relationship, name in named:
+        if name is None or relationship == data.relationship:
+            continue
+        guardian = students.add_guardian(
+            session,
+            ctx,
+            student_id,
+            GuardianCreate(relationship=relationship, is_primary=False, full_name=name),
+        )
+        added.append(guardian.id)
+    return added
+
+
 def admit(
     session: Session,
     ctx: UserContext,
@@ -1320,7 +1359,8 @@ def admit(
     """Admit the enquiry (``admissions.admit``, also ``student.create`` and
     ``student.update_nonidentity``, ``If-Match``): create the student with the admission
     register values (recorded unverified; BR-01), its guardian from the enquiry (or link the
-    confirmed sibling's guardian), and with ``fee`` the admission fee receipt (``fee.collect``).
+    confirmed sibling's guardian), the father's and mother's register names and the guardians
+    named on the form (FR-ENQ-041), and with ``fee`` the admission fee receipt (``fee.collect``).
     One transaction. Errors: 403 ``student_create_required`` / ``fee_collect_required``; 409
     ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no`` (from students), the
     fees errors; 412; 422 ``section_id`` ``not_for_this_class``, ``fee`` ``fees_off`` /
@@ -1351,6 +1391,7 @@ def admit(
     except ValidationFailed as exc:
         raise _remap(exc, values) from None
     guardian = _admit_guardian(session, ctx, row, data, student.id)
+    others = _admit_parents(session, ctx, data, student.id)
     receipt = None
     if data.fee is not None:
         receipt = fees.collect_admission_fee(
@@ -1396,6 +1437,7 @@ def admit(
             "from_stage": previous,
             "student_id": str(student.id),
             "guardian_id": str(guardian.id),
+            "other_guardian_ids": [str(g) for g in others],
             "section_id": str(data.section_id) if data.section_id else None,
             "receipt_id": str(receipt.receipt_id) if receipt else None,
             "sibling_linked": data.link_sibling_guardian,

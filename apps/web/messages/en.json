@@ -2958,6 +2958,7 @@
       "redirecting": "Taking you to sign in so you can confirm it's you…",
       "unavailable": "This isn't available on this deployment.",
       "reference": "Reference: {id}",
+      "openExistingFile": "Open the existing file",
       "step_up_cancelled": {
         "title": "Not done: we still need to confirm it's you",
         "body": "This action needs a fresh sign-in with your second step (MFA). Try again and choose \"Sign in again\"."
@@ -17464,6 +17465,11 @@
       "linkSibling": "Link to the existing parent {guardian}",
       "linkSiblingHint": "Untick to create a new parent record from the enquiry instead",
       "newGuardian": "A parent record is created for {guardian} with the enquiry's phone.",
+      "parentsLegend": "Parents' names (optional)",
+      "parentsHint": "As written in the admission register. The father's name is needed for the TC. Each name not already given above becomes a parent record.",
+      "fatherName": "Father's name",
+      "motherName": "Mother's name",
+      "otherGuardianName": "Other guardian's name",
       "feeLegend": "Admission fee",
       "takeFee": "Take the admission fee now",
       "plan": "Fee plan",

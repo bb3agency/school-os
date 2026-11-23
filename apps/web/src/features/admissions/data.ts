@@ -15,6 +15,12 @@ export const ADMISSIONS_MANAGE = "admissions.manage";
 export const ADMISSIONS_ADMIT = "admissions.admit";
 export const ADMISSIONS_REPORTS = "admissions.reports";
 export const SETTINGS_MANAGE = "tenant.settings.manage";
+/**
+ * Who can open a fee receipt (`GET /fees/receipts/{id}`: `fee.collect` or `finance.read`,
+ * school-wide). A custom role with admissions but neither of these sees no receipt link
+ * (FR-ENQ-042; listed in D102).
+ */
+export const RECEIPT_READERS = ["fee.collect", "finance.read"] as const;
 
 export const ADMISSIONS_KEYS = {
   all: ["staff", "admissions"] as const,
@@ -248,6 +254,10 @@ export const admitSchema = z.object({
   roll_no: optionalText(16),
   relationship: z.enum(RELATIONSHIPS, { error: "chooseOption" }),
   link_sibling_guardian: checkbox,
+  // FR-ENQ-041: the parents' names as in the register (optional), so the TC is not blocked.
+  father_name: optionalText(120),
+  mother_name: optionalText(120),
+  guardian_name: optionalText(120),
   take_fee: checkbox,
   plan_id: optionalUuid,
   amount: z
@@ -275,6 +285,9 @@ export function admitBody(input: AdmitInput): S["AdmitIn"] {
     gender: (input.gender as S["AdmitIn"]["gender"]) ?? null,
     section_id: input.section_id,
     roll_no: input.roll_no,
+    father_name: input.father_name,
+    mother_name: input.mother_name,
+    guardian_name: input.guardian_name,
   };
   if (input.take_fee && input.plan_id && input.amount) {
     body.fee = {
