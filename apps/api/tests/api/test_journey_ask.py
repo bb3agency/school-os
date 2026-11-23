@@ -306,14 +306,17 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
         api, office, up3["upload_id"], "Synthetic restricted file", sensitivity="C3", acl=all_roles
     )
     drain(admin_engine, tid)
-    assert api.call(office, "GET", f"/api/v1/documents/{c3['id']}").json()["current_version"][
-        "status"
-    ] == "ready"
+    assert (
+        api.call(office, "GET", f"/api/v1/documents/{c3['id']}").json()["current_version"]["status"]
+        == "ready"
+    )
     assert chunk_count(admin_engine, c3["id"]) == 0
     staff = school.people["office_staff"]
     c3_url = api.call(staff, "GET", f"/api/v1/documents/{c3['id']}/download-url")
     assert c3_url.status_code == 403, c3_url.text
-    assert api.call(principal, "GET", f"/api/v1/documents/{c3['id']}/download-url").status_code == 200
+    assert (
+        api.call(principal, "GET", f"/api/v1/documents/{c3['id']}/download-url").status_code == 200
+    )
 
     # --- 3. The circular's reading → a task → its reminder → "What's due this week?" ----------
     circ = api.call(office, "GET", f"/api/v1/circulars/{doc_id}")
@@ -445,3 +448,194 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
         assert quota_sync.sync_school(tid) == 2
     for who in (owner, principal):
         assert any(n["resource_type"] == "plan_billing" for n in bell(api, who))
+
+    # --- 5. A parent notice: AI draft, a person edits and approves, WhatsApp send ---------------
+    started = api.call(
+        office, "POST", "/api/v1/notices", json={"source": "circular", "document_id": doc_id}
+    )
+    assert started.status_code == 202, started.text
+    notice_id = started.json()["id"]
+    assert "circulars.notice.draft_requested" in drain(admin_engine, tid)
+    notice = api.call(office, "GET", f"/api/v1/notices/{notice_id}")
+    assert notice.status_code == 200, notice.text
+    assert (notice.json()["status"], notice.json()["ai_drafted"]) == ("draft", True)
+    # "Draft with AI" in the editor fills it again from the circular; nothing is saved by it.
+    redraft = api.call(
+        office,
+        "POST",
+        f"/api/v1/notices/{notice_id}/ai-draft",
+        json={"source": "circular", "document_id": doc_id},
+    )
+    assert redraft.status_code == 200, redraft.text
+    assert redraft.json()["body_en"], redraft.json()
+    # A draft is never sent: the broadcast preview refuses it until a person approves.
+    section = {"section_ids": [str(school.ids["section_9a"])]}
+    early = api.call(
+        office, "POST", f"/api/v1/notices/{notice_id}/broadcasts/preview", json=section
+    )
+    assert early.status_code == 409, early.text
+    edited = api.call(
+        office,
+        "PATCH",
+        f"/api/v1/notices/{notice_id}",
+        json={"title_en": "Library audit",
+              "body_en": f"Please return all library books by {DUE:%d/%m/%Y}."},
+        headers={"If-Match": notice.headers["ETag"]},
+    )  # fmt: skip
+    assert edited.status_code == 200, edited.text
+    approved = api.call(
+        principal,
+        "POST",
+        f"/api/v1/notices/{notice_id}/approve",
+        json={},
+        headers={"If-Match": edited.headers["ETag"]},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    drain(admin_engine, tid)  # the A4 PDF and image (fake renderer)
+
+    # Families of IX-A: two opted in, one who never opted in.
+    _s1, delivered_g, delivered_mobile = S.opted_guardian(api, school, "notices")
+    _s2, failed_g, failed_mobile = S.opted_guardian(api, school, "notices")
+    never_student, never_g, _never_mobile = M.guardian(school)
+    preview = api.call(
+        office, "POST", f"/api/v1/notices/{notice_id}/broadcasts/preview", json=section
+    )
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["recipients"] >= 2, preview.json()
+    assert preview.json()["skipped"].get("no_optin", 0) >= 1, preview.json()
+    sent = api.call(
+        office,
+        "POST",
+        f"/api/v1/notices/{notice_id}/broadcasts",
+        json={**section, "preview_token": preview.json()["preview_token"]},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert sent.status_code == 202, sent.text
+    broadcast_id = sent.json()["id"]
+    assert "messaging.send" in drain(admin_engine, tid)
+    sends.send_due(tid, now=S.at(12))  # the send sweep at a time inside the sending window
+    to = {m["to"]: m for m in STATE.sent}
+    assert {"91" + delivered_mobile, "91" + failed_mobile} <= set(to), list(to)
+    assert all(m.get("name", "").startswith("sos_school_notice") for m in STATE.sent)
+
+    # Meta's signed delivery statuses: one delivered, one failed (the inbox job applies them).
+    waba = M.rows(admin_engine, "SELECT waba_id FROM msg.accounts WHERE tenant_id = :t", t=tid)[0][
+        "waba_id"
+    ]
+    for mobile, state, code in ((delivered_mobile, "delivered", None),
+                                (failed_mobile, "failed", 131026)):  # fmt: skip
+        res = M.post(api.client, M.status(waba, to["91" + mobile]["id"], state, code=code))
+        assert res.status_code == 200, res.text
+    assert "messaging.inbox" in drain(admin_engine, tid)  # the webhook queues the inbox job
+    log = {
+        r["guardian_id"]: r["status"]
+        for r in S.message_rows(admin_engine, broadcast_id=uuid.UUID(broadcast_id))
+    }
+    assert (log[delivered_g], log[failed_g]) == ("delivered", "failed"), log
+    report = api.call(office, "GET", f"/api/v1/messaging/broadcasts/{broadcast_id}")
+    assert report.status_code == 200, report.text
+    counts = report.json()["broadcast"]["counts"]
+    assert counts.get("delivered", 0) >= 1, counts
+    assert counts.get("failed", 0) >= 1, counts
+    assert delivered_mobile not in report.text
+
+    # The parent of the delivered message replies STOP: no more notices for that number.
+    res = M.post(api.client, M.inbound(waba, "91" + delivered_mobile, text_body="STOP"))
+    assert res.status_code == 200, res.text
+    drain(admin_engine, tid)
+    optins = api.call(office, "GET", f"/api/v1/guardians/{delivered_g}/optins").json()
+    assert {c["category"]: c for c in optins["categories"]}["notices"]["stopped_by_parent"]
+
+    # The class teacher's not-reached list (IX-A): the family that never opted in and the one
+    # that stopped; the broadcast follow-up names the failed message. No phone numbers.
+    path = f"/api/v1/sections/{school.ids['section_9a']}/optins/not-reached"
+    reach = api.call(class_teacher, "GET", path)
+    assert reach.status_code == 200, reach.text
+    listed = {g["guardian_id"]: g["reason"] for i in reach.json()["items"] for g in i["guardians"]}
+    assert listed.get(str(never_g)) == "no_optin", listed
+    assert str(delivered_g) in listed, listed
+    assert str(never_student) in {i["student_id"] for i in reach.json()["items"]}
+    follow = api.call(
+        class_teacher, "GET", f"/api/v1/messaging/broadcasts/{broadcast_id}/follow-up"
+    )
+    assert follow.status_code == 200, follow.text
+    outcomes = {
+        g["guardian_id"]: i["outcome"] for i in follow.json()["items"] for g in i["guardians"]
+    }
+    assert outcomes.get(str(failed_g)) == "failed", outcomes
+    for mobile in (delivered_mobile, failed_mobile):
+        assert mobile not in reach.text
+        assert mobile not in follow.text
+
+    # --- 6. The urgent closure message, then the school-reopens message -------------------------
+    closure_body = {
+        "whole_school": True,
+        "closed_from": (TODAY + dt.timedelta(days=1)).isoformat(),
+        "reason": "weather",
+    }
+    p = api.call(principal, "POST", "/api/v1/messaging/closures/preview", json=closure_body)
+    assert p.status_code == 200, p.text
+    assert p.json()["blocked_reason"] is None, p.json()
+    assert p.json()["recipients"] >= 1, p.json()
+    closure = api.call(
+        principal,
+        "POST",
+        "/api/v1/messaging/closures",
+        json={**closure_body, "preview_token": p.json()["preview_token"]},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert closure.status_code == 202, closure.text
+    closure_id = closure.json()["id"]
+    assert "messaging.send" in drain(admin_engine, tid)
+    sends.send_due(tid, now=S.at(12))
+    closures = [m for m in STATE.sent if m.get("name", "").startswith("sos_school_closure")]
+    assert {m["to"] for m in closures} >= {"91" + failed_mobile}, closures
+    # The parent who said STOP gets no closure message either (notices opt-in).
+    assert "91" + delivered_mobile not in {m["to"] for m in closures}
+
+    reopen_body = {"reopens_on": (TODAY + dt.timedelta(days=2)).isoformat()}
+    rp = api.call(
+        principal,
+        "POST",
+        f"/api/v1/messaging/closures/{closure_id}/reopening/preview",
+        json=reopen_body,
+    )
+    assert rp.status_code == 200, rp.text
+    reopening = api.call(
+        principal,
+        "POST",
+        f"/api/v1/messaging/closures/{closure_id}/reopening",
+        json={**reopen_body, "preview_token": rp.json()["preview_token"]},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert reopening.status_code == 202, reopening.text
+    assert "messaging.send" in drain(admin_engine, tid)
+    sends.send_due(tid, now=S.at(12))
+    reopens = [m for m in STATE.sent if m.get("name", "").startswith("sos_school_reopening")]
+    assert {m["to"] for m in reopens} >= {"91" + failed_mobile}, STATE.sent
+    listing = api.call(principal, "GET", "/api/v1/messaging/closures")
+    assert listing.status_code == 200, listing.text
+    row = next(c for c in listing.json()["items"] if c["id"] == closure_id)
+    assert row["counts"].get("sent", 0) >= 1, row
+    assert row.get("reopening") is not None, row
+
+
+def test_Q4_5_the_journeys_sweeps_are_on_the_beat() -> None:
+    """The steps above ran the per-school jobs by hand; in a deployment the beat runs them:
+    the outbox relay, task reminders, the WhatsApp send and inbox sweeps, knowledge gaps and the
+    AI answer quota pull (FR-OPS-004, FR-TASK-007, FR-MSG-016, FR-KB-081, D57)."""
+    import sos_worker.celery_app as worker
+
+    worker.celery_app.loader.import_default_modules()
+    scheduled = {entry["task"] for entry in worker.celery_app.conf.beat_schedule.values()}
+    needed = {
+        "ops.dispatch_outbox",
+        "circulars.send_task_reminders",
+        "messaging.send_sweep",
+        "messaging.sweep_inbox",
+        "knowledge.collect_gaps",
+        quota_sync.TASK,
+    }
+    assert needed <= scheduled, needed - scheduled
+    assert needed <= set(worker.celery_app.tasks), needed - set(worker.celery_app.tasks)
