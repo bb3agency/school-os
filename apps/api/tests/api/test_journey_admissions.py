@@ -478,6 +478,8 @@ def _journey(school: Any, api: Any, admin_engine: Engine) -> None:  # noqa: PLR0
         overdue = [n for n in bell(api, who) if n["template_key"] == "tc_request.overdue"]
         assert overdue, bell(api, who)
         assert overdue[0]["params"]["count"] == 1
+        # It opens Certificates > TC requests (the web's list link for this type).
+        assert overdue[0]["resource_type"] == "tc_request_list"
 
     # 7. The TC: prepared by the office (the request follows), approved by the principal.
     # The admit form takes only the register's core values (FR-ENQ-024); the preview says the
