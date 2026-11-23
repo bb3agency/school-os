@@ -14,6 +14,7 @@ import { q4Answer } from "./admissions-journey-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { examsAnswer, resetExams } from "./exams-api";
+import { askJourneyAnswer, resetAskJourney } from "./ask-journey-api";
 import { f3Answer, f3Html, isF3Subject, PRINT_CSP, resetF3 } from "./f3-api";
 import { f12Answer, isF12Subject, lastF12Write, resetF12 } from "./f12-api";
 import { f13Answer } from "./f13-links-api";
@@ -901,6 +902,7 @@ async function startApi(): Promise<Server> {
       resetR1();
       resetR2();
       resetAsk();
+      resetAskJourney();
       resetSheets();
       resetR3();
       resetF3();
@@ -1005,6 +1007,9 @@ async function startApi(): Promise<Server> {
         people[0] >= 400 ? "application/problem+json" : "application/json",
       );
     }
+    // Journey Q4-5 (ask-journey-api.ts, D103): its two subjects' own paths; the rest falls through.
+    const q4Ask = askJourneyAnswer(method, url, subject, body);
+    if (q4Ask) return send(response, q4Ask[0], q4Ask[1]);
     // Journey Q3-1 (onboarding-api.ts): its two subjects' own paths, before everything else.
     const onboarding = onboardingAnswer(method, url, subject, body, () =>
       journeyAnswer(method, url, subject, body),
