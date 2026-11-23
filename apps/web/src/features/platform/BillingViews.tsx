@@ -15,7 +15,7 @@ import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -47,6 +47,7 @@ import {
   useSchoolDirectory,
 } from "./data";
 import { InvoiceTable } from "./InvoiceTable";
+import { jobHref } from "./jobs/data";
 import { FilterCard, activeFilters, knownLabel } from "./FilterCard";
 import { Figure, Mono, TierTag } from "./pills";
 import { SubscriptionActions } from "./SubscriptionActions";
@@ -784,7 +785,14 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
       header: t("colPlan"),
       cell: (row) => (
         <span>
-          {planName(row.plan_id)}
+          {/* FR-PLT-120: each subscription opens its own page. */}
+          <Link
+            href={`/platform/subscriptions/${row.id}`}
+            className="text-primary underline underline-offset-4"
+            aria-label={t("openSubscription", { school: schoolName(row.tenant_id) })}
+          >
+            {planName(row.plan_id)}
+          </Link>
           {row.pending_plan_id ? (
             <span className="block text-xs text-ink-muted">
               {t("pendingPlanValue", { plan: planName(row.pending_plan_id) })}
@@ -973,7 +981,11 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
                   <Alert tone="success" live title={t("runStarted")}>
                     {t("runStartedBody", { status: job.status })}
                   </Alert>
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-3">
+                    {/* FR-PLT-119: the run's own page (counts, error, times). */}
+                    <Link href={jobHref(job.id)} className={buttonClasses("secondary")}>
+                      {t("viewJob")}
+                    </Link>
                     <Button onClick={close}>{tc("done")}</Button>
                   </div>
                 </>
