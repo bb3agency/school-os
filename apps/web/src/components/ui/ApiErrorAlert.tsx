@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { describeApiError } from "@/lib/api-errors";
+import { Link } from "@/i18n/navigation";
+import { describeApiError, existingDocumentId } from "@/lib/api-errors";
 import { ApiError } from "@/lib/bff/query";
 import { Alert } from "./Alert";
 
@@ -90,6 +91,16 @@ export function ApiErrorAlert({
   const t = useTranslations("errors.api");
   const root = useTranslations() as unknown as LooseTranslator;
   if (error === undefined || error === null) return null;
+  // FR-DOC-012: a duplicate upload links to the file already in SchoolOS (only given when the
+  // caller can open it).
+  const existing = existingDocumentId(error);
+  const openExisting = existing ? (
+    <p className="mt-2">
+      <Link href={`/documents/${existing}`} className="font-semibold text-primary underline">
+        {t("openExistingFile")}
+      </Link>
+    </p>
+  ) : null;
   const own =
     namespace && error instanceof ApiError && error.code
       ? `${namespace}.errors.${error.code}`
@@ -99,6 +110,7 @@ export function ApiErrorAlert({
     return (
       <Alert tone="danger" live title={root(`${own}.title`)} className={className}>
         <p>{root(`${own}.body`)}</p>
+        {openExisting}
         {typeof requestId === "string" ? (
           <p className="mt-1 text-xs">{t("reference", { id: requestId })}</p>
         ) : null}
@@ -127,6 +139,7 @@ export function ApiErrorAlert({
           ? t("rate_limited.bodyWait", { seconds: described.retryAfter })
           : t(`${described.key}.body`)}
       </p>
+      {openExisting}
       {described.requestId ? (
         <p className="mt-1 text-xs">{t("reference", { id: described.requestId })}</p>
       ) : null}
