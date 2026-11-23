@@ -105,6 +105,8 @@ const LIST_LINKS: Record<string, string> = {
   privacy_request_list: "/privacy/requests",
   // ADR-0061 (FR-ENQ-018): admission follow-ups due today or overdue (counts only).
   admissions_desk: "/admissions/today",
+  // FR-CERT-045 (Q4-1, D103): the daily overdue TC request count opens the TC request log.
+  tc_request_list: "/certificates/tc-requests",
   // Wave F10 (FR-FEE-266..275): families that now qualify under the sibling rule (counts only).
   fee_sibling_suggestions: "/fees/siblings",
   // ADR-0038 follow-up, FR-PLT-021 (D57): AI answer quota and plan-limit alerts open the plan

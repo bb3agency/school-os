@@ -71,6 +71,9 @@ describe("ADR-0061 admissions desk helpers", () => {
       ["staff", "admissions"],
       ["staff", "students"],
       ["staff", "fees"],
+      // Q4-1 (D103): the section the child is placed in shows them on its register at once.
+      ["staff", "attendance"],
+      ["staff", "attendance-eligibility"],
     ]);
   });
 

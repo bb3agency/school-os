@@ -68,6 +68,10 @@ describe("bell polling (FR-NOT-001)", () => {
     expect(notificationHref({ resource_type: "fee_sibling_suggestions", resource_id: id })).toBe(
       "/fees/siblings",
     );
+    // tc_request.overdue (FR-CERT-045, Q4-1) opens the TC request log.
+    expect(notificationHref({ resource_type: "tc_request_list", resource_id: id })).toBe(
+      "/certificates/tc-requests",
+    );
     // billing.ai_answers_quota / billing.plan_limit (quota_sync, D57) open Plan and billing.
     expect(notificationHref({ resource_type: "plan_billing", resource_id: null })).toBe(
       "/settings/billing",

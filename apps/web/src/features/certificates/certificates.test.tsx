@@ -923,6 +923,10 @@ describe("certificateWrites (Q3-2, FR-CERT-006)", () => {
     expect(certificateWrites(true)).toEqual([
       ["staff", "certificates"],
       ["staff", "students"],
+      // Q4-1 (D103): the lists the student leaves (register, eligibility) and left with dues.
+      ["staff", "attendance"],
+      ["staff", "attendance-eligibility"],
+      ["staff", "fees"],
     ]);
     expect(certificateWrites(false)).toEqual([["staff", "certificates"]]);
   });

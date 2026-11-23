@@ -267,9 +267,10 @@ templates:
       body: మీరు తయారు చేసిన ధృవీకరణ పత్రం ఆమోదించబడలేదు. కారణం తెలుసుకోవడానికి దాన్ని తెరవండి.
   # FO-09 follow-up (FR-CERT-045): the daily overdue TC request reminder to the principal and the
   # office. Counts only (the overdue requests the recipient can see) and the configured days; no
-  # names, no request IDs, so no link: the body says where to look.
+  # names, no request IDs. A list notice (Q4-1, D103): it opens Certificates > TC requests.
   tc_request.overdue:
     params: [count, days]
+    resource_type: tc_request_list
     en:
       title: "TC requests overdue: {count}"
       body: "{count, plural, one {# transfer certificate request has} other {# transfer certificate requests have}} waited more than {days, plural, one {# day} other {# days}}. Open Certificates > TC requests to prepare the TC or hand it over."
