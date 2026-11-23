@@ -165,10 +165,13 @@ const phone = z
   })
   .transform((value) => (value === "" ? null : value));
 
+// A form that has no such field leaves it out altogether (the register's fast entry has no
+// sibling field): missing and empty both mean "none".
 const optionalUuid = z
   .string()
   .trim()
-  .transform((value) => (value === "" ? null : value));
+  .optional()
+  .transform((value) => (value === undefined || value === "" ? null : value));
 
 const optionalDate = z
   .string()
