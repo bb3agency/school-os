@@ -22,7 +22,8 @@ Determinism and identity:
 
 Dataset ``v1`` (2026-27 current, 2025-26 previous; Nursery-XII; sections A-B for NUR/LKG/UKG and
 A-D for I-XII in both years; one class teacher per current-year section; staff for every system
-role). Add a new version rather than changing ``v1``.
+role; boards BSEAP, CISCE and CBSE in turn, the CBSE school added in wave F15 as the third).
+Add a new version rather than changing ``v1``.
 """
 
 from __future__ import annotations
@@ -61,7 +62,9 @@ SCHOOL_NAMES_V1: Final[tuple[str, ...]] = (
     "Nallamala Synthetic Model School",
     "Tungabhadra Synthetic Residential School",
 )
-BOARDS_V1: Final[tuple[tuple[str, ...], ...]] = (("BSEAP",), ("CISCE",))
+# The third school is CBSE (wave F15, lead decision D104): the first two schools of every v1 plan
+# are unchanged, so a two-school seed is the same as before; ``make seed-synthetic`` seeds three.
+BOARDS_V1: Final[tuple[tuple[str, ...], ...]] = (("BSEAP",), ("CISCE",), ("CBSE",))
 TELUGU_PREFERENCE_RATE: Final = 0.35
 
 EARLY_YEARS_CLASSES: Final = frozenset({"NUR", "LKG", "UKG"})
