@@ -28,12 +28,15 @@ export const ADMISSIONS_KEYS = {
 
 /**
  * What an admission changes (FR-ENQ-029): the register, the new student (the student lists
- * and sections, as CreateStudent invalidates) and, with a fee taken, the fees screens.
+ * and sections, as CreateStudent invalidates), with a fee taken the fees screens, and, placed in
+ * a section, that section's attendance register and board eligibility list (Q4-1, D103).
  */
 export const ADMIT_INVALIDATES = [
   ADMISSIONS_KEYS.all,
   ["staff", "students"],
   ["staff", "fees"],
+  ["staff", "attendance"],
+  ["staff", "attendance-eligibility"],
 ] as const;
 
 type S = components["schemas"];

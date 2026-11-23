@@ -81,11 +81,19 @@ export const CERT_KEYS = {
 
 /**
  * Issuing a TC (at issue, or at approval when the school approves TCs) ends the student's
- * enrolments and marks them left (FR-CERT-006): the student pages refresh with the certificates.
+ * enrolments and marks them left (FR-CERT-006): the student pages refresh with the certificates,
+ * and so do the screens whose lists the student leaves (Q4-1, D103): the attendance register and
+ * the board eligibility list drop the student, and the fees reports list them as left with dues.
  */
 export function certificateWrites(endsEnrolment: boolean) {
   return endsEnrolment
-    ? ([CERT_KEYS.all, ["staff", "students"]] as const)
+    ? ([
+        CERT_KEYS.all,
+        ["staff", "students"],
+        ["staff", "attendance"],
+        ["staff", "attendance-eligibility"],
+        ["staff", "fees"],
+      ] as const)
     : ([CERT_KEYS.all] as const);
 }
 
