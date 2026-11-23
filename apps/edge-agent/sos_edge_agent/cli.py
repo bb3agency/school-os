@@ -7,6 +7,7 @@ rotation and a Tally check (ADR-0032 §2, §7).
     sos-tally-agent status
     sos-tally-agent rotate-key
     sos-tally-agent check-tally
+    sos-tally-agent apply-update   # the MSI's scheduled task (SYSTEM) or an administrator
 
 Run ``enrol`` as the same Windows account the service runs as: the device key is protected with
 that account's DPAPI key. Exit codes: 0 ok, 1 failed (the message says why), 2 bad arguments.
@@ -26,7 +27,7 @@ import sys
 import threading
 import tomllib
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import FrameType
 
@@ -49,6 +50,7 @@ from sos_edge_agent.config import (
     write_atomic,
 )
 from sos_edge_agent.credentials import CredentialError, CredentialStore, default_store, reconcile
+from sos_edge_agent.release_keys import RELEASE_PUBLIC_KEYS
 from sos_edge_agent.sync import Agent
 from sos_edge_agent.tally_xml import (
     TallyXmlError,
@@ -56,6 +58,15 @@ from sos_edge_agent.tally_xml import (
     groups_request,
     parse_companies,
     parse_groups,
+)
+from sos_edge_agent.updates import (
+    PREVIOUS,
+    UpdateError,
+    Updater,
+    apply_staged,
+    default_updates_dir,
+    kept_msi,
+    load_state,
 )
 
 ENROL_REQUEST = "enrol-request.toml"
@@ -112,8 +123,14 @@ class Runtime:
         tally_transport: Transport | None = None,
         allow_insecure: bool = False,
         store: CredentialStore | None = None,
+        updater_factory: Callable[[Path], Updater] | None = None,
+        release_keys: Mapping[str, str] | None = None,
+        updates_dir: Path | None = None,
     ) -> None:
         self.state_dir = state_dir
+        self.release_keys = RELEASE_PUBLIC_KEYS if release_keys is None else release_keys
+        self.updates_dir = updates_dir or default_updates_dir(state_dir)
+        self._updater_factory = updater_factory
         self.config_path = state_dir / CONFIG_NAME
         self.transport = transport or UrllibTransport()
         self.tally_transport = tally_transport or UrllibTransport(direct=True)
@@ -144,7 +161,14 @@ class Runtime:
             store.save(secret, device_id=new.device_id, key_id=new.key_id)
             save(new, self.config_path)
 
-        return Agent(server, tally, on_key_rotated=rotated)
+        return Agent(server, tally, on_key_rotated=rotated, updater=self.updater())
+
+    def updater(self) -> Updater:
+        if self._updater_factory is not None:
+            return self._updater_factory(self.state_dir)
+        return Updater(
+            self.state_dir, __version__, keys=self.release_keys, updates_dir=self.updates_dir
+        )
 
 
 def _enrol(rt: Runtime, server: str, school: str, code: str, tally_url: str) -> None:
@@ -264,8 +288,45 @@ def cmd_status(rt: Runtime, args: argparse.Namespace) -> int:
         f"device id: {config.device_id or 'not enrolled'}",
         f"tally: {config.tally_url}",
         f"key last rotated: {config.key_rotated_at.isoformat() if config.key_rotated_at else '-'}",
+        *_update_lines(rt),
     ]
     sys.stdout.write("\n".join(lines) + "\n")
+    return EXIT_OK
+
+
+def _update_lines(rt: Runtime) -> list[str]:
+    state = load_state(rt.state_dir / "update.toml")
+    checked = state.checked_at.isoformat() if state.checked_at else "-"
+    lines = [
+        f"updates: {'install automatically' if state.auto_update else 'notify only'}",
+        f"update last checked: {checked}",
+        f"update available: {state.available or 'no'}",
+    ]
+    if state.staged:
+        lines.append(f"update downloaded and verified: {state.staged}")
+    if state.last_error:
+        lines.append(f"update refused: {state.last_error}")
+    if not rt.release_keys:
+        lines.append("update channel: not configured in this build (no release key pinned)")
+    return lines
+
+
+def cmd_apply_update(rt: Runtime, args: argparse.Namespace) -> int:
+    try:
+        manifest = apply_staged(
+            rt.updates_dir, __version__, keys=rt.release_keys, keep_dir=rt.state_dir / "kept"
+        )
+    except UpdateError as err:
+        log.warning("tally.update.refused", extra={"code": err.code})
+        sys.stderr.write(f"The update was refused ({err.code}); nothing was installed.\n")
+        return EXIT_FAILED
+    if manifest is None:
+        sys.stdout.write("No verified update is waiting to be installed.\n")
+        return EXIT_OK
+    sys.stdout.write(f"Installing version {manifest.version}; the service restarts by itself.\n")
+    previous = kept_msi(rt.state_dir / "kept", PREVIOUS)
+    if previous is not None:
+        sys.stdout.write(f"The version before is kept for a rollback: {previous}\n")
     return EXIT_OK
 
 
@@ -295,6 +356,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="development only: keep the device key in a file instead of Windows DPAPI",
     )
+    parser.add_argument(
+        "--updates-dir",
+        type=Path,
+        default=None,
+        help="where verified updates wait (default: <state dir>-updates; ADR-0079)",
+    )
     parser.add_argument("--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     enrol = commands.add_parser("enrol", help="exchange the owner's one-time code for a key")
@@ -319,6 +386,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("check-tally", help="check Tally's XML server on this PC").set_defaults(
         handler=cmd_check_tally
     )
+    commands.add_parser(
+        "apply-update",
+        help="install the downloaded, verified update (scheduled task or administrator)",
+    ).set_defaults(handler=cmd_apply_update)
     return parser
 
 
@@ -326,7 +397,9 @@ def main(argv: Sequence[str] | None = None, *, runtime: Runtime | None = None) -
     args = build_parser().parse_args(argv)
     state_dir = runtime.state_dir if runtime is not None else args.state_dir or default_state_dir()
     setup_logging(state_dir, verbose=args.verbose)
-    rt = runtime or Runtime(state_dir, allow_insecure=args.insecure_file_store)
+    rt = runtime or Runtime(
+        state_dir, allow_insecure=args.insecure_file_store, updates_dir=args.updates_dir
+    )
     try:
         code: int = args.handler(rt, args)
     except (ConfigError, CredentialError) as err:

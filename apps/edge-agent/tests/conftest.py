@@ -87,6 +87,9 @@ class FakeServer:
         self.calls: list[tuple[str, str, dict[str, Any] | None]] = []
         self.syncs: dict[str, dict[str, Any]] = {}
         self.status_override: dict[str, int] = {}
+        # ADR-0079: the envelope SchoolOS offers (or None) and the PC's automatic-update switch.
+        self.release: dict[str, Any] | None = None
+        self.auto_update = False
 
     def _json(
         self, status: int, data: Any, headers: Mapping[str, str] | None = None
@@ -160,6 +163,15 @@ class FakeServer:
                 {
                     "key_id": "tdk-zyxwvutsrqponmlkjihg",
                     "secret": base64.urlsafe_b64encode(NEW_SECRET).decode().rstrip("="),
+                },
+            )
+        if route == "/release":
+            return self._json(
+                200,
+                {
+                    "release": self.release,
+                    "auto_update": self.auto_update,
+                    "check_interval_hours": 24,
                 },
             )
         return self._json(404, {"code": "not_found"})

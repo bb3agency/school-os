@@ -171,9 +171,10 @@ foreach ($launchers in 'bin', 'Scripts') {
 Copy-Item -LiteralPath $winswExe -Destination (Join-Path $stage 'sos-tally-agent.exe')
 Copy-Item -LiteralPath (Join-Path $AgentDir 'windows\sos-tally-agent.xml') -Destination (Join-Path $stage 'sos-tally-agent.xml')
 Copy-Item -LiteralPath (Join-Path $InstallerDir 'tally-agent.cmd') -Destination (Join-Path $stage 'tally-agent.cmd')
+Copy-Item -LiteralPath (Join-Path $InstallerDir 'tally-agent-update.cmd') -Destination (Join-Path $stage 'tally-agent-update.cmd')
 
 # Smoke test of the staged runtime: the agent imports with only the bundled files.
-Invoke-Checked (Join-Path $pythonDir 'python.exe') @('-I', '-c', 'import sos_edge_agent.cli, defusedxml; print("agent", sos_edge_agent.__version__)')
+Invoke-Checked (Join-Path $pythonDir 'python.exe') @('-I', '-c', 'import sos_edge_agent.cli, sos_edge_agent.updates, defusedxml, cryptography; print("agent", sos_edge_agent.__version__)')
 
 # --- 4. payload.wxs and the MSI ---------------------------------------------------------------
 $sha1 = [Security.Cryptography.SHA1]::Create()

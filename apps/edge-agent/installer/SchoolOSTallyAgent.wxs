@@ -6,6 +6,8 @@
     sos-tally-agent.exe               WinSW (pinned in pins.toml), the service executable
     sos-tally-agent.xml               WinSW configuration (from ..\windows\)
     tally-agent.cmd                   the agent's command line for administrators
+    tally-agent-update.cmd            installs a downloaded, verified update (ADR-0079); run
+                                      daily by the scheduled task below
     python\                           the pinned Python embeddable runtime, with the agent wheel
                                       and its locked dependencies in python\Lib\site-packages
                                       (generated into payload.wxs by build.ps1)
@@ -14,10 +16,20 @@
                                       logs. Explicit, protected DACL: the service's virtual account
                                       (modify) and Administrators (full) only. Permanent: an
                                       uninstall leaves it (README "Uninstall" says how to remove it).
+  ProgramData\SchoolOS\TallyAgent-updates
+                                      verified downloads waiting to be installed (ADR-0079): the
+                                      service account (modify), SYSTEM and Administrators (full).
+  ProgramData\SchoolOS\TallyAgent-apply
+                                      the update task's log and the last two applied MSIs, kept for
+                                      a rollback: SYSTEM and Administrators only.
 
   The service runs as the virtual account NT SERVICE\SchoolOSTallyAgent (never LocalSystem),
-  starts automatically (delayed) and is restarted on failure. No auto-update: a new MSI replaces
-  the old one (MajorUpgrade).
+  starts automatically (delayed) and is restarted on failure. A new MSI replaces the old one
+  (MajorUpgrade). Signed updates (ADR-0079): the service only downloads and verifies, and only
+  when the school switched on automatic updates for this PC. Installing needs an administrator,
+  so the scheduled task "SchoolOS\Tally agent update" runs tally-agent-update.cmd daily as SYSTEM:
+  it reads the updates folder (never the state folder), verifies the signature, the version
+  (never older) and the SHA-256 again on a private copy, and starts msiexec on that copy.
 
   Variables (wix build -d): ProductVersion (MSI form of the CalVer tag, e.g. 26.11.1).
   Bind path (wix build -bindpath stage=...): the staging folder build.ps1 fills.
@@ -55,6 +67,8 @@
     <StandardDirectory Id="CommonAppDataFolder">
       <Directory Id="SchoolOSDataDir" Name="SchoolOS">
         <Directory Id="STATEFOLDER" Name="TallyAgent" />
+        <Directory Id="UPDATESFOLDER" Name="TallyAgent-updates" />
+        <Directory Id="APPLYFOLDER" Name="TallyAgent-apply" />
       </Directory>
     </StandardDirectory>
 
@@ -62,7 +76,28 @@
       <ComponentGroupRef Id="AgentService" />
       <ComponentGroupRef Id="PythonRuntime" />
       <ComponentRef Id="StateFolder" />
+      <ComponentRef Id="UpdatesFolder" />
+      <ComponentRef Id="ApplyFolder" />
     </Feature>
+
+    <!-- ADR-0079: the daily update task (SYSTEM), created once the files are in place and
+         removed on uninstall (not on an upgrade: the new MSI creates it again with /F). -->
+    <CustomAction Id="CreateUpdateTask"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]schtasks.exe&quot; /Create /F /RU SYSTEM /SC DAILY /ST 03:30 /TN &quot;SchoolOS\Tally agent update&quot; /TR &quot;\&quot;[INSTALLFOLDER]tally-agent-update.cmd\&quot;&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+    <CustomAction Id="DeleteUpdateTask"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]schtasks.exe&quot; /Delete /F /TN &quot;SchoolOS\Tally agent update&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="CreateUpdateTask" After="InstallFiles" Condition="NOT REMOVE" />
+      <Custom Action="DeleteUpdateTask" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
   </Package>
 
   <Fragment>
@@ -98,6 +133,9 @@
       <Component Id="AdminCommand" Bitness="always64">
         <File Id="AdminCmd" Source="!(bindpath.stage)\tally-agent.cmd" KeyPath="yes" />
       </Component>
+      <Component Id="UpdateCommand" Bitness="always64">
+        <File Id="UpdateCmd" Source="!(bindpath.stage)\tally-agent-update.cmd" KeyPath="yes" />
+      </Component>
     </ComponentGroup>
 
     <!--
@@ -114,6 +152,32 @@
                Permanent="yes">
       <CreateFolder>
         <PermissionEx Sddl="O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-80-1838313608-3482187605-4009924510-3684180624-774031005)" />
+      </CreateFolder>
+    </Component>
+
+    <!--
+      ADR-0079. Updates folder: written by the service (verified downloads), only READ by the
+      SYSTEM task. Apply folder: the task's log and kept MSIs; the service cannot write it, so
+      nothing the service plants is ever written or run by SYSTEM. Both permanent.
+    -->
+    <Component Id="UpdatesFolder"
+               Directory="UPDATESFOLDER"
+               Guid="{6B0E3F7A-6C55-4C2E-9E0A-6E1B7D0C2F41}"
+               Bitness="always64"
+               KeyPath="yes"
+               Permanent="yes">
+      <CreateFolder>
+        <PermissionEx Sddl="O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1301bf;;;S-1-5-80-1838313608-3482187605-4009924510-3684180624-774031005)" />
+      </CreateFolder>
+    </Component>
+    <Component Id="ApplyFolder"
+               Directory="APPLYFOLDER"
+               Guid="{0E7D5B21-8F3C-4A6D-B1E4-3C9A2F6D8B57}"
+               Bitness="always64"
+               KeyPath="yes"
+               Permanent="yes">
+      <CreateFolder>
+        <PermissionEx Sddl="O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)" />
       </CreateFolder>
     </Component>
   </Fragment>
