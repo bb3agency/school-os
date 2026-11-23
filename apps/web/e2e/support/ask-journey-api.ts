@@ -227,6 +227,9 @@ const SETTINGS: Schemas["MessagingSettingsOut"] = {
   office_phone: null,
   no_message_dates: [],
   contact_changes_enabled: false,
+  absence_replies_enabled: false,
+  absence_replies_template_ready: false,
+  late_alerts_enabled: false,
   utility_rate_inr: "0.12",
   gst_percent: "18",
   version: 1,
@@ -238,6 +241,8 @@ const COVERAGE: Schemas["CoverageOut"] = {
   students_reached: 38,
   guardians: 70,
   guardians_opted_in: 60,
+  min_count: 5,
+  window_days: 30,
   sections: [
     {
       section_id: Q4_IDS.section9A,
@@ -249,6 +254,17 @@ const COVERAGE: Schemas["CoverageOut"] = {
       guardians_without_mobile: 1,
     },
   ],
+};
+
+const AUTOMATIC: Schemas["AutomaticOut"] = {
+  absence_alerts_enabled: true,
+  absence_alert_time: "11:00:00",
+  fee_reminders_enabled: false,
+  fee_reminder_time: "10:00:00",
+  fee_receipts_enabled: false,
+  no_message_dates: [],
+  queued_now: 0,
+  runs: [],
 };
 
 const NOT_REACHED: Schemas["NotReachedOut"] = {
@@ -301,6 +317,15 @@ export function askJourneyAnswer(
   if (path === "/api/v1/me" && get) return [200, me(subject)];
   if (path === "/api/v1/messaging/settings" && get) return [200, SETTINGS];
   if (path === "/api/v1/messaging/coverage" && get) return [200, COVERAGE];
+  if (path === "/api/v1/messaging/automatic" && get) return [200, AUTOMATIC];
+  // The closures list needs message.read school-wide (FR-MSG-054): 403 for a class teacher.
+  if (path === "/api/v1/messaging/closures" && get)
+    return subject === Q4_TEACHER
+      ? [403, { type: "about:blank", title: "Forbidden", status: 403, code: "forbidden" }]
+      : [200, { items: [], reasons: ["weather"], uses: 0, uses_window_days: 120,
+                window_start: "06:00:00", window_end: "21:30:00" }]; // prettier-ignore
+  // The delivery log pages with `items` (MessagingMessagePage), not `data`.
+  if (path === "/api/v1/messages/search" && post) return [200, { items: [], next_cursor: null }];
   if (path === `/api/v1/sections/${Q4_IDS.section9A}/optins/not-reached` && get)
     return [200, NOT_REACHED];
   if (path === "/api/v1/sections" && get) return [200, page(SECTIONS)];

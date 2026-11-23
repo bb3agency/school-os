@@ -82,7 +82,7 @@ test.describe.serial("Journey Q4-5: documents, Ask and notices", () => {
 
     // Back through the nav: still there under "Next 7 days" (no stale list after the confirm).
     await openFromNav(page, "Tasks", /\/tasks/);
-    await page.getByLabel("Due").selectOption({ label: "Next 7 days" });
+    await page.getByLabel("Due", { exact: true }).selectOption({ label: "Next 7 days" });
     await expect(page.getByText(Q4_TEXT.task).first()).toBeVisible();
   });
 
@@ -127,7 +127,7 @@ test.describe.serial("Journey Q4-5: documents, Ask and notices", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
 
-    await openFromNav(page, "Notices", /\/notices$/);
+    await openFromNav(page, "Parent notices", /\/notices$/);
     await expect(page.getByText(Q4_TEXT.notice).first()).toBeVisible();
   });
 
