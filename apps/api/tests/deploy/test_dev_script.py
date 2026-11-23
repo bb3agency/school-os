@@ -645,3 +645,13 @@ def test_FR_DEMO_043_every_setup_step_has_a_next_step() -> None:
         hint = dev.STEP_HINTS[label]
         assert hint.endswith("."), label
     assert "run the same command again" in dev.SETUP_STOPPED
+
+
+def test_FR_DEMO_042_children_write_utf8_to_the_pumps(clean_ports: None) -> None:
+    """The pumps decode the app processes' pipes as UTF-8; on Windows a child Python writes a pipe
+    in the ANSI code page unless told otherwise, and the worker's logging then failed with
+    "UnicodeEncodeError: 'charmap' codec" on Playwright's error text (found on the real stack,
+    wave Q4)."""
+    dev = _dev()
+    env = dev.host_env(dict(DOTENV))
+    assert env["PYTHONIOENCODING"] == "utf-8"
