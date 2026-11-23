@@ -375,6 +375,8 @@ def test_FR_DOC_001_duplicate_file_is_reported_only_when_visible(
     assert res.status_code == 409
     assert res.json()["code"] == "duplicate_document"
     assert first["id"] in res.json()["detail"]
+    # FR-DOC-012: the existing file's id as a problem member, for "Open the existing file".
+    assert res.json()["existing_document_id"] == first["id"]
     S.run_object_discards(admin_engine, world.a.tenant_id)  # W3-06: the worker discards
     assert up["fields"]["key"] not in S.memory_store().objects
 
@@ -385,6 +387,7 @@ def test_FR_DOC_001_duplicate_file_is_reported_only_when_visible(
     up = upload(api, staff, secret)
     res = register(api, staff, up["upload_id"])
     assert res.status_code == 202, res.text
+    assert "existing_document_id" not in res.json()
 
 
 def test_FR_IMP_005_the_same_import_file_can_be_uploaded_again(world: Any, api: Any) -> None:
