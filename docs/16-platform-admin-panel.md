@@ -1258,6 +1258,7 @@ Status changes are written to the platform audit log (`actor_type = 'system'`) a
 - **Authentication first, unchanged.** The HMAC covers the exact raw body and is checked before parsing; a field added after signing is a `401`.
 - **Expand → migrate → contract.** A new field ships optional with a safe default; it is made required only when both sides send it, a release later at the earliest. A breaking change bumps `schema_version`, and the receiver supports the new version first.
 - **Recorded.** `app_version` per deployment (fleet versions view, `GET /platform/fleet/versions`); `schema_version`, `git_sha` and `db_revision` in `last_heartbeat`.
+- **Counted per deployment** (FR-PLT-130..132, lead decision D104). How many heartbeat fields were ignored is kept with the last accepted heartbeat (`last_heartbeat._ignored_field_count`, a count only, replaced by each heartbeat; no column). It is shown as `ignored_field_count` on `GET /platform/deployments[/{id}]` and on the deployment page, with "upgrade the control plane first" while it is above 0. Relay pulls are not counted (log line only).
 - **Order.** Control plane first, then hosts (docs/10 §15.5).
 - Not crossing a version boundary: `notifications.quota_sync` and `privacy.breach_sync` (incident notices) read the control plane in-process on the shared deployment, in the same release.
 

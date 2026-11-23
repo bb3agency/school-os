@@ -206,8 +206,33 @@ function VersionCard({ data }: { data: Deployment }) {
             ) : null}
           </span>
         </Fact>
+        <Fact label={t("ignoredFields")}>
+          <IgnoredFields count={data.ignored_field_count} />
+        </Fact>
       </Facts>
     </Card>
+  );
+}
+
+/**
+ * Fields of the last heartbeat this control plane did not know (FR-PLT-130..132): a count only,
+ * the names are in the log line. More than none means the host runs a newer release than the
+ * control plane, which upgrades first (docs/10 §15.5).
+ */
+function IgnoredFields({ count }: { count: number | null | undefined }) {
+  const t = useTranslations("platform.fleet");
+  const locale = useLocale();
+  if (count === null || count === undefined) {
+    return <span className="text-ink-muted">{t("ignoredFieldsUnknown")}</span>;
+  }
+  if (count === 0) return <span>{t("ignoredFieldsNone")}</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="num">{formatCount(count, locale)}</span>
+      <Pill variant="progress" size="sm" wrap>
+        {t("ignoredFieldsNewerHost")}
+      </Pill>
+    </span>
   );
 }
 
