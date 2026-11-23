@@ -317,6 +317,11 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
             # plain-http loopback origin in img-src/connect-src (production is https-only).
             "FILES_ORIGIN": "http://localhost:8333",
             "PYTHONUNBUFFERED": "1",
+            # The pumps read the children's pipes as UTF-8. Without this, Python on Windows
+            # writes a pipe in the ANSI code page (cp1252), and a log line with a character it
+            # cannot encode (Playwright's box-drawing error text) became "--- Logging error
+            # --- UnicodeEncodeError" in the worker and the real error was lost.
+            "PYTHONIOENCODING": "utf-8",
         }
     )
     return env
