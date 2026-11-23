@@ -788,7 +788,7 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
           {/* FR-PLT-120: each subscription opens its own page. */}
           <Link
             href={`/platform/subscriptions/${row.id}`}
-            className="text-primary underline underline-offset-4"
+            className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
             aria-label={t("openSubscription", { school: schoolName(row.tenant_id) })}
           >
             {planName(row.plan_id)}

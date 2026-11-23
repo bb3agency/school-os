@@ -1099,7 +1099,7 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
         row.resource_type === "job" && row.resource_id ? (
           <Link
             href={jobHref(row.resource_id)}
-            className="font-mono text-xs text-primary underline underline-offset-4"
+            className="inline-flex min-h-6 items-center font-mono text-xs text-primary underline underline-offset-4"
             aria-label={t("openJob", { id: row.resource_id.slice(0, 8) })}
           >
             {`${row.resource_type} · ${row.resource_id.slice(0, 8)}`}

@@ -653,7 +653,7 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
         {canReadSubscriptions ? (
           <Link
             href={`/platform/subscriptions/${sub.id}`}
-            className="text-sm text-primary underline underline-offset-4"
+            className="inline-flex min-h-6 items-center text-sm text-primary underline underline-offset-4"
           >
             {t("openSubscriptionShort")}
           </Link>
