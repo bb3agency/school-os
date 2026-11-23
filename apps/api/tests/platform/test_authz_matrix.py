@@ -25,7 +25,7 @@ from app.platform.fleet import RequireFleetSignature
 from app.platform.permissions import ANY_OPERATOR, catalog
 from app.platform.tasks import beat_schedule
 
-from .conftest import ROLES, Api, MakeOperator
+from .conftest import PLATFORM_CLIENT, ROLES, Api, MakeOperator
 
 pytestmark = pytest.mark.db
 
@@ -174,6 +174,33 @@ def test_SEC_027_operator_without_mfa_is_refused(api: Api, make_operator: MakeOp
     headers["Authorization"] = f"Bearer {token}"
     res = api.client.get("/api/v1/platform/me", headers=headers)
     assert (res.status_code, res.json()["code"]) == (403, "mfa_required")
+
+
+def test_SEC_027_platform_step_up_window_is_at_most_five_minutes(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    """docs/07 SEC-027: step-up at most 5 minutes old for ᴿ platform permissions. The matrix test
+    proves a 15-minute-old sign-in is refused; this pins the window itself, on a live route, at
+    both sides of 300 s, so raising ``step_up_max_age_seconds`` cannot pass unnoticed."""
+    assert 0 < catalog().step_up_max_age_seconds <= 300
+    op = make_operator("platform_owner")
+    method, path = next(
+        (m, p) for m, p, g in CASES if g.step_up and m != "GET" and _granted(g, "platform_owner")
+    )
+    url = "/api/v1/platform" + _concrete(path).removeprefix("/api/v1/platform")
+
+    def call(auth_age: int) -> Any:
+        headers = api.headers(None, idem=f"idem-{uuid.uuid4().hex}")
+        headers["Authorization"] = (
+            f"Bearer {api.platform_idp.mint(PLATFORM_CLIENT, op.subject, auth_age=auth_age)}"
+        )
+        return api.client.request(method, url, headers=headers, json={})
+
+    stale = call(310)
+    assert (stale.status_code, stale.json()["code"]) == (428, "step_up_required"), path
+    recent = call(240)
+    assert recent.status_code not in (401, 403, 428), (path, recent.text)
+    assert recent.status_code < 500, (path, recent.text)
 
 
 def test_FR_PLT_028_invited_operator_is_activated_on_first_mfa_sign_in(
