@@ -213,6 +213,19 @@ DEMO_LIVE=1 E2E_BASE_URL=http://localhost:3000 DEMO_CODE=demo-g3-a \
 ```
 
 It fails on a server error, a failed BFF call or an error message on a page (FR-DEMO-034).
+
+The same file also makes real changes through the screens, as the role that makes them in a
+school (wave Q4): the office admin adds a student, raises a correction with an uploaded evidence
+file (the real presigned upload to the local file store), prepares a TC and records an admissions
+enquiry; the principal approves the correction and the TC (with the "confirm it's you" step
+against the local sign-in page), confirms a year-end result and approves VII-A's report cards; the
+class teacher of VI-A marks today's attendance and enters marks; the exam coordinator locks the
+quarterly exam; the accountant takes a payment and asks to cancel that receipt; the owner reads
+the brief. After each step it checks what the worker should have done (the requester's
+notification, the certificate's PDF). Every name it types carries a stamp, so it can run again,
+but run `make demo-reset` first for a clean walk (a second walk skips the exam lock). Set
+`DEMO_PDFS=0` when the worker cannot print PDFs (the warning in "If something goes wrong"): only
+the PDF checks are skipped.
 With moved ports, point `E2E_BASE_URL` at `SOS_WEB_PORT` (the API and sign-in ports need nothing
 here: the web app and the sign-in page already use them).
 
