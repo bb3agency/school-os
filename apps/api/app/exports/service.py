@@ -873,6 +873,9 @@ def _reach_of(row: Export) -> tuple[str, ...]:
     reach: list[str] = []
     if row.kind == SLIPS:
         reach.append(READINESS_READ)
+    elif row.kind == SCHEME_ATTENDANCE:
+        # request_scheme_attendance checks attendance.read over every section, never findings.
+        reach.append(ATTENDANCE_READ)
     elif row.kind not in ("student_list", *PARENT_FORM_KINDS):
         reach.append(DQ_READ)
     if row.include_sensitive:
