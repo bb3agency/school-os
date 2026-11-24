@@ -201,7 +201,9 @@ def dues(session: Session, account_id: uuid.UUID) -> ParentDues | None:
     found = ledger.dues_for(session, account, today)
     per: dict[int, list[DueLine]] = {}
     for _, line in found.lines:
-        if line.collectable:
+        # What the counter and the payment link collect: a credit on one line (a plan that
+        # lowered a fee after payment) is never netted against another line (FR-PAY-006).
+        if line.collectable and line.due > 0:
             per.setdefault(line.instalment_no, []).append(line)
     out: list[DueInstalment] = []
     for no in sorted(per):
@@ -209,7 +211,7 @@ def dues(session: Session, account_id: uuid.UUID) -> ParentDues | None:
         due = sum((x.due for x in lines), ZERO)
         if due <= 0:
             continue
-        late = sum((x.due for x in lines if x.head_id is None and x.due > 0), ZERO)
+        late = sum((x.due for x in lines if x.head_id is None), ZERO)
         out.append(
             DueInstalment(
                 instalment_no=no,

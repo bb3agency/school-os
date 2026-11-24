@@ -998,6 +998,59 @@ def test_FR_FEE_007_YF_04_waiver_of_a_paid_late_fee_is_refused(school: Any) -> N
     assert _line(_account(school, account_id), 1, None).due == D("0.00")
 
 
+def test_FR_FEE_021_FR_PAY_006_parent_dues_match_what_the_link_collects(school: Any) -> None:
+    """A credit on one line (a plan that lowered a fee after payment) is not netted against
+    another line's due on the parent page: the page shows what the counter and the payment link
+    collect (the positive dues), not a smaller figure the link would then exceed."""
+    from app.fees.schemas import ReceiptCreate
+
+    plan_id, account_id = _late_plan(
+        school,
+        LateFeeRule(kind="flat_per_instalment", amount=D("100.00"), grace_days=5),
+        "parent_credit_rule",
+    )
+    _post(school)
+    tui = F.ensure_setup(school).tui
+    person = school.people["office_staff"]
+    with tenant_session(school.tenant_id, person.user_id) as s:
+        fees.issue_receipt(
+            s,
+            F.ctx(school, person, "office_staff"),
+            ReceiptCreate(
+                account_id=account_id,
+                amount=D("1000.00"),
+                mode="cash",
+                allocations=[AllocationIn(instalment_no=1, head_id=tui, amount=D("1000.00"))],
+            ),
+        )
+    lower = _tuition_version(school, plan_id, D("800.00"))
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        lower.id,
+        ProposeAdjustmentsIn(reason="Tuition lowered by the management"),
+    )
+    credit = next(
+        a
+        for a in F.call(school, "accountant", fees.list_adjustments, account_id)
+        if a.source_plan_id == lower.id
+    )
+    F.call(
+        school, "principal", fees.approve_adjustment, credit.id, DecisionIn(), expected_version=None
+    )
+    acc = _account(school, account_id)
+    assert _line(acc, 1, tui).due == D("-200.00")
+    assert acc.totals.collectable == D("100.00")  # the late fee
+    with tenant_session(school.tenant_id) as s:
+        parent = fees.parent_dues(s, account_id)
+    assert parent is not None
+    assert [(i.instalment_no, i.due, i.late_fee) for i in parent.instalments] == [
+        (1, D("100.00"), D("100.00"))
+    ]
+    assert parent.total_due == acc.totals.collectable
+
+
 def test_FR_FEE_008_percent_concession_above_100_is_refused(school: Any) -> None:
     setup = F.ensure_setup(school)
     with pytest.raises(ValidationFailed) as err:
