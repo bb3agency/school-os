@@ -1046,6 +1046,7 @@ def roll_periods(*, today: dt.date | None = None) -> int:
                     {"at_period_end": True},
                     tenant_id=sub["tenant_id"],
                 )
+                _discard_drafts_after_end(s, sub)
                 _closing_draft(s, sub)
             else:
                 plan = repo.get(s, m.plans, sub["pending_plan_id"] or sub["plan_id"])
@@ -1203,6 +1204,42 @@ def _overage_line(
         unit_price_inr=rate,
         usage_month=month,
     )
+
+
+def _discard_drafts_after_end(s: Session, sub: Mapping[Any, Any]) -> int:
+    """A subscription ending at period end: discard its drafts for periods from the end on.
+
+    The monthly run (the 1st) drafts the coming period in advance, so a cancel at period end
+    asked later in the month left a draft billing service after the end; its period also
+    blocked the closing draft, so the last months' AI overage was never billed (audit A1).
+    Drafts a group's consolidated invoice bills are left for the billing admin. Audited
+    ``invoice.draft_discarded`` (cause ``subscription_ended``)."""
+    i = m.invoices
+    ids: list[uuid.UUID] = list(
+        s.execute(
+            select(i.c.id)
+            .where(
+                i.c.subscription_id == sub["id"],
+                i.c.status == "draft",
+                i.c.consolidated_into_id.is_(None),
+                i.c.period_start >= sub["current_period_end"],
+            )
+            .order_by(i.c.id)
+            .with_for_update()
+        ).scalars()
+    )
+    for invoice_id in ids:
+        repo.delete_row(s, i, invoice_id)
+        audit_platform(
+            s,
+            SYSTEM,
+            "invoice.draft_discarded",
+            "invoice",
+            invoice_id,
+            {"cause": "subscription_ended", "subscription_id": str(sub["id"])},
+            tenant_id=sub["tenant_id"],
+        )
+    return len(ids)
 
 
 def _closing_draft(s: Session, sub: Mapping[Any, Any]) -> RowMapping | None:
