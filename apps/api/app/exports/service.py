@@ -869,14 +869,14 @@ def _own_problem(ctx: UserContext, row: Export) -> Forbidden | None:
 def _reach_of(row: Export) -> tuple[str, ...]:
     """The grants whose scope had to reach every frozen student when ``row`` was requested
     (besides ``student.read_basic``), as :func:`request_precheck` and
-    :func:`request_student_list` check them."""
+    :func:`request_student_list` check them: the kind's own grant (``export.board`` /
+    ``export.portal``, ``student.export``, ``dq.readiness.read``, ``attendance.read``; SEC-015),
+    ``dq.findings.read`` for pre-checks, ``student.read_sensitive`` when included. Parent forms
+    are checked by :func:`_frozen_out_of_scope` itself (either consent grant)."""
     reach: list[str] = []
-    if row.kind == SLIPS:
-        reach.append(READINESS_READ)
-    elif row.kind == SCHEME_ATTENDANCE:
-        # request_scheme_attendance checks attendance.read over every section, never findings.
-        reach.append(ATTENDANCE_READ)
-    elif row.kind not in ("student_list", *PARENT_FORM_KINDS):
+    if row.kind not in PARENT_FORM_KINDS and row.kind in PERMISSION_OF_KIND:
+        reach.append(PERMISSION_OF_KIND[row.kind])
+    if row.kind in KIND_OF_LAYOUT.values():
         reach.append(DQ_READ)
     if row.include_sensitive:
         reach.append(SENSITIVE)
