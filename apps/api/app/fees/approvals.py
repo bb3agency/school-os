@@ -471,6 +471,8 @@ def request_adjustment(
             raise ValidationFailed([c.error("amount", "waiver_reduces_late_fee")])
         if _late_fee_left(session, account, data.instalment_no) < -data.amount:
             raise ValidationFailed([c.error("amount", "above_late_fee")])
+        # YF-04: a paid late fee goes back only with a refund, never by a waiver credit.
+        _check_within_due(session, account, data.instalment_no, None, data.amount)
     elif data.head_id is None or data.head_id not in _plan_heads(session, account.plan_id):
         raise ValidationFailed([c.error("head_id", "invalid")])
     # FM-01 (FR-FEE-041, D84): a write-off only lowers what is due, never below zero (checked
@@ -532,7 +534,7 @@ def _plan_heads(session: Session, plan_id: uuid.UUID) -> set[uuid.UUID]:
 
 
 def _check_within_due(
-    session: Session, account: Any, instalment_no: int, head_id: uuid.UUID, amount: Decimal
+    session: Session, account: Any, instalment_no: int, head_id: uuid.UUID | None, amount: Decimal
 ) -> None:
     """A manual credit may not take the line's due below zero (409 ``adjustment_exceeds_due``;
     YF-04, lead decision 2026-11-09). Plan-change adjustments are not checked here: a plan that
@@ -584,7 +586,8 @@ def approve_adjustment(
             "for a smaller one.",
             code="above_late_fee",
         )
-    if row.source_plan_id is None and row.head_id is not None:
+    if row.source_plan_id is None:
+        # A waiver (no head) is checked against the late-fee line's due as well (YF-04).
         _check_within_due(session, account, row.instalment_no, row.head_id, row.amount)
     with c.db_errors():
         row = repo.update_adjustment(

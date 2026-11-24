@@ -968,6 +968,36 @@ def test_FR_FEE_007_FR_FEE_009_waivers_never_exceed_the_late_fee(school: Any) ->
     assert late.late_fee + late.adjustment == D("0.00")
 
 
+def test_FR_FEE_007_YF_04_waiver_of_a_paid_late_fee_is_refused(school: Any) -> None:
+    """A waiver may not take the late-fee line below zero either (YF-04): once the late fee is
+    paid, the money goes back only with a refund (409 ``adjustment_exceeds_due``, when asked and
+    again when approved)."""
+    from app.fees.schemas import ReceiptCreate
+
+    _, account_id = _late_plan(
+        school,
+        LateFeeRule(kind="flat_per_instalment", amount=D("100.00"), grace_days=5),
+        "waiver_paid_rule",
+    )
+    _post(school)
+    pending = _waiver(school, account_id, "-100.00")  # asked while the late fee is still due
+    person = school.people["office_staff"]
+    with tenant_session(school.tenant_id, person.user_id) as s:
+        fees.issue_receipt(
+            s,
+            F.ctx(school, person, "office_staff"),
+            ReceiptCreate(account_id=account_id, amount=D("1100.00"), mode="cash"),
+        )
+    assert _line(_account(school, account_id), 1, None).due == D("0.00")
+    with pytest.raises(Conflict) as asked:
+        _waiver(school, account_id, "-100.00")
+    assert asked.value.code == "adjustment_exceeds_due"
+    with pytest.raises(Conflict) as approved:
+        _approve_waiver(school, pending.id)
+    assert approved.value.code == "adjustment_exceeds_due"
+    assert _line(_account(school, account_id), 1, None).due == D("0.00")
+
+
 def test_FR_FEE_008_percent_concession_above_100_is_refused(school: Any) -> None:
     setup = F.ensure_setup(school)
     with pytest.raises(ValidationFailed) as err:
