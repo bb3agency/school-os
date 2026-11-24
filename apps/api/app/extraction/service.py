@@ -926,6 +926,41 @@ def _create_student(
     return student.id, ids
 
 
+def _unchanged_register_values(
+    session: Session,
+    ctx: UserContext,
+    student_id: uuid.UUID,
+    values: list[tuple[str, str]],
+    identity: set[str],
+) -> tuple[list[tuple[str, str]], list[uuid.UUID]]:
+    """Split the row of an existing student into the values still to record and the ids of
+    identity values the register already holds unchanged. Linking a row to the student it
+    describes repeats those values (the review form sends every field it read); an identical
+    value is no change (BR-01), so the recorded one is kept instead of being refused with 403
+    ``identity_change_required``, which only a different value gets (audit A1-2)."""
+    students.ensure_in_scope(session, ctx, student_id)  # 404 outside the reach, as record_value
+    keys = [k for k, _ in values if k in identity]
+    current = (
+        students.source_values(session, [student_id], keys, include_sensitive=True).get(
+            student_id, {}
+        )
+        if keys
+        else {}
+    )
+    rest: list[tuple[str, str]] = []
+    kept: list[uuid.UUID] = []
+    for key, raw in values:
+        existing = current.get(key, {}).get(SOURCE)
+        if existing is not None and existing.verification_status != "rejected":
+            with _fields_errors(_single_field(key)):
+                _, clean = students.validate_identity_value(session, key, SOURCE, raw)
+            if existing.value == clean.plain:
+                kept.append(existing.value_id)
+                continue
+        rest.append((key, raw))
+    return rest, kept
+
+
 def confirm_item(
     session: Session, ctx: UserContext, item_id: uuid.UUID, data: ItemConfirm
 ) -> ItemOut:
@@ -936,8 +971,8 @@ def confirm_item(
     source ``admission_register`` and the page as evidence. Identity values are recorded
     unverified (students module rule: verifying them needs a change request); other values
     are recorded verified by you. An existing different register identity value answers 403
-    ``identity_change_required``. Audit: ``extraction.item.confirmed``; outbox
-    ``extraction.confirmed``.
+    ``identity_change_required``; an identical one is kept as recorded. Audit:
+    ``extraction.item.confirmed``; outbox ``extraction.confirmed``.
     """
     item = _pending_item(session, ctx, item_id)
     cfg = extraction_config()
@@ -970,6 +1005,7 @@ def confirm_item(
         if data.section_id is not None or data.roll_no is not None:
             raise ValidationFailed([_error("section_id", "only_for_new_student")])
         student_id = data.student_id
+        later, value_ids = _unchanged_register_values(session, ctx, student_id, values, identity)
     for key, value in later:
         verification: students.Verification = "unverified" if key in identity else "verified"
         with _fields_errors(_single_field(key)):

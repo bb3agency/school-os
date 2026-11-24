@@ -356,6 +356,39 @@ def test_US_402_AC2_confirm_adds_to_an_existing_student(
     assert X.row_of(admin_engine, "sis.extraction_items", other_id)["status"] == "pending_review"
 
 
+def test_US_402_AC2_linking_a_row_whose_register_values_match_keeps_them(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A register row linked to the student it describes repeats the register values already
+    on the record (the review form sends every field it read). Identical values are not a
+    change (BR-01): the existing value is kept (no second row, no 403); only a different
+    one needs a change request (audit A1-2)."""
+    a = world.a
+    who = a.people["principal"]
+    name = "Synthetica Same Register"
+    student_id = X.SW.create(a, name=name, section_key="section_9c", admission_no="SAME-3003")
+    before = _values(admin_engine, student_id)
+    item_id, _ = _item(admin_engine, a, name=name, admission_no="SAME-3003")
+    body = {
+        "student_id": str(student_id),
+        "fields": {
+            "admission_no": "SAME-3003",
+            "full_name": name,
+            "dob": "2012-03-14",
+            "nationality": "Indian",
+        },
+    }
+    res = api.call(who, "POST", f"/api/v1/extraction-items/{item_id}/confirm", json=body)
+    assert res.status_code == 200, res.text
+    after = _values(admin_engine, student_id)
+    for key in ("admission_no", "full_name", "dob"):
+        assert after[key]["id"] == before[key]["id"], key
+    assert after["nationality"]["verification_status"] == "verified"
+    item = X.row_of(admin_engine, "sis.extraction_items", item_id)
+    assert item["status"] == "confirmed"
+    assert {before[k]["id"] for k in ("admission_no", "full_name", "dob")} <= set(item["value_ids"])
+
+
 def test_SEC_003_confirm_creates_a_student_only_with_student_create(
     world: Any, api: Any, admin_engine: Engine, extraction_templates: None
 ) -> None:
