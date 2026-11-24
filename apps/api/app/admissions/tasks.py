@@ -29,13 +29,18 @@ log = get_logger(__name__)
 REMINDER_TASK: Final = "admissions.follow_up_reminders"
 PURGE_TASK: Final = service.PURGE_JOB
 # Transient provider errors leave the message queued: try again a few times.
+# Retention keeps running while a school is suspended or offboarding (docs/04 §6, docs/16
+# §5.5), as in the other modules' purges; reminders are for active schools only (A1-10).
+PURGE_TENANT_STATUSES: Final = ("active", "suspended", "offboarding")
 RETRY_COUNTDOWN_S: Final = 120
 MAX_RETRIES: Final = 4
 
 
-def _each_school(action: str, run: Callable[[uuid.UUID], Any]) -> dict[str, int]:
+def _each_school(
+    action: str, run: Callable[[uuid.UUID], Any], statuses: tuple[str, ...] = ("active",)
+) -> dict[str, int]:
     totals = {"schools": 0, "failed": 0}
-    for tenant_id in service.school_ids():
+    for tenant_id in service.school_ids(statuses):
         try:
             run(tenant_id)
             totals["schools"] += 1
@@ -57,7 +62,7 @@ def follow_up_reminders() -> dict[str, int]:
 
 @shared_task(name=PURGE_TASK, acks_late=True, ignore_result=True)
 def purge_closed() -> dict[str, int]:
-    return _each_school(PURGE_TASK, service.purge_closed)
+    return _each_school(PURGE_TASK, service.purge_closed, PURGE_TENANT_STATUSES)
 
 
 @shared_task(

@@ -845,3 +845,25 @@ def test_FR_ENQ_036_retention_deletes_old_unadmitted_and_clears_admitted_contact
     detail = _get(api, school, admitted["id"])
     assert detail["contact_cleared"] is True
     assert detail["guardian_name"] is None
+
+
+def test_FR_ENQ_036_retention_runs_for_a_suspended_school_reminders_do_not(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retention is a duty while a school is suspended or offboarding (docs/04 §6); the
+    follow-up reminders are for active schools only (A1-10)."""
+    from app.admissions import service, tasks
+    from app.core.db import platform_session
+    from app.tenancy import service as tenancy
+
+    tid = W.provision_school()
+    with platform_session() as pdb:
+        tenancy.suspend_tenant(pdb, tid)
+    purged: list[uuid.UUID] = []
+    reminded: list[uuid.UUID] = []
+    monkeypatch.setattr(service, "purge_closed", purged.append)
+    monkeypatch.setattr(service, "send_reminders", reminded.append)
+    tasks.purge_closed()
+    tasks.follow_up_reminders()
+    assert tid in purged
+    assert tid not in reminded

@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Collection, Mapping
 from typing import Any
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import Date, cast, delete, func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.ids import new_id
@@ -151,8 +151,13 @@ def verifications(
         if not staff_ids:
             return []
         stmt = stmt.where(StaffVerification.staff_id.in_(list(staff_ids)))
+    # Recorded = the IST date it was entered; without it an undated row sorted first (NULLs
+    # come first in a descending order) and hid every newer result (A1-10).
+    recorded = cast(func.timezone("Asia/Kolkata", StaffVerification.created_at), Date)
     stmt = stmt.order_by(
-        func.coalesce(StaffVerification.received_on, StaffVerification.requested_on).desc(),
+        func.coalesce(
+            StaffVerification.received_on, StaffVerification.requested_on, recorded
+        ).desc(),
         StaffVerification.created_at.desc(),
         StaffVerification.id,
     )
