@@ -18,6 +18,7 @@ import datetime as dt
 import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Final, Literal, get_args
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -90,8 +91,16 @@ def input_schema() -> dict[str, object]:
     }
 
 
+IST: Final = ZoneInfo("Asia/Kolkata")
+
+
 def _date(value: dt.date | None) -> str | None:
     return value.strftime("%d/%m/%Y") if value is not None else None
+
+
+def _ist_day(value: dt.datetime) -> str:
+    """The school day (IST) of a stored timestamp, DD/MM/YYYY (never the UTC date)."""
+    return value.astimezone(IST).strftime("%d/%m/%Y")
 
 
 def block_title(chunk: RankedChunk) -> str:
@@ -117,7 +126,7 @@ def to_block(chunk: RankedChunk) -> SearchResultBlock:
 
 def verified_block(hit: VerifiedHit) -> SearchResultBlock:
     """A verified answer as a citable source (``sos://verified/{id}``, docs/06 §8)."""
-    verified_on = hit.verified_at.strftime("%d/%m/%Y")
+    verified_on = _ist_day(hit.verified_at)
     return SearchResultBlock(
         source=sources.verified_answer(hit.id),
         title=f"Verified answer · {hit.question} · verified {verified_on}",
@@ -293,8 +302,7 @@ def _metadata_block(doc: DocumentOut, version: VersionOut) -> SearchResultBlock:
     if issued:
         parts.append(f"Issued on: {issued}.")
     parts.append(
-        f"Current version: {version.version_no}, uploaded on "
-        f"{version.created_at.strftime('%d/%m/%Y')}."
+        f"Current version: {version.version_no}, uploaded on {_ist_day(version.created_at)}."
     )
     parts.append("Content is not included here; search the documents to read it.")
     title = " · ".join(p for p in (kind, doc.title, issued) if p)
