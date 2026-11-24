@@ -328,7 +328,7 @@ def test_A_18_staff_directory_shows_the_typed_name_of_an_open_invitation(
     """Audit A-18 also holds on the staff directory (GET /staff, the class teacher picker): an
     open invitation to an existing account is listed with the name the school typed, never the
     account's stored name; once the person accepts, the stored name is shown."""
-    person, owner_b, _b, invited = _invite_existing(api, admin_engine)
+    person, owner_b, b, invited = _invite_existing(api, admin_engine)
     stored = person.display_name
     mid = invited["membership_id"]
     listed = api.call(owner_b, "GET", "/api/v1/staff", params={"limit": 200})
@@ -336,8 +336,20 @@ def test_A_18_staff_directory_shows_the_typed_name_of_an_open_invitation(
     row = next(m for m in listed.json()["data"] if m["membership_id"] == mid)
     assert (row["display_name"], row["status"]) == ("Synthetic Typed Name", "invited")
     assert stored not in listed.text
+    # The names shown next to work given to the invitee (class teacher, exam duties) too.
+    from app.identity import service as identity
+
+    with tenant_session(b, owner_b.user_id) as session:
+        assert identity.member_display_names(session, [uuid.UUID(mid)]) == {
+            uuid.UUID(mid): "Synthetic Typed Name"
+        }
+        assert identity.members_for_users(session, [person.user_id])[person.user_id][1] == (
+            "Synthetic Typed Name"
+        )
     accepted = api.call(person, "POST", f"/api/v1/me/invitations/{mid}/accept")
     assert accepted.status_code == 200, accepted.text
     after = api.call(owner_b, "GET", "/api/v1/staff", params={"limit": 200})
     row = next(m for m in after.json()["data"] if m["membership_id"] == mid)
     assert row["display_name"] == stored
+    with tenant_session(b, owner_b.user_id) as session:
+        assert identity.member_display_names(session, [uuid.UUID(mid)])[uuid.UUID(mid)] == stored

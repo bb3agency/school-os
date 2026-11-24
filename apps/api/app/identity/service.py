@@ -1243,15 +1243,6 @@ def staff_directory(session: Session, ctx: UserContext) -> list[StaffMemberOut]:
     ids = [m.id for m in members]
     names = repo.display_names(session, ids)
     roles = repo.role_keys_by_membership(session, ids)
-    for m in members:
-        # Audit A-18 (as _user_out): an open invitation to a person who also belongs to another
-        # school shows the name this school typed, never the account's shared profile name.
-        if (
-            m.status == "invited"
-            and m.id in names
-            and _contact_hidden(m, (repo.user_membership_count(session, m.user_id) or 0) > 1)
-        ):
-            names[m.id] = m.invited_display_name or names[m.id]
     return [
         StaffMemberOut(
             membership_id=m.id,

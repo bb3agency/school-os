@@ -17,7 +17,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import and_, delete, func, insert, or_, select, text, update
+from sqlalchemy import and_, case, delete, func, insert, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -269,12 +269,25 @@ def get_membership(session: Session, membership_id: uuid.UUID) -> Membership | N
     return session.get(Membership, membership_id, populate_existing=True)
 
 
+def _school_visible_name() -> Any:
+    """The name this school may show for a membership (audit A-18 and DL-09, as
+    ``service._user_out``): while the person's contact is hidden (not an active or suspended
+    member here, and their account also belongs to another school) the name this school typed
+    at the invitation, never the account's shared profile name; otherwise the profile name."""
+    hidden = and_(
+        Membership.status.notin_(("active", "suspended")),
+        Membership.invited_display_name.is_not(None),
+        func.coalesce(func.core.user_membership_count(Membership.user_id), 0) > 1,
+    )
+    return case((hidden, Membership.invited_display_name), else_=User.display_name)
+
+
 def display_names(session: Session, membership_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
-    """Membership id -> the member's display name (this school only; RLS)."""
+    """Membership id -> the member's display name (this school only; RLS; A-18 rule)."""
     if not membership_ids:
         return {}
     stmt = (
-        select(Membership.id, User.display_name)
+        select(Membership.id, _school_visible_name().label("display_name"))
         .join(User, User.id == Membership.user_id)
         .where(Membership.id.in_(membership_ids))
     )
@@ -284,11 +297,11 @@ def display_names(session: Session, membership_ids: list[uuid.UUID]) -> dict[uui
 def members_by_user(
     session: Session, user_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
-    """User id -> (membership id, display name) in this school only (RLS)."""
+    """User id -> (membership id, display name) in this school only (RLS; A-18 rule)."""
     if not user_ids:
         return {}
     stmt = (
-        select(Membership.user_id, Membership.id, User.display_name)
+        select(Membership.user_id, Membership.id, _school_visible_name().label("display_name"))
         .join(User, User.id == Membership.user_id)
         .where(Membership.user_id.in_(user_ids))
     )
