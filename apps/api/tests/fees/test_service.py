@@ -1049,6 +1049,10 @@ def test_FR_FEE_021_FR_PAY_006_parent_dues_match_what_the_link_collects(school: 
         (1, D("100.00"), D("100.00"))
     ]
     assert parent.total_due == acc.totals.collectable
+    with tenant_session(school.tenant_id) as s:
+        student = fees.dues_for_student(s, acc.student_id, academic_year_id=acc.academic_year_id)
+    assert student is not None
+    assert [(i.instalment_no, i.due) for i in student.instalments] == [(1, D("100.00"))]
 
 
 def test_FR_FEE_008_percent_concession_above_100_is_refused(school: Any) -> None:
