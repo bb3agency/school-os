@@ -1889,6 +1889,11 @@ def record_payment(
     today = today or today_ist()
     if actor.operator_id is None:
         raise Conflict("Payments are recorded by an operator.", code="operator_required")
+    if data.received_on > today:
+        # Audit A1 (2026-11-24): a payment is recorded once received, never dated ahead.
+        raise ValidationFailed(
+            [{"field": "received_on", "code": "in_future", "message_key": "errors.in_future"}]
+        )
     with platform_session() as s, db_errors():
         invoice = repo.get(s, m.invoices, invoice_id, for_update=True)
         if invoice is None:
