@@ -67,7 +67,9 @@ def clean_text(text: str, redact: Redactor, *, keep_lines: bool = False) -> str:
     text = _strip_controls(text)
     if keep_lines:
         lines = (_line(line) for line in text.split("\n"))
-        return "\n".join(redact(line) for line in lines if line)
+        # Redacted as one text: a line break joins digit groups, so a number wrapped across two
+        # lines of a narrow table cell is still masked (line by line, neither half is 12 digits).
+        return redact("\n".join(line for line in lines if line))
     return redact(_line(_HYPHENATED.sub(r"\1\2", text)))
 
 

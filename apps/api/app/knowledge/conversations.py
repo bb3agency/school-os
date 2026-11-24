@@ -380,7 +380,7 @@ def _summary_input(
         previous_through=start,
         oldest=min(conversation.summary_oldest_at or rows[0].created_at, rows[0].created_at),
         through=rows[-1].created_at,
-        text=head + body[-room:],
+        text=head + (body[-room:] if room else ""),  # body[-0:] would be the whole body
         sources=tuple(sorted(sources)),
     )
 
