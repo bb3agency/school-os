@@ -320,3 +320,24 @@ def test_TI_05_DL_09_an_open_invitation_does_not_let_the_school_edit_an_existing
         member = W.add_member(admin_engine, b, ["teacher"], status=status)
         assert _rename_as_school(b, member.user_id, f"Synthetic Renamed {status}") == 1, status
         assert _name(admin_engine, member.user_id) == f"Synthetic Renamed {status}"
+
+
+def test_A_18_staff_directory_shows_the_typed_name_of_an_open_invitation(
+    api: Any, admin_engine: Engine
+) -> None:
+    """Audit A-18 also holds on the staff directory (GET /staff, the class teacher picker): an
+    open invitation to an existing account is listed with the name the school typed, never the
+    account's stored name; once the person accepts, the stored name is shown."""
+    person, owner_b, _b, invited = _invite_existing(api, admin_engine)
+    stored = person.display_name
+    mid = invited["membership_id"]
+    listed = api.call(owner_b, "GET", "/api/v1/staff", params={"limit": 200})
+    assert listed.status_code == 200, listed.text
+    row = next(m for m in listed.json()["data"] if m["membership_id"] == mid)
+    assert (row["display_name"], row["status"]) == ("Synthetic Typed Name", "invited")
+    assert stored not in listed.text
+    accepted = api.call(person, "POST", f"/api/v1/me/invitations/{mid}/accept")
+    assert accepted.status_code == 200, accepted.text
+    after = api.call(owner_b, "GET", "/api/v1/staff", params={"limit": 200})
+    row = next(m for m in after.json()["data"] if m["membership_id"] == mid)
+    assert row["display_name"] == stored
