@@ -1630,10 +1630,11 @@ def purge_closed(tenant_id: uuid.UUID) -> dict[str, int]:
     return totals
 
 
-def school_ids() -> list[uuid.UUID]:
-    """Active schools (the jobs check each one's switch in its own session)."""
+def school_ids(statuses: tuple[str, ...] = ("active",)) -> list[uuid.UUID]:
+    """Schools in ``statuses`` (default active; the jobs check each one's switch in its own
+    session)."""
     with context_free_session() as session:
-        return tenancy.list_tenant_ids(session, ("active",))
+        return tenancy.list_tenant_ids(session, statuses)
 
 
 # --- key rotation (SEC-012) ---------------------------------------------------------------------
