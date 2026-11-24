@@ -120,12 +120,19 @@ def _roster(
     sections: Sequence[TenancySection],
     on_date: dt.date | None = None,
 ) -> dict[uuid.UUID, set[uuid.UUID]]:
-    """Section -> students actively enrolled (and started by ``on_date`` when given)."""
+    """Section -> students actively enrolled (and, when ``on_date`` is given, not explicitly
+    starting after it: an implicit start, the day the record was keyed in, is not a fact and
+    the register accepts marks before it; FT-09, FR-ATT-012)."""
     out: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
     for e in students.enrolled_in_sections(
         session, academic_year_id=year_id, section_ids=[s.id for s in sections]
     ):
-        if on_date is None or e.started_on is None or e.started_on <= on_date:
+        if (
+            on_date is None
+            or not e.started_on_explicit
+            or e.started_on is None
+            or e.started_on <= on_date
+        ):
             out[e.section_id].add(e.student_id)
     return out
 
