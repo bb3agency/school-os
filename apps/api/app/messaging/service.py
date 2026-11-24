@@ -1275,6 +1275,18 @@ def _insert_decision(
     return row
 
 
+def _binding_parent_stop(history: Sequence[Optin], category: str) -> Optin | None:
+    """The parent's WhatsApp STOP that still binds ``category``: the newest ``whatsapp_stop``
+    not followed by a parent's own opt-in (a JOIN or a signed form). A staff decision recorded
+    after the STOP (for example a ``staff_recorded_stop``) does not lift it (FR-MSG-010)."""
+    for row in sorted((r for r in history if r.category == category), key=lambda r: -r.seq):
+        if row.method == "whatsapp_stop":
+            return row
+        if row.status == "opted_in" and row.method in _PARENT_ACTIONS:
+            return None
+    return None
+
+
 def record_optin(
     session: Session,
     ctx: UserContext,
@@ -1317,12 +1329,12 @@ def record_optin(
         problems.append(_error("guardian_id", "no_mobile_number"))
     if problems:
         raise ValidationFailed(problems)
+    parent_stop = _binding_parent_stop(history, data.category)
     if (
         data.status == "opted_in"
-        and previous is not None
-        and previous.method == "whatsapp_stop"
+        and parent_stop is not None
         # YM-04: a form signed before the STOP is not a new parent action.
-        and (data.method not in _PARENT_ACTIONS or data.decided_on < previous.decided_on)
+        and (data.method not in _PARENT_ACTIONS or data.decided_on < parent_stop.decided_on)
     ):
         raise OptedOutByParent(
             "The parent stopped messages from WhatsApp. Record a new signed form, or ask the "
