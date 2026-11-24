@@ -106,7 +106,7 @@ def student_fees(session: Session, ctx: UserContext, student_id: uuid.UUID) -> A
         dues = ledger.dues_for(session, account, today)
         per: dict[int, list[DueLine]] = {}
         for _, line in dues.lines:
-            if line.collectable:
+            if line.collectable and line.due > 0:
                 per.setdefault(line.instalment_no, []).append(line)
         for no in sorted(per):
             lines = per[no]
