@@ -21,9 +21,9 @@ from sqlalchemy import Engine, text
 
 from app.core.db import platform_session
 from app.core.errors import Conflict
-from app.platform import billing, usage
+from app.platform import billing, models, usage
 from app.platform import repository as repo
-from app.platform.common import add_months, config, today_ist
+from app.platform.common import SYSTEM, add_months, config, today_ist
 
 from .conftest import Api, MakeOperator, Operator, billing_account_payload, provision_payload
 
@@ -465,6 +465,61 @@ def test_L_11_a_subscription_ending_gets_a_closing_invoice_for_unbilled_overage(
             text("SELECT count(*) FROM platform.invoices WHERE subscription_id = :s"), {"s": sub}
         ).scalar_one()
     assert count == 2
+
+
+def test_L_11_cancel_after_the_monthly_run_still_gets_its_closing_invoice(
+    api: Api, billing_admin: Operator, owner: Operator, make_plan: Callable[..., uuid.UUID]
+) -> None:
+    """The monthly run (1st, 02:00 IST) drafts the next period in advance; a cancel at period
+    end asked after that run must not leave that draft billing days after the end, nor let it
+    block the closing draft (the overage of the last months was lost)."""
+    school = _school(api, owner, make_plan(base_price_inr="4999.00"))
+    sub, tenant = uuid.UUID(school["subscription_id"]), uuid.UUID(school["tenant_id"])
+    billing.set_ai_bundle(billing_admin.actor, sub, _bundle_id("ai-lite"))
+    end = today_ist()
+    start = add_months(end, -1)
+    billed = add_months(start.replace(day=1), -1)
+    months = []
+    month = start.replace(day=1)
+    while month <= (end - dt.timedelta(days=1)).replace(day=1):
+        months.append(month)
+        month = billing.next_month(month)
+    _bundle_from(sub, billed)
+    _answers(tenant, billed, [310])
+    for i, month in enumerate(months, start=2):
+        _answers(tenant, month, [300 + 10 * i])
+    for draft in billing.list_invoices(tenant_id=tenant, status="draft")[0]:
+        billing.discard_draft(billing_admin.actor, draft.id)
+    billing.create_manual_draft(billing_admin.actor, sub, start)  # bills the month before
+    _set_period(sub, start, end, cancel=False)
+    # The monthly run drafts the coming period (billing in advance) ...
+    with platform_session() as s:
+        locked = repo.get(s, models.subscriptions, sub, for_update=True)
+        assert locked is not None
+        ahead = billing.create_draft(s, SYSTEM, locked, end)
+    assert ahead is not None
+    # ... and only then the school asks to leave at period end.
+    billing.cancel_subscription(billing_admin.actor, sub, "School leaves")
+    billing.roll_periods(today=end)
+    assert billing.get_subscription(sub).status == "cancelled"
+    with platform_session() as s:
+        rows = list(
+            s.execute(
+                text(
+                    "SELECT i.id, i.period_start, i.period_end, "
+                    "array_agg(l.kind ORDER BY l.line_no) AS kinds "
+                    "FROM platform.invoices i JOIN platform.invoice_lines l ON l.invoice_id = i.id "
+                    "WHERE i.subscription_id = :s AND i.period_start >= :d GROUP BY i.id"
+                ),
+                {"s": sub, "d": end},
+            ).mappings()
+        )
+    # No draft bills service after the end; one closing draft bills every unbilled month.
+    assert len(rows) == 1
+    assert (rows[0]["period_start"], rows[0]["period_end"]) == (end, end + dt.timedelta(days=1))
+    assert rows[0]["kinds"] == ["usage_overage"] * len(months)
+    closing = billing.get_invoice(rows[0]["id"])
+    assert [ln.usage_month for ln in closing.lines] == months
 
 
 def test_FR_PLT_017_overage_invoice_inter_state_is_igst(

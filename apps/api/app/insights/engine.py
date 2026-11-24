@@ -16,6 +16,7 @@ import datetime as dt
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Protocol
 
 from app.insights.config import Indicator, RuleKey, RuleSetting
@@ -135,7 +136,12 @@ def _rate(marks: Sequence[MarkLike]) -> tuple[float | None, int]:
     if not counted:
         return None, 0
     present = sum(1 for m in counted if m.status in PRESENT)
-    return round(present * 100 / len(counted), 1), len(counted)
+    # One decimal, half up like every other percentage (FR-MRK-005), never ``round``'s
+    # half-even: 5 of 16 days is 31.3, not 31.2.
+    share = (Decimal(present * 100) / Decimal(len(counted))).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+    return float(share), len(counted)
 
 
 def _attendance(

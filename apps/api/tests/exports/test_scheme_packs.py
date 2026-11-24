@@ -359,3 +359,40 @@ def test_FR_COMP_074_one_pdf_keeps_reach_permission_and_budget(
     many = _combined_body(pack_school, "section_9a")
     many["section_ids"] = [str(uuid.uuid4()) for _ in range(13)]
     assert post(pack_school.people["office_admin"], many).status_code == 422
+
+
+@pytest.mark.db
+def test_FR_COMP_074_own_download_checks_attendance_reach_not_findings_reach(
+    pack_school: Any,
+) -> None:
+    """AA-12 for the combined attendance PDF: the download re-checks the frozen students
+    against the grant the request needed (``attendance.read``), not ``dq.findings.read``.
+    Without any findings grant the requester still downloads; with ``attendance.read`` narrowed
+    to another section (findings still school-wide) the download is refused."""
+    import dataclasses
+
+    from app.authz.context import Scopes
+    from app.core.errors import Forbidden
+    from app.exports import service as exports
+    from app.exports.pack_schemas import SchemeAttendancePdfCreate
+
+    office = pack_school.people["office_admin"]
+    c_office = EX.ctx(pack_school, office, "office_admin")
+    no_findings = dataclasses.replace(
+        c_office, permissions=c_office.permissions - {"dq.findings.read"}
+    )
+    body = SchemeAttendancePdfCreate.model_validate(_combined_body(pack_school, "section_9a"))
+    with tenant_session(pack_school.tenant_id, office.user_id) as db:
+        export_id = exports.request_scheme_attendance(db, no_findings, body).id
+    EX.install()
+    assert exports.run_export(pack_school.tenant_id, export_id, renderer=PagesRenderer()) == "ready"
+    narrowed = dataclasses.replace(
+        c_office,
+        scoped_permissions=frozenset({"attendance.read"}),
+        scopes=Scopes(school=False, section_ids=frozenset({pack_school.ids["section_10a"]})),
+    )
+    with tenant_session(pack_school.tenant_id, office.user_id) as db:
+        assert exports.download_url(db, no_findings, export_id).format == "pdf"
+        with pytest.raises(Forbidden) as exc:
+            exports.download_url(db, narrowed, export_id)
+        assert exc.value.code == "students_out_of_scope"

@@ -152,6 +152,19 @@ def test_FR_EW_001_indicators_explain_the_numbers() -> None:
     assert not ind.behaviour.concern
 
 
+def test_FR_EW_001_attendance_rate_rounds_half_up_like_every_percentage() -> None:
+    """FR-MRK-005 / FR-ATT eligibility: one decimal, half up. 5 of 16 days is 31.25 -> 31.3, and
+    13 of 16 is 81.25 -> 81.3 (``round`` would give the half-even 31.2 and 81.2)."""
+    low = engine.indicators(
+        _facts(_marks(*(["present"] * 5 + ["absent"] * 11))), effective({}), TODAY
+    )
+    assert low.attendance.rate == 31.3
+    high = engine.indicators(
+        _facts(_marks(*(["absent"] * 3 + ["present"] * 13))), effective({}), TODAY
+    )
+    assert high.attendance.rate == 81.3
+
+
 def test_FR_EW_002_disabled_rules_raise_nothing() -> None:
     results = [engine.Result(uuid.uuid4(), TODAY, 10.0)]
     assert "course_low" not in _rules(_facts(results=results), {"course_low": {"enabled": False}})

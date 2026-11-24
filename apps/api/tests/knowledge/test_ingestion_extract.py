@@ -189,6 +189,18 @@ def test_PRV_013_aadhaar_is_masked_even_when_wrapped_over_lines() -> None:
     assert redact.count == 1
 
 
+def test_PRV_013_aadhaar_wrapped_over_table_lines_is_masked() -> None:
+    """Table text keeps one row per line; a number wrapped inside a narrow cell across two
+    lines must still be masked (it was redacted line by line, so neither line held 12 digits)."""
+    redact = Redactor()
+    wrapped = f"1 | {S.SYNTHETIC_AADHAAR[:4]} {S.SYNTHETIC_AADHAAR[4:8]}\n{S.SYNTHETIC_AADHAAR[8:]}"
+    cleaned = clean_text(wrapped, redact, keep_lines=True)
+    assert not contains_full_aadhaar(cleaned)
+    assert S.SYNTHETIC_AADHAAR[:4] not in cleaned
+    assert redact.count == 1
+    assert clean_text("a | b\nc | d", Redactor(), keep_lines=True) == "a | b\nc | d"
+
+
 def test_PRV_013_clean_document_masks_text_table_cells_and_headers() -> None:
     page = ExtractedPage(
         page_no=1,

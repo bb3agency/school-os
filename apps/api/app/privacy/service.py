@@ -1432,7 +1432,8 @@ def _decider(ctx: UserContext, row: PrivacyRequest) -> None:
 
 def release_report(session: Session, ctx: UserContext, request_id: uuid.UUID) -> PrivacyRequestOut:
     """Release a ready access report (FR-DPDP-010; ``privacy.request.decide``, step-up, not the
-    person who logged it; verification recorded). Audit ``privacy.report.released``."""
+    person who logged it; verification recorded). 409 ``report_expired`` when the file has
+    expired (build it again). Audit ``privacy.report.released``."""
     row = _load(session, ctx, request_id, lock=True)
     _decider(ctx, row)
     _open(row)
@@ -1444,6 +1445,13 @@ def release_report(session: Session, ctx: UserContext, request_id: uuid.UUID) ->
     if row.report_released_at is not None:
         raise Conflict("This report was already released.", code="report_already_released")
     now = repo.now(session)
+    if state.expires_at is not None and state.expires_at <= now:
+        # The file is gone (or due to go): releasing would decide the request with nothing to
+        # hand over, and a decided request can no longer be rebuilt (A1-8).
+        raise Conflict(
+            "This report file has expired. Build the report again, then release it.",
+            code="report_expired",
+        )
     with _db_errors():
         row = repo.update_request(
             session,

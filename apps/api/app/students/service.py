@@ -2073,6 +2073,7 @@ def enrolled_in_sections(
             academic_year_id=row.academic_year_id,
             roll_no=row.roll_no,
             started_on=row.started_on,
+            started_on_explicit=row.started_on_explicit,
         )
         for row in repo.active_enrollments_of(session, ids)
         if row.academic_year_id == academic_year_id and row.section_id in wanted

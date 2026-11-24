@@ -123,6 +123,17 @@ def test_FR_ATT_017_complete_section_and_date_checks(cs: Any, api: Any) -> None:
     assert old.json()["errors"][0]["code"] == "date_out_of_range"
 
 
+def test_FR_ATT_016_an_implicit_enrolment_start_does_not_empty_an_earlier_day(cs: Any) -> None:
+    """FT-09 (FR-ATT-012): a start that was defaulted to the day the record was keyed in is not a
+    fact, so an earlier school day (which the register accepts marks for) still counts those
+    students; only an explicit start leaves them out of the days before it."""
+    yesterday = S.academics.today_ist() - dt.timedelta(days=1)
+    with tenant_session(cs.tenant_id, cs.people["principal"].user_id) as db:
+        out = completeness.attendance_completeness(db, S.principal_ctx(cs), yesterday)
+    row = next(r for r in out.rows if r.section_id == cs.ids["section_9a"])
+    assert row.students == 2
+
+
 def test_FR_MRK_016_marks_grid_per_section_and_subject(cs: Any, api: Any) -> None:
     got = api.call(cs.people["exam"], "GET", f"/api/v1/completeness/exams/{cs.ids['exam']}")
     assert got.status_code == 200, got.text

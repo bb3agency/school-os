@@ -673,3 +673,31 @@ def test_FR_STF_005_a_leaving_date_keeps_the_login(
         ).scalar_one()
     assert status == "active"
     assert api.call(member, "GET", "/api/v1/me").status_code == 200
+
+
+def test_FR_STF_017_an_undated_old_request_does_not_hide_a_newer_result(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The newest check is ordered by received, else requested, else recorded date: a pending
+    request entered without dates long ago is older than a result received since (A1-10)."""
+    clerk = school.people["office_admin"]
+    driver = uuid.UUID(_add(api, clerk).json()["id"])
+    old = X.add_verification(
+        admin_engine,
+        school,
+        driver,
+        requested_on=None,
+        received_on=None,
+        issuer=None,
+        result="pending",
+    )
+    with admin_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE ops.staff_verifications SET created_at = :t WHERE id = :i"),
+            {"t": dt.datetime(2025, 12, 1, tzinfo=dt.UTC), "i": old},
+        )
+    for kind in ("police", "psychometric"):
+        X.add_verification(admin_engine, school, driver, kind=kind)
+    out = api.call(school.people["principal"], "GET", X.SAFETY).json()
+    assert out["counts"]["without_clear_checks"] == 0, out
+    assert [i["state"] for i in out["items"]] == ["clear"]

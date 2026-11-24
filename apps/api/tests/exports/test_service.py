@@ -824,6 +824,35 @@ def test_AA_12_own_download_needs_the_frozen_students_still_in_scope(
     assert len(downloaded) == 1  # refusals are not downloads
 
 
+def test_AA_12_own_download_needs_the_export_grant_still_reaching_the_frozen_students(
+    school: Any, section: str
+) -> None:
+    """The request checked the export grant's own scope over every student (SEC-015): a
+    requester whose ``export.board`` (pre-check) or ``student.export`` (student list) scope
+    shrank since cannot download the frozen file, even with read and findings still
+    school-wide."""
+    EX.student(school, section_key=section)
+    elsewhere = Scopes(school=False, section_ids=frozenset({school.ids["section_9a"]}))
+    listed = EX.request_list(school, school.people["owner"], "owner", section_keys=(section,))
+    assert EX.run(school, listed.id) == "ready"
+    made = {
+        "exam_coordinator": EX.ready_export(school, "exam_coordinator", section_keys=(section,)),
+        "owner": listed.id,
+    }
+    for role, grant in (("exam_coordinator", "export.board"), ("owner", "student.export")):
+        mine = made[role]
+        me = school.people[role]
+        c_me = EX.ctx(school, me, role)
+        narrowed = dataclasses.replace(
+            c_me, scoped_permissions=frozenset({grant}), scopes=elsewhere
+        )
+        with tenant_session(school.tenant_id, me.user_id) as db:
+            with pytest.raises(Forbidden) as exc:
+                exports.download_url(db, narrowed, mine)
+            assert exc.value.code == "students_out_of_scope", role
+            assert exports.download_url(db, c_me, mine).format in ("xlsx", "csv")
+
+
 def test_AA_12_restricted_student_list_needs_sensitive_reach_over_the_frozen_students(
     school: Any, section: str
 ) -> None:

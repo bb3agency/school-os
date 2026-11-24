@@ -54,6 +54,35 @@ def test_FR_DPDP_010_released_report_cannot_be_rebuilt(
     assert url.status_code == 200, url.text
 
 
+@pytest.mark.parametrize("how", ["past_expiry", "files_deleted"])
+def test_FR_DPDP_010_expired_report_cannot_be_released(
+    school: Any, api: Any, admin_engine: Engine, how: str
+) -> None:
+    """A report whose file expired (24 hours after it was built) or was purged cannot be
+    released: the release would decide the request with nothing left to hand over, and a
+    decided request can no longer be rebuilt (A1-8)."""
+    admin = school.people["office_admin"]
+    out = P.logged(api, admin, P.body(student_id=P.student(school)))
+    res = api.call(admin, "POST", f"{BASE}/{out['id']}/report")
+    export_id = res.json()["report"]["export_id"]
+    assert P.run_report(school, export_id) == "ready"
+    sql = (
+        "UPDATE ops.exports SET expires_at = now() - interval '1 minute' WHERE id = :i"
+        if how == "past_expiry"
+        else "UPDATE ops.exports SET status = 'expired', files_deleted_at = now() WHERE id = :i"
+    )
+    with admin_engine.begin() as c:
+        c.execute(text(sql), {"i": export_id})
+    rel = api.call(school.people["principal"], "POST", f"{BASE}/{out['id']}/report/release")
+    assert rel.status_code == 409, rel.text
+    assert rel.json()["code"] in ("report_expired", "report_not_ready")
+    row = P.request_row(admin_engine, out["id"])
+    assert row["status"] != "decided"
+    assert row["report_released_at"] is None
+    again = api.call(admin, "POST", f"{BASE}/{out['id']}/report")
+    assert again.status_code == 202, again.text
+
+
 # --- 3f: no download from a withdrawn or unreleased closed request ----------------------------
 
 

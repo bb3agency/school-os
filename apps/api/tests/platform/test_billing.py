@@ -335,6 +335,30 @@ def test_FR_PLT_015_draft_edit_issue_and_immutability(
     assert api.call("DELETE", f"/invoices/{draft['id']}", billing_admin).status_code == 409
 
 
+def test_FR_PLT_018_payment_received_after_today_is_refused(
+    api: Api, billing_admin: Operator, owner: Operator, make_plan: Callable[..., uuid.UUID]
+) -> None:
+    """A payment cannot be recorded as received after today (IST): 422 ``in_future`` on
+    ``received_on``, nothing stored; today is accepted."""
+    sub = _school(api, owner, make_plan(base_price_inr="5000.00"))["subscription_id"]
+    inv_id = _drafts(sub)[0]["id"]
+    api.call("POST", f"/invoices/{inv_id}/issue", billing_admin)
+    today = today_ist()
+    pay = {
+        "method": "upi",
+        "amount_inr": "100.00",
+        "received_on": str(today + dt.timedelta(days=1)),
+        "reference": f"UPI-{letters(10)}",
+    }
+    res = api.call("POST", f"/invoices/{inv_id}/payments", billing_admin, json=pay)
+    assert res.status_code == 422, res.text
+    assert [(e["field"], e["code"]) for e in res.json()["errors"]] == [("received_on", "in_future")]
+    assert api.call("GET", f"/invoices/{inv_id}/payments", billing_admin).json() == []
+    on_time = dict(pay, received_on=str(today))
+    ok = api.call("POST", f"/invoices/{inv_id}/payments", billing_admin, json=on_time)
+    assert ok.status_code == 201, ok.text
+
+
 def test_FR_PLT_018_partial_payments_tds_and_reversal(
     api: Api, billing_admin: Operator, owner: Operator, make_plan: Callable[..., uuid.UUID]
 ) -> None:

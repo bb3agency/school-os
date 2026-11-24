@@ -443,6 +443,25 @@ def test_YM_04_FR_MSG_008_a_signed_form_dated_before_the_parents_stop_does_not_o
     assert fresh.status_code == 201, fresh.text
 
 
+def test_FR_MSG_010_a_staff_recorded_stop_after_the_parents_stop_does_not_reopen_in_person(
+    world: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """The parent's STOP binds until a new parent action (FR-MSG-008, FR-MSG-010): a staff
+    opt-out recorded on top of it must not turn the next in-person opt-in into an override."""
+    _, waba = M.connect(world.a)
+    staff = world.person("office_staff")
+    _, guardian, mobile = M.guardian(world.a)
+    assert M.opt_in(api, staff, guardian, "notices").status_code == 201
+    M.deliver_webhook(api, world.a, M.inbound(waba, "91" + mobile, text_body="STOP"))
+    staff_stop = M.opt_in(
+        api, staff, guardian, "notices", status="opted_out", method="staff_recorded_stop"
+    )
+    assert staff_stop.status_code == 201, staff_stop.text
+    again = M.opt_in(api, staff, guardian, "notices")
+    assert again.status_code == 409, again.text
+    assert again.json()["code"] == "opted_out_by_parent"
+
+
 def test_FR_MSG_009_join_slip_code_from_the_guardians_own_number(
     world: Any, api: Any, admin_engine: Engine, fake_state: Any
 ) -> None:

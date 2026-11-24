@@ -346,15 +346,13 @@ def approve(
     requested_at = row.requested_at or mrepo.now(session)
     decided_on = requested_at.astimezone(messaging.IST).date()
     current = mrepo.current_optins(session, [row.guardian_id])
+    history = mrepo.optin_history(session, row.guardian_id)
     opted: list[str] = []
     skipped: list[str] = []
     for category in sorted(row.categories):
         previous = current.get((row.guardian_id, category))
-        if (
-            previous is not None
-            and previous.method == "whatsapp_stop"
-            and previous.recorded_at > requested_at
-        ):
+        stop = messaging._binding_parent_stop(history, category)
+        if stop is not None and stop.recorded_at > requested_at:
             # The parent sent STOP after asking for the change: their latest word wins.
             skipped.append(category)
             continue

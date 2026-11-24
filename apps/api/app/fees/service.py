@@ -398,7 +398,8 @@ def dues_for_student(
     dues = ledger.dues_for(session, account, today)
     per: dict[int, list[DueLine]] = {}
     for _, line in dues.lines:
-        if line.collectable:
+        # Positive dues only, as the counter and the payment link (FR-PAY-006).
+        if line.collectable and line.due > 0:
             per.setdefault(line.instalment_no, []).append(line)
     instalments = []
     for no in sorted(per):
@@ -606,7 +607,7 @@ def reminder_dues(session: Session, today: dt.date) -> list[ReminderDue]:
     for account_id, dues in ledger.dues_of(session, accounts, today).items():
         per: dict[int, list[DueLine]] = {}
         for _, line in dues.lines:
-            if line.collectable and line.due_on is not None:
+            if line.collectable and line.due > 0 and line.due_on is not None:
                 per.setdefault(line.instalment_no, []).append(line)
         for no, lines in sorted(per.items()):
             due_on = lines[0].due_on
