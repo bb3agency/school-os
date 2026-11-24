@@ -14722,6 +14722,10 @@
         "title": "The report is not ready",
         "body": "Build the report and wait until it is ready, then release it."
       },
+      "report_expired": {
+        "title": "The report file has expired",
+        "body": "A report can be released for 24 hours after it was built. Build it again, then release it."
+      },
       "report_not_released": {
         "title": "The report is not released",
         "body": "Release the report before downloading it."
