@@ -158,6 +158,19 @@ class Razorpay:
 
 
 @pytest.fixture
+def school(world: Any, admin_engine: Engine) -> Any:
+    """A school of its own: the shared fee school has other tests' open links and, for today, a
+    reconciliation that already ran."""
+    s = F.W.School(F.W.provision_school())
+    s.people["owner"] = F.W.add_member(admin_engine, s.tenant_id, ["owner"])
+    F.W.build_structure(s, s.people["owner"])
+    for role in ("accountant", "office_staff"):
+        s.people[role] = F.W.add_member(admin_engine, s.tenant_id, [role])
+    F.enable(admin_engine, s.tenant_id)
+    return s
+
+
+@pytest.fixture
 def razorpay() -> Iterator[Razorpay]:
     fake = Razorpay()
     client = httpx.Client(transport=httpx.MockTransport(fake.handle))
