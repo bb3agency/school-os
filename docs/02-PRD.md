@@ -143,13 +143,14 @@ Format: **US-ID · As a … I want … so that …** followed by acceptance crit
 
 ### C4 · Onboarding & import
 
-**US-401** · As an office admin, I want to import our Excel/Google Sheets class lists so that I don't retype them. [FR-IMP-001..009]
+**US-401** · As an office admin, I want to import our Excel/Google Sheets class lists so that I don't retype them. [FR-IMP-001..009, FR-IMP-043..054]
 - AC1: I upload a file, map columns to fields (the system suggests mappings from headers in English/Telugu), and preview.
 - AC2: Validation shows row-level errors (missing fields, bad dates, duplicates) before anything is saved.
 - AC3: Commit is all-or-nothing per batch, attributed to the chosen source (e.g., `udise_plus`), and reversible within 24 hours.
 - AC4: 2,000 rows validate in under 60 seconds.
 - AC5: Before commit I can see the uploaded file as a sheet (every column with the field it fills, each row with its check result) and correct cells in place; a checked file re-checks the row at once, the uploaded file itself is kept as it was, every edit is recorded with who and when, and the commit adds the edited values. Restricted (C3) columns are never shown or edited there, a full Aadhaar number is refused, and nothing can be edited once the rows were added (corrections then go through the student profile or a change request). *(Written from the implementation; to be confirmed by the product owner.)*
 - AC6: I can download the sheet with my edits as CSV or XLSX (one header row, the data rows) after confirming it's me (MFA within 5 minutes). Aadhaar-like numbers are masked, formulas are neutralised, restricted columns are empty unless I may see sensitive data, and every download is audited. *(Written from the implementation; to be confirmed by the product owner.)*
+- AC7: The same file can bring the parents: names, mobile numbers, addresses and who the main contact is. The father's and mother's names fill the register value and add them as parents. I see per row who is added, who is the parent of a brother or sister already, and what differs from the record; a parent on record is never changed, only a missing number is filled in. The screen says that a number signs nobody up for WhatsApp and points to the join slips. The undo takes the parents back too, unless one was changed or used since. [FR-IMP-043..054] *(Lead decision D109, PO to confirm.)*
 
 **US-402** · As an office admin, I want to photograph admission register pages so that old entries become searchable records. [FR-IMP-020..026]
 - AC1: I upload photos; the system extracts rows (admission no., name, DOB, parent names, dates) into a verification queue with the image beside each row.

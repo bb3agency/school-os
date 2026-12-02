@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -65,17 +65,24 @@ def suggest(
     allowed_targets: Collection[str],
     threshold: int,
     exact: Collection[str] = (OWN_ADMISSION_NO,),
+    read_heading: Callable[[str], str | None] | None = None,
 ) -> list[Suggestion]:
     """One suggestion per column (``target`` None when nothing reaches ``threshold``); targets
-    in ``exact`` are suggested only for a heading that equals one of their synonyms."""
+    in ``exact`` are suggested only for a heading that equals one of their synonyms.
+    ``read_heading``: the parent column a heading names word for word (FR-IMP-044), which scores
+    100 like an exact synonym; such a heading is never a near match for anything else."""
     normalized = [normalize_header(h) for h in headers]
     candidates: list[tuple[int, int, str]] = []  # (score, column, target)
+    read = [read_heading(h) if read_heading is not None else None for h in normalized]
+    for index, parent_target in enumerate(read):
+        if parent_target is not None and parent_target in allowed_targets:
+            candidates.append((100, index, parent_target))
     for target, words in synonyms.items():
         if target not in allowed_targets:
             continue
         for index, header in enumerate(normalized):
             score = _score(header, words)
-            if score >= (100 if target in exact else threshold):
+            if score >= (100 if target in exact or read[index] is not None else threshold):
                 candidates.append((score, index, target))
     # Highest score first; ties go to the left-most column, then to the target name.
     candidates.sort(key=lambda c: (-c[0], c[1], c[2]))

@@ -28,6 +28,10 @@ with this school's numbers. Such a row finds its student by the ``own_admission_
 school's number), else by a PEN held in SchoolOS; otherwise it is a row error
 (``tc_no_matching_student``, ``tc_student_unknown``) and never creates a student.
 
+FR-IMP-043..FR-IMP-054: parents and their numbers are planned over the whole file by
+:mod:`app.imports.parents` (who is new, who is a brother's or sister's parent, which missing
+number is filled in).
+
 Errors and warnings are ``{"field", "code", "message_key"}`` (+ ``"ref"`` = another row number).
 """
 
@@ -42,6 +46,26 @@ from typing import Any, Final, Literal
 from app.core.redaction import contains_full_aadhaar
 from app.imports.config import ImportConfig, import_config
 from app.imports.mapping import IGNORE, OWN_ADMISSION_NO, SPECIAL_TARGETS
+from app.imports.parents import (
+    ADDRESS_TARGETS,
+    CONTACT_PHONE,
+    NAME_TARGETS,
+    PARENT_TARGETS,
+    PHONE_TARGETS,
+    PRIMARY_CONTACT,
+    RELATIONSHIPS,
+    SENSITIVE_TARGETS,
+    ParentBook,
+    ParentCells,
+    ParentPlan,
+    PlannedRow,
+    RowParents,
+    is_blank,
+    parse_phone,
+    parse_relationship,
+    plan_rows,
+    plan_stats,
+)
 from app.imports.sheet import Cell, Sheet, SheetRow
 from app.imports.values import (
     ClassResolver,
@@ -173,6 +197,9 @@ class ValidationContext:
     identity_index: Mapping[tuple[str, str, str], tuple[str, ...]] = field(default_factory=dict)
     # The office's decisions for rows it could not match: row number -> student id or "skip".
     row_matches: Mapping[int, str] = field(default_factory=dict)
+    # FR-IMP-043: parents on record in the importer's reach; None when the importer cannot add
+    # parents (``student.update_nonidentity``) or the source adds none.
+    parents: ParentBook | None = None
 
     @property
     def other_school_number(self) -> bool:
@@ -208,7 +235,18 @@ def allowed_targets(specs: Mapping[str, AttributeSpec], source: str) -> set[str]
         targets.add("admission_no")
     if source in import_config().other_school_number_sources:
         targets.add(OWN_ADMISSION_NO)
+    if source in import_config().parents.sources:
+        targets.update(PARENT_TARGETS)
     return targets
+
+
+def is_sensitive(target: object, specs: Mapping[str, AttributeSpec]) -> bool:
+    """A restricted (C3) field: never shown or edited in the sheet, never in a staged row. The
+    numbers and addresses of parents are C3 like the restricted attributes (docs/05 §5.2)."""
+    if target in SENSITIVE_TARGETS:
+        return True
+    spec = specs.get(target) if isinstance(target, str) else None
+    return spec is not None and spec.sensitive
 
 
 def mapping_problems(
@@ -226,7 +264,8 @@ def mapping_problems(
         if target == IGNORE:
             continue
         if target not in allowed:
-            code = "source_not_allowed" if target in specs else "unknown_target"
+            known = target in specs or target in PARENT_TARGETS
+            code = "source_not_allowed" if known else "unknown_target"
             problems.append(issue(where, code))
             continue
         if target in seen:
@@ -253,6 +292,8 @@ class RowResult:
     warnings: list[Issue] = field(default_factory=list)
     match_basis: MatchBasis | None = None  # FO-04: how the row found its student
     skipped: bool = False  # FO-04: the office chose to skip this row
+    parent_cells: RowParents = field(default_factory=RowParents)  # FR-IMP-043
+    parents: list[ParentPlan] = field(default_factory=list)
 
     def parsed(self, specs: Mapping[str, AttributeSpec]) -> dict[str, Any]:
         """What is stored in ``sis.import_rows.parsed``: no C3 value ever (docs/05 §5.2)."""
@@ -267,6 +308,7 @@ class RowResult:
             "roll_no": self.roll_no,
             # FO-04: only rows of a PEN-matching import carry how they found their student.
             **({"match_basis": self.match_basis} if self.match_basis else {}),
+            **({"parents": [p.staged() for p in self.parents]} if self.parents else {}),
         }
 
 
@@ -490,6 +532,8 @@ class _RowValidator:
         if roll is not None:
             result.roll_no = self._text("roll_no", roll, result)
         self._section(row, poisoned, result)
+        if ctx.source in self.cfg.parents.sources:
+            self._parents(row, poisoned, result)
 
         if ctx.other_school_number:
             self._by_own_number(row, poisoned, result)
@@ -509,6 +553,57 @@ class _RowValidator:
             if key != "admission_no" and key not in result.values and not _has_error(result, key):
                 result.errors.append(issue(key, "missing"))
         return result
+
+    def _parent_text(
+        self, row: SheetRow, target: str, poisoned: set[int], result: RowResult
+    ) -> str | None:
+        cell = self._cell(row, target, poisoned)
+        if cell is None or is_blank(cell_text(cell.value), self.cfg.parents):
+            return None
+        return self._text(target, cell, result)
+
+    def _parent_phone(
+        self, row: SheetRow, target: str, poisoned: set[int], result: RowResult
+    ) -> str | None:
+        cell = self._cell(row, target, poisoned)
+        if cell is None:
+            return None
+        number, problem = parse_phone(cell.value, self.cfg.parents)
+        if problem is not None:
+            key = AADHAAR_MESSAGE_KEY if problem == AADHAAR_CODE else None
+            result.errors.append(issue(target, problem, key))
+        return number
+
+    def _parents(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
+        """FR-IMP-043: what the row says about the father, the mother and another guardian. The
+        register name columns are read once, as the attribute's own checks left them."""
+        cells = result.parent_cells
+        for relationship in RELATIONSHIPS:
+            if relationship == "guardian":
+                name = self._parent_text(row, NAME_TARGETS[relationship], poisoned, result)
+            else:
+                name = result.values.get(NAME_TARGETS[relationship])
+                name = None if is_blank(name, self.cfg.parents) else name
+            phone = self._parent_phone(row, PHONE_TARGETS[relationship], poisoned, result)
+            address = self._parent_text(row, ADDRESS_TARGETS[relationship], poisoned, result)
+            if name is None and phone is None and address is None:
+                continue
+            cells.people.append(
+                ParentCells(
+                    relationship=relationship,
+                    name=name,
+                    phone=phone,
+                    phone_field=PHONE_TARGETS[relationship],
+                    address=address,
+                    explicit=relationship == "guardian" or phone is not None or address is not None,
+                )
+            )
+        cells.contact_phone = self._parent_phone(row, CONTACT_PHONE, poisoned, result)
+        primary = self._parent_text(row, PRIMARY_CONTACT, poisoned, result)
+        if primary is not None:
+            cells.primary = parse_relationship(primary, self.cfg.parents)
+            if cells.primary is None:
+                result.errors.append(issue(PRIMARY_CONTACT, "not_a_parent"))
 
     def _by_own_number(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
         """FR-IMP-040: the file's admission number is another school's, so the student is found by
@@ -685,6 +780,8 @@ def validate_sheet(
             for result in members if len(members) > 1 else ():
                 other = next(m.row_no for m in members if m.row_no != result.row_no)
                 result.errors.append(issue(key, "duplicate_in_file", ref=other))
+    if ctx.source in ctx.config.parents.sources:
+        _plan_parents(rows, ctx)
     stats = {
         "rows": len(rows),
         "valid": 0,
@@ -707,7 +804,20 @@ def validate_sheet(
         stats["aadhaar_cells"] += sum(1 for e in result.errors if e["code"] == AADHAAR_CODE)
         stats["ambiguous_dates"] += sum(1 for w in result.warnings if w["code"] == "ambiguous_date")
     stats.update(_match_stats(rows) if ctx.match_by_pen else {})
+    if any(r.parents for r in rows):
+        stats.update(plan_stats([p for r in rows if r.status == "valid" for p in r.parents]))
     return ValidationResult(rows, stats)
+
+
+def _plan_parents(rows: Sequence[RowResult], ctx: ValidationContext) -> None:
+    planned: list[tuple[RowResult, PlannedRow]] = []
+    for r in rows:
+        if not r.skipped:
+            row = PlannedRow(r.parent_cells, r.student_id, r.section_id, r.errors, r.warnings)
+            planned.append((r, row))
+    plan_rows([row for _, row in planned], ctx.parents, ctx.config.parents)
+    for result, row in planned:
+        result.parents = row.plans
 
 
 def _status(result: RowResult) -> RowStatus:
@@ -784,6 +894,7 @@ __all__ = [
     "admission_key",
     "allowed_targets",
     "is_full_aadhaar",
+    "is_sensitive",
     "issue",
     "mapping_problems",
     "name_key",

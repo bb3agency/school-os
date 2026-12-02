@@ -28,6 +28,24 @@ class Limits:
 
 
 @dataclass(frozen=True, slots=True)
+class ParentWords:
+    """The words parent columns and cells are read with (``parents``; app/imports/parents.py)."""
+
+    sources: frozenset[str] = frozenset()
+    who: Mapping[str, str] = field(default_factory=dict)  # word -> relationship or "parent"
+    phone: frozenset[str] = frozenset()
+    contact: frozenset[str] = frozenset()
+    number: frozenset[str] = frozenset()
+    name: frozenset[str] = frozenset()
+    address: frozenset[str] = frozenset()
+    main: frozenset[str] = frozenset()
+    filler: frozenset[str] = frozenset()
+    blank: frozenset[str] = frozenset()
+    deceased: frozenset[str] = frozenset()
+    relationships: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class ImportConfig:
     limits: Limits
     suggest_threshold: int
@@ -48,6 +66,7 @@ class ImportConfig:
     # FR-IMP-040: sources whose admission number is another school's (never a match key).
     other_school_number_sources: frozenset[str] = frozenset()
     exact_headers: frozenset[str] = frozenset()  # targets never suggested on a near match
+    parents: ParentWords = field(default_factory=ParentWords)  # FR-IMP-043
 
     @property
     def sheet_watermark(self) -> str:
@@ -61,6 +80,29 @@ class ImportConfig:
 
 def _strs(values: Any) -> tuple[str, ...]:
     return tuple(str(v) for v in (values or ()))
+
+
+def _parent_words(raw: Mapping[str, Any]) -> ParentWords:
+    def lookup(key: str) -> dict[str, str]:
+        return {w: str(r) for r, ws in (raw.get(key) or {}).items() for w in _strs(ws)}
+
+    def words(key: str) -> frozenset[str]:
+        return frozenset(_strs(raw.get(key)))
+
+    return ParentWords(
+        sources=words("sources"),
+        who=lookup("who"),
+        phone=words("phone"),
+        contact=words("contact"),
+        number=words("number"),
+        name=words("name"),
+        address=words("address"),
+        main=words("main"),
+        filler=words("filler"),
+        blank=words("blank"),
+        deceased=words("deceased"),
+        relationships=lookup("relationships"),
+    )
 
 
 def parse_config(raw: Mapping[str, Any]) -> ImportConfig:
@@ -92,6 +134,7 @@ def parse_config(raw: Mapping[str, Any]) -> ImportConfig:
         pen_match_sources=frozenset(_strs(raw.get("pen_match_sources"))),
         other_school_number_sources=frozenset(_strs(raw.get("other_school_number_sources"))),
         exact_headers=frozenset(_strs(raw["mapping"].get("exact_headers"))),
+        parents=_parent_words(raw.get("parents") or {}),
     )
 
 

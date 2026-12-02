@@ -75,7 +75,7 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.ops import service as ops
 from app.public import service as public
-from app.students import crypto
+from app.students import crypto, import_parents
 from app.students import repository as repo
 from app.students import senior_repository as senior_repo
 from app.students.board_catalogue import (  # FO-10 board candidate catalogue (re-exports)
@@ -110,6 +110,21 @@ from app.students.definitions import (
     phone_display,
     reject_full_aadhaar,
     validate_value,
+)
+from app.students.import_parents import (  # FR-IMP-043 parents of an import (re-exports)
+    ParentFacts as ParentFacts,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentItem as ParentItem,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentOutcome as ParentOutcome,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentsAdded as ParentsAdded,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentsRevertPlan as ParentsRevertPlan,  # noqa: PLC0414
 )
 from app.students.models import AttributeDefinition, AttributeValue, Guardian, Student
 from app.students.schemas import (
@@ -2318,6 +2333,15 @@ def _import_has_dependents() -> Conflict:
     )
 
 
+def _import_parents_in_use() -> Conflict:
+    return Conflict(
+        "A parent from this import was changed or used since (for example a join slip, a "
+        "message or another child), so the import cannot be reverted. Correct the records "
+        "instead.",
+        code="import_parents_in_use",
+    )
+
+
 def _restore_refused(exc: ValidationFailed) -> Conflict:
     """A replaced value cannot come back, so the whole revert is refused with the reason (the
     caller's transaction rolls back: nothing is half undone). Names no value and no record."""
@@ -3055,6 +3079,92 @@ def remove_guardian(
             summary={"student_id": student_id, "reason": "no_linked_students"},
         )
     _touch(session, student, _definitions(session))
+
+
+# --- parents of a spreadsheet import (FR-IMP-043..FR-IMP-054; called by app.imports only) --------
+
+
+def _parent_sections(ctx: UserContext, structure: _Structure) -> frozenset[uuid.UUID] | None:
+    read = _allowed_sections(ctx, READ, structure)
+    change = _allowed_sections(ctx, UPDATE, structure)
+    if read is None or change is None:
+        return change if read is None else read
+    return read & change
+
+
+def _guardian_reach(session: Session, ctx: UserContext) -> import_parents.Reach:
+    """The students among the given ones whose parents ``ctx`` may add and change: basic read and
+    ``student.update_nonidentity``, as :func:`add_guardian` needs for one student."""
+    structure = _structure(session)
+    allowed = _parent_sections(ctx, structure)
+
+    def reach(student_ids: Collection[uuid.UUID]) -> Collection[uuid.UUID]:
+        if allowed is None:
+            return student_ids
+        if structure.year_id is None or not allowed:
+            return ()
+        return repo.students_in_sections(
+            session, student_ids, academic_year_id=structure.year_id, section_ids=allowed
+        )
+
+    return reach
+
+
+def parent_sections(session: Session, ctx: UserContext) -> frozenset[uuid.UUID] | None:
+    """Current-year sections where ``ctx`` may add parents (``None`` = the whole school), for new
+    students of a file that have no record yet."""
+    return _parent_sections(ctx, _structure(session))
+
+
+def students_for_parents(
+    session: Session, ctx: UserContext, student_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of ``student_ids`` may get parents from ``ctx`` (an import's preview)."""
+    return set(_guardian_reach(session, ctx)(student_ids))
+
+
+def parent_facts(
+    session: Session,
+    ctx: UserContext,
+    *,
+    student_ids: Collection[uuid.UUID],
+    phones: Collection[str],
+    addresses: bool,
+) -> ParentFacts:
+    """The parents an import compares its rows with, all within ``ctx``'s reach: those of
+    ``student_ids``, and parents of current students whose number is one of ``phones``. Holds
+    decrypted numbers for the comparison: never show, store or log them."""
+    reach = _guardian_reach(session, ctx)
+    return import_parents.facts(
+        session, reach, student_ids=student_ids, phones=phones, addresses=addresses
+    )
+
+
+def add_import_parents(
+    session: Session, ctx: UserContext, items: Sequence[ParentItem]
+) -> ParentsAdded:
+    """Write the parents of a checked import in the caller's transaction (permission and reach
+    of :func:`add_guardian`; 404 otherwise). Contact details only: never an opt-in."""
+    with _db_errors():
+        return import_parents.add(session, _guardian_reach(session, ctx), items)
+
+
+def plan_parents_revert(session: Session, outcomes: Sequence[ParentOutcome]) -> ParentsRevertPlan:
+    """Whether the parents an import added can be taken back (409 ``import_parents_in_use`` when
+    one was changed, linked to another child, or anything names them since)."""
+    return import_parents.plan_revert(session, outcomes, refused=_import_parents_in_use)
+
+
+def revert_import_parents(
+    session: Session,
+    batch_id: uuid.UUID,
+    plan: ParentsRevertPlan,
+    *,
+    removed_students: Collection[uuid.UUID],
+) -> int:
+    """Take back what :func:`plan_parents_revert` checked; run before :func:`revert_import`, which
+    deletes the students. Returns how many parents were removed."""
+    return import_parents.revert(session, batch_id, plan, removed=removed_students)
 
 
 # --- R2-1C messaging: guardian lookups for WhatsApp (ADR-0043 decision 8; FR-MSG-019) ----------

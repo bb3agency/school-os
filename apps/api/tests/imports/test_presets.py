@@ -15,6 +15,7 @@ from openpyxl import load_workbook
 from app.core.spreadsheet import write_xlsx
 from app.core.textnorm import has_telugu
 from app.imports.mapping import SPECIAL_TARGETS
+from app.imports.parents import PARENT_TARGETS
 from app.imports.presets import (
     load_presets,
     missing_columns,
@@ -48,7 +49,7 @@ def test_FR_IMP_020_every_target_is_an_attribute_or_structure_column_its_source_
     catalog = _catalog()
     for preset in load_presets().values():
         for column in preset.columns:
-            if column.target in SPECIAL_TARGETS:
+            if column.target in (*SPECIAL_TARGETS, *PARENT_TARGETS):
                 continue
             assert column.target in catalog, (preset.key, column.target)
             sources = catalog[column.target].get("validation", {}).get("sources")

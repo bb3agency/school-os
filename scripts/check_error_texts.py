@@ -178,6 +178,7 @@ RUN_TIME: dict[str, list[str] | str] = {
     ],
     "app.imports.service:_row_failure (code)": _ROWS,
     "app.imports.validation:_RowValidator._national_ids (f'errors.{key}_in_use')": _ROWS,
+    "app.imports.validation:_RowValidator._parent_phone (problem)": _ROWS,
     "app.imports.validation:_RowValidator._value (parsed.error or 'invalid_date')": _ROWS,
     "app.imports.validation:_RowValidator._value (spec.format_code)": _ROWS,
     "app.platform.fleet:verify_heartbeat (f\"errors.{err['type']}\")": _MACHINE,

@@ -72,7 +72,7 @@ contributors:
     classes: [data_quality]
     eraser: false
   imports:
-    subjects: [student]
+    subjects: [student, guardian]
     classes: [imports]
     eraser: false
   extraction:

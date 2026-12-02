@@ -66,6 +66,41 @@ required:
 text_max_length:
   default: 1000
   roll_no: 16                       # sis.enrollments roll_no (1..16 characters)
+  guardian_name: 120                # sis.guardians, the same limits as typing by hand
+  father_address: 500
+  mother_address: 500
+  guardian_address: 500
+  primary_contact: 40
+
+# Parents in the file (FR-IMP-043..FR-IMP-054, app/imports/parents.py; lead decision D109).
+# Headings are read word by word and every word must be in this list: "Father's Mobile No." is
+# the father's number, "Emergency contact" is nobody's. English and the usual office short forms.
+parents:
+  # Sources whose files may add parents. What another office wrote down (UDISE+, a board, a
+  # transfer certificate) stays a comparison value and never becomes a contact.
+  sources: [admission_register, manual_entry, parent_form]
+  who:
+    father: [father, fathers, dad, f, తండ్రి]
+    mother: [mother, mothers, mom, m, తల్లి]
+    guardian: [guardian, guardians, సంరక్షకుడు, సంరక్షకుల]
+    parent: [parent, parents]
+  phone: [mobile, mob, phone, ph, cell, cellphone, telephone, tel, whatsapp, whatsap, wa, sms,
+          మొబైల్, ఫోన్]
+  contact: [contact, contacts]
+  number: ['no', num, number, numbers, నంబర్]
+  name: [name, names, పేరు]
+  address: [address, addr, చిరునామా]
+  main: [primary, main, preferred]
+  filler: [of, the, s, for]
+  # An office writes these for "nothing" (compared without spaces and full stops).
+  blank: ['', '-', '--', '---', '0', na, n/a, nil, none, 'null', notavailable, nophone, x, xx]
+  # "Late K. Rao" in the register column is not added as a person to contact.
+  deceased: [late]
+  # Cells of the main contact column.
+  relationships:
+    father: [father, f, dad, తండ్రి]
+    mother: [mother, m, mom, తల్లి]
+    guardian: [guardian, g, other, సంరక్షకుడు]
 
 # Header synonyms (English and Telugu) per mapping target. Headers are compared after
 # normalisation: NFC, lower case, punctuation removed, spaces collapsed. Special targets:

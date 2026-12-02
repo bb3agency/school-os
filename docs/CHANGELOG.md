@@ -26,6 +26,7 @@ No release has been tagged yet, so this is everything built so far. Database: mi
 
 You will be asked about these, because screens or numbers behave differently.
 
+- **Parents come with the register.** The spreadsheet import also takes the father, mother and guardian with their mobile numbers, the main contact and addresses. A parent already on record is never changed; only a missing number is filled in. A number signs nobody up for WhatsApp: print join slips afterwards. A father's or mother's name in an import now also adds that parent to the student.
 - **Who may do what.** A permission given for some classes never reaches the whole school any more, whatever other role the person has. Nobody can unlock, give or take away more than they hold themselves. Support access reads only: it cannot save anything.
 - **Aadhaar numbers** split over lines, table cells, blocks or pages of a document are masked as well. Documents already indexed are read again once by the release step below.
 - **WhatsApp.** A waiting message is checked again just before it goes: a parent who stopped, a meeting that was cancelled or a fee that was paid meanwhile gets nothing. A STOP blocks the number for everybody who shares it.

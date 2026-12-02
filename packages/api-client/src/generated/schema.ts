@@ -33677,6 +33677,12 @@ export interface components {
             kind: string;
             /** Mapping Template Id */
             mapping_template_id: string | null;
+            /**
+             * Parents
+             * @description Whether this file may add parents and their mobile numbers (FR-IMP-043): ``allowed``; ``not_permitted`` without ``student.update_nonidentity``; ``not_offered`` for this source.
+             * @enum {string}
+             */
+            parents: "allowed" | "not_permitted" | "not_offered";
             /** Raw File Deleted At */
             raw_file_deleted_at: string | null;
             /** Revert Deadline */
@@ -33719,6 +33725,11 @@ export interface components {
             errors: components["schemas"]["Issue"][];
             /** Match Basis */
             match_basis?: ("admission_no" | "picked" | "pen_verified" | "pen" | "name_dob_class" | "skipped") | null;
+            /**
+             * Parents
+             * @default []
+             */
+            parents: components["schemas"]["RowParentOut"][];
             /** Roll No */
             roll_no: string | null;
             /** Row No */
@@ -44849,6 +44860,38 @@ export interface components {
             decision: "student" | "skip" | "clear";
             /** Student Id */
             student_id?: string | null;
+        };
+        /**
+         * RowParentOut
+         * @description What adding the row does for one parent. Numbers and addresses are never shown.
+         */
+        RowParentOut: {
+            /**
+             * Action
+             * @description ``new``: a new person; ``share``: the same person as a brother's or sister's parent (same name and number); ``fill``: adds a missing number or address; ``same``: already on record.
+             * @enum {string}
+             */
+            action: "new" | "share" | "fill" | "same";
+            /**
+             * Has Phone
+             * @description The row adds a mobile number for this parent.
+             */
+            has_phone: boolean;
+            /**
+             * Name
+             * @description As the file writes it; null once the rows were added (open the student).
+             */
+            name: string | null;
+            /**
+             * Primary
+             * @description Becomes the student's main contact.
+             */
+            primary: boolean;
+            /**
+             * Relationship
+             * @enum {string}
+             */
+            relationship: "father" | "mother" | "guardian";
         };
         /** RuleCount */
         RuleCount: {

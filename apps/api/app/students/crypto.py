@@ -151,9 +151,10 @@ class TenantKeyring:
             else:
                 self._active.pop(tenant_id, None)
 
-    def active_version(self, session: Session) -> int:
-        """The newest non-retired key version of the current tenant (used for new ciphertext)."""
-        tenant_id = _current_tenant(session)
+    def active_version(self, session: Session, tenant_id: uuid.UUID | None = None) -> int:
+        """The newest non-retired key version of the current tenant (used for new ciphertext).
+        ``tenant_id``: as for :meth:`dek`."""
+        tenant_id = tenant_id or _current_tenant(session)
         with self._lock:
             hit = self._active.get(tenant_id)
         if hit is None or not self._fresh(hit[1]):
@@ -186,8 +187,10 @@ class TenantKeyring:
         tenant_id, keys = self._keys(session, key_version, tenant_id)
         return tenant_id, keys.dek
 
-    def hmac_key(self, session: Session, key_version: int) -> bytes:
-        return self._keys(session, key_version)[1].hmac_key
+    def hmac_key(
+        self, session: Session, key_version: int, tenant_id: uuid.UUID | None = None
+    ) -> bytes:
+        return self._keys(session, key_version, tenant_id)[1].hmac_key
 
 
 _lock = threading.Lock()
@@ -219,11 +222,13 @@ def encrypt_value(
     column: str,
     row_id: uuid.UUID,
     keyring: TenantKeyring | None = None,
+    tenant_id: uuid.UUID | None = None,
 ) -> tuple[bytes, int]:
-    """Encrypt ``plaintext`` for one cell; return ``(ciphertext, key_version)``."""
+    """Encrypt ``plaintext`` for one cell; return ``(ciphertext, key_version)``. ``tenant_id``:
+    the transaction's tenant from :func:`current_tenant`, read once for many cells."""
     ring = keyring or get_keyring()
-    version = ring.active_version(session)
-    tenant_id, dek = ring.dek(session, version)
+    version = ring.active_version(session, tenant_id)
+    tenant_id, dek = ring.dek(session, version, tenant_id)
     aad = field_aad(tenant_id, table, column, row_id)
     return aead_encrypt(dek, plaintext.encode("utf-8"), aad, key_version=version), version
 
@@ -274,16 +279,17 @@ def blind_index(
     purpose: str,
     key_version: int | None = None,
     keyring: TenantKeyring | None = None,
+    tenant_id: uuid.UUID | None = None,
 ) -> tuple[bytes, int]:
     """HMAC-SHA256(tenant HMAC key, context | purpose | value); returns ``(digest, version)``.
 
     ``purpose`` (e.g. ``"guardian_phone"``) separates index domains so equal strings in
-    different fields do not produce equal digests.
+    different fields do not produce equal digests. ``tenant_id``: as for :func:`decrypt_value`.
     """
     if not purpose or "|" in purpose:
         raise ValueError("purpose must be non-empty and must not contain '|'")
     ring = keyring or get_keyring()
-    version = key_version if key_version is not None else ring.active_version(session)
-    key = ring.hmac_key(session, version)
+    version = key_version if key_version is not None else ring.active_version(session, tenant_id)
+    key = ring.hmac_key(session, version, tenant_id)
     message = _BLIND_INDEX_CONTEXT + purpose.encode("ascii") + b"|" + normalised.encode("utf-8")
     return hmac.new(key, message, hashlib.sha256).digest(), version

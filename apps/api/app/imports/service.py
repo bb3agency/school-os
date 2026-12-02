@@ -30,7 +30,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import uuid
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Final
@@ -46,7 +46,14 @@ from app.authz.resolver import build_snapshot
 from app.core import holds, retention
 from app.core import purge as purging
 from app.core.db import tenant_session
-from app.core.errors import Conflict, DomainError, NotFound, PreconditionFailed, ValidationFailed
+from app.core.errors import (
+    Conflict,
+    DomainError,
+    Forbidden,
+    NotFound,
+    PreconditionFailed,
+    ValidationFailed,
+)
 from app.core.ids import new_id
 from app.core.languages import telugu_text
 from app.core.logging import get_context, get_logger
@@ -60,6 +67,7 @@ from app.core.spreadsheet import (
     write_csv,
     write_xlsx,
 )
+from app.core.textnorm import comparison_key
 from app.documents import service as documents
 from app.extraction import service as extraction
 from app.identity import service as identity
@@ -71,10 +79,22 @@ from app.imports.mapping import (
     OWN_ADMISSION_NO,
     header_signature,
     mapping_from_template,
+    normalize_header,
     suggest,
     template_payload,
 )
 from app.imports.models import ImportBatch, ImportMappingTemplate, ImportRow
+from app.imports.parents import (
+    ADDRESS_TARGETS,
+    NAME_TARGETS,
+    NOT_PERMITTED,
+    PARENT_TARGETS,
+    PHONE_COLUMNS,
+    ParentBook,
+    ParentOnRecord,
+    heading_target,
+    parse_phone,
+)
 from app.imports.presets import (
     Preset,
     load_presets,
@@ -92,12 +112,14 @@ from app.imports.schemas import (
     ImportSummary,
     Issue,
     MappingIn,
+    ParentColumns,
     PresetColumnMatch,
     PresetColumnOut,
     PresetMappingOut,
     PresetOut,
     RowEditIn,
     RowMatchIn,
+    RowParentOut,
     SheetCellOut,
     SheetColumnOut,
     SheetEditOut,
@@ -132,6 +154,7 @@ from app.imports.validation import (
     admission_key,
     allowed_targets,
     is_full_aadhaar,
+    is_sensitive,
     issue,
     mapping_problems,
     name_key,
@@ -151,6 +174,7 @@ RUN: Final = "import.run"
 COMMIT: Final = "import.commit"
 CREATE_STUDENT: Final = "student.create"
 READ_SENSITIVE: Final = "student.read_sensitive"
+UPDATE_STUDENT: Final = "student.update_nonidentity"  # adding a parent by hand needs it too
 
 PARSE_EVENT: Final = "import.parse_requested"
 VALIDATE_EVENT: Final = "import.validate_requested"
@@ -260,6 +284,29 @@ def member_context(
     )
 
 
+def _parents_state(ctx: UserContext, source: str) -> ParentColumns:
+    """FR-IMP-043: adding parents from a file needs what adding one by hand needs."""
+    if source not in import_config().parents.sources:
+        return "not_offered"
+    return "allowed" if ctx.has(UPDATE_STUDENT) else "not_permitted"
+
+
+def _mappable(ctx: UserContext, specs: Mapping[str, AttributeSpec], source: str) -> set[str]:
+    """The targets this importer may fill: without the permission for parents their columns are
+    not imported at all."""
+    targets = allowed_targets(specs, source)
+    return targets if _parents_state(ctx, source) == "allowed" else targets - set(PARENT_TARGETS)
+
+
+def _require_parents(ctx: UserContext, source: str, targets: Iterable[str]) -> None:
+    if _parents_state(ctx, source) == "not_permitted" and set(targets) & set(PARENT_TARGETS):
+        raise Forbidden(
+            "You can't add parents or their numbers. Set those columns to not be imported, or "
+            "ask your office admin to add this file.",
+            code=NOT_PERMITTED,
+        )
+
+
 # --- output ---------------------------------------------------------------------------------------
 
 
@@ -276,7 +323,7 @@ def _columns_out(batch: ImportBatch) -> list[ColumnOut]:
     ]
 
 
-def _out(session: Session, batch: ImportBatch) -> ImportOut:
+def _out(session: Session, ctx: UserContext, batch: ImportBatch) -> ImportOut:
     stats = {k: int(v) for k, v in (batch.stats or {}).items() if isinstance(v, int)}
     now = repo.now(session)
     return ImportOut(
@@ -306,6 +353,7 @@ def _out(session: Session, batch: ImportBatch) -> ImportOut:
         can_revert=batch.status == "committed"
         and batch.revert_deadline is not None
         and batch.revert_deadline > now,
+        parents=_parents_state(ctx, batch.source),
     )
 
 
@@ -337,6 +385,16 @@ def _row_out(row: ImportRow) -> ImportRowOut:
         class_section=parsed.get("class_label"),
         roll_no=parsed.get("roll_no"),
         match_basis=parsed.get("match_basis"),
+        parents=[
+            RowParentOut(
+                relationship=p["relationship"],
+                name=p.get("name"),
+                has_phone=bool(p.get("has_phone")),
+                action=p["action"],
+                primary=bool(p.get("primary")),
+            )
+            for p in parsed.get("parents") or ()
+        ],
         errors=[Issue(**e) for e in row.errors],
         warnings=[Issue(**w) for w in row.warnings],
     )
@@ -541,6 +599,63 @@ def _pen_match(
     )
 
 
+def _parent_book(
+    session: Session,
+    ctx: UserContext,
+    batch: ImportBatch,
+    sheet: Sheet,
+    existing: Iterable[ExistingStudent],
+) -> ParentBook | None:
+    """FR-IMP-043: the parents on record the rows are compared with, all in the importer's reach;
+    ``None`` when the importer cannot add parents. Numbers stay in memory; never logged."""
+    if _parents_state(ctx, batch.source) != "allowed":
+        return None
+    targets = {v: int(k) for k, v in batch.mapping.items()}
+    if not targets.keys() & {*NAME_TARGETS.values(), *PARENT_TARGETS}:
+        return ParentBook()
+    words = import_config().parents
+    phones = {
+        number
+        for target in PHONE_COLUMNS
+        if target in targets
+        for row in sheet.rows
+        if (number := parse_phone(row.cell(targets[target]).value, words)[0]) is not None
+    }
+    student_ids = {uuid.UUID(e.id) for e in existing}
+    facts = students.parent_facts(
+        session,
+        ctx,
+        student_ids=student_ids,
+        phones=phones,
+        addresses=bool(targets.keys() & set(ADDRESS_TARGETS.values())),
+    )
+    of_student: dict[str, list[ParentOnRecord]] = {}
+    for fact in facts.of_students:
+        of_student.setdefault(str(fact.student_id), []).append(
+            ParentOnRecord(
+                guardian_id=str(fact.guardian_id),
+                relationship=fact.relationship,
+                name_key=comparison_key(fact.full_name),
+                phone=fact.phone,
+                address=fact.address,
+                is_primary=fact.is_primary,
+                in_reach=fact.in_reach,
+            )
+        )
+    by_contact: dict[tuple[str, str], list[tuple[str, frozenset[str]]]] = {}
+    for contact in facts.contacts:
+        by_contact.setdefault((comparison_key(contact.full_name), contact.phone), []).append(
+            (str(contact.guardian_id), contact.relationships)
+        )
+    sections = students.parent_sections(session, ctx)
+    return ParentBook(
+        of_student=of_student,
+        by_contact=by_contact,
+        students={str(s) for s in students.students_for_parents(session, ctx, student_ids)},
+        sections=None if sections is None else {str(s) for s in sections},
+    )
+
+
 def _row_matches(batch: ImportBatch) -> dict[int, str]:
     out: dict[int, str] = {}
     for key, value in (batch.row_matches or {}).items():
@@ -571,6 +686,15 @@ def _validation_context(
         national_ids.get("udise_pen")
     )
     match = _pen_match(session, ctx, structure, national_ids) if by_pen or tc_by_pen else None
+    existing = _existing_students(
+        session,
+        ctx,
+        wanted,
+        specs,
+        structure,
+        source=batch.source,
+        need_sections=bool({"class", "section", "class_section"} & targets) or allowed is not None,
+    )
     return ValidationContext(
         source=batch.source,
         specs=specs,
@@ -583,16 +707,7 @@ def _validation_context(
         can_create=ctx.has(CREATE_STUDENT) and ctx.scope_for(CREATE_STUDENT).school_wide,
         can_update_sensitive=ctx.has_school_wide(READ_SENSITIVE),
         sensitive_students=_sensitive_students(session, ctx),
-        existing=_existing_students(
-            session,
-            ctx,
-            wanted,
-            specs,
-            structure,
-            source=batch.source,
-            need_sections=bool({"class", "section", "class_section"} & targets)
-            or allowed is not None,
-        ),
+        existing=existing,
         config=import_config(),
         today=_today(),
         national_ids=national_ids,
@@ -607,6 +722,7 @@ def _validation_context(
         verified_pens=match.verified_pens if match else frozenset(),
         identity_index=match.identity_index if match else {},
         row_matches=_row_matches(batch) if by_pen else {},
+        parents=_parent_book(session, ctx, batch, sheet, existing.values()),
     )
 
 
@@ -809,7 +925,7 @@ def create_import(session: Session, ctx: UserContext, data: ImportCreate) -> Imp
         },
     )
     log.info("imports.batch.created", resource_type="import_batch", resource_id=batch.id)
-    return _out(session, batch)
+    return _out(session, ctx, batch)
 
 
 def list_imports(
@@ -841,7 +957,7 @@ def list_imports(
 
 
 def get_import(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut:
-    return _out(session, _visible(session, ctx, batch_id, RUN))
+    return _out(session, ctx, _visible(session, ctx, batch_id, RUN))
 
 
 def list_rows(
@@ -900,6 +1016,7 @@ def set_mapping(
             problems.append(issue(f"columns.{i}.index", "duplicate_column"))
         if column.target != IGNORE:
             mapping[str(column.index)] = column.target
+    _require_parents(ctx, batch.source, mapping.values())
     specs = _specs(session)
     problems += mapping_problems(mapping, len(batch.columns), specs, batch.source)
     if not ctx.has_school_wide(READ_SENSITIVE):
@@ -907,11 +1024,10 @@ def set_mapping(
         # whose checked values the caller could then read (audit 2026-10-06 R-06).
         restricted = _restricted_columns(batch, len(batch.columns), specs)
         for i, column in enumerate(data.columns):
-            spec = specs.get(column.target)
             if (
                 column.index in restricted
                 and column.target != IGNORE
-                and not (spec and spec.sensitive)
+                and not is_sensitive(column.target, specs)
             ):
                 problems.append(issue(f"columns.{i}.target", "column_restricted"))
     if problems:
@@ -937,7 +1053,7 @@ def set_mapping(
         batch.id,
         {"columns": len(mapping), "targets": sorted(set(mapping.values()))},
     )
-    return _out(session, updated)
+    return _out(session, ctx, updated)
 
 
 def _start_job(session: Session, ctx: UserContext, task: str, batch_id: uuid.UUID) -> ops.JobRun:
@@ -989,7 +1105,7 @@ def request_validation(session: Session, ctx: UserContext, batch_id: uuid.UUID) 
             "membership_id": ctx.membership_id,
         },
     )
-    return _out(session, updated)
+    return _out(session, ctx, updated)
 
 
 def request_commit(
@@ -1008,6 +1124,7 @@ def request_commit(
             "Some rows have errors. Fix them in the file, or add only the valid rows.",
             code="import_has_errors",
         )
+    _require_parents(ctx, batch.source, batch.mapping.values())
     job = _start_job(session, ctx, COMMIT_TASK, batch.id)
     updated = repo.update_batch(
         session, batch.id, status="committing", job_id=job.id, error_code=None
@@ -1035,7 +1152,7 @@ def request_commit(
             "skip_error_rows": data.skip_error_rows,
         },
     )
-    return _out(session, updated)
+    return _out(session, ctx, updated)
 
 
 # --- staged sheet: view, edit, download (FR-IMP-008, FR-IMP-009) ---------------------------------
@@ -1099,17 +1216,16 @@ def _restricted_columns(
     batch: ImportBatch, width: int, specs: Mapping[str, AttributeSpec]
 ) -> set[int]:
     """Columns that fill a restricted (C3) field, or whose header was suggested for one (even
-    when the office chose not to import them): never shown or edited in the sheet."""
+    when the office chose not to import them): never shown or edited in the sheet. Parents'
+    numbers and addresses are C3 (FR-IMP-049)."""
     out: set[int] = set()
     for key, target in batch.mapping.items():
-        spec = specs.get(target)
-        if key.isdigit() and int(key) < width and spec is not None and spec.sensitive:
+        if key.isdigit() and int(key) < width and is_sensitive(target, specs):
             out.add(int(key))
     for column in batch.columns or ():
         index, suggested = column.get("index"), column.get("suggested")
-        spec = specs.get(suggested) if isinstance(suggested, str) else None
-        sticky = column.get("restricted") is True
-        if isinstance(index, int) and 0 <= index < width and (sticky or (spec and spec.sensitive)):
+        restricted = column.get("restricted") is True or is_sensitive(suggested, specs)
+        if isinstance(index, int) and 0 <= index < width and restricted:
             out.add(index)
     return out
 
@@ -1125,7 +1241,7 @@ def _sticky_restrictions(
         int(k)
         for m in (batch.mapping, mapping)
         for k, target in m.items()
-        if k.isdigit() and (spec := specs.get(target)) is not None and spec.sensitive
+        if k.isdigit() and is_sensitive(target, specs)
     }
     return [
         {**c, "restricted": True} if c.get("index") in sensitive else dict(c)
@@ -1656,7 +1772,7 @@ def preset_mapping_for(
     batch = _visible(session, ctx, batch_id, RUN)
     preset = _preset(key)
     headers = [str(c.get("header", "")) for c in batch.columns]
-    targets = allowed_targets(_specs(session), batch.source)
+    targets = _mappable(ctx, _specs(session), batch.source)
     return PresetMappingOut(
         preset=preset.key,
         import_source=preset.import_source,
@@ -1672,6 +1788,10 @@ def preset_mapping_for(
 # --- worker: parse and validate -------------------------------------------------------------------
 
 
+def _heading_target(header: str) -> str | None:
+    return heading_target(normalize_header(header), import_config().parents)
+
+
 def _columns(sheet: Sheet, suggestions: Sequence[Any]) -> list[dict[str, Any]]:
     out = []
     for i, header in enumerate(sheet.headers):
@@ -1683,6 +1803,9 @@ def _columns(sheet: Sheet, suggestions: Sequence[Any]) -> list[dict[str, Any]]:
                 "header": mask_aadhaar(header)[:100],
                 "suggested": hint.target if hint is not None else None,
                 "score": hint.score if hint is not None else 0,
+                # A heading for a parent's number or address hides the column in the sheet even
+                # when another column fills that field or this source adds no parents.
+                **({"restricted": True} if is_sensitive(_heading_target(header), {}) else {}),
             }
         )
     return out
@@ -1773,6 +1896,7 @@ def run_parse(
             return "skipped"
         specs = _specs(s)
         targets = allowed_targets(specs, batch.source)
+        mappable = _mappable(ctx, specs, batch.source)
         template = repo.find_template(s, header_signature(sheet.headers), batch.source)
         suggestions = suggest(
             sheet.headers,
@@ -1780,12 +1904,13 @@ def run_parse(
             allowed_targets=targets,
             threshold=cfg.suggest_threshold,
             exact=cfg.exact_headers,
+            read_heading=lambda heading: heading_target(heading, cfg.parents),
         )
         if template is not None:
-            mapping = mapping_from_template(sheet.headers, template.mapping, targets)
+            mapping = mapping_from_template(sheet.headers, template.mapping, mappable)
             repo.touch_template(s, template.id)
         else:
-            mapping = {str(h.index): h.target for h in suggestions if h.target is not None}
+            mapping = {str(h.index): h.target for h in suggestions if h.target in mappable}
         batch = repo.update_batch(
             s,
             batch.id,
@@ -1955,6 +2080,101 @@ def _apply_row(
     return student_id, False, version
 
 
+@dataclass(frozen=True, slots=True)
+class _AppliedParents:
+    rows: dict[int, list[dict[str, Any]]]  # row number -> ``parsed.parents`` once added
+    versions: Mapping[uuid.UUID, int]
+    counts: dict[str, int]
+
+
+def _apply_parents(
+    session: Session,
+    ctx: UserContext,
+    rows: Sequence[RowResult],
+    applied: Mapping[int, tuple[uuid.UUID, bool, int]],
+) -> _AppliedParents:
+    """FR-IMP-043: the parents of every added row, in one step through students.service. The row
+    keeps which parent it added, linked or found (ids and flags, no names), for undoing it."""
+    items: list[students.ParentItem] = []
+    owners: list[tuple[int, bool]] = []
+    for row in rows:
+        for plan in row.parents:
+            owners.append((row.row_no, plan.phone is not None))
+            items.append(
+                students.ParentItem(
+                    student_id=applied[row.row_no][0],
+                    relationship=plan.relationship,
+                    action=plan.action,
+                    guardian_id=_uuid(plan.guardian_id),
+                    key=plan.key,
+                    full_name=plan.name,
+                    phone=plan.phone,
+                    address=plan.address,
+                    is_primary=plan.primary,
+                )
+            )
+    if not items:
+        return _AppliedParents({}, {}, {})
+    added = students.add_import_parents(session, ctx, items)
+    out: dict[int, list[dict[str, Any]]] = {}
+    for item, (row_no, has_phone), done in zip(items, owners, added.outcomes, strict=True):
+        out.setdefault(row_no, []).append(
+            {
+                "relationship": done.relationship,
+                "has_phone": has_phone,
+                "action": item.action,
+                "primary": done.is_primary,
+                "guardian_id": str(done.guardian_id),
+                "filled": list(done.filled),
+                "version": done.version,
+            }
+        )
+    counts = {
+        "parents_created": sum(1 for o in added.outcomes if o.created),
+        "parents_linked": sum(1 for o in added.outcomes if o.linked and not o.created),
+        "parents_completed": sum(1 for o in added.outcomes if o.filled),
+    }
+    return _AppliedParents(out, added.student_versions, counts)
+
+
+def _parent_outcomes(rows: Iterable[ImportRow]) -> list[students.ParentOutcome]:
+    """What the batch did for parents, as its rows recorded it."""
+    return [
+        students.ParentOutcome(
+            student_id=row.student_id,
+            guardian_id=uuid.UUID(p["guardian_id"]),
+            relationship=p["relationship"],
+            created=p["action"] == "new",
+            linked=p["action"] in ("new", "share"),
+            filled=tuple(p.get("filled") or ()),
+            is_primary=bool(p.get("primary")),
+            version=p.get("version"),
+        )
+        for row in rows
+        if row.student_id is not None
+        for p in (row.parsed or {}).get("parents") or ()
+        if p.get("guardian_id")
+    ]
+
+
+def _refuse_if_parents_found_later(
+    session: Session, batch: ImportBatch, outcomes: Sequence[students.ParentOutcome]
+) -> None:
+    """FR-IMP-051: a later import that still stands found a parent (or a link) this batch added
+    and shows it as already there; undoing this one would take it away from under that one."""
+    people = {o.guardian_id for o in outcomes if o.created or o.filled}
+    links = {(o.student_id, o.guardian_id) for o in outcomes if o.linked}
+    for row in repo.later_rows_naming_guardians(session, batch, people | {g for _, g in links}):
+        for p in (row.parsed or {}).get("parents") or ():
+            guardian_id = _uuid(p.get("guardian_id"))
+            if guardian_id in people or (row.student_id, guardian_id) in links:
+                raise Conflict(
+                    "A later import uses the parents this one added, so this one cannot be "
+                    "reverted. Revert the later import first, or correct the records instead.",
+                    code="import_has_dependents",
+                )
+
+
 class _RowRefused(Exception):
     def __init__(self, error: dict[str, str]) -> None:
         super().__init__(error["code"])
@@ -1989,11 +2209,18 @@ def _commit(
             row.errors.append(exc.error)
             row.status = "error"
             raise _CommitAborted("commit_row_failed", result) from exc
+    try:
+        parents = _apply_parents(session, ctx, valid_rows, applied)
+    except DomainError as exc:  # somebody changed a parent since the rows were checked
+        raise _CommitAborted("revalidation_errors", result) from exc
     rows: list[dict[str, Any]] = []
     for r in result.rows:
         values = _row_values(r, specs)
         if r.row_no in applied:
             student_id, created, version = applied[r.row_no]
+            if r.row_no in parents.rows:
+                values["parsed"]["parents"] = parents.rows[r.row_no]
+                version = parents.versions.get(student_id, version)
             values.update(
                 status="committed",
                 student_id=student_id,
@@ -2037,6 +2264,7 @@ def _commit(
             "students_created": created_count,
             "students_updated": len(applied) - created_count,
             "rows_skipped": len(result.rows) - len(applied),
+            **parents.counts,
         },
     )
     ops.enqueue_event(
@@ -2212,6 +2440,8 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
     verified or register identity value) and when a later live import from the same source or
     a confirmed register photo row uses one of its values (YS-02, A2-3). A replaced value that
     cannot come back answers 409 ``import_restore_*`` with the reason, and nothing is undone.
+    Parents the batch added, linked or completed are taken back first (FR-IMP-051): 409
+    ``import_parents_in_use`` when one was changed or anything names it since.
     :func:`students.revert_import` then, in this
     transaction, withdraws its values, restores the values they replaced, refreshes the
     profiles and removes the students it created (other records pointing at them, such as
@@ -2229,8 +2459,14 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
     created = {r.student_id: r.student_version for r in rows if r.created_student and r.student_id}
     plan = students.plan_import_revert(session, batch.id, created)
     _refuse_if_confirmed_later(session, batch)
+    outcomes = _parent_outcomes(rows)
+    _refuse_if_parents_found_later(session, batch, outcomes)
+    parents = students.plan_parents_revert(session, outcomes)
     with _db_errors():
         repo.update_batch(session, batch.id, status="reverting")
+        parents_removed = students.revert_import_parents(
+            session, batch.id, parents, removed_students=created
+        )
         result = students.revert_import(session, ctx, plan)
     repo.mark_rows_reverted(session, batch.id)
     updated = repo.update_batch(
@@ -2245,6 +2481,7 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
             "students_removed": result.students_removed,
             "values_withdrawn": result.values_withdrawn,
             "values_restored": result.values_restored,
+            **({"parents_removed": parents_removed} if outcomes else {}),
         },
     )
     ops.enqueue_event(session, REVERTED_EVENT, {"batch_id": batch.id})
@@ -2255,7 +2492,7 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
         resource_id=batch.id,
         count=result.students_removed,
     )
-    return _out(session, updated)
+    return _out(session, ctx, updated)
 
 
 # --- retention (FR-IMP-007) -----------------------------------------------------------------------
