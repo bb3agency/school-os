@@ -19,7 +19,8 @@ control characters removed, any 12-digit Verhoeff-valid sequence masked
 leading apostrophe (cells starting with ``=``, ``+``, ``-``, ``@``, tab or carriage return, also
 after leading whitespace or as full-width ``=+-@``; OWASP CSV injection). CSV is UTF-8 with a
 BOM so Excel opens Telugu correctly; XLSX cells are written as explicit strings (type ``s``), so
-a value is never stored as a formula.
+a value is never stored as a formula. A :class:`~decimal.Decimal` is an amount SchoolOS computed,
+never typed text: it is written as a number (also below zero), so a total over the column counts it.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ import unicodedata
 import zipfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Final, Literal, Protocol
 
 from openpyxl import Workbook, load_workbook
@@ -364,6 +366,8 @@ def safe_cell(value: object) -> str:
     kept so the formula check sees them), Aadhaar-like numbers masked, formula neutralised."""
     if value is None:
         return ""
+    if isinstance(value, Decimal) and value.is_finite():
+        return f"{value:f}"  # a number, not text: "-50.00" starts no formula (FR-FYR-001)
     text = unicodedata.normalize("NFC", str(value))
     text = _CONTROL_RE.sub("", text)
     text = mask_aadhaar(text)[:MAX_XLSX_CELL_CHARS]
@@ -393,6 +397,10 @@ _HEADER_FILL: Final = PatternFill("solid", fgColor="F1F1F1")
 
 def _put(ws: object, row: int, col: int, value: object) -> None:
     cell = ws.cell(row=row, column=col)  # type: ignore[attr-defined]
+    if isinstance(value, Decimal) and value.is_finite():
+        cell.value = value
+        cell.number_format = "0.00"
+        return
     cell.value = safe_cell(value)
     cell.data_type = "s"  # never a formula, whatever the text
     cell.number_format = "@"
