@@ -4,15 +4,20 @@ a new one must be added here and is refused to support unless it starts the sess
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from typing import Any
 
 import pytest
+from fastapi import Request
 from fastapi.routing import APIRoute, iter_route_contexts
 from sqlalchemy import Engine
 
 from app.authz.breakglass_guard import SAFE_METHODS, SUPPORT_WRITES
 from app.authz.catalog import AUTHENTICATED
+from app.core.errors import Forbidden
+from app.identity.auth_guards import RequireOwnAccount, require_own_account
+from app.identity.principal import Principal
 from app.main import create_app
 
 from .conftest import Campus, MakeOperator, W
@@ -39,6 +44,7 @@ PRINCIPAL_WRITES = {
 def test_FR_IAM_034_every_session_authenticated_write_is_pinned() -> None:
     member: set[tuple[str, str]] = set()
     principal: set[tuple[str, str]] = set()
+    own: set[tuple[str, str]] = set()
     for rc in iter_route_contexts(create_app().routes):
         if not isinstance(rc.original_route, APIRoute):
             continue
@@ -46,10 +52,29 @@ def test_FR_IAM_034_every_session_authenticated_write_is_pinned() -> None:
             if getattr(dep.call, "sos_permission", None) != AUTHENTICATED:
                 continue
             writes = {(m, str(rc.path)) for m in (rc.methods or ()) if m not in SAFE_METHODS}
+            if isinstance(dep.call, RequireOwnAccount):
+                own.update(writes)
+                continue
             (principal if getattr(dep.call, "sos_tenantless", False) else member).update(writes)
     assert member == MEMBER_WRITES | {START}
     assert principal == PRINCIPAL_WRITES
+    assert own, "a person's own account (ADR-0080): its guard refuses support itself"
     assert {START} == SUPPORT_WRITES
+
+
+def test_FR_IAM_034_a_support_session_has_no_account_of_its_own() -> None:
+    now = dt.datetime.now(dt.UTC)
+    support = Principal(
+        subject="synthetic",
+        issuer="https://idp.synthetic.test/operator-pool",
+        kind="support",
+        auth_time=now,
+        mfa=True,
+        session_id=None,
+        expires_at=now + dt.timedelta(minutes=5),
+    )
+    with pytest.raises(Forbidden):
+        require_own_account()(Request({"type": "http", "headers": []}), support)
 
 
 @pytest.mark.db

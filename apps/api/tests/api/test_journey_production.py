@@ -7,7 +7,7 @@ stayed hidden. Here the application is built from the environment of a productio
 its production classes; only the far end of the network is a stand-in (``tests/prod_support.py``)
 and Valkey is a real one:
 
-provision, activate, owner invitation by Amazon SES, sign-in with Cognito tokens, a class list
+provision, activate, owner invitation by Amazon SES, sign-in with our own tokens, a class list
 uploaded with a presigned POST, scanned by clamd and imported, a certificate and its PDF, a data
 export and its presigned download, key rotation and re-encryption, the signed audit archive,
 suspension, offboarding, deletion of every file, destruction of the keys and the certificate of
@@ -34,12 +34,11 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from app.core.config import Settings, get_settings
+from app.core.config import OPERATOR_AUDIENCE, STAFF_AUDIENCE, Settings, get_settings
 
 pytestmark = pytest.mark.db
 
@@ -114,22 +113,19 @@ class Production:
 
 
 class _Api(P.Api):  # type: ignore[name-defined, misc]
-    """The console and school calls of the other journeys, with Cognito's own token claims."""
+    """The console and school calls of the other journeys, with our own access tokens."""
 
     def headers(self, op: Any, **kw: Any) -> dict[str, str]:
         from app.identity.service_token import SERVICE_TOKEN_HEADER, issue_service_token
 
         fresh, idem = kw.get("fresh", True), kw.get("idem")
         out = {SERVICE_TOKEN_HEADER: issue_service_token()}
-        for idp, client, subject in (
-            (self.platform_idp, PS.OPERATOR_CLIENT, op.subject if op is not None else None),
-            (self.tenant_idp, PS.STAFF_CLIENT, kw.get("tenant_subject")),
+        for issuer, audience, subject in (
+            (PS.OPERATOR_ISSUER, OPERATOR_AUDIENCE, op.subject if op is not None else None),
+            (PS.STAFF_ISSUER, STAFF_AUDIENCE, kw.get("tenant_subject")),
         ):
             if subject is not None:
-                claims = PS.cognito_claims(
-                    idp.issuer, client, subject, auth_age=30 if fresh else 1200
-                )
-                token = P.jwt.encode(claims, idp.key, algorithm="RS256", headers={"kid": idp.kid})
+                token = PS.access_token(issuer, audience, subject, auth_age=30 if fresh else 1200)
                 out["Authorization"] = f"Bearer {token}"
         if idem is not None:
             out["Idempotency-Key"] = idem
@@ -156,7 +152,6 @@ def production(
     platform_engine: Engine,
 ) -> Iterator[Production]:
     from app.core import pdf
-    from app.identity import tokens
     from app.main import create_app
     from app.students import crypto
     from sos_worker.celery_app import celery_app
@@ -164,16 +159,6 @@ def production(
     assert celery_app.conf  # built once, before this test's environment: other tests share it
     aws, clamd = PS.FakeAws(), PS.Clamd()
     aws.install(monkeypatch)
-    staff, operators = P.Idp(PS.STAFF_ISSUER, "staff-1"), P.Idp(PS.OPERATOR_ISSUER, "ops-1")
-
-    def cognito(request: httpx.Request) -> httpx.Response:
-        idp = staff if str(request.url).startswith(PS.STAFF_ISSUER + "/") else operators
-        response: httpx.Response = idp.handler(request)
-        return response
-
-    monkeypatch.setattr(
-        tokens, "default_http_client", lambda: httpx.Client(transport=httpx.MockTransport(cognito))
-    )
     PS.set_environment(
         monkeypatch,
         PS.api_environment(
@@ -192,7 +177,7 @@ def production(
     app = create_app(settings)
     try:
         with TestClient(app) as client:
-            yield Production(_Api(client, None, operators, staff), aws, clamd, settings, caplog)
+            yield Production(_Api(client, None, None, None), aws, clamd, settings, caplog)
     finally:
         clamd.shutdown()
         clamd.server_close()
@@ -254,7 +239,7 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
     assert plan.status_code == 201, plan.text
     assert api.call("POST", f"/plans/{plan.json()['id']}/publish", first).status_code == 200
     body = P.provision_payload(uuid.UUID(plan.json()["id"]))
-    subject = str(uuid.uuid4())  # a Cognito ``sub``
+    subject = str(uuid.uuid4())  # an account id
     body["owner"].update(
         idp_subject=subject, language="en", email=f"owner.{uuid.uuid4().hex[:8]}@example.test"
     )
@@ -271,7 +256,7 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
     assert key.kms_key_arn == PS.DATA_KEY_ARN
     assert api.call("POST", f"/tenants/{tid}/activate", first).status_code == 200
 
-    # 2. The owner's invitation goes out through SES; the owner signs in with a Cognito token.
+    # 2. The owner's invitation goes out through SES; the owner signs in.
     assert "notifications.send_email" in J.run_worker()
     (mail,) = aws.emails
     assert mail["Destination"] == {"ToAddresses": [body["owner"]["email"]]}

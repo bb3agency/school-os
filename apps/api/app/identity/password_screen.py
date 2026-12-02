@@ -16,9 +16,7 @@ symbols at either end (``Password@123`` -> ``password``) and undoes simple repet
 - ``sequence``: a run along the alphabet, the digits or a keyboard row (``qwertyuiop12``).
 
 The password is never logged, stored or returned; the result carries reason codes only.
-SchoolOS hosts no password screen today (Cognito managed login sets passwords and no Cognito
-trigger receives them, ADR-0075); this is the check any SchoolOS-hosted set or change password
-step must call.
+Every password a person chooses goes through it (``app/identity/sign_in.py``, ADR-0080).
 """
 
 from __future__ import annotations

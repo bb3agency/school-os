@@ -576,6 +576,11 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.knowledge.schemas.DataHandlingOut.provider_key": "models.yaml provider id (gemini)",
     "app.platform.schemas.JobOut.idempotency_key": "server-made job key (e.g. the invoice month)",
     # One-time secrets, shown once to the party that must hold them (by design).
+    # I1 (ADR-0080): the web server's own session tokens (it never gives them to the browser) and
+    # the authenticator's secret, shown once to the person who scans it.
+    "app.identity.auth_schemas.TokensOut.access_token": "the session's access token, to the BFF",
+    "app.identity.auth_schemas.TokensOut.refresh_token": "the session's refresh token, to the BFF",
+    "app.identity.auth_schemas.MfaSetupOut.secret": "authenticator secret, shown once at set-up",
     "app.tally.schemas.EnrolOut.secret": "device secret, returned once to the enrolling agent "
     "(ADR-0032)",
     "app.tally.schemas.KeyRotationOut.secret": "new device secret, returned once to the device",
@@ -625,7 +630,31 @@ ACTION_SEGMENTS = {
 }  # fmt: skip
 
 # Creating POSTs that do not take Idempotency-Key, with the reason.
+_SIGN_IN = "a sign-in step: its answer carries tokens, tickets or one-time codes, which no replay "
+_SIGN_IN += "store may hold; tickets, links and codes work once (SEC-056)"
 IDEMPOTENCY_EXEMPT = {
+    # I1 accounts and sign-in (ADR-0080).
+    **{
+        ("POST", f"/api/v1/auth/{path}"): _SIGN_IN
+        for path in (
+            "sign-in",
+            "mfa",
+            "mfa/setup",
+            "password/first",
+            "password/forgot",
+            "links/inspect",
+            "links/redeem",
+            "refresh",
+            "step-up",
+        )
+    },
+    ("POST", "/api/v1/me/password"): "a repeat needs the password that is no longer right",
+    ("POST", "/api/v1/me/mfa/setup"): "a repeat replaces the unconfirmed authenticator",
+    ("POST", "/api/v1/me/email/verify"): "a repeat replaces the link and its e-mail (3 in 15 "
+    "minutes)",
+    ("POST", "/api/v1/me/mfa/recovery-codes"): "shown once and never stored for replay; a repeat "
+    "replaces them",
+    ("POST", "/api/v1/me/sign-out-everywhere"): "a repeat finds the session already ended (401)",
     # FT-14 (FR-ATT-023, FR-MRK-023): one reminder per section and day (or exam), deduplicated.
     ("POST", "/api/v1/completeness/reminders"): "notices are deduplicated per section and day "
     "or exam; a repeat notifies no one again",
@@ -809,9 +838,6 @@ IDEMPOTENCY_EXEMPT = {
     "bodies dropped by the guard and envelopes unique per route and body (FR-MSG-092)",
     ("POST", "/api/v1/fleet/whatsapp-relay/pull"): "machine route; nonce and timestamp make it "
     "replay-safe, and acknowledging an envelope twice deletes nothing more (FR-MSG-097)",
-    # F12 (ADR-0077): Cognito sign-in events from SchoolOS's own trigger Lambda.
-    ("POST", "/api/v1/webhooks/cognito-auth-events"): "machine route; signed, timestamped and "
-    "each nonce accepted once by the guard's replay store (SEC-055, FR-IAM-021)",
     # FA-13: the Razorpay webhook of SchoolOS's own account (SchoolOS invoices).
     ("POST", "/api/v1/webhooks/schoolos-billing"): "machine route; signed, event ids replay-"
     "checked and each payment recorded once by (provider, provider_payment_id) (FR-PAY-021)",

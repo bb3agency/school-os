@@ -1,11 +1,14 @@
-"""OIDC access-token verification for the API (FR-IAM-001, FR-IAM-004, SEC-004; threat T2).
+"""Access-token verification for the API (FR-IAM-001, FR-IAM-004, SEC-004; threat T2).
 
 The API trusts nothing from the BFF except a valid user access token plus the internal service
-token (docs/09 §1, TB2). This module verifies the access token:
+token (docs/09 §1, TB2). Staff and operator tokens are SchoolOS's own (ADR-0080; signed by
+``sign_in.py``) and checked against this process's public keys (``auth_keys.SigningKeys``); the
+support client (ADR-0023, until the break-glass hand-over replaces it) still names an issuer with
+a JWKS. This module verifies the access token:
 
-* signature against the issuer's JWKS (fetched with httpx, explicit timeouts, cached 1 h,
-  docs/04 §10), refetched at most once per 60 s when an unknown ``kid`` appears so that random
-  ``kid`` values cannot amplify into JWKS fetches;
+* signature against the key source: our own keys, or the issuer's JWKS (fetched with httpx, explicit
+  timeouts, cached 1 h, docs/04 §10), refetched at most once per 60 s when an unknown ``kid``
+  appears so that random ``kid`` values cannot amplify into JWKS fetches;
 * algorithm allowlist RS256/ES256 (never ``none``/HS*), and the header ``alg`` must match the
   JWK, which rules out key-confusion attacks;
 * required claims ``exp``, ``iat``, ``iss``, ``sub``; issuer equals the configured issuer;
@@ -20,7 +23,7 @@ token (docs/09 §1, TB2). This module verifies the access token:
 * IdP/JWKS failures surface as ``ServiceUnavailable`` (503), never as 401 and never with
   upstream details.
 
-See ``app/identity/README.md`` for the Cognito research behind these rules.
+The rules for other issuers' tokens were written for Amazon Cognito (ADR-0012, superseded).
 """
 
 from __future__ import annotations
@@ -34,15 +37,16 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from types import MappingProxyType
-from typing import Any, Final
+from typing import Any, Final, Protocol
 from urllib.parse import urlsplit
 
 import httpx
 import jwt
 from jwt.exceptions import ExpiredSignatureError, PyJWTError
 
-from app.core.config import Settings, get_settings
+from app.core.config import OPERATOR_AUDIENCE, STAFF_AUDIENCE, Settings, get_settings
 from app.core.errors import ServiceUnavailable, Unauthenticated
+from app.identity.auth_keys import signing_keys
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +145,12 @@ def _is_number(value: object) -> bool:
 
 class _JwksUnavailable(Exception):
     """Internal: the IdP could not be reached or returned something unusable."""
+
+
+class KeySource(Protocol):
+    """Where a verifier gets the public key of a ``kid`` (unknown: 401)."""
+
+    def get(self, kid: str) -> jwt.PyJWK: ...
 
 
 class JwksCache:
@@ -306,6 +316,7 @@ class TokenVerifier:
         leeway: timedelta = DEFAULT_LEEWAY,
         max_lifetime: timedelta = DEFAULT_MAX_LIFETIME,
         clock: Callable[[], float] = time.monotonic,
+        keys: KeySource | None = None,
     ) -> None:
         if not issuer.strip():
             raise ValueError("OIDC issuer must be set")
@@ -328,7 +339,8 @@ class TokenVerifier:
         self._mfa = mfa_policy or MfaClaimPolicy()
         self._leeway = leeway
         self._max_lifetime = max_lifetime.total_seconds()
-        self._jwks = JwksCache(
+        # ``keys``: SchoolOS's own signing keys (ADR-0080): no network, no cache.
+        self._jwks: KeySource = keys or JwksCache(
             issuer=issuer,
             http_client=http_client or default_http_client(),
             jwks_uri=jwks_uri,
@@ -438,34 +450,33 @@ class TokenVerifier:
 
 
 def _other_clients(settings: Settings, *, own: str) -> frozenset[str]:
-    clients = {settings.oidc_audience, settings.platform_oidc_audience}
+    clients = {STAFF_AUDIENCE, OPERATOR_AUDIENCE}
     if settings.support_enabled and settings.support_oidc_audience:
         clients.add(settings.support_oidc_audience.strip())
     return frozenset(c for c in clients if c and c != own)
 
 
 def build_tenant_verifier(settings: Settings) -> TokenVerifier:
-    """Verifier for school staff (SOS_OIDC_ISSUER / SOS_OIDC_AUDIENCE)."""
+    """Verifier for school staff: our own tokens (ADR-0080), checked against this process's public
+    keys."""
     return TokenVerifier(
-        issuer=settings.oidc_issuer,
-        audience=settings.oidc_audience,
+        issuer=settings.staff_issuer,
+        audience=STAFF_AUDIENCE,
         production_like=settings.is_production_like,
-        jwks_uri=settings.oidc_jwks_uri,
-        forbidden_audiences=_other_clients(settings, own=settings.oidc_audience),
+        forbidden_audiences=_other_clients(settings, own=STAFF_AUDIENCE),
+        keys=signing_keys(settings),
     )
 
 
 def build_platform_verifier(settings: Settings) -> TokenVerifier:
-    """Verifier for platform operators (SOS_PLATFORM_OIDC_*): separate pool/app client.
-
-    The support app client of the same pool is refused here (ADR-0023: support tokens never
-    reach ``/api/v1/platform/*``)."""
+    """Verifier for platform operators: the other realm, with its own issuer and audience. Support
+    tokens are refused here (ADR-0023: they never reach ``/api/v1/platform/*``)."""
     return TokenVerifier(
-        issuer=settings.platform_oidc_issuer,
-        audience=settings.platform_oidc_audience,
+        issuer=settings.operator_issuer,
+        audience=OPERATOR_AUDIENCE,
         production_like=settings.is_production_like,
-        jwks_uri=settings.platform_oidc_jwks_uri,
-        forbidden_audiences=_other_clients(settings, own=settings.platform_oidc_audience),
+        forbidden_audiences=_other_clients(settings, own=OPERATOR_AUDIENCE),
+        keys=signing_keys(settings),
     )
 
 
@@ -479,14 +490,11 @@ def build_support_verifier(settings: Settings) -> TokenVerifier | None:
         return None
     issuer = settings.resolved_support_issuer
     audience = settings.support_oidc_audience.strip()
-    jwks_uri = settings.support_oidc_jwks_uri
-    if jwks_uri is None and issuer == settings.platform_oidc_issuer:
-        jwks_uri = settings.platform_oidc_jwks_uri
     return TokenVerifier(
         issuer=issuer,
         audience=audience,
         production_like=settings.is_production_like,
-        jwks_uri=jwks_uri,
+        jwks_uri=settings.support_oidc_jwks_uri,
         forbidden_audiences=_other_clients(settings, own=audience),
         require_client_id=True,
     )

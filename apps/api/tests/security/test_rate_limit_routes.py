@@ -23,11 +23,18 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from app.authz.dependencies import AnyOfRequirement, PrincipalRequirement, Requirement
 from app.core import ratelimit as rl
 from app.core.health import PUBLIC_PATHS
+from app.identity import sign_in
+from app.identity.auth_guards import RequireOwnAccount
 from app.main import create_app
 from app.platform.auth import RequirePlatform
 from app.platform.fleet import RequireFleetSignature
 from app.platform.whatsapp_relay import RequireRelaySignature
-from app.public.guards import RequireMetaVerifyToken, RequirePublicHandle, RequireWebhookSignature
+from app.public.guards import (
+    RequireMetaVerifyToken,
+    RequirePublicHandle,
+    RequireSignInSurface,
+    RequireWebhookSignature,
+)
 from app.tally.agent_auth import RequireEdgeAgentEnrolment, RequireEdgeAgentSignature
 
 LIMITED_GUARDS: tuple[type[Any], ...] = (
@@ -35,6 +42,8 @@ LIMITED_GUARDS: tuple[type[Any], ...] = (
     AnyOfRequirement,
     PrincipalRequirement,
     RequirePlatform,
+    # I1 (ADR-0080): a person's own account, staff or operator.
+    RequireOwnAccount,
 )
 MACHINE_GUARDS: tuple[type[Any], ...] = (
     RequireFleetSignature,
@@ -50,6 +59,9 @@ MACHINE_GUARDS: tuple[type[Any], ...] = (
 # R2 (ADR-0046, ADR-0047): /api/v1/public/* get public_ip in the middleware; the guard adds
 # public_lookup_fail before any lookup and public_token per handle.
 PUBLIC_GUARDS: tuple[type[Any], ...] = (RequirePublicHandle,)
+# I1 (ADR-0080): /api/v1/auth/* sign-in routes: the per-IP layer ``ip`` in the middleware, the
+# budget sign_in_surface in the guard, waits per name and account in app/identity/throttle.py.
+SIGN_IN_GUARDS: tuple[type[Any], ...] = (RequireSignInSurface,)
 # Routes that look expensive or abuse-prone and therefore need a stricter per-route budget.
 EXPENSIVE = re.compile(
     r"(/exports?(/|$)|/export$|tenant-export$|/imports(/|$)|import-templates$|/uploads$|/sheet$"
@@ -121,6 +133,8 @@ def test_P2_07_every_route_resolves_to_policies_or_is_exempt(app: FastAPI) -> No
         if isinstance(guard, PUBLIC_GUARDS):
             problems.append(f"{method} {path}: public guard outside the public paths")
             continue
+        if isinstance(guard, SIGN_IN_GUARDS):
+            continue  # charges its own budget: test_FR_ACC_009 below
         if not isinstance(guard, LIMITED_GUARDS):
             problems.append(f"{method} {path}: guard {guard!r} does not apply the rate limiter")
     assert problems == []
@@ -189,6 +203,40 @@ def test_school_budgets_sit_only_on_tenant_guarded_routes(app: FastAPI) -> None:
         if policy.per == "school" and not isinstance(guard_of(route), Requirement)
     ]
     assert problems == []
+
+
+def test_FR_ACC_009_sign_in_guard_and_flows_are_limited() -> None:
+    """The guard spends the per-address budget after the service token; every password and code
+    check asks the throttle first and counts a failure (tests/identity/test_auth_sign_in.py shows
+    them working)."""
+    guard = inspect.getsource(RequireSignInSurface.__call__)
+    assert guard.index("_service_only(") < guard.index('"sign_in_surface"')
+    for flow, first in (
+        (sign_in.sign_in, "throttle.before_password("),
+        (sign_in.answer_code, "throttle.before_code("),
+        (sign_in.confirm_required_setup, "throttle.before_code("),
+        (sign_in.confirm_own_setup, "throttle.before_code("),
+        (sign_in.step_up, "throttle.before_code("),
+        (sign_in.change_password, "throttle.before_code("),
+    ):
+        source = inspect.getsource(flow)
+        checks = [
+            source.index(c)
+            for c in (
+                "check_password(",
+                "_spend(",
+                "_confirm_authenticator(",
+                "_check_own_password(",
+            )
+            if c in source
+        ]
+        assert checks, flow.__name__
+        assert source.index(first) < min(checks), flow.__name__
+        failure = ("_refused(", "_wrong_code(", "_check_own_password(")
+        assert any(f in source for f in failure), flow.__name__
+    config = rl.load_config()
+    for name in ("sign_in_surface", "sign_in_attempts", "account_emails", "account_emails_address"):
+        assert config.policy(name).fail == "closed", name
 
 
 def test_FR_PUB_011_public_guards_charge_their_budgets() -> None:

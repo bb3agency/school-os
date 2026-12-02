@@ -3209,7 +3209,8 @@
       "wrong_password": "That is not your password. Type it again.",
       "invalid_code": "That code is not right. Wait for the app to show a new one, then type it here.",
       "code_required": "Enter the code from your app.",
-      "password_same_as_before": "This is the password you have now. Choose a different one."
+      "password_same_as_before": "This is the password you have now. Choose a different one.",
+      "sign_in_name_invalid": "Use 3 to 64 small letters, digits, dots and dashes. Start and end with a letter or digit."
     },
     "api": {
       "year_result_changed": {
@@ -3705,6 +3706,22 @@
       "two_step_needed": {
         "title": "Two-step sign-in is needed",
         "body": "This action is only for people who sign in with two steps. Turn it on in “Your account”, then try again. What you typed is still here."
+      },
+      "account_disabled": {
+        "title": "This account is switched off",
+        "body": "Switch the account on first, then try again."
+      },
+      "account_not_found": {
+        "title": "This person has no sign-in account",
+        "body": "Reload the page. If it stays like this, ask SchoolOS support."
+      },
+      "email_taken": {
+        "title": "This e-mail address is already used",
+        "body": "Use another address, or find the person who already has it."
+      },
+      "sign_in_name_taken": {
+        "title": "This sign-in name is already used",
+        "body": "Choose another one, for example with a number at the end."
       }
     },
     "stepUp": {

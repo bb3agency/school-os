@@ -2488,6 +2488,12 @@ def _route_table() -> dict[tuple[str, str], Any]:
             continue  # Tally edge agent, device-signed (ADR-0032): tests/tally/test_api.py
         if str(rc.path).startswith(("/api/v1/public/", "/api/v1/webhooks/")):
             continue  # no member (ADR-0047): tests/public/, pinned by test_route_enumeration.py
+        if getattr(guard[0], "sos_public_guard", "") == "sign_in_surface":
+            continue  # no member (ADR-0080): tests/identity/, pinned by test_route_enumeration.py
+        if getattr(guard[0], "sos_own_account", False):
+            # A person's own account: no school and no role (staff or operator, real accounts):
+            # tests/identity/test_auth_sessions.py, pinned by test_route_enumeration.py.
+            continue
         for method in rc.methods or ():
             table[(method, str(rc.path))] = guard[0]
     return table

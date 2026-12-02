@@ -482,6 +482,7 @@ _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*
 _PAIR_RE = re.compile(
     r"(?i)(?<![A-Za-z0-9_])("
     r"code|state|token|access_token|refresh_token|id_token|client_secret|secret|password|"
+    r"new_password|current_password|one_time_password|ticket|identifier|sign_in_name|"
     r"signature|sig|sha256|key|api_key|key_secret|hub\.verify_token|hub\.challenge|"
     r"razorpay_signature|razorpay_payment_id|razorpay_payment_link_id|utr|rrn"
     r")([=:]\s?)([^\s&\"',;]+)"

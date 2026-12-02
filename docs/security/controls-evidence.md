@@ -1,4 +1,4 @@
-# Security controls: evidence matrix (SEC-001..SEC-055)
+# Security controls: evidence matrix (SEC-001..SEC-056)
 
 | | |
 |---|---|
@@ -10,16 +10,16 @@
 
 ## Summary
 
-Counts over the rows of the matrix (docs/07 §16 has 49 SEC ids; SEC-031..033, SEC-046 and SEC-048 are not in §16, see the note under the matrix).
+Counts over the rows of the matrix (docs/07 §16 has 50 SEC ids; SEC-031..033, SEC-046 and SEC-048 are not in §16, see the note under the matrix).
 
 <!-- counts:start -->
 | Status | All controls | Pilot gate (SEC-001..017, 021..024, 026..029) |
 |---|---|---|
 | verified by test | 33 | 17 |
-| partly | 12 | 5 |
+| partly | 13 | 5 |
 | manual/infra | 4 | 3 |
 | not built | 1 | 0 |
-| total | 50 | 25 |
+| total | 51 | 25 |
 <!-- counts:end -->
 
 Status values:
@@ -88,6 +88,7 @@ Paths are from the repository root. `file::test` names a pytest function; web an
 | SEC-053 | WhatsApp relay for dedicated hosts: verified, sealed to the host key, pulled outbound and signed | partly | `apps/api/tests/core/test_sealed.py::test_SEC_053_tampering_is_detected`, `apps/api/tests/core/test_sealed.py::test_SEC_053_the_sender_cannot_open_without_the_private_key`, `apps/api/tests/platform/test_whatsapp_relay.py::test_SEC_053_signature_route_and_switch_are_checked_before_anything_is_stored`, `apps/api/tests/platform/test_whatsapp_relay.py::test_SEC_053_the_host_refuses_an_answer_that_is_not_signed_for_its_nonce`, `apps/api/tests/messaging/test_relay_host.py`, `apps/api/tests/platform/test_whatsapp_relay.py::test_NFR_SEC_013_a_digit_shaped_key_fingerprint_registers_and_is_audited`, `apps/api/tests/security/test_api_fuzz.py::test_NFR_SEC_012_machine_and_public_routes_answer_4xx_without_credentials`; code `apps/api/app/core/sealed.py` (`display_fingerprint`) | Off by default. Release gate (FR-MSG-110): a security review of the design before production use; evidence is the reviewer's signed note in `docs/security/` |
 | SEC-054 | Login protection: per-IP, per-person + IP and per-account sign-in backoff, audited lockouts and unlock, bundled password screen (ADR-0075) | partly | `apps/api/tests/api/test_login_protection.py::test_FR_IAM_015_account_lockout_follows_the_person_across_addresses`, `apps/api/tests/api/test_login_protection.py::test_FR_IAM_016_lockout_from_one_address_is_audited_with_the_denial`, `apps/api/tests/api/test_login_protection.py::test_FR_IAM_017_office_admin_unlocks_and_it_is_audited`, `apps/api/tests/api/test_login_protection.py::test_FR_IAM_017_unlock_needs_user_manage_step_up_and_this_school`, `apps/api/tests/identity/test_password_screen.py::test_FR_IAM_018_common_and_breached_bases_are_refused`; code `apps/api/app/core/ratelimit.py`, `apps/api/app/identity/password_screen.py`, `apps/web/src/server/auth/login-protection.json` | Password resets and lockout notices closed by SEC-055 (F12); Cognito password-failure lockouts and breached-password detection stay invisible to SchoolOS on Cognito Essentials (ADR-0075 decision 6: owner decides on Plus before general availability); the password screen has no caller while Cognito hosts every password screen; BFF refusals after tokens are logged and alarmed but not audited |
 | SEC-055 | Signed Cognito sign-in events into the school audit chain, and lockout notices (ADR-0077) | partly | `apps/api/tests/api/test_cognito_auth_events.py::test_SEC_055_bad_signatures_are_401_without_detail`, `apps/api/tests/api/test_cognito_auth_events.py::test_SEC_055_timestamps_outside_the_clock_window_are_refused`, `apps/api/tests/api/test_cognito_auth_events.py::test_SEC_055_a_nonce_is_accepted_once`, `apps/api/tests/api/test_cognito_auth_events.py::test_FR_IAM_022_unknown_subject_is_202_and_does_nothing`, `apps/api/tests/api/test_cognito_auth_events.py::test_FR_IAM_024_audit_and_notices_share_one_transaction`, `apps/api/tests/api/test_cognito_auth_events.py::test_FR_IAM_026_cognito_lockout_notifies_the_person_and_user_admins_once_per_window`, `apps/api/tests/identity/test_auth_events_unit.py::test_SEC_055_secret_guard`, `apps/api/tests/deploy/test_cognito_auth_events_lambda.py::test_SEC_055_lambda_body_and_signature_pass_the_api_verifier`; code `apps/api/app/identity/auth_events.py`, `infra/terraform/modules/cognito/auth_events.tf` | The Terraform is not applied and the API task does not yet receive the secret (lead follow-up); Cognito lockouts are reported only on Plus with an operator rule |
+| SEC-056 | Our own accounts and sign-in: schema `auth` for one role, Argon2id with a pepper outside the database, uniform refusals, waits, TOTP, single-use tickets and links, rotating sessions (ADR-0080) | partly | `apps/api/tests/identity/test_auth_sign_in.py::test_SEC_056_every_refused_sign_in_is_the_same_answer_after_one_argon2_check`, `apps/api/tests/identity/test_auth_sign_in.py::test_SEC_056_a_burst_of_parallel_guesses_is_bounded`, `apps/api/tests/identity/test_auth_sign_in.py::test_SEC_056_an_old_setup_ticket_cannot_replace_a_new_authenticator`, `apps/api/tests/identity/test_auth_sign_in.py::test_SEC_056_of_two_concurrent_redeems_one_wins`, `apps/api/tests/identity/test_auth_sign_in.py::test_SEC_056_a_reset_never_skips_two_step_and_ends_every_session`, `apps/api/tests/identity/test_auth_sessions.py::test_SEC_056_a_spent_refresh_token_that_comes_back_ends_the_session`, `apps/api/tests/identity/test_auth_sessions.py::test_SEC_056_rotating_the_secret_signs_nobody_out_and_moves_what_it_can`, `apps/api/tests/identity/test_auth_grants.py::test_SEC_056_no_other_role_has_any_privilege_on_schema_auth`, `apps/api/tests/identity/test_auth_grants.py::test_SEC_056_sos_auth_reaches_schema_auth_only`, `apps/api/tests/identity/test_auth_delivery.py::test_FR_ACC_017_a_staff_event_reaches_every_school_of_the_person_once`; code `apps/api/app/identity/sign_in.py`, `apps/api/app/identity/hashing.py`, `apps/api/app/identity/auth_keys.py` | An outside security test of the module before a real school uses it; `SOS_AUTH_SECRET` and the signing keys set from Secrets Manager and backed up apart from the database |
 <!-- controls:end -->
 
 Ids not in docs/07 §16: SEC-031..SEC-033 were never assigned. SEC-046 and SEC-048 are finding ids of `docs/security/audit-2026-10-17-security.md`, not §16 controls: SEC-046 (readiness read budgets) is tested by `apps/api/tests/api/test_rate_limits.py::test_SEC_046_readiness_reads_have_per_person_and_per_school_budgets`; SEC-048 (a dev-only `braces` advisory in the lint toolchain) is left reported there.

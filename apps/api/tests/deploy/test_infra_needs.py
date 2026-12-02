@@ -282,7 +282,9 @@ def test_FR_INF_005_health_check_paths_are_real_routes() -> None:
 def test_FR_INF_005_the_edge_sends_only_machine_routes_to_the_api() -> None:
     """Every provider webhook of ``public_routes.yaml`` is under the one webhook listener rule."""
     routes = yaml.safe_load((APP / "public" / "public_routes.yaml").read_text("utf-8"))["routes"]
-    hooks = [r.split(" ", 1) for r, spec in routes.items() if "public_handle" not in spec["guard"]]
+    # The web server calls the pages and the sign-in routes; only these come straight in.
+    bff = {"public_handle", "sign_in_surface"}
+    hooks = [r.split(" ", 1) for r, spec in routes.items() if spec["guard"] not in bff]
     assert hooks
     for method, path in hooks:
         assert path.startswith("/api/v1/webhooks/")
