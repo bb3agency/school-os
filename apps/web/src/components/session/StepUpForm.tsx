@@ -16,7 +16,7 @@ import {
 } from "@/lib/bff/session-client";
 import { stepUpUrl } from "@/lib/bff/step-up";
 import { useApiForm } from "@/lib/forms";
-import * as z from "@/lib/zod";
+import { textSchema } from "@/lib/text-schema";
 import { SecondStep } from "./credentials";
 
 export type StepUpKind = "staff" | "operator";
@@ -29,6 +29,9 @@ const needsCode = new Set<StepUpKind>();
 export function forgetCodeNeededForTesting(): void {
   needsCode.clear();
 }
+
+const passwordOnly = textSchema({ password: {} });
+const withCode = textSchema({ password: {}, code: { trim: true } });
 
 class SomeoneElseError extends Error {}
 
@@ -92,12 +95,7 @@ export function StepUpForm({
   // The password was right a moment ago: go straight to the code.
   const [askedNow, setAskedNow] = useState(false);
   const form = useApiForm({
-    schema: askCode
-      ? z.object({
-          password: z.string().min(1, "required"),
-          code: z.string().trim().min(1, "required"),
-        })
-      : z.object({ password: z.string().min(1, "required") }),
+    schema: askCode ? withCode : passwordOnly,
     submit: (values) =>
       confirm(kind, who, values).catch((error: unknown) => {
         if (error instanceof SomeoneElseError) onSomeoneElse();

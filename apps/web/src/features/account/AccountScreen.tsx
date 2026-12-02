@@ -24,11 +24,11 @@ import { useApiMutation, useApiQuery } from "@/lib/bff/query";
 import { signOutEverywhere } from "@/lib/bff/session-client";
 import type { Loadable } from "@/lib/loadable";
 import { formatDate, formatDateTime } from "@/lib/format";
-import * as z from "@/lib/zod";
 import {
   ACCOUNT_KEYS,
   codeSchema,
   emailSchema,
+  nothing,
   passwordSchema,
   useAccountApi,
   type AccountKind,
@@ -203,8 +203,6 @@ function SignInDetails({ kind, account }: { kind: AccountKind; account: AccountS
     </Card>
   );
 }
-
-const nothing = z.object({});
 
 function TwoStep({ kind, account }: { kind: AccountKind; account: AccountSecurity }) {
   const t = useTranslations("account.twoStep");

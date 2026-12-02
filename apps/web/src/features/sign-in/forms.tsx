@@ -9,7 +9,8 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { NewPasswordFields, newPasswordSchema, SecondStep } from "@/components/session/credentials";
 import { Link } from "@/i18n/navigation";
 import { useApiForm } from "@/lib/forms";
-import * as z from "@/lib/zod";
+import { textSchema } from "@/lib/text-schema";
+import type * as z from "@/lib/zod";
 import { goTo, postSignIn, signInProblem, type Realm, type SignInProblem } from "./client";
 import { SignInHeading } from "./SignInShell";
 
@@ -65,7 +66,12 @@ export function useStepForm<T extends z.ZodType>(
   const form = useApiForm({
     schema,
     submit: (data) =>
-      postSignIn<NextPage>(path, { realm, ...extra, ...(data as Record<string, unknown>) }),
+      postSignIn<NextPage>(path, {
+        realm,
+        ...extra,
+        ...(data as Record<string, unknown>),
+        repeat: undefined,
+      }),
     onSuccess: ({ next }) => {
       setLeaving(true);
       goTo(next);
@@ -74,10 +80,7 @@ export function useStepForm<T extends z.ZodType>(
   return { ...form, pending: form.pending || leaving };
 }
 
-const signInSchema = z.object({
-  identifier: z.string().trim().min(1, "required"),
-  password: z.string().min(1, "required"),
-});
+const signInSchema = textSchema({ identifier: { trim: true }, password: {} });
 
 /**
  * Name and password. A plain HTML form too (`method="post"`), so a person on a slow line can sign
@@ -157,7 +160,7 @@ export function SignInForm({
   );
 }
 
-const codeSchema = z.object({ code: z.string().trim().min(1, "required") });
+const codeSchema = textSchema({ code: { trim: true } });
 
 /** The second step: a code from the app, or one of the recovery codes. */
 export function TwoStepForm({ realm, initial }: { realm: Realm; initial: SignInProblem | null }) {
@@ -216,7 +219,7 @@ export function FirstPasswordForm({ realm }: { realm: Realm }) {
   );
 }
 
-const forgotSchema = z.object({ identifier: z.string().trim().min(1, "required") });
+const forgotSchema = textSchema({ identifier: { trim: true } });
 
 /** Ask for a reset link. The answer is the same whether or not the name exists. */
 export function ForgotPasswordForm({ realm }: { realm: Realm }) {

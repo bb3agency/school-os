@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { CodeInput } from "@/components/ui/CodeInput";
 import { TextField } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import * as z from "@/lib/zod";
+import { textSchema } from "@/lib/text-schema";
 
 /**
  * Choosing a password and setting up two-step sign-in (FR-ACC-034, -035, -040, -041): the same
@@ -66,16 +66,11 @@ export function SecondStep({
   );
 }
 
-export const newPasswordSchema = z
-  .object({
-    new_password: z.string().min(1, "required"),
-    repeat: z.string().min(1, "required"),
-  })
-  .refine((data) => data.new_password === data.repeat, {
-    path: ["repeat"],
-    message: "passwordsDiffer",
-  })
-  .transform(({ new_password }) => ({ new_password }));
+/** Both passwords of a form with `NewPasswordFields` are the same. */
+export const samePassword = ({ new_password, repeat }: { new_password: string; repeat: string }) =>
+  new_password === repeat ? {} : { repeat: "passwordsDiffer" };
+
+export const newPasswordSchema = textSchema({ new_password: {}, repeat: {} }, samePassword);
 
 /** A new password, typed twice: a slip here would lock the person out at the next sign-in. */
 export function NewPasswordFields({

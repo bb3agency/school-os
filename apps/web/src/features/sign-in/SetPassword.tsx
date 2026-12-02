@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { useApiForm } from "@/lib/forms";
-import * as z from "@/lib/zod";
+import { textSchema } from "@/lib/text-schema";
 import { goTo, postSignIn, signInProblem, type Realm } from "./client";
 import { BackToSignIn, SignInAlert, SubmitButton } from "./forms";
 import { SignInHeading } from "./SignInShell";
@@ -162,7 +162,7 @@ function ChoosePassword({ link }: { link: LinkInfo }) {
 function ConfirmEmail({ realm }: { realm: Realm }) {
   const t = useTranslations("signIn.link");
   const form = useApiForm({
-    schema: z.object({}),
+    schema: textSchema({}),
     submit: () => postSignIn<{ email_verified?: boolean }>("links/redeem", {}),
   });
   const problem = signInProblem(form.error);

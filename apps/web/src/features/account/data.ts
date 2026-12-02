@@ -1,9 +1,10 @@
 import type { Problem } from "@schoolos/api-client";
 import { useLocale } from "next-intl";
 import { useMemo } from "react";
+import { samePassword } from "@/components/session/credentials";
 import { createBffFetch } from "@/lib/bff/fetch";
 import { ApiError } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import { SIX_DIGITS, textSchema } from "@/lib/text-schema";
 
 /** "Your account" (FR-ACC-039..043): the BFF's own-account routes, for staff and operators. */
 
@@ -74,23 +75,16 @@ export function useAccountApi(kind: AccountKind): AccountApi {
   }, [kind, locale]);
 }
 
-export const passwordSchema = z
-  .object({
-    current_password: z.string().min(1, "required"),
-    new_password: z.string().min(1, "required"),
-    repeat: z.string().min(1, "required"),
-  })
-  .refine((data) => data.new_password === data.repeat, {
-    path: ["repeat"],
-    message: "passwordsDiffer",
-  });
+export const passwordSchema = textSchema(
+  { current_password: {}, new_password: {}, repeat: {} },
+  samePassword,
+);
 
-export const emailSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "required")
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "invalidEmail"),
+export const emailSchema = textSchema({
+  email: { trim: true, pattern: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "invalidEmail"] },
 });
 
-export const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "sixDigits") });
+export const codeSchema = textSchema({ code: SIX_DIGITS });
+
+/** A dialog that only asks "really?". */
+export const nothing = textSchema({});

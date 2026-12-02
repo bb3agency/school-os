@@ -6,12 +6,12 @@ import { EnrolmentKey, RecoveryCodes, type Enrolment } from "@/components/sessio
 import { Button } from "@/components/ui/Button";
 import { CodeInput } from "@/components/ui/CodeInput";
 import { useApiForm } from "@/lib/forms";
-import * as z from "@/lib/zod";
+import { SIX_DIGITS, textSchema } from "@/lib/text-schema";
 import { goTo, postSignIn, signInProblem, type Realm } from "./client";
 import { SignInAlert, StartAgain, SubmitButton } from "./forms";
 import { SignInHeading } from "./SignInShell";
 
-const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "sixDigits") });
+const codeSchema = textSchema({ code: SIX_DIGITS });
 
 /** /sign-in/set-up-two-step: the person's role needs it, so sign-in goes on after it. */
 export function SetUpTwoStep({ realm }: { realm: Realm }) {
