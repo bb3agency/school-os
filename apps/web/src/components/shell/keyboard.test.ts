@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  KEYBOARD_CLOSE_MS,
   nextBaseline,
   opensKeyboard,
   useOnScreenKeyboard,
@@ -76,6 +77,26 @@ describe("on-screen keyboard detection (docs/17 §5.7)", () => {
       act(() => {
         input.blur();
         vi.runAllTimers();
+      });
+      vi.useRealTimers();
+      expect(result.current).toBe(false);
+    });
+
+    it("stays open while the tap that took the focus is finished (FR-PHN-012)", () => {
+      touch(true);
+      const input = document.createElement("input");
+      const save = document.createElement("button");
+      document.body.append(input, save);
+      const { result } = renderHook(() => useOnScreenKeyboard());
+      act(() => input.focus());
+      vi.useFakeTimers();
+      act(() => {
+        save.focus();
+        vi.advanceTimersByTime(KEYBOARD_CLOSE_MS - 1);
+      });
+      expect(result.current).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(2);
       });
       vi.useRealTimers();
       expect(result.current).toBe(false);

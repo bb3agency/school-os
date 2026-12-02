@@ -18,6 +18,13 @@ import { useEffect, useState } from "react";
 /** Below this share of the tallest height seen at this width, a keyboard covers the page. */
 export const KEYBOARD_RATIO = 0.75;
 
+/**
+ * The keyboard counts as open this long after the field lost focus (FR-PHN-012). A tap on a docked
+ * Save button takes the focus first: the bottom bar came back in the middle of that tap, pushed
+ * Save up from under the finger, and the tap pressed nothing (or a link of the bar).
+ */
+export const KEYBOARD_CLOSE_MS = 400;
+
 export interface ViewportSize {
   width: number;
   height: number;
@@ -76,7 +83,12 @@ export function useOnScreenKeyboard(): boolean {
     let baseline: ViewportSize | null = null;
     let byViewport = false;
     let byFocus = false;
-    const publish = () => setOpen(byViewport || byFocus);
+    let closing: number | undefined;
+    const publish = () => {
+      window.clearTimeout(closing);
+      if (byViewport || byFocus) setOpen(true);
+      else closing = window.setTimeout(() => setOpen(false), KEYBOARD_CLOSE_MS);
+    };
 
     const onResize = () => {
       if (!viewport) return;
@@ -100,6 +112,7 @@ export function useOnScreenKeyboard(): boolean {
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", onFocusOut);
     return () => {
+      window.clearTimeout(closing);
       viewport?.removeEventListener("resize", onResize);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onFocusOut);
