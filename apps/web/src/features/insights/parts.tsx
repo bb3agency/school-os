@@ -11,12 +11,24 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { useSectionOptions } from "@/features/findings/data";
 import { problemsToSay } from "@/lib/api-errors";
 import { ApiError } from "@/lib/bff/query";
-import { useStaffMe } from "@/lib/bff/staff-me";
+import { RetryFailed } from "@/lib/bff/retry-failed";
+import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { useSoleOption } from "@/lib/use-sole-option";
 import type { Loadable } from "@/lib/loadable";
 import { columnLetter, evidenceValues, type Flag, type FlagStatus, type SheetIssue } from "./data";
+
+/** "We couldn't load this" with Try again, where a picker's own list did not arrive. */
+export function LoadFailed() {
+  const tc = useTranslations("common");
+  return (
+    <Alert tone="danger" title={tc("loadErrorTitle")}>
+      <p>{tc("loadErrorBody")}</p>
+      <RetryFailed />
+    </Alert>
+  );
+}
 
 /** Loading, not available, error or the content of one query. */
 export function LoadGate<T>({
@@ -39,7 +51,8 @@ export function LoadGate<T>({
   if (data.status === "error") {
     return (
       <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}
+        <p>{data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}</p>
+        {data.reason ? null : <RetryFailed />}
       </Alert>
     );
   }
@@ -109,16 +122,19 @@ export function SectionPicker({
   label: string;
 }) {
   const t = useTranslations("insights");
-  const { sections, loading } = useSectionOptions();
+  const { sections, loading, failed } = useSectionOptions();
   // Wait for GET /me too: a screen may swap this picker for another once it knows the role
   // (marks: a subject teacher's allocated sections), and nothing is chosen before that.
-  const meLoaded = useStaffMe() !== undefined;
+  const me = useStaffMeQuery();
+  const meLoaded = me.data !== undefined;
   useSoleOption(
     sections.map((s) => s.id),
     !loading && meLoaded,
     value,
     onChange,
   );
+  // FR-PHN-006: an empty list with nothing to press was all a dropped connection left here.
+  if (failed || (me.isError && !meLoaded)) return <LoadFailed />;
   return (
     <SelectField
       label={label}

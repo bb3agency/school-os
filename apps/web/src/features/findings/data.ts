@@ -118,6 +118,8 @@ const page = (cursor: string | undefined) => (cursor ? { ...PAGE, cursor } : PAG
 export function useSectionOptions(): {
   sections: readonly SectionOption[];
   loading: boolean;
+  /** The lists could not be read (no connection, server trouble): not "no sections". */
+  failed: boolean;
 } {
   const api = useBffClient("staff");
   const locale = useLocale();
@@ -144,7 +146,7 @@ export function useSectionOptions(): {
     () => (query.data ? sectionOptions(query.data, locale) : []),
     [query.data, locale],
   );
-  return { sections, loading: query.isPending };
+  return { sections, loading: query.isPending, failed: query.isError && !query.data };
 }
 
 export function sectionOptions(

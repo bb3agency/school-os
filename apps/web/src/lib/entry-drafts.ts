@@ -134,6 +134,22 @@ export function readEntryDraft<T>(
   return { savedAt: envelope.saved_at, data: data.data };
 }
 
+/** The scopes (newest first) this person has a kept draft for on `screen` (FR-PHN-007). */
+export function listEntryDrafts(
+  screen: string,
+  owner: DraftOwner,
+  now: number = Date.now(),
+): Array<{ scope: string[]; savedAt: number }> {
+  sweepEntryDrafts(owner, now);
+  const store = draftStorage();
+  return deviceDraftKeys(store)
+    .filter((key) => key.startsWith(ENTRY_DRAFT_PREFIX))
+    .map((key) => readEnvelope(store, key))
+    .filter((envelope): envelope is Envelope => envelope?.screen === screen)
+    .map((envelope) => ({ scope: envelope.scope.split("."), savedAt: envelope.saved_at }))
+    .sort((a, b) => b.savedAt - a.savedAt);
+}
+
 /**
  * Keep (or replace) the draft. False when it cannot be kept: the device refuses (blocked or
  * full storage) or the data does not pass the screen's schema (nothing is written then).
