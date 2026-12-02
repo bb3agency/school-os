@@ -359,6 +359,11 @@ first 10 rows on the document page (FR-IMP-008, FR-DOC-009..011).
 | Downloads                | CSV (UTF-8 with BOM) and Excel buttons in the page header, through the BFF with the step-up prompt; the note under the grid says changes are included, Aadhaar-like numbers masked and formulas turned into text                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Motion                   | None (§2 rule 6: never on tables or keyboard navigation)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
+**A save whose answer was lost (FR-PHN-004).** `useApiForm` and `useApiMutation` read the lists in
+`invalidate` again after a connection or server failure, so the page shows what the school has; a
+grid whose typed values are then all stored says they arrived, not "Not saved". An `Alert` with
+`focusOnMount` takes focus only when the pressed button went away with the form (FR-PHN-011).
+
 **Entry recovery (ADR-0078, D95; FR-ATT-081..088, FR-MRK-061..066).** Entry grids that people
 type into on patchy internet (marks; attendance has its FT-11 version; HPC takes the first and
 last parts only) use `features/sheets/EntryRecovery.tsx` with `lib/use-entry-draft.ts`:

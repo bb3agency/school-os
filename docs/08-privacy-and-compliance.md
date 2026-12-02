@@ -532,6 +532,8 @@ Class teachers may get a first draft of each report-card remark (FR-RC-031..050)
 - **Not used for anything else.** No analytics, no AI, no sync to other devices; no service worker or offline copy of student lists.
 - **Question for the review.** Is a 12-hour copy of ids and marks in the browser of a shared office PC acceptable, given that it holds no names and is cleared on sign-out (the alternative, keeping nothing, loses the teacher's work on a dropped connection)?
 
+Since wave Y1-3 (FR-PHN-005) the ticks of a parent-teacher meeting are kept under the same rules: student ids with `yes`, `no` or `unset`, per school, member, meeting and section, for 12 hours or until sign-out. Report card remarks are text about a child and are never kept.
+
 ## 29. Data lifecycle of the newer modules (wave F14 check)
 
 **Status: checked 2026-11-22 (lead decision D101, PO to confirm).** Every tenant table created by migrations `0100`..`0139` (admissions, holistic progress cards, staff register, parent-teacher meetings, wellbeing referrals, the weekly brief, the compliance registers, report cards, attendance letters and condonations, exam seating, fee sponsors, financing, sibling concessions, follow-ups and Autopay, contact changes and absence replies) was checked for the offboarding purge, the access report, retention, erasure and legal holds, the restore drill and RLS. What changed:
