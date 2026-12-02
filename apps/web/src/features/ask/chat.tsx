@@ -101,6 +101,14 @@ function nextFrame(callback: () => void): () => void {
   return () => clearTimeout(handle);
 }
 
+/**
+ * How an answer the reader stopped ended. Stop after `final` only skips the suggestions: the
+ * answer was checked and stored as answered, so it must not read as "stopped, not checked".
+ */
+function phaseAfterStop(state: AskState): AskState["phase"] {
+  return state.finalized ? "done" : "stopped";
+}
+
 function markSuperseded(messages: ConversationMessage[], queryId: string, value: boolean) {
   return messages.map((m) => (m.query_id === queryId ? { ...m, superseded: value } : m));
 }
@@ -288,10 +296,10 @@ export function AskChatProvider({ children }: { children: ReactNode }) {
           parser.push(decoder.decode());
           parser.end();
           if (state.phase !== "done")
-            state = { ...state, phase: run.stopped ? "stopped" : "interrupted" };
+            state = { ...state, phase: run.stopped ? phaseAfterStop(state) : "interrupted" };
         } catch (failure) {
           if (current.current !== run) return;
-          if (run.stopped) state = { ...state, phase: "stopped" };
+          if (run.stopped) state = { ...state, phase: phaseAfterStop(state) };
           else if (run.reader) state = { ...state, phase: "interrupted" };
           else {
             unsupersede();

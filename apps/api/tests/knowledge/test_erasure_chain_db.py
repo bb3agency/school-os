@@ -198,6 +198,23 @@ class Before:
             admin, "SELECT answer_ciphertext FROM kb.queries WHERE id = :i", i=self.query_id
         )
         assert stored is not None
+        # A later answer that was given this one again from the owner's earlier chats
+        # (search_my_conversations): it repeats the document without naming it.
+        repeat = K.conversation_row(school, owner, "What did I ask about the trek?")
+        with admin.begin() as c:
+            self.repeat_id: uuid.UUID = c.execute(
+                text(
+                    "UPDATE kb.queries SET answer_ciphertext = :b, retrieved = CAST(:s AS jsonb) "
+                    "WHERE conversation_id = :c RETURNING id"
+                ),
+                {
+                    "b": b"synthetic-repeated-answer",
+                    "s": json.dumps(
+                        [{"source": f"sos://conversation/{self.conversation_id}#q{self.query_id}"}]
+                    ),
+                    "c": repeat,
+                },
+            ).scalar_one()
         # A rolling summary of the conversation that rests on (quotes) the document.
         with admin.begin() as c:
             c.execute(
@@ -253,6 +270,10 @@ def _assert_erased(admin: Engine, api: Any, school: Any, doc: uuid.UUID, before:
         ).one()
     assert tuple(row) == (None, None, None)
     assert quoting == 0
+    assert (
+        _scalar(admin, "SELECT answer_ciphertext FROM kb.queries WHERE id = :i", i=before.repeat_id)
+        is None
+    )
     assert tuple(summary) == (None, None, [])
     # Audited with ids and counts only, in the deleting transaction.
     (erased,) = W.audit_events(admin, school.tenant_id, "kb.document_answers.erased")

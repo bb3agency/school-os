@@ -30,12 +30,14 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from sqlalchemy import (
     Text,
+    and_,
     case,
     column,
     delete,
@@ -946,27 +948,33 @@ def clear_summaries_before(session: Session, cutoff: dt.datetime) -> int:
     return _rowcount(result)
 
 
-def _jsonb_sources_start_with(column_: Any, prefixes: Sequence[str]) -> Any:
+def _jsonb_sources_match(column_: Any, matches: Callable[[Any], Any]) -> Any:
     """EXISTS an element of the jsonb array ``column_`` whose ``source`` (objects) or value
-    (strings) starts with one of ``prefixes``."""
+    (strings) satisfies ``matches``."""
     elements = func.jsonb_array_elements(column_).table_valued(column("value", JSONB)).alias("e")
     as_text = func.jsonb_build_array(elements.c.value).op("->>", return_type=Text)(0)
     source = func.coalesce(elements.c.value["source"].astext, as_text)
-    return (
-        select(1)
-        .select_from(elements)
-        .where(or_(*(func.starts_with(source, p) for p in prefixes)))
-        .exists()
+    return select(1).select_from(elements).where(matches(source)).exists()
+
+
+def _jsonb_sources_start_with(column_: Any, prefixes: Sequence[str]) -> Any:
+    return _jsonb_sources_match(
+        column_, lambda source: or_(*(func.starts_with(source, p) for p in prefixes))
     )
 
 
-def erase_answers_quoting(session: Session, prefixes: Sequence[str]) -> list[uuid.UUID]:
-    """Owner decision 2026-10-01 (docs/08 §7 erasure chain): HARD-delete the stored answer text,
-    citation details (titles and snippets) and follow-ups of every question whose answer was
-    given or cited a source starting with one of ``prefixes``; the row keeps ids, codes and
-    counts only and is never reused by the answer cache. Returns the questions changed."""
-    if not prefixes:
-        return []
+def _jsonb_sources_repeat(column_: Any, query_ids: Sequence[uuid.UUID]) -> Any:
+    """A ``sos://conversation/{id}#q{query_id}`` source repeating one of these answers."""
+    ids = [str(q) for q in query_ids]
+    return _jsonb_sources_match(
+        column_,
+        lambda source: and_(
+            func.starts_with(source, "sos://conversation/"), func.right(source, 36).in_(ids)
+        ),
+    )
+
+
+def _erase_answers(session: Session, matches: Callable[[Any], Any]) -> list[uuid.UUID]:
     result = session.execute(
         update(Query)
         .where(
@@ -975,10 +983,7 @@ def erase_answers_quoting(session: Session, prefixes: Sequence[str]) -> list[uui
                 Query.citations_ciphertext.is_not(None),
                 Query.followups_ciphertext.is_not(None),
             ),
-            or_(
-                _jsonb_sources_start_with(Query.retrieved, prefixes),
-                _jsonb_sources_start_with(Query.citations, prefixes),
-            ),
+            or_(matches(Query.retrieved), matches(Query.citations)),
         )
         .values(
             answer_ciphertext=None,
@@ -988,20 +993,42 @@ def erase_answers_quoting(session: Session, prefixes: Sequence[str]) -> list[uui
         )
         .returning(Query.id)
     )
-    return sorted(result.scalars())
+    return list(result.scalars())
 
 
-def erase_summaries_quoting(session: Session, prefixes: Sequence[str]) -> list[uuid.UUID]:
+def erase_answers_quoting(session: Session, prefixes: Sequence[str]) -> list[uuid.UUID]:
+    """Owner decision 2026-10-01 (docs/08 §7 erasure chain): HARD-delete the stored answer text,
+    citation details (titles and snippets) and follow-ups of every question whose answer was
+    given or cited a source starting with one of ``prefixes``, and of every later question that
+    was given one of those answers again by ``search_my_conversations`` (and so on); the row
+    keeps ids, codes and counts only and is never reused by the answer cache. Returns the
+    questions changed."""
+    if not prefixes:
+        return []
+    found = _erase_answers(session, lambda c: _jsonb_sources_start_with(c, prefixes))
+    erased = set(found)
+    while found:  # ends: every round erases questions that still had an answer
+        found = _erase_answers(session, partial(_jsonb_sources_repeat, query_ids=found))
+        erased.update(found)
+    return sorted(erased)
+
+
+def erase_summaries_quoting(
+    session: Session, prefixes: Sequence[str], repeating: Sequence[uuid.UUID] = ()
+) -> list[uuid.UUID]:
     """Owner decision 2026-10-01: delete every rolling conversation summary that rests on a
-    source starting with one of ``prefixes`` (rebuilt from the questions kept). Returns the
-    conversations changed."""
+    source starting with one of ``prefixes``, or on one of the ``repeating`` answers (rebuilt
+    from the questions kept). Returns the conversations changed."""
     if not prefixes:
         return []
     result = session.execute(
         update(Conversation)
         .where(
             Conversation.summary_ciphertext.is_not(None),
-            _jsonb_sources_start_with(Conversation.summary_sources, prefixes),
+            or_(
+                _jsonb_sources_start_with(Conversation.summary_sources, prefixes),
+                _jsonb_sources_repeat(Conversation.summary_sources, repeating),
+            ),
         )
         .values(
             summary_ciphertext=None,

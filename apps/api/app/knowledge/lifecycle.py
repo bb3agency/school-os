@@ -78,7 +78,8 @@ def erase_answers_quoting(
     """Owner decision 2026-10-01 (docs/08 §7 erasure chain): HARD-delete what earlier answers
     stored from the document (the whole document, or only ``version_no``): the answer text,
     citation details and follow-ups of every question given or citing its passages, or a
-    verified answer quoting it, and every rolling conversation summary resting on them. The
+    verified answer quoting it, every later answer that was given one of those again from the
+    person's earlier chats, and every rolling conversation summary resting on them. The
     rows keep ids, codes and counts. Audited ``kb.document_answers.erased`` (system actor; ids
     and counts only) in the caller's transaction."""
     page = f"sos://doc/{document_id}/" + (f"v{version_no}#" if version_no is not None else "")
@@ -86,7 +87,7 @@ def erase_answers_quoting(
         sources.verified_answer(v) for v in repo.verified_answers_citing(session, document_id)
     ]
     answers = repo.erase_answers_quoting(session, prefixes)
-    summaries = repo.erase_summaries_quoting(session, prefixes)
+    summaries = repo.erase_summaries_quoting(session, prefixes, answers)
     if not answers and not summaries:
         return
     audit.record(

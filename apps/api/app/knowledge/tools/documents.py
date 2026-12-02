@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import uuid
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Final, Literal, get_args
 from zoneinfo import ZoneInfo
@@ -27,6 +28,7 @@ from app.core.textnorm import nfc
 from app.documents import service as documents
 from app.documents.schemas import DocumentOut, VersionOut
 from app.knowledge import sources
+from app.knowledge.config.chunking import load_chunking_config
 from app.knowledge.config.tools import ToolConfig
 from app.knowledge.domain import (
     RankedChunk,
@@ -230,8 +232,12 @@ class SearchDocumentsTool:
 
 
 LIST_NAME: Final = "list_documents"
-NOT_LISTED_PURPOSES: Final = frozenset({"evidence", "import_file", "fee_receipt", "report_card"})
-"""Student-record files (identity evidence, raw imports) are never listed to the model."""
+NOT_LISTED_PURPOSES: Final = frozenset(load_chunking_config().extraction.excluded_purposes)
+"""Student-record files (identity evidence, raw imports, fee receipts, certificates, report cards)
+are never listed to the model: the same purposes that are never indexed (YK-02)."""
+LIST_PAGE: Final = 100
+LIST_MAX_PAGES: Final = 10
+"""At most this many pages of documents are read to fill one list."""
 
 
 class ListArgs(BaseModel):
@@ -245,8 +251,9 @@ class ListDocumentsTool:
     of active documents the caller may see (``documents.service.list_documents``: the same ACL
     and scope as the documents list), newest first, at most ``max_results``. Never content
     (``search_documents`` reads content); never restricted (C3) documents unless the caller
-    holds ``student.read_sensitive``; never identity evidence or import files. Each block's
-    source is the current version's first page, so a chip opens the document."""
+    holds ``student.read_sensitive``; never a student-record file
+    (:data:`NOT_LISTED_PURPOSES`). Each block's source is the current version's
+    first page, so a chip opens the document."""
 
     def __init__(self, config: ToolConfig) -> None:
         if config.description is None:
@@ -277,20 +284,38 @@ class ListDocumentsTool:
             return ToolOutcome(call_id=call_id, blocks=(), is_error=True)
         try:
             args = ListArgs.model_validate(dict(arguments))
-            docs, _ = documents.list_documents(
-                session, ctx, limit=self._max * 2, doc_type=args.doc_type, status="active"
-            )
+            blocks = self._blocks(session, ctx, args)
         except (ValidationError, DomainError):
             return ToolOutcome(call_id=call_id, blocks=(), is_error=True)
+        return ToolOutcome(call_id=call_id, blocks=tuple(blocks))
+
+    def _blocks(
+        self, session: Session, ctx: UserContext, args: ListArgs
+    ) -> list[SearchResultBlock]:
+        """Pages are read on until the list is full: a school issues receipts and certificates
+        every day, so its newest documents may all be ones that are not listed."""
         sensitive = ctx.has(SENSITIVE)
-        blocks = [
-            _metadata_block(d, d.current_version)
-            for d in docs
-            if d.current_version is not None
-            and d.purpose not in NOT_LISTED_PURPOSES
-            and (d.sensitivity != "C3" or sensitive)
-        ]
-        return ToolOutcome(call_id=call_id, blocks=tuple(blocks[: self._max]))
+        blocks: list[SearchResultBlock] = []
+        before: uuid.UUID | None = None
+        for _ in range(LIST_MAX_PAGES):
+            docs, before = documents.list_documents(
+                session,
+                ctx,
+                limit=LIST_PAGE,
+                before_id=before,
+                doc_type=args.doc_type,
+                status="active",
+            )
+            blocks += [
+                _metadata_block(d, d.current_version)
+                for d in docs
+                if d.current_version is not None
+                and d.purpose not in NOT_LISTED_PURPOSES
+                and (d.sensitivity != "C3" or sensitive)
+            ]
+            if before is None or len(blocks) >= self._max:
+                break
+        return blocks[: self._max]
 
 
 def _metadata_block(doc: DocumentOut, version: VersionOut) -> SearchResultBlock:

@@ -12,11 +12,13 @@ import sys
 import unicodedata
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
 from app.core.redaction import contains_full_aadhaar
-from app.knowledge.domain import ExtractedBlock, ExtractedPage
+from app.knowledge.chunking import StructureChunker
+from app.knowledge.domain import DocumentContext, ExtractedBlock, ExtractedPage
 from app.knowledge.ingestion.clean import Redactor, clean_document, clean_text
 from app.knowledge.ingestion.extract import (
     DOCX_MIME,
@@ -199,6 +201,106 @@ def test_PRV_013_aadhaar_wrapped_over_table_lines_is_masked() -> None:
     assert S.SYNTHETIC_AADHAAR[:4] not in cleaned
     assert redact.count == 1
     assert clean_text("a | b\nc | d", Redactor(), keep_lines=True) == "a | b\nc | d"
+
+
+def _clean(pages: list[ExtractedPage]) -> Any:
+    return clean_document(
+        pages,
+        tenant_id=S.TENANT_A,
+        document_id=S.TENANT_A,
+        version_id=S.TENANT_A,
+        version_no=1,
+        dominant_share=0.8,
+    )
+
+
+def _paragraph(text: str) -> ExtractedBlock:
+    return ExtractedBlock(kind="paragraph", text=text)
+
+
+N = S.SYNTHETIC_AADHAAR
+SPLIT_OVER_BLOCKS = {
+    "page break": [
+        ExtractedPage(1, (_paragraph(f"Number {N[:4]} {N[4:8]}"),)),
+        ExtractedPage(2, (_paragraph(f"{N[8:]} as printed"),)),
+    ],
+    "three paragraphs": [
+        ExtractedPage(1, (_paragraph(N[:4]), _paragraph(N[4:8]), _paragraph(N[8:]))),
+    ],
+    "inside a group": [
+        ExtractedPage(1, (_paragraph(f"No {N[:6]}"),)),
+        ExtractedPage(2, (_paragraph(N[6:]),)),
+    ],
+    "header cells": [
+        ExtractedPage(
+            1, (ExtractedBlock(kind="table", text="a | b | c", table_header=(N[:8], N[8:])),)
+        )
+    ],
+    "header row to first row": [
+        ExtractedPage(
+            1,
+            (
+                ExtractedBlock(
+                    kind="table", text=f"{N[8:]} | x", table_header=("No", f"{N[:4]} {N[4:8]}")
+                ),
+            ),
+        )
+    ],
+    "table to paragraph": [
+        ExtractedPage(
+            1,
+            (
+                ExtractedBlock(kind="table", text=f"a | {N[:8]}", table_header=("x", "y")),
+                ExtractedBlock(kind="page_break", text=""),
+                _paragraph(N[8:]),
+            ),
+        )
+    ],
+}
+
+
+@pytest.mark.parametrize("shape", sorted(SPLIT_OVER_BLOCKS))
+def test_PRV_013_a_number_split_over_blocks_is_masked_in_each(shape: str) -> None:
+    """A2-2: blocks were masked one by one and only text packed into the SAME chunk was checked
+    again, so a number cut by a page or chunk boundary was stored in two readable halves."""
+    result = _clean(SPLIT_OVER_BLOCKS[shape])
+    stored = [
+        part
+        for page in result.document.pages
+        for b in page.blocks
+        for part in (*b.table_header, b.text)
+    ]
+    left = "".join(ch for part in stored for ch in part if ch.isdigit())
+    assert left == N[8:], stored  # only the last four digits stay
+    assert result.redactions == 1
+
+
+def test_PRV_013_other_numbers_at_block_ends_stay() -> None:
+    pages = [
+        ExtractedPage(1, (_paragraph("Held on 12/08/2026"), _paragraph("2. Bring 3 pens"))),
+        ExtractedPage(2, (_paragraph("Call 9876543210"), _paragraph("Room 12"))),
+        ExtractedPage(3, (_paragraph("1234567890123"), _paragraph("4567"))),
+    ]
+    result = _clean(pages)
+    assert [b.text for p in result.document.pages for b in p.blocks] == [
+        b.text for p in pages for b in p.blocks
+    ]
+    assert result.redactions == 0
+
+
+def test_PRV_013_a_number_split_by_a_docx_page_break_is_never_in_two_chunks() -> None:
+    """The whole path: Word's page break inside a paragraph, then a chunk boundary there."""
+    filler = " ".join(["Parents should read this notice carefully."] * 90)
+    body = (
+        f"<w:p><w:r><w:t>{filler} number {N[:4]} {N[4:8]}</w:t></w:r>"
+        f"<w:r><w:lastRenderedPageBreak/><w:t>{N[8:]} is printed. {filler}</w:t></w:r></w:p>"
+    )
+    result = _clean(extract_pages(S.docx(body), DOCX_MIME, LIMITS))
+    chunks = StructureChunker(S.CONFIG).chunk(
+        result.document, DocumentContext(doc_type="circular", title="Notice")
+    )
+    assert len(chunks) > 1
+    assert all(N[:4] not in c.content and N[4:8] not in c.content for c in chunks)
 
 
 def test_PRV_013_clean_document_masks_text_table_cells_and_headers() -> None:

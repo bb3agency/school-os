@@ -274,6 +274,48 @@ def test_FR_DEMO_044_backfill_unindexed_queues_only_documents_without_passages(
     assert audits[-1]["summary"] == {"documents": count, "only_unindexed": True}
 
 
+def test_FR_DEMO_044_documents_queued_twice_are_indexed_once(
+    world: Any, admin_engine: Engine, runtime: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A second ``backfill_unindexed`` before the worker finishes queues the same documents
+    again. Both jobs may run: the second rewrites the same passages from the cached vectors and
+    the circular is read by AI once."""
+    b = world.b
+    on = runtime.settings.model_copy(update={"kb_enabled": True})
+    monkeypatch.setattr(backfill, "get_settings", lambda: on)
+    body = f"Marigold drill {uuid.uuid4()} is on 15/12/2026."
+    doc, _ = K.text_document(admin_engine, b, body, acl=[("role", "owner")], ingest=False)
+    assert backfill.backfill_unindexed(b.tenant_id) >= 1
+    assert backfill.backfill_unindexed(b.tenant_id) >= 1
+    events = [
+        e
+        for e in K.D.outbox_events(admin_engine, b.tenant_id, hooks.READY_EVENT)
+        if e["document_id"] == str(doc)
+    ]
+    assert len(events) == 2
+
+    def state() -> tuple[int, int, int]:
+        with admin_engine.connect() as c:
+            found = c.execute(
+                text(
+                    "SELECT (SELECT count(*) FROM kb.document_chunks WHERE document_id = :d), "
+                    "(SELECT count(*) FROM kb.circular_readings WHERE document_id = :d), "
+                    "(SELECT count(*) FROM kb.embedding_cache WHERE tenant_id = :t)"
+                ),
+                {"d": doc, "t": b.tenant_id},
+            ).one()
+            return int(found[0]), int(found[1]), int(found[2])
+
+    runs = []
+    for event in events:
+        done = K.pipeline().ingest(b.tenant_id, doc, uuid.UUID(event["version_id"]))
+        assert done == "indexed"
+        runs.append(state())
+    assert runs[0][0] >= 1
+    assert runs[0][1] == 1
+    assert runs[1] == runs[0]
+
+
 def test_repository_latest_page_texts_reads_only_searchable_chunks(
     world: Any, admin_engine: Engine, runtime: Any
 ) -> None:

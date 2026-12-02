@@ -3111,6 +3111,24 @@ docs/10 §13 asked for "signed auto-updates" and D69 left them unbuilt (a new MS
 
 *As built (wave F16-1, 2026-11-23):* `apps/edge-agent/sos_edge_agent/{updates,release_keys}.py`, `cli.py` (`apply-update`, `--updates-dir`, update lines in `status`), `sync.py` (`Agent.check_updates`), `installer/{release_manifest.py,tally-agent-update.cmd,SchoolOSTallyAgent.wxs,build.ps1}`, tests `apps/edge-agent/tests/test_updates.py` and `test_installer.py`; API `app/tally/{release.py,agent_release.json}`, the two routes in `app/tally/api.py`, `0142_f16_edge`, tests `tests/tally/test_updates_api.py`, `tests/tally/test_auto_update_migration.py`, `tests/deploy/test_tally_agent_msi_workflow.py`; web `features/tally/TallyConnectorScreen.tsx` (`UpdateLine`, `AutoUpdateSwitch`) and `tally.test.tsx`. Not built: the upload of the MSI and `release.json` to the release storage (needs an AWS role for the job), the release key pair itself (owner), an e2e step for the switch (the money journey's accountant cannot see devices).
 
+### 3.84 Ask and knowledge corrections (FR-KB-126..134) (wave A2-2; lead decision D107, PO to confirm)
+
+The wave A1 audit listed these findings in "Ask the school"; FR-KB-129..134 were found while one question's path was followed end to end.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-KB-126 | `search_my_conversations` MUST repeat an earlier answer that rests on a count, fee, task, certificate or aggregate source to a person who is still offered that tool with the same reach, exactly as the conversation history does, and only its question to anyone else (invariant 8). *(Lead decision D107, PO to confirm.)* | T |
+| FR-KB-127 | `GET /knowledge/verified-answers` MUST check visibility before it cuts the page: a page is full, or it is the last one, or 1,000 answers were read for it (then `next_cursor` says where to go on). *(Lead decision D107, PO to confirm.)* | T |
+| FR-KB-128 | Ingestion MUST mask a 12-digit number (PRV-015) that starts in one block and ends in the next: over a page break, paragraphs, a table header and its rows, or a table and the text after it, whatever chunk each part lands in; and `core.redaction` MUST mask one written in boxes (one digit per table cell, or cells of 4 and 8 digits) when those are all the digit cells in a row, it starts with 2-9 and it passes Verhoeff. *(Lead decision D107, PO to confirm.)* | T |
+| FR-KB-129 | An exact-repeat answer MUST be reused only on the IST day it was given: the model is told today's date, so "when is the next holiday?" has another answer after midnight. *(Lead decision D107, PO to confirm.)* | T |
+| FR-KB-130 | A statement MAY rest on several passages of one page, or several recorded values of one student field (one `sos://` source): the numbers of all of them support it, and the source chip shows the title of the passage it quotes. | T |
+| FR-KB-131 | When a document's stored answers are hard-deleted (owner decision 2026-10-01), later answers that were given one of them again by `search_my_conversations`, and so on, MUST be deleted too, with the summaries resting on them. | T |
+| FR-KB-132 | `list_documents` MUST never list a purpose that is never indexed (certificate PDFs included), and MUST read on past such files until the list is full (at most 1,000 documents). | T |
+| FR-KB-133 | Stopping an answer after its checked text arrived MUST leave it an answer (only the suggestions are skipped), as it is stored. | T |
+| FR-KB-134 | When a "remember that ..." note is not saved, the chat MUST show the API's fixed reply that says why (memory off, full, not the person's own work context, no check now), not the general "can't be answered from the school records" note. | T |
+
+*As built (wave A2-2, 2026-12-02):* `knowledge/tools/{conversations,registry,documents}.py`, `knowledge/service.py` (`list_verified_answers`), `knowledge/ingestion/clean.py`, `core/redaction.py` (rule 5), `knowledge/answer_cache.py`, `knowledge/answer.py`, `knowledge/gateway/citations.py`, `knowledge/repository.py` (`erase_answers_quoting`), `apps/web/src/features/ask/{chat,Turn}.tsx`. No migration, no contract change. Checked and left as it was: every prompt already says its input is data (now pinned for every version), and a document queued twice is indexed and read by AI once (pinned). Documents indexed before this release are masked again by one operator command (docs/10 §8).
+
 ### 3.87 Privacy, holds and audit: closing the audit's findings (FR-AUD-006, FR-DPDP-081, FR-DPDP-082, FR-ENQ-044, FR-BRF-016) (wave A2-5; lead decision D107, PO to confirm)
 
 | ID | Requirement | V |
