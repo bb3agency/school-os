@@ -268,7 +268,7 @@
       "changesWaiting": "Changes waiting for approval",
       "recentImports": "Recent imports",
       "gettingStartedTitle": "Getting started",
-      "gettingStartedBody": "Four steps to get your school ready. Each one opens the screen where you do it.",
+      "gettingStartedBody": "Two steps to bring your records in. Each one opens the screen where you do it.",
       "eyebrow": "Today at your school",
       "greeting": "Hello, {name}. Here is the work waiting for you.",
       "askAction": "Ask the school",
@@ -329,14 +329,6 @@
         "label": "Steps to get started",
         "startHere": "Start here:",
         "next": "Next:",
-        "structure": {
-          "title": "Set up academic years, classes and sections",
-          "body": "Records, registers and reports use this structure."
-        },
-        "users": {
-          "title": "Invite your office staff",
-          "body": "Each person signs in with their own account and gets a role."
-        },
         "import": {
           "title": "Import student records",
           "body": "Upload the admission register as an Excel or CSV file. You can undo an import for 24 hours."
@@ -515,18 +507,27 @@
           "none": "These roles give no permissions.",
           "areasLabel": "Areas and the number of permissions in each",
           "area": {
+            "admissions": "Admissions",
             "apaar": "APAAR consent",
             "attendance": "Attendance",
+            "attendance_eligibility": "Board attendance",
             "audit": "Audit log",
             "breakglass": "Support access",
+            "brief": "Weekly brief",
             "certificate": "Certificates",
             "circular": "Circulars",
+            "committees": "Committees",
+            "completeness": "Entry progress",
+            "compliance": "Compliance certificates",
+            "consent": "Parent consents",
+            "disclosure": "CBSE disclosure",
             "document": "Documents",
             "dq": "Data checks",
             "exam": "Exams",
             "export": "Exports",
             "fee": "Fees",
             "finance": "Finance",
+            "hpc": "Progress cards (HPC)",
             "import": "Imports",
             "insights": "Student insights",
             "kb": "Ask the school",
@@ -535,14 +536,23 @@
             "messaging": "WhatsApp messages",
             "notice": "Notices",
             "payments": "Online payments",
+            "privacy": "Privacy",
+            "ptm": "Parent-teacher meetings",
+            "readiness": "Portal calendar",
             "register": "Registers",
+            "report_card": "Report cards",
             "role": "Roles",
+            "session": "Own account",
+            "staff": "Staff register",
             "student": "Students",
+            "subject": "Subject teachers",
             "support": "Support tickets",
             "tally": "Tally",
             "task": "Tasks",
             "tenant": "School settings",
             "user": "Users",
+            "wellbeing": "Student wellbeing",
+            "year_result": "Year-end results",
             "other": "Other"
           }
         },
@@ -826,7 +836,7 @@
     "support": {
       "title": "Support",
       "ticketTitle": "Support ticket",
-      "description": "Ask SchoolOS for help. We reply here and by email.",
+      "description": "Ask SchoolOS for help. We reply here: open the ticket to read the answer.",
       "listTitle": "Your school's tickets",
       "listTitleOwn": "Tickets you opened",
       "ownOnlyNote": "You see the tickets you opened. The owner, principal and office admin see every ticket of the school.",
@@ -1203,7 +1213,12 @@
         "code": "Short code",
         "codeHint": "Lowercase letters, digits and hyphens, for example sri-saraswati. It cannot change later.",
         "boards": "Boards (optional)",
-        "boardsHint": "Comma-separated codes, for example CBSE, STATE_AP.",
+        "boardsHint": "Tick the boards this school prepares students for. Its board checks and protected exam windows follow them; the school can change them in its settings.",
+        "boardNames": {
+          "BSEAP": "AP State Board (SSC)",
+          "CBSE": "CBSE",
+          "CISCE": "CISCE (ICSE and ISC)"
+        },
         "deploymentMode": "Deployment",
         "sharedHint": "Runs on the shared SchoolOS platform in Mumbai. Suits most schools.",
         "dedicatedHint": "One isolated server for this school, with its own storage and keys. You get a heartbeat key for the host.",
@@ -1236,6 +1251,7 @@
       "submit": "Provision school",
       "submitting": "Provisioning…",
       "errorSummary": "{count, plural, one {# field needs attention} other {# fields need attention}}",
+      "reviewAddress": "Invoice address",
       "heartbeatTitle": "Store the heartbeat key",
       "heartbeatBody": "The dedicated host uses this key to sign its heartbeats. Put it in the host's parameter store as described in the runbook.",
       "heartbeatKey": "Heartbeat key",
@@ -1707,7 +1723,12 @@
       "turnOnTitle": "Turn on {key} for everyone?",
       "turnOffTitle": "Turn off {key} for everyone?",
       "turnOnBody": "Schools without their own override get this feature, within the rollout percentage. It applies within a minute.",
-      "turnOffBody": "Schools without their own override lose this feature. Schools forced on keep it. It applies within a minute."
+      "turnOffBody": "Schools without their own override lose this feature. Schools forced on keep it. It applies within a minute.",
+      "modules": {
+        "fees": "Fees and receipts",
+        "ask": "Written answers in Ask the school",
+        "tally": "Tally connector"
+      }
     },
     "fleet": {
       "title": "Fleet",
@@ -3536,7 +3557,7 @@
     "gstinStateMismatch": "The GSTIN must start with the state code (for Andhra Pradesh, 37).",
     "gstinPanMismatch": "Characters 3 to 12 of the GSTIN must be the PAN.",
     "invalidCode": "Use lowercase letters, digits and hyphens, starting with a letter (for example sri-saraswati).",
-    "invalidBoards": "List up to 8 board codes in capitals, separated by commas, for example CBSE, STATE_AP.",
+    "invalidBoards": "Choose from the boards listed.",
     "noSpaces": "Remove the spaces.",
     "priceNeedsReason": "A negotiated price needs a reason, and a reason needs a price.",
     "invalidSac": "Enter the six-digit SAC code, for example 998314.",
@@ -3648,6 +3669,8 @@
     "description": "You signed in, but no school has given you access.",
     "expiredTitle": "Was your invitation sent a while ago?",
     "expiredBody": "Invitations expire. Ask your school's office to send your invitation again, then choose \"Check again\".",
+    "newSchoolTitle": "Is your school new to SchoolOS?",
+    "newSchoolBody": "You can sign in once SchoolOS has switched your school on. Ask the person at SchoolOS who is setting it up, then choose \"Check again\".",
     "checkAgain": "Check again",
     "checking": "Checking…",
     "stillNone": "Still no access. Ask the office to send the invitation again.",
@@ -3936,7 +3959,7 @@
     "edit": {
       "statusOpen": "Change status",
       "statusTitle": "Change the record status",
-      "statusDescription": "Use “Left school” when a transfer certificate is issued and “Completed school” after the final year. Nothing else on the record changes.",
+      "statusDescription": "Use “Left school” when a transfer certificate is issued and “Completed school” after the final year. Nothing else on the record changes: end the enrolment under Class history too, or the student stays in the section's attendance and marks.",
       "status": "Status",
       "statusHint": "The status decides where the student appears in lists and registers.",
       "statusSubmit": "Save status",
@@ -5843,8 +5866,8 @@
       "classField": "Class",
       "nameField": "Section name",
       "nameHint": "Up to 16 characters, for example A or Rose.",
-      "editTitle": "Rename section {name} of {className}",
-      "editDescribe": "Rename section {name} of {className}",
+      "editTitle": "Change section {name} of {className}",
+      "editDescribe": "Change section {name} of {className}",
       "needYear": "Add an academic year first. Sections are set up for each academic year.",
       "needClass": "Add classes first, then add sections to them.",
       "colTeacher": "Class teacher",
@@ -6185,6 +6208,20 @@
         "en": "English",
         "te": "Telugu"
       }
+    },
+    "feesSwitch": {
+      "title": "Fees and receipts",
+      "description": "Fee heads, plans, counter receipts, dues and day close. Off until your school turns it on.",
+      "current": "Fees are",
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn fees on",
+      "turnOff": "Turn fees off",
+      "savedOn": "Fees are turned on. Open Fees in the menu to set up fee heads and plans.",
+      "savedOff": "Fees are turned off.",
+      "offNote": "Turning fees off hides the fee screens. Every receipt and record is kept.",
+      "waitingTitle": "Waiting for SchoolOS",
+      "waitingBody": "Your school has turned fees on, but SchoolOS has not opened them for your school yet. Open a ticket in Support to ask for it."
     }
   },
   "documents": {
@@ -11334,12 +11371,12 @@
       "nothingDue": "Nothing is due on this account now.",
       "nothingDueTitle": "Nothing to collect",
       "totalDue": "Total due now:",
-      "totalDueNow": "Total due now",
+      "totalDueNow": "Left to pay, all instalments",
       "paymentTitle": "Take the payment",
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Filled with the total due; type a smaller amount for a part payment. Advances are not taken.",
+      "amountHint": "Filled with everything left to pay, also instalments that are not due yet; type a smaller amount for a part payment. Advances are not taken.",
       "mode": "Paid by",
       "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI.",
       "chequeNumber": "Cheque number",
@@ -11449,7 +11486,8 @@
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
           "duplicate": "The same account is listed twice. Reload the counter and try again."
         }
-      }
+      },
+      "overdueNow": "Overdue now:"
     },
     "receipts": {
       "title": "Receipts",
@@ -11602,7 +11640,9 @@
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw your request",
       "withdrawConsequence": "The request is closed and nothing changes.",
-      "siblingRule": "Sibling concession: see who qualifies"
+      "siblingRule": "Sibling concession: see who qualifies",
+      "percentOf": "{percent}% of the charge",
+      "moreLines": "and {count} more"
     },
     "daily": {
       "title": "Daily collection",
@@ -11697,7 +11737,7 @@
       "headKind": "Kind",
       "headTaxable": "Taxable (GST)",
       "headTaxableHint": "A taxable head is never collected with a SchoolOS receipt.",
-      "noHeads": "No fee heads yet. Add the heads first, then make a plan.",
+      "noHeads": "Add the heads first, then make a plan.",
       "inactive": "not in use",
       "taxable": "taxable",
       "plansTitle": "Fee plans",
@@ -11774,7 +11814,12 @@
       "headTax": "GST",
       "headInUse": "Status",
       "exempt": "exempt",
-      "inUse": "In use"
+      "inUse": "In use",
+      "editDraft": "Edit draft",
+      "editTitle": "Change the draft {name}",
+      "stopEditing": "Close without saving",
+      "lateFlatRule": "Late fee: {amount} for each overdue instalment, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
+      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}."
     },
     "errors": {
       "addon_in_use": {
@@ -16958,7 +17003,8 @@
         "title": "The marks changed",
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
-    }
+    },
+    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them."
   },
   "policyTemplates": {
     "title": "Policy templates",

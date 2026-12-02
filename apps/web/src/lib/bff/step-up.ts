@@ -5,7 +5,7 @@ import type { SessionKind } from "./session-client";
  * and retries"; docs/07 §5.2).
  *
  * When the API answers 428 step_up_required, the BFF client asks the registered handler
- * (StepUpHost, mounted by the school layout) to confirm the user's identity. The host opens
+ * (StepUpHost, mounted by the school and platform layouts) to confirm the user's identity. The host opens
  * the BFF step-up route in a small window whose return address is `/step-up-complete`;
  * that page announces completion on a BroadcastChannel (same origin only). The client then
  * retries the original request once, with a fresh CSRF token. Nothing is written to browser
@@ -48,13 +48,19 @@ export class StepUpCancelledError extends Error {
 }
 
 /**
- * School-console step-up route that returns to the completion page (opened in its own
- * window): the staff route, or the support route for a SchoolOS support session (ADR-0023),
- * which must re-authenticate the operator, never start a staff sign-in. The platform admin
- * panel registers no handler and keeps the full-page step-up.
+ * Step-up route that returns to the completion page (opened in its own window): the staff
+ * route, the operator route of the platform admin panel, or the support route for a SchoolOS
+ * support session (ADR-0023), which must re-authenticate the operator, never start a staff
+ * sign-in.
  */
-export function stepUpWindowUrl(kind: "staff" | "support" = "staff"): string {
+const STEP_UP_ROUTES: Record<SessionKind, string> = {
+  staff: "/bff/auth/step-up",
+  operator: "/bff/auth/platform/step-up",
+  support: "/bff/auth/support/step-up",
+};
+
+export function stepUpWindowUrl(kind: SessionKind = "staff"): string {
   // No locale in any URL (ADR-0036 note): the window's language comes from the cookie.
-  const route = kind === "support" ? "/bff/auth/support/step-up" : "/bff/auth/step-up";
+  const route = STEP_UP_ROUTES[kind];
   return `${route}?next=${encodeURIComponent("/step-up-complete")}`;
 }

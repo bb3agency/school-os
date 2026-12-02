@@ -346,7 +346,7 @@ def provision_payload(plan_id: uuid.UUID, **overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
         "code": code,
         "school_name": "Synthetic Public School",
-        "boards": ["SSC"],
+        "boards": ["BSEAP"],
         "tier": "shared",
         "plan_id": str(plan_id),
         "owner": {

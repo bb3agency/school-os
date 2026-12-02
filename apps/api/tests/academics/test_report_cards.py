@@ -806,3 +806,19 @@ def test_FR_RC_053_a_remark_cannot_slip_in_while_the_batch_is_being_approved(own
     assert refused.code == "report_cards_approved"
     out = _run(own, ct, report_cards.remarks, own.ids["section_9a"], "T1")
     assert "Synthetic late remark." not in {r.remark for r in out.students}
+
+
+def test_FR_LIVE_013_no_attendance_line_when_nobody_marked_the_period(own: Any) -> None:
+    """A school that starts mid-year printed "0 days present" on every card of the first term."""
+
+    def attendance() -> Any:
+        with tenant_session(own.tenant_id, own.people["exam"].user_id) as db:
+            data = academics.report_card_data(db, own.ids["a1"], own.ids["section_9a"], "T1")
+        assert data is not None
+        return data.attendance
+
+    assert attendance() is None
+    S.record(own, "section_9a", {own.ids["a1"]: ["absent"]}, S.school_days(1))
+    after = attendance()
+    assert after is not None  # marked once, absent: zero days present is now true
+    assert after.present == 0

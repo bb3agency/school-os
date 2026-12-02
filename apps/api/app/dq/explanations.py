@@ -25,7 +25,7 @@ from importlib import resources
 from typing import Any, Final
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.textnorm import has_telugu
 
@@ -46,6 +46,7 @@ ROUTE_CODES: Final[tuple[str, ...]] = (
     "ROUTE-MARKS",  # FT-10 board marks pre-check (DQ-033)
     "ROUTE-CATALOGUE",  # FT-10 catalogue board codes (DQ-033)
     "ROUTE-SECOND-EXAM",  # FT-10 second exam list (DQ-034)
+    "ROUTE-DUPLICATE",  # FR-LIVE-008 the same child entered twice (DQ-008)
 )
 
 _IDENTIFIER: Final = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -121,12 +122,19 @@ class ExplanationCatalog(BaseModel):
     match_classes: dict[str, ExplanationText]
     routes: dict[str, ExplanationText]
     rules: dict[str, ExplanationText]
+    # What a rule checks, in words, for the list of checks and the rule filter (FR-LIVE-007): the
+    # rules' own texts are sentences about one finding, with {placeholders}.
+    rule_summaries: dict[str, ExplanationText] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _codes(self) -> ExplanationCatalog:
         _check_codes(self.match_classes, _MATCH_CODE)
         _check_codes(self.routes, _ROUTE_CODE)
         _check_codes(self.rules, _RULE_CODE)
+        _check_codes(self.rule_summaries, _RULE_CODE)
+        for code, text in self.rule_summaries.items():
+            if text.placeholders:
+                raise ValueError(f"{code}: a rule summary takes no placeholders")
         missing = [code for code in ROUTE_CODES if code not in self.routes]
         if missing:
             raise ValueError(f"missing correction routes: {missing}")
@@ -143,6 +151,10 @@ class ExplanationCatalog(BaseModel):
             if code in section:
                 return section[code]
         raise UnknownExplanation(code)
+
+    def summary(self, rule_key: str) -> ExplanationText:
+        """The rule's text without placeholders (its own text when that has none)."""
+        return self.rule_summaries.get(rule_key) or self.rules[rule_key]
 
     def render(self, code: str, language: Language | str, /, **params: str | int) -> str:
         """The sentence for ``code`` in ``language`` with every placeholder filled.

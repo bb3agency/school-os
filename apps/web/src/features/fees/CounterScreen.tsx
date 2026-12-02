@@ -335,6 +335,11 @@ function DuesPanel({ account }: { account: Account }) {
               value={account.totals.collectable}
               className="num text-2xl font-semibold whitespace-nowrap text-ink"
             />
+            {/* FR-LIVE-011: the total covers instalments whose due date is still ahead. */}
+            <span className="text-sm text-ink-muted">
+              {t("overdueNow")}{" "}
+              <Amount value={account.totals.overdue} className="num font-semibold text-ink" />
+            </span>
           </p>
           <Link
             href={`/fees/accounts/${account.id}`}

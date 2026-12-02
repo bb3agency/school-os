@@ -459,7 +459,9 @@ def confirm_offboarding_export(
 def get_offboarding_legal_holds(
     *,
     tenant_id: uuid.UUID,
-    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+    # A count the school's page reads when it opens: no fresh sign-in (FR-LIVE-002). With one, the
+    # page sent the operator to sign in again whenever the last sign-in was over 5 minutes old.
+    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard", step_up=False))],
 ) -> LegalHoldsOut:
     """How many legal holds the school has in force (FR-PLT-031; ADR-0059): a count only, read
     in the school's own session; never a hold, student or reason. ``blocks_deletion``: the

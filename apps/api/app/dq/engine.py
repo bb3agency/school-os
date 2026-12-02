@@ -262,6 +262,7 @@ def load_facts(
     enrolments = students.active_enrolments(session, student_ids)
     # ADR-0039 (FR-APC-006): parents who refused APAAR consent are never pushed to APAAR.
     refused = apaar.refused_student_ids(session, student_ids)
+    statuses = students.record_statuses(session, student_ids)
     years, sections, classes = _structure(session)
 
     def enrolment_fact(e: students.ActiveEnrolment) -> EnrolmentFact:
@@ -299,6 +300,7 @@ def load_facts(
             canonical=canon,
             enrolments=tuple(enrolment_fact(e) for e in enrolments.get(sid, ())),
             apaar_refused=sid in refused,
+            live=statuses.get(sid) in students.LIVE_STATUSES,
         )
     return facts
 
@@ -312,6 +314,7 @@ def _population(
     everyone = students.list_students_in_scope(session, system_context(tenant_id))
     others = [s for s in everyone if s not in in_scope]
     canonical = students.canonical_values(session, others, (*DUPLICATE_KEYS, apaar_key))
+    statuses = students.record_statuses(session, others)
     out: dict[uuid.UUID, StudentFacts] = {}
     for sid in others:
         canon = _canonical_facts(canonical.get(sid, {}))
@@ -322,6 +325,7 @@ def _population(
             student_id=sid,
             admission_no=canon["admission_no"].value if "admission_no" in canon else None,
             canonical=canon,
+            live=statuses.get(sid) in students.LIVE_STATUSES,
         )
     return out
 

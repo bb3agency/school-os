@@ -3,6 +3,7 @@ FR-DQ-006, docs/02 §5). No database: the engine tests cover loading and persist
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import json
 import sys
@@ -284,6 +285,16 @@ def test_DQ_008_possible_duplicate_is_raised_for_both_students() -> None:
     assert det(mine)["params"] == {"student": "2019/0101"}
     assert mine.severity.value == "high"
     assert mine.match_class == "INITIALS"
+
+
+def test_FR_LIVE_008_a_record_set_to_left_is_no_duplicate_any_more() -> None:
+    """The office ends a double entry by changing the extra record to "left": neither record
+    keeps the warning, whichever of them is checked."""
+    kept = CS.facts(values=identity(), admission_no="2019/0100")
+    extra = dataclasses.replace(CS.facts(values=identity(), admission_no="2019/0101"), live=False)
+    assert of(run(kept, population=[extra]), "DQ-008") == []
+    assert of(run(extra, population=[kept]), "DQ-008") == []
+    assert of(run(kept, extra), "DQ-008") == []
 
 
 def test_DQ_008_twins_and_strangers_are_not_duplicates() -> None:

@@ -29,10 +29,8 @@ import {
   DQ_KEYS,
   DQ_WRITE_INVALIDATES,
   profileLabel,
-  ruleText,
   useAttributes,
   useProfiles,
-  useRules,
 } from "./data";
 import { FindingStatusBadge, SeverityBadge, SourceChip } from "./parts";
 import {
@@ -172,7 +170,6 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
   const locale = useLocale();
   const api = useBffClient("staff");
   const can = useStaffCan();
-  const rules = useRules();
   const attributes = useAttributes();
   const profiles = useProfiles();
   const finding = useApiQuery(DQ_KEYS.finding(findingId), () =>
@@ -236,7 +233,9 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
       <PageHeader
         breadcrumb={[{ label: t("title"), href: "/findings" }, { label: data.rule_id }]}
         title={td("title", { rule: data.rule_id })}
-        description={ruleText(rules.data, data.rule_id, locale) ?? undefined}
+        description={
+          locale === "te" && data.explanation.te ? data.explanation.te : data.explanation.en
+        }
         badge={
           <span className="flex flex-wrap gap-2">
             <SeverityBadge severity={data.severity} />

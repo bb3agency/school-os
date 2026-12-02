@@ -704,6 +704,14 @@ class ApprovalItem(_Out):
     student_name: str | None
     class_section: str | None
     amount: Money | None
+    percent: Money | None = Field(
+        default=None, description="A percentage concession or sponsorship (``amount`` is null)."
+    )
+    lines: list[str] = Field(
+        default_factory=list,
+        description="The fee lines a concession or adjustment changes, for example "
+        "``Term 2 · Tuition fee`` (the school's own names; FR-LIVE-012).",
+    )
     summary_code: str
     reason: str
     requested_by: uuid.UUID

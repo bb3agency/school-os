@@ -4127,9 +4127,30 @@
             "title": "Kind",
             "type": "string"
           },
+          "lines": {
+            "description": "The fee lines a concession or adjustment changes, for example ``Term 2 \u00b7 Tuition fee`` (the school's own names; FR-LIVE-012).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
           "mine": {
             "title": "Mine",
             "type": "boolean"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A percentage concession or sponsorship (``amount`` is null).",
+            "title": "Percent"
           },
           "reason": {
             "title": "Reason",
@@ -57120,9 +57141,14 @@
           },
           "boards": {
             "items": {
+              "enum": [
+                "BSEAP",
+                "CBSE",
+                "CISCE"
+              ],
               "type": "string"
             },
-            "maxItems": 8,
+            "maxItems": 3,
             "title": "Boards",
             "type": "array"
           },

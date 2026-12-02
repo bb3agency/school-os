@@ -933,7 +933,7 @@ def test_FR_PLT_014_exam_window_needs_platform_owner(
         [
             {
                 "name": "SSC public exams",
-                "boards": ["SSC"],
+                "boards": ["BSEAP"],
                 "start": "2026-03-01",
                 "end": "2026-04-10",
             }
@@ -980,13 +980,13 @@ def test_AA_16_a_security_suspension_is_immediate_inside_an_exam_window(
         [
             {
                 "name": "SSC public exams",
-                "boards": ["SSC"],
+                "boards": ["BSEAP"],
                 "start": (today - dt.timedelta(days=3)).isoformat(),
                 "end": (today + dt.timedelta(days=3)).isoformat(),
             }
         ],
     )
-    assert billing.in_protected_window(["SSC"], today_ist()) == "SSC public exams"
+    assert billing.in_protected_window(["BSEAP"], today_ist()) == "SSC public exams"
     reason = "Security incident reported by the school"
     res = api.call("POST", f"/tenants/{tid}/suspend", engineer, json={"reason": reason})
     assert res.status_code == 200, res.text

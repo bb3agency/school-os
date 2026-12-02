@@ -1,7 +1,6 @@
 import type { ProvisionRequest } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
 import {
-  BOARD_PATTERN,
   TENANT_CODE_PATTERN,
   optionalDomain,
   optionalEmail,
@@ -38,20 +37,17 @@ export const STEP_FIELDS: Record<ProvisionStep, readonly string[]> = {
   review: [],
 };
 
+/**
+ * The boards SchoolOS has checks for (FR-TEN-020), the codes the school's own settings use. The
+ * wizard's tick boxes submit them as one comma-separated field.
+ */
+export const PROVISION_BOARDS = ["BSEAP", "CBSE", "CISCE"] as const;
+export type ProvisionBoard = (typeof PROVISION_BOARDS)[number];
+
 const boards = z
   .string()
-  .trim()
-  .transform((value) =>
-    value === ""
-      ? []
-      : value
-          .split(/[,\s]+/)
-          .filter(Boolean)
-          .map((board) => board.toUpperCase()),
-  )
-  .refine((list) => list.length <= 8 && list.every((board) => BOARD_PATTERN.test(board)), {
-    error: "invalidBoards",
-  });
+  .transform((value) => value.split(",").filter(Boolean))
+  .pipe(z.array(z.enum(PROVISION_BOARDS, { error: "invalidBoards" })));
 
 const base = z.object({
   school_name: text(200),

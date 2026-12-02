@@ -54,9 +54,10 @@ Reason = Annotated[
 TenantCode = Annotated[
     str, BeforeValidator(_nfc), StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,31}$")
 ]
-BoardCode = Annotated[
-    str, BeforeValidator(_nfc), StringConstraints(pattern=r"^[A-Z][A-Z0-9_]{1,15}$")
-]
+# The boards SchoolOS has profiles for (FR-TEN-020), the same codes as the school's own settings
+# (tenancy SupportedBoard; pinned by tests/platform/test_provision_boards.py). Any other code hid
+# every board check from the school and left it outside the protected exam windows.
+SupportedBoard = Literal["BSEAP", "CBSE", "CISCE"]
 PlanCode = Annotated[
     str, BeforeValidator(_nfc), StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{1,40}$")
 ]
@@ -821,7 +822,7 @@ class OwnerIn(In):
 class ProvisionIn(In):
     code: TenantCode
     school_name: Text200
-    boards: list[BoardCode] = Field(default_factory=list, max_length=8)
+    boards: list[SupportedBoard] = Field(default_factory=list, max_length=3)
     tier: Tier = "shared"
     custom_domain: Domain | None = None
     plan_id: uuid.UUID

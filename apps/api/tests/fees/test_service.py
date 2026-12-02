@@ -316,6 +316,34 @@ def test_FR_FEE_004_YF_03_second_revision_counts_the_first_revisions_adjustment(
     assert _line(_account(school, account_id), 1, setup.tui).due == D("1300.00")
 
 
+def test_FR_LIVE_010_a_plan_never_charges_a_student_marked_as_left(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The office marked a double entry as "Left school"; its enrolment was still running, and
+    applying the plan charged the record a year's fees."""
+    setup = F.ensure_setup(school)
+    gone, here = F.student(school, "section_9c"), F.student(school, "section_9c")
+    with admin_engine.begin() as conn:
+        conn.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": gone})
+    F.call(
+        school,
+        "accountant",
+        fees.apply_plan,
+        setup.plan_id,
+        PlanApplyIn(section_ids=[school.ids["section_9c"]]),
+    )
+    with tenant_session(school.tenant_id) as s:
+        charged = set(
+            s.scalars(
+                text(
+                    "SELECT student_id FROM fin.student_fee_accounts WHERE student_id = ANY(:ids)"
+                ),
+                {"ids": [gone, here]},
+            )
+        )
+    assert charged == {here}
+
+
 def test_US_2101_AC2_AC3_apply_is_idempotent_and_skips_past_instalments(school: Any) -> None:
     setup = F.ensure_setup(school)
     sid = F.student(school, "section_9c")

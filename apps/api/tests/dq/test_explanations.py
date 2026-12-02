@@ -22,6 +22,8 @@ from app.dq.explanations import (
     placeholders_of,
 )
 from app.dq.matching import MatchClass
+from app.dq.rules import load_rules
+from app.dq.service import rules_catalog
 
 PRD = Path(__file__).resolve().parents[4] / "docs" / "02-PRD.md"
 
@@ -109,6 +111,20 @@ def test_languages_must_share_placeholders(catalog: ExplanationCatalog) -> None:
     raw = _raw(catalog)
     raw["rules"]["DQ-007"]["te"] = "వయస్సు {n} అసాధారణంగా ఉంది."
     with pytest.raises(ValidationError, match="same placeholders"):
+        parse_catalog(raw)
+
+
+def test_FR_LIVE_007_every_rule_has_a_text_without_placeholders(
+    catalog: ExplanationCatalog,
+) -> None:
+    """What SchoolOS checks and the rule filter showed "Possible duplicate of {student}"."""
+    for rule in load_rules().values():
+        assert catalog.summary(rule.explanation_key).placeholders == frozenset(), rule.id
+    shown = [text for r in rules_catalog() for text in (r.explanation.en, r.explanation.te)]
+    assert not [text for text in shown if "{" in text]
+    raw = _raw(catalog)
+    raw["rule_summaries"]["DQ-008"] = {"en": "Of {student}.", "te": "{student} నకలు."}
+    with pytest.raises(ValidationError, match="takes no placeholders"):
         parse_catalog(raw)
 
 

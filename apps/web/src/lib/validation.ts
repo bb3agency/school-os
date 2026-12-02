@@ -13,7 +13,6 @@ export const EMAIL_PATTERN = /^[^@\s]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}$/;
 export const DOMAIN_PATTERN = /^([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/;
 export const TENANT_CODE_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 export const PLAN_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{1,40}$/;
-export const BOARD_PATTERN = /^[A-Z][A-Z0-9_]{1,15}$/;
 export const FLAG_KEY_PATTERN = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
 export const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,39}$/;
 export const HOST_REF_PATTERN = /^i-[0-9a-f]{8,17}$/;

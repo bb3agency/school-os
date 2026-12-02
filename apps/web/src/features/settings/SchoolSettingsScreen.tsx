@@ -20,6 +20,7 @@ import { CertificateFormatCard } from "@/features/certificates/CertificateFormat
 import { LetterheadCard } from "@/features/certificates/LetterheadCard";
 import { RemarkDraftsCard } from "@/features/report-cards/RemarkDraftsCard";
 import { BoardsCard } from "./BoardsCard";
+import { FeesSwitchCard } from "./FeesSwitchCard";
 import { ParentLanguageCard } from "./ParentLanguageCard";
 import { useFormDirty } from "./useFormDirty";
 import { known, schoolTone } from "@/features/status";
@@ -103,6 +104,8 @@ export function SchoolSettingsScreen() {
           saved={boardsSaved === tenant.data.version}
           onSaved={setBoardsSaved}
         />
+        {/* FR-FEE-001: the school's own switch for fees and receipts. */}
+        <FeesSwitchCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
         {/* US-2301, FR-LANG-001 (ADR-0044): the language parents receive. */}
         <ParentLanguageCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
         {/* US-1108, FR-CERT-013: what certificates print at the top and at the signature. */}

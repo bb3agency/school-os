@@ -74,6 +74,28 @@ describe("StepUpHost (ADR-0018, SEC-005)", () => {
     expect(open).toHaveBeenCalledWith("/bff/auth/support/step-up?next=%2Fstep-up-complete");
   });
 
+  it("an operator in the platform admin panel confirms in a window too (US-1301)", async () => {
+    stubSession(["Synthetica Operator"]);
+    const open = vi.fn(() => ({}) as Window);
+    const navigate = vi.fn();
+    renderWithIntl(<StepUpHost sessionKind="operator" open={open} navigate={navigate} />);
+    expect(stepUpHandler("staff")).toBeUndefined();
+    let answer: Promise<boolean> = Promise.resolve(false);
+    await act(async () => {
+      answer =
+        stepUpHandler("operator")?.("/bff/auth/platform/step-up?next=%2Fplatform%2Fprovision") ??
+        answer;
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Sign in again" }));
+    expect(open).toHaveBeenCalledWith("/bff/auth/platform/step-up?next=%2Fstep-up-complete");
+    announceComplete();
+    await expect(answer).resolves.toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(
+      vi.mocked(fetch).mock.calls.every(([url]) => String(url).endsWith("kind=operator")),
+    ).toBe(true);
+  });
+
   it("Cancel answers false (nothing is retried)", async () => {
     stubSession(["Office Clerk"]);
     renderWithIntl(<StepUpHost open={vi.fn()} navigate={vi.fn()} />);

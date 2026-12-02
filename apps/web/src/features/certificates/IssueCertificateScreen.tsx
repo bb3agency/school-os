@@ -418,7 +418,13 @@ function IssueForm({
                     suggestion={suggestion}
                     controlId={inputId(input.key)}
                     fieldLabel={inputLabel(input)}
-                    valueLabel={choice ? localLabel(choice, locale) : (suggestion?.value ?? "")}
+                    valueLabel={
+                      choice
+                        ? localLabel(choice, locale)
+                        : input.kind === "date"
+                          ? (formatDate(suggestion?.value) ?? "")
+                          : (suggestion?.value ?? "")
+                    }
                   />
                 </div>
               );
