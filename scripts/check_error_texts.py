@@ -33,6 +33,7 @@ from api_error_codes import ROOT, Codes, collect
 _HEADER = "the web sends this header itself; a person can't leave it out or mistype it"
 _SIGN_IN = "the BFF signs the person in again (or asks for the second step) and never shows it"
 _KEYS = "key management runs as a command on the server; no screen calls it"
+_OPERATOR_COMMAND = "bootstrap_operator, recover_operator and recover_owner run on the server"
 _LIST = "the page sizes, cursors and periods of these lists are the screen's own"
 
 # Problem codes no screen can show, and why.
@@ -54,6 +55,8 @@ PROGRAM_ONLY: dict[str, str] = {
     "key_versions_exhausted": _KEYS,
     "keys_remaining": _KEYS,
     "not_local": "local development only",
+    "operator_exists": _OPERATOR_COMMAND,
+    "operator_not_found": _OPERATOR_COMMAND,
     "operator_required": "every route behind it is an operator's; only a job could meet it",
     "purge_owner_missing": "a mistake in a release, caught by the deletion job's own tests",
     "session_ended": _SIGN_IN,
@@ -62,6 +65,7 @@ PROGRAM_ONLY: dict[str, str] = {
     "telugu_texts_unreviewed": "only with SOS_TELUGU_ENABLED on, which is hidden (ADR-0036)",
     "token_expired": _SIGN_IN,
     "unauthenticated": _SIGN_IN,
+    "use_console": _OPERATOR_COMMAND,
 }
 
 # Field codes no screen can show, and why.

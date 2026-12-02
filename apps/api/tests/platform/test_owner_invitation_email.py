@@ -362,7 +362,12 @@ def test_FR_PLT_002_operator_resend_emails_the_invited_owner_again(  # noqa: PLR
 def test_D62_owner_event_names_are_shared_and_the_hooks_are_registered() -> None:
     assert service.OWNER_INVITED_EVENT == tenant_audit.OWNER_INVITED == OWNER_EVENT
     assert service.OWNER_INVITE_RESENT_EVENT == tenant_audit.OWNER_INVITE_RESENT
-    assert {OWNER_EVENT, tenant_audit.OWNER_INVITE_RESENT} == tenant_audit.HOOKED_ACTIONS
+    assert {
+        OWNER_EVENT,
+        tenant_audit.OWNER_INVITE_RESENT,
+        tenant_audit.OWNER_RECOVERY_REQUESTED,  # FR-ACC-092: tests/platform/test_recovery.py
+        tenant_audit.OWNER_RECOVERY_DONE,
+    } == tenant_audit.HOOKED_ACTIONS
     assert service.queue_owner_invitation_email in audit.platform_event_hooks(OWNER_EVENT)
     assert service.queue_owner_invitation_resend in audit.platform_event_hooks(
         tenant_audit.OWNER_INVITE_RESENT

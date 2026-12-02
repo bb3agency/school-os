@@ -2236,6 +2236,10 @@
         "recovery_open": {
           "title": "Somebody already asked for this",
           "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        },
+        "email_missing": {
+          "title": "This operator has no e-mail address",
+          "body": "Invite them again with the address they use."
         }
       }
     },
@@ -2996,6 +3000,14 @@
         "two_step_off": {
           "title": "There is no authenticator to remove",
           "body": "They sign in with their password alone. If they forgot it, ask for a new password."
+        },
+        "busy": {
+          "title": "Many people are signing in",
+          "body": "Nothing has changed. Wait a few seconds, then confirm again."
+        },
+        "not_available": {
+          "title": "This owner has no sign-in name yet",
+          "body": "They set up their account with the link in their invitation. Send the invitation again."
         }
       }
     }

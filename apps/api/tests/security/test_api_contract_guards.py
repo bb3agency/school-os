@@ -585,6 +585,7 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.identity.auth_schemas.SupportTokensOut.refresh_token": "a support session's, to the BFF",
     # I1-5 (FR-ACC-092): read out to the owner by the second operator, once.
     "app.platform.schemas.OwnerCredentialOut.one_time_password": "works once, shown once",
+    "app.platform.schemas.RecoveryDoneOut.credential": "the one above, with its name and end",
     "app.platform.schemas.SchoolOwnerOut.has_password": "yes or no",
     "app.identity.auth_schemas.MfaSetupOut.secret": "authenticator secret, shown once at set-up",
     "app.tally.schemas.EnrolOut.secret": "device secret, returned once to the enrolling agent "
