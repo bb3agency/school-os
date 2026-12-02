@@ -167,7 +167,7 @@ class RequirePublicHandle:
             return value if isinstance(value, str) else None
         try:
             body = json.loads(await request.body() or b"null")
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError, RecursionError):
             return None
         value = body.get(self.param) if isinstance(body, dict) else None
         return value if isinstance(value, str) else None

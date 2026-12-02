@@ -82,6 +82,9 @@ PLATFORM_ROLES = (
 # back in an answer (invariant 4).
 AADHAAR = "23456789012" + verhoeff_check_digit("23456789012")
 AADHAAR_SPACED = f"{AADHAAR[:4]} {AADHAAR[4:8]} {AADHAAR[8:]}"
+# The one designed 503 a hostile body can reach: AI is off in this suite, and a memory the rules
+# can't judge alone is never kept unchecked (tests/knowledge/test_memory_api.py).
+UNAVAILABLE = {"POST /api/v1/knowledge/memories": "memory_check_unavailable"}
 TRACE_MARKERS = ("Traceback (most recent call last)", 'File "', "sqlalchemy.", "psycopg.")
 
 
@@ -567,7 +570,8 @@ def _build(draw: Callable[..., Any], op: Operation, fuzz: Fuzz, *, signed_in: bo
 
 def _check(op: Operation, built: Built, res: httpx.Response, *, signed_in: bool) -> None:
     where = f"{op.id} -> {built.method} {built.url[:200]}"
-    assert res.status_code < 500, f"{where}: {res.status_code} {res.text[:300]}"
+    if not (res.status_code == 503 and res.json().get("code") == UNAVAILABLE.get(op.id)):
+        assert res.status_code < 500, f"{where}: {res.status_code} {res.text[:300]}"
     body = res.text
     assert AADHAAR not in body, f"{where}: the Aadhaar-shaped input came back"
     assert AADHAAR_SPACED not in body, f"{where}: the Aadhaar-shaped input came back"

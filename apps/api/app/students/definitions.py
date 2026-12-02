@@ -202,40 +202,52 @@ def digits11_value(raw: str) -> str | None:
 def _typed_digits12(payload: Mapping[Any, Any], typed_keys: Collection[str]) -> bool:
     """A ``{attribute_key: <typed digits12 key>, value: <12 digits>}`` entry (ADR-0037)."""
     key, value = payload.get("attribute_key"), payload.get("value")
-    return key in typed_keys and isinstance(value, str) and digits12_value(value) is not None
+    return (
+        isinstance(key, str)
+        and key in typed_keys
+        and isinstance(value, str)
+        and digits12_value(value) is not None
+    )
 
 
-def find_full_aadhaar(
-    payload: object, path: str = "", *, typed_keys: Collection[str] = frozenset()
-) -> list[str]:
+type _Path = tuple[_Path | None, str]
+
+
+def _path_text(path: _Path | None) -> str:
+    keys: list[str] = []
+    while path is not None:
+        path, key = path
+        keys.append(key)
+    return ".".join(reversed(keys))
+
+
+def find_full_aadhaar(payload: object, *, typed_keys: Collection[str] = frozenset()) -> list[str]:
     """Paths of all strings/integers in a JSON-like payload that contain a full Aadhaar number.
 
     ``typed_keys`` (:func:`typed_digits12_keys`, student routes only): the ``value`` of an entry
     whose ``attribute_key`` is one of them is skipped when it is exactly 12 digits, so a typed
     APAAR ID is not refused (FR-STU-015). Its ``attribute_key`` and every other field are still
-    scanned.
+    scanned. No recursion: a body may be nested as deeply as the JSON parser allows (NFR-SEC-009).
     """
     found: list[str] = []
-    if isinstance(payload, bool) or payload is None:
-        return found
-    if isinstance(payload, str | int):
-        if is_full_aadhaar(str(payload)):
-            found.append(path or "body")
-    elif isinstance(payload, Mapping):
-        skip_value = bool(typed_keys) and _typed_digits12(payload, typed_keys)
-        for key, value in payload.items():
-            if skip_value and key == "value":
-                continue
-            found.extend(
-                find_full_aadhaar(
-                    value, f"{path}.{key}" if path else str(key), typed_keys=typed_keys
-                )
-            )
-    elif isinstance(payload, Sequence):
-        for i, value in enumerate(payload):
-            found.extend(
-                find_full_aadhaar(value, f"{path}.{i}" if path else str(i), typed_keys=typed_keys)
-            )
+    # A path is a chain of (parent, key), written out only for what is reported.
+    todo: list[tuple[object, _Path | None]] = [(payload, None)]
+    while todo:
+        value, path = todo.pop()
+        if isinstance(value, bool) or value is None:
+            continue
+        if isinstance(value, str | int):
+            if is_full_aadhaar(str(value)):
+                found.append(_path_text(path) or "body")
+        elif isinstance(value, Mapping):
+            skip_value = bool(typed_keys) and _typed_digits12(value, typed_keys)
+            todo += [
+                (v, (path, str(k)))
+                for k, v in reversed(list(value.items()))
+                if not (skip_value and k == "value")
+            ]
+        elif isinstance(value, Sequence):
+            todo += [(value[i], (path, str(i))) for i in reversed(range(len(value)))]
     return found
 
 
