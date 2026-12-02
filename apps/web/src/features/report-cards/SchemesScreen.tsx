@@ -1,21 +1,25 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { FileField } from "@/components/form/FileField";
+import { NumberField } from "@/components/form/NumberField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input, TextField } from "@/components/ui/Input";
+
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Select, SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Toggle } from "@/components/ui/Toggle";
 import { NoYearNote } from "@/features/academic-structure/NoYearNote";
 import { useStructureLists } from "@/features/academic-structure/data";
+import { extensionOf, uploadDocument, UploadError, useUploadKeys } from "@/features/imports/upload";
 import { LoadGate } from "@/features/insights/parts";
+import { existingDocumentId } from "@/lib/api-errors";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import {
@@ -36,7 +40,8 @@ import {
   type Exam,
 } from "./data";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The API's own limit (`report_cards.logo_max_bytes`), said before the upload. */
+const LOGO_BYTES = 256 * 1024;
 
 /**
  * FT-03 assessment scheme settings (FR-MRK-041..FR-MRK-043, FR-MRK-048) and the FT-04
@@ -154,17 +159,16 @@ function ClassRow({
           <div className="flex flex-wrap gap-4">
             {scheme.components.map((c) => (
               <div key={c.key} className="w-40">
-                <TextField
+                <NumberField
                   label={c.name}
                   hint={t("bounds", { min: c.min_weight, max: c.max_weight })}
-                  inputMode="numeric"
+                  unit="%"
+                  min={c.min_weight}
+                  max={c.max_weight}
                   value={String(weights[c.key] ?? "")}
                   disabled={c.min_weight === c.max_weight}
-                  onChange={(event) =>
-                    setWeights((w) => ({
-                      ...w,
-                      [c.key]: Number.parseInt(event.target.value || "0", 10) || 0,
-                    }))
+                  onValueChange={(value) =>
+                    setWeights((w) => ({ ...w, [c.key]: Number.parseInt(value || "0", 10) || 0 }))
                   }
                 />
               </div>
@@ -275,50 +279,92 @@ function SettingsForm({ data }: { data: CardSettings }) {
   const t = useTranslations("reportCards.settings");
   const api = useBffClient("staff");
   const [rank, setRank] = useState(data.print_rank);
-  const [logo, setLogo] = useState(data.logo_document_id ?? "");
-  const logoOk = logo.trim() === "" || UUID.test(logo.trim());
+  const [file, setFile] = useState<File | null>(null);
+  const [remove, setRemove] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const uploadKeys = useUploadKeys();
+  const formRef = useRef<HTMLFormElement>(null);
+  const check = (chosen: File | undefined): string | null =>
+    !chosen
+      ? null
+      : !["png", "jpg", "jpeg"].includes(extensionOf(chosen.name))
+        ? t("logoType")
+        : chosen.size > LOGO_BYTES
+          ? t("logoSize")
+          : null;
+  /** The picture goes to Documents (purpose "other"); the same picture again is used as it is. */
+  async function logoId(): Promise<string | null> {
+    if (!file) return remove ? null : (data.logo_document_id ?? null);
+    try {
+      const id = await uploadDocument(api, file, "other", { keys: uploadKeys.keys({ file }) });
+      uploadKeys.succeeded();
+      return id;
+    } catch (failure) {
+      const existing = existingDocumentId(failure);
+      if (existing) return existing;
+      uploadKeys.failed(failure);
+      throw failure;
+    }
+  }
   const save = useApiMutation(
-    () =>
-      saveCardSettings(
-        api,
-        { print_rank: rank, logo_document_id: logo.trim() === "" ? null : logo.trim() },
-        data.version,
-      ),
+    async () =>
+      saveCardSettings(api, { print_rank: rank, logo_document_id: await logoId() }, data.version),
     { invalidate: [RC_KEYS.settings] },
   );
+  const dirty = rank !== data.print_rank || file !== null || remove;
   return (
     <Card title={t("title")} description={t("body")}>
-      <div className="max-w-xl space-y-4">
+      <form
+        ref={formRef}
+        noValidate
+        className="max-w-xl space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const wrong = check(file ?? undefined);
+          setProblem(wrong);
+          if (!wrong && !save.isPending) save.mutate(undefined);
+        }}
+      >
         <Toggle
           label={t("rank")}
           description={t("rankHint")}
           checked={rank}
           onCheckedChange={setRank}
         />
-        <div>
-          <label htmlFor="report-card-logo" className="block text-sm font-semibold">
-            {t("logo")}
-          </label>
-          <Input
-            id="report-card-logo"
-            value={logo}
-            aria-invalid={!logoOk || undefined}
-            aria-describedby="report-card-logo-hint"
-            onChange={(event) => setLogo(event.target.value)}
-          />
-          <p id="report-card-logo-hint" className="mt-1 text-sm text-ink-muted">
-            {logoOk ? t("logoHint") : t("logoInvalid")}
-          </p>
-        </div>
-        <ApiErrorAlert error={save.error} />
-        <Button
-          onClick={() => save.mutate(undefined)}
-          disabled={!logoOk || save.isPending}
-          loading={save.isPending}
-        >
+        {data.logo_document_id ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <p className="text-ink">{remove ? t("logoGoes") : t("logoSet")}</p>
+            <Button variant="ghost" size="sm" onClick={() => setRemove(!remove)}>
+              {remove ? t("logoKeep") : t("logoRemove")}
+            </Button>
+          </div>
+        ) : null}
+        <FileField
+          name="logo"
+          label={data.logo_document_id ? t("logoReplace") : t("logo")}
+          hint={t("logoHint")}
+          title={t("logoDrop")}
+          accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+          disabled={save.isPending}
+          check={([chosen]) => check(chosen)}
+          error={problem ?? undefined}
+          onFiles={([chosen]) => {
+            setFile(chosen ?? null);
+            setProblem(null);
+            if (chosen) setRemove(false);
+          }}
+        />
+        {save.error instanceof UploadError ? (
+          <Alert tone="danger" live>
+            {t("logoUpload")}
+          </Alert>
+        ) : (
+          <ApiErrorAlert error={save.error} />
+        )}
+        <Button type="submit" disabled={!dirty || save.isPending} loading={save.isPending}>
           {t("save")}
         </Button>
-      </div>
+      </form>
     </Card>
   );
 }

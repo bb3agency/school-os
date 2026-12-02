@@ -17738,7 +17738,7 @@
   "ptm": {
     "nav": "Parent-teacher meetings",
     "title": "Parent-teacher meetings",
-    "description": "Plan the term's meeting, give each family a slot, invite them on WhatsApp and print each section's pack.",
+    "description": "Give each family a time, invite them on WhatsApp and note who came.",
     "meeting": "Meeting",
     "planButton": "Plan a meeting",
     "noPermissionTitle": "You cannot see parent-teacher meetings",
@@ -17757,7 +17757,6 @@
     "emptyBody": "When the office plans a meeting for your section it shows here.",
     "emptyBodyManage": "Plan the term's meeting: choose the date, the time and the sections.",
     "meetingDescription": "{date}, {from} to {to}, {minutes} minutes per family. Report cards for {period}.",
-    "sectionCounts": "{slots} of {students} with a slot · {came} came · {missed} did not come",
     "chooseSection": "Section",
     "sectionPlaceholder": "Choose a section",
     "periods": {
@@ -17984,12 +17983,21 @@
       },
       "confirm": "{count, plural, one {Send # message} other {Send # messages}}",
       "consequence": "Each family gets one message now or after quiet hours. Sent messages cannot be taken back."
+    },
+    "counts": {
+      "label": "How far the meeting is",
+      "slots": "With a slot",
+      "of": "{count, number} of {total, number}",
+      "came": "Came",
+      "missed": "Did not come",
+      "bySection": "Section by section",
+      "section": "Section"
     }
   },
   "reportCards": {
     "nav": "Report cards",
     "title": "Report cards",
-    "description": "Term and annual results computed from the marks, the class teacher's remarks, and the printed report cards of each section.",
+    "description": "A section's results, the class teacher's remarks and the printed cards.",
     "schemesLink": "Assessment schemes",
     "noAccessTitle": "Report cards are not part of your role",
     "noAccessBody": "Ask the principal if you need to see results or report cards.",
@@ -18019,7 +18027,10 @@
       "student": "Student",
       "overall": "Overall",
       "unnamed": "Name not recorded",
-      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed."
+      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed.",
+      "gradesTitle": "Children by overall grade",
+      "grade": "Grade",
+      "students": "Children"
     },
     "remarks": {
       "title": "Remarks for {section}",
@@ -18053,7 +18064,11 @@
         "fromAi": "Suggested draft (AI, check before use)",
         "fromPhraseBank": "Suggested draft (phrase bank)",
         "use": "Use this draft for {name}"
-      }
+      },
+      "show": "Show",
+      "showAll": "All ({count, number})",
+      "showMissing": "Without a remark ({count, number})",
+      "written": "{written, number} of {total, number} written"
     },
     "draftSetting": {
       "title": "Draft remarks on report cards",
@@ -18119,7 +18134,9 @@
         "queued": "Being made",
         "ready": "Ready",
         "failed": "Failed"
-      }
+      },
+      "pdfsMaking": "Making the PDFs",
+      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now."
     },
     "schemes": {
       "title": "Assessment schemes",
@@ -18161,10 +18178,18 @@
       "body": "These apply to report cards generated from now on.",
       "rank": "Print each student's rank in the section",
       "rankHint": "Off by default. Ranking children publicly is discouraged; turn it on only if your school decided to.",
-      "logo": "Logo document ID",
-      "logoHint": "Upload a PNG or JPEG of at most 256 KB under Documents (purpose: other) and paste its ID here. Leave empty for no logo.",
-      "logoInvalid": "That is not a document ID. Copy it from the document's page.",
-      "save": "Save settings"
+      "logo": "School logo",
+      "logoHint": "PNG or JPG, up to 256 KB. It is printed at the top of every card.",
+      "save": "Save settings",
+      "logoReplace": "Another school logo",
+      "logoDrop": "Choose the logo, or drag it here",
+      "logoType": "Choose a PNG or JPG picture.",
+      "logoSize": "The picture is larger than 256 KB. Make it smaller and try again.",
+      "logoSet": "A logo is printed on the cards.",
+      "logoGoes": "The logo is taken off when you save.",
+      "logoRemove": "Take the logo off",
+      "logoKeep": "Keep the logo",
+      "logoUpload": "The picture could not be uploaded or did not pass the virus check. Try again, or use another file."
     },
     "share": {
       "title": "Share with parents",

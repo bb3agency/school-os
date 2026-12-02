@@ -11,10 +11,13 @@ import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { FoldCard } from "@/components/ui/FoldCard";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select, SelectField } from "@/components/ui/Select";
+import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { LoadGate } from "@/features/subjects/LoadGate";
 import { exportRefetchInterval, startDownload } from "@/features/exports/data";
 import {
@@ -50,6 +53,7 @@ import {
   saveSlots,
   sendCancellation,
   sendInvites,
+  totals,
   updateEvent,
   useInviteLog,
   usePtmEvent,
@@ -449,7 +453,8 @@ function CancellationPanel({ event }: { event: PtmEvent }) {
  */
 const ticksDraftSchema = z.record(z.string().regex(UUID_PATTERN), z.enum(["unset", "yes", "no"]));
 
-const CAME_OPTIONS: readonly Came[] = ["unset", "yes", "no"];
+/** The two answers first; "Not marked" last, to take one back. */
+const CAME_OPTIONS: readonly Came[] = ["yes", "no", "unset"];
 type SaveKind = "slots" | "times" | "ticks";
 
 function SectionPanel({
@@ -558,17 +563,37 @@ function SectionPanel({
       key: "student",
       stack: "title",
       header: t("colStudent"),
-      cell: (s) => (
-        <span className="flex flex-col">
-          <span className="font-semibold break-words">{s.full_name ?? t("noName")}</span>
-          <span className="num text-xs text-ink-muted">
-            {t("rollAdmission", { roll: s.roll_no ?? "-", admission: s.admission_no ?? "-" })}
+      cell: (s) => {
+        const child = (
+          <span className="flex min-w-0 flex-col">
+            <span className="font-semibold break-words">{s.full_name ?? t("noName")}</span>
+            <span className="num text-xs text-ink-muted">
+              {t("rollAdmission", { roll: s.roll_no ?? "-", admission: s.admission_no ?? "-" })}
+            </span>
           </span>
-        </span>
-      ),
+        );
+        if (!narrow) return child;
+        // At the table on the day: whose turn it is, who comes, and the two answers under it.
+        return (
+          <span className="flex gap-3">
+            <span className="num w-16 shrink-0 text-sm font-semibold">
+              {s.starts_at ? formatSlot(s.starts_at) : t("noSlot")}
+            </span>
+            <span className="min-w-0">
+              {child}
+              <span className="block text-sm">
+                {s.guardians.length === 0
+                  ? t("noGuardian")
+                  : s.guardians.map((g) => `${g.name} (${g.relationship})`).join(", ")}
+              </span>
+            </span>
+          </span>
+        );
+      },
     },
     {
       key: "guardians",
+      stack: "hidden",
       header: t("colGuardians"),
       cell: (s) =>
         s.guardians.length === 0 ? (
@@ -581,6 +606,7 @@ function SectionPanel({
     },
     {
       key: "slot",
+      stack: section.can_manage && event.status === "planned" ? "field" : "hidden",
       header: t("colSlot"),
       cell: (s) =>
         section.can_manage && event.status === "planned" ? (
@@ -602,28 +628,20 @@ function SectionPanel({
     },
     {
       key: "came",
+      stack: "actions",
       header: t("colCame"),
       cell: (s) =>
         section.can_mark && open && s.slot_id ? (
-          narrow ? (
-            // One tap per family on a phone; the list needed two and a scroll.
-            <SegmentedControl
-              legend={t("cameFor", { name: s.full_name ?? "-" })}
-              name={`came-${s.student_id}`}
-              block
-              className="w-full"
-              value={ticks[s.student_id] ?? cameOf(s.attended)}
-              onValueChange={(value) => choose(s.student_id, value as Came)}
-              options={CAME_OPTIONS.map((value) => ({ value, label: t(`came.${value}`) }))}
-            />
-          ) : (
-            <Select
-              aria-label={t("cameFor", { name: s.full_name ?? "-" })}
-              value={ticks[s.student_id] ?? cameOf(s.attended)}
-              options={CAME_OPTIONS.map((value) => ({ value, label: t(`came.${value}`) }))}
-              onChange={(e) => choose(s.student_id, e.target.value as Came)}
-            />
-          )
+          // One tap or click per family; a list needed two and a scroll.
+          <SegmentedControl
+            legend={t("cameFor", { name: s.full_name ?? "-" })}
+            name={`came-${s.student_id}`}
+            size="sm"
+            block={false}
+            value={ticks[s.student_id] ?? cameOf(s.attended)}
+            onValueChange={(value) => choose(s.student_id, value as Came)}
+            options={CAME_OPTIONS.map((value) => ({ value, label: t(`came.${value}`) }))}
+          />
         ) : (
           <span className="text-sm">{t(`came.${cameOf(s.attended)}`)}</span>
         ),
@@ -633,30 +651,6 @@ function SectionPanel({
   const withoutSlot = section.students.filter((s) => s.slot_id === null).length;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        {section.can_manage && event.status === "planned" ? (
-          <Button
-            variant={withoutSlot > 0 ? "primary" : "secondary"}
-            size="sm"
-            loading={pending === "slots"}
-            disabled={pending !== null}
-            onClick={() =>
-              void run("slots", () =>
-                makeSlots(
-                  api,
-                  event.id,
-                  section.section_id,
-                  false,
-                  intent.next({ id: event.id, section: section.section_id }),
-                ),
-              )
-            }
-          >
-            {pending === "slots" ? tc("working") : t("makeSlots", { count: withoutSlot })}
-          </Button>
-        ) : null}
-        <PackButton ptmId={event.id} sectionId={section.section_id} />
-      </div>
       {section.can_mark && !open && event.status === "planned" ? (
         <p className="text-sm text-ink-muted">
           {t("tickFromDay", { day: formatDate(event.held_on) ?? "" })}
@@ -679,6 +673,32 @@ function SectionPanel({
         stacked
         caption={t("caption", { section: section.label })}
         captionHidden
+        toolbar={
+          <>
+            {section.can_manage && event.status === "planned" ? (
+              <Button
+                variant={withoutSlot > 0 ? "primary" : "secondary"}
+                size="sm"
+                loading={pending === "slots"}
+                disabled={pending !== null}
+                onClick={() =>
+                  void run("slots", () =>
+                    makeSlots(
+                      api,
+                      event.id,
+                      section.section_id,
+                      false,
+                      intent.next({ id: event.id, section: section.section_id }),
+                    ),
+                  )
+                }
+              >
+                {pending === "slots" ? tc("working") : t("makeSlots", { count: withoutSlot })}
+              </Button>
+            ) : null}
+            <PackButton ptmId={event.id} sectionId={section.section_id} />
+          </>
+        }
         columns={columns}
         state={{ status: "ready", data: section.students }}
         rowKey={(s) => s.student_id}
@@ -785,6 +805,57 @@ function CancelDialog({ event, onClose }: { event: PtmEvent; onClose: () => void
   );
 }
 
+/** How far the meeting is, and section by section when there are several. */
+function MeetingCounts({ event }: { event: PtmEvent }) {
+  const t = useTranslations("ptm.counts");
+  const tc = useTranslations("common");
+  const sum = totals(event.sections);
+  const missed = event.sections.reduce((total, s) => total + s.did_not_come, 0);
+  return (
+    <>
+      <MetricRow
+        label={t("label")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          {
+            id: "slots",
+            label: t("slots"),
+            value: t("of", { count: sum.slots, total: sum.students }),
+          },
+          { id: "came", label: t("came"), value: String(sum.came) },
+          { id: "missed", label: t("missed"), value: String(missed) },
+        ]}
+      />
+      {event.sections.length > 1 ? (
+        <FoldCard title={t("bySection")}>
+          <TableScroll label={t("bySection")}>
+            <Table density="compact">
+              <THead>
+                <Tr>
+                  <Th>{t("section")}</Th>
+                  <Th numeric>{t("slots")}</Th>
+                  <Th numeric>{t("came")}</Th>
+                  <Th numeric>{t("missed")}</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {event.sections.map((s) => (
+                  <Tr key={s.section_id}>
+                    <Td>{s.label}</Td>
+                    <Td numeric>{t("of", { count: s.slots, total: s.students })}</Td>
+                    <Td numeric>{s.came}</Td>
+                    <Td numeric>{s.did_not_come}</Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          </TableScroll>
+        </FoldCard>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * One parent-teacher meeting (wave F7; FR-PTM-009..FR-PTM-025, FR-PTM-030): pick a section to
  * make and move slots, tick who came from the meeting day and download the section's pack; the
@@ -840,25 +911,9 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
       <LoadGate data={event}>
         {(e) => (
           <div className="space-y-5">
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {e.sections.map((s) => (
-                <div
-                  key={s.section_id}
-                  className="rounded-md border border-border-soft bg-surface p-3"
-                >
-                  <dt className="text-sm font-semibold">{s.label}</dt>
-                  <dd className="num text-sm text-ink-muted">
-                    {t("sectionCounts", {
-                      slots: s.slots,
-                      students: s.students,
-                      came: s.came,
-                      missed: s.did_not_come,
-                    })}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <InvitePanel event={e} canSend={can(PTM_PERM.send)} />
+            <MeetingCounts event={e} />
+            {/* From the meeting day on, who came is the work; inviting is over. */}
+            {meetingOpen(e) ? null : <InvitePanel event={e} canSend={can(PTM_PERM.send)} />}
             {e.status === "cancelled" && can(PTM_PERM.send) ? (
               <CancellationPanel event={e} />
             ) : null}
@@ -878,6 +933,7 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
             {sectionId ? (
               <SectionView event={e} sectionId={sectionId} onUnsaved={onUnsaved} />
             ) : null}
+            {meetingOpen(e) ? <InvitePanel event={e} canSend={can(PTM_PERM.send)} /> : null}
             {cancelling ? <CancelDialog event={e} onClose={() => setCancelling(false)} /> : null}
           </div>
         )}

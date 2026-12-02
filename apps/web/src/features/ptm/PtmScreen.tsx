@@ -3,6 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
+import { MultiSelect } from "@/components/form/MultiSelect";
+import { NumberField } from "@/components/form/NumberField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
@@ -12,6 +15,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formList } from "@/lib/forms";
@@ -37,6 +41,7 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
   const api = useBffClient("staff");
   const router = useRouter();
   const { sections, loading } = useCurrentSections();
+  const schoolDays = useSchoolDays();
   return (
     <ActionDialog
       open
@@ -75,20 +80,19 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
             error={errors.period}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("date")}
               name="held_on"
-              type="date"
               error={errors.held_on}
               required
+              {...schoolDays}
             />
-            <TextField
+            <NumberField
               label={t("slotMinutes")}
               name="slot_minutes"
-              type="number"
-              inputMode="numeric"
               min={5}
               max={60}
+              step={5}
               defaultValue="10"
               error={errors.slot_minutes}
             />
@@ -109,30 +113,14 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
               required
             />
           </div>
-          <fieldset className="space-y-2" aria-describedby="ptm-sections-hint">
-            <legend className="text-sm font-semibold text-ink">{t("sections")}</legend>
-            <p id="ptm-sections-hint" className="text-sm text-ink-muted">
-              {loading ? t("loadingSections") : t("sectionsHint")}
-            </p>
-            <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-3">
-              {sections.map((s) => (
-                <label key={s.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="section_ids"
-                    value={s.id}
-                    className="size-4 accent-primary"
-                  />
-                  <span>{s.label}</span>
-                </label>
-              ))}
-            </div>
-            {errors.section_ids ? (
-              <p className="text-sm text-danger-ink" role="alert">
-                {errors.section_ids}
-              </p>
-            ) : null}
-          </fieldset>
+          <MultiSelect
+            label={t("sections")}
+            name="section_ids"
+            hint={loading ? t("loadingSections") : t("sectionsHint")}
+            options={sections.map((s) => ({ value: s.id, label: s.label }))}
+            disabled={loading}
+            error={errors.section_ids}
+          />
           <p className="text-sm text-ink-muted">{t("noBooking")}</p>
         </div>
       )}

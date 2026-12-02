@@ -331,6 +331,8 @@ export const SCHOOL_AREAS = {
     "common",
     "entryRecovery",
     "errors",
+    "formKit.files",
+    "formKit.number",
     "insights",
     "messaging.log.reasons",
     "reportCards",
@@ -341,7 +343,19 @@ export const SCHOOL_AREAS = {
   // ADR-0066 holistic progress cards: the section picker comes from insights.
   hpc: ["common", "entryRecovery", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   // Wave F7 (FR-PTM-030): parent-teacher meetings.
-  ptm: ["common", "entryRecovery", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
+  ptm: [
+    "common",
+    "entryRecovery",
+    "errors",
+    "findings",
+    "formKit.choose",
+    "formKit.date",
+    "formKit.number",
+    "ptm",
+    "school.nav",
+    "ui",
+    "validation",
+  ],
   // ADR-0067 (FR-STF-039): the staff register; trainings pick a policy from the library.
   "staff-register": ["common", "errors", "school.nav", "staffRegister", "ui", "validation"],
   "register-photos": [

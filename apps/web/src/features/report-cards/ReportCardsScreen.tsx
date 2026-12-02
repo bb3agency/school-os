@@ -10,6 +10,9 @@ import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
+import { JobProgress } from "@/components/ui/JobProgress";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { BarList } from "@/components/charts/BarList";
 import { Textarea } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
@@ -96,7 +99,7 @@ export function ReportCardsScreen() {
         </Alert>
       ) : (
         <>
-          <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+          <div className="grid max-w-2xl grid-cols-2 items-end gap-3 sm:gap-4">
             <YearPicker
               value={year}
               wholeSchool={can([RC_PERM.generate, RC_PERM.structure])}
@@ -187,84 +190,167 @@ export function ReportCardsScreen() {
 
 function ResultsTable({ data }: { data: SectionResults }) {
   const t = useTranslations("reportCards.results");
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const grades = gradeCounts(data.students);
   if (data.students.length === 0) {
     return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
   }
   const unlocked = data.exams.filter((e) => !e.locked).length;
   return (
-    <Card
-      title={t("title", { section: data.section.label })}
-      description={t("description", { scheme: data.scheme_name ?? "" })}
-    >
-      <div className="space-y-4">
-        {unlocked > 0 ? (
-          <Alert tone="warning" title={t("unlockedTitle", { count: unlocked })}>
-            {t("unlockedBody")}
-          </Alert>
-        ) : null}
-        {data.unlinked_papers > 0 ? (
-          <Alert tone="info" title={t("unlinkedTitle", { count: data.unlinked_papers })}>
-            {t("unlinkedBody")}
-          </Alert>
-        ) : null}
-        <TableScroll label={t("tableLabel", { section: data.section.label })}>
-          <Table>
-            <THead>
-              <Tr>
-                <Th>{t("roll")}</Th>
-                <Th>{t("student")}</Th>
-                {data.subjects.map((s) => (
-                  <Th key={s.id} numeric>
-                    <abbr title={s.name} className="no-underline">
-                      {s.code}
-                    </abbr>
-                  </Th>
-                ))}
-                <Th numeric>{t("overall")}</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {data.students.map((row) => {
-                const bySubject = new Map(row.results.map((r) => [r.subject_id, r]));
-                return (
-                  <Tr key={row.student.student_id}>
-                    <Td>
-                      <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
-                    </Td>
-                    <Td>{row.student.full_name ?? t("unnamed")}</Td>
-                    {data.subjects.map((s) => {
-                      const r = bySubject.get(s.id);
-                      return (
-                        <Td key={s.id} numeric>
-                          {r ? (
-                            <>
-                              <span className="num block">{resultPercent(r.percent)}</span>
-                              <span className="block text-xs text-ink-muted">{r.grade ?? ""}</span>
-                            </>
-                          ) : (
-                            "—"
-                          )}
-                        </Td>
-                      );
-                    })}
-                    <Td numeric>
-                      <span className="num block font-semibold">
+    <div className="space-y-5">
+      <Card
+        title={t("title", { section: data.section.label })}
+        description={t("description", { scheme: data.scheme_name ?? "" })}
+      >
+        <div className="space-y-4">
+          {unlocked > 0 ? (
+            <Alert tone="warning" title={t("unlockedTitle", { count: unlocked })}>
+              {t("unlockedBody")}
+            </Alert>
+          ) : null}
+          {data.unlinked_papers > 0 ? (
+            <Alert tone="info" title={t("unlinkedTitle", { count: data.unlinked_papers })}>
+              {t("unlinkedBody")}
+            </Alert>
+          ) : null}
+          {narrow ? (
+            // A phone shows each child's result in one line; the subjects open under it.
+            <ul
+              aria-label={t("tableLabel", { section: data.section.label })}
+              className="-mx-4 divide-y divide-border border-y border-border"
+            >
+              {data.students.map((row) => (
+                <li key={row.student.student_id}>
+                  <details className="group/row">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+                      <span className="num w-6 shrink-0 text-end font-mono text-sm text-ink-muted">
+                        {row.student.roll_no ?? "—"}
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm font-semibold break-words text-ink">
+                        {row.student.full_name ?? t("unnamed")}
+                      </span>
+                      <span className="num text-sm font-semibold text-ink">
                         {resultPercent(row.overall_percent)}
+                        {row.overall_grade ? (
+                          <span className="ms-2 font-normal text-ink-muted">
+                            {row.overall_grade}
+                          </span>
+                        ) : null}
                       </span>
-                      <span className="block text-xs text-ink-muted">
-                        {row.overall_grade ?? ""}
-                      </span>
-                    </Td>
+                      <Icon
+                        name="chevronDown"
+                        className="size-4 shrink-0 text-ink-muted group-open/row:rotate-180"
+                      />
+                    </summary>
+                    <dl className="grid grid-cols-[1fr_auto_2.5rem] gap-x-3 gap-y-1 px-4 pb-3 ps-13 text-sm">
+                      {data.subjects.map((s) => {
+                        const r = row.results.find((result) => result.subject_id === s.id);
+                        return (
+                          <div key={s.id} className="contents">
+                            <dt className="text-ink-muted">{s.name}</dt>
+                            <dd className="num text-end">{r ? resultPercent(r.percent) : "—"}</dd>
+                            <dd className="text-ink-muted">{r?.grade ?? ""}</dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <TableScroll label={t("tableLabel", { section: data.section.label })}>
+              <Table density="compact">
+                <THead>
+                  <Tr>
+                    <Th>{t("roll")}</Th>
+                    <Th>{t("student")}</Th>
+                    {data.subjects.map((s) => (
+                      <Th key={s.id} numeric>
+                        <abbr title={s.name} className="no-underline">
+                          {s.code}
+                        </abbr>
+                      </Th>
+                    ))}
+                    <Th numeric>{t("overall")}</Th>
                   </Tr>
-                );
-              })}
-            </TBody>
-          </Table>
-        </TableScroll>
-        <p className="text-sm text-ink-muted">{t("derivedNote")}</p>
-      </div>
-    </Card>
+                </THead>
+                <TBody>
+                  {data.students.map((row) => {
+                    const bySubject = new Map(row.results.map((r) => [r.subject_id, r]));
+                    return (
+                      <Tr key={row.student.student_id}>
+                        <Td>
+                          <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
+                        </Td>
+                        <Td>{row.student.full_name ?? t("unnamed")}</Td>
+                        {data.subjects.map((s) => {
+                          const r = bySubject.get(s.id);
+                          return (
+                            <Td key={s.id} numeric>
+                              {r ? (
+                                <>
+                                  <span className="num block">{resultPercent(r.percent)}</span>
+                                  <span className="block text-xs text-ink-muted">
+                                    {r.grade ?? ""}
+                                  </span>
+                                </>
+                              ) : (
+                                "—"
+                              )}
+                            </Td>
+                          );
+                        })}
+                        <Td numeric>
+                          <span className="num block font-semibold">
+                            {resultPercent(row.overall_percent)}
+                          </span>
+                          <span className="block text-xs text-ink-muted">
+                            {row.overall_grade ?? ""}
+                          </span>
+                        </Td>
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
+            </TableScroll>
+          )}
+          <p className="text-sm text-ink-muted">{t("derivedNote")}</p>
+        </div>
+      </Card>
+      {grades.length > 1 ? (
+        <BarList
+          caption={t("gradesTitle")}
+          nameHeader={t("grade")}
+          valueHeader={t("students")}
+          share
+          rows={grades.map(([grade, count]) => ({
+            id: grade,
+            name: grade,
+            value: count,
+            text: String(count),
+          }))}
+        />
+      ) : null}
+    </div>
   );
+}
+
+/** How many children have each overall grade, best first (the order of their percentages). */
+export function gradeCounts(students: SectionResults["students"]): [string, number][] {
+  const best = new Map<string, { count: number; top: number }>();
+  for (const row of students) {
+    if (!row.overall_grade) continue;
+    const now = best.get(row.overall_grade) ?? { count: 0, top: 0 };
+    best.set(row.overall_grade, {
+      count: now.count + 1,
+      top: Math.max(now.top, Number(row.overall_percent ?? 0)),
+    });
+  }
+  return [...best]
+    .sort(([, a], [, b]) => b.top - a.top)
+    .map(([grade, { count }]): [string, number] => [grade, count]);
 }
 
 function RemarksPanel({
@@ -316,6 +402,9 @@ function RemarksForm({
   // Children whose stored remark someone else changed under the typed one (412): what is
   // saved now is shown under the box, and the next save is this person's decision.
   const [conflicts, setConflicts] = useState<ReadonlySet<string>>(new Set());
+  // Remarks are written over several evenings: show only the children still without one. Who is
+  // listed is settled when the choice is made, so a box never disappears while it is typed in.
+  const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
   const entries = changedRemarks(
     {
       ...data,
@@ -440,6 +529,12 @@ function RemarksForm({
   if (data.students.length === 0) {
     return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
   }
+  const textOf = (row: Remarks["students"][number]) =>
+    (drafts[row.student.student_id] ?? row.remark ?? "").trim();
+  const written = data.students.filter((row) => textOf(row) !== "").length;
+  const listed = only
+    ? data.students.filter((row) => only.has(row.student.student_id))
+    : data.students;
   return (
     <Card title={t("title", { section: data.section.label })} description={t("description")}>
       <form
@@ -501,15 +596,40 @@ function RemarksForm({
               : t("drafts.readyBody")}
           </Alert>
         ) : null}
+        {canWrite && (only !== null || (written > 0 && written < data.students.length)) ? (
+          <SegmentedControl
+            legend={t("show")}
+            size="sm"
+            value={only ? "missing" : "all"}
+            onValueChange={(value) =>
+              setOnly(
+                value === "missing"
+                  ? new Set(
+                      data.students
+                        .filter((row) => textOf(row) === "")
+                        .map((row) => row.student.student_id),
+                    )
+                  : null,
+              )
+            }
+            options={[
+              { value: "all", label: t("showAll", { count: data.students.length }) },
+              {
+                value: "missing",
+                label: t("showMissing", { count: only?.size ?? data.students.length - written }),
+              },
+            ]}
+          />
+        ) : null}
         {narrow ? (
           // FR-PHN-003: on a phone the child's name stands above the box (the table put it beside,
           // out of sight once the box was in view).
           <ul
             aria-label={t("tableLabel", { section: data.section.label })}
-            className="divide-y divide-border rounded-md border border-border"
+            className="-mx-4 divide-y divide-border border-y border-border"
           >
-            {data.students.map((row) => (
-              <li key={row.student.student_id} className="space-y-2 px-3 py-3">
+            {listed.map((row) => (
+              <li key={row.student.student_id} className="space-y-1.5 px-4 py-3">
                 <p className="flex min-w-0 items-baseline gap-3">
                   <span className="num font-mono text-sm text-ink-muted">
                     {row.student.roll_no ?? "—"}
@@ -533,7 +653,7 @@ function RemarksForm({
                 </Tr>
               </THead>
               <TBody>
-                {data.students.map((row) => (
+                {listed.map((row) => (
                   <Tr key={row.student.student_id}>
                     <Td>
                       <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
@@ -570,7 +690,14 @@ function RemarksForm({
           </Alert>
         ) : null}
         {canWrite ? (
-          <SaveBar dirty={entries.length > 0}>
+          <SaveBar
+            dirty={entries.length > 0}
+            summary={
+              <span className="num font-semibold text-ink">
+                {t("written", { written, total: data.students.length })}
+              </span>
+            }
+          >
             <Button
               type="submit"
               disabled={entries.length === 0 || tooLong || save.isPending}
@@ -739,6 +866,15 @@ function BatchCard({ batch }: { batch: Batch }) {
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}
           </Alert>
+        ) : batch.pdfs_ready < batch.cards ? (
+          <JobProgress
+            state={batch.items.some((card) => card.pdf_status === "queued") ? "running" : "stopped"}
+            title={t("pdfsMaking")}
+            done={batch.pdfs_ready}
+            total={batch.cards}
+          >
+            {t("pdfsLeave")}
+          </JobProgress>
         ) : (
           <p className="text-sm text-ink-muted">
             {t("pdfs", { ready: batch.pdfs_ready, cards: batch.cards })}
