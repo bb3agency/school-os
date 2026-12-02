@@ -92,9 +92,7 @@ test.describe("wave Q4 journey: exams to parents (stand-in IdP)", () => {
     await expect(page.getByText("English").first()).toBeVisible();
     await go(page, "Subject teachers", "/settings/structure/subject-teachers");
     await pickSection(page);
-    await expect(page.getByLabel("Teacher of Mathematics")).toHaveValue(
-      EXAMS_IDS.teacherMembership,
-    );
+    await expect(page.getByLabel("Teacher of Mathematics")).toHaveValue(EXAMS_TEXT.teacher);
     await expect(page.getByLabel("Teacher of English")).toBeVisible();
   });
 

@@ -8,11 +8,11 @@ import { Icon } from "./Icon";
  */
 export function GuidanceNote({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <p className="flex max-w-prose gap-2 text-sm text-ink-muted">
+    <div className="flex max-w-prose gap-2 text-sm text-ink-muted">
       <Icon name="info" className="mt-0.5 size-4 shrink-0" />
-      <span>
+      <div className="min-w-0">
         <strong className="font-semibold text-ink">{title}</strong>. {children}
-      </span>
-    </p>
+      </div>
+    </div>
   );
 }

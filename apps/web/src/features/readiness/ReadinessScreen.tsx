@@ -2,10 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, type ReactNode } from "react";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
-import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
@@ -323,26 +323,6 @@ export function ReadinessScreen({
 
       {data?.next_window ? <NextWindow window={data.next_window} /> : null}
 
-      {data && !data.profile.verified ? (
-        <Alert tone="warning" title={t("unverifiedTitle")}>
-          <p>{t("unverifiedBody")}</p>
-          {data.profile.source.length > 0 ? (
-            <details className="mt-2 print:hidden">
-              <summary className="cursor-pointer font-semibold">{t("sources")}</summary>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm break-all">
-                {data.profile.source.map((url) => (
-                  <li key={url}>
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
-                      {url}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </Alert>
-      ) : null}
-
       {summary.isError ? (
         <ApiErrorAlert error={summary.error} />
       ) : summary.isPending ? (
@@ -433,6 +413,26 @@ export function ReadinessScreen({
           )}
         </section>
       )}
+
+      {data && !data.profile.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>
+          {t("unverifiedBody")}
+          {data.profile.source.length > 0 ? (
+            <details className="mt-2 print:hidden">
+              <summary className="cursor-pointer font-semibold">{t("sources")}</summary>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm break-all">
+                {data.profile.source.map((url) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
+                      {url}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </GuidanceNote>
+      ) : null}
 
       {sectionId ? (
         <Block
