@@ -14,7 +14,8 @@ import { istLocalInput } from "@/features/breaches/schema";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format";
-import { useCan, useOperatorMe, usePagedList } from "../data";
+import { useCan, useOperatorAccess, usePagedList } from "../data";
+import { OperatorAccessError } from "../OperatorAccessError";
 import { ShowMore } from "../ShowMore";
 import {
   CERT_IN_CONTACT,
@@ -47,7 +48,8 @@ export function DrillsScreen() {
   const tn = useTranslations("platform.nav");
   const can = useCan();
   // Sections ask the API only once the role is known (useCan is optimistic while loading).
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const has = (permission: string) => Boolean(me?.permissions.includes(permission));
   if (!can(DRILLS_READ) && !can(INCIDENTS_READ)) {
     return (
@@ -66,6 +68,7 @@ export function DrillsScreen() {
         description={t("description")}
         breadcrumb={[{ label: tn("dashboard"), href: "/platform" }, { label: t("title") }]}
       />
+      <OperatorAccessError access={access} />
       {has(INCIDENTS_READ) ? <ContactCard designate={has(CERT_IN_CONTACT)} /> : null}
       {has(DRILLS_READ) ? <RestoreDrills manage={has(DRILLS_MANAGE)} /> : null}
     </div>

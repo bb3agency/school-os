@@ -10,8 +10,9 @@ people and the time window; never a name, number or record (invariant 1, ADR-001
 
 Two different operators holding ``platform.incidents.manage`` confirm the list of affected
 schools (SEC-029 rules of :mod:`app.platform.two_person`: 409 ``same_operator``,
-``request_expired``, ``requester_not_authorised``, ``approver_not_eligible``); adding a school
-after the first confirmation clears it, and the list is frozen after the second. Only then can
+``requester_not_authorised``, ``approver_not_eligible``); adding a school after the first
+confirmation clears it, the operator who gave it may withdraw it, an expired one no longer counts
+(FR-PLT-142), and the list is frozen after the second. Only then can
 schools see the notice: each school's worker pulls it through :mod:`app.platform.service`
 (:func:`notices_for_school`, then :func:`mark_notice_pulled`, which records when the school was
 notified; clock confirmation + 24 h). A dedicated host has no pull: the operator records the
@@ -642,8 +643,10 @@ def add_school(actor: Actor, incident_id: uuid.UUID, data: IncidentSchoolIn) -> 
 
 def confirm(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
     """First call records confirmer 1; a second, different operator completes the confirmation
-    (FR-DPDP-031). 409 ``no_schools``, ``same_operator``, ``incident_confirmed`` and the
-    two-person checks of :mod:`app.platform.two_person`. Audit ``incident.confirmed``."""
+    (FR-DPDP-031). A first confirmation past the two-person lifetime no longer counts: the next
+    call, by either operator, is a new first confirmation (FR-PLT-142). 409 ``no_schools``,
+    ``same_operator``, ``incident_confirmed`` and the two-person checks of
+    :mod:`app.platform.two_person`. Audit ``incident.confirmed``."""
     with platform_session() as s, db_errors():
         row = _locked(s, incident_id)
         _not_closed(row)
@@ -655,7 +658,10 @@ def confirm(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
         ).scalar_one()
         if not count:
             raise Conflict("Add the affected schools before confirming.", code="no_schools")
-        if row["confirmed_by"] is None:
+        expired = row["confirmed_by"] is not None and two_person.is_expired(
+            row["first_confirmed_at"]
+        )
+        if row["confirmed_by"] is None or expired:
             values: dict[str, Any] = {
                 "confirmed_by": actor.operator_id,
                 "first_confirmed_at": now(),
@@ -684,8 +690,35 @@ def confirm(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
             "incident.confirmed",
             "incident",
             incident_id,
-            {"confirmation": step, "schools": int(count)},
+            {"confirmation": step, "schools": int(count)}
+            | ({"replaced_expired": True} if expired else {}),
         )
+        return _detail(s, row)
+
+
+def withdraw_confirmation(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
+    """FR-PLT-142: the operator who gave the first confirmation takes it back, expired or not.
+    409 ``no_confirmation``, ``incident_confirmed`` (after the second), ``not_requester``. Audit
+    ``incident.confirmation_withdrawn``."""
+    with platform_session() as s, db_errors():
+        row = _locked(s, incident_id)
+        _not_closed(row)
+        if row["confirmed_at"] is not None:
+            raise Conflict("The affected schools are already confirmed.", code="incident_confirmed")
+        if row["confirmed_by"] is None:
+            raise Conflict("There is no first confirmation to withdraw.", code="no_confirmation")
+        if row["confirmed_by"] != actor.operator_id:
+            raise Conflict(
+                "Only the operator who gave the first confirmation can withdraw it.",
+                code="not_requester",
+            )
+        row = repo.update_row(
+            s,
+            m.incidents,
+            incident_id,
+            {"confirmed_by": None, "first_confirmed_at": None, "updated_at": now()},
+        )
+        audit_platform(s, actor, "incident.confirmation_withdrawn", "incident", incident_id, {})
         return _detail(s, row)
 
 
@@ -703,13 +736,16 @@ def request_reopen(
 ) -> IncidentDetailOut:
     """First step of a reopen (D48): records who asked, when and why. The incident stays
     ``closed`` until a different operator confirms. 409 ``incident_not_closed`` or
-    ``reopen_requested`` (one request at a time; withdraw it first). Audit
+    ``reopen_requested`` (one live request at a time; withdraw it first). An expired request is
+    replaced by the new one (FR-PLT-142). Audit
     ``incident.reopen_requested`` (never the reason text)."""
     with platform_session() as s, db_errors():
         row = _locked(s, incident_id)
         if row["status"] != "closed":
             raise Conflict("Only a closed incident can be reopened.", code="incident_not_closed")
-        if row["reopen_requested_by"] is not None:
+        if row["reopen_requested_by"] is not None and not two_person.is_expired(
+            row["reopen_requested_at"]
+        ):
             raise Conflict(
                 "A reopen request is already waiting. Confirm or withdraw it.",
                 code="reopen_requested",
@@ -988,5 +1024,6 @@ __all__ = [
     "record_reopen_told",
     "request_reopen",
     "update_incident",
+    "withdraw_confirmation",
     "withdraw_reopen",
 ]

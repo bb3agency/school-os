@@ -173,7 +173,7 @@ describe("subscriptions list links each row to its page (FR-PLT-120)", () => {
     stub.routes["GET /bff/api/v1/platform/subscriptions"] = () => page([PAST_DUE]);
     renderWithIntl(<SubscriptionsScreen />);
     const link = await screen.findByRole("link", {
-      name: "Open subscription details of Synthetic Model School (synth)",
+      name: /^Shared standard .*: open subscription details of Synthetic Model School \(synth\)$/,
     });
     expect(link).toHaveAttribute(
       "href",

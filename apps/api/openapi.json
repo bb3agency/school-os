@@ -132010,7 +132010,7 @@
         ]
       },
       "patch": {
-        "description": "``If-Match`` with the deployment's ETag is required (400 ``if_match_required``).",
+        "description": "``If-Match`` with the deployment's ETag is required (400 ``if_match_required``). 409\n``deployment_decommissioned`` for a decommissioned deployment; 409 ``shared_tier`` when a\nshared-tier one is given a domain, hostname or host (FR-PLT-141).",
         "operationId": "update_deployment_api_v1_platform_deployments__deployment_id__patch",
         "parameters": [
           {
@@ -132593,6 +132593,7 @@
     },
     "/api/v1/platform/flags/{key}/tenants/{tenant_id}": {
       "delete": {
+        "description": "Remove one school's override. ``If-Match`` with the override's ETag is required (400\n``if_match_required``; 412 when stale: FR-PLT-140).",
         "operationId": "delete_flag_override_api_v1_platform_flags__key__tenants__tenant_id__delete",
         "parameters": [
           {
@@ -132614,6 +132615,22 @@
               "format": "uuid",
               "title": "Tenant Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -134028,7 +134045,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/confirm": {
       "post": {
-        "description": "Two different operators confirm the affected schools (SEC-029) before any school is\nnotified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,\n``request_expired``, ``requester_not_authorised`` or ``approver_not_eligible``.",
+        "description": "Two different operators confirm the affected schools (SEC-029) before any school is\nnotified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,\n``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its\nlifetime (``confirm_by``) no longer counts: the next one is a new first confirmation\n(FR-PLT-142).",
         "operationId": "confirm_incident_api_v1_platform_incidents__incident_id__confirm_post",
         "parameters": [
           {
@@ -134089,6 +134106,74 @@
           }
         },
         "summary": "Confirm Incident",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/incidents/{incident_id}/confirm:withdraw": {
+      "post": {
+        "description": "The operator who gave the first confirmation takes it back, expired or not (FR-PLT-142).\n``409 not_requester`` for anyone else, ``no_confirmation`` when none is waiting,\n``incident_confirmed`` after the second, ``incident_closed``.",
+        "operationId": "withdraw_incident_confirmation_api_v1_platform_incidents__incident_id__confirm_withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw Incident Confirmation",
         "tags": [
           "platform"
         ]
@@ -134242,7 +134327,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/reopen": {
       "post": {
-        "description": "Ask to reopen a closed incident (D48). A closed incident is locked (PATCH answers\n``409 incident_closed``); it opens again only when a different operator confirms. The reason\nholds categories and counts only (422 otherwise). ``409 incident_not_closed`` or\n``reopen_requested``.",
+        "description": "Ask to reopen a closed incident (D48). A closed incident is locked (PATCH answers\n``409 incident_closed``); it opens again only when a different operator confirms. The reason\nholds categories and counts only (422 otherwise). ``409 incident_not_closed`` or\n``reopen_requested`` (an expired request is replaced: FR-PLT-142).",
         "operationId": "request_incident_reopen_api_v1_platform_incidents__incident_id__reopen_post",
         "parameters": [
           {
@@ -134831,6 +134916,7 @@
         ]
       },
       "post": {
+        "description": "A manual draft for a period of the subscription. ``If-Match`` with the **subscription's**\nETag is required (400 ``if_match_required``; 412 when stale): the draft is priced from its\nplan, negotiated price and AI bundle (FR-PLT-140).",
         "operationId": "create_invoice_api_v1_platform_invoices_post",
         "parameters": [
           {
@@ -134847,6 +134933,22 @@
                 }
               ],
               "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -134914,6 +135016,7 @@
     },
     "/api/v1/platform/invoices/{invoice_id}": {
       "delete": {
+        "description": "Discard a draft. ``If-Match`` with the invoice's ETag is required (400\n``if_match_required``; 412 when the draft changed since: FR-PLT-140).",
         "operationId": "discard_invoice_api_v1_platform_invoices__invoice_id__delete",
         "parameters": [
           {
@@ -134924,6 +135027,22 @@
               "format": "uuid",
               "title": "Invoice Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -135199,7 +135318,7 @@
     },
     "/api/v1/platform/invoices/{invoice_id}/issue": {
       "post": {
-        "description": "Assigns the next gapless number of the financial year (e.g. SOS/26-27/000123).",
+        "description": "Assigns the next gapless number of the financial year (e.g. SOS/26-27/000123).\n``If-Match`` with the invoice's ETag is required (400 ``if_match_required``; 412 when the\ndraft changed since, and no number is used: FR-PLT-140).",
         "operationId": "issue_invoice_api_v1_platform_invoices__invoice_id__issue_post",
         "parameters": [
           {
@@ -135210,6 +135329,22 @@
               "format": "uuid",
               "title": "Invoice Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -137794,7 +137929,7 @@
     },
     "/api/v1/platform/subscriptions/{sub_id}/change-plan": {
       "post": {
-        "description": "Takes effect at the next period (no proration in M0); immediately for a trial.",
+        "description": "Takes effect at the next period (no proration in M0); immediately for a trial.\n``If-Match`` with the subscription's ETag is required (400 ``if_match_required``; 412 when\nstale: FR-PLT-140).",
         "operationId": "change_plan_api_v1_platform_subscriptions__sub_id__change_plan_post",
         "parameters": [
           {
@@ -137805,6 +137940,22 @@
               "format": "uuid",
               "title": "Sub Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -140017,6 +140168,74 @@
           }
         },
         "summary": "Approve Offboarding Hold Override",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:withdraw": {
+      "post": {
+        "description": "The operator who asked for the override takes it back, expired or not (FR-PLT-142). 409\n``not_requester`` for anyone else, ``not_requested`` when none is waiting,\n``override_already_approved``, ``invalid_state`` once the deletion started.",
+        "operationId": "withdraw_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffboardingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw Offboarding Hold Override",
         "tags": [
           "platform"
         ]

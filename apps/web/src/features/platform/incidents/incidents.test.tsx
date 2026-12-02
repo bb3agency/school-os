@@ -182,6 +182,40 @@ describe("two-person confirmation (SEC-029)", () => {
     expect(screen.queryByRole("button", { name: im.confirmSecond })).toBeNull();
   });
 
+  it("FR-PLT-142: whoever confirmed first can withdraw, and nobody else is offered it", async () => {
+    setPermissions(["platform.incidents.read", "platform.incidents.manage"]);
+    const url = `POST /bff/api/v1/platform/incidents/${INC}/confirm:withdraw`;
+    stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () =>
+      Response.json(detail({ confirmed_by: OP, confirm_by: "2026-10-22T05:00:00Z" }));
+    stub.routes[url] = () => Response.json(detail());
+    const user = userEvent.setup();
+    const view = renderWithIntl(<IncidentDetailScreen incidentId={INC} />);
+    await user.click(await screen.findByRole("button", { name: im.withdrawConfirmation }));
+    const dialog = screen.getByRole("dialog", { name: im.withdrawConfirmationTitle });
+    await user.click(within(dialog).getByRole("button", { name: im.withdrawConfirmation }));
+    await waitFor(() => expect(stub.callsTo(url)).toHaveLength(1));
+    view.unmount();
+    stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () =>
+      Response.json(detail({ confirmed_by: OTHER, confirm_by: "2026-10-22T05:00:00Z" }));
+    renderWithIntl(<IncidentDetailScreen incidentId={INC} />);
+    expect(await screen.findByRole("button", { name: im.confirmSecond })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: im.withdrawConfirmation })).toBeNull();
+  });
+
+  it("FR-PLT-142: an expired first confirmation is said to be over and can be given again", async () => {
+    setPermissions(["platform.incidents.read", "platform.incidents.manage"]);
+    stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () =>
+      Response.json(detail({ confirmed_by: OP, confirm_by: "2026-10-20T05:00:00Z" }));
+    renderWithIntl(<IncidentDetailScreen incidentId={INC} />);
+    expect(
+      await screen.findByText(/The first confirmation expired on 20\/10\/2026/),
+    ).toBeInTheDocument();
+    // The same operator who confirmed before may start over.
+    expect(screen.getByRole("button", { name: im.confirm })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: im.confirmSecond })).toBeNull();
+    expect(screen.queryByText(im.youConfirmed)).toBeNull();
+  });
+
   it("another operator confirms second; a refusal is explained", async () => {
     setPermissions(["platform.incidents.read", "platform.incidents.manage"]);
     stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () =>
@@ -339,6 +373,16 @@ describe("a closed incident is locked; reopening takes two operators (D48)", () 
     expect(screen.queryByRole("button", { name: im.confirmReopen })).toBeNull();
     expect(screen.queryByRole("button", { name: im.requestReopen })).toBeNull();
     expect(screen.getByRole("button", { name: im.withdrawReopen })).toBeInTheDocument();
+  });
+
+  it("FR-PLT-142: an expired reopen request does not stand in the way of a new one", async () => {
+    setPermissions(["platform.incidents.read", "platform.incidents.manage"]);
+    stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () =>
+      Response.json({ ...waiting(OTHER), reopen_confirm_by: "2026-10-20T05:30:00Z" });
+    renderWithIntl(<IncidentDetailScreen incidentId={INC} />);
+    expect(await screen.findByText(/The last reopen request expired on/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: im.requestReopen })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: im.confirmReopen })).toBeNull();
   });
 
   it("a different operator confirms; a refusal is explained", async () => {

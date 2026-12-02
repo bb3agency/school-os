@@ -21,13 +21,13 @@ import {
 } from "./data";
 
 const reasonSchema = z.object({ reason });
-const changePlanSchema = z.object({ plan_id: uuid });
 /**
- * The subscription's `version` when the dialog opened, sent as If-Match on the price-override
- * and AI-bundle changes (AA-13): a change saved by someone else meanwhile answers 412.
+ * The subscription's `version` when the dialog opened, sent as If-Match on the plan, price-override
+ * and AI-bundle changes (AA-13, FR-PLT-140): a change saved by someone else meanwhile answers 412.
  */
 const version = requiredInt(1, 2_147_483_647);
 const versionSchema = z.object({ version });
+const changePlanSchema = z.object({ plan_id: uuid, version });
 const bundleSchema = z.object({ ai_bundle_id: uuid, version });
 const extendSchema = z.object({ trial_ends_at: localDateTime });
 /**
@@ -148,26 +148,29 @@ export function SubscriptionActions({
           submit={(data) =>
             unwrap(
               api.POST("/api/v1/platform/subscriptions/{sub_id}/change-plan", {
-                params: { path },
+                params: { path, header: { "If-Match": ifMatch(data.version) } },
                 body: { plan_id: data.plan_id },
               }),
             )
           }
         >
           {(errors) => (
-            <SelectField
-              name="plan_id"
-              label={t("newPlan")}
-              placeholder={tv("chooseOne")}
-              error={errors.plan_id}
-              hint={choices.length === 0 ? t("noPublishedPlans") : undefined}
-              defaultValue=""
-              options={choices.map((plan) => ({
-                value: plan.id,
-                label: planLabel(plan),
-                disabled: plan.id === subscription.plan_id,
-              }))}
-            />
+            <>
+              {versionField}
+              <SelectField
+                name="plan_id"
+                label={t("newPlan")}
+                placeholder={tv("chooseOne")}
+                error={errors.plan_id}
+                hint={choices.length === 0 ? t("noPublishedPlans") : undefined}
+                defaultValue=""
+                options={choices.map((plan) => ({
+                  value: plan.id,
+                  label: planLabel(plan),
+                  disabled: plan.id === subscription.plan_id,
+                }))}
+              />
+            </>
           )}
         </ActionDialog>
       ) : null}

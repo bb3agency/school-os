@@ -22,7 +22,7 @@ import { deploymentTone, known, subscriptionTone } from "@/features/status";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
 import { ready, type Loadable } from "@/lib/loadable";
-import { optionalInt, reason } from "@/lib/validation";
+import { optionalInt, reason, requiredInt } from "@/lib/validation";
 import { billingAccountSchema } from "./billing-account";
 import { BillingAccountFields } from "./BillingAccountFields";
 import {
@@ -840,7 +840,6 @@ function FlagsTab({ school }: { school: TenantDetail }) {
             header: tc("actions"),
             cell: (row: FeatureFlag) => {
               const path = { key: row.key, tenant_id: school.tenant_id };
-              const has = school.flag_overrides[row.key] !== undefined;
               // This school's override row, whose version goes in If-Match (AA-13).
               const existing =
                 flags.status === "ready"
@@ -902,7 +901,7 @@ function FlagsTab({ school }: { school: TenantDetail }) {
                       </fieldset>
                     )}
                   </ActionDialog>
-                  {has ? (
+                  {existing ? (
                     <ActionDialog
                       triggerLabel={t("clearOverride")}
                       triggerSize="sm"
@@ -911,16 +910,19 @@ function FlagsTab({ school }: { school: TenantDetail }) {
                       title={t("clearOverrideTitle", { key: row.key })}
                       confirmLabel={t("clearOverride")}
                       stepUp
-                      schema={z.object({})}
+                      schema={z.object({ version: requiredInt(1, 2_147_483_647) })}
                       invalidate={invalidate}
-                      submit={() =>
+                      submit={(input) =>
                         unwrap(
                           api.DELETE("/api/v1/platform/flags/{key}/tenants/{tenant_id}", {
-                            params: { path },
+                            params: { path, header: { "If-Match": ifMatch(input.version) } },
                           }),
                         )
                       }
-                    />
+                    >
+                      {/* Read when the dialog opens (FR-PLT-140). */}
+                      {() => <input type="hidden" name="version" defaultValue={existing.version} />}
+                    </ActionDialog>
                   ) : null}
                 </div>
               );

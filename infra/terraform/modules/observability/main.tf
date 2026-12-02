@@ -112,6 +112,13 @@ locals {
       pattern   = "{ $.event = \"platform.incident.clock_overdue\" }"
       metric    = "IncidentClockOverdue"
     }
+    # A P1 support ticket was opened, by a school or an operator, or a ticket was raised to P1
+    # (FR-PLT-145; app/platform/support.py). One line each, from the API; ticket and school ids only.
+    support_p1_ticket = {
+      log_group = var.api_log_group_name
+      pattern   = "{ $.event = \"platform.support.p1_ticket\" }"
+      metric    = "SupportP1Tickets"
+    }
     # WhatsApp relay for dedicated schools (ADR-0070, ADR-0072; FR-DED-028..030; SEC-053): a
     # host's signed pull refused (signature, key, clock, schema or replay), sealed deliveries a
     # host never collected before their TTL (one line per deployment, by the 10-minute purge), and
@@ -211,6 +218,12 @@ locals {
       name        = "incident-clock-due-soon"
       description = "SECURITY (deadline): a SchoolOS incident's CERT-In clock (T0 + 6 h) or a school-notice clock (confirmation + 24 h) has 2 hours or less left (D49, FR-DPDP-031, SEC-052). Open the incident in the operator console; the log line names the incident id and clock."
       period      = 300
+      threshold   = 1
+    }
+    support_p1_ticket = {
+      name        = "support-p1-ticket"
+      description = "P1 SUPPORT: a school reported that it cannot sign in or that data looks exposed, or a ticket was raised to P1 (FR-PLT-145, docs/16 section 15). Answer within 1 hour: the log line names the ticket and school ids; read the ticket in the operator console."
+      period      = 60
       threshold   = 1
     }
     whatsapp_relay_rejected = {

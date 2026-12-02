@@ -560,6 +560,35 @@ def test_FR_PLT_033_two_person_override_lets_the_deletion_start(
     assert (late.status_code, late.json()["code"]) == (409, "invalid_state")
 
 
+def test_FR_PLT_142_whoever_asked_for_the_override_can_take_it_back(
+    api: Api, owners: tuple[Operator, Operator], school: uuid.UUID, admin_engine: Engine
+) -> None:
+    first, second = owners
+    base = f"/tenants/{school}/offboarding"
+    reason = {"reason": "Court order lifted by counsel letter 2026/11/14"}
+    _offboard(api, first, second, str(school))
+    _place_active_hold(admin_engine, school)
+    asked = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert asked.status_code == 200, asked.text
+    stranger = api.call("POST", f"{base}:hold-override:withdraw", second)
+    assert (stranger.status_code, stranger.json()["code"]) == (409, "not_requester")
+    gone = api.call("POST", f"{base}:hold-override:withdraw", first)
+    assert gone.status_code == 200, gone.text
+    assert gone.json()["hold_override_requested_by"] is None
+    assert gone.json()["hold_override_request_expires_at"] is None
+    assert _audit_summaries(school, "tenant.legal_hold_override_withdrawn") == [
+        {"active_legal_holds": 1}
+    ]
+    nothing = api.call("POST", f"{base}:hold-override:withdraw", first)
+    assert (nothing.status_code, nothing.json()["code"]) == (409, "not_requested")
+    asked = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert asked.status_code == 200, asked.text
+    # Nothing of the withdrawn request is left: the other operator approves the new one.
+    assert api.call("POST", f"{base}:hold-override:approve", second).status_code == 200
+    done = api.call("POST", f"{base}:hold-override:withdraw", first)
+    assert (done.status_code, done.json()["code"]) == (409, "override_already_approved")
+
+
 def test_FR_PLT_034_a_process_without_the_hold_counter_fails_closed(
     api: Api,
     owners: tuple[Operator, Operator],

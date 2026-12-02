@@ -26,7 +26,8 @@ One ``platform.offboarding_runs`` row per school, created in the approval transa
   job does not start (the run stays ``scheduled``, ``last_error`` ``legal_hold_active``, audited
   once as ``tenant.deletion_held``), unless two operators recorded an override with a reason
   (:func:`request_hold_override`, :func:`approve_hold_override`; the offboarding two-person
-  rules). A dedicated host's holds live on the host and are not counted here.
+  rules; whoever asked may take it back, :func:`withdraw_hold_override`). A dedicated host's
+  holds live on the host and are not counted here.
 """
 
 from __future__ import annotations
@@ -274,6 +275,43 @@ def approve_hold_override(actor: Actor, tenant_id: uuid.UUID) -> OffboardingOut:
         )
         tenant_audit.enqueue(s, tenant_id, actor, "tenant.legal_hold_override_approved", summary)
     tenant_audit.deliver_now(tenant_id)
+    return get_offboarding(tenant_id)
+
+
+def withdraw_hold_override(actor: Actor, tenant_id: uuid.UUID) -> OffboardingOut:
+    """FR-PLT-142: the operator who asked takes the request back, expired or not, so a request
+    made by mistake does not stand until it expires. 409 ``not_requested``, ``not_requester``.
+    Audited ``tenant.legal_hold_override_withdrawn`` (control plane only, like the request)."""
+    with platform_session() as s, db_errors():
+        run = _override_run(s, tenant_id)
+        if run["hold_override_requested_by"] is None:
+            raise Conflict("No override was requested.", code="not_requested")
+        if run["hold_override_requested_by"] != actor.operator_id:
+            raise Conflict(
+                "Only the operator who asked for the override can withdraw it.",
+                code="not_requester",
+            )
+        repo.update_row(
+            s,
+            R,
+            run["id"],
+            {
+                "hold_override_requested_by": None,
+                "hold_override_requested_at": None,
+                "hold_override_reason": None,
+                "hold_override_holds": None,
+                "updated_at": now(),
+            },
+        )
+        audit_platform(
+            s,
+            actor,
+            "tenant.legal_hold_override_withdrawn",
+            "tenant",
+            tenant_id,
+            {"active_legal_holds": run["hold_override_holds"]},
+            tenant_id=tenant_id,
+        )
     return get_offboarding(tenant_id)
 
 

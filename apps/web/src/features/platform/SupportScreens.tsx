@@ -28,10 +28,11 @@ import { Link } from "@/i18n/navigation";
 import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useApiForm } from "@/lib/forms";
-import type { Loadable } from "@/lib/loadable";
+import { loadError, type Loadable } from "@/lib/loadable";
 import { checkbox, text, uuid } from "@/lib/validation";
 import { ActionDialog } from "@/components/ui/ActionDialog";
-import { PK, ifMatch, useCan, useOperatorMe, useSchoolDirectory } from "./data";
+import { PK, ifMatch, useCan, useOperatorAccess, useOperatorMe, useSchoolDirectory } from "./data";
+import { OperatorAccessError } from "./OperatorAccessError";
 import { FilterCard, activeFilters, knownLabel } from "./FilterCard";
 import { MonoTime } from "./pills";
 
@@ -164,7 +165,8 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
   const tprio = useTranslations("status.priority");
   const tcat = useTranslations("support.categories");
   const api = useBffClient("operator");
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const can = useCan();
   const { nameOf, schools } = useSchoolDirectory();
   const query = {
@@ -269,6 +271,7 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
         }
       />
       <StudentDataWarning />
+      {filters.mine ? <OperatorAccessError access={access} /> : null}
       <TicketTable
         toolbar={
           <FilterCard
@@ -326,7 +329,8 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
             </label>
           </FilterCard>
         }
-        tickets={tickets}
+        // "Assigned to me" needs to know who is asking (FR-PLT-146).
+        tickets={filters.mine && access.failed ? loadError : tickets}
         caption={t("title")}
         schoolName={nameOf}
       />

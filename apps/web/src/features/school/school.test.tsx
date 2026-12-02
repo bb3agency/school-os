@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChooseSchoolView } from "@/features/auth/ChooseSchoolView";
@@ -738,6 +738,14 @@ describe("support (FR-PLT-027)", () => {
         body: "Batch 3.",
       }),
     );
+    expect(screen.queryByText(sm.support.resolvedNote)).toBeNull();
+    // FR-PLT-144: a solved ticket says it closes by itself, and that a reply opens it again.
+    const solved = { ...ticket, status: "resolved", resolved_at: "2026-09-27T05:00:00Z" };
+    stub.routes[`GET /bff/api/v1/support/tickets/${id}`] = () => Response.json(solved);
+    cleanup();
+    renderWithIntl(<SupportTicketScreen ticketId={id} />);
+    expect(await screen.findByText(sm.support.resolvedNote)).toBeInTheDocument();
+    expect(screen.getByLabelText(sm.support.reply)).toBeInTheDocument();
   });
 
   it("another school's ticket answers 404: 'not found'", async () => {

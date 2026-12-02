@@ -789,7 +789,10 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
           <Link
             href={`/platform/subscriptions/${row.id}`}
             className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
-            aria-label={t("openSubscription", { school: schoolName(row.tenant_id) })}
+            aria-label={t("openSubscription", {
+              plan: planName(row.plan_id),
+              school: schoolName(row.tenant_id),
+            })}
           >
             {planName(row.plan_id)}
           </Link>

@@ -292,6 +292,10 @@ export function SupportTicketScreen({ ticketId }: { ticketId: string }) {
             onSubmit={reply.onSubmit}
             className="mt-6 space-y-3 border-t border-border pt-4"
           >
+            {/* FR-PLT-144: it closes by itself; a reply reopens it. */}
+            {data.status === "resolved" ? (
+              <p className="text-sm text-ink-muted">{t("resolvedNote")}</p>
+            ) : null}
             <TextAreaField
               name="body"
               label={t("reply")}

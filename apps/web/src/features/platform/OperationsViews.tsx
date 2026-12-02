@@ -210,6 +210,7 @@ const flagSchema = z.object({
   version: optionalInt(2_147_483_647),
 });
 
+const clearOverrideSchema = z.object({ version: requiredInt(1, 2_147_483_647) });
 const overrideSchema = z.object({ tenant_id: uuid, enabled: z.enum(["on", "off"]) });
 
 function FlagForm({ errors, flag }: { errors: Record<string, string>; flag?: FeatureFlag }) {
@@ -432,16 +433,22 @@ export function FlagsScreen() {
                 title={t("clearOverrideTitle", { key: row.key })}
                 confirmLabel={t("clearOverride")}
                 stepUp
-                schema={z.object({})}
+                schema={clearOverrideSchema}
                 invalidate={[PK.flags, PK.tenants]}
-                submit={() =>
+                submit={(data) =>
                   unwrap(
                     api.DELETE("/api/v1/platform/flags/{key}/tenants/{tenant_id}", {
-                      params: { path: { key: row.key, tenant_id: row.tenant_id ?? "" } },
+                      params: {
+                        path: { key: row.key, tenant_id: row.tenant_id ?? "" },
+                        header: { "If-Match": ifMatch(data.version) },
+                      },
                     }),
                   )
                 }
-              />
+              >
+                {/* Read when the dialog opens (FR-PLT-140). */}
+                {() => <input type="hidden" name="version" defaultValue={row.version} />}
+              </ActionDialog>
             ),
           },
         ]

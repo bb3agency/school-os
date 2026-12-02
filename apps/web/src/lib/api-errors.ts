@@ -33,6 +33,10 @@ export const KNOWN_API_CODES = [
   "ticket_closed",
   "tier_change",
   "shared_tier",
+  // Fleet edits (FR-PLT-141) and withdrawing a two-person request (FR-PLT-142).
+  "deployment_decommissioned",
+  "override_already_approved",
+  "not_requester",
   "already_requested",
   "not_requested",
   // Two-person requests (audit 2026-10-05 A-13, A-14): expiry and re-checks.

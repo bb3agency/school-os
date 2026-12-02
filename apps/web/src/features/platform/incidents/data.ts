@@ -144,18 +144,28 @@ export function clockFor(dueAt: string, now: Date = new Date()): Clock | null {
 
 /**
  * Where the two-person confirmation stands (SEC-029): nobody yet, waiting for a second operator
- * (until `confirm_by`), or confirmed by two.
+ * (until `confirm_by`), or confirmed by two. A first confirmation past `confirm_by` no longer
+ * counts: the next one is a first confirmation again (FR-PLT-142).
  */
 export type Confirmation =
   | { state: "none" }
+  | { state: "expired"; by: string }
   | { state: "waiting"; mine: boolean; by: string | null }
   | { state: "confirmed"; at: string };
+
+function passed(until: string | null | undefined, at: number): boolean {
+  return until != null && Date.parse(until) <= at;
+}
 
 export function confirmationOf(
   incident: Pick<Incident, "confirmed_at" | "confirmed_by" | "confirm_by">,
   operatorId: string | null | undefined,
+  at: number = Date.now(),
 ): Confirmation {
   if (incident.confirmed_at) return { state: "confirmed", at: incident.confirmed_at };
+  if (incident.confirmed_by && passed(incident.confirm_by, at)) {
+    return { state: "expired", by: incident.confirm_by ?? "" };
+  }
   if (incident.confirmed_by) {
     return {
       state: "waiting",
@@ -172,10 +182,12 @@ export const reopenSchema = z.object({ reason: incidentSummary });
 /**
  * Where a reopen of a closed incident stands (D48): a closed incident is locked; one operator
  * asks to reopen it and a different operator confirms (two-person rule, until
- * `reopen_confirm_by`).
+ * `reopen_confirm_by`; an expired request can simply be made again, FR-PLT-142).
  */
 export type Reopen =
-  { state: "none" } | { state: "waiting"; mine: boolean; by: string | null; reason: string | null };
+  | { state: "none" }
+  | { state: "expired"; by: string }
+  | { state: "waiting"; mine: boolean; by: string | null; reason: string | null };
 
 export function reopenOf(
   incident: Pick<
@@ -183,8 +195,12 @@ export function reopenOf(
     "status" | "reopen_requested_by" | "reopen_confirm_by" | "reopen_reason"
   >,
   operatorId: string | null | undefined,
+  at: number = Date.now(),
 ): Reopen {
   if (incident.status !== "closed" || !incident.reopen_requested_by) return { state: "none" };
+  if (passed(incident.reopen_confirm_by, at)) {
+    return { state: "expired", by: incident.reopen_confirm_by ?? "" };
+  }
   return {
     state: "waiting",
     mine: Boolean(operatorId) && incident.reopen_requested_by === operatorId,

@@ -8,15 +8,21 @@ never ticket text.
 School-side functions (``open_ticket_from_tenant`` etc.) are called by the tenant API through
 ``app.platform.service``; they write through ``platform_session`` and always filter by the
 caller's tenant (another school's ticket is ``NotFound``).
+
+A new P1 ticket, and a ticket raised to P1, alerts the on-call (FR-PLT-145) the way the incident
+clocks and the fleet do: one structured log line, :data:`P1_EVENT`, that a CloudWatch metric filter
+turns into an alarm on the operators' alarm topic (``infra/terraform/modules/observability``). It
+carries the ticket and school ids only, never the subject, the message or a name, and is written
+after the ticket is committed.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import uuid
-from typing import Any
+from typing import Any, Final
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -46,6 +52,9 @@ from app.platform.schemas import (
 
 log = get_logger(__name__)
 
+P1_EVENT: Final = "platform.support.p1_ticket"
+_AUTO_CLOSE_BATCH: Final = 200
+
 _TRANSITIONS: dict[str, set[str]] = {
     "open": {"in_progress", "waiting_on_school", "resolved", "closed"},
     "in_progress": {"waiting_on_school", "resolved", "closed"},
@@ -65,6 +74,36 @@ def _sla(priority: str, at: dt.datetime) -> tuple[dt.datetime, dt.datetime]:
         at + dt.timedelta(hours=int(hours["first_response"])),
         at + dt.timedelta(hours=int(hours["resolution"])),
     )
+
+
+def _alert_p1(row: Any, outcome: str) -> None:
+    """One alert line for the on-call (``outcome``: ``opened`` or ``raised``). Ids only."""
+    log.error(
+        P1_EVENT,
+        resource_type="support_ticket",
+        resource_id=str(row["id"]),
+        tenant_id=str(row["tenant_id"]),
+        outcome=outcome,
+    )
+
+
+def _closed_values(at: dt.datetime) -> dict[str, Any]:
+    """What closing a ticket sets, by hand or by itself: the purge is due a year later."""
+    return {
+        "status": "closed",
+        "closed_at": at,
+        "purge_after": today_ist(at)
+        + dt.timedelta(days=int(support_cfg()["retention_days_after_close"])),
+    }
+
+
+def _moved(current: str, status: str) -> dict[str, Any]:
+    """What an operator's move to ``status`` sets; 409 ``invalid_state`` when not allowed."""
+    if status not in _TRANSITIONS[current]:
+        raise Conflict(f"A {current} ticket cannot become {status}.", code="invalid_state")
+    if status == "closed":
+        return _closed_values(now())
+    return {"status": status} | ({"resolved_at": now()} if status == "resolved" else {})
 
 
 def _out(s: Any, row: Any, *, include_internal: bool, with_messages: bool = True) -> TicketOut:
@@ -190,7 +229,10 @@ def open_ticket_by_operator(actor: Actor, data: TicketCreateOperator) -> TicketO
             {"channel": data.channel, "priority": data.priority},
             tenant_id=data.tenant_id,
         )
-        return _out(s, row, include_internal=True)
+        out = _out(s, row, include_internal=True)
+    if row["priority"] == "p1":
+        _alert_p1(row, "opened")
+    return out
 
 
 def add_operator_message(
@@ -245,19 +287,8 @@ def update_ticket(
         values: dict[str, Any] = {}
         status = changes.get("status")
         if status is not None and status != row["status"]:
-            if status not in _TRANSITIONS[row["status"]]:
-                raise Conflict(
-                    f"A {row['status']} ticket cannot become {status}.", code="invalid_state"
-                )
-            values["status"] = status
-            if status == "resolved":
-                values["resolved_at"] = now()
-            if status == "closed":
-                closed = now()
-                values["closed_at"] = closed
-                values["purge_after"] = today_ist(closed) + dt.timedelta(
-                    days=int(support_cfg()["retention_days_after_close"])
-                )
+            values |= _moved(row["status"], status)
+        raised = changes.get("priority") == "p1" and row["priority"] != "p1"
         if "priority" in changes and changes["priority"] is not None:
             values["priority"] = changes["priority"]
         if "assigned_to" in changes:
@@ -297,7 +328,61 @@ def update_ticket(
                 {},
                 tenant_id=row["tenant_id"],
             )
-        return _out(s, row, include_internal=True)
+        out = _out(s, row, include_internal=True)
+    if raised and row["status"] not in ("resolved", "closed"):
+        _alert_p1(row, "raised")
+    return out
+
+
+def auto_close_resolved(*, at: dt.datetime | None = None) -> int:
+    """Daily: close tickets resolved ``auto_close_days_after_resolved`` ago on which nobody, school
+    or operator, wrote since (internal notes do not count; docs/16 §15, FR-PLT-144). A school's
+    reply reopens a resolved ticket (``in_progress``), so it is not here; a closed one stays
+    closed. Idempotent: only ``resolved`` rows are taken, locked (``SKIP LOCKED``: a ticket being
+    replied to is looked at again the next day). Each is audited ``support.ticket_updated`` by
+    the system, in the same transaction."""
+    at = at or now()
+    cutoff = at - dt.timedelta(days=int(support_cfg()["auto_close_days_after_resolved"]))
+    t, msg = m.support_tickets, m.support_messages
+    written_since = (
+        select(msg.c.id)
+        .where(msg.c.ticket_id == t.c.id, msg.c.internal_note.is_(False), msg.c.created_at > cutoff)
+        .exists()
+    )
+    closed = 0
+    while True:
+        with platform_session() as s:
+            rows = list(
+                s.execute(
+                    select(t.c.id, t.c.tenant_id)
+                    .where(
+                        t.c.status == "resolved",
+                        func.coalesce(t.c.resolved_at, t.c.created_at) <= cutoff,
+                        ~written_since,
+                    )
+                    .order_by(t.c.id)
+                    .limit(_AUTO_CLOSE_BATCH)
+                    .with_for_update(skip_locked=True, of=t)
+                ).mappings()
+            )
+            for row in rows:
+                values = _closed_values(at)
+                repo.update_row(s, t, row["id"], values)
+                audit_platform(
+                    s,
+                    SYSTEM,
+                    "support.ticket_updated",
+                    "support_ticket",
+                    row["id"],
+                    {"fields": sorted(values), "status": "closed", "reason": "auto_close"},
+                    tenant_id=row["tenant_id"],
+                )
+        closed += len(rows)
+        if len(rows) < _AUTO_CLOSE_BATCH:
+            break
+    if closed:
+        log.info("platform.support.auto_closed", count=closed)
+    return closed
 
 
 def purge_closed(*, today: dt.date | None = None) -> int:
@@ -344,7 +429,10 @@ def open_ticket_from_tenant(
             {"channel": "app", "priority": data.priority, "user_id": str(user_id)},
             tenant_id=tenant_id,
         )
-        return _out(s, row, include_internal=False)
+        out = _out(s, row, include_internal=False)
+    if row["priority"] == "p1":
+        _alert_p1(row, "opened")
+    return out
 
 
 def _visible_to(row: Any, tenant_id: uuid.UUID, viewer: uuid.UUID | None) -> bool:
