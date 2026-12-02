@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Superseded by [ADR-0080](ADR-0080-own-accounts-and-sign-in.md), which accepts the owner's decision and keeps D3 to D9 as the detailed guide |
 | Date | 2026-09-29 (rewritten the same day after the product owner's answers) |
 | Deciders | Product owner (decisions of 2026-09-29 below); security review required before acceptance (new database role, new non-tenant schema, changes to invariants 1, 2 and 7 wording) |
 | Reference implementation | `bb3agency/calevate-site` at commit `847de80` (the owner's "proper user management, perfectly implemented"), read 2026-09-29. Paths below that start with `apps/api/authn/`, `apps/api/core/`, `apps/workers/`, `apps/web/` or `alembic/` are in that repository unless they say SchoolOS |
