@@ -130,6 +130,7 @@ function batch(): Schemas["ImportOut"] {
     version: state.version,
     can_commit: errorCount() === 0,
     can_revert: false,
+    parents: "allowed",
   };
 }
 
@@ -144,6 +145,7 @@ function importRows(): Schemas["ImportRowOut"][] {
       admission_no: sheetRow.cells[0]?.value ?? null,
       values: { full_name: sheetRow.cells[1]?.value ?? "" },
       sensitive: [],
+      parents: [],
       section_id: null,
       class_section: sheetRow.cells[2]?.value ?? null,
       roll_no: null,

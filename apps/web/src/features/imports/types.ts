@@ -8,6 +8,7 @@ export type ImportSummary = Schemas["ImportSummary"];
 export type ImportColumn = Schemas["ColumnOut"];
 export type ImportRow = Schemas["ImportRowOut"];
 export type RowIssue = Schemas["Issue"];
+export type RowParent = Schemas["RowParentOut"];
 export type ImportTemplate = Schemas["TemplateOut"];
 export type ImportStatus = ImportBatch["status"];
 export type ImportSource = Schemas["ImportCreate"]["source"];
@@ -47,6 +48,24 @@ export const MAPPING_EDITABLE: ReadonlySet<ImportStatus> = new Set(["parsed", "v
 /** Mapping targets that are not student attributes (imports/mapping.py SPECIAL_TARGETS). */
 export const SPECIAL_TARGETS = ["class", "section", "class_section", "roll_no"] as const;
 export type SpecialTarget = (typeof SPECIAL_TARGETS)[number];
+
+/**
+ * Columns of their own for parents (imports/parents.py PARENT_TARGETS, FR-IMP-043). The father's
+ * and mother's names are ordinary fields of the register and need none.
+ */
+export const PARENT_TARGETS = [
+  "father_phone",
+  "mother_phone",
+  "guardian_name",
+  "guardian_phone",
+  "contact_phone",
+  "primary_contact",
+  "father_address",
+  "mother_address",
+  "guardian_address",
+] as const;
+export const isParentTarget = (key: string | null): boolean =>
+  (PARENT_TARGETS as readonly (string | null)[]).includes(key);
 
 /**
  * Sources whose admission number is another school's (imports/config.yaml

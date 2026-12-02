@@ -621,13 +621,13 @@ const pilotState: { school?: string } = {};
 
 /** The register as an office types it: mixed dates, capitals, a missing section, duplicates. */
 const MESSY = [
-  "S.No,Adm. No.,STUDENT NAME,Father's Name,DOB,Gender,Class,Sec,Date of Admission",
-  `1,P/1,SYNTHETICA ${STAMP} ANJALI,SYNTHETICA RAO,03/02/2015,F,VI,A,14/06/2021`,
-  `2,P/2,Synthetica ${STAMP} Kiran,Synthetica Venkat,4-5-2015,Male,6,A,14-06-2021`,
-  `3,P/3,synthetica ${STAMP} meena,Synthetica Suresh,2015-11-05,girl,6th,a,2021-06-14`,
-  `4,P/4,SYNTHETICA ${STAMP} ANJALI,SYNTHETICA RAO,03/02/2015,F,VI,A,14/06/2021`,
-  `5,P/5,Synthetica ${STAMP} Baddate,Synthetica Gopal,31/02/2015,F,VI,A,14/06/2021`,
-  `6,P/6,Synthetica ${STAMP} Nosection,Synthetica Mohan,07/07/2015,M,VI,,14/06/2021`,
+  "S.No,Adm. No.,STUDENT NAME,Father's Name,Father Mobile,DOB,Gender,Class,Sec,Date of Admission",
+  `1,P/1,SYNTHETICA ${STAMP} ANJALI,SYNTHETICA RAO,9999900001,03/02/2015,F,VI,A,14/06/2021`,
+  `2,P/2,Synthetica ${STAMP} Kiran,Synthetica Venkat,+91 99999 00002,4-5-2015,Male,6,A,14-06-2021`,
+  `3,P/3,synthetica ${STAMP} meena,Synthetica Suresh,9999900003.0,2015-11-05,girl,6th,a,2021-06-14`,
+  `4,P/4,SYNTHETICA ${STAMP} ANJALI,SYNTHETICA RAO,099999 00001,03/02/2015,F,VI,A,14/06/2021`,
+  `5,P/5,Synthetica ${STAMP} Baddate,Synthetica Gopal,9999900005,31/02/2015,F,VI,A,14/06/2021`,
+  `6,P/6,Synthetica ${STAMP} Nosection,Synthetica Mohan,9.99E+09,07/07/2015,M,VI,,14/06/2021`,
 ].join("\n");
 
 /** Operators sign in with their own client and land in the platform admin panel. */
@@ -828,6 +828,56 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await page.waitForURL(/\/findings\/[0-9a-f-]{36}/);
     await expect(page.getByText("If one child was entered twice").first()).toBeVisible();
     await noPlaceholders(page);
+  });
+
+  // FR-IMP-043: the gap this walk found: a school that had imported its register saw "No parent
+  // on record" everywhere until somebody typed every parent.
+  test("week 1, office: the imported parents are on the student, the meeting and the slips", async ({
+    page,
+  }) => {
+    const office = pilotPerson("office_admin");
+    await signIn(page, office);
+    const found = await bff<{ data: { id: string; display_name: string }[] }>(
+      page,
+      `/students?limit=100`,
+    );
+    const child = (name: RegExp) =>
+      found.data.filter((s) => name.test(s.display_name)).map((s) => s.id);
+    type Parent = { id: string; full_name: string; has_phone: boolean; is_primary: boolean };
+    const parents = async (id: string) => await bff<Parent[]>(page, `/students/${id}/guardians`);
+    const [kiran] = await parents(child(/Kiran/)[0] ?? "");
+    expect(kiran).toMatchObject({
+      full_name: "Synthetica Venkat",
+      has_phone: true,
+      is_primary: true,
+    });
+    // FR-IMP-048: the same name and number on two rows is one parent.
+    const shared = await Promise.all(child(/ANJALI/).map(parents));
+    expect(shared.map((list) => list[0]?.id)).toHaveLength(2);
+    expect(shared[0]?.[0]?.id).toBe(shared[1]?.[0]?.id);
+
+    await ready(page, "/ptm");
+    await page.getByRole("button", { name: "Plan a meeting" }).first().click();
+    const plan = page.getByRole("dialog");
+    await plan.getByLabel("Name", { exact: true }).fill(`Term 1 meeting ${STAMP}`);
+    await plan.getByLabel("Date", { exact: true }).fill(TODAY);
+    await plan.getByRole("checkbox", { name: /VI.*A$/ }).check();
+    await plan.getByRole("button", { name: "Plan meeting" }).click();
+    await page.waitForURL(/\/ptm\/[0-9a-f-]{36}/, { timeout: 30_000 });
+    const section = page.getByLabel("Section", { exact: true });
+    if (await section.isVisible()) {
+      await section.selectOption({ label: await optionText(section, /VI.*A/) });
+    }
+    await expect(page.getByText("Synthetica Venkat (father)")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("No parent on record")).toHaveCount(0);
+
+    // FR-IMP-052: the import points to the join slips; nobody was signed up by it.
+    await ready(page, "/imports");
+    await page.getByRole("main").getByRole("link", { name: /^Open/ }).first().click();
+    await page.waitForURL(/\/imports\/[0-9a-f-]{36}$/);
+    await expect(page.getByText(/no parent gets WhatsApp messages yet/)).toBeVisible();
+    await page.getByRole("link", { name: "Print join slips" }).click();
+    await page.waitForURL(/\/messages\/slips/);
   });
 
   test("week 2, accountant: heads, a plan changed while a draft, a receipt, a concession", async ({
