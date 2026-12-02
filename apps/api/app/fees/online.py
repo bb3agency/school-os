@@ -1851,40 +1851,46 @@ def send_refund(tenant_id: uuid.UUID, refund_id: uuid.UUID) -> str:
             resource_type="fee_refund",
             system=True,
         )
-        if refund.status in ("processed", "failed"):
-            try:
-                return apply_refund(session, conn, receipt.provider_payment_id, refund.id)
-            except _Retry:
-                return "processing"
-        return "processing"
+    # Already decided by the provider: in its own transaction, because this one holds the audit
+    # chain and the voucher locks the account first (FR-FEE-282).
+    if refund.status in ("processed", "failed"):
+        return _refresh_refund(tenant_id, refund_id) or "processing"
+    return "processing"
 
 
 def poll_refunds(tenant_id: uuid.UUID) -> int:
-    """Worker: re-fetch refunds still in progress (a lost ``refund.processed`` webhook)."""
-    done = 0
+    """Worker: re-fetch refunds still in progress (a lost ``refund.processed`` webhook). One
+    transaction per refund: a voucher holds its number and the audit chain, and nothing else may
+    be locked after them (FR-FEE-282)."""
     with tenant_session(tenant_id) as session:
         conn = orepo.live_connection(session)
         if conn is None or conn.status != "active":
             return 0
+        waiting: list[uuid.UUID] = []
         for row in orepo.refunds_in_flight(session, 100):
             if row.status == "approved" and row.provider_refund_id is None:
                 # Its send task gave up (provider unreachable): ask again; the provider's
                 # idempotency reference (the refund id) keeps it to one refund.
                 refund_hooks.queue_online_refund(session, row.id)
-                continue
-            if row.provider_refund_id is None or row.status != "processing":
-                continue
+            elif row.provider_refund_id is not None and row.status == "processing":
+                waiting.append(row.id)
+    return sum(_refresh_refund(tenant_id, refund_id) is not None for refund_id in waiting)
+
+
+def _refresh_refund(tenant_id: uuid.UUID, refund_id: uuid.UUID) -> str | None:
+    """:func:`apply_refund` of one refund in its own transaction; ``None``: not now."""
+    try:
+        with tenant_session(tenant_id) as session:
+            conn = orepo.live_connection(session)
+            row = repo.get_refund(session, refund_id)
+            if conn is None or conn.status != "active" or row is None:
+                return None
             receipt = receipts.load_receipt(session, row.receipt_id)
-            if receipt.provider_payment_id is None:
-                continue
-            savepoint = session.begin_nested()
-            try:
-                apply_refund(session, conn, receipt.provider_payment_id, row.provider_refund_id)
-                savepoint.commit()
-                done += 1
-            except _Retry:
-                savepoint.rollback()
-    return done
+            if receipt.provider_payment_id is None or row.provider_refund_id is None:
+                return None
+            return apply_refund(session, conn, receipt.provider_payment_id, row.provider_refund_id)
+    except _Retry:
+        return None
 
 
 # --- reconciliation (worker; FR-PAY-010) ----------------------------------------------------------
