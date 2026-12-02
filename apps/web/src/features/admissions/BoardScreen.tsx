@@ -46,7 +46,13 @@ export function BoardScreen() {
     enabled: access.read,
     retry: false,
   });
-  const filters = { ...EMPTY_FILTERS, open_only: true };
+  // The year the stage counts are for: every year's enquiries under one year's counts gave
+  // columns with more names than the number above them.
+  const filters = {
+    ...EMPTY_FILTERS,
+    open_only: true,
+    academic_year_id: overview.data?.academic_year_id ?? null,
+  };
   const list = useQuery({
     queryKey: [...ADMISSIONS_KEYS.search(filters), "board"],
     queryFn: () => searchEnquiries(api, filters, null, 200),
