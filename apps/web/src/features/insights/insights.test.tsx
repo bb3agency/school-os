@@ -704,6 +704,7 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     const file = new File(["Admission no.,01/09/2026\nSYN-0001,X\n"], "september.csv", {
       type: "text/csv",
     });
+    await userEvent.click(await screen.findByText(en.attendance.import.title));
     await userEvent.upload(await screen.findByLabelText(en.insights.sheet.file), file);
     await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
     expect(await screen.findByText("C3")).toBeVisible();
@@ -743,6 +744,7 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
       type: "text/csv",
       lastModified: 1,
     });
+    await userEvent.click(await screen.findByText(en.attendance.import.title));
     await userEvent.upload(await screen.findByLabelText(en.insights.sheet.file), file);
     await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
     await screen.findByText(en.errors.api.bad_gateway.title);
@@ -966,6 +968,7 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     const picker = await screen.findByLabelText(en.attendance.section);
     await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
     await userEvent.selectOptions(picker, SECTION);
+    await userEvent.click(await screen.findByText(en.attendance.import.title));
     await userEvent.upload(
       await screen.findByLabelText(en.insights.sheet.file),
       new File(["x"], "photo.jpg", { type: "image/jpeg" }),
@@ -1243,6 +1246,7 @@ describe("marks (US-1703; FR-MRK-001..003)", () => {
       const file = new File(["Admission no.,Telugu\nMaximum,100\nSYN-0001,72\n"], "fa1.csv", {
         type: "text/csv",
       });
+      await userEvent.click(await screen.findByText(en.marks.import.title));
       await userEvent.upload(await screen.findByLabelText(en.insights.sheet.file), file);
       await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
       expect(await screen.findByRole("button", { name: "Save 1 entry" })).toBeVisible();

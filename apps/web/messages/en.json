@@ -9613,7 +9613,7 @@
   "attendance": {
     "nav": "Attendance",
     "title": "Attendance",
-    "description": "Mark a section's attendance for the day, see the month register or add a month from the register sheet.",
+    "description": "Mark who is absent, late or on leave, then save.",
     "print": "Print the register",
     "noAccessTitle": "You can't see attendance",
     "noAccessBody": "Ask your school's office admin if you need to mark or see attendance.",
@@ -9631,7 +9631,7 @@
     "monthTitle": "Register for {month}",
     "emptyTitle": "No students in this section",
     "emptyBody": "Students appear here once they are placed in the section.",
-    "notMarkedYet": "Attendance for this day is not marked yet. Everyone starts as present: change the students who are absent, late or on leave, then save.",
+    "notMarkedYet": "Not marked yet. Everyone starts as present: change the ones who are not, then save.",
     "dayTable": "Attendance of {section}",
     "columns": {
       "roll": "Roll no.",
@@ -9693,6 +9693,18 @@
       "pendingTitle": "{count, plural, one {# day} other {# days}} not saved yet",
       "pendingBody": "You marked these on this device but they did not reach the school. Open one to save it.",
       "pendingOpen": "{section}, {date}"
+    },
+    "absentRolls": "Absent: {rolls}",
+    "absentMore": "and {count, number} more",
+    "rolls": {
+      "label": "Absent roll numbers",
+      "example": "3 7 22",
+      "mark": "Mark absent",
+      "marked": "Marked absent: {names}",
+      "unnamed": "Name not recorded",
+      "empty": "Type the roll numbers, with a space between them.",
+      "unknown": "{count, plural, one {Nobody here has roll number {rolls}.} other {Nobody here has roll numbers {rolls}.}}",
+      "shared": "{count, plural, one {Two students have roll number {rolls}. Mark them in the list.} other {Several students share roll numbers {rolls}. Mark them in the list.}}"
     }
   },
   "marks": {
@@ -9703,7 +9715,7 @@
       "body": "You typed these on this device but did not save them. Open them to restore and save.",
       "open": "{section}, {exam}"
     },
-    "description": "Create exams, enter or import a section's marks and see the results.",
+    "description": "Enter a section's marks, see the results and lock the exam.",
     "noAccessTitle": "You can't see marks",
     "noAccessBody": "Ask your school's office admin if you need to enter or see marks.",
     "section": "Section",
@@ -9731,9 +9743,9 @@
     },
     "entry": {
       "title": "Enter marks for one subject",
-      "description": "Type the marks for each student. For a student who was absent, type AB or press Absent. Leave a box empty to skip that student.",
+      "description": "Type AB or press Absent for a student who was absent. An empty box leaves that student as they are.",
       "subject": "Subject",
-      "max": "Maximum marks",
+      "max": "Maximum",
       "roll": "Roll no.",
       "student": "Student",
       "marks": "Marks",
@@ -9760,7 +9772,16 @@
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
       "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
-      "chooseSubject": "Choose a subject"
+      "chooseSubject": "Choose a subject",
+      "absentShort": "AB",
+      "advance": "Go to the next student by itself",
+      "advanceHint": "For whole marks: after the last digit, without pressing Next.",
+      "savedNow": "Saved: {mark}",
+      "savedColumn": "Saved now",
+      "previousShort": "Previous",
+      "nextShort": "Next",
+      "goTo": "Go to a student",
+      "typedCount": "{typed, number} of {total, number} typed"
     },
     "import": {
       "title": "Add marks from a sheet",
@@ -10126,7 +10147,8 @@
         "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
         "other": "Check this cell."
       },
-      "closest": "Did you mean {subject}?"
+      "closest": "Did you mean {subject}?",
+      "drop": "Choose the sheet, or drag it here"
     },
     "problems": {
       "not_in_section": "Some students are not in this section. Reload the page and try again.",

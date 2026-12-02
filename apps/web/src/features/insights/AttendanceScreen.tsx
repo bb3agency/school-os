@@ -9,11 +9,13 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { TextField } from "@/components/ui/Input";
+
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
+import { DateField } from "@/components/form/DateField";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { ApiError, isTransientError, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -47,6 +49,7 @@ import {
   type AttendanceDraftEntry,
 } from "./attendance-draft";
 import { ReplyChip } from "./AbsenceReplies";
+import { AbsentRolls, StatusKey, StatusPicker } from "./day-entry";
 import { LoadGate, ProblemList, SectionPicker } from "./parts";
 import { SheetImport } from "./SheetImport";
 import { OfflineNotice } from "@/features/sheets/EntryRecovery";
@@ -385,9 +388,32 @@ function DayForm({
     </span>
   ));
   const keptUntil = draft ? formatDateTime(new Date(draft.keep_until).toISOString()) : null;
+  /** Marks several students at once (everyone present, the typed roll numbers absent). */
+  const markAll = (ids: readonly string[], status: AttendanceStatus) => {
+    const next = { ...statuses };
+    for (const id of ids) next[id] = status;
+    const mine = new Set([...touched, ...ids]);
+    setStatuses(next);
+    setTouched(mine);
+    persist(next, mine);
+  };
+  // What the teacher counts heads against before pressing Save: who is away, by roll number.
+  const away = day.students.filter((row) => statuses[row.student.student_id] === "absent");
+  const awayRolls = away.map((row) => row.student.roll_no ?? row.student.full_name ?? t("unnamed"));
+  const summary = (
+    <span className="block min-w-0">
+      <span className="text-base text-ink">{tally}</span>
+      {away.length > 0 ? (
+        <span className="num block text-sm break-anywhere text-ink-muted">
+          {t("absentRolls", { rolls: awayRolls.slice(0, 12).join(", ") })}
+          {awayRolls.length > 12 ? ` ${t("absentMore", { count: awayRolls.length - 12 })}` : null}
+        </span>
+      ) : null}
+    </span>
+  );
 
   return (
-    <form onSubmit={save} noValidate className="space-y-4">
+    <form onSubmit={save} noValidate className="space-y-3">
       {/* ADR-0078 (FR-ATT-081): the shared offline line, before anything is pressed. */}
       {canRecord ? <OfflineNotice /> : null}
       {dayOff && !dayOff.working ? (
@@ -397,7 +423,7 @@ function DayForm({
           })}
         </Alert>
       ) : null}
-      {!day.marked ? <Alert tone="info">{t("notMarkedYet")}</Alert> : null}
+      {!day.marked ? <p className="-mt-3 text-sm text-ink-muted">{t("notMarkedYet")}</p> : null}
       {canRecord && restored && draft && !conflict ? (
         <Alert tone="info" title={td("restoredTitle")}>
           {td("restoredBody", {
@@ -406,34 +432,41 @@ function DayForm({
           })}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-base text-ink" aria-live="polite">
-          {tally}
-        </p>
-        {canRecord ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            data-print="hide"
+      {canRecord ? (
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <AbsentRolls
+            rows={day.students}
             disabled={queued}
-            onClick={() => {
-              const next: Record<string, AttendanceStatus> = Object.fromEntries(
-                Object.keys(statuses).map((k) => [k, "present"]),
-              );
-              const all = new Set(Object.keys(statuses));
-              setStatuses(next);
-              setTouched(all);
-              persist(next, all);
-            }}
-          >
-            <Icon name="check" className="size-4" />
-            {t("allPresent")}
-          </Button>
-        ) : null}
-      </div>
+            onAbsent={(ids) => markAll(ids, "absent")}
+          />
+          {/* Everyone starts as present: only worth a button once somebody is not. */}
+          {count("present") < day.students.length ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="sm:mt-6"
+              data-print="hide"
+              disabled={queued}
+              onClick={() => markAll(Object.keys(statuses), "present")}
+            >
+              <Icon name="check" className="size-4" />
+              {t("allPresent")}
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <p>{summary}</p>
+      )}
+      <StatusKey />
       <ul
         aria-label={t("dayTable", { section: day.section.label })}
-        className="divide-y divide-border overflow-hidden rounded-xl border border-border"
+        className={cn(
+          "overflow-hidden border-y border-border max-sm:-mx-4 sm:rounded-xl sm:border-x",
+          "divide-y divide-border",
+          // A whole class on one office screen: the roll order runs down, then across.
+          day.students.length > 15 &&
+            "xl:columns-2 xl:gap-0 xl:[column-rule:1px_solid_var(--color-border)]",
+        )}
       >
         {day.students.map((row) => {
           const id = row.student.student_id;
@@ -449,52 +482,42 @@ function DayForm({
               key={id}
               data-status={status}
               className={cn(
-                "flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+                "flex break-inside-avoid items-center justify-between gap-1 py-1 ps-2 pe-2 sm:gap-3 sm:ps-3",
                 status === "absent" ? "bg-danger-soft" : "bg-surface",
               )}
             >
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex min-w-0 items-baseline gap-3">
-                  <span className="num w-8 shrink-0 text-end font-mono text-sm text-ink-muted">
+                <span className="flex min-w-0 items-baseline gap-2 sm:gap-3">
+                  <span className="num w-6 shrink-0 text-end font-mono text-sm text-ink-muted sm:w-8">
                     {row.student.roll_no ?? "—"}
                   </span>
-                  <span className="min-w-0 font-semibold break-words text-ink">{name}</span>
+                  <span className="min-w-0 text-sm leading-5 font-semibold break-words text-ink sm:text-base">
+                    {name}
+                  </span>
                 </span>
                 {replies[id] && row.status === "absent" ? (
-                  <span className="ps-11">
+                  <span className="ps-8 sm:ps-11">
                     <ReplyChip reply={replies[id]} />
                   </span>
                 ) : null}
                 {row.left_on ? (
                   // FR-ATT-089: left or moved since; listed so this day can still be corrected.
-                  <span className="ps-11 text-sm text-ink-muted">
+                  <span className="ps-8 text-sm text-ink-muted sm:ps-11">
                     {t("leftOn", { date: formatDate(row.left_on) ?? row.left_on })}
                   </span>
                 ) : null}
                 {theirs ? (
-                  <span className="ps-11 text-sm text-ink-muted">
+                  <span className="ps-8 text-sm text-ink-muted sm:ps-11">
                     {td("savedNow", { status: t(`status.${theirs}`) })}
                   </span>
                 ) : null}
               </span>
-              <SegmentedControl
+              <StatusPicker
                 legend={t("statusFor", { name })}
-                block
-                className="w-full sm:w-auto sm:min-w-[22rem] sm:shrink-0"
                 name={`status-${id}`}
                 value={status}
-                onValueChange={(value) => {
-                  const next = { ...statuses, [id]: value as AttendanceStatus };
-                  const mine = new Set(touched).add(id);
-                  setStatuses(next);
-                  setTouched(mine);
-                  persist(next, mine);
-                }}
-                options={ATTENDANCE_STATUSES.map((value) => ({
-                  value,
-                  label: t(`status.${value}`),
-                  disabled: !canRecord || queued,
-                }))}
+                disabled={!canRecord || queued}
+                onChange={(value) => markAll([id], value)}
               />
             </li>
           );
@@ -526,14 +549,12 @@ function DayForm({
       <ApiErrorAlert error={error} fieldTexts={false} />
       <ProblemList error={error} />
       {canRecord ? (
-        <SaveBar dirty={dirty}>
-          <Button
-            variant="secondary"
-            disabled={pending || (!changed && !queued && !draft)}
-            onClick={discardDraft}
-          >
-            {queued || draft ? td("discard") : t("undo")}
-          </Button>
+        <SaveBar dirty={dirty} summary={summary}>
+          {changed || queued || draft ? (
+            <Button variant="secondary" disabled={pending} onClick={discardDraft}>
+              {queued || draft ? td("discard") : t("undo")}
+            </Button>
+          ) : null}
           <Button
             type="submit"
             disabled={pending || queued}
@@ -821,11 +842,14 @@ export function AttendanceScreen() {
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const day = useAttendanceDay(section, date, allowed && view === "day");
+  const schoolDays = useSchoolDays();
   // FP-09 (FR-MSG-071): parents' tapped answers next to the absences (empty when none).
   const replies = useDayReplies(section, date, allowed && view === "day");
   // XA-05: statuses not saved yet in the day form, and the switch waiting for an answer.
   const [unsaved, setUnsaved] = useState(0);
   const [held, setHeld] = useState<(() => void) | null>(null);
+  // "Keep marking" puts the day that is open back into the date box.
+  const [kept, setKept] = useState(0);
   const onUnsavedChange = useCallback((count: number) => setUnsaved(count), []);
   const guard = (change: () => void) => {
     if (view === "day" && unsaved > 0) setHeld(() => change);
@@ -855,7 +879,8 @@ export function AttendanceScreen() {
         <>
           <div data-print="hide">
             <Card padding="sm">
-              <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end sm:gap-4">
+              {/* On a phone the pickers take two rows, so the class starts on the first screen. */}
+              <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap sm:gap-4">
                 <SectionPicker
                   label={t("section")}
                   value={section}
@@ -863,7 +888,7 @@ export function AttendanceScreen() {
                 />
                 <SegmentedControl
                   legend={t("viewLabel")}
-                  legendVisible
+                  className="max-sm:order-last max-sm:col-span-2"
                   value={view}
                   onValueChange={(value) => guard(() => setView(value as "day" | "month"))}
                   options={[
@@ -872,15 +897,18 @@ export function AttendanceScreen() {
                   ]}
                 />
                 {view === "day" ? (
-                  <TextField
-                    type="date"
+                  <DateField
+                    key={kept}
                     label={t("date")}
                     value={date}
                     max={todayIst()}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      guard(() => setDate(next));
+                    required
+                    // A day half typed, or still to come, changes nothing on the page.
+                    onValueChange={(next) => {
+                      if (next && next <= todayIst()) guard(() => setDate(next));
                     }}
+                    className="sm:w-44"
+                    {...schoolDays}
                   />
                 ) : (
                   <SelectField
@@ -932,7 +960,10 @@ export function AttendanceScreen() {
           {held ? (
             <DiscardDialog
               count={unsaved}
-              onKeep={() => setHeld(null)}
+              onKeep={() => {
+                setHeld(null);
+                setKept((count) => count + 1);
+              }}
               onDiscard={() => {
                 setHeld(null);
                 // FT-11: discarding also forgets the copy kept on this device.
