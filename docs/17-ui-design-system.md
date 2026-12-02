@@ -395,8 +395,11 @@ source: `TagInput` (no screen collects free tags), `StepFlow` (each wizard owns 
 checks; `Steps` + `ErrorSummary` + `SaveBar` are the pattern), `FilterToolbar`'s own chips and
 selection bar (`DataTableV2` has them), `SearchField` beside `SearchInput`.
 
-**Cost**: see the table in docs/perf/web-budgets.md for the routes that use them; a page that
-imports none of them loads none of their code.
+**Cost** (gzip, on top of the primitives every form page already has): `PeriodField` 5.1 KB
+(`DateField` inside), `DateField` 4.5, `Combobox` 3.6, `MultiSelect` 3.1, `FilterToolbar` 2.8
+(saved views and `InlineEdit` inside), `SettingRow` 1.8 (`InfoTip` inside), `InfoTip`/`Tooltip`
+1.6, `FileField` 1.5, `MoneyField` 1.5, `InlineEdit` 1.1, `NumberField` 1.1, `ChoiceCards` 0.9,
+`Checklist` 0.8. Shared parts count once per page. No route budget was raised (NFR-PERF-030).
 
 ### 4.1 Sheet grid: editable tables (`@/features/sheets`)
 

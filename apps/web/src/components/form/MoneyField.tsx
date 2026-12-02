@@ -112,6 +112,12 @@ export function MoneyField({
   const [typed, setTyped] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const editing = typed !== null;
+  const [seen, setSeen] = useState(value);
+  // Set from outside while the keyboard is in the box (a "pay all" button): show that amount.
+  if (value !== seen) {
+    setSeen(value);
+    if (typed !== null && cleanAmount(typed) !== value) setTyped(value);
+  }
 
   // Leaving grouped text for plain digits moves the caret: select after the box has changed.
   useLayoutEffect(() => {

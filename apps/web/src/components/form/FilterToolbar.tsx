@@ -72,7 +72,7 @@ export function FilterToolbar({
   const [open, setOpen] = useState(false);
   return (
     <div
-      className={cn("flex w-full flex-wrap items-start gap-3 xl:flex-nowrap", className)}
+      className={cn("flex w-full flex-wrap items-end gap-3 xl:flex-nowrap", className)}
       data-print="hide"
     >
       <form
@@ -128,12 +128,7 @@ export function FilterToolbar({
           </details>
         ) : null}
       </form>
-      {views ? (
-        // In line with the fields, whose labels are above them.
-        <div className="shrink-0 xl:mt-6">
-          <SavedViews {...views} />
-        </div>
-      ) : null}
+      {views ? <SavedViews {...views} /> : null}
     </div>
   );
 }

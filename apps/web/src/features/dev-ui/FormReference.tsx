@@ -106,7 +106,7 @@ export function FormReference() {
               label="Find a student"
               hint="Answers after a short pause, like the server."
               search={(query) =>
-                new Promise((resolve) => {
+                new Promise<readonly ChoiceOption[]>((resolve) => {
                   window.setTimeout(
                     () => resolve(MANY.filter((row) => row.label.includes(query)).slice(0, 8)),
                     600,

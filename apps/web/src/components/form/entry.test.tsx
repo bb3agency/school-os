@@ -278,6 +278,25 @@ describe("FR-UI-005 MoneyField: rupees as text, Indian grouping", () => {
     expect(box.type).toBe("text");
   });
 
+  it("shows an amount set from outside while the keyboard is in it", async () => {
+    const user = userEvent.setup();
+    function Host() {
+      const [value, setValue] = useState("100");
+      return (
+        <div role="presentation" onKeyDown={(event) => event.key === "F8" && setValue("4800.00")}>
+          <MoneyField label="Amount" value={value} onValueChange={setValue} />
+        </div>
+      );
+    }
+    renderWithIntl(<Host />);
+    const box = screen.getByRole("textbox", { name: "Amount" });
+    await user.click(box);
+    await user.keyboard("250");
+    expect(box).toHaveValue("250");
+    await user.keyboard("{F8}");
+    expect(box).toHaveValue("4800.00");
+  });
+
   it("says what is wrong after the field is left, and keeps the text", async () => {
     const user = userEvent.setup();
     renderWithIntl(<MoneyField label="Cap" wholeRupees />);
