@@ -23,7 +23,6 @@ variables {
   release_version             = "2026.10.1"
   app_domain                  = "app.staging.example.test"
   admin_domain                = "admin.staging.example.test"
-  cognito_domain_prefix       = "sos-test-shared"
   github_deploy_environment   = "staging"
   billing_supplier_legal_name = "SchoolOS Staging Synthetic Supplier (not a tax invoice)"
   billing_supplier_gstin      = "37STAGE0000S1Z5"
@@ -37,7 +36,7 @@ run "every_app_container_gets_the_full_settings" {
     condition = alltrue([
       for c in [module.api.container_definition, module.worker.container_definition, module.worker_pdf.container_definition, module.beat.container_definition, module.migrate.container_definition] :
       length(setsubtract(
-        ["SOS_ENV", "SOS_DEPLOYMENT_MODE", "SOS_VERSION", "AWS_REGION", "SOS_KEY_WRAPPER", "SOS_KMS_DATA_KEY_ARN", "SOS_AUDIT_SIGNING_KEY_ARN", "SOS_BILLING_SUPPLIER_LEGAL_NAME", "SOS_BILLING_SUPPLIER_GSTIN", "SOS_BILLING_SUPPLIER_STATE_CODE", "SOS_BILLING_SUPPLIER_ADDRESS", "SOS_S3_BUCKET_FILES", "SOS_S3_BUCKET_AUDIT", "SOS_OIDC_ISSUER", "SOS_OIDC_AUDIENCE", "SOS_SERVICE_NAME"],
+        ["SOS_ENV", "SOS_DEPLOYMENT_MODE", "SOS_VERSION", "AWS_REGION", "SOS_KEY_WRAPPER", "SOS_KMS_DATA_KEY_ARN", "SOS_AUDIT_SIGNING_KEY_ARN", "SOS_BILLING_SUPPLIER_LEGAL_NAME", "SOS_BILLING_SUPPLIER_GSTIN", "SOS_BILLING_SUPPLIER_STATE_CODE", "SOS_BILLING_SUPPLIER_ADDRESS", "SOS_S3_BUCKET_FILES", "SOS_S3_BUCKET_AUDIT", "SOS_AUTH_STAFF_ISSUER", "SOS_AUTH_OPERATOR_ISSUER", "SOS_SERVICE_NAME"],
         [for e in c.environment : e.name],
       )) == 0
     ])
@@ -317,68 +316,71 @@ run "supplier_name_dev_placeholder_refused" {
   expect_failures = [var.billing_supplier_legal_name]
 }
 
-# FR-IAM-001, SEC-004: Cognito redirects exactly where the BFF sends people. apps/web/src/server/config.ts
-# builds every redirect and post-logout URI from APP_BASE_URL (https://app_domain), operators included.
-run "oidc_redirects_match_the_bff" {
+# ADR-0080, FR-ACC-050, FR-ACC-051: the api alone can sign tokens; the worker gets the sos_auth address
+# and the sign-in secret (audit delivery, emailed links); nobody else gets anything of it.
+run "sign_in_secrets_reach_only_who_needs_them" {
   command = plan
 
   assert {
-    condition = (
-      module.cognito.posture["tenant"].callback_urls == toset(["https://app.staging.example.test/bff/auth/callback"])
-      && module.cognito.posture["tenant"].logout_urls == toset(["https://app.staging.example.test/signed-out"])
-    )
-    error_message = "Staff client: <APP_BASE_URL>/bff/auth/callback and /signed-out."
+    condition = length(setsubtract(
+      ["SOS_AUTH_DATABASE_URL", "SOS_AUTH_SECRET", "SOS_AUTH_SIGNING_KEYS", "SOS_SUPPORT_ASSERTION_KEYS"],
+      [for s in module.api.container_definition.secrets : s.name],
+    )) == 0
+    error_message = "The api gets the sign-in secret, the signing keys, the assertion keys and the sos_auth address from Secrets Manager."
   }
 
   assert {
-    condition = (
-      module.cognito.posture["platform"].callback_urls == toset(["https://app.staging.example.test/bff/auth/platform/callback"])
-      && module.cognito.posture["platform"].logout_urls == toset(["https://app.staging.example.test/signed-out?kind=operator"])
-    )
-    error_message = "Operator admin client: <APP_BASE_URL>/bff/auth/platform/callback and /signed-out?kind=operator."
+    condition     = toset([for s in module.worker.container_definition.secrets : s.name if startswith(s.name, "SOS_AUTH_") || s.name == "SOS_SUPPORT_ASSERTION_KEYS"]) == toset(["SOS_AUTH_DATABASE_URL", "SOS_AUTH_SECRET"])
+    error_message = "The worker can deliver events and make emailed links, never sign a token."
+  }
+
+  assert {
+    condition = alltrue([
+      for c in [module.web.container_definition, module.worker_pdf.container_definition, module.beat.container_definition, module.migrate.container_definition] :
+      length([for s in c.secrets : s.name if startswith(s.name, "SOS_AUTH_") || s.name == "SOS_SUPPORT_ASSERTION_KEYS"]) == 0
+    ])
+    error_message = "web, worker-pdf, beat and migrate get no sign-in secret."
+  }
+
+  assert {
+    condition = alltrue([
+      for c in [module.web.container_definition, module.api.container_definition, module.worker.container_definition, module.beat.container_definition, module.migrate.container_definition] :
+      length([for n in concat([for e in c.environment : e.name], [for s in c.secrets : s.name]) : n if strcontains(n, "OIDC")]) == 0
+    ])
+    error_message = "No container is told about an outside sign-in provider."
+  }
+
+  assert {
+    condition     = [for e in module.api.container_definition.environment : e.value if e.name == "SOS_AUTH_STAFF_ISSUER"] == ["https://app.staging.example.test/auth/staff"]
+    error_message = "Staff tokens are issued in the app's own name."
   }
 }
 
-# ADR-0023 option C (US-103, FR-OPS-004, SEC-021): the support app client of the operator pool exists per
-# environment; the API and workers know its audience, the web BFF its client ID and secret.
-run "support_client_is_wired" {
+# FR-ACC-052: the sign-in secrets have a copy in Hyderabad when the environment names a CMK there.
+run "sign_in_secrets_have_a_second_copy" {
   command = plan
 
-  assert {
-    condition = (
-      module.cognito.support_posture.callback_urls == toset(["https://app.staging.example.test/bff/auth/support/callback"])
-      && module.cognito.support_posture.logout_urls == toset(["https://app.staging.example.test/signed-out?kind=support"])
-      && module.cognito.support_posture.access_token_min == 10
-      && module.cognito.support_posture.refresh_rotation == "ENABLED"
-    )
-    error_message = "Support client: BFF support callback and sign-out on app_domain, 10-minute tokens, rotation."
+  variables {
+    auth_secrets_replica = {
+      region      = "ap-south-2"
+      kms_key_arn = "arn:aws:kms:ap-south-2:444455556666:key/00000000-0000-0000-0000-0000000005ec"
+    }
   }
 
   assert {
-    condition = alltrue([
-      for c in [module.api.container_definition, module.worker.container_definition, module.worker_pdf.container_definition, module.beat.container_definition, module.migrate.container_definition] :
-      contains([for e in c.environment : e.name], "SOS_SUPPORT_OIDC_AUDIENCE")
-      && !contains([for e in c.environment : e.name], "SOS_SUPPORT_OIDC_ISSUER")
-    ])
-    error_message = "Every app container gets the support audience; the issuer defaults to the operator pool's (SOS_PLATFORM_OIDC_ISSUER)."
+    condition     = toset(module.secrets.replicated) == toset(["auth_secret", "auth_signing_keys", "support_assertion_keys"])
+    error_message = "The three sign-in secrets, and only they, are replicated."
+  }
+}
+
+run "sign_in_secrets_cannot_be_sent_to_the_worker" {
+  command = plan
+
+  variables {
+    operator_secret_env = { SOS_AUTH_SECRET = "auth_secret" }
   }
 
-  assert {
-    condition = (
-      contains([for e in module.web.container_definition.environment : e.name], "SUPPORT_OIDC_CLIENT_ID")
-      && contains([for s in module.web.container_definition.secrets : s.name], "SUPPORT_OIDC_CLIENT_SECRET")
-      && !contains([for e in module.web.container_definition.environment : e.name], "SUPPORT_OIDC_CLIENT_SECRET")
-    )
-    error_message = "The web BFF gets the support client ID, and its secret from Secrets Manager only."
-  }
-
-  assert {
-    condition = alltrue([
-      for c in [module.api.container_definition, module.worker.container_definition, module.beat.container_definition, module.migrate.container_definition] :
-      !contains([for s in c.secrets : s.name], "SUPPORT_OIDC_CLIENT_SECRET")
-    ])
-    error_message = "Only the BFF holds the support client secret."
-  }
+  expect_failures = [var.operator_secret_env]
 }
 
 # FR-PLT-016/017 (invoice PDFs, docs/16 §5.8): the supplier address reaches every app container

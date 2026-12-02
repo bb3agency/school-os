@@ -5,7 +5,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Wave Q3 journey: academics through the year (lead decision D98), driven the way a principal
- * drives it, from the shell navigation, against the stand-in IdP and the canned academics API
+ * drives it, from the shell navigation, against the canned academics API
  * (e2e/support/academics-api.ts; synthetic data only).
  *
  * Steps (docs/02 and docs/03):
@@ -59,7 +59,7 @@ async function openMarksGrid(page: Page) {
   await expect(page.getByText(ACADEMICS_TEXT.ravi).first()).toBeVisible();
 }
 
-test.describe("wave Q3 journey: academics through the year (stand-in IdP)", () => {
+test.describe("wave Q3 journey: academics through the year (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

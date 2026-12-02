@@ -1,142 +1,206 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetSessionInfo } from "@/lib/bff/session-client";
-import { STEP_UP_CHANNEL, STEP_UP_COMPLETE, stepUpHandler } from "@/lib/bff/step-up";
-import { renderWithIntl } from "@/test/render";
+import { stepUpHandler } from "@/lib/bff/step-up";
+import { intlErrors, renderWithIntl } from "@/test/render";
+import { forgetCodeNeededForTesting } from "./StepUpForm";
 import { StepUpHost } from "./StepUpHost";
 
-/** Session info as the BFF reports it; `name` changes when someone else signs in. */
-function stubSession(names: string[]) {
-  let call = 0;
+/** "Confirm it's you" on the page (SEC-005, FR-ACC-036). Synthetic people only. */
+
+type Answer = () => Response;
+const ok: Answer = () => Response.json({ confirmed: true });
+const refuse =
+  (status: number, code: string, extra: object = {}): Answer =>
+  () =>
+    Response.json({ status, code, ...extra }, { status });
+
+let posts: { url: string; body: Record<string, string>; csrf: string | null }[];
+let who: string;
+
+function stub(...answers: Answer[]) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => {
-      const name = names[Math.min(call, names.length - 1)];
-      call += 1;
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts.push({
+          url,
+          body: JSON.parse(String(init.body)) as Record<string, string>,
+          csrf: new Headers(init.headers).get("x-csrf-token"),
+        });
+        return (answers.shift() ?? ok)();
+      }
       return Response.json({
         authenticated: true,
         kind: "staff",
-        display_name: name,
+        display_name: who,
         active_tenant_id: "0192f3a4-0000-7000-8000-000000000001",
-        mfa: true,
-        csrf_token: "csrf",
-        idle_timeout_ms: 900_000,
-        idle_expires_at: new Date(Date.now() + 900_000).toISOString(),
-        absolute_expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-        expires_in_ms: 900_000,
+        csrf_token: "csrf-now",
       });
     }),
   );
 }
 
+beforeEach(() => {
+  posts = [];
+  who = "Office Clerk";
+});
 afterEach(() => {
   forgetSessionInfo();
+  forgetCodeNeededForTesting();
   vi.unstubAllGlobals();
 });
 
-function announceComplete() {
-  const channel = new BroadcastChannel(STEP_UP_CHANNEL);
-  channel.postMessage(STEP_UP_COMPLETE);
-  channel.close();
+async function ask(kind: "staff" | "operator" = "staff") {
+  const navigate = vi.fn();
+  renderWithIntl(<StepUpHost sessionKind={kind} navigate={navigate} />);
+  let answer: Promise<boolean> = Promise.resolve(false);
+  await act(async () => {
+    answer = stepUpHandler(kind)?.("/unused") ?? answer;
+  });
+  expect(await screen.findByRole("dialog", { name: "Confirm it's you" })).toBeVisible();
+  return { answer, navigate };
 }
 
-describe("StepUpHost (ADR-0018, SEC-005)", () => {
-  it("opens the sign-in window and confirms when it reports completion", async () => {
-    stubSession(["Office Clerk"]);
-    const open = vi.fn(() => ({}) as Window);
-    const navigate = vi.fn();
-    renderWithIntl(<StepUpHost open={open} navigate={navigate} />);
-    const handler = stepUpHandler("staff");
-    expect(handler).toBeDefined();
-    let answer: Promise<boolean> = Promise.resolve(false);
-    await act(async () => {
-      answer = handler?.("/bff/auth/step-up?next=%2Ffindings") ?? answer;
-    });
-    const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" });
-    expect(dialog).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Sign in again" }));
-    expect(open).toHaveBeenCalledWith("/bff/auth/step-up?next=%2Fstep-up-complete");
-    expect(await screen.findByText(/Finish signing in in the other window/)).toBeInTheDocument();
-    announceComplete();
+const password = () => screen.getByLabelText("Password");
+const confirm = () => userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+describe("StepUpHost", () => {
+  it("FR-ACC-036: the password confirms on the same page, with the session's CSRF token", async () => {
+    stub();
+    const { answer, navigate } = await ask();
+    expect(password()).toHaveAttribute("autocomplete", "current-password");
+    expect(password()).toHaveFocus();
+    // Whose password it is: on a shared PC the person at the keyboard may be somebody else.
+    expect(screen.getByText(/Signed in as Office Clerk\./)).toBeVisible();
+    await userEvent.type(password(), "four synthetic words");
+    await userEvent.keyboard("{Enter}");
     await expect(answer).resolves.toBe(true);
+    expect(posts).toEqual([
+      {
+        url: "/bff/auth/step-up",
+        body: { password: "four synthetic words" },
+        csrf: "csrf-now",
+      },
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(navigate).not.toHaveBeenCalled();
+    expect(intlErrors).toEqual([]);
   });
 
-  it("a SchoolOS support session signs in again through the support route (ADR-0023)", async () => {
-    stubSession(["Support Operator"]);
-    const open = vi.fn(() => ({}) as Window);
-    renderWithIntl(<StepUpHost sessionKind="support" open={open} navigate={vi.fn()} />);
-    await act(async () => {
-      void stepUpHandler("staff")?.("/bff/auth/support/step-up?next=%2Fstudents");
-    });
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in again" }));
-    expect(open).toHaveBeenCalledWith("/bff/auth/support/step-up?next=%2Fstep-up-complete");
-  });
-
-  it("an operator in the platform admin panel confirms in a window too (US-1301)", async () => {
-    stubSession(["Synthetica Operator"]);
-    const open = vi.fn(() => ({}) as Window);
-    const navigate = vi.fn();
-    renderWithIntl(<StepUpHost sessionKind="operator" open={open} navigate={navigate} />);
-    expect(stepUpHandler("staff")).toBeUndefined();
-    let answer: Promise<boolean> = Promise.resolve(false);
-    await act(async () => {
-      answer =
-        stepUpHandler("operator")?.("/bff/auth/platform/step-up?next=%2Fplatform%2Fprovision") ??
-        answer;
-    });
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in again" }));
-    expect(open).toHaveBeenCalledWith("/bff/auth/platform/step-up?next=%2Fstep-up-complete");
-    announceComplete();
+  it("an operator confirms through the platform route (US-1301)", async () => {
+    stub();
+    const { answer } = await ask("operator");
+    await userEvent.type(password(), "x");
+    await confirm();
     await expect(answer).resolves.toBe(true);
-    expect(navigate).not.toHaveBeenCalled();
-    expect(
-      vi.mocked(fetch).mock.calls.every(([url]) => String(url).endsWith("kind=operator")),
-    ).toBe(true);
+    expect(posts[0]?.url).toBe("/bff/auth/platform/step-up");
   });
 
-  it("Cancel answers false (nothing is retried)", async () => {
-    stubSession(["Office Clerk"]);
-    renderWithIntl(<StepUpHost open={vi.fn()} navigate={vi.fn()} />);
-    let answer: Promise<boolean> = Promise.resolve(true);
+  it("FR-ACC-036: says which field is wrong and keeps the question open", async () => {
+    stub(
+      refuse(422, "invalid_credentials", {
+        errors: [{ field: "password", code: "wrong", message_key: "errors.wrong_password" }],
+      }),
+    );
+    const { answer } = await ask();
+    await confirm();
+    expect(await screen.findByText("Fill in this field.")).toBeInTheDocument();
+    expect(posts).toEqual([]);
+    await userEvent.type(password(), "wrong");
+    await confirm();
+    expect(await screen.findByText("That is not your password. Type it again.")).toBeVisible();
+    expect(password()).toHaveAttribute("aria-invalid", "true");
+    await confirm();
+    await expect(answer).resolves.toBe(true);
+  });
+
+  it("FR-ACC-036: asks for the code when the account has two-step, once, and at once the next time", async () => {
+    stub(
+      refuse(422, "code_required", {
+        errors: [{ field: "code", code: "code_required", message_key: "errors.code_required" }],
+      }),
+    );
+    const { answer } = await ask();
+    expect(screen.queryByLabelText("Six-digit code from your app")).toBeNull();
+    await userEvent.type(password(), "right words");
+    await confirm();
+    const code = await screen.findByLabelText("Six-digit code from your app");
+    expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    await waitFor(() => expect(code).toHaveFocus());
+    expect(code).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.type(code, "246810");
+    await expect(answer).resolves.toBe(true);
+    expect(posts[1]?.body).toEqual({ password: "right words", code: "246810" });
+
     await act(async () => {
-      answer = stepUpHandler("staff")?.("/bff/auth/step-up") ?? answer;
+      void stepUpHandler("staff")?.("/unused");
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(await screen.findByLabelText("Six-digit code from your app")).toBeVisible();
+    expect(password()).toHaveValue("");
+  });
+
+  it("says how long to wait after too many attempts, and what to do when offline", async () => {
+    stub(refuse(429, "too_many_attempts", { retry_after_s: 120 }), () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await ask();
+    await userEvent.type(password(), "x");
+    await confirm();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try again in 2 minutes.");
+    await confirm();
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Check your internet connection"),
+    );
+  });
+
+  it("Cancel and Escape answer false: nothing is sent again", async () => {
+    stub();
+    const { answer } = await ask();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await expect(answer).resolves.toBe(false);
+    expect(posts).toEqual([]);
   });
 
-  it("offers the full-page step-up when the window is blocked", async () => {
-    stubSession(["Office Clerk"]);
-    const navigate = vi.fn();
-    renderWithIntl(<StepUpHost open={() => null} navigate={navigate} />);
-    await act(async () => {
-      void stepUpHandler("staff")?.("/bff/auth/step-up?next=%2Ffindings");
-    });
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in again" }));
-    expect(await screen.findByText("The sign-in window was blocked")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Continue in this tab" }));
-    expect(navigate).toHaveBeenCalledWith("/bff/auth/step-up?next=%2Ffindings");
-  });
-
-  it("never replays the action when someone else signed in at the prompt", async () => {
-    stubSession(["Office Clerk", "Someone Else"]);
-    const navigate = vi.fn();
-    renderWithIntl(<StepUpHost open={() => ({}) as Window} navigate={navigate} />);
-    let answer: Promise<boolean> = Promise.resolve(true);
-    await act(async () => {
-      answer = stepUpHandler("staff")?.("/bff/auth/step-up") ?? answer;
-    });
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in again" }));
-    await userEvent.click(await screen.findByRole("button", { name: "I have signed in" }));
+  it("never confirms or replays when someone else is signed in by now", async () => {
+    stub();
+    const { answer, navigate } = await ask();
+    who = "Someone Else";
+    await userEvent.type(password(), "x");
+    await confirm();
     await expect(answer).resolves.toBe(false);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+    expect(navigate).toHaveBeenCalledWith("/");
+    expect(posts).toEqual([]);
+  });
+
+  it("goes to sign-in when the session has ended", async () => {
+    stub(refuse(401, "unauthenticated"));
+    const { navigate } = await ask();
+    await userEvent.type(password(), "x");
+    await confirm();
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/^\/bff\/auth\/login\?next=/)),
+    );
+  });
+
+  it("a second 428 while the question is open waits for the same answer; unmount unregisters", async () => {
+    stub();
+    const { answer } = await ask();
+    let second: Promise<boolean> = Promise.resolve(false);
+    await act(async () => {
+      second = stepUpHandler("staff")?.("/unused") ?? second;
+    });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await userEvent.type(password(), "x");
+    await confirm();
+    await expect(Promise.all([answer, second])).resolves.toEqual([true, true]);
   });
 
   it("unregisters when the page unmounts", () => {
-    stubSession(["Office Clerk"]);
-    const { unmount } = renderWithIntl(<StepUpHost open={vi.fn()} navigate={vi.fn()} />);
+    stub();
+    const { unmount } = renderWithIntl(<StepUpHost navigate={vi.fn()} />);
     expect(stepUpHandler("staff")).toBeDefined();
     unmount();
     expect(stepUpHandler("staff")).toBeUndefined();

@@ -127,6 +127,9 @@ _SAMPLE_PARAMS: dict[str, Any] = {
     "blockers": 3,
     "waiting": 1,
     "deadlines": 2,
+    # I1 link e-mails of accounts (ADR-0080).
+    "link": "https://app.example.test/set-password#token=sl_synthetic",
+    "valid_for": "72 hours",
 }
 
 

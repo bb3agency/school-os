@@ -15,6 +15,11 @@ locals {
   # while it is routed to the API, where the provider's signature over the raw body is the authority
   # (require_webhook_signature) and the body is parsed strictly, never rendered. The IP reputation,
   # known-bad-inputs and Linux groups and the per-IP webhook rate rule still apply.
+  #
+  # The sign-in routes (/bff/auth/, ADR-0080) always skip them: a good password may look like SQL or
+  # markup, and a match would both refuse the person without a word of help and write the matched
+  # piece of the password into the WAF log (matchedData, invariant 5). Those bodies are small JSON,
+  # parsed strictly and never stored or shown.
   webhook_body_rule_groups = ["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"]
 }
 
@@ -464,6 +469,72 @@ resource "aws_wafv2_web_acl" "this" {
     }
   }
 
+  # Our own sign-in (ADR-0080, FR-ACC-054): every password, code, forgotten-password request and link is
+  # a POST under /bff/auth/. A whole staff room shares one address in the morning, so this is a cap on
+  # guessing at speed; the api counts per person, per address and overall (ADR-0075).
+  rule {
+    name     = "rate-limit-sign-in"
+    priority = 4
+
+    action {
+      block {
+        custom_response {
+          response_code            = 429
+          custom_response_body_key = "rate_limited"
+          response_header {
+            name  = "Retry-After"
+            value = tostring(var.waf_rate_window_sec)
+          }
+        }
+      }
+    }
+
+    statement {
+      rate_based_statement {
+        limit                 = var.waf_sign_in_rate_limit_per_5min
+        aggregate_key_type    = "IP"
+        evaluation_window_sec = var.waf_rate_window_sec
+
+        scope_down_statement {
+          and_statement {
+            statement {
+              byte_match_statement {
+                search_string         = var.waf_auth_path_prefix
+                positional_constraint = "STARTS_WITH"
+                field_to_match {
+                  uri_path {}
+                }
+                text_transformation {
+                  priority = 0
+                  type     = "LOWERCASE"
+                }
+              }
+            }
+            statement {
+              byte_match_statement {
+                search_string         = "POST"
+                positional_constraint = "EXACTLY"
+                field_to_match {
+                  method {}
+                }
+                text_transformation {
+                  priority = 0
+                  type     = "NONE"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${var.name}-rate-limit-sign-in"
+      sampled_requests_enabled   = true
+    }
+  }
+
   rule {
     name     = "rate-limit-ip"
     priority = 2
@@ -623,14 +694,15 @@ resource "aws_wafv2_web_acl" "this" {
           vendor_name = "AWS"
           name        = rule.value.name
 
-          # Webhook bodies skip the body-inspecting groups while webhooks are routed (see locals).
+          # The sign-in routes skip the body-inspecting groups, and so do webhook bodies while webhooks
+          # are routed (see locals). Two blocks, because WAF's or_statement needs at least two parts.
           dynamic "scope_down_statement" {
-            for_each = var.expose_webhooks && contains(local.webhook_body_rule_groups, rule.value.name) ? [1] : []
+            for_each = !var.expose_webhooks && contains(local.webhook_body_rule_groups, rule.value.name) ? [1] : []
             content {
               not_statement {
                 statement {
                   byte_match_statement {
-                    search_string         = var.waf_webhook_path_prefix
+                    search_string         = var.waf_auth_path_prefix
                     positional_constraint = "STARTS_WITH"
                     field_to_match {
                       uri_path {}
@@ -638,6 +710,33 @@ resource "aws_wafv2_web_acl" "this" {
                     text_transformation {
                       priority = 0
                       type     = "LOWERCASE"
+                    }
+                  }
+                }
+              }
+            }
+          }
+          dynamic "scope_down_statement" {
+            for_each = var.expose_webhooks && contains(local.webhook_body_rule_groups, rule.value.name) ? [1] : []
+            content {
+              not_statement {
+                statement {
+                  or_statement {
+                    dynamic "statement" {
+                      for_each = [var.waf_auth_path_prefix, var.waf_webhook_path_prefix]
+                      content {
+                        byte_match_statement {
+                          search_string         = statement.value
+                          positional_constraint = "STARTS_WITH"
+                          field_to_match {
+                            uri_path {}
+                          }
+                          text_transformation {
+                            priority = 0
+                            type     = "LOWERCASE"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -707,7 +806,7 @@ resource "aws_wafv2_web_acl_logging_configuration" "this" {
       name = "x-service-token"
     }
   }
-  # The query string can hold the OIDC callback code/state and, from old clients, the deprecated
+  # A query string can hold what a person searched for and, from old clients, the deprecated
   # personal-data search parameters (GET /api/v1/students?query=). WAF can only redact it whole.
   # The ALB access log cannot redact anything, so personal data never goes in a URL (SEC-008).
   redacted_fields {

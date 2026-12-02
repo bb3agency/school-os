@@ -3,7 +3,7 @@
  * student record's fee accounts tab (FR-FEE-281), join slips for selected students
  * (FR-MSG-111) and the go-live staff register step (FR-ONB-031).
  *
- * Answered only for the stand-in IdP subject below; the student record itself (the journey
+ * Answered only for the stand-in sign-in name below; the student record itself (the journey
  * student), the attributes and the school structure come from the shared stand-ins, so the
  * other journeys stay as they were. Stateless. Synthetic data only.
  */

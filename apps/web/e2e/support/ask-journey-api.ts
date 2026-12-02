@@ -3,7 +3,7 @@
  * lead decision D103): one circular read with AI whose suggested deadline becomes a task, the
  * notice it drafts, and the WhatsApp reach of one section with the families not reached.
  *
- * Answered only for the stand-in IdP subjects below; everything else they ask for is answered
+ * Answered only for the stand-in sign-in names below; everything else they ask for is answered
  * by the shared stand-in (the Ask stream, paged empty lists, the school, the year).
  * `resetAskJourney()` (POST /__e2e/reset) starts again. Synthetic data only; never used outside
  * tests. Shapes follow apps/api/openapi.json through the generated types.

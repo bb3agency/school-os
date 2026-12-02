@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryKeyValue } from "@/server/session/kv";
 import { SessionStore, type Session } from "@/server/session/store";
-import { OidcGrantError, type OidcClient, type OidcTokens } from "./oidc";
 import { RefreshBusyError, SessionEndedError, TokenRefresher } from "./refresh";
+import { GrantRefusedError, type FreshTokens, type TokenClient } from "./token-client";
 
 const MINUTE = 60_000;
 let kv: MemoryKeyValue;
@@ -12,36 +12,28 @@ let store: SessionStore;
 let secret: Buffer;
 let issued: number;
 
-/** Fake IdP token endpoint: rotates refresh tokens and records every grant. */
-function fakeIdp(options: { rotate?: boolean; delayMs?: number } = {}) {
+/** Fake token source: rotates refresh tokens and records every grant. */
+function fakeTokenSource(options: { rotate?: boolean; delayMs?: number; subject?: string } = {}) {
   const calls: string[] = [];
-  const refresh = vi.fn(async (refreshToken: string): Promise<OidcTokens> => {
+  const refresh = vi.fn(async (refreshToken: string): Promise<FreshTokens> => {
     calls.push(refreshToken);
     if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs));
     issued += 1;
     return {
       accessToken: `access-${issued}`,
       refreshToken: options.rotate === false ? null : `refresh-${issued}`,
-      idToken: null,
       accessExpiresAt: Date.now() + 10 * MINUTE,
-      idClaims: null,
+      subject: options.subject ?? null,
     };
   });
-  const client: OidcClient = {
-    kind: "staff",
-    authorizationUrl: vi.fn(),
-    exchangeCode: vi.fn(),
-    refresh,
-    endSessionUrl: vi.fn(),
-    revoke: vi.fn(),
-  };
+  const client: TokenClient = { refresh, revoke: vi.fn() };
   return { client, calls, refresh };
 }
 
-function refresherFor(client: OidcClient, sharedStore = store) {
+function refresherFor(client: TokenClient, sharedStore = store) {
   return new TokenRefresher({
     store: sharedStore,
-    oidc: { staff: client, operator: client, support: client },
+    clients: { staff: client, operator: client, support: client },
     pollMs: 2,
   });
 }
@@ -71,14 +63,14 @@ beforeEach(() => {
 
 describe("token refresh (FR-IAM-004)", () => {
   it("does nothing while the access token has more than 60 s left", async () => {
-    const idp = fakeIdp();
+    const idp = fakeTokenSource();
     const { session } = await newSession(5 * MINUTE);
     expect(await refresherFor(idp.client).ensureFresh(session)).toBe(session);
     expect(idp.refresh).not.toHaveBeenCalled();
   });
 
   it("rotates the refresh token and stores the new tokens encrypted", async () => {
-    const idp = fakeIdp();
+    const idp = fakeTokenSource();
     const { session } = await newSession(30_000);
     const fresh = await refresherFor(idp.client).ensureFresh(session);
     expect(idp.calls).toEqual(["refresh-0"]);
@@ -93,7 +85,7 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("revokes the whole family when a spent refresh token is presented again", async () => {
-    const idp = fakeIdp();
+    const idp = fakeTokenSource();
     const { cookie, session } = await newSession(30_000);
     // A second session in the same family (e.g. after step-up re-authentication).
     const sibling = await store.create({
@@ -126,7 +118,7 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("makes one upstream call for concurrent requests in one process", async () => {
-    const idp = fakeIdp({ delayMs: 20 });
+    const idp = fakeTokenSource({ delayMs: 20 });
     const { session } = await newSession(10_000);
     const refresher = refresherFor(idp.client);
     const results = await Promise.all(
@@ -137,7 +129,7 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("makes one upstream call across web tasks sharing Valkey (SET NX PX lock)", async () => {
-    const idp = fakeIdp({ delayMs: 30 });
+    const idp = fakeTokenSource({ delayMs: 30 });
     const { session } = await newSession(10_000);
     // Two tasks: separate refreshers and store objects over the same key-value store.
     const otherStore = new SessionStore(kv, secret);
@@ -151,24 +143,24 @@ describe("token refresh (FR-IAM-004)", () => {
     expect(Object.keys(kv.dump()).some((k) => k.includes(":lock:"))).toBe(false);
   });
 
-  it("XB-04 (FR-IAM-004): the lock outlives a slow refresh (discovery + token request at their timeouts)", async () => {
+  it("XB-04 (FR-IAM-004): the lock outlives a slow refresh (up to twice the request timeout)", async () => {
     vi.useFakeTimers({ now: Date.now() });
     try {
       // The key-value store and the session store read the faked clock.
       kv = new MemoryKeyValue(() => Date.now());
       store = new SessionStore(kv, secret, { now: () => Date.now() });
-      // Discovery not cached and a slow IdP: the refresh takes 19 s, under 2 x the 10 s timeout.
-      const idp = fakeIdp({ delayMs: 19_000 });
+      // Slow answers: the refresh takes 19 s, under 2 x the 10 s timeout.
+      const idp = fakeTokenSource({ delayMs: 19_000 });
       const { session } = await newSession(10_000);
       const make = (s: SessionStore) =>
         new TokenRefresher({
           store: s,
-          oidc: { staff: idp.client, operator: idp.client, support: idp.client },
+          clients: { staff: idp.client, operator: idp.client, support: idp.client },
           pollMs: 100,
         });
       const first = make(store).ensureFresh(session);
       await vi.advanceTimersByTimeAsync(16_000);
-      // Another web task needs a token while the first is still waiting for the IdP. With a
+      // Another web task needs a token while the first is still waiting. With a
       // lock shorter than the refresh it would spend the same refresh token: "reuse", and the
       // whole family (every device) signed out.
       const second = make(new SessionStore(kv, secret)).ensureFresh(session);
@@ -183,7 +175,7 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("XB-04 (FR-IAM-004): a holder whose lock has expired does not spend the refresh token", async () => {
-    const idp = fakeIdp();
+    const idp = fakeTokenSource();
     const { session } = await newSession(10_000);
     const lockKey = `sos:web:sess:lock:${session.id}`;
     // The lock is taken, then lost (expired and taken by another task) before the token request.
@@ -202,12 +194,12 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("gives up waiting for a stuck lock with a retryable error", async () => {
-    const idp = fakeIdp();
+    const idp = fakeTokenSource();
     const { session } = await newSession(10_000);
     await kv.set(`sos:web:sess:lock:${session.id}`, "someone-else", { pxMs: 60_000 });
     const refresher = new TokenRefresher({
       store,
-      oidc: { staff: idp.client, operator: idp.client, support: idp.client },
+      clients: { staff: idp.client, operator: idp.client, support: idp.client },
       pollMs: 2,
       lockWaitMs: 20,
     });
@@ -216,7 +208,7 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("keeps a non-rotated refresh token usable (IdP without rotation)", async () => {
-    const idp = fakeIdp({ rotate: false });
+    const idp = fakeTokenSource({ rotate: false });
     const { session } = await newSession(10_000);
     const refresher = refresherFor(idp.client);
     const once = await refresher.ensureFresh(session);
@@ -229,9 +221,33 @@ describe("token refresh (FR-IAM-004)", () => {
     expect(idp.calls).toEqual(["refresh-0", "refresh-0"]);
   });
 
-  it("ends the session when the IdP refuses the refresh token", async () => {
-    const idp = fakeIdp();
-    idp.refresh.mockRejectedValueOnce(new OidcGrantError("invalid_grant"));
+  it("ends every session of the family when the new tokens are for someone else", async () => {
+    const idp = fakeTokenSource({ subject: "sub-2" });
+    const { cookie, session } = await newSession(10_000);
+    await expect(refresherFor(idp.client).ensureFresh(session)).rejects.toMatchObject({
+      reason: "subject_changed",
+    });
+    expect(await store.load(cookie, { touch: false })).toBeNull();
+  });
+
+  it("keeps in the session whether the new tokens count as two-step", async () => {
+    const idp = fakeTokenSource();
+    idp.refresh.mockResolvedValueOnce({
+      accessToken: "access-mfa",
+      refreshToken: "refresh-mfa",
+      accessExpiresAt: Date.now() + 10 * MINUTE,
+      subject: "sub-1",
+      mfa: true,
+    });
+    const { cookie, session } = await newSession(10_000);
+    expect(session.mfa).toBe(false);
+    expect((await refresherFor(idp.client).ensureFresh(session)).mfa).toBe(true);
+    expect((await store.load(cookie, { touch: false }))?.mfa).toBe(true);
+  });
+
+  it("ends the session when the API refuses the refresh token", async () => {
+    const idp = fakeTokenSource();
+    idp.refresh.mockRejectedValueOnce(new GrantRefusedError("session_ended"));
     const { cookie, session } = await newSession(10_000);
     await expect(refresherFor(idp.client).ensureFresh(session)).rejects.toBeInstanceOf(
       SessionEndedError,
@@ -240,7 +256,7 @@ describe("token refresh (FR-IAM-004)", () => {
   });
 
   it("forces a refresh after token_expired unless another request already did", async () => {
-    const idp = fakeIdp();
+    const idp = fakeTokenSource();
     const { session } = await newSession(5 * MINUTE);
     const refresher = refresherFor(idp.client);
     await refresher.ensureFresh(session, { force: true, staleAccessToken: "access-0" });

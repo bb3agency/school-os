@@ -7,13 +7,13 @@ never receive that operator's break-glass (``platform_support``) membership.
 Expand (this revision, backward compatible):
 
 - ``core.users.idp_issuer text`` (nullable) with DEFAULT = the staff issuer
-  (``SOS_OIDC_ISSUER`` of the environment running the migration). Adding the column with a
+  (``SOS_AUTH_STAFF_ISSUER`` of the environment running the migration). Adding the column with a
   constant default fills every existing row with the staff issuer (the backfill) without a table
   rewrite; rows written by code that does not know the column yet (``core.create_owner_invite``,
   the synthetic seeder, an older API image during a rolling deploy) get it as well.
 - Existing break-glass identities (users whose every membership holds only ``platform_support``)
   are moved to the operator issuer (``SOS_SUPPORT_OIDC_ISSUER``, default
-  ``SOS_PLATFORM_OIDC_ISSUER``). They were created from ``platform.operators.idp_subject``.
+  ``SOS_AUTH_OPERATOR_ISSUER``). They were created from ``platform.operators.idp_subject``.
 - ``UNIQUE (idp_issuer, idp_subject)``. The old ``UNIQUE (idp_subject)`` stays until the contract
   step, so during this release an operator whose ``sub`` equals a staff ``sub`` cannot get a
   support identity at all (fail closed).
@@ -288,7 +288,7 @@ def _checked(issuer: str, name: str) -> str:
 
 def _staff_issuer() -> str:
     settings = get_settings()
-    value = _checked(settings.oidc_issuer, "SOS_OIDC_ISSUER")
+    value = _checked(settings.staff_issuer, "SOS_AUTH_STAFF_ISSUER")
     host = (value.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]).lower()
     if settings.is_production_like and (
         not value.startswith("https://")
@@ -297,7 +297,7 @@ def _staff_issuer() -> str:
         or host.endswith(".localhost")
     ):
         # Every existing identity is stamped with this issuer: refuse a dev default in prod.
-        raise RuntimeError("SOS_OIDC_ISSUER must be the real staff pool issuer in staging/prod")
+        raise RuntimeError("SOS_AUTH_STAFF_ISSUER must be the real staff issuer in staging/prod")
     return value
 
 

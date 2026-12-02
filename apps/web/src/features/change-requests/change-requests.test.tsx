@@ -182,7 +182,7 @@ describe("change request detail (US-601 AC1–AC4, FR-CR-002, FR-CR-004)", () =>
     expect(await screen.findByText("Asha Tset", { selector: "dd *, dd" })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
     const dialog = screen.getByRole("dialog", { name: "Approve this correction" });
-    expect(within(dialog).getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/you may be asked for your password/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/change-requests/${CR}/approve`)).toHaveLength(1),

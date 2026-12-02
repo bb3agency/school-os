@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from "@playwrigh
 import { ADMITTED, DPO_OWNER } from "./support/privacy-api";
 import { DPO_OFFICE, DPO_PRINCIPAL, R3_IDS, R3_STUDENT } from "./support/r3-api";
 import { API_PORT } from "./support/stand-in";
+import { signIn as signInAs } from "./support/sign-in";
 
 /**
  * Journey Q4-4 (wave Q4, D103): the privacy lifecycle, the DPDP pack end to end, driven from the
@@ -29,9 +30,7 @@ import { API_PORT } from "./support/stand-in";
 const STAND_IN = process.env.E2E_STAND_IN === "1";
 
 async function signIn(page: Page, path: string, subject: string) {
-  await page.goto(path);
-  await page.getByLabel("Subject").fill(subject);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signInAs(page, path, subject);
   await expect(page).toHaveURL((url) => url.pathname === path);
 }
 

@@ -138,15 +138,6 @@ def test_FR_INF_003_the_api_role_only_reads_invoice_files() -> None:
             assert "s3:PutObject" not in block
 
 
-def test_FR_INF_002_lambdas_may_send_the_traces_they_turn_on() -> None:
-    for name in ("lambda.tf", "auth_events.tf"):
-        text = (MODULES / "cognito" / name).read_text(encoding="utf-8")
-        assert 'mode = "Active"' in text
-        assert {"xray:PutTraceSegments", "xray:PutTelemetryRecords"} <= set(
-            re.findall(r'"(xray:\w+)"', text)
-        ), name
-
-
 # --- containers (FR-INF-007) ----------------------------------------------------------------------
 
 
@@ -282,11 +273,55 @@ def test_FR_INF_005_health_check_paths_are_real_routes() -> None:
 def test_FR_INF_005_the_edge_sends_only_machine_routes_to_the_api() -> None:
     """Every provider webhook of ``public_routes.yaml`` is under the one webhook listener rule."""
     routes = yaml.safe_load((APP / "public" / "public_routes.yaml").read_text("utf-8"))["routes"]
-    hooks = [r.split(" ", 1) for r, spec in routes.items() if "public_handle" not in spec["guard"]]
+    # The web server calls the pages and the sign-in routes; only these come straight in.
+    bff = {"public_handle", "sign_in_surface"}
+    hooks = [r.split(" ", 1) for r, spec in routes.items() if spec["guard"] not in bff]
     assert hooks
     for method, path in hooks:
         assert path.startswith("/api/v1/webhooks/")
         assert method in ("GET", "POST")
+
+
+# --- the edge of our own sign-in (FR-ACC-054) -----------------------------------------------------
+
+
+def _named_block(text: str, start: str) -> str:
+    assert text.count(start) == 1, start
+    return text[text.index(start) :]
+
+
+def test_FR_ACC_054_waf_caps_sign_in_posts_per_address() -> None:
+    waf = (MODULES / "alb_waf" / "main.tf").read_text(encoding="utf-8")
+    rule = _named_block(waf, 'name     = "rate-limit-sign-in"').split("  rule {", 1)[0]
+    assert "limit                 = var.waf_sign_in_rate_limit_per_5min" in rule
+    assert re.search(r'aggregate_key_type\s+= "IP"', rule)
+    assert "search_string         = var.waf_auth_path_prefix" in rule
+    assert 'search_string         = "POST"' in rule
+    assert "response_code            = 429" in rule
+    assert '"Retry-After"' in rule
+    variables = (MODULES / "alb_waf" / "variables.tf").read_text(encoding="utf-8")
+    limits = {
+        name: int(re.findall(r"default\s+= (\d+)", _named_block(variables, f'"{name}"'))[0])
+        for name in ("waf_sign_in_rate_limit_per_5min", "waf_auth_rate_limit_per_5min")
+    }
+    assert 10 <= limits["waf_sign_in_rate_limit_per_5min"] < limits["waf_auth_rate_limit_per_5min"]
+    prefix = re.findall(r'default\s+= "([^"]+)"', _named_block(variables, '"waf_auth_path_prefix"'))
+    assert prefix[0] == "/bff/auth/"
+    priorities = re.findall(r"(?m)^\s+priority = (\d+)$", waf.split("path_rate_rules", 1)[1])
+    fixed = [p for p in priorities if p != "0"]
+    assert len(fixed) == len(set(fixed)), "two WAF rules share a priority"
+
+
+def test_FR_ACC_054_the_waf_never_matches_a_password_against_its_body_rules() -> None:
+    """A match of the SQL or markup rules refuses the person without help and writes the matched
+    piece of the body into the WAF log (invariant 5)."""
+    waf = (MODULES / "alb_waf" / "main.tf").read_text(encoding="utf-8")
+    groups = _named_block(waf, "for_each = local.managed_rule_groups")
+    conditions = re.findall(r"for_each = (\S+) && contains\(local.webhook_body_rule_groups", groups)
+    assert conditions == ["!var.expose_webhooks", "var.expose_webhooks"], "one of the two always"
+    alone, with_webhooks = groups.split('dynamic "scope_down_statement"')[1:3]
+    assert "search_string         = var.waf_auth_path_prefix" in alone
+    assert "for_each = [var.waf_auth_path_prefix, var.waf_webhook_path_prefix]" in with_webhooks
 
 
 # --- fleet upgrades (FR-INF-006) ------------------------------------------------------------------

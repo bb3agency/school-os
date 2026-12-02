@@ -96,7 +96,7 @@ describe("support access request (US-103 AC1/AC2)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     const dialog = screen.getByRole("dialog", { name: "Give SchoolOS support access" });
     expect(within(dialog).getByText(/ending by itself after 2 hours/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/you may be asked for your password/)).toBeInTheDocument();
     // The consequence line says what approving changes.
     expect(
       within(dialog).getByText(

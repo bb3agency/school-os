@@ -181,7 +181,7 @@ def _activate(spec: OperatorSpec) -> None:
     load_operator(
         Principal(
             subject=spec.subject,
-            issuer=get_settings().platform_oidc_issuer,
+            issuer=get_settings().operator_issuer,
             kind="operator",
             auth_time=at,
             mfa=True,

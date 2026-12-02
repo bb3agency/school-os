@@ -26,6 +26,7 @@ locals {
     "SOS_MIGRATOR_DB_PASSWORD",
     "SOS_PLATFORM_DB_PASSWORD",
     "SOS_READONLY_DB_PASSWORD",
+    "SOS_AUTH_DB_PASSWORD",
     "VALKEY_PASSWORD",
     "SOS_SERVICE_TOKEN_KEY",
     "SESSION_SECRET",
@@ -177,19 +178,40 @@ locals {
       pattern = "{ $.event = \"auth_rate_limited\" }"
       metric  = "BffAuthRateLimited"
     }
+    # Our own sign-in (ADR-0080, FR-ACC-055), as on the shared tier.
+    api_auth_locked = {
+      pattern = "{ $.event = \"security.auth.locked\" }"
+      metric  = "ApiSignInLockouts"
+    }
+    auth_refresh_reuse = {
+      pattern = "{ $.event = \"security.auth.refresh_reuse\" }"
+      metric  = "AuthRefreshReuse"
+    }
+    auth_failures_high = {
+      pattern = "{ $.event = \"security.auth.sign_in_failures_high\" }"
+      metric  = "AuthFailuresHigh"
+    }
+    auth_event_delivery_failed = {
+      pattern = "{ $.event = \"security.auth.event_delivery_failed\" }"
+      metric  = "AuthEventDeliveryFailures"
+    }
   }
 
   # One school per host: lower volumes than the shared tier, same thresholds as its defaults.
   security_alarms = {
-    audit_archive_failed     = { description = "SECURITY: the signed daily audit archive was not written (FR-AUD-004); the job tries again for 31 days. Runbook R5.", threshold = 1 }
-    api_auth_failures        = { description = "SECURITY: many 401 answers from the API (token replay or a stolen service token). docs/07 §15.", threshold = 50 }
-    breakglass_session       = { description = "SECURITY (notice): a SchoolOS support break-glass session started (ADR-0023). Check it matches an approved request.", threshold = 1 }
-    refresh_token_reuse      = { description = "SECURITY: a spent refresh token was presented again; the session family was revoked (FR-IAM-004).", threshold = 1 }
-    api_rate_limited         = { description = "SECURITY: many API requests refused by rate limits (P2-07).", threshold = 200 }
-    api_auth_failed          = { description = "SECURITY: many rejected tokens or refused sign-ins at the API (ASVS 2.2.1).", threshold = 30 }
-    rate_limiter_unavailable = { description = "SECURITY: the API rate limiter cannot reach Valkey.", threshold = 1 }
-    sign_in_failed           = { description = "SECURITY: a spike of refused sign-in or step-up callbacks in the BFF (P2-07).", threshold = 30 }
-    bff_auth_rate_limited    = { description = "SECURITY: the BFF is refusing sign-ins for its per-IP limit or backoff (P2-07).", threshold = 200 }
+    audit_archive_failed       = { description = "SECURITY: the signed daily audit archive was not written (FR-AUD-004); the job tries again for 31 days. Runbook R5.", threshold = 1 }
+    api_auth_failures          = { description = "SECURITY: many 401 answers from the API (token replay or a stolen service token). docs/07 §15.", threshold = 50 }
+    breakglass_session         = { description = "SECURITY (notice): a SchoolOS support break-glass session started (ADR-0023). Check it matches an approved request.", threshold = 1 }
+    refresh_token_reuse        = { description = "SECURITY: a spent refresh token was presented again; the session family was revoked (FR-IAM-004).", threshold = 1 }
+    api_rate_limited           = { description = "SECURITY: many API requests refused by rate limits (P2-07).", threshold = 200 }
+    api_auth_failed            = { description = "SECURITY: many rejected tokens or refused sign-ins at the API (ASVS 2.2.1).", threshold = 30 }
+    rate_limiter_unavailable   = { description = "SECURITY: the API rate limiter cannot reach Valkey.", threshold = 1 }
+    sign_in_failed             = { description = "SECURITY: a spike of refused sign-ins or step-ups in the BFF (P2-07).", threshold = 30 }
+    bff_auth_rate_limited      = { description = "SECURITY: the BFF is refusing sign-ins for its per-IP limit or backoff (P2-07).", threshold = 200 }
+    api_auth_locked            = { description = "SECURITY: refused sign-ins started lockouts (FR-IAM-016, ADR-0075); audited in the school's chain.", threshold = 3 }
+    auth_refresh_reuse         = { description = "SECURITY: the api saw a spent refresh token again and ended that person's sessions (FR-ACC-055). Runbook R16.", threshold = 1 }
+    auth_failures_high         = { description = "SECURITY: many wrong passwords over all accounts in an hour (FR-ACC-055). Runbook R16.", threshold = 1 }
+    auth_event_delivery_failed = { description = "SECURITY: sign-in and account events are not reaching the audit chain (FR-ACC-055, invariant 7). Runbook R16.", threshold = 1 }
   }
 }
 
@@ -299,6 +321,29 @@ resource "aws_secretsmanager_secret_version" "operator" {
   secret_string_wo_version = 1
 }
 
+# Our own sign-in (ADR-0080, docs/10 §11.4): a secret of its own, never one of the generated ones, because
+# bumping generated_secret_version would throw the password pepper away and lock the whole school out.
+# The values come from python -m app.identity.make_keys. SOS_SUPPORT_ASSERTION_KEYS holds the control
+# plane's PUBLIC assertion keys; empty (the default) = break-glass access cannot be used on this host.
+# The copy in the backup region survives the loss of this one; the host's role cannot read it.
+resource "aws_secretsmanager_secret" "auth" {
+  name        = "sos/dedicated/${var.school_code}/auth"
+  description = "Sign-in secret, signing keys and pinned break-glass keys of ${var.school_code}. Without it nobody can sign in. Set with put-secret-value."
+  kms_key_id  = var.kms_key_arn
+  tags        = merge(local.tags, { value_source = "operator" })
+
+  replica {
+    region     = var.backup_region
+    kms_key_id = var.backup_kms_key_arn
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "auth" {
+  secret_id                = aws_secretsmanager_secret.auth.id
+  secret_string_wo         = jsonencode({ SOS_AUTH_SECRET = "__SET_ME__", SOS_AUTH_SIGNING_KEYS = "__SET_ME__", SOS_SUPPORT_ASSERTION_KEYS = "" })
+  secret_string_wo_version = 1
+}
+
 # --- IAM ------------------------------------------------------------------------------
 
 data "aws_iam_policy_document" "assume" {
@@ -383,7 +428,7 @@ data "aws_iam_policy_document" "host" {
   statement {
     sid       = "OwnSecrets"
     actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
-    resources = compact([aws_secretsmanager_secret.generated.arn, aws_secretsmanager_secret.operator.arn, var.oidc_client_secret_arn, var.support_oidc_client_secret_arn])
+    resources = [aws_secretsmanager_secret.generated.arn, aws_secretsmanager_secret.operator.arn, aws_secretsmanager_secret.auth.arn]
   }
 
   statement {
@@ -552,7 +597,7 @@ resource "aws_vpc_security_group_ingress_rule" "http" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-# Outbound 443: ECR, S3, Secrets Manager, KMS, SSM, ACME, Cognito, LLM/embeddings/OCR APIs, heartbeat.
+# Outbound 443: ECR, S3, Secrets Manager, KMS, SSM, ACME, LLM/embeddings/OCR APIs, heartbeat.
 #trivy:ignore:AVD-AWS-0104
 resource "aws_vpc_security_group_egress_rule" "https" {
   security_group_id = aws_security_group.host.id
@@ -617,39 +662,32 @@ resource "aws_instance" "host" {
   }
 
   user_data = templatefile("${path.module}/templates/cloud-init.yaml.tftpl", {
-    school_code            = var.school_code
-    region                 = data.aws_region.current.region
-    backup_region          = var.backup_region
-    public_host            = var.public_host
-    custom_domain          = var.custom_domain
-    parent_host            = var.parent_host
-    acme_email             = var.acme_email
-    release_version        = var.release_version
-    ecr_registry           = var.ecr_registry
-    files_bucket           = module.files.id
-    audit_bucket           = module.audit_archive.id
-    backup_bucket          = var.backup_bucket_name
-    backup_kms_key_arn     = var.backup_kms_key_arn
-    kms_key_arn            = var.kms_key_arn
-    audit_signing_key_arn  = module.audit_signing_key.key_arns["audit-signing"]
-    audit_retention_days   = var.audit_object_lock_years * 365 + 1
-    data_volume_id         = aws_ebs_volume.data.id
-    secret_json_ids        = "${aws_secretsmanager_secret.generated.arn} ${aws_secretsmanager_secret.operator.arn}"
-    oidc_client_secret_arn = var.oidc_client_secret_arn
-    oidc_issuer            = var.oidc_issuer
-    oidc_client_id         = var.oidc_client_id
-    # Break-glass support sign-in (ADR-0023); empty strings = off.
-    support_oidc_issuer            = var.support_oidc_issuer
-    support_oidc_client_id         = var.support_oidc_client_id
-    support_oidc_client_secret_arn = var.support_oidc_client_secret_arn
-    control_plane_url              = var.control_plane_url
-    bundle_s3_prefix               = var.bundle_s3_prefix
-    bundle_sha256                  = var.bundle_sha256
-    install_dir                    = var.install_dir
-    deployment_id                  = var.deployment_id
-    tenant_id                      = var.tenant_id
-    log_group                      = local.log_group
-    walg_enabled                   = var.walg_enabled ? "true" : "false"
+    school_code           = var.school_code
+    region                = data.aws_region.current.region
+    backup_region         = var.backup_region
+    public_host           = var.public_host
+    custom_domain         = var.custom_domain
+    parent_host           = var.parent_host
+    acme_email            = var.acme_email
+    release_version       = var.release_version
+    ecr_registry          = var.ecr_registry
+    files_bucket          = module.files.id
+    audit_bucket          = module.audit_archive.id
+    backup_bucket         = var.backup_bucket_name
+    backup_kms_key_arn    = var.backup_kms_key_arn
+    kms_key_arn           = var.kms_key_arn
+    audit_signing_key_arn = module.audit_signing_key.key_arns["audit-signing"]
+    audit_retention_days  = var.audit_object_lock_years * 365 + 1
+    data_volume_id        = aws_ebs_volume.data.id
+    secret_json_ids       = "${aws_secretsmanager_secret.generated.arn} ${aws_secretsmanager_secret.operator.arn} ${aws_secretsmanager_secret.auth.arn}"
+    control_plane_url     = var.control_plane_url
+    bundle_s3_prefix      = var.bundle_s3_prefix
+    bundle_sha256         = var.bundle_sha256
+    install_dir           = var.install_dir
+    deployment_id         = var.deployment_id
+    tenant_id             = var.tenant_id
+    log_group             = local.log_group
+    walg_enabled          = var.walg_enabled ? "true" : "false"
   })
   user_data_replace_on_change = false
 

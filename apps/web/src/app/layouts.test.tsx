@@ -61,8 +61,8 @@ function fakeJwt(): string {
 }
 
 /**
- * Create a session straight in the store (jsdom cannot run openid-client's WebCrypto
- * calls; the full OIDC flow is covered by src/server/auth/handlers.test.ts).
+ * Create a session straight in the store (signing in is covered by
+ * src/server/auth/sign-in.test.ts).
  */
 async function signInDirect(
   kind: SessionKind,
@@ -72,7 +72,7 @@ async function signInDirect(
   const created = await h.runtime.store.create({
     kind,
     subject: user.sub,
-    issuer: h.runtime.config[kind].issuer.href,
+    issuer: `schoolos:${kind}`,
     displayName: user.name ?? null,
     authTime: Math.floor(Date.now() / 1000),
     mfa: kind === "operator",

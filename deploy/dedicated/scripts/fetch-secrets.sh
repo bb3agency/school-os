@@ -2,7 +2,6 @@
 # Fetch this host's secrets from AWS Secrets Manager (instance role) into /etc/schoolos/secrets.env (0600).
 #
 #   SOS_SECRET_JSON_IDS  space-separated secret ARNs whose value is a JSON object {"ENV_NAME": "value"}
-#   SOS_SECRET_PLAIN     space-separated ENV_NAME=<secret ARN> pairs whose value is a plain string
 #
 # Values are never printed. Placeholders (__SET_ME__) are rejected unless --allow-placeholders is given.
 set -euo pipefail
@@ -50,15 +49,7 @@ for id in ${SOS_SECRET_JSON_IDS:-}; do
   done < <(jq -r 'to_entries[] | [.key, (.value | tostring)] | @tsv' <<<"$json")
 done
 
-for pair in ${SOS_SECRET_PLAIN:-}; do
-  name="${pair%%=*}"
-  id="${pair#*=}"
-  value="$(get_secret "$id")" || die "cannot read secret for $name"
-  emit "$name" "$value"
-  count=$((count + 1))
-done
-
-((count > 0)) || die "no secrets fetched (check SOS_SECRET_JSON_IDS / SOS_SECRET_PLAIN in host.env)"
+((count > 0)) || die "no secrets fetched (check SOS_SECRET_JSON_IDS in host.env)"
 chmod 0600 "$tmp"
 chown root:root "$tmp"
 mv -f "$tmp" "$SOS_SECRETS_ENV"

@@ -189,23 +189,21 @@ def test_claude_md_commands_exist() -> None:
 
 # --- configurable local ports (FR-DEMO-035..037) --------------------------------------------------
 
-PORT_NAMES = ("SOS_API_PORT", "SOS_WEB_PORT", "SOS_OIDC_PORT")
+PORT_NAMES = ("SOS_API_PORT", "SOS_WEB_PORT")
 DOTENV = {
     "SOS_DB_APP_PASSWORD": "dev-only-app",
     "SOS_DB_PLATFORM_PASSWORD": "dev-only-platform",
     "SOS_DB_MIGRATOR_PASSWORD": "dev-only-migrator",
+    "SOS_DB_AUTH_PASSWORD": "dev-only-auth",
 }
 # What scripts/dev.py hard-coded before the ports were configurable: the defaults must equal it.
 BEFORE = {
-    "SOS_OIDC_ISSUER": "http://localhost:8080/schoolos",
-    "SOS_OIDC_JWKS_URI": "http://127.0.0.1:8080/schoolos/jwks",
-    "SOS_PLATFORM_OIDC_ISSUER": "http://localhost:8080/platform",
-    "SOS_PLATFORM_OIDC_JWKS_URI": "http://127.0.0.1:8080/platform/jwks",
     "API_INTERNAL_URL": "http://127.0.0.1:8000",
-    "OIDC_ISSUER": "http://localhost:8080/schoolos",
-    "PLATFORM_OIDC_ISSUER": "http://localhost:8080/platform",
     "APP_BASE_URL": "http://localhost:3000",
 }
+
+
+AUTH_LOCAL = ("SOS_AUTH_STAFF_ISSUER", "SOS_AUTH_OPERATOR_ISSUER", "SOS_AUTH_LOCAL_MFA")
 
 
 @pytest.fixture
@@ -213,18 +211,17 @@ def clean_ports(monkeypatch: pytest.MonkeyPatch) -> None:
     """No port or URL override leaks in from the developer's shell."""
     for name in (*PORT_NAMES, *BEFORE, "SOS_DB_PORT", "SOS_VALKEY_PORT", "SOS_CONTROL_PLANE_URL"):
         monkeypatch.delenv(name, raising=False)
-    for name in ("PUBLIC_BASE_URL", "VERIFY_BASE_URL", "SOS_SUPPORT_OIDC_ISSUER", "SOS_AUTO_PORTS"):
+    for name in ("PUBLIC_BASE_URL", "VERIFY_BASE_URL", "SOS_AUTO_PORTS", *AUTH_LOCAL):
         monkeypatch.delenv(name, raising=False)
 
 
 def test_FR_DEMO_035_default_ports_change_nothing(clean_ports: None) -> None:
     dev = _dev()
-    assert dev.app_ports({}) == {"api": 8000, "web": 3000, "oidc": 8080}
+    assert dev.app_ports({}) == {"api": 8000, "web": 3000}
     assert dev.local_urls(dev.app_ports({})) == BEFORE
     env = dev.host_env(dict(DOTENV))
     assert {k: env[k] for k in BEFORE} == BEFORE
-    assert dev.store_ports(env)["OIDC stub"] == 8080
-    assert dev.DEV_SIGN_IN_URL == "http://localhost:3000/dev/sign-in"
+    assert dev.sign_in_url() == "http://localhost:3000/sign-in"
     api, _worker, _beat, web = dev.services(Path("beat"), dev.app_ports(env))
     assert api.command[api.command.index("--port") + 1] == "8000"
     assert web.command[web.command.index("--port") + 1] == "3000"
@@ -237,22 +234,13 @@ def test_FR_DEMO_035_overrides_flow_into_every_derived_url(clean_ports: None) ->
         **DOTENV,
         "SOS_API_PORT": "8100",
         "SOS_WEB_PORT": "3100",
-        "SOS_OIDC_PORT": "8180",
         # Loopback origins written for the old ports follow the new ones.
         "APP_BASE_URL": "http://localhost:3000",
         "PUBLIC_BASE_URL": "http://localhost:3000",
         "VERIFY_BASE_URL": "http://localhost:3000",
         "SOS_CONTROL_PLANE_URL": "http://localhost:8000",
-        "SOS_SUPPORT_OIDC_ISSUER": "http://localhost:8080/platform",
     }
     env = dev.host_env(dotenv)
-    assert env["SOS_OIDC_ISSUER"] == "http://localhost:8180/schoolos"
-    assert env["OIDC_ISSUER"] == env["SOS_OIDC_ISSUER"]  # the BFF discovers what tokens name
-    assert env["SOS_OIDC_JWKS_URI"] == "http://127.0.0.1:8180/schoolos/jwks"
-    assert env["SOS_PLATFORM_OIDC_ISSUER"] == "http://localhost:8180/platform"
-    assert env["PLATFORM_OIDC_ISSUER"] == env["SOS_PLATFORM_OIDC_ISSUER"]
-    assert env["SOS_PLATFORM_OIDC_JWKS_URI"] == "http://127.0.0.1:8180/platform/jwks"
-    assert env["SOS_SUPPORT_OIDC_ISSUER"] == "http://localhost:8180/platform"
     assert env["API_INTERNAL_URL"] == "http://127.0.0.1:8100"
     assert env["SOS_CONTROL_PLANE_URL"] == "http://localhost:8100"
     assert env["APP_BASE_URL"] == "http://localhost:3100"
@@ -262,15 +250,13 @@ def test_FR_DEMO_035_overrides_flow_into_every_derived_url(clean_ports: None) ->
         k: v
         for k, v in env.items()
         if k in dotenv or k in BEFORE
-        if re.search(r"//(localhost|127\.0\.0\.1):(8000|3000|8080)\b", v)
+        if re.search(r"//(localhost|127\.0\.0\.1):(8000|3000)\b", v)
     }
     assert stale == {}
-    assert dev.store_ports(env)["OIDC stub"] == 8180
     api, _worker, _beat, web = dev.services(Path("beat"), dev.app_ports(env))
     assert api.command[api.command.index("--port") + 1] == "8100"
     assert web.command[web.command.index("--port") + 1] == "3100"
     assert api.url == "http://localhost:8100/docs"
-    assert dev.dev_sign_in_url(3100) == "http://localhost:3100/dev/sign-in"
 
 
 def test_FR_DEMO_035_a_public_app_base_url_is_kept(clean_ports: None) -> None:
@@ -282,29 +268,76 @@ def test_FR_DEMO_035_a_public_app_base_url_is_kept(clean_ports: None) -> None:
     assert dev.with_port("http://localhost", 81) == "http://localhost:81"
 
 
-def test_FR_DEMO_035_cheat_sheet_names_the_web_port() -> None:
+def test_FR_DEMO_035_the_sign_in_addresses_name_the_web_port(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     dev = _dev()
-    plan = '{"code": "demo-g5-a", "staff": [["principal", "s|p"]], "operators": [["o", "s|o"]]}'
-    lines = dev.sign_in_lines(plan, 3100)
-    assert any("http://localhost:3100/dev/sign-in" in line for line in lines)
-    assert any("http://localhost:3100/platform" in line for line in lines)
-    assert not any(":3000" in line for line in lines)
+    dev.print_sign_in({"SOS_WEB_PORT": "3100"})
+    out = capsys.readouterr().out
+    assert "http://localhost:3100/sign-in " in out
+    assert "http://localhost:3100/platform/sign-in" in out
+    assert ":3000" not in out
+
+
+def test_FR_ACC_058_issuers_stay_the_same_when_a_port_moves(clean_ports: None) -> None:
+    # They are names that every account belongs to. With the old sign-in stub they were addresses,
+    # and a moved port made every person of the demo school a stranger (FR-DEMO-041, now gone).
+    dev = _dev()
+    at_home = dev.host_env(dict(DOTENV))
+    moved = dev.host_env({**DOTENV, "SOS_WEB_PORT": "3100", "SOS_API_PORT": "8100"})
+    for name in ("SOS_AUTH_STAFF_ISSUER", "SOS_AUTH_OPERATOR_ISSUER"):
+        assert moved[name] == at_home[name] == dev.LOCAL_ISSUERS[name]
+    own = dev.host_env({**DOTENV, "SOS_AUTH_STAFF_ISSUER": "http://localhost:3000/other"})
+    assert own["SOS_AUTH_STAFF_ISSUER"] == "http://localhost:3000/other"
+
+
+def test_FR_ACC_058_an_env_file_from_before_still_starts(clean_ports: None) -> None:
+    dev = _dev()
+    old = {k: v for k, v in DOTENV.items() if k != "SOS_DB_AUTH_PASSWORD"}
+    url = "postgresql+psycopg://sos_auth:dev-only-auth@127.0.0.1:5432/schoolos"
+    assert dev.host_env(old)["SOS_AUTH_DATABASE_URL"] == url
+    assert dev.host_env(dict(DOTENV))["SOS_AUTH_DATABASE_URL"] == url
+
+
+@pytest.mark.parametrize(
+    ("extra", "value"),
+    [
+        ({"SOS_ENV": "local"}, "assumed"),
+        ({"SOS_ENV": "local", "SOS_AUTH_LOCAL_MFA": "required"}, "required"),
+        ({"SOS_ENV": "ci"}, None),
+        ({"SOS_ENV": "prod"}, None),
+        ({}, None),
+    ],
+)
+def test_FR_ACC_058_nobody_needs_a_phone_locally_and_only_locally(
+    extra: dict[str, str], value: str | None
+) -> None:
+    dev = _dev()
+    env = dict(extra)
+    dev.local_mfa_default(env)
+    assert env.get("SOS_AUTH_LOCAL_MFA") == value
+
+
+def test_FR_ACC_058_dev_host_starts_no_sign_in_service() -> None:
+    dev = _dev()
+    assert dev.BACKING == ["db", "valkey", "s3"]
+    assert set(dev.store_ports({})) == {"Postgres", "Valkey", "SeaweedFS S3"}
 
 
 @pytest.mark.parametrize(
     "dotenv",
     [
         {"SOS_API_PORT": "eighty"},
-        {"SOS_OIDC_PORT": "0"},
+        {"SOS_API_PORT": "0"},
         {"SOS_WEB_PORT": "70000"},
-        {"SOS_API_PORT": "8100", "SOS_OIDC_PORT": "8100"},
+        {"SOS_API_PORT": "8100", "SOS_WEB_PORT": "8100"},
     ],
 )
 def test_FR_DEMO_037_unusable_ports_are_refused_with_the_variable(
     dotenv: dict[str, str], clean_ports: None
 ) -> None:
     dev = _dev()
-    with pytest.raises(dev.PortError, match=r"SOS_(API|WEB|OIDC)_PORT"):
+    with pytest.raises(dev.PortError, match=r"SOS_(API|WEB)_PORT"):
         dev.host_env({**DOTENV, **dotenv})
 
 
@@ -314,7 +347,7 @@ def test_FR_DEMO_037_busy_port_names_the_variable_to_set(
     capsys: pytest.CaptureFixture[str],
     clean_ports: None,
 ) -> None:
-    # Another project's containers on 8000 and 8080 (the owner's laptop, 2026-11-22), with the
+    # Another project's container on 8000 (the owner's laptop, 2026-11-22), with the
     # automatic choice switched off (SOS_AUTO_PORTS=0, FR-DEMO-038): refuse with the hint.
     dev = _dev()
     (tmp_path / ".env").write_text(
@@ -322,25 +355,24 @@ def test_FR_DEMO_037_busy_port_names_the_variable_to_set(
         encoding="utf-8",
     )
     monkeypatch.setattr(dev, "ROOT", tmp_path)
-    monkeypatch.setattr(dev, "own_ports", set)
-    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 8080))
+    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 6379))
     assert dev.preflight() is None
     out = capsys.readouterr().out
     assert "api :8000" in out
     assert "SOS_API_PORT" in out
     assert "SOS_API_PORT=8100" in out
-    # The stub's port is checked with the backing services; its hint names SOS_OIDC_PORT.
+    # A store's port is checked with the backing services; its hint names its own variable.
     hints = dev.store_hints(dev.host_env(dict(DOTENV)), set())
-    assert any("SOS_OIDC_PORT" in h and ":8080" in h for h in hints)
+    assert any("SOS_VALKEY_PORT" in h and ":6379" in h for h in hints)
     # Moved ports: nothing busy, nothing printed.
     (tmp_path / ".env").write_text(
-        "SOS_ENV=local\nSOS_AUTO_PORTS=0\nSOS_API_PORT=8100\nSOS_OIDC_PORT=8180\n"
+        "SOS_ENV=local\nSOS_AUTO_PORTS=0\nSOS_API_PORT=8100\nSOS_VALKEY_PORT=6381\n"
         + "".join(f"{k}={v}\n" for k, v in DOTENV.items()),
         encoding="utf-8",
     )
     env = dev.preflight()
     assert env is not None
-    assert env["SOS_OIDC_ISSUER"] == "http://localhost:8180/schoolos"
+    assert env["API_INTERNAL_URL"] == "http://127.0.0.1:8100"
     assert dev.store_hints(env, set()) == []
 
 
@@ -351,11 +383,10 @@ def test_FR_DEMO_037_bad_port_value_stops_preflight(
     clean_ports: None,
 ) -> None:
     dev = _dev()
-    (tmp_path / ".env").write_text("SOS_ENV=local\nSOS_OIDC_PORT=abc\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("SOS_ENV=local\nSOS_WEB_PORT=abc\n", encoding="utf-8")
     monkeypatch.setattr(dev, "ROOT", tmp_path)
-    monkeypatch.setattr(dev, "own_ports", set)
     assert dev.preflight() is None
-    assert "SOS_OIDC_PORT=abc" in capsys.readouterr().out
+    assert "SOS_WEB_PORT=abc" in capsys.readouterr().out
 
 
 # --- automatic ports (FR-DEMO-038) ---------------------------------------------------------------
@@ -368,17 +399,17 @@ def _busy(*ports: int) -> Callable[[int], bool]:
 
 def test_FR_DEMO_038_free_defaults_are_used_and_nothing_is_saved() -> None:
     dev = _dev()
-    plan = dev.choose_ports({}, app_busy=_busy(), stub_busy=_busy())
-    assert plan.ports == {"api": 8000, "web": 3000, "oidc": 8080}
-    assert (plan.save, plan.notes, plan.warnings, plan.error) == ({}, [], [], None)
+    plan = dev.choose_ports({}, busy=_busy())
+    assert plan.ports == {"api": 8000, "web": 3000}
+    assert (plan.save, plan.notes, plan.error) == ({}, [], None)
 
 
 def test_FR_DEMO_038_busy_defaults_get_the_next_free_port() -> None:
-    # speech_platform holds 8000 and 8080; 8001 is taken too.
+    # speech_platform holds 8000; 8001 is taken too.
     dev = _dev()
-    plan = dev.choose_ports({}, app_busy=_busy(8000, 8001, 8080), stub_busy=_busy(8000, 8001, 8080))
-    assert plan.ports == {"api": 8002, "web": 3000, "oidc": 8081}
-    assert plan.save == {"SOS_API_PORT": "8002", "SOS_OIDC_PORT": "8081"}
+    plan = dev.choose_ports({}, busy=_busy(8000, 8001, 3000))
+    assert plan.ports == {"api": 8002, "web": 3001}
+    assert plan.save == {"SOS_API_PORT": "8002", "SOS_WEB_PORT": "3001"}
     assert plan.notes[0] == (
         "api :8000 is taken (in use by another program); using 8002 and saving "
         "SOS_API_PORT=8002 in .env"
@@ -389,68 +420,49 @@ def test_FR_DEMO_038_busy_defaults_get_the_next_free_port() -> None:
 def test_FR_DEMO_038_never_another_app_store_or_s3_port() -> None:
     dev = _dev()
     env = {"SOS_DB_PORT": "8001", "SOS_VALKEY_PORT": "8002", "SOS_WEB_PORT": "8003"}
-    plan = dev.choose_ports(env, app_busy=_busy(8000), stub_busy=_busy())
+    plan = dev.choose_ports(env, busy=_busy(8000))
     assert plan.ports["api"] == 8004
-    plan = dev.choose_ports({"SOS_OIDC_PORT": "8331"}, app_busy=_busy(), stub_busy=_busy())
-    assert plan.ports["oidc"] == 8331  # a saved free port is kept as is
-    plan = dev.choose_ports({}, app_busy=_busy(), stub_busy=_busy(*range(8080, 8200)))
-    assert plan.ports["oidc"] == 8200
+    plan = dev.choose_ports({"SOS_WEB_PORT": "8331"}, busy=_busy())
+    assert plan.ports["web"] == 8331  # a saved free port is kept as is
     # A saved port on SeaweedFS's 8333 is never used.
-    plan = dev.choose_ports({"SOS_API_PORT": "8333"}, app_busy=_busy(), stub_busy=_busy())
+    plan = dev.choose_ports({"SOS_API_PORT": "8333"}, busy=_busy())
     assert plan.ports["api"] == 8001
     assert "is one of the other ports" in plan.notes[0]
     # Nothing free near the default: stop and say which variable to set.
-    plan = dev.choose_ports({}, app_busy=_busy(*range(8000, 8300)), stub_busy=_busy())
+    plan = dev.choose_ports({}, busy=_busy(*range(8000, 8300)))
     assert plan.error is not None
     assert "SOS_API_PORT" in plan.error
 
 
 def test_FR_DEMO_038_a_saved_free_port_is_reused() -> None:
     dev = _dev()
-    saved = {"SOS_API_PORT": "8001", "SOS_OIDC_PORT": "8081"}
-    plan = dev.choose_ports(saved, app_busy=_busy(8000, 8080), stub_busy=_busy(8000, 8080))
-    assert plan.ports == {"api": 8001, "web": 3000, "oidc": 8081}
-    assert (plan.save, plan.notes, plan.warnings) == ({}, [], [])
+    plan = dev.choose_ports({"SOS_API_PORT": "8001"}, busy=_busy(8000))
+    assert plan.ports == {"api": 8001, "web": 3000}
+    assert (plan.save, plan.notes) == ({}, [])
 
 
-def test_FR_DEMO_038_a_saved_busy_api_or_web_port_is_picked_again() -> None:
+def test_FR_DEMO_038_a_saved_busy_port_is_picked_again() -> None:
     dev = _dev()
-    plan = dev.choose_ports(
-        {"SOS_API_PORT": "8001", "SOS_WEB_PORT": "3000"},
-        app_busy=_busy(8000, 8001, 3000),
-        stub_busy=_busy(),
-    )
-    assert plan.ports["api"] == 8002
-    assert plan.ports["web"] == 3001
+    saved = {"SOS_API_PORT": "8001", "SOS_WEB_PORT": "3000"}
+    plan = dev.choose_ports(saved, busy=_busy(8000, 8001, 3000))
+    assert plan.ports == {"api": 8002, "web": 3001}
     assert plan.save == {"SOS_API_PORT": "8002", "SOS_WEB_PORT": "3001"}
     assert "api :8001 (saved SOS_API_PORT) is taken" in plan.notes[0]
 
 
-def test_FR_DEMO_038_an_oidc_change_warns_and_a_saved_one_is_never_moved() -> None:
-    dev = _dev()
-    plan = dev.choose_ports({}, app_busy=_busy(), stub_busy=_busy(8080))
-    assert plan.ports["oidc"] == 8081
-    assert plan.save == {"SOS_OIDC_PORT": "8081"}
-    assert plan.warnings == [
-        "the sign-in port changed from 8080 to 8081: run make dev-restamp-issuer before signing "
-        "in (it keeps every school as it is), or make demo-reset for a fresh demo school"
-    ]
-    # People are tied to a saved sign-in port: busy means stop with a hint, never a silent move.
-    plan = dev.choose_ports({"SOS_OIDC_PORT": "8081"}, app_busy=_busy(), stub_busy=_busy(8081))
-    assert plan.error is not None
-    assert "SOS_OIDC_PORT" in plan.error
-    assert "make demo-reset" in plan.error
-    assert "make dev-restamp-issuer" in plan.error  # FR-DEMO-041: the alternative to a reset
-    assert plan.save == {}
-
-
-def test_FR_DEMO_038_seed_commands_leave_the_app_ports_alone() -> None:
+def test_FR_DEMO_038_seed_commands_leave_the_app_ports_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clean_ports: None
+) -> None:
     # make demo-reset runs beside make dev-host, whose api and web hold their ports.
     dev = _dev()
-    plan = dev.choose_ports({}, app_busy=_busy(8000, 3000), stub_busy=_busy(8080), pick_app=False)
-    assert plan.ports["api"] == 8000
-    assert plan.ports["web"] == 3000
-    assert plan.save == {"SOS_OIDC_PORT": "8081"}
+    body = "SOS_ENV=local\n" + "".join(f"{k}={v}\n" for k, v in DOTENV.items())
+    (tmp_path / ".env").write_text(body, encoding="utf-8")
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 3000))
+    env = dev.preflight(check_ports=False)
+    assert env is not None
+    assert dev.app_ports(env) == {"api": 8000, "web": 3000}
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == body
 
 
 def test_FR_DEMO_038_env_rewrite_keeps_every_other_line(tmp_path: Path) -> None:
@@ -466,7 +478,7 @@ def test_FR_DEMO_038_env_rewrite_keeps_every_other_line(tmp_path: Path) -> None:
         "APP_BASE_URL=http://localhost:3000"
     )
     env.write_bytes(original.encode("utf-8"))
-    dev.save_env_lines(env, {"SOS_API_PORT": "8002", "SOS_OIDC_PORT": "8081"})
+    dev.save_env_lines(env, {"SOS_API_PORT": "8002", "SOS_WEB_PORT": "3001"})
     assert env.read_bytes().decode("utf-8") == (
         "# SchoolOS local settings\r\n"
         "SOS_ENV=local\r\n"
@@ -475,10 +487,10 @@ def test_FR_DEMO_038_env_rewrite_keeps_every_other_line(tmp_path: Path) -> None:
         "SOS_API_PORT=8002\r\n"
         "SOS_DB_PORT=5434  \r\n"
         "APP_BASE_URL=http://localhost:3000\r\n"
-        "SOS_OIDC_PORT=8081\r\n"
+        "SOS_WEB_PORT=3001\r\n"
     )
     dev.save_env_lines(env, {})
-    assert env.read_bytes().decode("utf-8").count("SOS_OIDC_PORT") == 1
+    assert env.read_bytes().decode("utf-8").count("SOS_WEB_PORT") == 1
 
 
 def test_FR_DEMO_038_preflight_picks_saves_and_reuses(
@@ -491,29 +503,21 @@ def test_FR_DEMO_038_preflight_picks_saves_and_reuses(
     body = "SOS_ENV=local\n# keep me\n" + "".join(f"{k}={v}\n" for k, v in DOTENV.items())
     (tmp_path / ".env").write_text(body, encoding="utf-8")
     monkeypatch.setattr(dev, "ROOT", tmp_path)
-    monkeypatch.setattr(dev, "own_ports", set)
-    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 8080))
+    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 3000))
     env = dev.preflight()
     assert env is not None
     out = capsys.readouterr().out
     assert "using 8001 and saving SOS_API_PORT=8001 in .env" in out
-    assert "the sign-in port changed from 8080 to 8081" in out
     assert env["API_INTERNAL_URL"] == "http://127.0.0.1:8001"
-    assert env["SOS_OIDC_ISSUER"] == "http://localhost:8081/schoolos"
+    assert env["APP_BASE_URL"] == "http://localhost:3001"
     saved = (tmp_path / ".env").read_text(encoding="utf-8")
     assert saved.startswith(body)
-    assert saved.endswith("SOS_API_PORT=8001\nSOS_OIDC_PORT=8081\n")
+    assert saved.endswith("SOS_API_PORT=8001\nSOS_WEB_PORT=3001\n")
     # Next run: the saved ports are free, so they are kept and nothing is printed or written.
     env = dev.preflight()
     assert env is not None
     assert "saving" not in capsys.readouterr().out
     assert (tmp_path / ".env").read_text(encoding="utf-8") == saved
-    # The project's own stub container holding its saved port is not "busy".
-    monkeypatch.setattr(dev, "listening", lambda port: port in (8000, 8080, 8081))
-    monkeypatch.setattr(dev, "own_ports", lambda: {8081})
-    env = dev.preflight()
-    assert env is not None
-    assert env["SOS_OIDC_ISSUER"] == "http://localhost:8081/schoolos"
 
 
 def test_FR_DEMO_038_auto_ports_off_refuses_and_writes_nothing(
@@ -526,47 +530,13 @@ def test_FR_DEMO_038_auto_ports_off_refuses_and_writes_nothing(
     body = "SOS_ENV=local\nSOS_AUTO_PORTS=0\n" + "".join(f"{k}={v}\n" for k, v in DOTENV.items())
     (tmp_path / ".env").write_text(body, encoding="utf-8")
     monkeypatch.setattr(dev, "ROOT", tmp_path)
-    monkeypatch.setattr(dev, "own_ports", set)
     monkeypatch.setattr(dev, "listening", lambda port: port == 8000)
     assert dev.preflight() is None
     assert "set SOS_API_PORT in .env" in capsys.readouterr().out
     assert (tmp_path / ".env").read_text(encoding="utf-8") == body
 
 
-# --- T2 robustness: restamp, PDF browser, plain next steps (FR-DEMO-041..043) -------------------
-
-
-def test_FR_DEMO_041_restamp_target_hands_the_admin_url_on_stdin(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    dev = _dev()
-    seen: dict[str, object] = {}
-    env = {"SOS_DB_ADMIN_PASSWORD": "dev-only-admin", "SOS_DB_PORT": "5434"}
-    monkeypatch.setattr(dev, "preflight", lambda check_ports=True: dict(env))
-    monkeypatch.setattr(dev, "start_backing", lambda e: True)
-    monkeypatch.setattr(dev, "prepare", lambda e, seed: True)
-    monkeypatch.setattr(dev, "print_sign_in", lambda e: None)
-
-    def fake_step(
-        label: str,
-        command: list[str],
-        env: dict[str, str],
-        cwd: Path = ROOT,
-        stdin: str | None = None,
-    ) -> bool:
-        seen.update(label=label, command=command, stdin=stdin)
-        return True
-
-    monkeypatch.setattr(dev, "step", fake_step)
-    assert dev.restamp_only(["dev.py", "--restamp-only", "--", "--dry-run"]) == 0
-    command = seen["command"]
-    assert isinstance(command, list)
-    assert command[1:3] == ["-m", "app.devtools.restamp_issuer"]
-    assert command[-3:] == ["--admin-database-url", "-", "--dry-run"]
-    assert not any("dev-only-admin" in part for part in command)  # never on the command line
-    url = "postgresql+psycopg://postgres:dev-only-admin@127.0.0.1:5434/schoolos"
-    assert seen["stdin"] == url + "\n"
-    assert "dev-restamp-issuer" in _make_targets()
+# --- T2 robustness: PDF browser, plain next steps (FR-DEMO-042, FR-DEMO-043) ----------------------
 
 
 def test_FR_DEMO_042_pdf_browser_detection(tmp_path: Path) -> None:
@@ -640,7 +610,6 @@ def test_FR_DEMO_043_every_setup_step_has_a_next_step() -> None:
         "audit partitions",
         "synthetic schools",
         "demo school",
-        "sign-in addresses",
     ):
         hint = dev.STEP_HINTS[label]
         assert hint.endswith("."), label
@@ -700,7 +669,6 @@ def test_FR_DEMO_045_preflight_says_ask_is_on_and_how_to_turn_it_off(
     body = "SOS_ENV=local\n" + "".join(f"{k}={v}\n" for k, v in DOTENV.items())
     (tmp_path / ".env").write_text(body, encoding="utf-8")
     monkeypatch.setattr(dev, "ROOT", tmp_path)
-    monkeypatch.setattr(dev, "own_ports", set)
     monkeypatch.setattr(dev, "listening", lambda port: False)
     env = dev.preflight()
     assert env is not None

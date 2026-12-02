@@ -19,6 +19,8 @@ const FORBIDDEN = /[\u0000- \u007f\\]/;
 /** The step-up window's last page (ADR-0018): no data, the same page for every session kind. */
 const STEP_UP_COMPLETE_PATH = "/step-up-complete";
 const PLATFORM_PATH = /^\/platform(\/|$|\?|#)/;
+/** The sign-in pages themselves are never a place to come back to (FR-ACC-032). */
+const SIGN_IN_PATH = /^\/((platform\/)?sign-in|forgot-password|set-password|signed-out)(\/|$|\?|#)/;
 
 export const DEFAULT_NEXT: Record<SessionKind, string> = {
   staff: "/",
@@ -45,6 +47,7 @@ export function safeNext(value: string | null | undefined, kind: SessionKind): s
   if (!path.startsWith("/") || path.startsWith("//")) return fallback;
   // Never bounce into the BFF itself (auth routes, API proxy).
   if (path === "/bff" || path.startsWith("/bff/")) return fallback;
+  if (SIGN_IN_PATH.test(path)) return fallback;
   const isPlatform = PLATFORM_PATH.test(path);
   if (kind === "operator" && !isPlatform && path !== STEP_UP_COMPLETE_PATH) return fallback;
   // Support sessions use the school console, never the control plane (ADR-0023).

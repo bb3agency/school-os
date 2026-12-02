@@ -4,7 +4,7 @@
  * approvals, closes the day, reads the dues list, pauses and lifts fee reminders in the
  * follow-up log, reads the WhatsApp delivery log and the Tally dues.
  *
- * Answered only for the stand-in IdP subject `MONEY_ACCOUNTANT`, so the other journeys and their
+ * Answered only for the stand-in sign-in name `MONEY_ACCOUNTANT`, so the other journeys and their
  * /me stay as they were. The counter, the account page and the receipts come from the R2
  * cashier stand-in (r2-api.ts) and the rest from the shared stand-in (see stand-in.ts).
  * Stateful where the journey writes; `resetMoney()` (POST /__e2e/reset) starts again.

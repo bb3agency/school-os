@@ -2,10 +2,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MONEY_ACCOUNTANT, MONEY_TEXT } from "./support/money-api";
 import { R2_RECEIPT_NUMBER, R2_STUDENT } from "./support/r2-api";
 import { API_PORT } from "./support/stand-in";
+import { signInByKeyboard } from "./support/sign-in";
 
 /**
  * Journey: money and parent communication (wave Q3-4; lead decisions D98). The school's
- * accountant, driven the way they work at 1366×768, against the stand-in IdP and canned API
+ * accountant, driven the way they work at 1366×768, against the stand-in API
  * (E2E_STAND_IN=1; synthetic data only, e2e/support/money-api.ts and r2-api.ts):
  *
  *  1. fee heads and plans: the fee setup screen (US-2101, FR-FEE-002..004)
@@ -25,12 +26,7 @@ import { API_PORT } from "./support/stand-in";
  * ADR-0046) in e2e/parent-pages.spec.ts.
  */
 
-async function signIn(page: Page, path: string) {
-  await page.goto(path);
-  const field = page.getByLabel("Subject");
-  await field.fill(MONEY_ACCOUNTANT);
-  await field.press("Enter");
-}
+const signIn = (page: Page, path: string) => signInByKeyboard(page, path, MONEY_ACCOUNTANT);
 
 function menu(page: Page): Locator {
   return page.getByRole("navigation", { name: "Main" });

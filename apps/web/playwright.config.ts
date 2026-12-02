@@ -40,9 +40,8 @@ const publicBaseURL =
 if (publicBaseURL && !process.env.E2E_PUBLIC_BASE_URL) {
   process.env.E2E_PUBLIC_BASE_URL = publicBaseURL;
 }
-/** Sign-in e2e with the scripted stand-in IdP and canned API (needs Valkey at REDIS_URL). */
+/** Sign-in e2e with the canned stand-in API (needs Valkey at REDIS_URL). */
 const standIn = process.env.E2E_STAND_IN === "1";
-const IDP_PORT = Number(process.env.E2E_IDP_PORT ?? 8089);
 const API_PORT = Number(process.env.E2E_API_PORT ?? 8099);
 
 /** Obvious placeholder (>= 32 bytes); accepted by the BFF only for http://localhost. */
@@ -54,7 +53,7 @@ const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1366, height:
  * End-to-end tests (`make e2e`). Not part of the CI unit stage.
  * By default builds nothing: it starts `next start` against an existing `next build`.
  * Set E2E_BASE_URL to test an already running stack (e.g. docker compose).
- * Set E2E_STAND_IN=1 to sign in through e2e/support/stand-in.ts (IdP + canned API) and
+ * Set E2E_STAND_IN=1 to sign in through e2e/support/stand-in.ts (a canned API) and
  * run the accessibility checks on signed-in school and platform pages.
  */
 export default defineConfig({
@@ -171,16 +170,6 @@ export default defineConfig({
             API_INTERNAL_URL: standIn
               ? `http://localhost:${API_PORT}`
               : (process.env.API_INTERNAL_URL ?? "http://localhost:8000"),
-            OIDC_ISSUER: standIn
-              ? `http://localhost:${IDP_PORT}/schoolos`
-              : (process.env.OIDC_ISSUER ?? "http://localhost:8080/schoolos"),
-            OIDC_CLIENT_ID: "schoolos-web",
-            OIDC_CLIENT_SECRET: devOnly("staff-client"),
-            PLATFORM_OIDC_ISSUER: standIn
-              ? `http://localhost:${IDP_PORT}/platform`
-              : (process.env.PLATFORM_OIDC_ISSUER ?? "http://localhost:8080/platform"),
-            PLATFORM_OIDC_CLIENT_ID: "schoolos-platform",
-            PLATFORM_OIDC_CLIENT_SECRET: devOnly("operator-client"),
             ...extra,
           },
         })),

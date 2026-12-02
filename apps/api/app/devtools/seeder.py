@@ -324,8 +324,8 @@ def _member_context(tenant_id: uuid.UUID, member: UserOut) -> UserContext:
 def _finish_owner_invite(plan: TenantPlan) -> None:
     """Steps 2 and 3 of :class:`PlatformOwnerBootstrap` for an owner already invited (FR-DEMO-040):
     activate the school if it is still provisioning, then accept as on first sign-in. Nothing is
-    accepted when the invite names another sign-in address (the dev OIDC stub moved port after
-    the invite): the caller then fails with the command that fixes it."""
+    accepted when the invite names another staff issuer (SOS_AUTH_STAFF_ISSUER changed after the
+    invite): the caller then fails and says so."""
     if _tenant_status(plan) == "provisioning":
         with platform_session() as pdb:
             tenancy.activate_tenant(pdb, plan.tenant_id)
@@ -334,8 +334,8 @@ def _finish_owner_invite(plan: TenantPlan) -> None:
     )
     if plan.tenant_id not in accepted:
         raise SeedError(
-            f"tenant {plan.tenant_id}: the synthetic owner's invite was not accepted. If the "
-            "sign-in port changed, run make dev-restamp-issuer, then run the same command again"
+            f"tenant {plan.tenant_id}: the synthetic owner's invite was not accepted. If "
+            "SOS_AUTH_STAFF_ISSUER changed in .env, set it back, then run the same command again"
         )
 
 

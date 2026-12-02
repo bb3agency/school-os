@@ -222,13 +222,22 @@ export async function proxyToApi(request: Request, runtime: AuthRuntime): Promis
   // the machine-only and control-plane checks look at the decoded path too.
   const routed = decodedPath(apiPath);
   if (routed === null) return problem(requestId, 400, "bad_request", "Bad request");
-  // Machine-only and public-only API paths are never proxied for a staff session: the Tally
-  // edge agent and provider webhooks call the API directly, and the parent pages call
-  // /api/v1/public/* only through the public client with no user token (ADR-0047, FR-PUB-001).
+  // Never proxied: the Tally edge agent and provider webhooks call the API directly; the parent
+  // pages call /api/v1/public/* only through the public client with no user token (ADR-0047,
+  // FR-PUB-001); signing in and the person's own account have their own BFF routes, which never
+  // give the browser a token or take a wrong password for an ended session (FR-ACC-030, -039).
   if (
-    ["/api/v1/edge", "/api/v1/webhooks", "/api/v1/public"].some(
-      (prefix) => routed === prefix || routed.startsWith(`${prefix}/`),
-    )
+    [
+      "/api/v1/edge",
+      "/api/v1/webhooks",
+      "/api/v1/public",
+      "/api/v1/auth",
+      "/api/v1/me/security",
+      "/api/v1/me/password",
+      "/api/v1/me/mfa",
+      "/api/v1/me/email",
+      "/api/v1/me/sign-out-everywhere",
+    ].some((prefix) => routed === prefix || routed.startsWith(`${prefix}/`))
   ) {
     return problem(requestId, 404, "not_found", "Not found");
   }
@@ -361,7 +370,7 @@ export async function proxyToApi(request: Request, runtime: AuthRuntime): Promis
         support: "/bff/auth/support/step-up",
       }[session.kind];
       return problem(requestId, 428, "step_up_required", "Confirm it's you", {
-        detail: "For your security, sign in again to continue.",
+        detail: "For your security, enter your password to continue.",
         step_up_url: `${stepUpPath}?next=${encodeURIComponent(next)}`,
       });
     }

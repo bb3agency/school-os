@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { StepUpHost } from "@/components/session/StepUpHost";
+import { SupportStepUpHost } from "@/components/session/SupportStepUpHost";
 import { SchoolShell } from "@/components/shell/SchoolShell";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { ClientMessages } from "@/i18n/ClientMessages";
@@ -186,7 +187,7 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
             {support ? <SupportAccessBanner /> : null}
             <SuspendedBanner initialStatus={schoolStatus} />
             <AnnouncementBanner />
-            <StepUpHost sessionKind={support ? "support" : "staff"} />
+            {support ? <SupportStepUpHost /> : <StepUpHost />}
           </>
         }
       >

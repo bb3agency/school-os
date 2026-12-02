@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -88,6 +89,18 @@ def test_SEC_024_rls_problems_flags_tenant_tables_without_forced_rls() -> None:
         "core.users: no policy",
     ]
     assert drill.tenant_table_count(catalog) == 4
+
+
+def test_FR_ACC_057_drill_covers_every_schema_and_forces_rls_on_schema_auth() -> None:
+    """Passwords and sessions have no tenant_id column, so the tenant rule alone would skip them."""
+    bootstrap = (REPO_ROOT / "infra" / "db" / "bootstrap.sql").read_text(encoding="utf-8")
+    schemas = set(re.findall(r"CREATE SCHEMA IF NOT EXISTS (\w+)", bootstrap))
+    assert set(drill.APP_SCHEMAS) == schemas
+    open_table = {"rls": False, "force": False, "has_tenant": False, "policies": []}
+    assert drill.rls_problems({"auth.credentials": open_table}) == [
+        "auth.credentials: RLS not ENABLED+FORCED",
+        "auth.credentials: no policy",
+    ]
 
 
 def _result(ok: bool) -> drill.DrillResult:

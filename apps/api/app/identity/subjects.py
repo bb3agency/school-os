@@ -3,9 +3,10 @@ ADR-0048 decision 6).
 
 A staff member (subject kind ``member``, ``core.memberships.id``) sees their account in this
 school: name, email, status, when they were added and last signed in, their roles and their
-access scopes. Never the sign-in identity (issuer, subject), phone ciphertext or anything about
-other members. Not an eraser: the account is kept (deactivated) for the audit trail
-(``staff_accounts`` in ``app/privacy/record_classes.yaml``).
+access scopes, and how they sign in (name, e-mail confirmed, two-step, open sessions; ADR-0080,
+FR-ACC-020). Never a password hash, an authenticator secret, the issuer or subject, phone
+ciphertext or anything about other members. Not an eraser: the account is kept (deactivated) for
+the audit trail (``staff_accounts`` in ``app/privacy/record_classes.yaml``).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import NotFound
 from app.core.report_format import EMPTY, cap_rows, fmt_date, fmt_datetime, fmt_text, humanise
 from app.core.subjects import ReportSection, Subject
+from app.identity import accounts
 from app.identity import repository as repo
 from app.identity.models import Membership, MembershipScope
 from app.tenancy import service as tenancy
@@ -104,7 +106,28 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
         rows=tuple(scope_rows),
         note=scope_note if scopes else "No scope recorded.",
     )
-    return [account, roles, access]
+    sections = [account, roles, access]
+    sign_in = None if hidden else accounts.account_for_subject(user.idp_subject)
+    if sign_in is not None:
+        sections.append(
+            ReportSection(
+                class_key=CLASS_KEY,
+                title="Signing in",
+                columns=("Detail", "Value"),
+                rows=(
+                    ("Sign-in name", fmt_text(sign_in.sign_in_name)),
+                    ("E-mail confirmed", "Yes" if sign_in.email_confirmed else "No"),
+                    ("Two-step sign-in", "On" if sign_in.two_step else "Off"),
+                    (
+                        "Password",
+                        "Chosen by the person" if sign_in.has_password else "Not chosen yet",
+                    ),
+                    ("Open sessions", str(sign_in.open_sessions)),
+                ),
+                note="The password itself is not kept, only a check value.",
+            )
+        )
+    return sections
 
 
 __all__ = ["subject_report"]

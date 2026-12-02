@@ -63,6 +63,10 @@ contributors:
     subjects: [student, guardian]
     classes: [change_requests]
     eraser: false
+  # ADR-0080 (FR-ACC-020): the member's report also says how they sign in, read from schema `auth`
+  # (accounts, authenticators, sessions; its own role, no tenant table and so no record class). Never
+  # a password hash or an authenticator secret. The account is deleted when its only school is
+  # offboarded (identity.clear_sole_profiles).
   identity:
     subjects: [member]
     classes: [staff_accounts]

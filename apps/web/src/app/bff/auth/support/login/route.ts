@@ -1,4 +1,4 @@
-import { handleSupportLogin } from "@/server/auth/handlers";
+import { handleSupportLogin } from "@/server/auth/support";
 import { withRuntime } from "@/server/bff/route";
 
 /**
