@@ -65,6 +65,12 @@ class AttendanceDayStudent(_Out):
         description="The mark's version (0: not marked that day). Send it back as "
         "``expected_version`` so a save does not overwrite someone else's change.",
     )
+    left_on: dt.date | None = Field(
+        default=None,
+        description="The student's last day in this section when they are no longer in it: they "
+        "are listed only for the days they were enrolled here, so past attendance can still be "
+        "corrected (FR-ATT-089). None for a current student.",
+    )
 
 
 class CalendarDayOut(_Out):

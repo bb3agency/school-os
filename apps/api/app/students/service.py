@@ -2080,6 +2080,52 @@ def enrolled_in_sections(
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class PastEnrolment:
+    """A student's time in a section they are no longer in (attendance, FR-ATT-089)."""
+
+    student_id: uuid.UUID
+    roll_no: str | None
+    started_on: dt.date | None
+    started_on_explicit: bool
+    last_day: dt.date  # the leaving date; the day before when another section took over that day
+
+
+def past_enrolments(
+    session: Session, *, academic_year_id: uuid.UUID, section_id: uuid.UUID
+) -> list[PastEnrolment]:
+    """The ended enrolments of one section and year, each with the last day the student belonged
+    to the section: the day of a move belongs to the new section (system read for corrections of
+    past attendance; the caller authorised the section). IDs, roll numbers and dates only."""
+    rows = repo.ended_enrollments_in_section(
+        session, academic_year_id=academic_year_id, section_id=section_id
+    )
+    later: dict[uuid.UUID, list[Any]] = {}
+    for other in repo.enrollments_of_many(session, {r.student_id for r in rows}):
+        if other.academic_year_id == academic_year_id:
+            later.setdefault(other.student_id, []).append(other)
+    out: list[PastEnrolment] = []
+    for row in rows:
+        if row.ended_on is None:  # pragma: no cover - filtered in the query
+            continue
+        last = row.ended_on
+        for other in later.get(row.student_id, []):
+            if (other.created_at, other.id) <= (row.created_at, row.id):
+                continue
+            if other.started_on is not None and other.started_on <= last:
+                last = other.started_on - dt.timedelta(days=1)
+        out.append(
+            PastEnrolment(
+                student_id=row.student_id,
+                roll_no=row.roll_no,
+                started_on=row.started_on,
+                started_on_explicit=row.started_on_explicit,
+                last_day=last,
+            )
+        )
+    return out
+
+
 def ensure_in_scope(
     session: Session, ctx: UserContext, student_id: uuid.UUID, *permissions: str
 ) -> None:

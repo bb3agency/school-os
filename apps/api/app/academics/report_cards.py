@@ -355,7 +355,8 @@ def save_remarks(  # noqa: PLR0912 - one branch per entry outcome reads best
     sec = _section(session, ctx, section_id, (REMARK,))
     scheme, _ = _scheme(session, sec)
     _period(scheme, data.period)
-    batch = rrepo.batch_for(session, sec.year.id, sec.section.id, data.period)
+    # Locked (FR-RC-053), as ``hpc.save_entries``: no approval commits between check and save.
+    batch = rrepo.batch_for(session, sec.year.id, sec.section.id, data.period, lock=True)
     if batch is not None and batch.status == "approved":
         raise Conflict(
             "These report cards are approved. Generate them again before changing remarks.",
@@ -458,8 +459,13 @@ def remark_drafting(session: Session) -> RemarkDrafting:
 # --- content (FR-RC-006..FR-RC-010, FR-RC-025) ---------------------------------------------------
 
 
+def _printed(value: Decimal) -> Decimal:
+    """A percentage or score as the card shows it: one decimal, half up (FR-MRK-005)."""
+    return value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
 def _fmt(value: Decimal) -> str:
-    text = f"{value.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}"
+    text = f"{_printed(value)}"
     return text[:-2] if text.endswith(".0") else text
 
 
@@ -661,8 +667,12 @@ def _build(
 
 
 def _ranks(overall: Mapping[uuid.UUID, tuple[Decimal | None, str | None]]) -> dict[uuid.UUID, int]:
-    """Competition ranking (1, 2, 2, 4) by overall percentage; no rank without a result."""
-    scored = sorted(((v[0], k) for k, v in overall.items() if v[0] is not None), reverse=True)
+    """Competition ranking (1, 2, 2, 4) by overall percentage as the card prints it (one
+    decimal), so two cards with the same percentage never show different ranks; no rank without
+    a result (FR-RC-004, FR-RC-052)."""
+    scored = sorted(
+        ((_printed(v[0]), k) for k, v in overall.items() if v[0] is not None), reverse=True
+    )
     ranks: dict[uuid.UUID, int] = {}
     previous: Decimal | None = None
     rank = 0

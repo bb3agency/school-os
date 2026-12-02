@@ -255,6 +255,19 @@ def active_enrollments_of(session: Session, student_ids: Collection[uuid.UUID]) 
     return list(session.scalars(stmt.order_by(Enrollment.student_id, Enrollment.created_at)))
 
 
+def ended_enrollments_in_section(
+    session: Session, *, academic_year_id: uuid.UUID, section_id: uuid.UUID
+) -> list[Enrollment]:
+    """Enrolments of the year in the section that have ended (any reason)."""
+    stmt = select(Enrollment).where(
+        Enrollment.academic_year_id == academic_year_id,
+        Enrollment.section_id == section_id,
+        Enrollment.status != "active",
+        Enrollment.ended_on.is_not(None),
+    )
+    return list(session.scalars(stmt.order_by(Enrollment.student_id, Enrollment.created_at)))
+
+
 def active_placements(session: Session) -> list[tuple[uuid.UUID, uuid.UUID]]:
     """Distinct (academic year, section) pairs that have an active enrolment (RLS: this school)."""
     stmt = (

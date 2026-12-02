@@ -8739,6 +8739,7 @@
       "keep": "నమోదు కొనసాగించండి"
     },
     "unsavedLeave": "ఈ రోజు హాజరు సేవ్ కాలేదు. వదిలి వెళ్లి దాన్ని కోల్పోవాలా?",
+    "leftOn": "In this section until {date}",
     "changedBySomeone": "మీరు నమోదు చేస్తున్నప్పుడు ఈ రోజు హాజరును వేరొకరు సేవ్ చేశారు, కాబట్టి ఏదీ సేవ్ కాలేదు. రిజిస్టర్ ఇప్పుడు వారి మార్పులను, మీరు మార్చిన స్థితులతో కలిపి చూపిస్తుంది. వాటిని తనిఖీ చేసి మళ్లీ సేవ్ చేయండి.",
     "draft": {
       "notSavedYet": "Not saved yet.",
@@ -8794,6 +8795,7 @@
       "roll": "రోల్ నం.",
       "student": "విద్యార్థి",
       "marks": "మార్కులు",
+      "draftSubjectGone": "The marks kept on this computer were for {subject}, which is no longer a subject you can enter here. They were not put back, so nothing can be saved under another subject. Ask the exam coordinator if {subject} should still be in the list.",
       "marksFor": "{name} మార్కులు",
       "unnamed": "పేరు నమోదు కాలేదు",
       "hint": "మార్కులకు రెండు దశాంశాల వరకు ఉండవచ్చు, ఉదా. 42.5.",
