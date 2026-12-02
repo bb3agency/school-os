@@ -33,7 +33,7 @@ describe("clientIp", () => {
 describe("ipHash", () => {
   it("matches the API's keyed hash (app/core/ratelimit.py) for the same key", () => {
     const key = new TextEncoder().encode("synthetic-service-token-key-for-tests-0123");
-    expect(ipHash(key, "198.51.100.7")).toBe("90ea39d18681baac");
+    expect(ipHash(key, "198.51.100.7")).toBe("jaokdjnbigiblkkm");
   });
 });
 
@@ -133,7 +133,7 @@ describe("sign-in routes", () => {
     }
     const failed = events("signin_failed");
     expect(failed).toHaveLength(free + 1);
-    expect(failed[0]?.ip_hash).toMatch(/^[0-9a-f]{16}$/);
+    expect(failed[0]?.ip_hash).toMatch(/^[a-p]{16}$/);
     expect(JSON.stringify(failed)).not.toContain("198.51.100.7");
     expect(failed.at(-1)?.retry_after_s).toBe(AUTH_RATE_LIMITS.failures.baseDelayS);
 

@@ -23,7 +23,7 @@ import pytest
 import redis
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.core import ratelimit as rl
 from app.core.config import Environment, Settings
@@ -551,6 +551,18 @@ def test_P2_07_ip_hash_is_keyed_and_stable() -> None:
     assert a.ip_hash("198.51.100.1") == a.ip_hash("198.51.100.1")
     assert a.ip_hash("198.51.100.1") != b.ip_hash("198.51.100.1")
     assert a.ip_hash("198.51.100.1") != a.ip_hash("198.51.100.2")
+
+
+def test_P2_07_ip_hash_is_the_one_the_web_logs() -> None:
+    """The same value as ``ipHash`` of the BFF (``src/server/auth/rate-limit.test.ts`` pins it
+    too), so one address can be followed through the logs of both."""
+    settings = Settings().model_copy(
+        update={"service_token_key": SecretStr("synthetic-service-token-key-for-tests-0123")}
+    )
+    limiter = rl.RateLimiter(
+        rl.load_config(), rl.InMemoryRateLimitStore(), hash_key=rl._hash_key(settings)
+    )
+    assert limiter.ip_hash("198.51.100.7") == "jaokdjnbigiblkkm"
 
 
 def test_P2_07_threads_share_one_in_memory_budget() -> None:
