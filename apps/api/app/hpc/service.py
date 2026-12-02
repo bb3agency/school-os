@@ -209,7 +209,7 @@ def _section(
         raise NotFound("Section not found") from None
     if not any(section_visible(ctx, p, section) for p in permissions):
         raise NotFound("Section not found")
-    whole_school = any(ctx.has(p) and ctx.scope_for(p).school_wide for p in permissions)
+    whole_school = any(ctx.has_school_wide(p) for p in permissions)
     return _sec(session, section, whole_school=whole_school)
 
 

@@ -928,7 +928,7 @@ def _year_roster(
     that is over, with the students its promotion moved on: a late correction and last year's
     report card were impossible from the moment of the promotion (FR-YEAR-004). A scoped holder
     keeps the current class only (SEC-015, owner decision 2026-10-09)."""
-    if all(ctx.has(p) and ctx.scope_for(p).school_wide for p in (students.READ, permission)):
+    if all(ctx.has_school_wide(p) for p in (students.READ, permission)):
         return _section_roster(session, section, promoted=True)
     return _roster(session, ctx, section, permission)
 

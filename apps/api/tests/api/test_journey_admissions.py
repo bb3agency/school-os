@@ -446,7 +446,7 @@ def _journey(school: Any, api: Any, admin_engine: Engine) -> None:  # noqa: PLR0
         headers=_key(),
     )
     assert queued.status_code == 202, queued.text
-    sends.send_due(tid, now=S.at(12))
+    sends.send_due(tid, now=S.at(12, days=1))
     letters = [
         m for m in STATE.sent if m["to"] == "91" + phone and "attendance_letter" in m["name"]
     ]
