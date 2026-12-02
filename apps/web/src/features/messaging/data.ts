@@ -1,5 +1,6 @@
 "use client";
 
+import { checkEvidence } from "@/features/change-requests/upload";
 import type { components } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
@@ -269,10 +270,22 @@ export const optinSchema = z
     category: z.enum(CATEGORIES),
     choice: z.enum(["signed_form", "in_person", "staff_recorded_stop"]),
     decided_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" }),
-    evidence_document_id: z.string().trim(),
+    /** The signed form, added in the dialog and uploaded as evidence before the decision. */
+    evidence: z
+      .custom<File>((value) => value instanceof File)
+      .superRefine((file, ctx) => {
+        const problem = checkEvidence(file);
+        if (problem) {
+          ctx.addIssue({
+            code: "custom",
+            message: problem === "fileType" ? "scanType" : problem,
+          });
+        }
+      })
+      .optional(),
   })
-  .refine((v) => v.choice !== "signed_form" || /^[0-9a-f-]{36}$/i.test(v.evidence_document_id), {
-    path: ["evidence_document_id"],
+  .refine((v) => v.choice !== "signed_form" || v.evidence !== undefined, {
+    path: ["evidence"],
     error: "required",
   });
 

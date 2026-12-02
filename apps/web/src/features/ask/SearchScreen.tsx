@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -100,33 +101,36 @@ export function SearchScreen() {
     <div className="space-y-5">
       <PageHeader title={ta("title")} description={t("description")} />
       <AskTabs active="search" />
-      <Card title={t("title")}>
-        <form
-          noValidate
-          onSubmit={onSubmit}
-          className="grid items-end gap-4 md:grid-cols-2 xl:grid-cols-4"
-        >
-          <TextField
-            name="query"
-            type="search"
-            label={t("query")}
-            hint={t("queryHint")}
-            maxLength={300}
-            error={error}
-            className="md:col-span-2"
-          />
-          <SelectField
-            name="doc_type"
-            label={t("docType")}
-            placeholder={tc("all")}
-            defaultValue=""
-            options={SEARCH_DOC_TYPES.map((value) => ({ value, label: ttype(value) }))}
-          />
-          <TextField name="from_date" type="date" label={t("from")} />
-          <div>
-            <Button type="submit" aria-disabled={search.isPending || undefined}>
+      <Card>
+        <form noValidate onSubmit={onSubmit} className="space-y-3">
+          <div className="flex items-start gap-2">
+            <TextField
+              name="query"
+              type="search"
+              enterKeyHint="search"
+              label={t("query")}
+              placeholder={t("queryHint")}
+              maxLength={300}
+              error={error}
+              className="min-w-0 flex-1"
+            />
+            <Button
+              type="submit"
+              className="mt-6 shrink-0"
+              aria-disabled={search.isPending || undefined}
+            >
               {search.isPending ? tc("working") : t("submit")}
             </Button>
+          </div>
+          <div className="grid grid-cols-2 items-end gap-3 sm:max-w-lg">
+            <SelectField
+              name="doc_type"
+              label={t("docType")}
+              placeholder={tc("all")}
+              defaultValue=""
+              options={SEARCH_DOC_TYPES.map((value) => ({ value, label: ttype(value) }))}
+            />
+            <DateField name="from_date" label={t("from")} />
           </div>
         </form>
       </Card>

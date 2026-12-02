@@ -4,7 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
@@ -70,6 +73,7 @@ function EditFields({ task, errors }: { task: Task; errors: FieldErrors }) {
     });
   }
   const hint = dates.hint(opened.due_on);
+  const schoolDays = useSchoolDays();
 
   return (
     <>
@@ -83,22 +87,21 @@ function EditFields({ task, errors }: { task: Task; errors: FieldErrors }) {
         error={errors.title}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
+        <PickField
           name="owner_membership_id"
           label={e("owner")}
+          empty={e("chooseOwner")}
           defaultValue={owner.membership_id}
           error={errors.owner_membership_id}
           options={options}
         />
-        <TextField
+        <DateField
           name="due_on"
           label={e("dueOn")}
           hint={e("dueHint", hint)}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={dates.placeholder}
-          defaultValue={dates.fromIso(opened.due_on)}
+          defaultValue={opened.due_on}
           error={errors.due_on ? e("dueInvalid", hint) : undefined}
+          {...schoolDays}
         />
       </div>
       <TextAreaField

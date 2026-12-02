@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import type { FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
@@ -281,7 +282,18 @@ export function MessageHistory({
 
   if (page.status === "ready" && page.data.scoped) {
     // A class teacher's grant covers the students of their sections, one student at a time.
-    return <EmptyState icon="users" title={t("scopedTitle")} body={t("scopedBody")} />;
+    return (
+      <EmptyState
+        icon="users"
+        title={t("scopedTitle")}
+        body={t("scopedBody")}
+        action={
+          can(STUDENT_READ) ? (
+            <ButtonLink href="/students">{t("scopedOpen")}</ButtonLink>
+          ) : undefined
+        }
+      />
+    );
   }
   if (isUnavailable(page)) {
     // 404 module_unavailable: WhatsApp is not offered here; say so, not "could not load".
@@ -461,7 +473,6 @@ export function JoinSlipsScreen() {
     setSectionId,
   );
   const legendId = useId();
-  const audienceId = useId();
   const hintId = useId();
   const picking = canPick && audience === "chosen";
   const pickedIds = [...picked];
@@ -526,26 +537,16 @@ export function JoinSlipsScreen() {
               ))}
             </fieldset>
             {canPick ? (
-              <fieldset aria-labelledby={audienceId} className="space-y-2">
-                <legend id={audienceId} className="font-semibold text-ink">
-                  {t("audience")}
-                </legend>
-                {(["section", "chosen"] as const).map((value) => (
-                  <div key={value} className="flex min-h-8 items-center gap-2">
-                    <input
-                      id={`slip-audience-${value}`}
-                      type="radio"
-                      name="slip-audience"
-                      className="size-5"
-                      checked={audience === value}
-                      onChange={() => setAudience(value)}
-                    />
-                    <label htmlFor={`slip-audience-${value}`}>
-                      {value === "section" ? t("audienceSection") : t("audienceChosen")}
-                    </label>
-                  </div>
-                ))}
-              </fieldset>
+              <SegmentedControl
+                legend={t("audience")}
+                legendVisible
+                value={audience}
+                onValueChange={(value) => setAudience(value as typeof audience)}
+                options={[
+                  { value: "section", label: t("audienceSection") },
+                  { value: "chosen", label: t("audienceChosen") },
+                ]}
+              />
             ) : null}
             {picking && sectionId !== "" ? (
               <SlipStudentPicker sectionId={sectionId} picked={picked} onChange={setPicked} />

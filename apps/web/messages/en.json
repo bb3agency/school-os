@@ -6404,7 +6404,8 @@
         "commit": "Promote",
         "undo": "Undo within 24 hours",
         "done": "Done"
-      }
+      },
+      "countsLabel": "Students by what happens to them"
     }
   },
   "schoolSettings": {
@@ -7128,7 +7129,8 @@
       "resolveGone": "Source you can no longer open",
       "resolveNoScreen": "This source has no screen to open.",
       "resolveFailed": "Could not open the source. Try again.",
-      "openPageHint": "(open {title} at this page in a new tab)"
+      "openPageHint": "(open {title} at this page in a new tab)",
+      "sourcesHint": "Each number in the answer leads to the words it rests on."
     },
     "notFound": {
       "title": "Not found in the school records you can access",
@@ -7333,13 +7335,14 @@
       "filterPlaceholder": "Words from the question or answer",
       "filterCount": "{count} of {total} answers on this page match.",
       "filterEmptyTitle": "No answers on this page match",
-      "filterEmptyBody": "Try other words, clear the box, or go to the next page."
+      "filterEmptyBody": "Try other words, clear the box, or go to the next page.",
+      "citationsCount": "{count, plural, one {# source} other {# sources}}"
     },
     "search": {
       "title": "Search documents",
       "description": "Find passages in the documents you can read. No AI is used.",
       "query": "Search for",
-      "queryHint": "Words from the document, up to 300 characters.",
+      "queryHint": "Words from the document",
       "docType": "Document type",
       "from": "Issued on or after",
       "submit": "Search",
@@ -7466,8 +7469,6 @@
       "deleteTitle": "Delete this chat?",
       "deleteBody": "“{title}” and its answers will be removed from your chats. This cannot be undone.",
       "deleteConfirm": "Delete chat",
-      "loadMore": "Load more chats",
-      "loadingMore": "Loading more chats…",
       "failed": "That change could not be saved, so it was undone. Check your connection and try again.",
       "renamed": "Chat renamed.",
       "pinnedDone": "Chat pinned.",
@@ -7579,10 +7580,10 @@
       "writeAnswer": "Write a verified answer",
       "linkDocument": "Fixed by a document",
       "linkDocumentTitle": "Mark as fixed by a document",
-      "linkDocumentBody": "Upload the missing document first (Documents), then paste its page link here. Ask will find it once it is indexed.",
+      "linkDocumentBody": "Upload the missing document first (Documents), then choose it here. Ask finds it once it is indexed.",
       "linkDocumentConfirm": "Mark as fixed",
-      "documentField": "Document link",
-      "documentHint": "Paste the address of the document's page, for example from the Documents list.",
+      "documentField": "Document",
+      "documentHint": "Only documents you can open are listed, newest first.",
       "dismiss": "Dismiss",
       "dismissTitle": "Dismiss this question?",
       "dismissBody": "Use this for questions the school's records should not answer. If people ask it again, it shows here again.",
@@ -7622,7 +7623,9 @@
           "title": "Changed somewhere else",
           "body": "This was changed in another window. Reload the page and try again."
         }
-      }
+      },
+      "documentChoose": "Choose the document",
+      "documentLoading": "Loading the documents"
     }
   },
   "marketing": {
@@ -9254,7 +9257,7 @@
   "tasks": {
     "nav": "Tasks",
     "title": "Tasks",
-    "description": "Work with an owner and a due date, from circulars or added by hand. You get a reminder before the due date and when it is late.",
+    "description": "Work with an owner and a due date. You get a reminder before it is due and when it is late.",
     "noAccessTitle": "You can't see tasks",
     "noAccessBody": "Ask your school's office admin if you need tasks.",
     "viewLabel": "Whose tasks",
@@ -9332,7 +9335,8 @@
       "dueInvalid": "Enter a real date as {format}, for example {example}.",
       "details": "Details (optional)",
       "submit": "Add task",
-      "saved": "Task added."
+      "saved": "Task added.",
+      "close": "Close"
     },
     "edit": {
       "action": "Edit",
@@ -9346,7 +9350,8 @@
       "dueInvalid": "Enter a real date as {format}, for example {example}.",
       "details": "Details (optional)",
       "save": "Save changes",
-      "updated": "Task updated."
+      "updated": "Task updated.",
+      "chooseOwner": "Choose a person"
     },
     "errors": {
       "task_closed": {
@@ -9384,7 +9389,7 @@
     "noAccessBody": "Ask your school's office admin if you need to make parent notices.",
     "listTitle": "Notices",
     "emptyTitle": "No notices yet",
-    "emptyBody": "Start one below, or from a circular's page.",
+    "emptyBody": "Start one above, or from a circular's page.",
     "pagesLabel": "Pages of notices",
     "untitled": "Untitled notice",
     "columns": {
@@ -11011,12 +11016,12 @@
       "method": "Decision",
       "choices": {
         "in_person": "Agreed in person",
-        "signed_form": "Signed form (upload it first)",
+        "signed_form": "Signed form",
         "staff_recorded_stop": "Asked to stop"
       },
       "decidedOn": "Date of the decision",
-      "evidence": "Signed form document ID",
-      "evidenceHint": "Needed for a signed form: upload the form under Documents (purpose: evidence) and paste its ID.",
+      "evidence": "Signed form",
+      "evidenceHint": "Take a photo or choose a PDF, JPG or PNG. Up to 25 MB.",
       "save": "Save",
       "categories": {
         "notices": "Notices",
@@ -11046,7 +11051,9 @@
         "school": "The school's choice",
         "en": "English",
         "te": "Telugu"
-      }
+      },
+      "evidenceDrop": "Take a photo, or choose the file",
+      "evidenceTitle": "Signed form for WhatsApp messages"
     },
     "log": {
       "purpose": "Message",
@@ -11308,7 +11315,9 @@
       "confirm": "Send to {count} parents",
       "nobody": "Nobody in these sections can get this notice yet.",
       "preparing": "Preparing {count} messages. This takes a few seconds; keep this page open.",
-      "queued": "The messages are queued. Delivery counts update below."
+      "queued": "The messages are queued. Delivery counts update below.",
+      "sectionsLabel": "Who gets it",
+      "sectionsNone": "No section chosen yet"
     },
     "broadcasts": {
       "title": "Notice broadcasts",
@@ -11340,7 +11349,14 @@
       "noSection": "Not in a section now",
       "reasonsTitle": "Why some were not delivered",
       "notFoundTitle": "Report not found",
-      "notFoundBody": "This report does not exist, or WhatsApp messages are not offered here."
+      "notFoundBody": "This report does not exist, or WhatsApp messages are not offered here.",
+      "sending": "Sending the notice",
+      "sendingLeave": "You can leave this page; sending goes on.",
+      "figures": "What became of the messages",
+      "ofMessages": "of {total} messages",
+      "onTheWay": "On the way",
+      "notDelivered": "Not delivered",
+      "reason": "Why"
     },
     "automatic": {
       "title": "Automatic messages",
@@ -11607,7 +11623,9 @@
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
       },
-      "dateBetween": "Choose a date from {min} to {max}."
+      "dateBetween": "Choose a date from {min} to {max}.",
+      "sections": "Sections",
+      "noSections": "No section chosen yet"
     },
     "contacts": {
       "open": "Number changes",
@@ -11694,7 +11712,8 @@
       "done": "Done"
     },
     "scopedTitle": "Messages are shown per student",
-    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family."
+    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family.",
+    "scopedOpen": "Open your students"
   },
   "fees": {
     "addons": {
@@ -16078,7 +16097,7 @@
   "yearEnd": {
     "nav": "Year-end results",
     "title": "Year-end results",
-    "description": "SchoolOS proposes each student's annual result from the year's marks and register. The principal confirms every result before the promotion and the UDISE+ progression.",
+    "description": "SchoolOS proposes each result from the year's marks and register; the principal confirms it.",
     "progressionLink": "UDISE+ progression sheet",
     "promotionsLink": "Promote students to the next year",
     "section": "Section",
@@ -16195,7 +16214,11 @@
       "noDetention": "{count, plural, one {# of them is in a no-detention class: check the rule.} other {# of them are in a no-detention class: check the rule.}}",
       "add": "Add them to the held-back list",
       "added": "Added to the held-back list. Review it before you preview."
-    }
+    },
+    "show": "Show",
+    "showAll": "All ({count, number})",
+    "showLook": "To look at ({count, number})",
+    "tally": "{count, number} {result}"
   },
   "udise": {
     "nav": "UDISE+ corrections",
@@ -18418,7 +18441,8 @@
         "title": "This session was already removed",
         "body": "Reload the page to see the current log."
       }
-    }
+    },
+    "countsLabel": "The duties in numbers"
   },
   "wellbeingReferrals": {
     "nav": "Wellbeing referrals",
@@ -18477,10 +18501,7 @@
       "record": "Record referral",
       "student": "Student",
       "studentHint": "Type a name or admission number, then Find.",
-      "find": "Find",
       "results": "Students found",
-      "choose": "Choose {name}",
-      "chosen": "Chosen: {name}",
       "service": "Referred to",
       "serviceHint": "A service from the Student wellbeing page.",
       "chooseService": "Choose a service",
@@ -18972,7 +18993,11 @@
       "unsaved": "{count, plural, one {# change not saved yet} other {# changes not saved yet}}",
       "notSaved": "{count, plural, one {# change not saved yet. Check the connection and try again.} other {# changes not saved yet. Check the connection and try again.}}",
       "retry": "Try again",
-      "saveNow": "Save now"
+      "saveNow": "Save now",
+      "taps": "Press a level for each child; press it again to empty it. Everything is saved by itself.",
+      "item": "Item",
+      "itemOption": "{item} ({filled, number} of {total, number})",
+      "nextItem": "Next item"
     },
     "cards": {
       "readyTitle": "Generate the cards",
@@ -19006,7 +19031,8 @@
         "queued": "Being made",
         "ready": "Ready",
         "failed": "Failed"
-      }
+      },
+      "pdfsMaking": "Making the PDFs"
     },
     "settings": {
       "title": "Progress card setup",
@@ -19497,7 +19523,7 @@
       "noDocument": "No document",
       "loading": "Loading documents",
       "days": "Days asked to condone (optional)",
-      "daysHint": "A whole number."
+      "documentDrop": "Take a photo, or choose the file"
     },
     "recommend": {
       "title": "Principal's recommendation for {name}",

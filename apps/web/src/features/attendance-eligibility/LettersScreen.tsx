@@ -328,10 +328,6 @@ export function LettersScreen({ batchId }: { batchId: string | null }) {
         }
       />
 
-      <Alert tone="info" title={t("infoTitle")}>
-        {t("infoBody")}
-      </Alert>
-
       {batchId && first ? (
         <section aria-labelledby="letters-batch" className="space-y-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -390,6 +386,10 @@ export function LettersScreen({ batchId }: { batchId: string | null }) {
           />
         </>
       )}
+
+      <p className="text-sm text-ink-muted">
+        <strong className="font-semibold text-ink">{t("infoTitle")}</strong> {t("infoBody")}
+      </p>
 
       {sending && batchId ? (
         <MessagesDialog batchId={batchId} onClose={() => setSending(false)} />

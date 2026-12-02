@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
+import { FileField } from "@/components/form/FileField";
+import { NumberField } from "@/components/form/NumberField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -11,11 +14,12 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { Field, TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { KpiCard } from "@/components/ui/StatCard";
+
 import { Value } from "@/components/ui/Value";
 import { EVIDENCE_ACCEPT } from "@/features/change-requests/upload";
 import { useEvidenceUpload } from "@/features/change-requests/use-evidence-upload";
@@ -57,6 +61,12 @@ const STATUS_ICON: Record<EligibilityStatus, IconName> = {
   no_data: "info",
   eligible: "checkCircle",
 };
+
+const STATUS_INK = {
+  short: "text-danger",
+  at_risk: "text-warning-ink",
+  watch: "text-info-ink",
+} as const;
 
 /** The student's place against the threshold; an icon and words, never colour alone. */
 export function EligibilityBadge({ status }: { status: EligibilityStatus }) {
@@ -131,19 +141,17 @@ function SettingsDialog({
       {(errors) => (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("startsOn")}
               name="starts_on"
-              type="date"
               defaultValue={settings.starts_on}
               error={errors.starts_on}
               required
             />
-            <TextField
+            <DateField
               label={t("endsOn")}
               hint={t("endsOnHint")}
               name="ends_on"
-              type="date"
               defaultValue={settings.ends_on}
               error={errors.ends_on}
               required
@@ -192,7 +200,7 @@ function RecordDialog({
   );
   const name = student.student.full_name ?? student.student.admission_no ?? "";
   const evidence = useEvidenceUpload(api);
-  const evidenceId = useId();
+
   return (
     <ActionDialog
       open
@@ -251,24 +259,15 @@ function RecordDialog({
               error={errors.note}
             />
           )}
-          <Field
-            id={evidenceId}
+          <FileField
+            name="evidence"
             label={t("document")}
             hint={t("documentHint")}
+            title={t("documentDrop")}
+            icon="camera"
+            accept={EVIDENCE_ACCEPT}
             error={errors.evidence}
-          >
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                name="evidence"
-                type="file"
-                accept={EVIDENCE_ACCEPT}
-                aria-describedby={describedBy}
-                aria-invalid={invalid || undefined}
-                className="block w-full text-sm file:mr-3 file:min-h-10 file:rounded-md file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:font-semibold pointer-coarse:file:min-h-11"
-              />
-            )}
-          </Field>
+          />
           <SelectField
             label={t("documentKept")}
             hint={docs.problem ?? t("documentKeptHint")}
@@ -278,12 +277,11 @@ function RecordDialog({
             options={docs.options}
             error={errors.document_id}
           />
-          <TextField
+          <NumberField
             label={t("days")}
-            hint={t("daysHint")}
             name="days_requested"
-            inputMode="numeric"
-            maxLength={3}
+            min={1}
+            max={365}
             error={errors.days_requested}
           />
         </div>
@@ -497,10 +495,6 @@ export function EligibilityScreen({
         }
       />
 
-      <Alert tone="info" title={t("infoTitle")}>
-        {t("infoBody")}
-      </Alert>
-
       {rule && !rule.verified ? (
         <Alert tone="warning" title={t("unverifiedTitle")}>
           <p>
@@ -545,29 +539,19 @@ export function EligibilityScreen({
             })}
             {data.calendar_set_up ? null : ` ${t("noCalendar")}`}
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <KpiCard
-              label={t("status.short")}
-              value={count(data.totals.short)}
-              unavailableLabel={tc("notAvailable")}
-              aside={<EligibilityBadge status="short" />}
-            />
-            <KpiCard
-              label={t("status.at_risk")}
-              value={count(data.totals.at_risk)}
-              unavailableLabel={tc("notAvailable")}
-              aside={<EligibilityBadge status="at_risk" />}
-            />
-            <KpiCard
-              label={t("status.watch")}
-              value={count(data.totals.watch)}
-              unavailableLabel={tc("notAvailable")}
-              aside={<EligibilityBadge status="watch" />}
-            />
-          </div>
+          <MetricRow
+            label={t("summaryTitle")}
+            unavailableLabel={tc("notAvailable")}
+            items={(["short", "at_risk", "watch"] as const).map((status) => ({
+              id: status,
+              label: t(`status.${status}`),
+              value: count(data.totals[status]),
+              aside: <Icon name={STATUS_ICON[status]} className={`size-5 ${STATUS_INK[status]}`} />,
+            }))}
+          />
           {data.sections.length === 0 ? (
             <EmptyState icon="users" title={t("noSectionsTitle")} body={t("noSectionsBody")} />
-          ) : (
+          ) : data.sections.length === 1 && sectionId ? null : (
             <Block title={t("sectionsTitle")}>
               <DataTableV2
                 id="eligibility-sections"
@@ -650,6 +634,10 @@ export function EligibilityScreen({
           )}
         </Block>
       ) : null}
+
+      <p className="text-sm text-ink-muted">
+        <strong className="font-semibold text-ink">{t("infoTitle")}</strong> {t("infoBody")}
+      </p>
 
       {editing && settings.data ? (
         <SettingsDialog settings={settings.data} onClose={() => setEditing(false)} />

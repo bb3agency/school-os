@@ -1,14 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { DateField } from "@/components/form/DateField";
+import { FileField } from "@/components/form/FileField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { todayInIndia } from "@/features/change-requests/dates";
+import { EVIDENCE_ACCEPT } from "@/features/change-requests/upload";
+import { useEvidenceUpload } from "@/features/change-requests/use-evidence-upload";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -72,6 +76,8 @@ function CategoryRow({ state }: { state: CategoryState }) {
 function RecordDialog({ guardianId, data }: { guardianId: string; data: GuardianOptins }) {
   const t = useTranslations("messaging.optins");
   const api = useBffClient("staff");
+  const [choice, setChoice] = useState("in_person");
+  const evidence = useEvidenceUpload(api);
   return (
     <ActionDialog
       triggerLabel={t("record")}
@@ -82,8 +88,17 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
       schema={optinSchema}
       invalidate={[KEYS.optins(guardianId)]}
       errorNamespace="messaging"
-      submit={(input, key) =>
-        unwrap(
+      extra={(form) => {
+        const input = form.elements.namedItem("evidence");
+        const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
+        return file ? { evidence: file } : {};
+      }}
+      submit={async (input, key) => {
+        // The scan goes up as evidence first (Documents takes none), then the decision names it.
+        const documentId = input.evidence
+          ? await evidence.upload(input.evidence, t("evidenceTitle"), () => undefined)
+          : null;
+        return unwrap(
           api.POST("/api/v1/guardians/{guardian_id}/optins", {
             params: { path: { guardian_id: guardianId } },
             headers: { "Idempotency-Key": key, "If-Match": ifMatch(data.version) },
@@ -92,11 +107,11 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
               status: input.choice === "staff_recorded_stop" ? "opted_out" : "opted_in",
               method: input.choice,
               decided_on: input.decided_on,
-              evidence_document_id: input.evidence_document_id || null,
+              evidence_document_id: documentId,
             },
           }),
-        )
-      }
+        );
+      }}
     >
       {(errors) => (
         <>
@@ -111,28 +126,31 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
             name="choice"
             label={t("method")}
             error={errors.choice}
-            defaultValue="in_person"
+            value={choice}
+            onChange={(event) => setChoice(event.target.value)}
             options={(["in_person", "signed_form", "staff_recorded_stop"] as const).map((c) => ({
               value: c,
               label: t(`choices.${c}`),
             }))}
           />
-          <TextField
+          <DateField
             name="decided_on"
-            type="date"
             label={t("decidedOn")}
             defaultValue={today()}
             max={today()}
             error={errors.decided_on}
           />
-          <TextField
-            name="evidence_document_id"
-            label={t("evidence")}
-            hint={t("evidenceHint")}
-            autoComplete="off"
-            spellCheck={false}
-            error={errors.evidence_document_id}
-          />
+          {choice === "signed_form" ? (
+            <FileField
+              name="evidence"
+              label={t("evidence")}
+              hint={t("evidenceHint")}
+              title={t("evidenceDrop")}
+              icon="camera"
+              accept={EVIDENCE_ACCEPT}
+              error={errors.evidence}
+            />
+          ) : null}
         </>
       )}
     </ActionDialog>

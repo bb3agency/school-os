@@ -5,6 +5,9 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { MultiSelect } from "@/components/form/MultiSelect";
+import { DateField } from "@/components/form/DateField";
+import { NumberField } from "@/components/form/NumberField";
+import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -15,7 +18,7 @@ import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { toLoadable, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -192,12 +195,11 @@ function ServiceDialog({ data, onClose }: { data: WellbeingOverview; onClose: ()
             required={kind !== "in_house_counsellor" && kind !== "other" && kind !== ""}
           />
           {kind === "in_house_counsellor" ? (
-            <SelectField
+            <PickField
               label={t("member")}
               hint={t("memberHint")}
               name="membership_id"
-              defaultValue=""
-              placeholder={t("notStaff")}
+              empty={t("notStaff")}
               options={data.staff.map((m) => ({
                 value: m.membership_id,
                 label: m.display_name ?? m.membership_id,
@@ -205,11 +207,10 @@ function ServiceDialog({ data, onClose }: { data: WellbeingOverview; onClose: ()
               error={errors.membership_id}
             />
           ) : null}
-          <TextField
+          <DateField
             label={t("verifiedOn")}
             hint={t("verifiedOnHint")}
             name="verified_on"
-            type="date"
             max={data.today}
             defaultValue={data.today}
             error={errors.verified_on}
@@ -281,10 +282,9 @@ function SessionDialog({
             />
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("heldOn")}
               name="held_on"
-              type="date"
               max={data.today}
               defaultValue={data.today}
               error={errors.held_on}
@@ -322,12 +322,11 @@ function SessionDialog({
               }))}
             />
           ) : (
-            <TextField
+            <NumberField
               label={t("parentsCount")}
               hint={t("parentsCountHint")}
               name="parents_count"
-              inputMode="numeric"
-              autoComplete="off"
+              min={1}
               error={errors.parents_count}
             />
           )}
@@ -368,10 +367,9 @@ function ConfirmDialog({
       {(errors) => (
         <div className="space-y-4">
           {duty.note ? <p className="text-sm text-ink-muted">{duty.note}</p> : null}
-          <TextField
+          <DateField
             label={t("confirmedOn")}
             name="confirmed_on"
-            type="date"
             max={today}
             defaultValue={today}
             error={errors.confirmed_on}
@@ -651,23 +649,19 @@ export function WellbeingScreen() {
     <div className="space-y-5">
       {header}
       {data ? (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
-            label={t("counts.notMet")}
-            value={String(data.counts.not_met)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.dueSoon")}
-            value={String(data.counts.due_soon)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.met", { total: data.counts.applicable })}
-            value={String(data.counts.met)}
-            unavailableLabel=""
-          />
-        </dl>
+        <MetricRow
+          label={t("countsLabel")}
+          unavailableLabel=""
+          items={[
+            { id: "notMet", label: t("counts.notMet"), value: String(data.counts.not_met) },
+            { id: "dueSoon", label: t("counts.dueSoon"), value: String(data.counts.due_soon) },
+            {
+              id: "met",
+              label: t("counts.met", { total: data.counts.applicable }),
+              value: String(data.counts.met),
+            },
+          ]}
+        />
       ) : null}
       {data && !data.verified ? (
         <Alert tone="info" title={t("unverifiedTitle")}>

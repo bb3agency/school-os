@@ -2,7 +2,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { DateField } from "@/components/form/DateField";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
+import { PickField } from "@/components/form/PickField";
+import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
+import { useSchoolDays } from "@/features/school-calendar/days";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -65,6 +71,20 @@ export type TaskGroup = (typeof TASK_GROUPS)[number];
 
 const DEFAULT_FILTERS: TaskFilters = { view: "mine", status: "active", due: "any" };
 
+const FILTER_KEYS = ["view", "status", "due"] as const;
+const ALLOWED: { [K in (typeof FILTER_KEYS)[number]]: readonly TaskFilters[K][] } = {
+  view: ["mine", "all"],
+  status: ["active", "open", "in_progress", "done", "cancelled"],
+  due: ["any", "overdue", "week", "later"],
+};
+
+/** The address or a saved view → filters; anything that is not one of the fixed words is left. */
+function readFilters(values: Readonly<Partial<Record<string, string>>>): TaskFilters {
+  const pick = <K extends (typeof FILTER_KEYS)[number]>(key: K) =>
+    ALLOWED[key].find((word) => word === values[key]) ?? DEFAULT_FILTERS[key];
+  return { view: pick("view"), status: pick("status"), due: pick("due") };
+}
+
 /**
  * Which inbox group a task belongs to: overdue (still open and past its date), due today,
  * this week (within 7 days), later; done or cancelled tasks from before today are "earlier".
@@ -101,7 +121,7 @@ export function groupTasks(
 function nextMoves(task: Task, manager: boolean): TaskStatus[] {
   switch (task.status) {
     case "open":
-      return manager ? ["in_progress", "done", "cancelled"] : ["in_progress", "done"];
+      return manager ? ["done", "in_progress", "cancelled"] : ["done", "in_progress"];
     case "in_progress":
       return manager ? ["done", "open", "cancelled"] : ["done", "open"];
     case "done":
@@ -192,7 +212,7 @@ const FIELD_IDS = {
  * the school's format, as in the edit dialog, and sent as `YYYY-MM-DD`. After a failed submit
  * an error summary at the top of the form links to each field (docs/17 §4.4).
  */
-function NewTaskCard() {
+function NewTaskCard({ onClose }: { onClose: () => void }) {
   const t = useTranslations("tasks.new");
   const tv = useTranslations("validation");
   const api = useBffClient("staff");
@@ -205,6 +225,11 @@ function NewTaskCard() {
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const intent = useIntentKey();
+  const schoolDays = useSchoolDays();
+  // Opened from the page's button: the first box is where the typing goes on.
+  useEffect(() => {
+    document.getElementById(FIELD_IDS.title)?.focus();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -258,7 +283,11 @@ function NewTaskCard() {
 
   return (
     <div id="new-task" className="scroll-mt-20">
-      <Card title={t("title")} description={t("description")}>
+      <Card
+        title={t("title")}
+        description={t("description")}
+        actions={<DialogCloseButton label={t("close")} onClick={onClose} />}
+      >
         <form onSubmit={(event) => void submit(event)} noValidate className="space-y-3">
           <ErrorSummary errors={summary} attempt={attempt} />
           <div className="grid gap-3 md:grid-cols-3">
@@ -270,26 +299,23 @@ function NewTaskCard() {
               error={fieldError("title")}
               className="min-w-0"
             />
-            <SelectField
+            <PickField
               id={FIELD_IDS.owner_membership_id}
               name="owner_membership_id"
               label={t("owner")}
-              placeholder={t("chooseOwner")}
-              defaultValue=""
+              empty={t("chooseOwner")}
               error={fieldError("owner_membership_id")}
               options={options.map((a) => ({ value: a.membership_id, label: a.display_name }))}
               className="min-w-0"
             />
-            <TextField
+            <DateField
               id={FIELD_IDS.due_on}
               name="due_on"
               label={t("dueOn")}
               hint={t("dueHint", hint)}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={dates.placeholder}
               error={dueError}
               className="min-w-0"
+              {...schoolDays}
             />
           </div>
           <TextAreaField
@@ -330,12 +356,22 @@ export function TasksScreen() {
   const allowed = can(TASK_READ);
   const manager = can(TASK_MANAGE);
   const filtersId = useId();
-  const [filters, setFilterState] = useState<TaskFilters>(DEFAULT_FILTERS);
+  // Fixed words only, in the address: Back from a circular shows the same list.
+  const address = useUrlFilters(FILTER_KEYS);
+  const filters = readFilters(address.values);
+  const [adding, setAdding] = useState(false);
   // Cursor paging (docs/09 §2): a page holds 100 tasks; new filters start at the first page.
   const pages = useCursorStack();
   const setFilters = (next: TaskFilters) => {
     pages.reset();
-    setFilterState(next);
+    address.set(
+      Object.fromEntries(
+        FILTER_KEYS.filter((key) => next[key] !== DEFAULT_FILTERS[key]).map((key) => [
+          key,
+          next[key],
+        ]),
+      ),
+    );
   };
   const list = useTasks(filters, allowed, pages.cursor);
   const [edited, setEdited] = useState(false);
@@ -412,11 +448,14 @@ export function TasksScreen() {
         description={t("description")}
         actions={
           allowed && manager ? (
-            // The add form is on this page, under the inbox: the action jumps to it.
-            <a href="#new-task" className={buttonClasses("secondary")}>
+            <Button
+              variant="secondary"
+              aria-expanded={adding}
+              onClick={() => setAdding((now) => !now)}
+            >
               <Icon name="plus" className="size-4" />
               {t("addTask")}
-            </a>
+            </Button>
           ) : null
         }
       />
@@ -424,6 +463,13 @@ export function TasksScreen() {
         <EmptyState icon="lock" title={t("noAccessTitle")} body={t("noAccessBody")} />
       ) : (
         <>
+          {adding && manager ? (
+            <NewTaskCard
+              onClose={() => {
+                setAdding(false);
+              }}
+            />
+          ) : null}
           <section
             aria-labelledby={filtersId}
             className="min-w-0 rounded-xl border border-border bg-surface"
@@ -432,45 +478,64 @@ export function TasksScreen() {
             <h2 id={filtersId} className="sr-only">
               {t("filtersLabel")}
             </h2>
-            <div className="flex flex-wrap items-end gap-4 px-3 py-3 sm:px-4">
-              {can(TASK_ALL) ? (
-                <SegmentedControl
-                  legend={t("viewLabel")}
-                  legendVisible
-                  size="sm"
-                  value={filters.view}
-                  onValueChange={(view) =>
-                    setFilters({ ...filters, view: view as TaskFilters["view"] })
-                  }
-                  options={[
-                    { value: "mine", label: t("view.mine") },
-                    { value: "all", label: t("view.all") },
-                  ]}
-                />
-              ) : null}
-              <SelectField
-                label={t("statusLabel")}
-                value={filters.status}
-                onChange={(event) =>
-                  setFilters({ ...filters, status: event.target.value as TaskFilters["status"] })
+            <div className="px-3 py-3 sm:px-4">
+              <FilterToolbar
+                label={t("filtersLabel")}
+                // Every choice applies at once; there is nothing to send.
+                onSubmit={(event) => event.preventDefault()}
+                actions={null}
+                activeCount={chips.length}
+                views={{
+                  listId: "tasks",
+                  values: address.values as Readonly<Record<string, string>>,
+                  onApply: (values) => setFilters(readFilters(values)),
+                }}
+                search={
+                  can(TASK_ALL) ? (
+                    <SegmentedControl
+                      legend={t("viewLabel")}
+                      value={filters.view}
+                      onValueChange={(view) =>
+                        setFilters({ ...filters, view: view as TaskFilters["view"] })
+                      }
+                      options={[
+                        { value: "mine", label: t("view.mine") },
+                        { value: "all", label: t("view.all") },
+                      ]}
+                    />
+                  ) : undefined
                 }
-                options={(["active", "open", "in_progress", "done", "cancelled"] as const).map(
-                  (value) => ({
-                    value,
-                    label: t(`filter.status.${value}`),
-                  }),
-                )}
-              />
-              <SelectField
-                label={t("dueLabel")}
-                value={filters.due}
-                onChange={(event) =>
-                  setFilters({ ...filters, due: event.target.value as TaskFilters["due"] })
+                filters={
+                  <>
+                    <SelectField
+                      label={t("statusLabel")}
+                      value={filters.status}
+                      onChange={(event) =>
+                        setFilters({
+                          ...filters,
+                          status: event.target.value as TaskFilters["status"],
+                        })
+                      }
+                      options={(
+                        ["active", "open", "in_progress", "done", "cancelled"] as const
+                      ).map((value) => ({
+                        value,
+                        label: t(`filter.status.${value}`),
+                      }))}
+                    />
+                    <SelectField
+                      label={t("dueLabel")}
+                      value={filters.due}
+                      onChange={(event) =>
+                        setFilters({ ...filters, due: event.target.value as TaskFilters["due"] })
+                      }
+                      options={(["any", "overdue", "week", "later"] as const).map((value) => ({
+                        value,
+                        label: t(`filter.due.${value}`),
+                      }))}
+                    />
+                  </>
                 }
-                options={(["any", "overdue", "week", "later"] as const).map((value) => ({
-                  value,
-                  label: t(`filter.due.${value}`),
-                }))}
               />
             </div>
             <FilterChips
@@ -521,7 +586,6 @@ export function TasksScreen() {
               </div>
             )}
           </LoadGate>
-          {manager ? <NewTaskCard /> : null}
         </>
       )}
     </div>

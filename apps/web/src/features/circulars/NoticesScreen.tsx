@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
-import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -70,9 +69,6 @@ function NewNoticeCard() {
   return (
     <Card title={t("title")} description={t("description")}>
       <form onSubmit={(event) => void start("staff_text", event)} noValidate className="space-y-3">
-        <Alert tone="warning" title={t("privacyTitle")}>
-          {t("privacyBody")}
-        </Alert>
         <TextAreaField
           name="text"
           label={t("textLabel")}
@@ -102,7 +98,10 @@ function NewNoticeCard() {
             {t("blank")}
           </Button>
         </div>
-        <p className="text-sm text-ink-muted">{t("fromCircularHint")}</p>
+        <p className="text-sm text-ink-muted">
+          <strong className="font-semibold text-ink">{t("privacyTitle")}</strong> {t("privacyBody")}{" "}
+          {t("fromCircularHint")}
+        </p>
         <ApiErrorAlert error={error} namespace="notices" />
       </form>
     </Card>

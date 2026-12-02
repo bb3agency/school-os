@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useDeferredValue, useState } from "react";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -77,7 +78,7 @@ function VerifiedActions({ answer }: { answer: VerifiedAnswer }) {
       <ActionDialog
         triggerLabel={t("retire")}
         triggerSize="sm"
-        triggerVariant="danger"
+        triggerVariant="ghost"
         triggerDescription={t("actionsFor", { question: answer.question })}
         title={t("retireTitle")}
         description={t("retireBody")}
@@ -115,11 +116,13 @@ function VerifiedCard({
           </Pill>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-3">
           {answer.status === "needs_review" ? (
             <Alert tone="warning">{t("needsReviewNote")}</Alert>
           ) : null}
-          <p className="whitespace-pre-line">{displayText(answer.answer_text)}</p>
+          <ExpandableText lines={6} label={answer.question}>
+            {displayText(answer.answer_text)}
+          </ExpandableText>
           <p className="num text-xs text-ink-muted">
             {mine
               ? t("verifiedByYou")
@@ -129,9 +132,12 @@ function VerifiedCard({
             {verifiedOn ? ` · ${t("verifiedOn", { date: verifiedOn })}` : ""}
             {reviewBy ? ` · ${t("reviewDueOn", { date: reviewBy })}` : ""}
           </p>
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-ink">{t("citations")}</p>
-            <ol className="grid gap-3 lg:grid-cols-2">
+          <details className="group/sources">
+            <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-sm font-semibold text-accent pointer-coarse:min-h-11">
+              <Icon name="chevronRight" className="size-4 group-open/sources:rotate-90" />
+              {t("citationsCount", { count: answer.citations.length })}
+            </summary>
+            <ol className="mt-2 grid gap-3 lg:grid-cols-2">
               {answer.citations.map((citation, i) => (
                 <SourceChip
                   key={`${citation.source}-${i}`}
@@ -142,7 +148,7 @@ function VerifiedCard({
                 />
               ))}
             </ol>
-          </div>
+          </details>
           {canManage ? <VerifiedActions answer={answer} /> : null}
         </div>
       </Card>

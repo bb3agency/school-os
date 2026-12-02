@@ -208,6 +208,57 @@ async function pickSection() {
   return user;
 }
 
+describe("the entry grid on a phone (FR-UI-096)", () => {
+  const before = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("width <"),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = before;
+  });
+
+  it("one item for the whole class, one tap a level, the next item below, the same save", async () => {
+    school(["hpc.read", "hpc.record", "student.read_basic"]);
+    stub.routes[`PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`] = () =>
+      Response.json({
+        written: 1,
+        cells: [{ student_id: BALA.student_id, item_key: "numbers", version: 1 }],
+      });
+    renderWithIntl(<HpcScreen />);
+    const user = await pickSection();
+    const asha = await screen.findByRole("group", { name: "Asha Synthetic, Works with numbers" });
+    expect(within(asha).getByRole("button", { name: "Progressing" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("table")).toBeNull();
+    const bala = screen.getByRole("group", { name: "Bala Synthetic, Works with numbers" });
+    await user.click(within(bala).getByRole("button", { name: "Advanced" }));
+    expect(screen.getByLabelText("Item")).toHaveDisplayValue("Works with numbers (2 of 2)");
+    await user.click(screen.getByRole("button", { name: "Save now" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`)).toHaveLength(1),
+    );
+    const [call] = stub.callsTo(`PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`);
+    expect(
+      (JSON.parse(call?.body ?? "{}") as { entries: { level: number }[] }).entries,
+    ).toMatchObject([{ student_id: BALA.student_id, item_key: "numbers", level: 4 }]);
+    await user.click(screen.getByRole("button", { name: "Next item" }));
+    expect(
+      screen.getByRole("group", { name: "Asha Synthetic, Works with shapes" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("entry grid helpers (FR-HPC-011..FR-HPC-013)", () => {
   it("sends only changed cells with the version read; empty clears", () => {
     const stored = storedCells(GRID);

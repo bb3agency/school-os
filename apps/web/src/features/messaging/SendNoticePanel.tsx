@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
+import { MultiSelect } from "@/components/form/MultiSelect";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -36,6 +37,9 @@ const SKIP_ORDER = [
   "no_mobile_number",
   "already_sent",
 ] as const;
+
+/** Up to this many sections stand as checkboxes. */
+const SHOW_BOXES = 12;
 
 export function DeliveryProgress({ broadcast }: { broadcast: Broadcast }) {
   const t = useTranslations("messaging.broadcasts");
@@ -391,6 +395,21 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
             </legend>
             {sections.length === 0 ? (
               <p className="text-sm text-ink-muted">{t("noSections")}</p>
+            ) : sections.length > SHOW_BOXES ? (
+              // Two dozen sections: found by typing, and "Choose all" in the panel.
+              <MultiSelect
+                label={t("sectionsLabel")}
+                placeholder={t("sectionsNone")}
+                className="max-w-xl"
+                options={sections}
+                value={[...chosen]}
+                disabled={pending}
+                onValueChange={(ids) => {
+                  setPreview(null);
+                  setSentId(null);
+                  setChosen(new Set(ids));
+                }}
+              />
             ) : (
               <div className="grid gap-1 sm:grid-cols-3">
                 {sections.map((section) => (
@@ -409,7 +428,7 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
                 ))}
               </div>
             )}
-            {sections.length > 1 ? (
+            {sections.length > 1 && sections.length <= SHOW_BOXES ? (
               <Button
                 variant="ghost"
                 size="sm"

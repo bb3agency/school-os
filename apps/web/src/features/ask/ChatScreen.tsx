@@ -415,7 +415,11 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
           {title ?? t("title")}
         </h1>
         <ConversationMenu conversation={detail.data ?? null} />
-        <AskTabs active="ask" />
+        {/* On a phone the other Ask pages are in the chat's options: the tabs took three rows of
+            a screen that is for the question and its answer. */}
+        <div className="max-sm:hidden">
+          <AskTabs active="ask" />
+        </div>
         <div className="basis-full empty:hidden">
           <AskUsageMeter usage={usage.data} />
         </div>

@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
-import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -114,7 +114,7 @@ function StatusDialog({ item, onClose }: { item: Condonation; onClose: () => voi
             error={errors.status}
             required
           />
-          <TextField label={t("on")} hint={t("onHint")} name="on" type="date" error={errors.on} />
+          <DateField label={t("on")} hint={t("onHint")} name="on" error={errors.on} />
           <TextField
             label={t("reference")}
             hint={t("referenceHint")}
@@ -279,9 +279,6 @@ export function CondonationsScreen() {
           </a>
         }
       />
-      <Alert tone="info" title={t("registerInfoTitle")}>
-        {t("registerInfoBody")}
-      </Alert>
       {list.isError ? (
         <ApiErrorAlert error={list.error} namespace="attendanceEligibility" />
       ) : (
@@ -307,6 +304,10 @@ export function CondonationsScreen() {
           />
         </>
       )}
+      <p className="text-sm text-ink-muted">
+        <strong className="font-semibold text-ink">{t("registerInfoTitle")}</strong>{" "}
+        {t("registerInfoBody")}
+      </p>
       {recommending ? (
         <RecommendDialog item={recommending} onClose={() => setRecommending(null)} />
       ) : null}

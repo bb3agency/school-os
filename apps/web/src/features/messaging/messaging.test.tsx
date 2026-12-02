@@ -8,6 +8,7 @@ import {
   EMBEDDED_SIGNUP_PATH,
   securityHeaders,
 } from "@/lib/security-headers";
+import { setStorageSendForTesting } from "@/features/change-requests/upload";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me, STUDENT } from "@/test/school-fixtures";
@@ -446,6 +447,47 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
     expect(await screen.findByText(en.errors.opted_out_by_parent.title)).toBeInTheDocument();
   });
 
+  it("FR-UI-097: a signed form is added in the dialog, not uploaded elsewhere and its ID pasted", async () => {
+    signedIn([RECORD, READ, "student.update_nonidentity"]);
+    const optinsPath = `POST /bff/api/v1/guardians/${GUARDIAN}/optins`;
+    stub.routes[`GET /bff/api/v1/guardians/${GUARDIAN}/optins`] = () => Response.json(optins());
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json({ upload_id: "up-1", url: "https://files.test/up", fields: { key: "k" } });
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json({ id: "doc-9" });
+    stub.routes[optinsPath] = () => Response.json(optins());
+    setStorageSendForTesting(() => Promise.resolve(new Response(null, { status: 204 })));
+    try {
+      renderWithIntl(
+        <GuardianOptinsCard
+          studentId={STUDENT}
+          guardians={[{ id: GUARDIAN, full_name: "Synthetic Parent", version: 1 }]}
+        />,
+      );
+      await userEvent.click(await screen.findByRole("button", { name: en.optins.record }));
+      const dialog = within(await screen.findByRole("dialog"));
+      await userEvent.selectOptions(dialog.getByLabelText(en.optins.method), "signed_form");
+      await userEvent.click(dialog.getByRole("button", { name: en.optins.save }));
+      expect(await dialog.findByText(messages.en.validation.required)).toBeVisible();
+      expect(stub.callsTo(optinsPath)).toHaveLength(0);
+      await userEvent.upload(
+        dialog.getByLabelText(en.optins.evidence),
+        new File(["x"], "form.jpg", { type: "image/jpeg" }),
+      );
+      await userEvent.click(dialog.getByRole("button", { name: en.optins.save }));
+      await waitFor(() => expect(stub.callsTo(optinsPath)).toHaveLength(1));
+    } finally {
+      setStorageSendForTesting(undefined);
+    }
+    expect(
+      JSON.parse(stub.callsTo("POST /bff/api/v1/documents/uploads")[0]?.body ?? "{}"),
+    ).toMatchObject({ purpose: "evidence" });
+    expect(JSON.parse(stub.callsTo(optinsPath)[0]?.body ?? "{}")).toMatchObject({
+      method: "signed_form",
+      status: "opted_in",
+      evidence_document_id: "doc-9",
+    });
+  });
+
   it("FR-MSG-008: the decision date defaults to today in India whatever the PC's time zone", async () => {
     // 12:00 UTC on 4 Nov is 17:30 IST on 4 Nov but already 01:00 on 5 Nov on a PC set to
     // Auckland: the API refuses a future date (date_in_future), so the PC's day must not leak.
@@ -464,8 +506,7 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
       await userEvent.click(await screen.findByRole("button", { name: en.optins.record }));
       const dialog = within(await screen.findByRole("dialog"));
       const decided = dialog.getByLabelText(en.optins.decidedOn);
-      expect(decided).toHaveValue("2026-11-04");
-      expect(decided).toHaveAttribute("max", "2026-11-04");
+      expect(decided).toHaveValue("04/11/2026");
     } finally {
       vi.useRealTimers();
       if (zone === undefined) delete process.env.TZ;

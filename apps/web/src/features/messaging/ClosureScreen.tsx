@@ -2,8 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
+import { DateField } from "@/components/form/DateField";
+import { MultiSelect } from "@/components/form/MultiSelect";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -91,7 +94,6 @@ function ClosureForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const confirmKey = useMemo(() => (preview ? newIdempotencyKey() : ""), [preview]);
-  const legendId = useId();
   const count = (n: number | undefined) => formatCount(n ?? 0, locale) ?? "0";
 
   function changed() {
@@ -153,75 +155,59 @@ function ClosureForm() {
     <Card title={t("formTitle")} description={t("formDescription")}>
       <div className="space-y-4">
         {/* Not editable while the preview loads: it would be for the choices before the change. */}
-        <fieldset aria-labelledby={legendId} className="space-y-2" disabled={pending}>
-          <legend id={legendId} className="font-semibold text-ink">
-            {t("audience")}
-          </legend>
-          {(["school", "sections"] as const).map((value) => (
-            <div key={value} className="flex min-h-8 items-center gap-2">
-              <input
-                id={`closure-audience-${value}`}
-                type="radio"
-                name="closure-audience"
-                className="size-5"
-                checked={wholeSchool === (value === "school")}
-                onChange={() => {
-                  setWholeSchool(value === "school");
-                  changed();
-                }}
-              />
-              <label htmlFor={`closure-audience-${value}`}>{t(`audiences.${value}`)}</label>
-            </div>
-          ))}
+        <div className="grid items-end gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <SegmentedControl
+            legend={t("audience")}
+            legendVisible
+            value={wholeSchool ? "school" : "sections"}
+            onValueChange={(value) => {
+              setWholeSchool(value === "school");
+              changed();
+            }}
+            options={(["school", "sections"] as const).map((value) => ({
+              value,
+              label: t(`audiences.${value}`),
+              disabled: pending,
+            }))}
+          />
           {!wholeSchool ? (
-            <div className="grid gap-1 ps-7 sm:grid-cols-3">
-              {sections.map((section) => (
-                <div key={section.value} className="flex min-h-8 items-center gap-2">
-                  <input
-                    id={`closure-section-${section.value}`}
-                    type="checkbox"
-                    className="size-5"
-                    checked={chosen.has(section.value)}
-                    onChange={(event) => {
-                      const next = new Set(chosen);
-                      if (event.target.checked) next.add(section.value);
-                      else next.delete(section.value);
-                      setChosen(next);
-                      changed();
-                    }}
-                  />
-                  <label htmlFor={`closure-section-${section.value}`}>{section.label}</label>
-                </div>
-              ))}
-            </div>
+            <MultiSelect
+              label={t("sections")}
+              placeholder={t("noSections")}
+              options={sections}
+              value={[...chosen]}
+              disabled={pending}
+              onValueChange={(ids) => {
+                setChosen(new Set(ids));
+                changed();
+              }}
+            />
           ) : null}
-        </fieldset>
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField
+          <DateField
             label={t("from")}
-            type="date"
             value={from}
             min={today}
             max={lastFrom}
             error={fromWrong ? between(today, lastFrom) : undefined}
             disabled={pending}
             required
-            onChange={(event) => {
-              setFrom(event.target.value);
+            onValueChange={(day) => {
+              setFrom(day);
               changed();
             }}
           />
-          <TextField
+          <DateField
             label={t("to")}
             hint={t("toHint")}
-            type="date"
             value={to}
             min={firstTo}
             max={lastTo}
             error={toWrong ? between(firstTo, lastTo) : undefined}
             disabled={pending}
-            onChange={(event) => {
-              setTo(event.target.value);
+            onValueChange={(day) => {
+              setTo(day);
               changed();
             }}
           />
@@ -385,17 +371,16 @@ function ReopeningPanel({ closure, onClose }: { closure: Closure; onClose: () =>
     <Card title={t("reopen.title")} description={t("reopen.description")}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField
+          <DateField
             label={t("reopen.date")}
-            type="date"
             value={reopensOn}
             min={firstReopen}
             max={lastReopen}
             error={reopenWrong ? between(firstReopen, lastReopen) : undefined}
             disabled={pending}
             required
-            onChange={(event) => {
-              setReopensOn(event.target.value);
+            onValueChange={(day) => {
+              setReopensOn(day);
               setPreview(null);
             }}
           />

@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Combobox } from "@/components/form/Combobox";
+import { PickField } from "@/components/form/PickField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -133,20 +133,7 @@ function AllocationForm({
           return (
             <li key={subject.id} className="min-w-0">
               {/* A school has 40 teachers: typed, not scrolled through, for each subject. */}
-              {staff.length > 12 ? (
-                <Combobox
-                  {...field}
-                  options={staff}
-                  placeholder={t("nobody")}
-                  onValueChange={choose}
-                />
-              ) : (
-                <SelectField
-                  {...field}
-                  onChange={(event) => choose(event.target.value)}
-                  options={[{ value: "", label: t("nobody") }, ...staff]}
-                />
-              )}
+              <PickField {...field} options={staff} empty={t("nobody")} onValueChange={choose} />
             </li>
           );
         })}

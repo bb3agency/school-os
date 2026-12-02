@@ -4,12 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { Combobox } from "@/components/form/Combobox";
+import { DateField } from "@/components/form/DateField";
+import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -78,12 +81,12 @@ function SettingsDialog({
             />
             <span>{t("enabled")}</span>
           </label>
-          <SelectField
+          <PickField
             label={t("counsellor")}
             hint={t("counsellorHint")}
             name="counsellor_membership_id"
             defaultValue={settings.counsellor?.membership_id ?? ""}
-            placeholder={t("nobody")}
+            empty={t("nobody")}
             options={settings.staff.map((m) => ({
               value: m.membership_id,
               label: m.display_name ?? m.membership_id,
@@ -101,9 +104,6 @@ function ReferralDialog({ data, onClose }: { data: Referrals; onClose: () => voi
   const t = useTranslations("wellbeingReferrals.form");
   const tr = useTranslations("wellbeingReferrals");
   const api = useBffClient("staff");
-  const [query, setQuery] = useState("");
-  const [student, setStudent] = useState<{ id: string; label: string } | null>(null);
-  const search = useApiMutation((q: string) => searchStudents(api, q));
   return (
     <ActionDialog
       open
@@ -114,7 +114,6 @@ function ReferralDialog({ data, onClose }: { data: Referrals; onClose: () => voi
       description={t("description")}
       confirmLabel={t("record")}
       schema={referralFormSchema}
-      extra={() => ({ student_id: student?.id ?? "" })}
       invalidate={[WELLBEING_KEYS.referralsAll]}
       errorNamespace="wellbeingReferrals"
       errorSummary
@@ -124,57 +123,22 @@ function ReferralDialog({ data, onClose }: { data: Referrals; onClose: () => voi
       {(errors) => (
         <div className="space-y-4">
           <Alert tone="info">{tr("privacyNote")}</Alert>
-          <div className="flex flex-wrap items-end gap-3">
-            <TextField
-              label={t("student")}
-              hint={t("studentHint")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (query.trim().length >= 2) search.mutate(query.trim());
-                }
-              }}
-              error={errors.student_id}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={query.trim().length < 2}
-              onClick={() => search.mutate(query.trim())}
-            >
-              {t("find")}
-            </Button>
-          </div>
-          <ApiErrorAlert error={search.error} />
-          {search.data ? (
-            <ul className="space-y-1" aria-label={t("results")}>
-              {search.data.map((row) => {
-                const label = studentLabel(row) ?? row.id;
-                return (
-                  <li key={row.id} className="flex flex-wrap items-center gap-3 text-sm">
-                    <span className="break-words">
-                      {label}
-                      {row.class_section ? ` · ${row.class_section}` : ""}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={student?.id === row.id ? "primary" : "ghost"}
-                      onClick={() => setStudent({ id: row.id, label })}
-                      aria-pressed={student?.id === row.id}
-                    >
-                      {t("choose", { name: label })}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-          {student ? (
-            <p className="text-sm font-semibold">{t("chosen", { name: student.label })}</p>
-          ) : null}
+          <Combobox
+            name="student_id"
+            label={t("student")}
+            hint={t("studentHint")}
+            listLabel={t("results")}
+            minChars={2}
+            search={async (text) =>
+              (await searchStudents(api, text)).map((row) => ({
+                value: row.id,
+                label: studentLabel(row) ?? row.id,
+                description: row.class_section ?? undefined,
+              }))
+            }
+            renderError={(error) => <ApiErrorAlert error={error} />}
+            error={errors.student_id}
+          />
           <SelectField
             label={t("service")}
             hint={t("serviceHint")}
@@ -189,19 +153,17 @@ function ReferralDialog({ data, onClose }: { data: Referrals; onClose: () => voi
             required
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("referredOn")}
               name="referred_on"
-              type="date"
               max={data.today}
               defaultValue={data.today}
               error={errors.referred_on}
               required
             />
-            <TextField
+            <DateField
               label={t("followUpOn")}
               name="follow_up_on"
-              type="date"
               min={data.today}
               error={errors.follow_up_on}
             />
@@ -254,10 +216,9 @@ function FollowUpDialog({ referral, onClose }: { referral: Referral; onClose: ()
             }))}
             error={errors.status}
           />
-          <TextField
+          <DateField
             label={t("followUpOn")}
             name="follow_up_on"
-            type="date"
             min={referral.referred_on}
             defaultValue={referral.follow_up_on ?? ""}
             error={errors.follow_up_on}
