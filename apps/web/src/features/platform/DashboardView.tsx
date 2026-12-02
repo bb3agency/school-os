@@ -215,8 +215,10 @@ export function DashboardView({
         key: "pastDue",
         icon: "receipt",
         text: t("attention.pastDue", { count: kpis.past_due_count ?? 0 }),
-        href: "/platform/schools?past_due=true",
-        linkLabel: t("attention.openSchools"),
+        // The invoices themselves: a suspended or closed school's are not among the
+        // schools whose subscription is past due.
+        href: "/platform/invoices?overdue=true",
+        linkLabel: t("attention.openInvoices"),
       });
     }
     if ((kpis.tickets_sla_breached ?? 0) > 0) {
@@ -244,6 +246,24 @@ export function DashboardView({
         icon: "clock",
         text: t("attention.trials", { count: kpis.trials_ending_14d ?? 0 }),
         href: "/platform/schools?trial_ending=true",
+        linkLabel: t("attention.openSchools"),
+      });
+    }
+    if ((kpis.trials_ended ?? 0) > 0) {
+      attention.push({
+        key: "trialsEnded",
+        icon: "clock",
+        text: t("attention.trialsEnded", { count: kpis.trials_ended ?? 0 }),
+        href: "/platform/schools?trial_ended=true",
+        linkLabel: t("attention.openSchools"),
+      });
+    }
+    if ((kpis.schools_without_subscription ?? 0) > 0) {
+      attention.push({
+        key: "noSubscription",
+        icon: "receipt",
+        text: t("attention.noSubscription", { count: kpis.schools_without_subscription ?? 0 }),
+        href: "/platform/schools?no_subscription=true",
         linkLabel: t("attention.openSchools"),
       });
     }

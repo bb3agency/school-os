@@ -674,3 +674,45 @@ describe("suspend a subscription for non-payment (FR-PLT-014, docs/16 §5.7, §9
     expect(pm.schoolDetail.suspendDialogBody).toMatch(/non-payment/);
   });
 });
+
+/* --------------------------------------------------------- keep and start a subscription */
+
+describe("a subscription that ends or has ended (FR-PYR-005, FR-PYR-006)", () => {
+  const KEEP = `POST /bff/api/v1/platform/subscriptions/${SUB.id}/keep`;
+  const START = `POST /bff/api/v1/platform/tenants/${T}/subscription`;
+  const showSchool = (detail: object) => {
+    stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () => Response.json(detail);
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="subscription" />);
+  };
+
+  it("a pending cancellation can be taken back, and Cancel is not offered twice", async () => {
+    stub.routes[KEEP] = () => Response.json(SUB);
+    const user = userEvent.setup();
+    showSchool(DETAIL({ ...SUB, cancel_at_period_end: true }));
+    await user.click(await screen.findByRole("button", { name: pm.subscriptions.keep }));
+    expect(screen.queryByRole("button", { name: pm.subscriptions.cancel })).toBeNull();
+    const dialog = screen.getByRole("dialog", { name: pm.subscriptions.keepTitle });
+    await user.click(within(dialog).getByRole("button", { name: pm.subscriptions.keep }));
+    await waitFor(() => expect(stub.callsTo(KEEP)).toHaveLength(1));
+  });
+
+  it("a school without a subscription gets a new one from its own tab", async () => {
+    stub.routes[START] = () => problem(409, "overdue_invoices");
+    const user = userEvent.setup();
+    showSchool({ ...DETAIL(SUB), subscription: null, subscription_status: null });
+    expect(await screen.findByText(pm.subscriptions.noneStart)).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: pm.subscriptions.start }));
+    const dialog = screen.getByRole("dialog", { name: pm.subscriptions.startTitle });
+    await user.selectOptions(within(dialog).getByLabelText(pm.subscriptions.colPlan), SUB.plan_id);
+    await user.click(within(dialog).getByRole("button", { name: pm.subscriptions.start }));
+    await waitFor(() => expect(stub.callsTo(START)).toHaveLength(1));
+    expect(bodyOf(START)).toEqual({ plan_id: SUB.plan_id, start_as: "active" });
+    expect(await within(dialog).findByText(em.api.overdue_invoices.title)).toBeVisible();
+  });
+
+  it("a school that is leaving is not offered a new subscription", async () => {
+    showSchool({ ...DETAIL(SUB), subscription: null, tenant_status: "offboarding" });
+    expect(await screen.findByText(pm.subscriptions.none)).toBeVisible();
+    expect(screen.queryByRole("button", { name: pm.subscriptions.start })).toBeNull();
+  });
+});

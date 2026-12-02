@@ -132,8 +132,18 @@ def _out(s: Any, row: Any, *, include_internal: bool, with_messages: bool = True
             TicketMessageOut.model_validate(dict(r))
             for r in s.execute(stmt.order_by(m.support_messages.c.created_at)).mappings()
         ]
+    assignee: str | None = None
+    if include_internal and row["assigned_to"] is not None:
+        assignee = s.execute(
+            select(m.operators.c.display_name).where(m.operators.c.id == row["assigned_to"])
+        ).scalar_one()
     return TicketOut.model_validate(
-        {**dict(row), "number": f"T-{row['ticket_no']}", "messages": messages}
+        {
+            **dict(row),
+            "number": f"T-{row['ticket_no']}",
+            "messages": messages,
+            "assigned_to_name": assignee,
+        }
     )
 
 

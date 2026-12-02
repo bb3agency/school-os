@@ -20,7 +20,9 @@ export interface SchoolFilters {
   status?: string;
   tier?: string;
   trialEnding?: boolean;
+  trialEnded?: boolean;
   pastDue?: boolean;
+  noSubscription?: boolean;
 }
 
 /** FR-PLT-001..005 schools list (docs/16 §5.2). Tenant metadata only, never student data. */
@@ -123,7 +125,13 @@ export function SchoolsView({
   ) : undefined;
 
   const filtered = Boolean(
-    filters.q || filters.status || filters.tier || filters.trialEnding || filters.pastDue,
+    filters.q ||
+    filters.status ||
+    filters.tier ||
+    filters.trialEnding ||
+    filters.trialEnded ||
+    filters.pastDue ||
+    filters.noSubscription,
   );
   // The filters in the URL as chips (docs/17 §4.3); the parameter names are the form's.
   const active = activeFilters([
@@ -151,10 +159,22 @@ export function SchoolsView({
       label: t("filterTrialEnding"),
       value: tc("yes"),
     },
+    filters.trialEnded && {
+      param: "trial_ended",
+      raw: "true",
+      label: t("filterTrialEnded"),
+      value: tc("yes"),
+    },
     filters.pastDue && {
       param: "past_due",
       raw: "true",
       label: t("filterPastDue"),
+      value: tc("yes"),
+    },
+    filters.noSubscription && {
+      param: "no_subscription",
+      raw: "true",
+      label: t("filterNoSubscription"),
       value: tc("yes"),
     },
   ]);
@@ -222,12 +242,32 @@ export function SchoolsView({
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
+                    name="trial_ended"
+                    value="true"
+                    defaultChecked={filters.trialEnded ?? false}
+                    className="size-4 accent-primary"
+                  />
+                  {t("filterTrialEnded")}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
                     name="past_due"
                     value="true"
                     defaultChecked={filters.pastDue ?? false}
                     className="size-4 accent-primary"
                   />
                   {t("filterPastDue")}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="no_subscription"
+                    value="true"
+                    defaultChecked={filters.noSubscription ?? false}
+                    className="size-4 accent-primary"
+                  />
+                  {t("filterNoSubscription")}
                 </label>
               </fieldset>
               <div className="relative flex flex-wrap gap-2">

@@ -855,6 +855,13 @@ class ProvisionIn(In):
         return self
 
 
+class SubscriptionStartIn(In):
+    """A new subscription for a school whose last one ended (FR-PYR-006)."""
+
+    plan_id: uuid.UUID
+    start_as: Literal["trial", "active"] = "active"
+
+
 class ProvisionOut(Out):
     tenant_id: uuid.UUID
     deployment_id: uuid.UUID
@@ -1439,6 +1446,9 @@ class TicketOut(Out):
     subject: str
     status: TicketStatus
     assigned_to: uuid.UUID | None
+    assigned_to_name: str | None = Field(
+        default=None, description="The assigned operator's name; operators only."
+    )
     first_response_due_at: dt.datetime
     resolution_due_at: dt.datetime
     first_responded_at: dt.datetime | None
@@ -1525,6 +1535,16 @@ class DashboardOut(Out):
     schools_by_tier: dict[str, int] | None = None
     trials_running: int | None = None
     trials_ending_14d: int | None = None
+    trials_ended: int | None = Field(
+        default=None,
+        description="Trials whose end has passed: each waits for an operator to start the paid "
+        "plan, extend the trial or cancel it (docs/16 §9.2).",
+    )
+    schools_without_subscription: int | None = Field(
+        default=None,
+        description="Schools that are still served (not offboarding or deleted) but have no live "
+        "subscription, so nobody bills them (FR-PYR-007).",
+    )
     past_due_count: int | None = None
     past_due_amount_inr: Decimal | None = None
     oldest_overdue_due_date: dt.date | None = None
