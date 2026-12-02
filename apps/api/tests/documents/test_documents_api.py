@@ -804,6 +804,39 @@ def test_FR_DOC_002_infected_file_is_quarantined_audited_and_never_served(
         assert service.evidence_exists(s, uuid.UUID(doc["id"])) is False
 
 
+@pytest.mark.parametrize("status", ["queued", "scanning", "quarantined", "failed"])
+def test_FR_DOC_013_a_newer_version_not_clean_leaves_the_older_one_served_and_named(
+    world: Any, api: Any, admin_engine: Engine, status: str
+) -> None:
+    """While version 2 is being checked, or after it was blocked, a download serves version 1 and
+    says so; version 2 itself is never served."""
+    owner = world.person("owner").user_id
+    doc = S.make_document(admin_engine, world.a.tenant_id, owner, status="ready")
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO kb.document_versions (id, tenant_id, document_id, version_no, "
+                "object_key, sha256, mime_type, size_bytes, status, created_by) "
+                "SELECT :i, tenant_id, document_id, 2, replace(object_key, '/v1/', '/v2/'), sha256, mime_type, "
+                "size_bytes, :s, created_by FROM kb.document_versions WHERE document_id = :d"
+            ),
+            {"i": uuid.uuid4(), "s": status, "d": doc},
+        )
+    who = world.person("principal")
+    url = f"/api/v1/documents/{doc}/download-url"
+    served = api.call(who, "GET", url)
+    assert served.status_code == 200, served.text
+    assert served.json()["version_no"] == 1
+    assert served.json()["filename"].endswith("-v1.pdf")
+    refused = api.call(who, "GET", url, params={"version": 2})
+    assert (refused.status_code, refused.json()["code"]) == (409, "document_not_ready")
+    detail = api.call(who, "GET", f"/api/v1/documents/{doc}").json()
+    assert [(v["version_no"], v["status"]) for v in detail["versions"]] == [
+        (2, status),
+        (1, "ready"),
+    ]
+
+
 def test_FR_DOC_002_FR_NOT_001_the_uploader_is_told_their_file_was_blocked(
     world: Any, api: Any
 ) -> None:
