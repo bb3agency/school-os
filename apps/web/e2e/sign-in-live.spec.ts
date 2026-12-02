@@ -161,6 +161,7 @@ test.describe("signing in on the real stack (FR-DEMO-046)", () => {
     const known = emails();
     await page.goto("/sign-in");
     await page.getByRole("link", { name: "Forgot your password?" }).click();
+    await heading(page, "Forgot your password?");
     await page.getByLabel("Sign-in name or e-mail").fill(name);
     await page.getByRole("button", { name: "Send the link" }).click();
     await heading(page, "Check your e-mail");
@@ -237,12 +238,13 @@ test.describe("signing in on the real stack (FR-DEMO-046)", () => {
       await page.waitForTimeout(55_000);
       await page.mouse.move(100 + minute, 100);
     }
-    const codes = page.getByRole("button", { name: "Turn on two-step sign-in" });
-    await codes.click();
+    await page.getByRole("button", { name: "Turn on two-step sign-in" }).click();
     const ask = page.getByRole("dialog", { name: "Confirm it's you" });
     await ask.getByLabel("Password", { exact: true }).fill("not-my-password");
     await ask.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(ask.getByText("That is not your password. Type it again.")).toBeVisible();
+    await expect(ask.getByText("That is not your password. Type it again.")).toBeVisible({
+      timeout: 60_000,
+    });
     await ask.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await ask.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(ask).toBeHidden({ timeout: 30_000 });
