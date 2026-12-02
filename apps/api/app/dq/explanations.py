@@ -46,6 +46,7 @@ ROUTE_CODES: Final[tuple[str, ...]] = (
     "ROUTE-MARKS",  # FT-10 board marks pre-check (DQ-033)
     "ROUTE-CATALOGUE",  # FT-10 catalogue board codes (DQ-033)
     "ROUTE-SECOND-EXAM",  # FT-10 second exam list (DQ-034)
+    "ROUTE-LEFT",  # FR-WALK-004 a student who left whose enrolment is still open (DQ-012)
     "ROUTE-DUPLICATE",  # FR-LIVE-008 the same child entered twice (DQ-008)
 )
 

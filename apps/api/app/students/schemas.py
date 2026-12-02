@@ -203,10 +203,6 @@ class NationalIdCheckOut(_Out):
     ]
 
 
-class StudentPatch(_In):
-    status: StudentStatus
-
-
 class EnrollmentOut(_Out):
     id: uuid.UUID
     student_id: uuid.UUID
@@ -237,6 +233,14 @@ def _school_year(value: dt.date) -> dt.date:
 
 
 SchoolDate = Annotated[dt.date, AfterValidator(_school_year)]
+
+
+class StudentPatch(_In):
+    """``left_on`` goes with ``left`` and ``graduated`` (default today, India time): the student's
+    open enrolments end on it in the same step (FR-WALK-001)."""
+
+    status: StudentStatus
+    left_on: SchoolDate | None = None
 
 
 class EnrollmentIn(_In):

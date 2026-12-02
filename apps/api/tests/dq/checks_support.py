@@ -24,6 +24,7 @@ def facts(
     canonical: Mapping[str, str | CanonicalFact | None] | None = None,
     enrolments: Iterable[EnrolmentFact] = (),
     admission_no: str | None = None,
+    live: bool = True,
 ) -> StudentFacts:
     """``values`` maps (physical attribute key, source) -> plaintext.
 
@@ -50,6 +51,7 @@ def facts(
         values=per,
         canonical=canon,
         enrolments=tuple(enrolments),
+        live=live,
     )
 
 

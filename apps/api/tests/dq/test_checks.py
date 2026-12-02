@@ -350,6 +350,13 @@ def test_DQ_012_two_active_enrolments() -> None:
     assert of(run(single), "DQ-012") == []
 
 
+def test_FR_WALK_004_an_enrolment_left_open_after_the_student_left() -> None:
+    gone = CS.facts(values=identity(), enrolments=[CS.enrolment("IX")], live=False)
+    (finding,) = of(run(gone), "DQ-012")
+    assert (finding.explanation_code, finding.route_codes) == ("DQ-012-LEFT", ("ROUTE-LEFT",))
+    assert of(run(CS.facts(values=identity(), enrolments=[], live=False)), "DQ-012") == []
+
+
 # --- fingerprints (FR-DQ-004) ------------------------------------------------------------------
 
 

@@ -132,8 +132,9 @@ rules:
     explanation_key: DQ-011
     routes: [ROUTE-UDISE, ROUTE-SCHOOL-CR]
 
+  # v2 (FR-WALK-004): also a student who left whose enrolment is still open, with its own advice.
   - id: DQ-012
-    version: 1
+    version: 2
     check: enrolment_overlap
     scope: enrolment
     attribute_keys: []
