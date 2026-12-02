@@ -76,6 +76,20 @@ def _sla(priority: str, at: dt.datetime) -> tuple[dt.datetime, dt.datetime]:
     )
 
 
+def _sooner_targets(row: Any, priority: str) -> dict[str, dt.datetime]:
+    """FR-PLT-148: the targets of a ticket whose priority goes up, counted from now and never
+    later than they were. The first response's target stays once the school was answered."""
+    if priority >= row["priority"]:  # p1 is the highest
+        return {}
+    first_due, resolution_due = _sla(priority, now())
+    moved = {}
+    if row["first_responded_at"] is None and first_due < row["first_response_due_at"]:
+        moved["first_response_due_at"] = first_due
+    if resolution_due < row["resolution_due_at"]:
+        moved["resolution_due_at"] = resolution_due
+    return moved
+
+
 def _alert_p1(row: Any, outcome: str) -> None:
     """One alert line for the on-call (``outcome``: ``opened`` or ``raised``). Ids only."""
     log.error(
@@ -291,6 +305,7 @@ def update_ticket(
         raised = changes.get("priority") == "p1" and row["priority"] != "p1"
         if "priority" in changes and changes["priority"] is not None:
             values["priority"] = changes["priority"]
+            values |= _sooner_targets(row, changes["priority"])
         if "assigned_to" in changes:
             assignee = changes["assigned_to"]
             if assignee is not None:
@@ -315,7 +330,11 @@ def update_ticket(
             "support.ticket_updated",
             "support_ticket",
             ticket_id,
-            {"fields": sorted(values), "status": row["status"]},
+            {
+                "fields": sorted(values),
+                "status": row["status"],
+                **({"priority": row["priority"]} if "priority" in values else {}),
+            },
             tenant_id=row["tenant_id"],
         )
         if values.get("personal_data_flagged"):
