@@ -289,6 +289,8 @@ describe("reconcile UPI (US-2109 AC2-AC3, FR-FEE-016/017)", () => {
     await user.upload(input, statement);
     await user.click(screen.getByRole("button", { name: en.reconcile.read }));
     await screen.findByText(messages.en.errors.api.bad_gateway.title);
+    // FR-UX-OFF-022: the file stays chosen, so "Read" again is one click.
+    expect(screen.getByLabelText<HTMLInputElement>(en.reconcile.file).files).toHaveLength(1);
     await user.upload(screen.getByLabelText(en.reconcile.file), statement);
     await user.click(screen.getByRole("button", { name: en.reconcile.read }));
     await waitFor(() =>

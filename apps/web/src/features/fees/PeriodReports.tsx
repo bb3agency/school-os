@@ -261,100 +261,106 @@ function CollectionsReport({ today, canDownload }: { today: string; canDownload:
         </div>
       </div>
       <ApiErrorAlert error={download.error} namespace="fees" />
-      <FeesGate data={report}>
-        {(r) => (
-          <>
-            <dl aria-label={t("totalsLabel")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label={t("gross")}
-                value={formatInr(r.receipts_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-                hint={t("receiptsCount", { count: r.receipts_count })}
-              />
-              <StatCard
-                label={t("cancelled")}
-                value={formatInr(r.cancelled_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("refunded")}
-                value={formatInr(r.refunded_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("net")}
-                value={formatInr(r.net_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-            </dl>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card title={t("byHead")} className="min-w-0">
-                <SimpleTable
-                  caption={t("byHead")}
-                  head={[t("columns.head"), t("columns.collectedInr"), t("columns.netInr")]}
-                  numeric={[1, 2]}
-                  rows={r.by_head.map((h) => ({
-                    key: h.head_id ?? "late",
-                    cells: [
-                      h.head_name,
-                      <Amount key="c" value={h.collected} />,
-                      <Amount key="n" value={h.net} />,
-                    ],
-                  }))}
+      {/* A cleared date asks for nothing (the hint says what to choose), never a spinner. */}
+      {from === "" || to === "" ? null : (
+        <FeesGate data={report}>
+          {(r) => (
+            <>
+              <dl
+                aria-label={t("totalsLabel")}
+                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                <StatCard
+                  label={t("gross")}
+                  value={formatInr(r.receipts_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
+                  hint={t("receiptsCount", { count: r.receipts_count })}
                 />
-              </Card>
-              <Card title={t("byMode")} className="min-w-0">
-                <SimpleTable
-                  caption={t("byMode")}
-                  head={[t("columns.mode"), t("columns.receipts"), t("columns.netInr")]}
-                  numeric={[1, 2]}
-                  rows={r.by_mode.map((m) => ({
-                    key: m.mode,
-                    cells: [
-                      <ModeText key="m" mode={m.mode} />,
-                      formatCount(m.receipts, locale),
-                      <Amount key="n" value={m.net} />,
-                    ],
-                  }))}
+                <StatCard
+                  label={t("cancelled")}
+                  value={formatInr(r.cancelled_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
                 />
-              </Card>
-              <Card title={t("byCollector")} className="min-w-0">
-                <SimpleTable
-                  caption={t("byCollector")}
-                  head={[t("columns.collector"), t("columns.receipts"), t("columns.grossInr")]}
-                  numeric={[1, 2]}
-                  rows={r.by_collector.map((x) => ({
-                    key: x.membership_id ?? "online",
-                    cells: [
-                      x.name ?? t("online"),
-                      formatCount(x.receipts, locale),
-                      <Amount key="g" value={x.gross} />,
-                    ],
-                  }))}
+                <StatCard
+                  label={t("refunded")}
+                  value={formatInr(r.refunded_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
                 />
-              </Card>
-              <Card title={t("byDay")} className="min-w-0">
-                <SimpleTable
-                  caption={t("byDay")}
-                  head={[t("columns.date"), t("columns.receipts"), t("columns.netInr")]}
-                  numeric={[1, 2]}
-                  rows={r.by_day.map((d) => ({
-                    key: d.date,
-                    cells: [
-                      formatDate(d.date) ?? d.date,
-                      formatCount(d.receipts, locale),
-                      <Amount key="n" value={d.net} />,
-                    ],
-                  }))}
+                <StatCard
+                  label={t("net")}
+                  value={formatInr(r.net_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
                 />
+              </dl>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card title={t("byHead")} className="min-w-0">
+                  <SimpleTable
+                    caption={t("byHead")}
+                    head={[t("columns.head"), t("columns.collectedInr"), t("columns.netInr")]}
+                    numeric={[1, 2]}
+                    rows={r.by_head.map((h) => ({
+                      key: h.head_id ?? "late",
+                      cells: [
+                        h.head_name,
+                        <Amount key="c" value={h.collected} />,
+                        <Amount key="n" value={h.net} />,
+                      ],
+                    }))}
+                  />
+                </Card>
+                <Card title={t("byMode")} className="min-w-0">
+                  <SimpleTable
+                    caption={t("byMode")}
+                    head={[t("columns.mode"), t("columns.receipts"), t("columns.netInr")]}
+                    numeric={[1, 2]}
+                    rows={r.by_mode.map((m) => ({
+                      key: m.mode,
+                      cells: [
+                        <ModeText key="m" mode={m.mode} />,
+                        formatCount(m.receipts, locale),
+                        <Amount key="n" value={m.net} />,
+                      ],
+                    }))}
+                  />
+                </Card>
+                <Card title={t("byCollector")} className="min-w-0">
+                  <SimpleTable
+                    caption={t("byCollector")}
+                    head={[t("columns.collector"), t("columns.receipts"), t("columns.grossInr")]}
+                    numeric={[1, 2]}
+                    rows={r.by_collector.map((x) => ({
+                      key: x.membership_id ?? "online",
+                      cells: [
+                        x.name ?? t("online"),
+                        formatCount(x.receipts, locale),
+                        <Amount key="g" value={x.gross} />,
+                      ],
+                    }))}
+                  />
+                </Card>
+                <Card title={t("byDay")} className="min-w-0">
+                  <SimpleTable
+                    caption={t("byDay")}
+                    head={[t("columns.date"), t("columns.receipts"), t("columns.netInr")]}
+                    numeric={[1, 2]}
+                    rows={r.by_day.map((d) => ({
+                      key: d.date,
+                      cells: [
+                        formatDate(d.date) ?? d.date,
+                        formatCount(d.receipts, locale),
+                        <Amount key="n" value={d.net} />,
+                      ],
+                    }))}
+                  />
+                </Card>
+              </div>
+              <Card title={t("cancelledReceipts")} description={t("cancelledReceiptsHint")}>
+                <CancellationTable rows={r.cancellations} />
               </Card>
-            </div>
-            <Card title={t("cancelledReceipts")} description={t("cancelledReceiptsHint")}>
-              <CancellationTable rows={r.cancellations} />
-            </Card>
-          </>
-        )}
-      </FeesGate>
+            </>
+          )}
+        </FeesGate>
+      )}
     </div>
   );
 }
@@ -601,115 +607,121 @@ function RegistersReport({ today, canDownload }: { today: string; canDownload: b
         ) : null}
       </div>
       <ApiErrorAlert error={download.error} namespace="fees" />
-      <FeesGate data={report}>
-        {(r) => (
-          <>
-            {r.truncated ? (
-              <Alert tone="info" title={t("truncatedTitle")}>
-                {t("truncatedBody")}
-              </Alert>
-            ) : null}
-            <dl aria-label={t("totalsLabel")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label={t("concessions")}
-                value={formatInr(r.concessions_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("writtenOff")}
-                value={formatInr(r.written_off_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("cancelled")}
-                value={formatInr(r.cancelled_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("refunded")}
-                value={formatInr(r.refunded_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-            </dl>
-            <Card title={t("concessions")} className="min-w-0">
-              <SimpleTable
-                caption={t("concessions")}
-                head={[
-                  t("columns.date"),
-                  t("columns.student"),
-                  t("columns.type"),
-                  t("columns.approvedBy"),
-                  t("columns.amountInr"),
-                ]}
-                numeric={[4]}
-                rows={r.concessions.map((x) => ({
-                  key: x.concession_id,
-                  cells: [
-                    formatDate(x.approved_on) ?? "",
-                    x.display_name ?? t("noName"),
-                    tt(x.concession_type as "other"),
-                    x.approved_by_name ?? "—",
-                    <Amount key="a" value={x.amount} />,
-                  ],
-                }))}
-              />
-            </Card>
-            <Card title={t("adjustments")} className="min-w-0">
-              <SimpleTable
-                caption={t("adjustments")}
-                head={[
-                  t("columns.date"),
-                  t("columns.student"),
-                  t("columns.year"),
-                  t("columns.reason"),
-                  t("columns.approvedBy"),
-                  t("columns.amountInr"),
-                ]}
-                numeric={[5]}
-                rows={r.adjustments.map((x) => ({
-                  key: x.adjustment_id,
-                  cells: [
-                    formatDate(x.approved_on) ?? "",
-                    x.display_name ?? t("noName"),
-                    x.academic_year_label ?? "—",
-                    x.reason_label,
-                    x.approved_by_name ?? "—",
-                    <Amount key="a" value={x.amount} />,
-                  ],
-                }))}
-              />
-            </Card>
-            <Card title={t("cancelledReceipts")} className="min-w-0">
-              <CancellationTable rows={r.cancellations} />
-            </Card>
-            <Card title={t("refunds")} className="min-w-0">
-              <SimpleTable
-                caption={t("refunds")}
-                head={[
-                  t("columns.voucher"),
-                  t("columns.date"),
-                  t("columns.receipt"),
-                  t("columns.mode"),
-                  t("columns.amountInr"),
-                ]}
-                numeric={[4]}
-                rows={r.refunds.map((y) => ({
-                  key: y.refund_id,
-                  cells: [
-                    <span key="v" className="num font-mono whitespace-nowrap">
-                      {y.voucher_number}
-                    </span>,
-                    formatDate(y.voucher_date) ?? "",
-                    y.receipt_number,
-                    <ModeText key="m" mode={y.mode} />,
-                    <Amount key="a" value={y.amount} />,
-                  ],
-                }))}
-              />
-            </Card>
-          </>
-        )}
-      </FeesGate>
+      {/* A cleared date asks for nothing (the hint says what to choose), never a spinner. */}
+      {from === "" || to === "" ? null : (
+        <FeesGate data={report}>
+          {(r) => (
+            <>
+              {r.truncated ? (
+                <Alert tone="info" title={t("truncatedTitle")}>
+                  {t("truncatedBody")}
+                </Alert>
+              ) : null}
+              <dl
+                aria-label={t("totalsLabel")}
+                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                <StatCard
+                  label={t("concessions")}
+                  value={formatInr(r.concessions_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
+                />
+                <StatCard
+                  label={t("writtenOff")}
+                  value={formatInr(r.written_off_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
+                />
+                <StatCard
+                  label={t("cancelled")}
+                  value={formatInr(r.cancelled_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
+                />
+                <StatCard
+                  label={t("refunded")}
+                  value={formatInr(r.refunded_total, locale)}
+                  unavailableLabel={tc("notAvailable")}
+                />
+              </dl>
+              <Card title={t("concessions")} className="min-w-0">
+                <SimpleTable
+                  caption={t("concessions")}
+                  head={[
+                    t("columns.date"),
+                    t("columns.student"),
+                    t("columns.type"),
+                    t("columns.approvedBy"),
+                    t("columns.amountInr"),
+                  ]}
+                  numeric={[4]}
+                  rows={r.concessions.map((x) => ({
+                    key: x.concession_id,
+                    cells: [
+                      formatDate(x.approved_on) ?? "",
+                      x.display_name ?? t("noName"),
+                      tt(x.concession_type as "other"),
+                      x.approved_by_name ?? "—",
+                      <Amount key="a" value={x.amount} />,
+                    ],
+                  }))}
+                />
+              </Card>
+              <Card title={t("adjustments")} className="min-w-0">
+                <SimpleTable
+                  caption={t("adjustments")}
+                  head={[
+                    t("columns.date"),
+                    t("columns.student"),
+                    t("columns.year"),
+                    t("columns.reason"),
+                    t("columns.approvedBy"),
+                    t("columns.amountInr"),
+                  ]}
+                  numeric={[5]}
+                  rows={r.adjustments.map((x) => ({
+                    key: x.adjustment_id,
+                    cells: [
+                      formatDate(x.approved_on) ?? "",
+                      x.display_name ?? t("noName"),
+                      x.academic_year_label ?? "—",
+                      x.reason_label,
+                      x.approved_by_name ?? "—",
+                      <Amount key="a" value={x.amount} />,
+                    ],
+                  }))}
+                />
+              </Card>
+              <Card title={t("cancelledReceipts")} className="min-w-0">
+                <CancellationTable rows={r.cancellations} />
+              </Card>
+              <Card title={t("refunds")} className="min-w-0">
+                <SimpleTable
+                  caption={t("refunds")}
+                  head={[
+                    t("columns.voucher"),
+                    t("columns.date"),
+                    t("columns.receipt"),
+                    t("columns.mode"),
+                    t("columns.amountInr"),
+                  ]}
+                  numeric={[4]}
+                  rows={r.refunds.map((y) => ({
+                    key: y.refund_id,
+                    cells: [
+                      <span key="v" className="num font-mono whitespace-nowrap">
+                        {y.voucher_number}
+                      </span>,
+                      formatDate(y.voucher_date) ?? "",
+                      y.receipt_number,
+                      <ModeText key="m" mode={y.mode} />,
+                      <Amount key="a" value={y.amount} />,
+                    ],
+                  }))}
+                />
+              </Card>
+            </>
+          )}
+        </FeesGate>
+      )}
     </div>
   );
 }

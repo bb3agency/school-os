@@ -32,7 +32,6 @@ import { translateOr } from "@/lib/i18n-dynamic";
 import { REASON_MAX } from "./data";
 import {
   clawback,
-  FINANCING_KEYS,
   FINANCING_READERS,
   FINANCING_REPORT_READERS,
   IGNORE_REASONS,
@@ -77,11 +76,8 @@ export function istToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 }
 
-const INVALIDATE = [
-  FINANCING_KEYS.all,
-  ["staff", "fees", "account"],
-  ["staff", "fees", "approvals"],
-];
+/** A settlement posts a receipt: the account, its statement, the receipts, dues and reports. */
+const INVALIDATE = [["staff", "fees"]];
 
 export function FinancedStatusPill({ status }: { status: string }) {
   const t = useTranslations("fees.financing.status");
@@ -387,7 +383,7 @@ function UploadTab() {
   const uploadKeys = useUploadKeys();
   const imports = useImports();
   const read = useApiMutation((documentId: string) => importSettlements(api, partner, documentId), {
-    invalidate: [FINANCING_KEYS.all, ["staff", "fees", "account"]],
+    invalidate: INVALIDATE,
   });
   const active = partners.status === "ready" ? partners.data.filter((p) => p.active) : [];
 
@@ -411,14 +407,15 @@ function UploadTab() {
       setProgress(null);
       const out = await read.mutateAsync(documentId);
       uploadKeys.succeeded();
+      if (fileRef.current) fileRef.current.value = "";
       setResult(out);
     } catch (failure) {
       uploadKeys.failed(failure);
       if (failure instanceof UploadError) setProblem(`upload.${failure.code}`);
       else setError(failure);
     } finally {
+      // After a failure the file stays chosen: one click tries again.
       setProgress(null);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 

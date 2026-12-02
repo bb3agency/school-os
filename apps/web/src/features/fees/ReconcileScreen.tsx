@@ -27,11 +27,11 @@ import {
 } from "@/features/imports/upload";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { unwrap, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { listAll, unwrap, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
-import { isFeesOff, toPaise } from "./data";
+import { isFeesOff, KEYS, toPaise } from "./data";
 import { Amount, FeesGate, NoAccess } from "./parts";
 import {
   confirmable,
@@ -64,17 +64,27 @@ function MatchDialog({ line }: { line: StatementLine }) {
   const api = useBffClient("staff");
   // FM-08: a cheque credit pays a cheque receipt, a bank transfer credit a transfer receipt.
   const mode = receiptModeFor(line);
-  const receipts = useApiQuery(["staff", "fees", "upi", "candidates", mode, line.amount], () =>
-    unwrap(
-      api.GET("/api/v1/fees/receipts", {
-        params: { query: { mode, status: "issued", limit: 200 } },
-      }),
-    ),
+  const [open, setOpen] = useState(false);
+  // Every page (a receipt older than the last 200 was never offered), read once per mode and
+  // only when a dialog opens: one list per credit made a long statement crawl.
+  const receipts = useApiQuery(
+    ["staff", "fees", "upi", "candidates", mode],
+    () =>
+      listAll((cursor) =>
+        unwrap(
+          api.GET("/api/v1/fees/receipts", {
+            params: {
+              query: { mode, status: "issued", limit: 200, ...(cursor ? { cursor } : {}) },
+            },
+          }),
+        ),
+      ),
+    { enabled: open },
   );
   const paise = toPaise(line.amount);
   const options =
     receipts.status === "ready"
-      ? receipts.data.data
+      ? receipts.data
           .filter((r) => toPaise(r.amount) === paise && r.id !== line.receipt?.id)
           .map((r) => ({
             value: r.id,
@@ -85,13 +95,14 @@ function MatchDialog({ line }: { line: StatementLine }) {
     <ActionDialog
       triggerLabel={t("match")}
       triggerSize="sm"
+      onOpenChange={setOpen}
       triggerDescription={t("lineLabel", { row: line.line_no })}
       title={t("matchTitle")}
       description={t("matchBody")}
       consequence={t("matchConsequence")}
       confirmLabel={t("matchConfirm")}
       schema={z.object({ receipt_id: z.string().uuid({ error: "required" }) })}
-      invalidate={[UPI_KEYS.statements, ["staff", "fees", "upi"], ["staff", "fees", "receipt"]]}
+      invalidate={[KEYS.all]}
       errorNamespace="fees"
       submit={(input) =>
         unwrap(
@@ -104,7 +115,11 @@ function MatchDialog({ line }: { line: StatementLine }) {
     >
       {(errors) =>
         options.length === 0 ? (
-          <p>{receipts.status === "loading" ? t("loadingReceipts") : t("noCandidates")}</p>
+          receipts.status === "loading" ? (
+            <p>{t("loadingReceipts")}</p>
+          ) : (
+            <FeesGate data={receipts}>{() => <p>{t("noCandidates")}</p>}</FeesGate>
+          )
         ) : (
           <SelectField
             name="receipt_id"
@@ -135,7 +150,7 @@ function DismissDialog({ line }: { line: StatementLine }) {
       schema={z.object({
         reason: z.enum(["not_a_fee", "recorded_elsewhere", "duplicate_credit", "other"]),
       })}
-      invalidate={[["staff", "fees", "upi"]]}
+      invalidate={[KEYS.all]}
       errorNamespace="fees"
       submit={(input) =>
         unwrap(
@@ -359,10 +374,7 @@ function ReviewBody({
           consequence={t("confirmConsequence")}
           confirmLabel={t("confirmN", { count })}
           schema={z.object({})}
-          invalidate={[
-            ["staff", "fees", "upi"],
-            ["staff", "fees", "receipt"],
-          ]}
+          invalidate={[KEYS.all]}
           errorNamespace="fees"
           onSuccess={(out) => setResult({ confirmed: out.confirmed, skipped: out.skipped.length })}
           submit={() =>
@@ -441,14 +453,15 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
       setProgress(null);
       const out = await importStatement.mutateAsync(documentId);
       uploadKeys.succeeded();
+      if (fileRef.current) fileRef.current.value = "";
       onImported(out.id);
     } catch (failure) {
       uploadKeys.failed(failure);
       if (failure instanceof UploadError) setProblem(`upload.${failure.code}`);
       else setError(failure);
     } finally {
+      // After a failure the file stays chosen: "Read" again is one click on a patchy line.
       setProgress(null);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 

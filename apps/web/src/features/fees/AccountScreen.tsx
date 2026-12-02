@@ -31,6 +31,7 @@ import {
   useAccount,
   type Account,
   type DueLine,
+  exactAmount,
 } from "./data";
 import { PaymentLinks } from "@/features/payments/PaymentLinks";
 import { FeeRemindersDialog, useCanSendFeeReminders } from "@/features/messaging/FeeReminders";
@@ -70,7 +71,8 @@ export function concessionSchema() {
       value: z
         .string()
         .trim()
-        .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" }),
+        .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" })
+        .transform(exactAmount),
       target: lineRef,
       reason,
     })
@@ -106,7 +108,8 @@ export function adjustmentSchema(lines: readonly DueLine[]) {
       amount: z
         .string()
         .trim()
-        .refine((v) => (toPaise(v) ?? 0) !== 0, { error: "invalidAmount" }),
+        .refine((v) => (toPaise(v) ?? 0) !== 0, { error: "invalidAmount" })
+        .transform(exactAmount),
       reason_code: z.enum(ADJUSTMENT_REASONS),
       reason,
     })

@@ -473,7 +473,16 @@ function PlanEditor({
             variant="ghost"
             size="sm"
             disabled={columns.length <= 1}
-            onClick={() => setColumns((all) => all.slice(0, -1))}
+            onClick={() => {
+              // Its amounts go with it: a bad one left behind was an error on no field.
+              const last = columns.length - 1;
+              setCells((all) =>
+                Object.fromEntries(
+                  Object.entries(all).filter(([key]) => !key.endsWith(`:${last}`)),
+                ),
+              );
+              setColumns((all) => all.slice(0, -1));
+            }}
           >
             {t("removeInstalment")}
           </Button>
@@ -547,10 +556,12 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
   const queryClient = useQueryClient();
   const [summary, setSummary] = useState<PlanApply | null>(null);
   const [error, setError] = useState<unknown>(undefined);
+  const [applying, setApplying] = useState(false);
   const invalidate = [KEYS.all] as const;
   const manage = can(MANAGE);
   async function apply(dryRun: boolean) {
     setError(undefined);
+    setApplying(true);
     try {
       const out = await unwrap(
         api.POST("/api/v1/fees/plans/{plan_id}/apply", {
@@ -562,6 +573,8 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
       if (!dryRun) await queryClient.invalidateQueries({ queryKey: KEYS.all });
     } catch (failure) {
       setError(failure);
+    } finally {
+      setApplying(false);
     }
   }
   return (
@@ -636,7 +649,7 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
           ) : null}
           {plan.status === "active" ? (
             <>
-              <Button variant="secondary" onClick={() => void apply(true)}>
+              <Button variant="secondary" loading={applying} onClick={() => void apply(true)}>
                 {t("applyPreview")}
               </Button>
               <ActionDialog
@@ -706,7 +719,7 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
             })}
           </p>
           {summary.dry_run ? (
-            <Button className="mt-2" onClick={() => void apply(false)}>
+            <Button className="mt-2" loading={applying} onClick={() => void apply(false)}>
               {t("applyNow")}
             </Button>
           ) : null}

@@ -659,11 +659,28 @@ export function DuesScreen() {
       icon: "megaphone",
       onSelect: () =>
         openReminders(
-          classId
-            ? { all_matching: true, class_id: classId, kind: "reminder" }
-            : { all_matching: true, kind: "reminder" },
+          // The API's "everyone matching" knows the class, not "earlier years only": with that
+          // filter on, the accounts in the list are named, so nobody else gets a message.
+          years === "arrears"
+            ? {
+                account_ids: dues.data.rows.map((row) => row.account_id),
+                all_matching: false,
+                kind: "reminder",
+              }
+            : classId
+              ? { all_matching: true, class_id: classId, kind: "reminder" }
+              : { all_matching: true, kind: "reminder" },
         ),
     });
+  }
+  // Payment links never carry earlier years (FR-FEE-039): nobody in that list gets one.
+  if (
+    allowed &&
+    canRemind &&
+    years !== "arrears" &&
+    dues.status === "ready" &&
+    dues.data.rows.length > 0
+  ) {
     moreEntries.push({
       id: "pay-link-all",
       label: t("paymentLinkAll"),
