@@ -807,7 +807,10 @@ def _apply_template_state(
         values["status"] = status
         changed["status"] = status
     if rejected_reason is not None:
-        values["rejected_reason"] = rejected_reason[:200]
+        # Meta writes "NONE" for a template it did not reject (or approved after an appeal).
+        values["rejected_reason"] = (
+            None if rejected_reason.upper() == "NONE" else rejected_reason[:200]
+        )
     if category is not None and category != row.provider_category:
         values["provider_category"] = category[:40]
         changed["category"] = category[:40]
