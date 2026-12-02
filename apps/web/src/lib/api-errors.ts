@@ -257,7 +257,6 @@ const FIELD_ALIASES: Readonly<Record<string, string>> = {
   "exports.no_current_academic_year": "no_current_year",
   "dq.udise_line_not_open": "no_open_fix",
   "dq.udise_nothing_to_request": "no_open_fix",
-  "dq.no_profile_classes": "no_students",
   class_not_found: "not_found",
   not_in_exam: "not_found",
   page_out_of_range: "not_found",
@@ -279,6 +278,7 @@ const FIELD_ALIASES: Readonly<Record<string, string>> = {
   "audit.too_many_events": "range_too_long",
   entry_too_long: "range_too_long",
   period_too_long: "range_too_long",
+  too_many_vouchers: "range_too_long",
   question_length: "string_too_long",
   remark_too_long: "string_too_long",
   text_too_long: "string_too_long",
@@ -293,7 +293,6 @@ const FIELD_ALIASES: Readonly<Record<string, string>> = {
   "exports.too_many_sections": "too_many_chosen",
   too_many_documents: "too_many_chosen",
   too_many_partners: "too_many_chosen",
-  too_many_vouchers: "too_many_chosen",
   exam_required: "unknown_code",
   "exports.unknown_scheme": "unknown_code",
   invalid_choice: "unknown_code",
@@ -437,13 +436,16 @@ export interface SaidProblem {
  */
 export function problemsToSay(error: unknown): SaidProblem[] {
   if (!(error instanceof ApiError) || error.status !== 422) return [];
-  const items = Array.isArray(error.problem.errors) ? error.problem.errors : [];
+  // As apiFieldErrors, which keeps the order: one field can have two problems.
+  const items = (Array.isArray(error.problem.errors) ? error.problem.errors : []).filter(
+    (item) => typeof item?.field === "string",
+  );
   const out = new Map<string, SaidProblem>();
-  for (const { field, key } of apiFieldErrors(error)) {
+  for (const [index, { field, key }] of apiFieldErrors(error).entries()) {
     const row = /^row (\d+)\b/.exec(field)?.[1];
     // Away from a form, a row number makes a general message useful again.
     if (NEEDS_ITS_FIELD.has(key) && row === undefined) continue;
-    const code = items.find((item) => item.field === field)?.code ?? key;
+    const code = items[index]?.code ?? key;
     const id = `${row ?? ""}:${key}`;
     if (!out.has(id)) out.set(id, { key, code, ...(row ? { row: Number(row) } : {}) });
   }
