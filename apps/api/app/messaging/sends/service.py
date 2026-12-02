@@ -37,6 +37,9 @@ FR-MSG-011..017, FR-MSG-022).
   ``notice.withdrawn`` cancels the notice's queued messages (``skipped`` / ``notice_withdrawn``)
   and revokes its parent links again (circulars revokes them in the withdrawing transaction);
   the sender also skips a notice message whose notice is no longer approved.
+- **Still true when it is sent (FR-MSG-121..FR-MSG-124).** A message that waited is checked again
+  against the child, the fee, the mark, the receipt or the meeting it is about
+  (:mod:`app.messaging.sends.recheck`) and skipped with its reason when it no longer holds.
 - **Logs and audit (invariant 5, FR-MSG-022).** IDs, codes and counts only; phone numbers stay
   in ``sis.guardians`` and are decrypted only by ``messaging.service.deliver`` in the worker.
 """
@@ -67,8 +70,8 @@ from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
 from app.messaging.models import Message, MessagingSettings
+from app.messaging.sends import recheck, rules
 from app.messaging.sends import repository as repo
-from app.messaging.sends import rules
 from app.messaging.sends.models import Broadcast
 from app.messaging.sends.schemas import (
     AutomaticOut,
@@ -1406,6 +1409,19 @@ def _reminder_paused(session: Session, message: Message, now: dt.datetime) -> bo
     return message.purpose == "exam_fee_reminder" and message.student_id in paused.student_ids
 
 
+def _automatic_free_day(
+    settings: MessagingSettings | None, message: Message, now: dt.datetime
+) -> bool:
+    """FR-MSG-124: an automatic absence alert, late message or fee reminder on a day the school
+    marked as a day without automatic messages. What a person sends, and receipts, go out."""
+    return (
+        settings is not None
+        and message.created_by is None
+        and message.purpose in _RUN_PURPOSE.values()
+        and rules.ist_today(now) in set(settings.no_message_dates or [])
+    )
+
+
 def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
     session: Session, message_id: uuid.UUID, now: dt.datetime, started: dt.datetime
 ) -> _Claim | str:
@@ -1434,6 +1450,13 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
         return _skip(session, message, "too_late")
     if _reminder_paused(session, message, now):
         return _skip(session, message, fees.FOLLOWUP_PAUSED_REASON)
+    verdict = recheck.verdict(session, message, now)
+    if verdict == recheck.WAIT:
+        wait = now + dt.timedelta(seconds=cfg.claim_seconds)
+        repo.set_message(session, message.id, {"next_attempt_at": wait})
+        return "deferred"
+    if verdict is not None:
+        return _skip(session, message, verdict)
     quiet_start = settings.quiet_start if settings else dt.time(21, 0)
     quiet_end = settings.quiet_end if settings else dt.time(7, 0)
     link_expires: dt.datetime | None = None
@@ -1456,6 +1479,9 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
             early_close=cfg.early_close,
             early_purposes=cfg.early_close_purposes,
         )
+    if opens is None and _automatic_free_day(settings, message, now):
+        # FR-MSG-124 (US-2205 AC2): left over from the day before; the next day's window.
+        opens = rules.next_morning(now, quiet_end)
     if opens is not None:
         repo.set_message(session, message.id, {"next_attempt_at": opens})
         return "deferred"

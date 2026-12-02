@@ -1648,6 +1648,51 @@ def queue_message(
     return QueuedMessage(row.id, True)
 
 
+def _values(session: Session, message: Message) -> list[str]:
+    if message.vars_ciphertext is None:
+        return []
+    values: list[str] = json.loads(
+        crypto.decrypt_value(
+            session,
+            bytes(message.vars_ciphertext),
+            table=MESSAGES_TABLE,
+            column="vars_ciphertext",
+            row_id=message.id,
+        )
+    )
+    return values
+
+
+def _variable_index(message: Message, name: str) -> int | None:
+    if message.template_key is None:
+        return None
+    names = [v.name for v in cat.template(message.template_key, message.template_version).variables]
+    return names.index(name) if name in names else None
+
+
+def message_variable(session: Session, message: Message, name: str) -> str | None:
+    """One catalogue variable of a queued message (the sender's re-check, FR-MSG-123; worker only,
+    never logged). ``None`` when it has none."""
+    index, values = _variable_index(message, name), _values(session, message)
+    return values[index] if index is not None and index < len(values) else None
+
+
+def set_message_variable(session: Session, message: Message, name: str, value: str) -> None:
+    """Correct one catalogue variable of a queued message before it is sent (FR-MSG-123)."""
+    index, values = _variable_index(message, name), _values(session, message)
+    if index is None or index >= len(values):
+        return
+    values[index] = value
+    blob, _ = crypto.encrypt_value(
+        session,
+        json.dumps(values, ensure_ascii=False),
+        table=MESSAGES_TABLE,
+        column="vars_ciphertext",
+        row_id=message.id,
+    )
+    repo.set_message_vars(session, message.id, blob)
+
+
 @dataclass(frozen=True, slots=True)
 class _Prepared:
     message_id: uuid.UUID
@@ -1753,17 +1798,7 @@ def _prepare(
         return "messaging_not_connected" if account is None else "no_mobile_number"
     template: TemplateMessage | None = None
     if message.kind == "template" and template_row is not None and message.template_key:
-        values: list[str] = []
-        if message.vars_ciphertext is not None:
-            values = json.loads(
-                crypto.decrypt_value(
-                    session,
-                    bytes(message.vars_ciphertext),
-                    table=MESSAGES_TABLE,
-                    column="vars_ciphertext",
-                    row_id=message.id,
-                )
-            )
+        values = _values(session, message)
         buttons = cat.template(message.template_key, message.template_version).buttons
         template = TemplateMessage(
             name=template_row.provider_name,

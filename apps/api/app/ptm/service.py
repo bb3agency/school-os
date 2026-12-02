@@ -1059,6 +1059,48 @@ def invitation_audience(
     )
 
 
+# --- a waiting message's meeting (read by app.messaging.sends.recheck; FR-PTM-039, FR-PTM-040) ---
+
+
+@dataclass(frozen=True, slots=True)
+class SlotForMessage:
+    status: str
+    held_on: dt.date
+    starts_at: dt.time
+
+
+@dataclass(frozen=True, slots=True)
+class MeetingForMessage:
+    status: str
+    held_on: dt.date
+    slot_ids: tuple[uuid.UUID, ...]
+
+
+def slot_for_message(session: Session, slot_id: uuid.UUID) -> SlotForMessage | None:
+    """System read for the sender of a queued invitation: the family's slot and its meeting as
+    they are now. The meeting is share-locked first, so a change waits for the sender's
+    transaction or is seen by it. ``None`` when the slot is gone (its section left the meeting)."""
+    slot = repo.get_slot(session, slot_id)
+    event = repo.get_event(session, slot.ptm_id, share=True) if slot is not None else None
+    slot = repo.get_slot(session, slot_id)  # again: it may have moved while we waited
+    if slot is None or event is None:
+        return None
+    return SlotForMessage(status=event.status, held_on=event.held_on, starts_at=slot.starts_at)
+
+
+def meeting_for_message(session: Session, ptm_id: uuid.UUID) -> MeetingForMessage | None:
+    """System read for the sender of a queued cancellation message: the meeting as it is now
+    (share-locked) and its slots."""
+    event = repo.get_event(session, ptm_id, share=True)
+    if event is None:
+        return None
+    return MeetingForMessage(
+        status=event.status,
+        held_on=event.held_on,
+        slot_ids=tuple(repo.slot_ids_of(session, event.id)),
+    )
+
+
 # --- access report, full export, offboarding ------------------------------------------------------
 
 
@@ -1120,6 +1162,8 @@ __all__ = [
     "READ",
     "InvitationAudience",
     "InvitationItem",
+    "MeetingForMessage",
+    "SlotForMessage",
     "assign_slots",
     "create_event",
     "export_records",
@@ -1128,11 +1172,13 @@ __all__ = [
     "get_section",
     "invitation_audience",
     "list_events",
+    "meeting_for_message",
     "pack_download",
     "pack_state",
     "purge_tenant_data",
     "record_attendance",
     "request_pack",
+    "slot_for_message",
     "slot_times",
     "spread",
     "subject_report",

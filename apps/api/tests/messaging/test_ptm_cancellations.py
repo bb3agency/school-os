@@ -67,6 +67,11 @@ def _invite(api: Any, school: Any, ptm_id: uuid.UUID) -> dict[str, Any]:
     return body
 
 
+def _deliver(school: Any) -> None:
+    """The sender's run: only an invitation that went out makes a family "invited"."""
+    sends.send_due(school.tenant_id, now=S.at(12, days=1))
+
+
 def _cancel(school: Any, ptm_id: uuid.UUID) -> None:
     actor = S.ctx(school, "principal")
     with tenant_session(school.tenant_id, actor.user_id) as db:
@@ -124,6 +129,7 @@ def test_FR_PTM_032_invited_families_are_told_once(
     ptm_id = _meeting(school)
     invited = _invite(api, school, ptm_id)
     assert invited["queued"] >= 1
+    _deliver(school)
     _cancel(school, ptm_id)
     preview_path, send_path = _paths(ptm_id)
     principal = school.people["principal"]
@@ -183,12 +189,13 @@ def test_FR_PTM_032_invited_families_are_told_once(
 
 
 def test_FR_PTM_033_stop_after_the_invitation_is_honoured(
-    send_school: Any, api: Any, admin_engine: Engine
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
 ) -> None:
     school = send_school
     _, guardian, _ = S.opted_guardian(api, school, "notices")
     ptm_id = _meeting(school)
     _invite(api, school, ptm_id)
+    _deliver(school)
     stop = M.opt_in(
         api,
         school.people["office_staff"],
@@ -227,11 +234,12 @@ def test_FR_PTM_034_families_never_invited_are_not_told(
     assert S.message_rows(admin_engine, guardian_id=guardian, purpose="ptm_cancelled") == []
 
 
-def test_FR_PTM_036_stale_preview_is_refused(send_school: Any, api: Any) -> None:
+def test_FR_PTM_036_stale_preview_is_refused(send_school: Any, api: Any, fake_state: Any) -> None:
     school = send_school
     _, guardian, _ = S.opted_guardian(api, school, "notices")
     ptm_id = _meeting(school)
     _invite(api, school, ptm_id)
+    _deliver(school)
     _cancel(school, ptm_id)
     preview_path, send_path = _paths(ptm_id)
     principal = school.people["principal"]

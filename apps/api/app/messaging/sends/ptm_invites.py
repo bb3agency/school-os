@@ -12,7 +12,11 @@ defaults, PO to confirm).
   moves the slot by hand. An inbound STOP is honoured like every message (FR-MSG-010).
 - **Once per slot time (FR-PTM-023).** The dedupe key is ``ptm:<date>:<HHMM>`` per slot and
   guardian: a family is invited once for a time; moving their slot lets the office invite them
-  again for the new time (``already_invited`` otherwise).
+  again for the new time (``already_invited`` otherwise). An invitation that was not sent
+  (``skipped``), or that a sent cancellation message took back, does not count (FR-PTM-040); the
+  next one for that time has ``:2``, ``:3`` at the end of its key.
+- **Still true when it is sent (FR-PTM-039, FR-PTM-040).** An invitation that waited is skipped
+  when the meeting was cancelled or the slot moved (:mod:`app.messaging.sends.recheck`).
 - **Preview, then send (FR-PTM-022).** The preview counts students, guardians and messages, who
   is left out by reason and the estimated Meta cost; no names. Its token is a digest of who gets
   what; the send recomputes it (409 ``preview_stale``). A cancelled meeting (409
@@ -39,6 +43,7 @@ from app.core.errors import Forbidden
 from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
+from app.messaging.sends import recheck
 from app.messaging.sends import repository as repo
 from app.messaging.sends.ptm_invites_schemas import (
     PtmInviteConfirmIn,
@@ -69,13 +74,15 @@ TOKEN_PREFIX: Final = "pi_"  # noqa: S105 - a preview digest prefix, not a secre
 
 def dedupe_key(item: ptm.InvitationItem, held_on: dt.date) -> str:
     """``ptm:<YYYYMMDD>:<HHMM>``: one invitation per slot, guardian and slot time."""
-    return f"ptm:{held_on.strftime('%Y%m%d')}:{item.starts_at.strftime('%H%M')}"
+    return recheck.ptm_time_key(held_on, item.starts_at)
 
 
 @dataclass
 class _Plan:
     audience: ptm.InvitationAudience
     items: list[tuple[ptm.InvitationItem, uuid.UUID]] = field(default_factory=list)
+    # How many invitations (of any status) this slot, guardian and time already have.
+    earlier: Counter[tuple[uuid.UUID, uuid.UUID, str]] = field(default_factory=Counter)
     skipped_students: Counter[str] = field(default_factory=Counter)
     skipped_guardians: Counter[str] = field(default_factory=Counter)
 
@@ -86,9 +93,35 @@ class _Plan:
         parts += [f"g.{k}={v}" for k, v in sorted(self.skipped_guardians.items())]
         return TOKEN_PREFIX + hashlib.sha256("|".join(parts).encode()).hexdigest()[:40]
 
+    def key(self, item: ptm.InvitationItem, guardian_id: uuid.UUID) -> str:
+        base = dedupe_key(item, self.audience.held_on)
+        earlier = self.earlier[item.slot_id, guardian_id, base]
+        return f"{base}:{earlier + 1}" if earlier else base
+
     @property
     def students(self) -> int:
         return len({i.student_id for i, _ in self.items})
+
+
+def _already_invited(session: Session, plan: _Plan) -> set[tuple[uuid.UUID, uuid.UUID, str]]:
+    """(slot, guardian, slot time) with an invitation that still stands: not skipped and not taken
+    back by a cancellation message sent after it (FR-PTM-023, FR-PTM-040). Counts every earlier
+    invitation in ``plan.earlier``."""
+    audience = plan.audience
+    taken_back: dict[uuid.UUID, dt.datetime] = {}
+    for told_guardian, status, queued_at in repo.ptm_cancellations(session, audience.ptm_id):
+        if told_guardian is not None and status in recheck.PTM_WENT_OUT:
+            taken_back[told_guardian] = max(queued_at, taken_back.get(told_guardian, queued_at))
+    sent: set[tuple[uuid.UUID, uuid.UUID, str]] = set()
+    for row in repo.ptm_invitations(session, [i.slot_id for i in audience.items]):
+        if row.guardian_id is None:
+            continue
+        time_key = (row.slot_id, row.guardian_id, recheck.ptm_key_time(row.key))
+        plan.earlier[time_key] += 1
+        back = taken_back.get(row.guardian_id)
+        if row.status != "skipped" and (back is None or row.queued_at > back):
+            sent.add(time_key)
+    return sent
 
 
 def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID, data: PtmInviteIn) -> _Plan:
@@ -105,12 +138,7 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID, data: PtmInvite
         by_student[brief.student_id][brief.guardian_id] = brief.has_phone
     names = students.first_names(session, student_ids)
     current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
-    sent = {
-        (slot, guardian, key)
-        for slot, guardian, key, _, _ in repo.ptm_invitations(
-            session, [i.slot_id for i in audience.items]
-        )
-    }
+    sent = _already_invited(session, plan)
     for item in audience.items:
         guardians = by_student.get(item.student_id, {})
         if not guardians or item.student_id not in names:
@@ -200,7 +228,7 @@ def send(
             student_id=item.student_id,
             source_type=SOURCE_TYPE,
             source_id=item.slot_id,
-            dedupe_key=dedupe_key(item, plan.audience.held_on),
+            dedupe_key=plan.key(item, guardian_id),
             variables={
                 "school_name": school,
                 "child_first_name": names[item.student_id][:40],
@@ -241,11 +269,11 @@ def delivery_log(session: Session, ctx: UserContext, ptm_id: uuid.UUID) -> PtmIn
     rows = repo.ptm_invitations(session, audience.all_slot_ids)
     total: Counter[str] = Counter()
     per: dict[uuid.UUID, Counter[str]] = defaultdict(Counter)
-    for slot, _, _, status, _ in rows:
-        total[status] += 1
-        section = section_of.get(slot)
+    for row in rows:
+        total[row.status] += 1
+        section = section_of.get(row.slot_id)
         if section is not None:
-            per[section][status] += 1
+            per[section][row.status] += 1
     return PtmInviteLogOut(
         total=sum(total.values()),
         statuses=dict(total),
@@ -253,7 +281,7 @@ def delivery_log(session: Session, ctx: UserContext, ptm_id: uuid.UUID) -> PtmIn
             PtmInviteSectionLogOut(section_id=s, statuses=dict(per.get(s, Counter())))
             for s in audience.section_ids
         ],
-        last_queued_at=max((q for *_, q in rows), default=None),
+        last_queued_at=max((row.queued_at for row in rows), default=None),
     )
 
 

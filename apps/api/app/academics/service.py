@@ -1505,6 +1505,13 @@ def late_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
     return repo.students_with_status(session, on_date, "late")
 
 
+def day_status(session: Session, student_id: uuid.UUID, on_date: dt.date) -> str | None:
+    """One student's attendance mark of one day as it is now (``None`` without one). System read
+    for the sender of an absence or late message about that student (FR-MSG-122)."""
+    marks = repo.student_marks(session, [student_id], since=on_date)
+    return next((status for _, day, status in marks if day == on_date), None)
+
+
 def mark_sections(
     session: Session, on_date: dt.date, student_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:
