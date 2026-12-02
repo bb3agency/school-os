@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import { formatCount, formatInr } from "@/lib/format";
 import {
   SEND,
@@ -228,15 +229,17 @@ export function FeeRemindersDialog({
       errorNamespace="messaging"
       submit={(_, idempotencyKey) => {
         if (!selection || !preview) throw new Error("no preview");
-        return unwrap(
-          api.POST("/api/v1/fees/reminders", {
-            headers: { "Idempotency-Key": idempotencyKey },
-            body: {
-              ...selection,
-              include_earlier_years: earlier,
-              preview_token: preview.preview_token,
-            },
-          }),
+        return untilAnswered(() =>
+          unwrap(
+            api.POST("/api/v1/fees/reminders", {
+              headers: { "Idempotency-Key": idempotencyKey },
+              body: {
+                ...selection,
+                include_earlier_years: earlier,
+                preview_token: preview.preview_token,
+              },
+            }),
+          ),
         );
       }}
       renderResult={(result: FeeRemindersSent, close) => (

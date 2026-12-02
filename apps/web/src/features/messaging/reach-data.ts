@@ -2,6 +2,7 @@
 
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import type { Loadable } from "@/lib/loadable";
 import type { Category } from "./data";
 
@@ -119,11 +120,13 @@ export function sendClosure(
   body: ClosureInput & { preview_token: string },
   idempotencyKey: string,
 ): Promise<Closure> {
-  return unwrap(
-    api.POST("/api/v1/messaging/closures", {
-      body,
-      headers: { "Idempotency-Key": idempotencyKey },
-    }),
+  return untilAnswered(() =>
+    unwrap(
+      api.POST("/api/v1/messaging/closures", {
+        body,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+    ),
   );
 }
 
@@ -146,12 +149,14 @@ export function sendReopening(
   body: S["ClosureReopeningConfirmIn"],
   idempotencyKey: string,
 ): Promise<ClosureReopening> {
-  return unwrap(
-    api.POST("/api/v1/messaging/closures/{closure_id}/reopening", {
-      params: { path: { closure_id: closureId } },
-      body,
-      headers: { "Idempotency-Key": idempotencyKey },
-    }),
+  return untilAnswered(() =>
+    unwrap(
+      api.POST("/api/v1/messaging/closures/{closure_id}/reopening", {
+        params: { path: { closure_id: closureId } },
+        body,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+    ),
   );
 }
 

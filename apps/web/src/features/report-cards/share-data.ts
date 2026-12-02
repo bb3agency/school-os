@@ -2,6 +2,7 @@
 
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import type { Loadable } from "@/lib/loadable";
 import { ifMatch, RC_KEYS } from "./data";
 
@@ -114,11 +115,13 @@ export function sendMessages(
   previewToken: string,
   idempotencyKey: string,
 ): Promise<MessagesSent> {
-  return unwrap(
-    api.POST("/api/v1/report-card-batches/{batch_id}/parent-messages", {
-      params: { path: { batch_id: batchId } },
-      headers: { "Idempotency-Key": idempotencyKey },
-      body: { preview_token: previewToken },
-    }),
+  return untilAnswered(() =>
+    unwrap(
+      api.POST("/api/v1/report-card-batches/{batch_id}/parent-messages", {
+        params: { path: { batch_id: batchId } },
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: { preview_token: previewToken },
+      }),
+    ),
   );
 }

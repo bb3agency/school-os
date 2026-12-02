@@ -3,6 +3,7 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { useStructureLists, useYearSections } from "@/features/academic-structure/data";
 import { unwrap, useApiQuery, useBffClient, ApiError } from "@/lib/bff/query";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import type { Loadable } from "@/lib/loadable";
 import * as z from "@/lib/zod";
 
@@ -354,15 +355,17 @@ export function sendInvites(
   sectionIds: readonly string[] | null,
   key: string,
 ): Promise<InviteResult> {
-  return unwrap(
-    api.POST("/api/v1/ptm-events/{ptm_id}/invitations", {
-      params: { path: { ptm_id: id } },
-      headers: { "Idempotency-Key": key },
-      body: {
-        preview_token: preview.preview_token,
-        ...(sectionIds ? { section_ids: [...sectionIds] } : {}),
-      },
-    }),
+  return untilAnswered(() =>
+    unwrap(
+      api.POST("/api/v1/ptm-events/{ptm_id}/invitations", {
+        params: { path: { ptm_id: id } },
+        headers: { "Idempotency-Key": key },
+        body: {
+          preview_token: preview.preview_token,
+          ...(sectionIds ? { section_ids: [...sectionIds] } : {}),
+        },
+      }),
+    ),
   );
 }
 
@@ -380,12 +383,14 @@ export function sendCancellation(
   preview: CancellationPreview,
   key: string,
 ): Promise<CancellationResult> {
-  return unwrap(
-    api.POST("/api/v1/ptm-events/{ptm_id}/cancellation-message", {
-      params: { path: { ptm_id: id } },
-      headers: { "Idempotency-Key": key },
-      body: { preview_token: preview.preview_token },
-    }),
+  return untilAnswered(() =>
+    unwrap(
+      api.POST("/api/v1/ptm-events/{ptm_id}/cancellation-message", {
+        params: { path: { ptm_id: id } },
+        headers: { "Idempotency-Key": key },
+        body: { preview_token: preview.preview_token },
+      }),
+    ),
   );
 }
 
