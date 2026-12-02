@@ -11,6 +11,7 @@ import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { cn } from "@/lib/cn";
 import {
   messageAnchor,
+  displayText,
   outcomeOf,
   parseSource,
   quoteFromSnippet,
@@ -362,9 +363,15 @@ function AssistantMessage({ turn, handlers }: { turn: TurnModel; handlers: TurnH
           </Alert>
         ) : null}
         {outcome === "refused" ? (
-          <Alert tone="info" title={t("refused.title")}>
-            {t("refused.body")}
-          </Alert>
+          state.text !== "" ? (
+            // The API's own fixed reply (never model prose): why a "remember that ..." was not
+            // saved (memory off or full, not your own work context, no check now; ADR-0034).
+            <Alert tone="info">{displayText(state.text)}</Alert>
+          ) : (
+            <Alert tone="info" title={t("refused.title")}>
+              {t("refused.body")}
+            </Alert>
+          )
         ) : null}
         {outcome === "error" && state.phase === "done" ? (
           <Alert tone="danger" title={t("failedAnswer.title")}>

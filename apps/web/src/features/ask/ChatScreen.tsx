@@ -580,7 +580,9 @@ function liveAnnouncement(
       if (outcomeOf(state) === "error") return [t("status.failed")];
       // The checked answer is read once, as plain text (never each streamed word).
       const known = new Set(state.citations.map((c) => c.index));
-      const answer = outcomeOf(state) === "answered" ? toPlainText(state.text, known, false) : "";
+      const outcome = outcomeOf(state);
+      const spoken = outcome === "answered" || outcome === "refused";
+      const answer = spoken ? toPlainText(state.text, known, false) : "";
       return answer ? [t("status.done"), answer] : [t("status.done")];
     }
     case "stopped":
