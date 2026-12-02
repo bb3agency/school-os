@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Accepted (lead, 2026-11-16; wave F12, lead decision D95, PO to confirm)**. Not applied in any environment: the Terraform is off until `auth_events_url` is set |
+| Status | **Accepted (lead, 2026-11-16; wave F12, lead decision D95, PO to confirm)**. Not applied in any environment: the Terraform is off until `auth_events_url` is set · Superseded by [ADR-0080](ADR-0080-own-accounts-and-sign-in.md) |
 | Date | 2026-11-16 |
 | Deciders | Lead engineer (wave F12, agent A) |
 | Amends / supersedes | Amends [ADR-0075](ADR-0075-login-protection.md) decision 4 (resets now audited) and its follow-up "lockout notifications"; refines [ADR-0012](ADR-0012-managed-oidc-identity.md) and [ADR-0018](ADR-0018-mfa-and-step-up-with-cognito.md) (a second Cognito Lambda); extends [ADR-0047](ADR-0047-routing-public-requests-and-webhooks-to-a-school.md) decision 4 (a new webhook provider `cognito`) |

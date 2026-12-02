@@ -3622,6 +3622,16 @@ Eight synthetic schools were run for a year through the operator API with the be
 | FR-PYR-010 | Deactivating an operator MUST release their open tickets, and a ticket MUST show its assignee's name to operators. Somebody who was deactivated MUST be invitable again with the same email, with their roles granted anew (the two-person waiting period starts again). *(Lead decision D111, PO to confirm.)* | T |
 | FR-PYR-011 | The next invoice a school is shown MUST be one that does not exist yet: a coming period whose invoice was already issued is in the school's invoice list, and the period after it is the next. A trial MUST be extended to a day still to come. | T |
 
+### 3.114 Accounts, passwords, two-step sign-in and sessions in the API (FR-ACC-001..029) (wave I1-1; ADR-0080, lead decision D112)
+
+### 3.115 Sign-in pages and "Your account" (FR-ACC-030..049) (wave I1-2; ADR-0080, lead decision D112)
+
+### 3.116 Running our own sign-in: roles, secrets, hosts (FR-ACC-050..059) (wave I1-3; ADR-0080, lead decision D112)
+
+### 3.117 Creating and looking after people (FR-ACC-060..079) (wave I1-4; ADR-0080, lead decision D112)
+
+### 3.118 Operators, break-glass hand-over and the first operator (FR-ACC-080..094) (wave I1-5; ADR-0080, lead decision D112)
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

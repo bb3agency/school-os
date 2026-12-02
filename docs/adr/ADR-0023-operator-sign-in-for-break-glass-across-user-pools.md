@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted · Amended by [ADR-0080](ADR-0080-own-accounts-and-sign-in.md) (how the operator signs in) |
 | Date | 2026-09-27 |
 | Deciders | Product owner (accepted 2026-09-27) |
 | Amends / supersedes | Would amend [ADR-0012](ADR-0012-managed-oidc-identity.md), [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (definer allowlist: `core.resolve_login`, `core.find_user_id_by_subject`, `core.create_user_for_invite` gain an issuer) and [ADR-0018](ADR-0018-mfa-and-step-up-with-cognito.md) (a third app client) once accepted |
