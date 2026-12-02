@@ -42,7 +42,6 @@ variables {
   billing_supplier_gstin      = "37ABCDE1234F1Z5"
   app_domain                  = "app.example.test"
   admin_domain                = "admin.example.test"
-  cognito_domain_prefix       = "sos-test-prod"
   alarm_emails                = ["oncall@example.test"]
   state_bucket_arn            = "arn:aws:s3:::sos-tfstate-111122223333"
   state_kms_key_arn           = "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000009"
@@ -138,22 +137,30 @@ run "containers_hardened" {
   }
 }
 
-run "identity_controls" {
+# ADR-0080, FR-ACC-050..052: the api alone holds the signing keys of our own sign-in, and the secrets have
+# a copy in Hyderabad under a key that opens neither the database backups nor the files.
+run "sign_in_secrets" {
   command = plan
 
   assert {
-    condition     = module.platform.security_posture.cognito["platform"].mfa == "ON"
-    error_message = "Platform operators must always use MFA."
+    condition = length(setsubtract(
+      ["SOS_AUTH_DATABASE_URL", "SOS_AUTH_SECRET", "SOS_AUTH_SIGNING_KEYS", "SOS_SUPPORT_ASSERTION_KEYS"],
+      [for s in module.platform.security_posture.api_container.secrets : s.name],
+    )) == 0
+    error_message = "The api reads the sign-in secrets from Secrets Manager."
   }
 
   assert {
-    condition     = module.platform.security_posture.cognito["tenant"].min_password >= 12
-    error_message = "Password minimum length is 12."
+    condition = alltrue([
+      for c in [module.platform.security_posture.web_container, module.platform.security_posture.worker_container, module.platform.security_posture.worker_pdf_container, module.platform.security_posture.beat_container, module.platform.security_posture.migrate_container] :
+      length(setintersection(["SOS_AUTH_SIGNING_KEYS", "SOS_SUPPORT_ASSERTION_KEYS"], [for s in c.secrets : s.name])) == 0
+    ])
+    error_message = "No other container can sign a token or an assertion."
   }
 
   assert {
-    condition     = module.platform.security_posture.cognito["tenant"].refresh_rotation == "ENABLED" && module.platform.security_posture.cognito["tenant"].access_token_min <= 10
-    error_message = "Refresh token rotation on; access tokens <= 10 minutes."
+    condition     = contains(keys(module.kms_dr.key_arns), "secrets")
+    error_message = "The second copy has its own CMK in ap-south-2."
   }
 }
 

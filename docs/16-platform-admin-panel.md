@@ -60,7 +60,7 @@ Operators are SchoolOS staff, not school users. One person may hold several role
 | API routes | `/api/v1/platform/*` with `require_platform("platform.<…>")`; heartbeat `POST /api/v1/fleet/heartbeat` with `require_fleet_signature()` |
 | DB access | `core.db.platform_session()` as `sos_platform` (`SOS_PLATFORM_DATABASE_URL`). Exceptions (ADR-0013 Amendment A10): `tenant_session()` for school-chain audit events (§16), the school-side routes (§8.3) and the daily active-user count (§11); `app.tenancy.service` wrappers for the definer functions |
 | Web | Next.js route group `app/[locale]/platform/*`, served at `/platform/*` (no URL carries a locale, ADR-0036 note); production host `admin.<domain>`; own `__Host-sos_platform_session` cookie; BFF handlers mirror API paths |
-| Identity | Separate OIDC client (`SOS_PLATFORM_OIDC_ISSUER`, `SOS_PLATFORM_OIDC_AUDIENCE`; web `PLATFORM_OIDC_CLIENT_ID/SECRET`); reference setup: a separate Cognito user pool with MFA ON and the `sos:mfa` claim (ADR-0018); MFA mandatory for every operator |
+| Identity | Separate operator accounts with their own issuer (`SOS_AUTH_OPERATOR_ISSUER`) and sign-in page (ADR-0080); two-step sign-in mandatory for every operator (claim `sos:mfa`) |
 | Jobs | Shared `worker`/`beat`; progress in `platform.job_runs` |
 | Dedicated hosts | Routers and web route group not mounted; platform beat schedules not registered |
 
@@ -1292,9 +1292,9 @@ Full steps live in the ops runbook (11 §8, R10). Outline:
 ### 13.2 Build
 1. **Panel:** Provision school → Dedicated (step-up). Creates the deployment (`provisioning`), subscription, billing account, tenant ID and heartbeat key; shows the key **once**.
 2. **Terraform:** `infra/terraform/envs/dedicated-template` with one tfvars file and one backend config per school, using module `dedicated_host`: EC2 in ap-south-1 (encrypted EBS, IMDSv2 only, no SSH, SSM agent), security group allowing only 80/443 inbound, host KMS key, files bucket and backup bucket (ap-south-2) encrypted with that key, instance role limited to those buckets, keys and its Secrets Manager secrets, CloudWatch log group (400 days).
-3. **Secrets:** database passwords, `SOS_SERVICE_TOKEN_KEY`, `SESSION_SECRET`, OIDC client secret and the heartbeat key into AWS Secrets Manager under `schoolos/<tenant_code>/`.
+3. **Secrets:** database passwords, `SOS_SERVICE_TOKEN_KEY`, `SESSION_SECRET` and the heartbeat key into AWS Secrets Manager under `sos/dedicated/<code>/`, and the host's sign-in secret with its sealed copy (docs/10 §11.4).
 4. **Host bootstrap** (SSM document): apply the OS hardening baseline (SEC-030), install the container runtime, pull images **by digest**, write `deploy/dedicated/compose.yaml` with `SOS_DEPLOYMENT_MODE=dedicated`, run `infra/db/bootstrap.sql`, run the `migrate` service, then provision the tenant with the chosen tenant ID and create the owner invite. The host-side command is `python -m app.platform.provision_dedicated` (docs/10 §15; `deploy/dedicated/README.md`, Provisioning step 6).
-5. **Identity:** create the deployment's OIDC app client with callback URLs on its host name(s) (§19, Q4).
+5. **Identity:** nothing to create: the host has its own accounts (ADR-0080). To allow break-glass access, its sign-in secret holds the control plane's public keys (docs/10 §11.4).
 6. **DNS and TLS:** default host name, and the school's CNAME for the custom domain; Caddy obtains certificates via ACME; HSTS on.
 7. **Backups:** enable WAL-G archiving and nightly base backup + `pg_dump` to the ap-south-2 bucket; **run a restore test** to a scratch host before go-live.
 

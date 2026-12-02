@@ -106,9 +106,20 @@ variable "waf_rate_limit_per_5min" {
 }
 
 variable "waf_auth_rate_limit_per_5min" {
-  description = "Stricter per-IP limit for authentication paths (/bff/auth/)."
+  description = "Stricter per-IP limit for authentication paths (/bff/auth/), every method."
   type        = number
   default     = 300
+}
+
+variable "waf_sign_in_rate_limit_per_5min" {
+  description = "Per-IP limit for POSTs under waf_auth_path_prefix: passwords, codes, forgotten-password requests and links (ADR-0080, FR-ACC-054). Two or three per sign-in."
+  type        = number
+  default     = 150
+
+  validation {
+    condition     = var.waf_sign_in_rate_limit_per_5min >= 10 && var.waf_sign_in_rate_limit_per_5min <= var.waf_auth_rate_limit_per_5min
+    error_message = "waf_sign_in_rate_limit_per_5min must be at least 10 (WAF minimum) and at most waf_auth_rate_limit_per_5min, which counts the same requests."
+  }
 }
 
 variable "waf_auth_path_prefix" {

@@ -21,3 +21,8 @@ output "all_secret_arns" {
     [for v in aws_secretsmanager_secret.operator : v.arn],
   )
 }
+
+output "replicated" {
+  description = "Names of the operator secrets that have a copy in the second region."
+  value       = [for k in keys(var.operator_secrets) : k if contains(try(var.replica.secrets, []), k)]
+}

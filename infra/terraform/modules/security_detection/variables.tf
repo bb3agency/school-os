@@ -28,7 +28,7 @@ variable "guardduty_features" {
       S3_DATA_EVENTS          S3 Protection (object-level API anomalies on every bucket in the region)
       EBS_MALWARE_PROTECTION  GuardDuty-initiated malware scans of EC2 volumes (dedicated-tier hosts)
       RDS_LOGIN_EVENTS        RDS Protection (login anomalies; supported engines only)
-      LAMBDA_NETWORK_LOGS     Lambda Protection (Cognito pre-token Lambda)
+      LAMBDA_NETWORK_LOGS     Lambda Protection (no Lambda runs today; on in case one is added)
       RUNTIME_MONITORING      Runtime Monitoring (agent; see guardduty_runtime_agent_management)
       EKS_AUDIT_LOGS          EKS audit logs (SchoolOS runs no EKS; keep false)
   EOT

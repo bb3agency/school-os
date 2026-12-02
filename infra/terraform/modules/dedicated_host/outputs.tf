@@ -38,6 +38,11 @@ output "operator_secret_arn" {
   value       = aws_secretsmanager_secret.operator.arn
 }
 
+output "auth_secret_arn" {
+  description = "ARN of the sign-in secret (ADR-0080): set it with put-secret-value and the file python -m app.identity.make_keys dedicated writes."
+  value       = aws_secretsmanager_secret.auth.arn
+}
+
 output "audit_signing_key_arn" {
   description = "Asymmetric KMS key that signs this school's audit archives (SOS_AUDIT_SIGNING_KEY_ARN)."
   value       = module.audit_signing_key.key_arns["audit-signing"]

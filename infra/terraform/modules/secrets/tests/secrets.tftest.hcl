@@ -22,7 +22,7 @@ run "db_roles_match_bootstrap_sql" {
   command = plan
 
   assert {
-    condition     = toset([for s in aws_secretsmanager_secret.db : s.tags["db_role"]]) == toset(["sos_app", "sos_migrator", "sos_platform", "sos_readonly"])
+    condition     = toset([for s in aws_secretsmanager_secret.db : s.tags["db_role"]]) == toset(["sos_app", "sos_auth", "sos_migrator", "sos_platform", "sos_readonly"])
     error_message = "Secrets exist for every login role in infra/db/bootstrap.sql."
   }
 
@@ -52,4 +52,48 @@ run "values_never_in_state" {
     ))
     error_message = "All secrets encrypted with the CMK."
   }
+}
+
+# FR-ACC-052: the sign-in secret outlives a lost region; no other secret is copied.
+run "named_secrets_have_a_copy_in_hyderabad" {
+  command = apply # the copy's status is only known after it
+
+  variables {
+    operator_secrets = {
+      anthropic_api_key = "Anthropic API key"
+      auth_secret       = "Sign-in secret"
+    }
+    replica = {
+      region      = "ap-south-2"
+      kms_key_arn = "arn:aws:kms:ap-south-2:111122223333:key/00000000-0000-0000-0000-000000000002"
+      secrets     = ["auth_secret"]
+    }
+  }
+
+  assert {
+    condition = (
+      one(aws_secretsmanager_secret.operator["auth_secret"].replica).region == "ap-south-2"
+      && one(aws_secretsmanager_secret.operator["auth_secret"].replica).kms_key_id == var.replica.kms_key_arn
+    )
+    error_message = "A named secret is replicated to the second region under that region's CMK."
+  }
+
+  assert {
+    condition     = output.replicated == ["auth_secret"]
+    error_message = "Only the named secrets are replicated."
+  }
+}
+
+run "secrets_never_leave_india" {
+  command = plan
+
+  variables {
+    replica = {
+      region      = "us-east-1"
+      kms_key_arn = "arn:aws:kms:us-east-1:111122223333:key/00000000-0000-0000-0000-000000000002"
+      secrets     = []
+    }
+  }
+
+  expect_failures = [var.replica]
 }
