@@ -129,7 +129,7 @@ export function SignInForm({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          maxLength={320}
+          maxLength={254}
           className="[&_input]:min-h-11"
           required
         />
@@ -139,7 +139,7 @@ export function SignInForm({
           error={form.errors.password}
           name="password"
           autoComplete="current-password"
-          maxLength={1024}
+          maxLength={512}
           required
         />
         <SubmitButton pending={form.pending}>{t("submit")}</SubmitButton>
@@ -260,7 +260,7 @@ export function ForgotPasswordForm({ realm }: { realm: Realm }) {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          maxLength={320}
+          maxLength={254}
           className="[&_input]:min-h-11"
           required
         />

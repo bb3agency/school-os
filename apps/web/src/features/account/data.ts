@@ -93,4 +93,4 @@ export const emailSchema = z.object({
     .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "invalidEmail"),
 });
 
-export const codeSchema = z.object({ code: z.string().trim().min(1, "required") });
+export const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "sixDigits") });

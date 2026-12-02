@@ -136,7 +136,7 @@ function SignInDetails({ kind, account }: { kind: AccountKind; account: AccountS
                     error={errors.current_password}
                     name="current_password"
                     autoComplete="current-password"
-                    maxLength={1024}
+                    maxLength={512}
                     required
                   />
                 }

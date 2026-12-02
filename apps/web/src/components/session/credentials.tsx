@@ -96,7 +96,7 @@ export function NewPasswordFields({
         name="new_password"
         autoComplete="new-password"
         advice
-        maxLength={1024}
+        maxLength={512}
         required
       />
       <PasswordInput
@@ -104,7 +104,7 @@ export function NewPasswordFields({
         error={errors.repeat}
         name="repeat"
         autoComplete="new-password"
-        maxLength={1024}
+        maxLength={512}
         required
       />
     </>

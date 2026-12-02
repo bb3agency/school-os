@@ -120,7 +120,7 @@ async function readBody(request: Request): Promise<Body> {
   return body && typeof body === "object" ? (body as Body) : {};
 }
 
-function text(body: Body, field: string, max = 1024): string {
+function text(body: Body, field: string, max = MAX_PASSWORD): string {
   const value = body[field];
   return typeof value === "string" && value.length <= max ? value : "";
 }
@@ -129,8 +129,15 @@ function realmOf(value: unknown): Realm {
   return value === "operator" ? "operator" : "staff";
 }
 
-/** What an API refusal or outage means for the person. Never echoes the API's own text. */
-export function refusalOf(error: unknown): Refusal {
+/** The longest password the API takes (`SignInIn`); the boxes stop there too. */
+const MAX_PASSWORD = 512;
+
+/**
+ * What an API refusal or outage means for the person. Never echoes the API's own text.
+ * `impossible`: what a value the API cannot even read (422: too long, odd characters) counts as,
+ * so that it is answered like any other wrong one.
+ */
+export function refusalOf(error: unknown, impossible?: string): Refusal {
   if (error instanceof AuthApiError) {
     if (error.status === 429) {
       return { status: 429, code: "too_many_attempts", retryAfterS: error.retryAfterS };
@@ -138,6 +145,9 @@ export function refusalOf(error: unknown): Refusal {
     if (error.code === "ticket_invalid") return { status: 401, code: "signin_expired" };
     if (error.code in TITLES) {
       return { status: error.status, code: error.code, reasons: error.reasons };
+    }
+    if (error.status === 422 && impossible) {
+      return { status: impossible === "link_invalid" ? 404 : 401, code: impossible };
     }
   }
   return { status: 503, code: "signin_unavailable" };
@@ -225,8 +235,12 @@ class Attempt {
   }
 
   /** An API refusal: logged without personal data, and counted when it was a guess. */
-  async refuse(realm: Realm, error: unknown, page?: string, next?: string): Promise<Response> {
-    const refusal = refusalOf(error);
+  async refuse(
+    realm: Realm,
+    error: unknown,
+    { page, next, impossible }: { page?: string; next?: string; impossible?: string } = {},
+  ): Promise<Response> {
+    const refusal = refusalOf(error, impossible);
     let delay = 0;
     if (GUESSES.has(refusal.code)) delay = await this.runtime.authLimiter.fail(this.hash);
     if (refusal.code !== "password_not_allowed") {
@@ -350,7 +364,7 @@ export async function handleSignIn(request: Request, runtime: AuthRuntime) {
   if (stopped) return stopped;
   const next = safeNext(text(body, "next", 2048), realm);
   try {
-    const identifier = text(body, "identifier", 320).trim();
+    const identifier = text(body, "identifier", 254).trim();
     const password = text(body, "password");
     // An empty field never reaches the API, and is answered like any other wrong pair.
     if (!identifier || !password) throw new AuthApiError(401, "invalid_credentials", 0, []);
@@ -358,10 +372,7 @@ export async function handleSignIn(request: Request, runtime: AuthRuntime) {
     const done = await attempt.advance(realm, result, next);
     return attempt.go(done.next, done.cookies);
   } catch (error) {
-    // A value the API finds impossible (too long, odd characters) is simply a wrong one.
-    const wrong = error instanceof AuthApiError && error.status === 422;
-    const cause = wrong ? new AuthApiError(401, "invalid_credentials", 0, []) : error;
-    return attempt.refuse(realm, cause, undefined, next);
+    return attempt.refuse(realm, error, { next, impossible: "invalid_credentials" });
   }
 }
 
@@ -383,7 +394,9 @@ async function ticketStep(
   try {
     return await work(attempt, step, body);
   } catch (error) {
-    return attempt.refuse(realm, error, stepPath(realm, status));
+    const impossible =
+      status === "password_change_required" ? "password_not_allowed" : "invalid_code";
+    return attempt.refuse(realm, error, { page: stepPath(realm, status), impossible });
   }
 }
 
@@ -395,7 +408,7 @@ export function cleanCode(value: string): string {
 /** POST /bff/auth/mfa {realm, code}: six digits from the app, or a recovery code. */
 export function handleMfa(request: Request, runtime: AuthRuntime) {
   return ticketStep(request, runtime, "mfa_required", async (attempt, step, body) => {
-    const code = cleanCode(text(body, "code", 64));
+    const code = cleanCode(text(body, "code", 40));
     if (!code) throw new AuthApiError(401, "invalid_code", 0, []);
     const result = await runtime.authApi.mfa(request, step.ticket, code);
     const done = await attempt.advance(step.realm, result, step.next);
@@ -417,7 +430,7 @@ export function handleMfaSetup(request: Request, runtime: AuthRuntime) {
  */
 export function handleMfaSetupConfirm(request: Request, runtime: AuthRuntime) {
   return ticketStep(request, runtime, "mfa_setup_required", async (attempt, step, body) => {
-    const code = cleanCode(text(body, "code", 64));
+    const code = cleanCode(text(body, "code", 40));
     if (!code) throw new AuthApiError(401, "invalid_code", 0, []);
     const confirmed = await runtime.authApi.mfaSetupConfirm(request, step.ticket, code);
     const done = await attempt
@@ -448,7 +461,7 @@ export async function handleForgotPassword(request: Request, runtime: AuthRuntim
   if (kindDisabled(runtime, realm)) return platformDisabled(attempt.requestId);
   const stopped = await attempt.guard(realm);
   if (stopped) return stopped;
-  const identifier = text(body, "identifier", 320).trim();
+  const identifier = text(body, "identifier", 254).trim();
   try {
     if (identifier) await runtime.authApi.forgotPassword(request, realm, identifier);
   } catch (error) {
@@ -472,7 +485,8 @@ export async function handleLinkInspect(request: Request, runtime: AuthRuntime) 
   const stopped = await attempt.guard("staff");
   if (stopped) return stopped;
   const secure = runtime.config.secureCookies;
-  const token = text(body, "token", 512) || attempt.link()?.token;
+  // A token from the address (even a nonsense one) is the link meant; without one, the cookie's.
+  const token = "token" in body ? text(body, "token", 100) : attempt.link()?.token;
   if (!token) return refusalResponse(attempt.requestId, { status: 404, code: "link_invalid" });
   try {
     const info = await runtime.authApi.inspectLink(request, token);
@@ -497,8 +511,9 @@ export async function handleLinkInspect(request: Request, runtime: AuthRuntime) 
       },
     );
   } catch (error) {
-    const response = await attempt.refuse("staff", error);
-    if (refusalOf(error).code === "link_invalid") {
+    const impossible = "link_invalid";
+    const response = await attempt.refuse("staff", error, { impossible });
+    if (refusalOf(error, impossible).code === impossible) {
       response.headers.append("Set-Cookie", attempt.clear("link"));
     }
     return response;
@@ -526,7 +541,7 @@ export async function handleLinkRedeem(request: Request, runtime: AuthRuntime) {
     const done = await attempt.advance(realm, result, DEFAULT_NEXT[realm]);
     return attempt.go(done.next, [...done.cookies, used]);
   } catch (error) {
-    return attempt.refuse(realm, error);
+    return attempt.refuse(realm, error, { impossible: "password_not_allowed" });
   }
 }
 
@@ -590,7 +605,7 @@ export async function handleStepUp(request: Request, runtime: AuthRuntime, kind:
       request,
       stored.tokens.accessToken,
       text(body, "password"),
-      cleanCode(text(body, "code", 64)) || null,
+      cleanCode(text(body, "code", 40)) || null,
     );
     if (tokens.subject !== session.subject) throw new SessionEndedError("subject_changed");
     // A new session id after every step-up (session fixation defence). The old one ends only
@@ -624,7 +639,7 @@ export async function handleStepUp(request: Request, runtime: AuthRuntime, kind:
         detail: "Your session has ended. Sign in again.",
       });
     }
-    const refusal = refusalOf(error);
+    const refusal = refusalOf(error, body.code ? "invalid_code" : "invalid_credentials");
     if (refusal.code === "code_required") return refusalResponse(requestId, refusal);
     const guessed = GUESSES.has(refusal.code);
     const delay = guessed

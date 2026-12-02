@@ -11,7 +11,7 @@ import { goTo, postSignIn, signInProblem, type Realm } from "./client";
 import { SignInAlert, StartAgain, SubmitButton } from "./forms";
 import { SignInHeading } from "./SignInShell";
 
-const codeSchema = z.object({ code: z.string().trim().min(1, "required") });
+const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "sixDigits") });
 
 /** /sign-in/set-up-two-step: the person's role needs it, so sign-in goes on after it. */
 export function SetUpTwoStep({ realm }: { realm: Realm }) {

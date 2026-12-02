@@ -147,7 +147,7 @@ export function StepUpForm({
         error={form.errors.password}
         name="password"
         autoComplete="current-password"
-        maxLength={1024}
+        maxLength={512}
         required
       />
       {askCode ? (

@@ -3730,7 +3730,8 @@
     "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
     "failedCheck": "A drill with a failed check is recorded as failed.",
     "chooseStudent": "విద్యార్థి కోసం వెతికి, జాబితా నుండి ఒకరిని ఎంచుకోండి.",
-    "passwordsDiffer": "రెండు పాస్‌వర్డ్‌లు వేరుగా ఉన్నాయి. రెండు పెట్టెల్లో ఒకటే టైప్ చేయండి."
+    "passwordsDiffer": "రెండు పాస్‌వర్డ్‌లు వేరుగా ఉన్నాయి. రెండు పెట్టెల్లో ఒకటే టైప్ చేయండి.",
+    "sixDigits": "ఆరు అంకెలూ టైప్ చేయండి."
   },
   "support": {
     "piiWarningTitle": "విద్యార్థుల వ్యక్తిగత వివరాలు చేర్చవద్దు",

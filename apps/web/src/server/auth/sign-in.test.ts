@@ -322,6 +322,18 @@ describe("the steps of a sign-in", () => {
     expect(h.jar.has(STEP)).toBe(false);
   });
 
+  it("a code, password or link the API cannot even read is a wrong one, not an outage", async () => {
+    const unreadable = () => h.auth.problem(422, "validation_error");
+    await signIn({ ...clerk, askCode: true });
+    h.auth.script("mfa", unreadable);
+    const code = await send(handleMfa, "mfa", { realm: "staff", code: "x" });
+    expect(code.body.code).toBe("invalid_code");
+    h.auth.script("links/inspect", unreadable);
+    const link = await send(handleLinkInspect, "links/inspect", { token: "x" });
+    expect(link.body.code).toBe("link_invalid");
+    expect(link.response.status).toBe(404);
+  });
+
   it("FR-ACC-034: set-up shows the key and the QR, then the recovery codes once, then goes on", async () => {
     const { body } = await signIn({ ...clerk, first: ["mfa_setup_required"] }, { next: "/audit" });
     expect(body.next).toBe("/sign-in/set-up-two-step");

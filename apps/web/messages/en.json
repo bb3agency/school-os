@@ -3730,7 +3730,8 @@
     "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
     "failedCheck": "A drill with a failed check is recorded as failed.",
     "chooseStudent": "Search for the student and choose one from the list.",
-    "passwordsDiffer": "The two passwords are different. Type the same one in both boxes."
+    "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
+    "sixDigits": "Type all six digits."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
