@@ -10,7 +10,8 @@ route declares. It
 3. maps the token subject to an active ``platform.operators`` row (an invited operator is
    activated on first MFA sign-in; unknown or deactivated -> 403, counted as a failed sign-in);
 4. checks the permission against the role matrix in ``permissions.yaml`` (403);
-5. requires step-up (MFA within 5 minutes) for permissions marked step_up (428).
+5. requires step-up (MFA within 5 minutes) when the permission that admits the operator is
+   marked step_up (428): with ``any_of``, the first listed permission they hold (FR-IAM-035).
 
 The dependency object carries ``sos_permission`` so the route-enumeration test recognises it.
 """
@@ -112,13 +113,20 @@ class RequirePlatform:
         self.sos_permission = permission
         self.sos_any_of = any_of
         self.sos_scope = None
-        # None = follow the catalog; an explicit False is only used on read routes that
-        # docs/16 §8 lists without the step-up marker.
-        self.step_up = step_up if step_up is not None else cat.permissions[permission].step_up
+        # None = follow the catalog for the permission that admits the operator; an explicit
+        # False is only used on read routes that docs/16 §8 lists without the step-up marker.
+        self.step_up_keys = frozenset(
+            k for k in keys if (cat.permissions[k].step_up if step_up is None else step_up)
+        )
+        self.step_up = permission in self.step_up_keys
         self.sos_step_up = self.step_up
 
     def __repr__(self) -> str:
         return f"require_platform({self.sos_permission!r}, step_up={self.step_up})"
+
+    def admitting(self, held: frozenset[str]) -> str | None:
+        """The permission this guard admits the operator by: the first listed one they hold."""
+        return next((p for p in self.permissions if p in held), None)
 
     def __call__(
         self,
@@ -134,10 +142,11 @@ class RequirePlatform:
         except Forbidden as refused:
             ratelimit.record_auth_failure(request, reason=refused.code, principal=key)
             raise
-        if not ctx.permissions.intersection(self.permissions):
+        admitted_by = self.admitting(ctx.permissions)
+        if admitted_by is None:
             log.info("platform.authz.denied", action=self.permissions[0], outcome="forbidden")
             raise Forbidden()
-        if self.step_up:
+        if admitted_by in self.step_up_keys:
             require_recent_auth(principal, timedelta(seconds=catalog().step_up_max_age_seconds))
         return ctx
 
@@ -148,6 +157,7 @@ def require_platform(
     """FastAPI dependency: ``Depends(require_platform("platform.tenants.read"))``.
 
     ``any_of`` lists alternative permissions (read screens reachable from two roles).
-    Step-up follows the catalog for ``permission`` unless ``step_up`` is given explicitly.
+    Step-up follows the catalog for the listed permission that admits the operator (the first
+    one they hold) unless ``step_up`` is given explicitly.
     """
     return RequirePlatform(permission, step_up=step_up, any_of=any_of)

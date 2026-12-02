@@ -20,7 +20,7 @@ from sqlalchemy import text
 from app.core.config import DeploymentMode, Settings
 from app.core.db import platform_session
 from app.main import create_app
-from app.platform.auth import RequirePlatform
+from app.platform.auth import RequirePlatform, require_platform
 from app.platform.fleet import RequireFleetSignature
 from app.platform.permissions import ANY_OPERATOR, catalog
 from app.platform.tasks import beat_schedule
@@ -137,7 +137,8 @@ def test_FR_PLT_028_authz_matrix_every_route_every_role(
         if _granted(guard, role):
             assert res.status_code not in (401, 403, 428), f"{role} {method} {path}: {res.text}"
             assert res.status_code < 500, f"{role} {method} {path}: {res.text}"
-            if guard.step_up:
+            # FR-IAM-035: step-up follows the permission that admits this role.
+            if guard.admitting(catalog().roles[role]) in guard.step_up_keys:
                 stale = api.call(method, url, op, json=body, fresh=False)
                 assert stale.status_code == 428, f"{role} {method} {path} stale: {stale.text}"
                 assert stale.json()["code"] == "step_up_required"
@@ -261,3 +262,18 @@ def test_FR_PLT_028_platform_permissions_come_from_the_single_authz_catalog() ->
     for role in ROLES:
         assert catalog().roles[role] <= authz
         assert ANY_OPERATOR in catalog().roles[role], role
+
+
+def test_FR_IAM_035_step_up_follows_the_permission_that_admits_the_operator(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    """``any_of`` used to read step-up from the first listed permission only, so an operator let
+    in by a step-up permission (an engineer by ``platform.tenants.provision``) never needed it."""
+    guard = require_platform("platform.subscriptions.read", any_of=("platform.tenants.provision",))
+    assert guard.admitting(frozenset({"platform.tenants.provision"})) in guard.step_up_keys
+    assert guard.admitting(catalog().roles["platform_owner"]) not in guard.step_up_keys
+    engineer, viewer = make_operator("platform_engineer"), make_operator("platform_viewer")
+    stale = api.call("GET", "/plans", engineer, fresh=False)
+    assert (stale.status_code, stale.json()["code"]) == (428, "step_up_required")
+    assert api.call("GET", "/plans", engineer).status_code == 200
+    assert api.call("GET", "/plans", viewer, fresh=False).status_code == 200
