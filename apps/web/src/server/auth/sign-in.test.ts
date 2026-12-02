@@ -227,10 +227,7 @@ describe("POST /bff/auth/sign-in (FR-ACC-030)", () => {
   });
 
   it("drops Secure and the __Host- prefix only for http://localhost", async () => {
-    h = await createHarness({
-      APP_BASE_URL: "http://localhost:3000",
-      SUPPORT_OIDC_CLIENT_ID: undefined,
-    });
+    h = await createHarness({ APP_BASE_URL: "http://localhost:3000" });
     const { response } = await signIn(clerk);
     const cookie = response.headers.getSetCookie().find((c) => c.startsWith("sos_session="));
     expect(cookie).toContain("HttpOnly");

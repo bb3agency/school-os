@@ -1427,6 +1427,45 @@ const FLAGS: Schemas["FlagOut"][] = [
   },
 ].map((flag, i) => ({ ...flag, updated_at: i === 4 ? null : at(20 + (i % 8)), version: 1 + i }));
 
+const RECOVERIES: Schemas["RecoveryOut"][] = (
+  [
+    ["owner_password", "requested"],
+    ["operator_two_step", "requested"],
+    ["owner_two_step", "done"],
+    ["owner_password", "expired"],
+  ] as const
+).map(([kind, status], i) => ({
+  id: `0192f3a4-0000-7000-8000-0000000ab10${i}`,
+  kind,
+  status,
+  operator_id: kind === "operator_two_step" ? "0192f3a4-0000-7000-8000-0000000000e1" : null,
+  operator_name:
+    kind === "operator_two_step" ? "Synthetica Platform Engineer With A Long Name" : null,
+  tenant_id: kind === "operator_two_step" ? null : "0192f3a4-0000-7000-8000-000000000001",
+  membership_id: kind === "operator_two_step" ? null : "0192f3a4-0000-7000-8000-0000000ab001",
+  owner_name:
+    kind === "operator_two_step" ? null : "Synthetica Venkata Naga Sai Lakshmi Prasanna Kumari",
+  requested_by: "0192f3a4-0000-7000-8000-0000000000e2",
+  requested_by_name: "Synthetica On-call",
+  confirmed_by: status === "done" ? "0192f3a4-0000-7000-8000-0000000000e3" : null,
+  confirmed_by_name: status === "done" ? "Synthetica Platform Owner" : null,
+  confirmed_at: status === "done" ? "2026-12-02T05:30:00Z" : null,
+  created_at: "2026-12-02T04:30:00Z",
+  confirm_by: status === "requested" ? "2026-12-05T04:30:00Z" : null,
+}));
+
+const SCHOOL_OWNERS: Schemas["SchoolOwnerOut"][] = [
+  ["Synthetica Venkata Naga Sai Lakshmi Prasanna Kumari Bhimavarapu", true, false],
+  ["Synthetica R", false, true],
+].map(([name, two_step, email_confirmed], i) => ({
+  membership_id: `0192f3a4-0000-7000-8000-0000000ab00${i + 1}`,
+  display_name: String(name),
+  two_step: Boolean(two_step),
+  has_password: i === 0,
+  email_confirmed: Boolean(email_confirmed),
+  last_sign_in_at: i === 0 ? "2026-11-20T04:30:00Z" : null,
+}));
+
 const OPERATORS: Schemas["OperatorOut"][] = [
   ["Synthetica Platform Owner", "owner@schoolos.example", ["platform_owner"], "active", true],
   [
@@ -1592,6 +1631,7 @@ const PLATFORM_BREAK_GLASS: Schemas["BreakGlassOut"][] = Array.from({ length: 7 
   emergency_confirmed_by_2: i === 1 ? uid("00000000f1", 6) : null,
   status: pick(["requested", "active", "approved", "expired", "revoked", "denied", "requested"], i),
   created_at: at(20 + i),
+  open_url: i === 1 ? "/bff/auth/support/start" : null,
 }));
 
 /* ------------------------------------------------------------------ certificates (US-1101..US-1108) */
@@ -2191,6 +2231,11 @@ const ROUTES: Array<[RegExp, Handler]> = [
   ],
   [re("/platform/flags"), () => page(FLAGS)],
   [re("/platform/operators"), () => page(OPERATORS)],
+  [
+    re("/platform/recoveries"),
+    (_, q) => page(by(RECOVERIES, q, "tenant_id", (r) => r.tenant_id ?? "")),
+  ],
+  [re("/platform/tenants/{id}/owners"), () => page(SCHOOL_OWNERS)],
   [re("/platform/announcements"), () => page(ANNOUNCEMENTS)],
   [
     re("/platform/support/tickets"),

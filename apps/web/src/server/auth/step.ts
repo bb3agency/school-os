@@ -34,6 +34,15 @@ export interface LinkStep {
   signInName: string | null;
 }
 
+/** Break-glass, between leaving for the operator console and coming back (`support.ts`). */
+export interface SupportStep {
+  requestId: string;
+  tenantId: string;
+  /** The secret of this browser; only its SHA-256 travels. */
+  verifier: string;
+  next: string;
+}
+
 /** The page of a step, e.g. `/sign-in/two-step` or `/platform/sign-in/new-password`. */
 export function stepPath(realm: Realm, status: StepStatus): string {
   return `${signInPath(realm)}/${STEPS[status]}`;
@@ -80,5 +89,13 @@ export class StepCodec {
 
   openLink(cookieValue: string | undefined): LinkStep | null {
     return this.decode<LinkStep>(cookieValue, "sign-in-link");
+  }
+
+  sealSupport(step: SupportStep): string {
+    return this.encode(step, "support-handover");
+  }
+
+  openSupport(cookieValue: string | undefined): SupportStep | null {
+    return this.decode<SupportStep>(cookieValue, "support-handover");
   }
 }

@@ -7,7 +7,7 @@ import {
   TENANT_SUSPENDED_EVENT,
 } from "./fetch";
 import { ACTIVITY_EVENT, forgetSessionInfo } from "./session-client";
-import { registerStepUpHandler, StepUpCancelledError, supportStepUpWindowUrl } from "./step-up";
+import { registerStepUpHandler, StepUpCancelledError } from "./step-up";
 
 const CSRF = "c".repeat(43);
 
@@ -283,10 +283,6 @@ describe("step-up and retry (ADR-0018, SEC-005)", () => {
     }
     expect(handler).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledTimes(1);
-  });
-
-  it("a support session's step-up window returns to the completion page, never elsewhere", () => {
-    expect(supportStepUpWindowUrl()).toBe("/bff/auth/support/step-up?next=%2Fstep-up-complete");
   });
 
   it("a SchoolOS support session keeps the BFF's support step-up URL (ADR-0023)", async () => {

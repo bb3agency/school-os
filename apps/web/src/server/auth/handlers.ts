@@ -30,7 +30,6 @@ import {
 } from "./flow";
 import { safeNext } from "./redirect";
 import { SessionEndedError } from "./refresh";
-import { supportEndSessionUrl } from "./support";
 
 /**
  * BFF session route handlers (FR-IAM-001, FR-IAM-003, FR-IAM-004, SEC-004, SEC-005; docs/07 §5;
@@ -49,7 +48,7 @@ function withNext(path: string, next: string): string {
  * (FR-ACC-032). Already signed in: straight on; otherwise our own sign-in page.
  */
 export async function handleLogin(request: Request, runtime: AuthRuntime, kind: SessionKind) {
-  // Support sessions start only from a grant: GET /bff/auth/support/login.
+  // Support sessions start only from a grant: GET /bff/auth/support/start.
   if (kind === "support" || kindDisabled(runtime, kind)) {
     return platformDisabled(requestIdFrom(request.headers));
   }
@@ -69,12 +68,6 @@ export async function handleStepUpPage(request: Request, runtime: AuthRuntime, k
   const next = safeNext(new URL(request.url).searchParams.get("next"), kind);
   const signedIn = await readSession(request, runtime, kind, { touch: false });
   return seeOther(runtime, withNext(signedIn ? confirmPath(kind) : signInPath(kind), next));
-}
-
-/** Where the browser goes after signing out (support: the operator's IdP session ends too). */
-async function afterSignOut(runtime: AuthRuntime, kind: SessionKind): Promise<string> {
-  const ended = kind === "support" ? await supportEndSessionUrl(runtime) : null;
-  return ended ?? signedOutUrl(kind);
 }
 
 /** POST /bff/auth/logout?kind= (CSRF): end the session here and its tokens at the API. */
@@ -97,10 +90,7 @@ export async function handleLogout(request: Request, runtime: AuthRuntime) {
   await revokeTokens(runtime, current.session);
   await runtime.store.revoke(current.session.id);
   logEvent("signed_out", { kind }, "info");
-  return jsonResponse(
-    { redirect_to: await afterSignOut(runtime, kind) },
-    { cookies: [clear], requestId },
-  );
+  return jsonResponse({ redirect_to: signedOutUrl(kind) }, { cookies: [clear], requestId });
 }
 
 /**
@@ -195,7 +185,7 @@ async function signOutEverywhere(
   logEvent("signed_out_everywhere", { kind }, "info");
   const secure = runtime.config.secureCookies;
   return jsonResponse(
-    { redirect_to: await afterSignOut(runtime, kind), revoked: revoked.length },
+    { redirect_to: signedOutUrl(kind), revoked: revoked.length },
     { cookies: [clearCookie(sessionCookieName(kind, secure), secure)], requestId },
   );
 }

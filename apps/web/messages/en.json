@@ -1168,7 +1168,8 @@
         "usage": "Usage",
         "deployment": "Deployment",
         "flags": "Flags",
-        "tickets": "Tickets"
+        "tickets": "Tickets",
+        "owners": "Locked-out owner"
       },
       "fields": {
         "code": "Code",
@@ -2116,7 +2117,7 @@
       "m1Note": "Schools approve requests in their own console. Emergency access without the school's approval needs two different operators and is reported to the school within 24 hours.",
       "request": "Request access",
       "openSchool": "Open the school",
-      "openSchoolHint": "Support sign-in: you sign in again with MFA. Only the operator who asked can use it. Read only; every page is recorded in the school's audit log.",
+      "openSchoolHint": "You confirm it's you, then the school opens for this browser. Read only; every page is recorded in the school's audit log.",
       "requestTitle": "Request temporary access",
       "requestBody": "Read-only access to the whole school for the time you choose. The school approves it unless two operators confirm an emergency. Every action is audited in the school's log.",
       "colSchool": "School",
@@ -2150,18 +2151,34 @@
       "confirmBy": "Confirm by {date}",
       "confirmEmergencyFirstTitle": "Give the first confirmation?",
       "confirmEmergencyFirstBody": "No access starts yet. A second, different operator must confirm too; then access starts without the school's approval.",
-      "needsTwoOperators": "Two different operators must confirm"
+      "needsTwoOperators": "Two different operators must confirm",
+      "open": {
+        "title": "Open the school",
+        "asking": "Checking that it's you, then opening the school…",
+        "cancelled": "The school was not opened, because you did not confirm it's you.",
+        "badLink": "This address is not complete. Open the school from the list of requests.",
+        "again": "Try again",
+        "back": "Back to the requests"
+      },
+      "errors": {
+        "support_handover_off": {
+          "title": "Opening schools is not switched on",
+          "body": "The control plane has no support keys. Set them first (docs/10, section 11.4)."
+        },
+        "no_host_address": {
+          "title": "The school's server has no address",
+          "body": "Add its hostname on the fleet page, then open the school again."
+        }
+      }
     },
     "operators": {
       "title": "Operators and roles",
       "description": "People who run SchoolOS. Every operator must use two-step sign-in.",
       "invite": "Invite operator",
       "inviteDialogTitle": "Invite operator",
-      "inviteDialogBody": "They must set up two-step sign-in before first use.",
+      "inviteDialogBody": "They get a link by e-mail that works for 72 hours. With it they choose a password and set up two-step sign-in.",
       "inviteName": "Name",
       "inviteEmail": "Work email",
-      "inviteSubject": "Sign-in ID",
-      "inviteSubjectHint": "The user ID in the operator sign-in service (no spaces).",
       "inviteSend": "Send invite",
       "colName": "Name",
       "colRoles": "Roles",
@@ -2173,10 +2190,10 @@
       "you": "This is you",
       "changeRoles": "Change roles",
       "changeRolesTitle": "Roles for {name}",
-      "changeRolesBody": "At least one active platform owner must remain.",
+      "changeRolesBody": "They are signed out and sign in again with the new roles. At least one active platform owner must remain.",
       "deactivate": "Deactivate",
       "deactivateTitle": "Deactivate {name}?",
-      "deactivateBody": "They are signed out and can no longer sign in to the platform admin panel. Their open tickets become unassigned. Also switch off their account in the operator sign-in system: support access a school has already approved stays open until then. If they come back, invite them again with the same email.",
+      "deactivateBody": "They are signed out everywhere, in schools too, and their password and authenticator are deleted. Their open tickets become unassigned. If they come back, invite them again with the same email.",
       "emptyTitle": "No operators yet",
       "emptyBody": "Invite the people who run billing, support and deployments.",
       "rolesTitle": "Platform roles",
@@ -2197,7 +2214,30 @@
         "billing_admin": "Plans, subscriptions, invoices and payments.",
         "platform_viewer": "Read-only view of everything."
       },
-      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools and a critical announcement."
+      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools, a critical announcement, and helping somebody who is locked out.",
+      "inviteEmailHint": "They sign in with this address. Use one only they can read.",
+      "sendLink": "Send the link",
+      "sendSetUp": "Send the link again",
+      "sendSetUpTitle": "Send {name} the set-up link again?",
+      "sendSetUpBody": "A new link goes to {email} and works for 72 hours. The earlier one stops working.",
+      "sendReset": "New password",
+      "sendResetTitle": "Send {name} a link for a new password?",
+      "sendResetBody": "The link goes to {email} and works for 30 minutes. They still need their authenticator app to sign in.",
+      "lostPhone": "Lost phone",
+      "lostPhoneTitle": "{name} lost their authenticator?",
+      "lostPhoneBody": "If they still have a recovery code, they don't need this: a code works once in place of the app. Otherwise talk to them by video or in person first. Never do this for a message or an e-mail.",
+      "lostPhoneNote": "Two-person rule: a different operator must confirm before anything changes.",
+      "lostPhoneAsk": "Ask a second operator",
+      "errors": {
+        "email_disabled": {
+          "title": "E-mail is not switched on",
+          "body": "The link cannot be sent. Switch on e-mail for this deployment first (docs/10, section 11)."
+        },
+        "recovery_open": {
+          "title": "Somebody already asked for this",
+          "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        }
+      }
     },
     "audit": {
       "title": "Platform audit log",
@@ -2872,6 +2912,92 @@
       "backToDashboard": "Back to the dashboard",
       "notFoundTitle": "Job not found",
       "notFoundBody": "The link may be wrong. A job opens only for the operator who started it and for operators who can read the platform audit log."
+    },
+    "recoveries": {
+      "title": "Locked out: waiting for a second operator",
+      "cardBody": "One operator checked the person and asked. Nothing changes until a different operator confirms.",
+      "colWhat": "What",
+      "colAsked": "Asked by",
+      "colStatus": "Status",
+      "kinds": {
+        "operator_two_step": "Remove an operator's authenticator",
+        "owner_password": "New password for a school's owner",
+        "owner_two_step": "Remove an owner's authenticator"
+      },
+      "statuses": {
+        "requested": "Waiting",
+        "done": "Done",
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
+      },
+      "someOwner": "An owner of the school",
+      "openSchool": "See the school",
+      "confirmBy": "Confirm by {date}",
+      "confirmedBy": "Confirmed by {name}",
+      "waitingForSecond": "A different operator must confirm.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this request?",
+      "withdrawBody": "Nothing changes for the person. For a school's owner, the school's log says that it was withdrawn.",
+      "confirm": "Confirm",
+      "confirmTitles": {
+        "operator_two_step": "Remove the authenticator of {name}?",
+        "owner_password": "Give {name} a new password?",
+        "owner_two_step": "Remove the authenticator of {name}?"
+      },
+      "confirmBodies": {
+        "operator_two_step": "They are signed out everywhere. They sign in with their password and set up a new authenticator app.",
+        "owner_password": "They are signed out everywhere and their old password stops working. You see the new one once and read it out to them on the phone. The school is told.",
+        "owner_two_step": "They are signed out everywhere. They sign in with their password and set up a new authenticator app. The school is told."
+      },
+      "secondNote": "Two-person rule: {name} checked the person. Read the ticket and confirm only if you agree.",
+      "credentialHow": "Call the number on the school's contract and read this out. Don't send it. It works once, until {date}; then they choose their own password.",
+      "signInName": "Sign-in name",
+      "oneTimePassword": "One-time password",
+      "authenticatorGone": "The authenticator is removed. They sign in with their password and set up a new one.",
+      "emptyTitle": "Nobody is waiting",
+      "emptyBody": "Requests to help an operator or a school's owner who is locked out appear here.",
+      "tabIntro": "Only for an owner nobody in the school can help. A wrong password or a lock ends by itself, and an owner with a confirmed e-mail can use “Forgot your password?”.",
+      "ownersCaption": "Owners of this school",
+      "colOwner": "Owner",
+      "colPassword": "Password",
+      "colTwoStep": "Authenticator",
+      "colLastSignIn": "Last sign-in",
+      "noPassword": "None of their own yet",
+      "canReset": "Can reset it by e-mail",
+      "cannotReset": "Cannot reset it by e-mail",
+      "noOwnersTitle": "No active owner",
+      "noOwnersBody": "This school has no active owner with an account.",
+      "dedicated": "This school runs on its own server, which has its own accounts. Two people from the operations team help its owner there (docs/10, section 11.4).",
+      "ask": "Help this owner",
+      "askTitle": "Help {name} sign in again",
+      "askBody": "You check the person, then a different operator confirms. The school is told now and when it is done.",
+      "askNote": "Two-person rule: nothing changes until a different operator confirms.",
+      "askSend": "Ask a second operator",
+      "whatLost": "What did they lose?",
+      "what": {
+        "two_step": "The phone with the authenticator app, and the recovery codes",
+        "password": "The password, and they can't reset it by e-mail"
+      },
+      "writtenRequest": "The school asked in writing, from its registered e-mail or address. I wrote it in a ticket.",
+      "calledBack": "I called the number on the contract, not one from the request, and confirmed the person with two facts from the contract.",
+      "errors": {
+        "recovery_open": {
+          "title": "Somebody already asked for this",
+          "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        },
+        "owner_not_found": {
+          "title": "Not an active owner any more",
+          "body": "Reload the page to see the school's owners now."
+        },
+        "dedicated_host": {
+          "title": "This school has its own server",
+          "body": "Its accounts are there. Follow docs/10, section 11.4."
+        },
+        "two_step_off": {
+          "title": "There is no authenticator to remove",
+          "body": "They sign in with their password alone. If they forgot it, ask for a new password."
+        }
+      }
     }
   },
   "errors": {
@@ -3742,21 +3868,7 @@
     "reminders_off": "Reminders are switched off for this school.",
     "no_class_teacher": "This section has no class teacher to remind. Set one in the school structure.",
     "already_complete": "Nothing is missing for this section any more.",
-    "exam_required": "Choose the exam first.",
-    "supportStepUp": {
-      "title": "Confirm it's you",
-      "body": "For your security, this action needs you to sign in again with your second step (MFA). A small window will open. What you typed on this page is kept.",
-      "signIn": "Sign in again",
-      "openAgain": "Open the sign-in window again",
-      "waiting": "Finish signing in in the other window. This page continues by itself when you are done.",
-      "done": "I have signed in",
-      "blockedTitle": "The sign-in window was blocked",
-      "blockedBody": "Allow pop-up windows for SchoolOS in your browser and try again, or continue in this tab. If you continue in this tab, what you typed on this page is lost.",
-      "continueHere": "Continue in this tab",
-      "completeTitle": "You have signed in again",
-      "completeBody": "Go back to the SchoolOS window. Your action continues there. You can close this window.",
-      "closeWindow": "Close this window"
-    }
+    "exam_required": "Choose the exam first."
   },
   "auth": {
     "signedInAs": "Signed in as {name}",
@@ -3796,7 +3908,9 @@
       "step_up_failed": "We couldn't confirm it's you. Sign in again to continue.",
       "support_not_allowed": "Support access could not be opened. Only the operator who asked can use an approved request, and only while it is active. Check the request in the admin panel.",
       "support_ended": "This support access has ended or the school revoked it. Ask the school to approve a new request.",
-      "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again."
+      "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again.",
+      "support_handover_invalid": "This hand-over is no longer valid. It works once, for a minute, in one browser. Open the school again from the admin panel.",
+      "support_off": "This school's server does not accept SchoolOS support access. Its sign-in secret needs the control plane's support keys (docs/10, section 11.4)."
     }
   },
   "validation": {
@@ -3884,7 +3998,8 @@
     "failedCheck": "A drill with a failed check is recorded as failed.",
     "chooseStudent": "Search for the student and choose one from the list.",
     "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
-    "sixDigits": "Type all six digits."
+    "sixDigits": "Type all six digits.",
+    "tickToGoOn": "Tick this only when it is done."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -8484,7 +8599,7 @@
       "console": "Console components",
       "illustrations": "Illustrations"
     },
-    "sidebarNote": "The one sidebar of the school app (on the canvas) and the operator console (dark neutral with an amber marker): brand, school or badge, grouped menu with the current page marked, signed-in account. From lg it sits beside the page and can be made compact; below lg it opens as the menu drawer. docs/17 §5.2 has the rules.",
+    "sidebarNote": "The one sidebar of the school app (on the canvas) and the admin panel (dark neutral with an amber marker): brand, school or badge, grouped menu with the current page marked, signed-in account. From lg it sits beside the page and can be made compact; below lg it opens as the menu drawer. docs/17 §5.2 has the rules.",
     "chatNote": "Ask the school as a chat (docs/17 §5.3): the question bubble, the answer with its Worked-for summary, markdown, citation chips (focus one to see its source), source cards, actions with the version switcher, follow-up chips, and the live status line of an answer still being prepared.",
     "paperNote": "Direction B for the marketing site and the parent and certificate check pages: paper, ruled hairlines, one ledger green and Instrument Serif headings. The staff app stays on the Quiet ledger tokens above.",
     "consoleNote": "The record list with its toolbar, filter chips, row menu, selection and paging; a multi-step job with the error summary and the save bar; the menu, popover, drawer and toast. Try them with the keyboard.",
@@ -20074,6 +20189,11 @@
       "cutTitle": "This link is missing its end",
       "cutBody": "Part of it got cut off on the way. The link itself may still work.",
       "cutHow": "Open it from the original e-mail, or copy all of it into the address bar."
+    },
+    "support": {
+      "title": "SchoolOS support access",
+      "opening": "Opening the school…",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again."
     }
   },
   "account": {

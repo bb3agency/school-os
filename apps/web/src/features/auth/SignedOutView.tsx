@@ -16,6 +16,8 @@ export const SIGN_IN_ERRORS = [
   "step_up_failed",
   "support_not_allowed",
   "support_ended",
+  "support_handover_invalid",
+  "support_off",
   "too_many_attempts",
 ] as const;
 export type SignInError = (typeof SIGN_IN_ERRORS)[number];
@@ -68,9 +70,10 @@ export function SignedOutView({
           {support ? t("signedOut.supportBody") : t("signedOut.body")}
         </p>
         {support ? (
-          <Link href="/platform/break-glass" className={buttonClasses("primary")}>
+          // The console may be another host than this school's: the BFF knows where it is.
+          <a href="/bff/auth/support/start" className={buttonClasses("primary")}>
             {t("signedOut.supportBack")}
-          </Link>
+          </a>
         ) : (
           <Link href={signIn} className={buttonClasses("primary")}>
             {operator ? t("signedOut.platformSignIn") : t("signedOut.signIn")}

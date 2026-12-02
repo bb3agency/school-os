@@ -56,8 +56,7 @@ export function appRoutes(): RouteEntry[] {
       else if (isSignIn) area = "marketing";
       else if (isSchool) area = "school";
       else if (pattern === "/platform" || pattern.startsWith("/platform/")) area = "platform";
-      else if (["/choose-school", "/no-access", "/step-up-complete"].includes(pattern))
-        area = "account";
+      else if (["/choose-school", "/no-access"].includes(pattern)) area = "account";
       else area = "marketing";
       return { pattern, area };
     })

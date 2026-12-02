@@ -904,10 +904,6 @@
       "measured": 288672,
       "budget": 317540
     },
-    "/[locale]/step-up-complete": {
-      "measured": 171796,
-      "budget": 188976
-    },
     "/[locale]/students": {
       "measured": 298864,
       "budget": 328751

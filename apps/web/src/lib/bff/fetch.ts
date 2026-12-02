@@ -139,11 +139,8 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
         if (!(await handler(target))) throw new StepUpCancelledError();
         forgetSessionInfo(options.kind);
         response = await again();
-        if (response.status === 428 && !target.startsWith("/bff/auth/support/")) {
-          return twoStepNeeded();
-        }
-      }
-      if (response.status === 428) {
+        if (response.status === 428) return twoStepNeeded();
+      } else {
         navigate(target);
         throw new AuthRedirectError(target);
       }

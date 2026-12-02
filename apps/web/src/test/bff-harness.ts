@@ -2,12 +2,10 @@
  * Test harness for the BFF route handlers: real config parsing, a fake of the API's sign-in
  * routes, in-memory Valkey stand-in, a scriptable fake API and a cookie jar.
  */
-import type { CustomFetch } from "@/server/auth/oidc";
 import { loadAuthConfig, type SessionKind } from "@/server/config";
 import { createAuthRuntime, type AuthRuntime } from "@/server/runtime";
 import { MemoryKeyValue } from "@/server/session/kv";
 import { createFakeAuth, TEST_PASSWORD, type FakeAuth, type FakePerson } from "./fake-auth";
-import { createFakeIdp, type FakeIdp } from "./fake-idp";
 import { testEnv } from "./server-env";
 
 export type ApiHandler = (request: Request) => Response | Promise<Response>;
@@ -15,7 +13,6 @@ export type ApiHandler = (request: Request) => Response | Promise<Response>;
 export interface Harness {
   runtime: AuthRuntime;
   kv: MemoryKeyValue;
-  idp: { support: FakeIdp };
   /** The API's own sign-in routes (ADR-0080); never in `apiCalls`. */
   auth: FakeAuth;
   apiCalls: Request[];
@@ -81,12 +78,6 @@ export async function createHarness(
   const env = testEnv(envOverrides);
   const config = loadAuthConfig(env);
   const kv = new MemoryKeyValue();
-  // Break-glass support sign-in still runs real openid-client against an in-process IdP.
-  const idp = await createFakeIdp({
-    issuer: config.support?.issuer.href ?? "https://idp.example/operators",
-    clients: config.support ? { [config.support.clientId]: config.support.clientSecret } : {},
-  });
-  const oidcFetch: CustomFetch = (url, init) => idp.fetch(url, init);
   const auth = createFakeAuth();
 
   const apiCalls: Request[] = [];
@@ -98,14 +89,13 @@ export async function createHarness(
     return api(request);
   }) as typeof fetch;
 
-  const runtime = createAuthRuntime(config, { kv, oidcFetch, apiFetch, refreshPollMs: 2 });
+  const runtime = createAuthRuntime(config, { kv, apiFetch, refreshPollMs: 2 });
   const jar = new Map<string, string>();
   const base = config.appBaseUrl.origin;
 
   const harness: Harness = {
     runtime,
     kv,
-    idp: { support: idp },
     auth,
     apiCalls,
     jar,

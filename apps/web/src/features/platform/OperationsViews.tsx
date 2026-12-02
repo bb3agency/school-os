@@ -711,12 +711,6 @@ export function FleetScreen({ status = "" }: { status?: string }) {
 
 /* ------------------------------------------------------------ break-glass */
 
-/** ADR-0023: sign in to the school app with the support client for one approved request. */
-export function supportSignInUrl(row: Pick<BreakGlassRequest, "id" | "tenant_id">): string {
-  const params = new URLSearchParams({ request: row.id, tenant: row.tenant_id });
-  return `/bff/auth/support/login?${params.toString()}`;
-}
-
 const breakGlassSchema = z
   .object({
     tenant_id: uuid,
@@ -736,9 +730,9 @@ const breakGlassSchema = z
 /**
  * Break-glass requests (docs/16 §5.15; 07 §6.4): status list for every operator, request
  * form (M1 workflow), and the second confirmation of an emergency request — which must come
- * from a different operator (409 same_operator otherwise). An active request links to the
- * support sign-in of the school app (ADR-0023): a plain link, because the BFF route starts an
- * OIDC redirect; the API lets only the requesting operator in.
+ * from a different operator (409 same_operator otherwise). An active request of this operator links
+ * to the school's own host (`open_url`, ADR-0080 decision 11): a plain link, because that host starts
+ * the hand-over and may be another one than this.
  */
 export function BreakGlassScreen() {
   const t = useTranslations("platform.breakGlass");
@@ -833,10 +827,10 @@ export function BreakGlassScreen() {
     },
   ];
   function breakGlassAction(row: BreakGlassRequest) {
-    return row.status === "active" ? (
+    return row.open_url ? (
       <span className="flex flex-col gap-1">
         <a
-          href={supportSignInUrl(row)}
+          href={row.open_url}
           className={buttonClasses("secondary", "sm")}
           aria-describedby={`${hintId}-${row.id}`}
         >

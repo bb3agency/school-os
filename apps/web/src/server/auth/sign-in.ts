@@ -348,7 +348,6 @@ function fromTokens(tokens: SignInTokens) {
     tokens: {
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
-      idToken: null,
     },
     accessExpiresAt: tokens.access_expires_at,
   };

@@ -1214,7 +1214,6 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
       within(dialog).getByLabelText(pm.operators.inviteEmail),
       "ravi@schoolos.example",
     );
-    await user.type(within(dialog).getByLabelText(pm.operators.inviteSubject), "op-ravi");
     await user.click(within(dialog).getByRole("button", { name: pm.operators.inviteSend }));
     expect(within(dialog).getByText(messages.en.validation.chooseRole)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("checkbox", { name: /Support agent/ }));
@@ -1227,7 +1226,6 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     expect(JSON.parse(call?.body ?? "{}")).toEqual({
       display_name: "Ravi Kumar",
       email: "ravi@schoolos.example",
-      idp_subject: "op-ravi",
       roles: ["support_agent"],
     });
   });

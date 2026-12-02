@@ -73,8 +73,6 @@ export const CLIENT_NAMESPACES = {
     "errors.api",
     "errors.field",
     "errors.stepUp",
-    // Until wave I1-5: a SchoolOS support session still confirms in a window.
-    "errors.supportStepUp",
     "exports.nav",
     "extraction.nav",
     "fees.nav",
