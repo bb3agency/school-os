@@ -5,6 +5,7 @@ import { useRef } from "react";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -531,7 +532,8 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
                 {printInHeader ? null : <PrintViewLink certificateId={data.id} />}
                 {issued ? <DownloadPdfButton certificate={data} variant="secondary" /> : null}
               </div>
-              {issued && data.pdf_status === "failed" ? (
+              {/* FR-CERT-046: no new PDF of a cancelled certificate (API 409). */}
+              {data.status === "issued" && data.pdf_status === "failed" ? (
                 <div className="mt-4">
                   <Button
                     variant="secondary"
@@ -541,6 +543,11 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
                   >
                     {retry.isPending ? tc("working") : td("retryPdf")}
                   </Button>
+                  {retry.isError ? (
+                    <div className="mt-3">
+                      <ApiErrorAlert error={retry.error} namespace="certificates" />
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </Card>

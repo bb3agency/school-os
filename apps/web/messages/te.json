@@ -11106,6 +11106,7 @@
       "tabStatement": "వివరణ పత్రం",
       "tabRequests": "రాయితీలు మరియు సర్దుబాట్లు",
       "statementTitle": "వివరణ పత్రం",
+      "lateFeeFor": "{date} కోసం",
       "columns": {
         "date": "తేదీ",
         "kind": "నమోదు",

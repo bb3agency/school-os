@@ -206,6 +206,12 @@ function Statement({ accountId }: { accountId: string }) {
                       {e.entry_kind === "adjustment" && e.reason_code ? (
                         <span className="block text-xs text-ink-muted">{tr(e.reason_code)}</span>
                       ) : null}
+                      {/* FR-FEE-283: nights caught up later are dated the day they were posted. */}
+                      {e.late_fee_for && e.late_fee_for !== e.entry_date ? (
+                        <span className="num block text-xs text-ink-muted">
+                          {t("lateFeeFor", { date: formatDate(e.late_fee_for) ?? "" })}
+                        </span>
+                      ) : null}
                     </Td>
                     <Td className="whitespace-nowrap">
                       {t("instalmentShort", { no: e.instalment_no })} {e.head_code ?? t("lateFee")}

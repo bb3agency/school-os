@@ -816,6 +816,7 @@ def apply_plan(
             posted_by=ctx.membership_id,
         )
     posted = len(entries)
+    entries.sort(key=lambda e: str(e["account_id"]))  # the foreign keys lock in id order
     if not data.dry_run:
         with c.db_errors():
             posted = repo.insert_entries(session, entries)
@@ -1023,6 +1024,11 @@ def propose_adjustments(
         raise Conflict(
             "Only an active new version has differences to propose.", code="plan_not_active"
         )
+    # Every account this moves, by id, before anything is read from it (FR-FEE-282).
+    chain = _plan_chain(session, plan) - {plan.id}
+    repo.lock_accounts(
+        session, {a.id for pid in chain for a in repo.accounts_on_plan(session, pid)}
+    )
     items = _differences(session, plan)
     tenant_id = plan.tenant_id
     rows = [
@@ -1042,7 +1048,6 @@ def propose_adjustments(
     ]
     with c.db_errors():
         proposed = repo.insert_adjustments_skip_existing(session, rows)
-        chain = _plan_chain(session, plan) - {plan.id}
         moved = 0
         for pid in chain:
             for account in repo.accounts_on_plan(session, pid):

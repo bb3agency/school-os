@@ -115,8 +115,21 @@ const STATEMENT: Statement = {
       amount: "-2000.00",
       balance: "100.00",
     },
+    {
+      id: "0192f3a4-0000-7000-8000-00000000f342",
+      entry_date: "2026-11-09",
+      entry_kind: "late_fee",
+      late_fee_for: "2026-11-07",
+      instalment_no: 1,
+      head_code: null,
+      receipt_id: null,
+      receipt_number: null,
+      source_id: null,
+      amount: "5.00",
+      balance: "105.00",
+    },
   ],
-  balance: "100.00",
+  balance: "105.00",
 };
 
 let stub: BffStub;
@@ -255,6 +268,8 @@ describe("the write-off label (FR-FEE-042)", () => {
     await user.click(await screen.findByRole("tab", { name: en.account.tabStatement }));
     const table = await screen.findByRole("region", { name: en.account.statementTitle });
     expect(await within(table).findByText(LABEL)).toBeInTheDocument();
+    // FR-FEE-283: a late fee caught up later says the day it is for.
+    expect(within(table).getByText(/^For 07\/11\/2026$/)).toBeInTheDocument();
   });
 
   it("reads 'Written off by management' in the approval queue", async () => {

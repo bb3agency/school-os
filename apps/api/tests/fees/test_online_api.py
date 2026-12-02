@@ -9,11 +9,13 @@ from __future__ import annotations
 import json
 import sys
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from sqlalchemy import Engine, text
 
+from app.fees import online
 from app.fees.providers.base import ProviderError
 from app.fees.providers.fake import STATE, fixture, webhook_body
 from app.fees.providers.razorpay import signature
@@ -172,3 +174,98 @@ def test_PRV_024_no_keys_signatures_or_payer_details_in_logs(
     summaries = _audit(admin_engine, school.tenant_id, "%")
     for leaked in (KEY_SECRET, conn.secret, sig, payer["vpa"], payer["contact"]):
         assert leaked not in summaries, leaked
+
+
+@pytest.mark.parametrize("kind", ["concession", "write_off", "sponsorship"])
+def test_FR_FEE_285_a_credit_closes_the_links_that_ask_for_more_than_is_due(
+    school: Any, admin_engine: Engine, kind: str
+) -> None:
+    """The parent would pay the old amount and no receipt could be issued: the link is closed in
+    the same transaction and cancelled at the provider. Links that still fit stay."""
+    from app.fees import service as fees
+    from app.fees.schemas import (
+        AdjustmentCreate,
+        ConcessionCreate,
+        ConcessionTarget,
+        DecisionIn,
+    )
+    from app.fees.sponsor_schemas import SponsorIn, SponsorshipCreate
+
+    P.connect(school)
+    setup = F.ensure_setup(school)
+    account_id = F.account(school)
+    first, second = P.link(school, account_id, [1]), P.link(school, account_id, [2])
+    reason = "Synthetic reason for a lower fee"
+    approve: Any
+    if kind == "concession":
+        row = F.call(
+            school,
+            "office_admin",
+            fees.request_concession,
+            account_id,
+            ConcessionCreate(
+                concession_type="merit",
+                basis="amount",
+                value=Decimal("10.00"),
+                targets=[ConcessionTarget(instalment_no=1, head_id=setup.tui)],
+                reason=reason,
+            ),
+        )
+        approve = fees.approve_concession
+    elif kind == "write_off":
+        row = F.call(
+            school,
+            "accountant",
+            fees.request_adjustment,
+            account_id,
+            AdjustmentCreate(
+                instalment_no=1,
+                head_id=setup.tui,
+                amount=Decimal("-10.00"),
+                reason_code="write_off",
+                reason=reason,
+            ),
+        )
+        approve = fees.approve_adjustment
+    else:
+        sponsor = F.call(
+            school,
+            "accountant",
+            fees.create_sponsor,
+            SponsorIn(name=f"Synthetic Trust {uuid.uuid4().hex[:8]}", sponsor_type="trust"),
+        )
+        row = F.call(
+            school,
+            "office_admin",
+            fees.request_sponsorship,
+            account_id,
+            SponsorshipCreate(
+                sponsor_id=sponsor.id,
+                basis="amount",
+                value=Decimal("10.00"),
+                ends_on=setup.first_due,
+                reason=reason,
+            ),
+        )
+        approve = fees.approve_sponsorship
+    F.call(
+        school,
+        "accountant",
+        approve,
+        row.id,
+        DecisionIn(),
+        expected_version=None,
+        person=school.people["accountant2"],
+    )
+    status = {i.id: i.status for i in F.call(school, "accountant", online.list_intents, account_id)}
+    assert status == {first.id: "cancelled", second.id: "created"}
+    queued = P.scalar(
+        admin_engine,
+        "SELECT count(*) FROM ops.outbox WHERE tenant_id = :t "
+        "AND event_type = 'fees.payment_links.cancel' AND payload->'intent_ids' ? :i",
+        t=school.tenant_id,
+        i=str(first.id),
+    )
+    assert queued == 1
+    # A new link asks for what is due now.
+    assert P.link(school, account_id, [1]).amount == first.amount - Decimal("10.00")

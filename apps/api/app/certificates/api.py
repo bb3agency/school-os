@@ -282,7 +282,8 @@ def request_duplicate(
 def retry_certificate_pdf(
     ctx: Issuer, db: TenantDB, certificate_id: uuid.UUID, response: Response
 ) -> CertificateOut:
-    """Make the PDF again after it failed (permission ``certificate.issue``)."""
+    """Make the PDF again after it failed (permission ``certificate.issue``). 409
+    ``certificate_not_issued`` for a cancelled certificate or a copy of one."""
     return _with_etag(response, service.retry_render(db, ctx, certificate_id))
 
 

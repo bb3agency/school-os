@@ -268,7 +268,7 @@ Change-request notes (M1, as built; US-601, FR-CR-001..005):
 | POST | `/certificates/{certificate_id}/withdraw` | `certificate.issue` (requester only; `If-Match`) — **built** |
 | POST | `/certificates/{certificate_id}/cancel` (`{"reason"}`) | `certificate.approve` (**step-up**; `If-Match`) — **built** |
 | POST | `/certificates/{certificate_id}/duplicates` (`{"reason"}`) → 201 | `certificate.issue` (`Idempotency-Key`) — **built** |
-| POST | `/certificates/{certificate_id}/render` (retry a failed PDF) | `certificate.issue` — **built** |
+| POST | `/certificates/{certificate_id}/render` (retry a failed PDF; 409 `certificate_not_issued` for a cancelled certificate or a copy of one, FR-CERT-046) | `certificate.issue` — **built** |
 | GET | `/certificates/{certificate_id}/print` → `text/html` A4 page | `certificate.read`, `.issue` or `.approve` (`require_any`) — **built** |
 | GET | `/certificates/{certificate_id}/download-url` → presigned URL (≤ 5 min) | `certificate.read` — **built** |
 | GET | `/registers/transfer-certificates?academic_year_id=&check=` → `text/html` (204 with `check=true`) | `register.read` school-wide, **step-up** — **built** |

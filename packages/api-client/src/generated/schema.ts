@@ -2020,7 +2020,8 @@ export interface paths {
         put?: never;
         /**
          * Retry Certificate Pdf
-         * @description Make the PDF again after it failed (permission ``certificate.issue``).
+         * @description Make the PDF again after it failed (permission ``certificate.issue``). 409
+         *     ``certificate_not_issued`` for a cancelled certificate or a copy of one.
          */
         post: operations["retry_certificate_pdf_api_v1_certificates__certificate_id__render_post"];
         delete?: never;
@@ -48524,6 +48525,8 @@ export interface components {
             id: string;
             /** Instalment No */
             instalment_no: number;
+            /** Late Fee For */
+            late_fee_for?: string | null;
             /** Reason Code */
             reason_code?: ("late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "other") | null;
             /** Receipt Id */
