@@ -700,6 +700,12 @@ def _class_enrolments(
         session, academic_year_id=plan.academic_year_id, section_ids=section_ids
     )
     by_student = {e.student_id: e for e in enrolments}
+    # FR-FEE-005 "active student": a child marked left or completed is never charged, also while
+    # the enrolment has not been ended yet (FR-LIVE-010).
+    statuses = students.record_statuses(session, list(by_student))
+    by_student = {
+        sid: e for sid, e in by_student.items() if statuses.get(sid) in students.LIVE_STATUSES
+    }
     if len(by_student) > c.settings().limits.max_plan_students:
         raise Conflict(
             "This class is too large to apply at once. Apply it per section.",

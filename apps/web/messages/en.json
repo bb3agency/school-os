@@ -3676,7 +3676,7 @@
     "edit": {
       "statusOpen": "Change status",
       "statusTitle": "Change the record status",
-      "statusDescription": "Use “Left school” when a transfer certificate is issued and “Completed school” after the final year. Nothing else on the record changes.",
+      "statusDescription": "Use “Left school” when a transfer certificate is issued and “Completed school” after the final year. Nothing else on the record changes: end the enrolment under Class history too, or the student stays in the section's attendance and marks.",
       "status": "Status",
       "statusHint": "The status decides where the student appears in lists and registers.",
       "statusSubmit": "Save status",
@@ -11405,7 +11405,7 @@
       "headKind": "Kind",
       "headTaxable": "Taxable (GST)",
       "headTaxableHint": "A taxable head is never collected with a SchoolOS receipt.",
-      "noHeads": "No fee heads yet. Add the heads first, then make a plan.",
+      "noHeads": "Add the heads first, then make a plan.",
       "inactive": "not in use",
       "taxable": "taxable",
       "plansTitle": "Fee plans",
@@ -11482,7 +11482,12 @@
       "headTax": "GST",
       "headInUse": "Status",
       "exempt": "exempt",
-      "inUse": "In use"
+      "inUse": "In use",
+      "editDraft": "Edit draft",
+      "editTitle": "Change the draft {name}",
+      "stopEditing": "Close without saving",
+      "lateFlatRule": "Late fee: {amount} for each overdue instalment, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
+      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}."
     },
     "errors": {
       "addon_in_use": {
