@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -46,6 +47,7 @@ def _school_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     test had pointed the engine at the test database, and otherwise waited for a connection to
     localhost:5432 and failed with ``OperationalError``."""
     monkeypatch.setattr(ops, "school_work_decision", lambda tenant_id, task_name: "run")
+    monkeypatch.setattr(ops, "_event_step", lambda tenant_id, event_id, step: None)
 
 
 @pytest.fixture
@@ -55,6 +57,14 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, str, dict[str, 
         ops, "enqueue_event", lambda s, event, payload: calls.append((s, event, dict(payload)))
     )
     return calls
+
+
+@pytest.fixture(autouse=True)
+def _process_wide_pipeline() -> Iterator[None]:
+    """These tests clear the pipeline of the process; later tests (the Ask journey) need it back."""
+    before = runtime._factory
+    yield
+    runtime.configure(before)
 
 
 @pytest.fixture

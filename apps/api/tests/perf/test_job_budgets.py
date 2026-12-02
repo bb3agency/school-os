@@ -24,6 +24,7 @@ from sqlalchemy import Engine, text
 from app import release
 from app.core.config import DeploymentMode, Environment, KeyWrapperKind, Settings
 from app.core.db import tenant_session
+from app.knowledge import backfill
 from app.messaging.providers.fake import STATE
 from app.messaging.sends import service as sends
 
@@ -41,6 +42,9 @@ REMINDER_STATEMENTS = 80
 PREVIEW_STATEMENTS = 4
 CONFIRM_STATEMENTS = 21
 CHECKED_SCHOOL_STATEMENTS = 12
+# A school whose documents must be indexed again: pages of 200 documents and of 1,000 facts.
+INDEXED_DOCUMENTS = 5_000
+REINDEX_STATEMENTS = 200
 # Rows one message's statement may read from a table of the school's history: the daily cap
 # counts the messages of the last days (one notice to every family here), never all of them.
 RECENT_ROWS = 3_000
@@ -186,3 +190,66 @@ def test_NFR_PERF_037_a_release_check_asks_each_school_a_few_questions(
     for _ in range(added):
         W.provision_school()
     assert (check() - before) / added <= CHECKED_SCHOOL_STATEMENTS
+
+
+def _indexed_school(admin: Engine) -> uuid.UUID:
+    """A school with 5,000 indexed documents; one in 250 was made restricted since."""
+    school: uuid.UUID = W.provision_school()
+    owner = W.add_member(admin, school, ["owner"])
+    ids = {"t": school, "u": owner.user_id, "n": INDEXED_DOCUMENTS}
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO kb.documents (id, tenant_id, purpose, doc_type, title, sensitivity, "
+                "created_by) SELECT gen_random_uuid(), :t, 'circular', 'circular', "
+                "'Synthetic notice ' || n, CASE WHEN mod(n, 250) = 0 THEN 'C3' ELSE 'C1' END, :u "
+                "FROM generate_series(1, :n) n"
+            ),
+            ids,
+        )
+        c.execute(
+            text(
+                "INSERT INTO kb.document_versions (id, tenant_id, document_id, version_no, "
+                "object_key, sha256, mime_type, size_bytes, status, created_by) "
+                "SELECT gen_random_uuid(), tenant_id, id, 1, "
+                "'t/' || tenant_id || '/docs/' || id || '/v1/original.pdf', "
+                "decode(md5(id::text) || md5(id::text), 'hex'), 'application/pdf', 10, 'ready', :u "
+                "FROM kb.documents WHERE tenant_id = :t"
+            ),
+            ids,
+        )
+        c.execute(
+            text(
+                "UPDATE kb.documents d SET current_version_id = v.id FROM kb.document_versions v "
+                "WHERE v.tenant_id = d.tenant_id AND v.document_id = d.id AND d.tenant_id = :t"
+            ),
+            ids,
+        )
+        c.execute(
+            text(
+                "INSERT INTO kb.document_chunks (id, tenant_id, document_id, version_id, "
+                "chunk_no, content, token_count, embedding, embedding_model, doc_type, "
+                "sensitivity, is_latest) SELECT gen_random_uuid(), tenant_id, document_id, id, 0, "
+                "'Synthetic passage', 2, CAST(('[' || repeat('0.1,', 1023) || "
+                "(abs(hashtext(id::text)) % 1000 + 1) || ']') AS halfvec(1024)), 'fake', "
+                "'circular', 'C1', true FROM kb.document_versions WHERE tenant_id = :t"
+            ),
+            ids,
+        )
+    return school
+
+
+def test_NFR_PERF_038_a_school_to_index_again_is_read_in_pages(
+    large: Any, admin_engine: Engine, app_engine: Engine
+) -> None:
+    """Every document used to be read on its own: 5,000 documents were 25,000 statements in the
+    transaction of one school, while the release waits."""
+    school = _indexed_school(admin_engine)
+    with QB.counting(app_engine) as captured:
+        found = backfill.reindex_school(school, apply=False)
+    restricted = INDEXED_DOCUMENTS // 250
+    assert (found.in_line, found.documents) == (False, INDEXED_DOCUMENTS - restricted)
+    assert found.pruned == restricted
+    assert captured.total <= REINDEX_STATEMENTS, Counter(
+        " ".join(s.split())[:120] for s, _ in captured.statements
+    ).most_common(10)

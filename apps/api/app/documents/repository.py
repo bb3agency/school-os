@@ -238,6 +238,18 @@ def visible_ids(
     return set(session.scalars(stmt))
 
 
+def purposes_and_sensitivities(
+    session: Session, document_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, tuple[str, str]]:
+    """``id -> (purpose, sensitivity)`` of the current school's documents among the ids."""
+    rows = session.execute(
+        select(Document.id, Document.purpose, Document.sensitivity).where(
+            Document.id.in_(document_ids)
+        )
+    )
+    return {row.id: (row.purpose, row.sensitivity) for row in rows}
+
+
 def hold_ready_versions(
     session: Session, document_ids: Sequence[uuid.UUID]
 ) -> set[tuple[uuid.UUID, int]]:
