@@ -875,14 +875,16 @@ def _reject(intent: UploadIntent, code: str) -> UnsupportedFileType:
     )
 
 
+def _storage_unavailable() -> Conflict:
+    return Conflict("The file could not be checked. Try again.", code="storage_unavailable")
+
+
 def _check_stored_head(store: ObjectStore, intent: UploadIntent) -> int:
     """HEAD: the object exists, has the declared size within the limit, and is encrypted."""
     try:
         head = store.head(intent.object_key)
     except ObjectStoreError as exc:
-        raise Conflict(
-            "The file could not be checked. Try again.", code="storage_unavailable"
-        ) from exc
+        raise _storage_unavailable() from exc
     if head is None:
         raise Conflict("Upload the file before registering it.", code="upload_missing")
     if head.size > intent.max_bytes:
@@ -905,7 +907,10 @@ def _verify_object(store: ObjectStore, intent: UploadIntent) -> _Verified:
         raise UnsupportedFileType()
     size = _check_stored_head(store, intent)
     # One GET: every check below runs on exactly the bytes whose ETag is then copied.
-    opened = store.open(intent.object_key)
+    try:
+        opened = store.open(intent.object_key)
+    except ObjectStoreError as exc:
+        raise _storage_unavailable() from exc
     digest = hashlib.sha256()
     csv = filetypes.CsvChecker() if kind.key == "csv" else None
     first = bytearray()
@@ -923,6 +928,8 @@ def _verify_object(store: ObjectStore, intent: UploadIntent) -> _Verified:
             tail = (tail + chunk)[-filetypes.TAIL_BYTES :]
             if csv is not None:
                 csv.feed(chunk)
+    except ObjectStoreError as exc:
+        raise _storage_unavailable() from exc
     finally:
         opened.close()
     if total != size:
@@ -3023,6 +3030,7 @@ __all__ = [
     "WITHHELD_TABLE",
     "FileTooLarge",
     "ObjectStore",
+    "ObjectStoreError",
     "ObjectWriter",
     "PublishableVersion",
     "SheetFile",

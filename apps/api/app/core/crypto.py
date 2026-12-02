@@ -33,6 +33,7 @@ import uuid
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -40,10 +41,13 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from app.core.config import KeyWrapperKind, Settings
+from app.core.logging import get_logger
 from app.core.redaction import hex_as_letters
 
 if TYPE_CHECKING:
     from mypy_boto3_kms import KMSClient
+
+log = get_logger(__name__)
 
 KEY_BYTES = 32
 NONCE_BYTES = 12
@@ -62,6 +66,14 @@ class CryptoError(Exception):
 
     The message never contains key material or plaintext.
     """
+
+
+class KeyServiceUnavailable(Exception):
+    """KMS gave no answer about the key: a time-out, throttling, a refusal of this process's role
+    (NFR-PRD-001). The stored value may be perfectly good, so this is **not** a
+    :class:`CryptoError`: code that treats an unreadable value as lost (a disconnected account,
+    an empty note) must not do so because KMS was slow for a moment. The API answers 503 (try
+    again), a task fails and is retried. Carries the AWS error code only."""
 
 
 @runtime_checkable
@@ -134,6 +146,22 @@ def key_reference(key_id: str) -> str:
     return f"{provider}{sep}{hex_as_letters(fingerprint)}"
 
 
+# What KMS answers about the value itself: it was not wrapped by this key for this school.
+_KMS_BAD_VALUE: frozenset[str] = frozenset({"InvalidCiphertextException", "IncorrectKeyException"})
+
+
+def _kms_failure(operation: str, exc: ClientError | BotoCoreError) -> Exception:
+    """The error of a failed KMS call: :class:`CryptoError` only when KMS refused the value."""
+    if isinstance(exc, ClientError):
+        code = str(exc.response.get("Error", {}).get("Code", "")) or "ClientError"
+        if code in _KMS_BAD_VALUE:
+            return CryptoError(f"KMS {operation} failed")
+    else:
+        code = type(exc).__name__
+    log.error("crypto.kms_unavailable", action=f"kms.{operation}", error_code=code)
+    return KeyServiceUnavailable(code)
+
+
 class KmsKeyWrapper:
     """AWS KMS wrapper: ``Encrypt``/``Decrypt`` with ``EncryptionContext={"tenant_id": ...}``.
 
@@ -159,7 +187,7 @@ class KmsKeyWrapper:
                 EncryptionContext=_tenant_context(tenant_id, resource),
             )
         except (ClientError, BotoCoreError) as exc:
-            raise CryptoError("KMS encrypt failed") from exc
+            raise _kms_failure("encrypt", exc) from exc
         return response["CiphertextBlob"]
 
     def unwrap(self, wrapped: bytes, *, tenant_id: uuid.UUID, resource: str | None = None) -> bytes:
@@ -170,7 +198,7 @@ class KmsKeyWrapper:
                 EncryptionContext=_tenant_context(tenant_id, resource),
             )
         except (ClientError, BotoCoreError) as exc:
-            raise CryptoError("KMS decrypt failed") from exc
+            raise _kms_failure("decrypt", exc) from exc
         return response["Plaintext"]
 
 
@@ -224,13 +252,22 @@ def _hkdf(master: bytes, info: bytes) -> bytes:
     ).derive(master)
 
 
+def _kms_client(settings: Settings) -> KMSClient:
+    """Keys are unwrapped inside requests and database transactions: a KMS call answers within
+    seconds or fails (boto3's defaults are 60 s per attempt, five attempts)."""
+    config = Config(
+        retries={"max_attempts": 3, "mode": "standard"}, connect_timeout=2, read_timeout=5
+    )
+    client: KMSClient = boto3.client("kms", region_name=settings.aws_region, config=config)
+    return client
+
+
 def get_key_wrapper(settings: Settings) -> KeyWrapper:
     """Return the configured wrapper (``SOS_KEY_WRAPPER``)."""
     if settings.key_wrapper is KeyWrapperKind.KMS:
         if not settings.kms_data_key_arn:
             raise ValueError("SOS_KMS_DATA_KEY_ARN is required when SOS_KEY_WRAPPER=kms")
-        client: KMSClient = boto3.client("kms", region_name=settings.aws_region)
-        return KmsKeyWrapper(client, settings.kms_data_key_arn)
+        return KmsKeyWrapper(_kms_client(settings), settings.kms_data_key_arn)
     return LocalDevKeyWrapper(settings)
 
 

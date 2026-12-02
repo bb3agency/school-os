@@ -25,6 +25,7 @@ from app.circulars.tasks import beat_schedule as circulars_beat_schedule
 from app.compliance.tasks import beat_schedule as compliance_beat_schedule
 from app.core.config import get_settings
 from app.core.logging import bind_task_context, clear_context, reset_context, setup_logging
+from app.core.startup import check_start_up
 from app.core.telemetry import setup_telemetry
 from app.documents.tasks import beat_schedule as documents_beat_schedule
 from app.dq.tasks import beat_schedule as dq_beat_schedule
@@ -180,6 +181,7 @@ def create_celery() -> Celery:
     settings = get_settings()
     # Claude safety lock (docs/10 §11): the worker refuses to start like the API does.
     check_provider_agreements(settings)
+    check_start_up(settings)  # staging/production: nothing this process needs is missing
     broker = settings.redis_url.get_secret_value()
     app = Celery("schoolos", broker=broker, backend=broker, include=TASK_MODULES)
     app.conf.update(

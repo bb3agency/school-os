@@ -49,9 +49,10 @@ from typing import TYPE_CHECKING, Any, Final, Protocol
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.core.config import Settings, get_settings
+from app.core.s3 import head_object
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
@@ -268,6 +269,19 @@ def check_tenant_prefix(prefix: str) -> str:
     return prefix
 
 
+# Every way a call fails: an S3 error answer (ClientError) or no answer at all (a time-out, a
+# dropped connection, credentials that could not be refreshed: BotoCoreError, also while a body is
+# streamed). Both are the store's error to the callers, which retry it or say so (NFR-PRD-002).
+_FAILURES: Final = (ClientError, BotoCoreError)
+
+
+def _error_code(exc: ClientError | BotoCoreError) -> str:
+    """S3's error code, or "" when there was no answer."""
+    if isinstance(exc, ClientError):
+        return str(exc.response.get("Error", {}).get("Code", ""))
+    return ""
+
+
 def _utcnow() -> dt.datetime:
     return dt.datetime.now(dt.UTC)
 
@@ -352,12 +366,11 @@ class S3ObjectStore:
 
     def head(self, key: str) -> ObjectHead | None:
         try:
-            res = self._client.head_object(Bucket=self._bucket, Key=key)
-        except ClientError as exc:
-            code = str(exc.response.get("Error", {}).get("Code", ""))
-            if code in ("404", "NoSuchKey", "NotFound"):
-                return None
+            res = head_object(self._client, self._bucket, key)
+        except _FAILURES as exc:
             raise ObjectStoreError("head_failed") from exc
+        if res is None:
+            return None
         return ObjectHead(
             size=int(res["ContentLength"]),
             content_type=res.get("ContentType"),
@@ -374,29 +387,33 @@ class S3ObjectStore:
                 Bucket=self._bucket, Key=key, Range=f"bytes={start}-{start + length - 1}"
             )
             return bytes(res["Body"].read())
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("read_failed") from exc
 
     def iter_chunks(self, key: str, chunk_bytes: int = CHUNK_BYTES) -> Iterator[bytes]:
         try:
             body = self._client.get_object(Bucket=self._bucket, Key=key)["Body"]
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("read_failed") from exc
         try:
             yield from body.iter_chunks(chunk_bytes)
+        except BotoCoreError as exc:
+            raise ObjectStoreError("read_failed") from exc
         finally:
             body.close()
 
     def open(self, key: str, chunk_bytes: int = CHUNK_BYTES) -> OpenedObject:
         try:
             res = self._client.get_object(Bucket=self._bucket, Key=key)
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("read_failed") from exc
         body = res["Body"]
 
         def chunks() -> Iterator[bytes]:
             try:
                 yield from body.iter_chunks(chunk_bytes)
+            except BotoCoreError as exc:
+                raise ObjectStoreError("read_failed") from exc
             finally:
                 body.close()
 
@@ -413,8 +430,8 @@ class S3ObjectStore:
                 ContentType=content_type,
                 **self._sse_args(),  # type: ignore[arg-type]
             )
-        except ClientError as exc:
-            code = str(exc.response.get("Error", {}).get("Code", ""))
+        except _FAILURES as exc:
+            code = _error_code(exc)
             if code in ("PreconditionFailed", "412"):
                 raise ObjectChanged("source_changed") from exc
             raise ObjectStoreError("copy_failed") from exc
@@ -436,7 +453,7 @@ class S3ObjectStore:
                 ContentType=content_type,
                 **extra,  # type: ignore[arg-type]
             )
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("put_failed") from exc
 
     def open_writer(
@@ -454,14 +471,14 @@ class S3ObjectStore:
                 ContentType=content_type,
                 **extra,  # type: ignore[arg-type]
             )
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("put_failed") from exc
         return _S3MultipartWriter(self._client, self._bucket, key, str(res["UploadId"]))
 
     def delete(self, key: str) -> None:
         try:
             self._client.delete_object(Bucket=self._bucket, Key=key)
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("delete_failed") from exc
 
     def discard(self, key: str) -> None:
@@ -485,7 +502,7 @@ class S3ObjectStore:
                 for v in page.get("Versions", []):
                     if "Key" in v and "VersionId" in v:
                         yield v["Key"], v["VersionId"], bool(v.get("IsLatest"))
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("list_failed") from exc
 
     def _discard_versions(self, key: str, versions: list[tuple[str, str, bool]]) -> bool:
@@ -499,8 +516,8 @@ class S3ObjectStore:
                     VersionId=version_id,
                     Tagging={"TagSet": [{"Key": LIFECYCLE_TAG, "Value": DISCARDED}]},
                 )
-            except ClientError as exc:
-                code = str(exc.response.get("Error", {}).get("Code", ""))
+            except _FAILURES as exc:
+                code = _error_code(exc)
                 if code in (
                     "404",
                     "NoSuchKey",
@@ -528,11 +545,14 @@ class S3ObjectStore:
                     {"Key": o["Key"]} for o in page.get("Contents", []) if "Key" in o
                 ]
                 if keys:
-                    self._client.delete_objects(
+                    res = self._client.delete_objects(
                         Bucket=self._bucket, Delete={"Objects": keys, "Quiet": True}
                     )
+                    # A key S3 refused to delete is listed in a 200 answer, not raised.
+                    if res.get("Errors"):
+                        raise ObjectStoreError("delete_failed")
                     deleted += len(keys)
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("delete_failed") from exc
         return deleted
 
@@ -543,7 +563,7 @@ class S3ObjectStore:
                 for obj in page.get("Contents", []):
                     if "Key" in obj:
                         yield obj["Key"]
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise ObjectStoreError("list_failed") from exc
 
     def count_prefix(self, prefix: str) -> int:
@@ -605,7 +625,7 @@ class _S3MultipartWriter:
                 PartNumber=number,
                 Body=chunk,
             )
-        except ClientError as exc:
+        except _FAILURES as exc:
             self.abort()
             raise ObjectStoreError("put_failed") from exc
         self._parts.append({"ETag": res["ETag"], "PartNumber": number})
@@ -623,7 +643,7 @@ class _S3MultipartWriter:
                 UploadId=self._upload_id,
                 MultipartUpload={"Parts": self._parts},  # type: ignore[typeddict-item]
             )
-        except ClientError as exc:
+        except _FAILURES as exc:
             self.abort()
             raise ObjectStoreError("put_failed") from exc
         self._done = True
@@ -637,7 +657,7 @@ class _S3MultipartWriter:
             self._client.abort_multipart_upload(
                 Bucket=self._bucket, Key=self._key, UploadId=self._upload_id
             )
-        except ClientError:
+        except _FAILURES:
             # The bucket's abort-incomplete-multipart lifecycle rule removes leftover parts.
             return
 

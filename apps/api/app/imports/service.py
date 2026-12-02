@@ -2109,10 +2109,6 @@ def run_commit(  # noqa: PLR0911 - one outcome code per exit path
         return "failed"
     try:
         sheet = _load_sheet(tenant_id, user_id, batch_id)
-    except SheetError as exc:
-        _fail(tenant_id, user_id, batch_id, job_id, exc.code, status="validated")
-        return "failed"
-    try:
         with tenant_session(tenant_id, user_id) as s:
             batch = repo.get_batch(s, batch_id, lock=True)
             if batch is None or batch.status != "committing":
@@ -2126,6 +2122,9 @@ def run_commit(  # noqa: PLR0911 - one outcome code per exit path
                 job_id=job_id,
                 skip_error_rows=skip_error_rows,
             )
+    except SheetError as exc:
+        _fail(tenant_id, user_id, batch_id, job_id, exc.code, status="validated")
+        return "failed"
     except _CommitAborted as aborted:
         _store_aborted(tenant_id, user_id, batch_id, job_id, aborted)
         return "aborted"

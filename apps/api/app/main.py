@@ -31,6 +31,7 @@ from app.core.errors import install_error_handlers
 from app.core.health import router as health_router
 from app.core.logging import setup_logging
 from app.core.middleware import install_middleware
+from app.core.startup import check_start_up
 from app.core.telemetry import setup_telemetry
 from app.disclosure.api import public_router as disclosure_public_router
 from app.disclosure.api import router as disclosure_router
@@ -113,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # Claude safety lock: staging/prod refuse to start while a models.yaml role uses Anthropic
     # without SOS_ANTHROPIC_ZDR_CONFIRMED (docs/10 §11).
     knowledge.check_provider_agreements(settings)
+    # Staging/production: every key, bucket and sign-in pool this process needs (NFR-PRD-006).
+    check_start_up(settings)
     docs_enabled = not settings.is_production_like
     app = FastAPI(
         title="SchoolOS API",

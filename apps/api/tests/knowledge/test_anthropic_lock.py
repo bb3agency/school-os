@@ -105,6 +105,8 @@ def test_SEC_020_api_refuses_to_start(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge, "load_llm_config", lambda: load_llm_config().use_fallback())
     with pytest.raises(ProviderModeError, match="SOS_ANTHROPIC_ZDR_CONFIRMED"):
         create_app(_settings(Environment.PROD))
+    # This lock only: the rest of the production environment is checked in core/test_startup.py.
+    monkeypatch.setattr("app.main.check_start_up", lambda _settings: None)
     create_app(_settings(Environment.PROD, anthropic_zdr_confirmed=True))
 
 

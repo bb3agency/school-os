@@ -546,6 +546,27 @@ def test_unreadable_page_fails_alone_and_transient_errors_resume(
     assert len(X.item_ids(admin_engine, batch_id)) == 1
 
 
+def test_NFR_PRD_002_a_store_that_does_not_answer_is_retried(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A time-out while reading a page image ended the task: the batch stayed ``processing``."""
+    from app.documents import service as documents
+
+    a = world.a
+    owner = a.people["owner"].user_id
+    page = X.page_png([X.register_row("Synthetica Slow Store")])
+    batch_id = X.start_batch(a, [X.register_scan(admin_engine, a.tenant_id, owner, page)])
+
+    def no_answer(*_: Any, **__: Any) -> bytes:
+        raise documents.ObjectStoreError("read_failed")
+
+    with monkeypatch.context() as m:
+        m.setattr(documents, "read_document_object", no_answer)
+        with pytest.raises(ExtractionUnavailable):
+            service.process_batch(a.tenant_id, batch_id)
+    assert service.process_batch(a.tenant_id, batch_id) in ("review", "completed")
+
+
 def test_task_retries_transient_errors(
     world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:

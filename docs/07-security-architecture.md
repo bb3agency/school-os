@@ -152,6 +152,7 @@ Review the model at each milestone and after any incident.
 - CSRF: synchronizer token on all state-changing BFF routes in addition to SameSite.
 - Browser storage holds no tokens and no personal data. The one exception for records is a teacher's unsent attendance day (FT-11, FR-ATT-032): student ids, statuses and the versions read, kept in `localStorage` under `sos.draft.` for at most `draft_keep_hours` (default 24), per membership (another person's drafts are removed unread), and cleared on save, sign-out, Lock now, the idle timeout and the signed-out page. No service worker caches pages or the student list.
 - Users can list and revoke sessions; admins can force sign-out for a user.
+- Signing out also ends the session at the identity provider. Cognito's sign-out page is called with the parameters it knows, `client_id` and `logout_uri` (NFR-PRD-007); with only the standard `post_logout_redirect_uri` it shows an error and the person stays signed in there, so the next person at a shared PC would have been signed in as them.
 
 ## 6. Authorization
 

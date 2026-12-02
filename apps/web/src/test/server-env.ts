@@ -15,6 +15,7 @@ export function testEnv(overrides: Record<string, string | undefined> = {}) {
     SOS_SERVICE_TOKEN_KEY: TEST_SERVICE_TOKEN_KEY,
     REDIS_URL: "redis://valkey.test:6379/1",
     API_INTERNAL_URL: "http://api.internal:8000",
+    FILES_ORIGIN: "https://sos-prod-files-111122223333.s3.ap-south-1.amazonaws.com",
     OIDC_ISSUER: "https://idp.example/staff",
     OIDC_CLIENT_ID: "staff-client",
     OIDC_CLIENT_SECRET: randomBytes(16).toString("hex"),

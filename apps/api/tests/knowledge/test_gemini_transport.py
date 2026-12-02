@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import urllib.parse
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -430,6 +431,53 @@ def test_invariant_10_a_failed_token_exchange_is_a_classified_failure() -> None:
     with pytest.raises(TransportError) as info:
         source.token()
     assert info.value.kind == "rejected"
+
+
+def test_NFR_PRD_005_the_task_role_is_exchanged_for_a_vertex_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Workload identity federation, the production way to sign in to Vertex AI: the ECS task's
+    AWS credentials sign a GetCallerIdentity request, Google's STS exchanges it, and the service
+    account is impersonated. No test had ever run this path."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "ASIASYNTHETICEXAMPLE")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic-secret-access-key-not-real")
+    monkeypatch.setenv("AWS_SESSION_TOKEN", "IQoJsynthetic-session-token")
+    seen: list[httpx.Request] = []
+
+    def google(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        if req.url.host == "sts.googleapis.com":
+            body = {
+                "access_token": "ya29.d.synthetic-federated-token",
+                "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+                "token_type": "Bearer",
+                "expires_in": 3599,
+            }
+            return httpx.Response(200, json=body)
+        assert req.url.host == "iamcredentials.googleapis.com"
+        assert req.headers["authorization"] == "Bearer ya29.d.synthetic-federated-token"
+        return httpx.Response(
+            200, json={"accessToken": TOKEN, "expireTime": "2099-01-01T00:00:00Z"}
+        )
+
+    source = GoogleTokenSource(
+        LlmCredentialsSource.WORKLOAD_IDENTITY,
+        WIF,
+        http=httpx.Client(transport=httpx.MockTransport(google)),
+        aws_region="ap-south-1",
+    )
+    assert source.token() == TOKEN
+    assert source.token() == TOKEN  # kept until it nears expiry
+    exchange, impersonation = seen
+    form = dict(urllib.parse.parse_qsl(exchange.content.decode()))
+    assert form["audience"].endswith("/workloadIdentityPools/sos/providers/aws")
+    signed = json.loads(urllib.parse.unquote(form["subject_token"]))
+    assert signed["url"].startswith("https://sts.ap-south-1.amazonaws.com?Action=GetCallerIdentity")
+    headers = {h["key"].lower(): h["value"] for h in signed["headers"]}
+    assert headers["x-amz-security-token"] == "IQoJsynthetic-session-token"
+    assert "ASIASYNTHETICEXAMPLE" in headers["authorization"]
+    assert "synthetic-secret-access-key" not in exchange.content.decode()
+    assert impersonation.url.path.endswith(":generateAccessToken")
 
 
 def test_invariant_10_a_persons_login_never_becomes_a_token_source() -> None:

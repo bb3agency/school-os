@@ -32,7 +32,7 @@ from celery.schedules import crontab
 from app.core.db import context_free_session
 from app.core.logging import get_logger
 from app.documents import service
-from app.documents.scanning import ScannerUnavailable
+from app.documents.scanning import ScannerRefused, ScannerUnavailable
 from app.documents.storage import ObjectStoreError
 from app.ops.service import TenantTask
 from app.tenancy import service as tenancy
@@ -63,7 +63,14 @@ def scan(self: Task[Any, Any], tenant_id: str, event_id: str, payload: dict[str,
     tid = _uuid(tenant_id)
     try:
         return service.scan_version(tid, document_id, version_id)
-    except ScannerUnavailable as exc:
+    except ScannerRefused:
+        # SOS_AV_SCANNER=dev-noop in staging/prod: no retry gives a verdict. The version is
+        # ``failed`` (never served), so the person sees it instead of "checking" for ever.
+        service.mark_scan_failed(tid, document_id, version_id, "scan_unavailable")
+        log.error("documents.scan.refused", resource_type="document", resource_id=document_id)
+        return "failed"
+    except (ScannerUnavailable, ObjectStoreError) as exc:
+        # No verdict (the scanner, or the stored file it reads, did not answer): try again.
         if self.request.retries >= SCAN_MAX_RETRIES:
             service.mark_scan_failed(tid, document_id, version_id, "scan_unavailable")
             log.error("documents.scan.failed", resource_type="document", resource_id=document_id)
