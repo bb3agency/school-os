@@ -75,7 +75,6 @@ def test_SEC_003_real_tokens_end_to_end(
 
     # Step-up (SEC-005): stale auth_time -> 428, fresh -> 201.
     body = {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic E2E Invitee",
         "roles": ["teacher"],
     }

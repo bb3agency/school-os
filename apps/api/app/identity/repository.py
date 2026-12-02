@@ -223,6 +223,68 @@ def user_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
     return int(str(value)) if value is not None else None
 
 
+def open_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
+    """Schools ``user_id`` works in or can still join, this one included (ADR-0080 decision 8).
+
+    ``None`` when the person is not a member of the current school. Needs a ``tenant_session``.
+    """
+    value: object = session.execute(
+        text("SELECT core.user_open_membership_count(:u)"), {"u": user_id}
+    ).scalar_one()
+    return int(str(value)) if value is not None else None
+
+
+def lock_person(session: Session, user_id: uuid.UUID) -> bool:
+    """Lock a person until this transaction ends: no school can add a membership for them meanwhile
+    (its foreign key needs the row), so :func:`open_membership_count` read after this stays true.
+    ``False`` when this school may not change the person (RLS ``users_in_tenant_update``)."""
+    row = session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    return row.scalar_one_or_none() is not None
+
+
+def lock_membership(session: Session, membership_id: uuid.UUID) -> Membership | None:
+    """The membership, locked: its roles and status change only after this transaction."""
+    return session.scalars(
+        select(Membership).where(Membership.id == membership_id).with_for_update(),
+        execution_options={"populate_existing": True},
+    ).one_or_none()
+
+
+def subjects_of(
+    session: Session, user_ids: list[uuid.UUID], *, issuer: str
+) -> dict[uuid.UUID, str]:
+    """User id -> account id of this school's people who sign in at ``issuer``."""
+    if not user_ids:
+        return {}
+    stmt = select(User.id, User.idp_subject).where(User.id.in_(user_ids), User.idp_issuer == issuer)
+    return {row.id: row.idp_subject for row in session.execute(stmt)}
+
+
+def anybody_signed_in(session: Session) -> bool:
+    """Whether a person of this school has ever signed in (removed ones count)."""
+    stmt = (
+        select(User.id)
+        .join(Membership, Membership.user_id == User.id)
+        .where(User.last_login_at.is_not(None))
+        .limit(1)
+    )
+    return session.scalars(stmt).first() is not None
+
+
+def name_in_use(session: Session, display_name: str) -> bool:
+    """Whether somebody with access to this school already has this name."""
+    stmt = (
+        select(Membership.id)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.status != "removed",
+            func.lower(_school_visible_name()) == _nfc(display_name).lower(),
+        )
+        .limit(1)
+    )
+    return session.scalars(stmt).first() is not None
+
+
 # --- users ---------------------------------------------------------------------------------
 
 

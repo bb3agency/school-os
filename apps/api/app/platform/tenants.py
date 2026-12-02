@@ -29,6 +29,9 @@ from app.core.crypto import KeyWrapper, wrap_bound
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound
 from app.core.logging import get_logger
+from app.identity.accounts import Actor as AccountActor
+from app.identity.people import renew_first_owner
+from app.identity.schemas import CredentialOut
 from app.platform import billing, offboarding, tenant_audit, two_person
 from app.platform import models as m
 from app.platform import repository as repo
@@ -574,6 +577,28 @@ OWNER_INVITE_RESEND_STATUSES: Final = ("provisioning", "active", "suspended")
 """School statuses in which an operator may re-send the owner's invitation (lead decision D65):
 all but ``offboarding`` and ``deleted``. Suspended included, so the owner can sort out the
 subscription."""
+
+
+def account_actor(actor: Actor, tenant_id: uuid.UUID) -> AccountActor:
+    """The same actor in ``auth.events``, whose copy goes to the school's chain."""
+    if actor.operator_id is None:
+        return AccountActor("system", tenant_id=tenant_id)
+    return AccountActor("operator", actor.operator_id, tenant_id)
+
+
+def renew_owner_password(actor: Actor, tenant_id: uuid.UUID) -> CredentialOut:
+    """``owner-password`` (FR-ACC-072): a new one-time password for the owner of a school nobody has
+    signed in to yet (the slip was lost, or the password ran out). ``identity.people`` decides that
+    in the school's own transaction (409 ``owner_signed_in``); the control plane learns the sign-in
+    name and the password, once, and nothing else. Audited here and in the school's chain."""
+    dep = _deployment(tenant_id)
+    if dep["mode"] != "shared" or dep["tenant_status"] not in OWNER_INVITE_RESEND_STATUSES:
+        raise Conflict("Only for a school running on this platform.", code="invalid_state")
+    with platform_session() as s:
+        audit_platform(
+            s, actor, "tenant.owner_password_issued", "tenant", tenant_id, {}, tenant_id=tenant_id
+        )
+        return renew_first_owner(tenant_id, actor=account_actor(actor, tenant_id))
 
 
 def resend_owner_invite(actor: Actor, tenant_id: uuid.UUID) -> None:

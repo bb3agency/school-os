@@ -71,6 +71,21 @@ TENANT_SIDE_IMPORTS: dict[str, frozenset[str] | None] = {
     "app.tenancy.schemas": frozenset({"TenantProvisionIn"}),
     # Registers the system-role cloning hook for provision_dedicated (no names used).
     "app.identity.service": None,
+    # The sign-in of a new school's first owner (ADR-0080 decision 7; FR-ACC-072; ADR-0020 amendment
+    # of 2026-12-03). ``people`` writes schema ``auth`` and, to renew a lost first password while
+    # nobody of the school has signed in, opens the school's own transaction itself. It returns the
+    # sign-in name and the one-time password, once, and nothing else of the school.
+    "app.identity.people": frozenset(
+        {
+            "check_new_name",
+            "existing_account",
+            "join_existing",
+            "make_first_owner",
+            "renew_first_owner",
+        }
+    ),
+    "app.identity.accounts": frozenset({"Actor"}),
+    "app.identity.schemas": frozenset({"CredentialOut", "Delivery", "SignInName"}),
     # Registers the owner-invitation email hook (audit.PLATFORM_EVENT_HOOKS) for
     # provision_dedicated (no names used; lead decision D62, ADR-0020 amendment 2026-11-05).
     "app.notifications.service": None,
@@ -96,7 +111,6 @@ TENANT_SIDE_IMPORTS: dict[str, frozenset[str] | None] = {
     # break-glass hand-over, and a locked-out owner's recovery: the owners' names and sign-in state
     # and two resets, inside identity; never a student record.
     "app.identity": frozenset({"accounts", "owner_access", "support_access"}),
-    "app.identity.accounts": frozenset({"Actor"}),
     # Heartbeat nonce replay stores (Valkey), shared with service tokens.
     "app.identity.service_token": frozenset(
         {"InMemoryReplayStore", "RedisReplayStore", "ReplayStore"}

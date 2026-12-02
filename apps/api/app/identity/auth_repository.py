@@ -86,6 +86,13 @@ def taken_names(session: Session, names: Sequence[str]) -> set[str]:
     return {n for n in session.scalars(stmt) if n is not None}
 
 
+def names_by_id(session: Session, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
+    stmt = select(Account.id, Account.sign_in_name).where(
+        Account.id.in_(ids), Account.sign_in_name.is_not(None)
+    )
+    return {row.id: row.sign_in_name for row in session.execute(stmt)}
+
+
 # --- credentials ---------------------------------------------------------------------------------
 
 

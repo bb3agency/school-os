@@ -14,7 +14,7 @@
 Expand only. Downgrade drops both tables and the permission.
 
 Revision ID: 0148_i1_operators
-Revises: 0146_i1_auth
+Revises: 0147_i1_people
 Create Date: 2026-12-03
 """
 
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0148_i1_operators"
-down_revision = "0146_i1_auth"
+down_revision = "0147_i1_people"
 branch_labels = None
 depends_on = None
 

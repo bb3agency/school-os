@@ -104,3 +104,16 @@ verifier. An operator's admin-panel token never passes there, and a support toke
 Consider binding the service token to the access token (for example an `ath` claim =
 base64url(SHA-256(access token)), as in DPoP). That would stop a leaked service token being paired
 with a different access token within its 60 s life. It needs a contract change on the web side.
+
+## People of a school (`people.py`; FR-ACC-060..072)
+
+- `create_person` / `create_people`: the membership first (every refusal happens there), then the account and its
+  first credential; when the school's transaction does not commit, the account is deleted again.
+- `_manageable` is the one place that decides whether a school may change how somebody signs in (ADR-0080 decision 8).
+  `reset_password`, `reset_two_step` and `sign_out` start there; add a fourth action there too, never beside it. It
+  locks the person and the membership, so it holds against a second school and a promotion at the same moment.
+- `accounts.check_ready_for_another_school` is its mirror image, for adding somebody who already has an account.
+- A `CredentialOut` is answered and forgotten. Never store, log or cache one; `Idempotency.run(keep=…)` strips it.
+- `STAFF_LINKS`: the staff register links the new sign-in to its row in the same transaction.
+- `make_first_owner` / `renew_first_owner`: a new school's owner, for the control plane only.
+- `service.invite_user` stays as the internal way to give a membership to a known account (devtools).

@@ -107,21 +107,24 @@ start-up checks. `apps/api/tests/deploy/test_env_contract.py` fails CI if a name
    the systemd units, fetches secrets, runs `db-bootstrap` (`infra/db/bootstrap.sql`) and `migrate`, and starts
    `schoolos.service`. Follow it with
    `aws ssm start-session --target <instance-id>` → `sudo journalctl -t schoolos-bootstrap -f`.
-6. **School and owner** (the owner's account and its set-up link arrive with wave I1-4; until then
-   `--owner-subject` is the id of an account made on this host). On the host:
+6. **School and owner.** On the host, with the owner or someone who sees them today beside you:
    ```bash
    cd /opt/schoolos/deploy/dedicated
    sudo scripts/compose.sh run --rm api python -m app.platform.provision_dedicated \
      --tenant-id <tenant ID from the panel> --code <school code> --name "<school name>" \
-     [--boards CISCE] --owner-subject <sub> --owner-name "<display name>" \
-     --owner-email <email> [--owner-language en|te]
+     [--boards CISCE] --owner-name "<display name>" [--owner-email <email>] \
+     [--owner-delivery one_time_password|email_link]
    ```
    It refuses unless the host runs `SOS_DEPLOYMENT_MODE=dedicated` and `--tenant-id` equals
    `SOS_DEDICATED_TENANT_ID`, and it refuses a second school on the same host. It creates the school with
    that ID, its keys (KMS) and system roles, the invited owner (MFA required, `owner` role), and makes the
    school `active`; every step is audited (platform chain `actor_type = system` and the school's own chain).
-   It prints IDs and states only, and a re-run resumes an interrupted run or reports `already_active`.
-   The owner then signs in, enrols MFA and accepts the invite.
+   It prints IDs and states and, **once**, the owner's sign-in name with a one-time password that works for
+   7 days (or that a set-up link went to their e-mail). Write it on paper for the owner and clear the screen;
+   it is stored nowhere. A re-run resumes an interrupted run or reports `already_active`. Lost, or run out
+   before the owner signed in: the same command with `--new-owner-password` (refused once anybody of the
+   school has signed in). The owner then signs in at the host's `/sign-in`, chooses a password and sets up
+   two-step sign-in.
 7. **Verify:** the first heartbeat turns the deployment `healthy`; smoke tests pass; run a restore drill
    (`sudo scripts/restore.sh --latest`) **before go-live**.
 

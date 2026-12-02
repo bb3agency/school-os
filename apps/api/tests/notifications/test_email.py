@@ -13,7 +13,13 @@ from botocore.config import Config
 from botocore.stub import Stubber
 from pydantic import SecretStr, ValidationError
 
-from app.core.config import EmailProviderKind, Environment, KeyWrapperKind, Settings
+from app.core.config import (
+    EmailProviderKind,
+    Environment,
+    KeyWrapperKind,
+    Settings,
+    get_settings,
+)
 from app.notifications import email
 from app.notifications.templates import TemplateError
 
@@ -226,7 +232,7 @@ def test_FR_DEMO_049_local_e_mails_are_files_a_developer_can_open(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     folder = tmp_path / "e-mails"
-    local = email.get_settings().model_copy(update={"email_outbox_dir": folder})
+    local = get_settings().model_copy(update={"email_outbox_dir": folder})
     monkeypatch.setattr(email, "get_settings", lambda: local)
     fake = email.FakeEmailSender()
     link = "http://localhost:3000/set-password#token=synthetic"

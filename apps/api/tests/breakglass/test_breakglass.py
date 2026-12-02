@@ -370,7 +370,7 @@ def test_SEC_021_support_access_is_read_only_and_scope_limited(
     # No write permission at all, no user management, no audit log, no approvals.
     writes = [
         ("POST", "/api/v1/classes", {"code": "ZZ", "display_en": "Z", "display_te": "జ"}),
-        ("POST", "/api/v1/users", {"idp_subject": "x", "display_name": "X", "roles": ["teacher"]}),
+        ("POST", "/api/v1/users", {"display_name": "X", "roles": ["teacher"]}),
         ("POST", f"{BASE}/requests/{grant_id}/approve", None),
         ("POST", f"{BASE}/grants/{grant_id}/revoke", None),
     ]
@@ -577,7 +577,6 @@ def test_FR_IAM_014_staff_cannot_assign_or_edit_support_access_by_hand(
         "POST",
         "/api/v1/users",
         json={
-            "idp_subject": f"sub-{uuid.uuid4().hex}",
             "display_name": "Synthetic Helper",
             "roles": ["platform_support"],
         },

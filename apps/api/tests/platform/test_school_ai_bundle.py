@@ -22,7 +22,7 @@ from app.platform import repository as repo
 from app.platform.billing import next_month
 from app.platform.common import today_ist
 
-from .conftest import Api, MakeOperator, Operator, provision_payload
+from .conftest import Api, MakeOperator, Operator, owner_subject, provision_payload
 
 pytestmark = pytest.mark.db
 
@@ -40,7 +40,7 @@ def _live_school(
         c.execute(
             text("UPDATE core.memberships SET status = 'active' WHERE tenant_id = :t"), {"t": tid}
         )
-    return tid, uuid.UUID(out["subscription_id"]), body["owner"]["idp_subject"]
+    return tid, uuid.UUID(out["subscription_id"]), owner_subject(admin, tid)
 
 
 def _get(api: Api, subject: str) -> Any:

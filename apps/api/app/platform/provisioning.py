@@ -20,8 +20,10 @@ migration ``0020_provisioning_runs``)::
    ``tenant.owner_invite_created``, ``tenant.owner_invited`` and ``tenant.provisioned`` queued
    for the school's own chain (``platform.tenant_audit.enqueue``, ADR-0020) and the run
    ``completed`` with the owner parameters cleared. All or nothing, so the school-chain events
-   are queued exactly once. Delivering ``tenant.owner_invited`` into the school's chain queues
-   the owner's invitation email tenant-side, in that same school transaction (D62).
+   are queued exactly once. The owner's sign-in is made with it (``identity.people``, ADR-0080) and
+   their one-time password answered once, or a set-up link e-mailed. Delivering
+   ``tenant.owner_invited`` into the school's chain queues the invitation email of an owner who got
+   no link, tenant-side, in that same school transaction (D62).
 
 Idempotency and retries:
 
@@ -61,6 +63,8 @@ from app.core.db import platform_session
 from app.core.errors import Conflict, DomainError, NotFound, ServiceUnavailable, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.identity.people import check_new_name, existing_account, join_existing, make_first_owner
+from app.identity.schemas import CredentialOut, Delivery
 from app.platform import billing, tenant_audit
 from app.platform import models as m
 from app.platform import repository as repo
@@ -75,7 +79,7 @@ from app.platform.common import (
     today_ist,
 )
 from app.platform.schemas import OwnerIn, ProvisionIn, ProvisionOut
-from app.platform.tenants import new_heartbeat_key
+from app.platform.tenants import account_actor, new_heartbeat_key
 from app.tenancy import service as tenancy
 from app.tenancy.schemas import TenantProvisionIn
 
@@ -119,10 +123,31 @@ class _Owner:
     display_name: str
     email: str | None
     language: str
+    sign_in_name: str | None = None
+    delivery: Delivery | None = None
+    """``None``: the owner already has a sign-in (``subject`` is its account)."""
 
     @classmethod
-    def of(cls, owner: OwnerIn) -> _Owner:
-        return cls(owner.idp_subject, owner.display_name, owner.email, owner.language)
+    def of(cls, owner: OwnerIn, code: str) -> _Owner:
+        """The owner as asked for. Somebody new gets an account id now, so that a resumed run uses
+        the same one; the account itself is made with the invitation. Refuses an unknown or taken
+        sign-in name before anything is registered."""
+        if owner.existing_sign_in_name is not None:
+            found = existing_account(owner.existing_sign_in_name)
+            return cls(found.subject, owner.display_name, owner.email, owner.language)
+        if owner.sign_in_name is not None:
+            check_new_name(owner.sign_in_name, code)
+        emailed = get_settings().email_enabled
+        if owner.delivery == "email_link" and not emailed:
+            raise Conflict("E-mail is not switched on.", code="email_disabled")
+        return cls(
+            str(new_id()),
+            owner.display_name,
+            owner.email,
+            owner.language,
+            owner.sign_in_name,
+            owner.delivery or ("email_link" if owner.email and emailed else "one_time_password"),
+        )
 
     @classmethod
     def from_run(cls, run: RowMapping) -> _Owner | None:
@@ -133,6 +158,8 @@ class _Owner:
             run["owner_display_name"],
             run["owner_email"],
             run["owner_language"],
+            run["owner_sign_in_name"],
+            run["owner_delivery"],
         )
 
 
@@ -179,6 +206,7 @@ def _register(actor: Actor, data: ProvisionIn, digest: str, *, wrapper: KeyWrapp
     tenant_id = new_id()
     lease = new_id()
     shared = data.tier == "shared"
+    owner = _Owner.of(must(data.owner), data.code) if shared else None
     deployment_id = new_id()
     heartbeat: tuple[str, bytes, str] | None = None
     if not shared:
@@ -237,7 +265,6 @@ def _register(actor: Actor, data: ProvisionIn, digest: str, *, wrapper: KeyWrapp
         )
         if sub["status"] == "active":  # billing in advance: first period's draft invoice
             billing.create_draft(s, SYSTEM, sub, today)
-        owner = _Owner.of(must(data.owner)) if shared else None
         run = repo.insert_row(
             s,
             m.provisioning_runs,
@@ -255,6 +282,8 @@ def _register(actor: Actor, data: ProvisionIn, digest: str, *, wrapper: KeyWrapp
                 "owner_display_name": owner.display_name if owner else None,
                 "owner_email": owner.email if owner else None,
                 "owner_language": owner.language if owner else None,
+                "owner_sign_in_name": owner.sign_in_name if owner else None,
+                "owner_delivery": owner.delivery if owner else None,
                 "created_by": actor.operator_id,
                 "completed_at": None if shared else now(),
             },
@@ -286,8 +315,9 @@ def _register(actor: Actor, data: ProvisionIn, digest: str, *, wrapper: KeyWrapp
                 tenant_id=tenant_id,
             )
     invite: Any = "not_applicable"
+    credential = None
     if shared:
-        invite = _advance(actor, run, lease, wrapper=wrapper, owner=None)
+        invite, credential = _advance(actor, run, lease, wrapper=wrapper, owner=None)
     log.info("platform.tenant.provisioned", tenant_id=str(tenant_id), outcome=data.tier)
     return ProvisionOut(
         tenant_id=tenant_id,
@@ -297,6 +327,7 @@ def _register(actor: Actor, data: ProvisionIn, digest: str, *, wrapper: KeyWrapp
         tier=data.tier,
         tenant_status="provisioning",
         owner_invite=invite,
+        owner_credential=credential,
         heartbeat_key_id=heartbeat[0] if heartbeat else None,
         heartbeat_key=heartbeat[2] if heartbeat else None,
     )
@@ -329,7 +360,11 @@ def _same_request_again(
         actor,
         run["tenant_id"],
         wrapper=wrapper,
-        owner=_Owner.of(data.owner) if data.owner else None,
+        owner=(
+            _Owner.of(data.owner, data.code)
+            if data.owner is not None and run["owner_subject"] is None
+            else None
+        ),
     )
 
 
@@ -359,9 +394,10 @@ def _resume(
         if current["state"] == COMPLETED:
             return provision_result(tenant_id)
         raise _in_progress()
-    invite = _advance(actor, run, lease, wrapper=wrapper, owner=owner)
+    invite, credential = _advance(actor, run, lease, wrapper=wrapper, owner=owner)
     log.info("platform.tenant.provisioning_resumed", tenant_id=str(tenant_id), outcome="completed")
-    return _result(tenant_id, owner_invite=invite)
+    result = _result(tenant_id, owner_invite=invite)
+    return result.model_copy(update={"owner_credential": credential})
 
 
 # --- steps 2 and 3 -------------------------------------------------------------------------------
@@ -374,8 +410,9 @@ def _advance(
     *,
     wrapper: KeyWrapper,
     owner: _Owner | None,
-) -> str:
-    """Run the remaining steps under ``lease``; return the owner invite outcome."""
+) -> tuple[str, CredentialOut | None]:
+    """Run the remaining steps under ``lease``; return the owner invite outcome and, for an owner
+    whose sign-in was made now, how they sign in."""
     tenant_id: uuid.UUID = run["tenant_id"]
     step = "initialise"
     try:
@@ -391,7 +428,7 @@ def _advance(
             if done is None:
                 raise _LeaseLost
         step = "owner_invite"
-        invite = _invite_and_finish(actor, run, lease, key_version, owner)
+        finished = _invite_and_finish(actor, run, lease, key_version, owner)
     except _LeaseLost:
         raise _in_progress() from None
     except Exception as exc:
@@ -403,7 +440,7 @@ def _advance(
             code="provisioning_failed",
         ) from exc
     tenant_audit.deliver_now(tenant_id)
-    return invite
+    return finished
 
 
 def _invite_and_finish(
@@ -412,9 +449,11 @@ def _invite_and_finish(
     lease: uuid.UUID,
     key_version: int,
     owner: _Owner | None,
-) -> str:
-    """Step 3, one platform transaction: invite, school-chain event, run completed."""
+) -> tuple[str, CredentialOut | None]:
+    """Step 3, one platform transaction: invite, school-chain event, run completed. A new owner's
+    account is made inside it (its own transaction as ``sos_auth``) and goes again if it fails."""
     tenant_id: uuid.UUID = run["tenant_id"]
+    credential: CredentialOut | None = None
     with platform_session() as s, db_errors():
         locked = repo.lock_provisioning_run(s, run["id"], lease)
         if locked is None:
@@ -445,6 +484,19 @@ def _invite_and_finish(
             row = None
         if row is not None:
             invite = "created" if row["owner_role_assigned"] else "pending_role"
+            if params.delivery is not None:
+                credential = make_first_owner(
+                    s,
+                    uuid.UUID(params.subject),
+                    school_code=run["tenant_code"],
+                    display_name=params.display_name,
+                    email=params.email,
+                    sign_in_name=params.sign_in_name,
+                    delivery=params.delivery,
+                    actor=account_actor(actor, tenant_id),
+                )
+            else:
+                join_existing(params.subject)
             audit_platform(
                 s,
                 actor,
@@ -461,6 +513,7 @@ def _invite_and_finish(
                 user_id=row["user_id"],
                 membership_id=row["membership_id"],
                 owner_role_assigned=bool(row["owner_role_assigned"]),
+                setup_link=credential is not None and credential.one_time_password is None,
             )
             tenant_audit.enqueue(
                 s,
@@ -483,12 +536,14 @@ def _invite_and_finish(
                 "owner_display_name": None,
                 "owner_email": None,
                 "owner_language": None,
+                "owner_sign_in_name": None,
+                "owner_delivery": None,
                 "completed_at": now(),
             },
         )
         if finished is None:  # pragma: no cover - the row is locked with our lease above
             raise _LeaseLost
-    return invite
+    return invite, credential
 
 
 def _error_code(exc: BaseException) -> str:

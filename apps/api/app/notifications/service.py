@@ -48,6 +48,7 @@ from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
+from app.identity import people
 from app.identity import service as identity
 from app.identity.schemas import UserOut
 from app.notifications import email, templates
@@ -419,11 +420,14 @@ def queue_owner_invitation_email(
     session: Session,
     tenant_id: uuid.UUID,
     resource_id: uuid.UUID | None,
-    _summary: Mapping[str, Any],
+    summary: Mapping[str, Any],
 ) -> None:
     """``audit.on_platform_event("tenant.owner_invited")`` (FR-PLT-002, D62): queue the school
     owner's invitation email in the tenant transaction that copies the control plane's owner
-    invite into the school's chain (once per invite). ``resource_id`` is the owner's user ID."""
+    invite into the school's chain (once per invite). ``resource_id`` is the owner's user ID.
+    An owner who got a set-up link by e-mail has their invitation already (FR-ACC-072)."""
+    if summary.get("setup_link") is True:
+        return
     if resource_id is None:
         log.warning("notifications.email.owner_invite_without_user", outcome="skipped")
         return
@@ -743,6 +747,8 @@ def queue_owner_invitation_resend(
         if not _cooldown(user.membership_id):
             log.info("notifications.email.skipped", action=INVITATION_TEMPLATE, outcome="cooldown")
             continue
+        if people.resend_setup_link(session, user.id):
+            continue  # no password of their own yet: a link to choose one is the invitation
         request_email(
             session,
             tenant_id=tenant_id,

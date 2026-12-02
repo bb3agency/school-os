@@ -19,6 +19,7 @@ from pydantic import AwareDatetime, BaseModel
 from app.authz.kv import kv_store
 from app.core.crypto import KeyWrapper
 from app.core.errors import BadRequest, ValidationFailed
+from app.identity.schemas import CredentialOut
 from app.ops.idempotency import (
     IdempotencyRecord,
     IdempotencyStore,
@@ -390,6 +391,18 @@ def resend_owner_invite(
     invitation cool-down."""
     tenants.resend_owner_invite(_actor(ctx), tenant_id)
     return {"status": "queued"}
+
+
+@router.post("/tenants/{tenant_id}/owner-password", response_model=CredentialOut)
+def renew_owner_password(
+    *,
+    tenant_id: uuid.UUID,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.provision"))],
+) -> CredentialOut:
+    """A new one-time password for a school's first owner, answered **once** (FR-ACC-072). Only
+    while nobody of the school has ever signed in: 409 ``owner_signed_in`` after that, 409
+    ``invalid_state`` for a dedicated or offboarded school."""
+    return tenants.renew_owner_password(_actor(ctx), tenant_id)
 
 
 @router.post("/tenants/{tenant_id}/suspend", response_model=TenantDetailOut)

@@ -171,6 +171,12 @@ def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None: 
 # Stricter than the catalog on purpose: asking for support access does not need step-up, opening the
 # school does (ADR-0080 decision 11; FR-ACC-086).
 EXTRA_STEP_UP = {("POST", "/api/v1/platform/break-glass-requests/{request_id}/handover")}
+# Reads sent as POST so that a name is not in an address (docs/07): they change nothing, so a person
+# is not asked to confirm who they are while typing. Each entry says what it answers.
+READS_BY_POST = {
+    # FR-ACC-060: a free sign-in name for a typed name, and whether the school has that name.
+    ("POST", "/api/v1/users/sign-in-name-suggestion"),
+}
 
 
 def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
@@ -187,6 +193,8 @@ def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
                 continue
             if guard.sos_step_up and not pdef.step_up:
                 problems.append(f"{method} {path}: step-up on a non-step-up permission")
+            if (method, path) in READS_BY_POST:
+                continue
             if method in MUTATING and pdef.step_up and not guard.sos_step_up:
                 problems.append(f"{method} {path}: {pdef.key} changes need step-up")
     assert problems == []

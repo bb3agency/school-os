@@ -111,9 +111,8 @@ def test_FR_IAM_031_explicit_acceptance_notifies_the_inviting_schools_admins(
         "POST",
         "/api/v1/users",
         json={
-            "idp_subject": person.subject,
+            "existing_sign_in_name": W.give_sign_in(admin_engine, person),
             "display_name": "Synthetic Typed Name",
-            "email": "typed@example.test",
             "preferred_language": "en",
             "roles": ["teacher"],
             "scopes": [],
@@ -140,9 +139,8 @@ def test_FR_IAM_031_declining_sends_no_notice(api: Any, admin_engine: Engine) ->
         "POST",
         "/api/v1/users",
         json={
-            "idp_subject": person.subject,
+            "existing_sign_in_name": W.give_sign_in(admin_engine, person),
             "display_name": "Synthetic Typed Name",
-            "email": "typed@example.test",
             "preferred_language": "en",
             "roles": ["teacher"],
             "scopes": [],

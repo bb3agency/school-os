@@ -7435,6 +7435,53 @@
         "title": "BatchOut",
         "type": "object"
       },
+      "BatchRowOut": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why not: e.g. ``name_in_use``, ``sign_in_name_taken``, ``role_not_grantable``.",
+            "title": "Code"
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CredentialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when this person was not added."
+          }
+        },
+        "required": [
+          "display_name",
+          "user"
+        ],
+        "title": "BatchRowOut",
+        "type": "object"
+      },
       "BehaviourIndicatorOut": {
         "properties": {
           "concern": {
@@ -21024,6 +21071,45 @@
           "sections"
         ],
         "title": "CoverageOut",
+        "type": "object"
+      },
+      "CredentialOut": {
+        "description": "How somebody signs in for the first time. Answered once and kept nowhere (ADR-0080 decision\n7): a lost answer is solved by a new password.",
+        "properties": {
+          "expires_at": {
+            "description": "Until when the password or the link works.",
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "one_time_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the person gets a link by e-mail to choose their password.",
+            "title": "One Time Password"
+          },
+          "sign_in_name": {
+            "title": "Sign In Name",
+            "type": "string"
+          },
+          "sign_in_url": {
+            "description": "The school's sign-in page, for the slip.",
+            "title": "Sign In Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sign_in_name",
+          "expires_at",
+          "sign_in_url"
+        ],
+        "title": "CredentialOut",
         "type": "object"
       },
       "DailyReportOut": {
@@ -40275,71 +40361,6 @@
         "title": "InvitationsOut",
         "type": "object"
       },
-      "InviteIn": {
-        "additionalProperties": false,
-        "description": "Invite a staff member. ``idp_subject`` is the identity provider's ``sub`` of the account\ncreated for them (admin-created username; docs/07 \u00a75.1).",
-        "properties": {
-          "display_name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Display Name",
-            "type": "string"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "maxLength": 254,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email"
-          },
-          "idp_subject": {
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9._:@|+=-]+$",
-            "title": "Idp Subject",
-            "type": "string"
-          },
-          "preferred_language": {
-            "default": "en",
-            "enum": [
-              "en",
-              "te"
-            ],
-            "title": "Preferred Language",
-            "type": "string"
-          },
-          "roles": {
-            "items": {
-              "pattern": "^[a-z][a-z0-9_]{1,63}$",
-              "type": "string"
-            },
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Roles",
-            "type": "array"
-          },
-          "scopes": {
-            "items": {
-              "$ref": "#/components/schemas/ScopeIn"
-            },
-            "maxItems": 200,
-            "title": "Scopes",
-            "type": "array"
-          }
-        },
-        "required": [
-          "idp_subject",
-          "display_name",
-          "roles"
-        ],
-        "title": "InviteIn",
-        "type": "object"
-      },
       "InvoiceCreate": {
         "additionalProperties": false,
         "properties": {
@@ -46364,6 +46385,69 @@
         "title": "NationalIdMatch",
         "type": "object"
       },
+      "NewPersonIn": {
+        "additionalProperties": false,
+        "description": "A new person with a new sign-in: one row of ``POST /users/batch``.",
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Roles",
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeIn"
+            },
+            "maxItems": 200,
+            "title": "Scopes",
+            "type": "array"
+          },
+          "sign_in_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ends in a dot and the school's code. Left out: SchoolOS chooses a free one.",
+            "title": "Sign In Name"
+          },
+          "staff_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's row in the staff register, which then shows this sign-in (needs ``staff.manage``).",
+            "title": "Staff Id"
+          }
+        },
+        "required": [
+          "display_name",
+          "roles"
+        ],
+        "title": "NewPersonIn",
+        "type": "object"
+      },
       "NextDutyOut": {
         "properties": {
           "due_at": {
@@ -48530,6 +48614,22 @@
       "OwnerIn": {
         "additionalProperties": false,
         "properties": {
+          "delivery": {
+            "anyOf": [
+              {
+                "enum": [
+                  "one_time_password",
+                  "email_link"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How a new owner gets their first password. Left out: a link when there is an e-mail address and e-mail is on, otherwise a one-time password.",
+            "title": "Delivery"
+          },
           "display_name": {
             "maxLength": 200,
             "minLength": 1,
@@ -48548,12 +48648,18 @@
             ],
             "title": "Email"
           },
-          "idp_subject": {
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^\\S+$",
-            "title": "Idp Subject",
-            "type": "string"
+          "existing_sign_in_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Sign In Name"
           },
           "language": {
             "default": "en",
@@ -48563,11 +48669,23 @@
             ],
             "title": "Language",
             "type": "string"
+          },
+          "sign_in_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In Name"
           }
         },
         "required": [
-          "display_name",
-          "idp_subject"
+          "display_name"
         ],
         "title": "OwnerIn",
         "type": "object"
@@ -51684,6 +51802,22 @@
         "title": "PasswordChangeIn",
         "type": "object"
       },
+      "PasswordResetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery": {
+            "default": "one_time_password",
+            "enum": [
+              "one_time_password",
+              "email_link"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          }
+        },
+        "title": "PasswordResetIn",
+        "type": "object"
+      },
       "PaymentConnectionOut": {
         "description": "The school's connection, never its secrets (FR-PAY-002/003).",
         "properties": {
@@ -52370,6 +52504,42 @@
         "title": "PaymentOut",
         "type": "object"
       },
+      "PeopleBatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/NewPersonIn"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "people"
+        ],
+        "title": "PeopleBatchIn",
+        "type": "object"
+      },
+      "PeopleBatchOut": {
+        "description": "One entry per person, in the order sent.",
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BatchRowOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "PeopleBatchOut",
+        "type": "object"
+      },
       "PeriodCancellation": {
         "description": "A receipt cancellation approved in the period (dated the day it was approved).",
         "properties": {
@@ -52743,6 +52913,259 @@
           "step_up"
         ],
         "title": "PermissionOut",
+        "type": "object"
+      },
+      "PersonIn": {
+        "additionalProperties": false,
+        "description": "Add a person (``POST /users``; FR-ACC-060, FR-ACC-061). Either a new sign-in is made for\nthem, or ``existing_sign_in_name`` names the one they already use in another school.",
+        "properties": {
+          "delivery": {
+            "default": "one_time_password",
+            "description": "Not used with ``existing_sign_in_name``: they keep their own password.",
+            "enum": [
+              "one_time_password",
+              "email_link"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "existing_sign_in_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Sign In Name"
+          },
+          "preferred_language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Roles",
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeIn"
+            },
+            "maxItems": 200,
+            "title": "Scopes",
+            "type": "array"
+          },
+          "sign_in_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ends in a dot and the school's code. Left out: SchoolOS chooses a free one.",
+            "title": "Sign In Name"
+          },
+          "staff_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's row in the staff register, which then shows this sign-in (needs ``staff.manage``).",
+            "title": "Staff Id"
+          }
+        },
+        "required": [
+          "display_name",
+          "roles"
+        ],
+        "title": "PersonIn",
+        "type": "object"
+      },
+      "PersonOut": {
+        "description": "The answer of ``POST /users``.",
+        "properties": {
+          "contact_hidden": {
+            "default": false,
+            "description": "The person also belongs to another school and has not accepted this school's invitation (or declined it, or was removed), so their email and last sign-in time are not shown (``email`` and ``last_login_at`` are null; audit DL-09). They appear once they accept.",
+            "title": "Contact Hidden",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CredentialOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only in the first answer. Null for somebody who already has a sign-in, and when the same request is sent again."
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "preferred_language": {
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
+          "profile_shared": {
+            "default": false,
+            "description": "The person also belongs to another school on SchoolOS, so their name, email and language are shared and cannot be edited here (PATCH answers 409 ``profile_shared``, ADR-0028). The other schools are never named.",
+            "title": "Profile Shared",
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeOut"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "sign_in_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name the person signs in with, when this school made it (it ends in the school's code). Never one made by another school.",
+            "title": "Sign In Name"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "active",
+              "suspended",
+              "removed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "membership_id",
+          "display_name",
+          "email",
+          "preferred_language",
+          "status",
+          "expires_at",
+          "roles",
+          "scopes",
+          "last_login_at",
+          "created_at",
+          "version"
+        ],
+        "title": "PersonOut",
         "type": "object"
       },
       "PlanApplyIn": {
@@ -57907,6 +58330,16 @@
               }
             ],
             "title": "Heartbeat Key Id"
+          },
+          "owner_credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CredentialOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "owner_invite": {
             "enum": [
@@ -72934,6 +73367,48 @@
         "title": "SignInIn",
         "type": "object"
       },
+      "SignInNameIn": {
+        "additionalProperties": false,
+        "description": "A name in a body, never in an address: staff names stay out of access logs.",
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "SignInNameIn",
+        "type": "object"
+      },
+      "SignInNameOut": {
+        "properties": {
+          "same_name": {
+            "description": "Somebody with this name already has access to this school.",
+            "title": "Same Name",
+            "type": "boolean"
+          },
+          "sign_in_name": {
+            "title": "Sign In Name",
+            "type": "string"
+          },
+          "suffix": {
+            "description": "How every sign-in name of this school ends.",
+            "title": "Suffix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sign_in_name",
+          "suffix",
+          "same_name"
+        ],
+        "title": "SignInNameOut",
+        "type": "object"
+      },
       "SignInResult": {
         "additionalProperties": false,
         "description": "`signed_in` has `tokens`; other steps have a `ticket` (10 minutes, one step, for the route\nof that step); `email_verified` has neither.",
@@ -72977,6 +73452,82 @@
         "title": "SignInResult",
         "type": "object"
       },
+      "SignInStatusOut": {
+        "description": "How a person of this school signs in, and whether the caller may change it.",
+        "properties": {
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "email_link": {
+            "description": "A link by e-mail is possible (address known, e-mail on).",
+            "title": "Email Link",
+            "type": "boolean"
+          },
+          "one_time_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Time Until"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "enum": [
+                  "own",
+                  "one_time",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "``own``: one they chose; ``one_time``: the one-time password waits to be used; ``none``: they have a link or nothing yet. Null when ``can_change`` is false.",
+            "title": "Password"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why not: ``own_account``, ``role_not_grantable``, ``works_elsewhere``, ``invitation_needs_consent``, ``invalid_state``, ``breakglass_membership``, ``no_sign_in`` or ``account_disabled``.",
+            "title": "Reason"
+          },
+          "two_step": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Two Step"
+          }
+        },
+        "required": [
+          "password",
+          "one_time_until",
+          "two_step",
+          "can_change",
+          "reason",
+          "email_link"
+        ],
+        "title": "SignInStatusOut",
+        "type": "object"
+      },
       "SignInUnlockOut": {
         "description": "``POST /users/{user_id}/sign-in-unlock`` (FR-IAM-017): whether a lockout was active.",
         "properties": {
@@ -72995,6 +73546,19 @@
           "was_locked"
         ],
         "title": "SignInUnlockOut",
+        "type": "object"
+      },
+      "SignedOutOut": {
+        "properties": {
+          "sessions_ended": {
+            "title": "Sessions Ended",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessions_ended"
+        ],
+        "title": "SignedOutOut",
         "type": "object"
       },
       "SkippedStudent": {
@@ -75011,6 +75575,12 @@
               }
             ],
             "title": "Display Name"
+          },
+          "invited": {
+            "default": false,
+            "description": "The sign-in was made but has not been used yet.",
+            "title": "Invited",
+            "type": "boolean"
           },
           "membership_id": {
             "format": "uuid",
@@ -83421,6 +83991,19 @@
         "title": "TrainingStateOut",
         "type": "object"
       },
+      "TwoStepResetOut": {
+        "properties": {
+          "was_on": {
+            "title": "Was On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "was_on"
+        ],
+        "title": "TwoStepResetOut",
+        "type": "object"
+      },
       "TypeTotal": {
         "properties": {
           "code": {
@@ -84840,6 +85423,18 @@
             },
             "title": "Scopes",
             "type": "array"
+          },
+          "sign_in_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name the person signs in with, when this school made it (it ends in the school's code). Never one made by another school.",
+            "title": "Sign In Name"
           },
           "status": {
             "enum": [
@@ -143527,6 +144122,74 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenant_id}/owner-password": {
+      "post": {
+        "description": "A new one-time password for a school's first owner, answered **once** (FR-ACC-072). Only\nwhile nobody of the school has ever signed in: 409 ``owner_signed_in`` after that, 409\n``invalid_state`` for a dedicated or offboarded school.",
+        "operationId": "renew_owner_password_api_v1_platform_tenants__tenant_id__owner_password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Renew Owner Password",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenant_id}/owner-recoveries": {
       "post": {
         "description": "An owner is locked out and this operator checked the person by the written procedure (docs/10\n\u00a711.4). Step 1 of 2; the school is told. ``404 owner_not_found``, ``409 recovery_open``,\n``two_step_off``, ``dedicated_host``.",
@@ -162300,13 +162963,13 @@
         ]
       },
       "post": {
-        "description": "Invite a staff member with roles and scopes (permission ``user.manage``, step-up).\n\nRoles carrying permissions the inviter lacks are refused (403 ``role_not_grantable``).\nAccepts ``Idempotency-Key``.",
-        "operationId": "invite_user_api_v1_users_post",
+        "description": "Add a person with roles and scopes (permission ``user.manage``, step-up; FR-ACC-060..062).\n\nA new sign-in is made with a one-time password (``credential``, answered **once**) or a link\nby e-mail; ``existing_sign_in_name`` adds someone who has one: they accept it themselves.\nRoles carrying permissions you lack: 403 ``role_not_grantable``. Others: 404\n``sign_in_not_found``; 409 ``sign_in_name_taken``, ``duplicate``, ``was_removed``,\n``sign_in_not_set_up``, ``email_disabled``, ``login_already_linked``; 422\n``sign_in_name_suffix``, ``sign_in_name_invalid``, ``email_missing``. Accepts\n``Idempotency-Key``; a repeated request answers without the password.",
+        "operationId": "add_person_api_v1_users_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InviteIn"
+                "$ref": "#/components/schemas/PersonIn"
               }
             }
           },
@@ -162317,7 +162980,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "$ref": "#/components/schemas/PersonOut"
                 }
               }
             },
@@ -162358,7 +163021,139 @@
             }
           }
         },
-        "summary": "Invite User",
+        "summary": "Add Person",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/users/batch": {
+      "post": {
+        "description": "Add up to 10 new people, each with a one-time password (permission ``user.manage``, step-up;\nFR-ACC-064). One person's refusal does not stop the others: ``code`` says why. A name the school\nalready has is refused (``name_in_use``), so a list can be sent again after a lost answer.",
+        "operationId": "add_people_api_v1_users_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeopleBatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add People",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/users/sign-in-name-suggestion": {
+      "post": {
+        "description": "A free sign-in name for a new person, and whether the school already has someone with that\nname (permission ``user.manage``; FR-ACC-060). A POST: names never travel in an address.",
+        "operationId": "suggest_sign_in_name_api_v1_users_sign_in_name_suggestion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInNameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInNameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suggest Sign In Name",
         "tags": [
           "identity"
         ]
@@ -162576,6 +163371,152 @@
         ]
       }
     },
+    "/api/v1/users/{user_id}/mfa-reset": {
+      "post": {
+        "description": "Remove a lost phone from a person's two-step sign-in, after checking in person who they are\n(permission ``user.manage``, step-up; FR-ACC-068). Every session ends. Same refusals, audit and\nnotices as a new password.",
+        "operationId": "reset_two_step_api_v1_users__user_id__mfa_reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoStepResetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reset Two Step",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/password-reset": {
+      "post": {
+        "description": "Give a person a new one-time password (answered **once**; the old password and every session\nend) or send a link to their e-mail (permission ``user.manage``, step-up; FR-ACC-067). Only for\na person you may suspend and whose sign-in opens this school alone: 409 ``works_elsewhere``,\n``own_account``, ``invitation_needs_consent``, ``invalid_state``, ``breakglass_membership``,\n``no_sign_in``, ``account_disabled``; 403 ``role_not_grantable``. Audited; the person and the\nowners get a notice.",
+        "operationId": "reset_password_api_v1_users__user_id__password_reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reset Password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/users/{user_id}/roles": {
       "put": {
         "description": "Replace a staff member's roles (permission ``role.assign``, step-up). Effective within\n60 s (FR-IAM-014). An empty list answers 422 ``roles_required``: suspend or remove the\nmember instead. ``If-Match`` is optional; when sent it is checked (412 when stale). Every\nreplacement moves the user's ``version`` (the ETag) on.",
@@ -162732,6 +163673,74 @@
         ]
       }
     },
+    "/api/v1/users/{user_id}/sign-in": {
+      "get": {
+        "description": "How a person of this school signs in, and whether you may change it or why not (permission\n``user.manage``; FR-ACC-066). Another school's member: 404.",
+        "operationId": "get_sign_in_status_api_v1_users__user_id__sign_in_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Sign In Status",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/users/{user_id}/sign-in-unlock": {
       "post": {
         "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's\nmember: 404. As for suspending them, a member with more access than you: 403\n``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``\n(FR-IAM-032).",
@@ -162795,6 +163804,74 @@
           }
         },
         "summary": "Unlock Sign In",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/sign-out": {
+      "post": {
+        "description": "Sign a person out on every computer and phone (permission ``user.manage``, step-up;\nFR-ACC-069). Same refusals as a new password.",
+        "operationId": "sign_out_everywhere_api_v1_users__user_id__sign_out_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign Out Everywhere",
         "tags": [
           "identity"
         ]

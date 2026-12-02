@@ -19,6 +19,7 @@ from sqlalchemy import Engine, text
 from app.core.crypto import LocalDevKeyWrapper
 from app.core.db import platform_session
 from app.core.errors import Conflict
+from app.identity import accounts
 from app.platform import provisioning, tenant_audit
 from app.platform import repository as repo
 from app.platform.schemas import ProvisionIn, ProvisionOut
@@ -270,13 +271,21 @@ def test_FR_PLT_002_failure_after_keys_before_invite_resumes_without_a_second_ke
         == 0
     )
     # Owner parameters are kept for the resume.
-    assert run["owner_subject"] == body["owner"]["idp_subject"]
+    assert (run["owner_delivery"], run["owner_sign_in_name"]) == ("one_time_password", None)
+    account = run["owner_subject"]
+    assert accounts.account_for_subject(account) is None  # made with the invitation
 
     monkeypatch.undo()
     resumed = api.call("POST", f"/tenants/{tid}/provisioning:resume", owner)
     assert resumed.status_code == 200, resumed.text
     _assert_completed(body["code"])
     assert _school_counts(admin_engine, body["code"]) == ONE_OF_EACH
+    # FR-ACC-072: the resumed run made the sign-in under the id it had kept.
+    given = resumed.json()["owner_credential"]
+    made = accounts.account_for_subject(account)
+    assert made is not None
+    assert (made.sign_in_name, made.has_password) == (given["sign_in_name"], False)
+    assert given["one_time_password"]
 
 
 def test_FR_PLT_002_failure_inside_the_invite_transaction_leaves_no_invite_or_event(
@@ -460,11 +469,12 @@ def test_FR_PLT_002_same_code_different_request_is_a_conflict(
     monkeypatch.setattr(tenancy, "initialise_tenant", boom)
     assert api.call("POST", "/tenants", owner, json=body).status_code == 503
     monkeypatch.undo()
-    other_owner = dict(body, owner=dict(body["owner"], idp_subject=f"owner-{uuid.uuid4()}"))
+    other_owner = dict(body, owner=dict(body["owner"], display_name="Another Owner"))
+    first = _run(body["code"])["owner_subject"]
     res = api.call("POST", "/tenants", owner, json=other_owner)
     assert (res.status_code, res.json()["code"]) == (409, "duplicate")
     # The first request's owner is still the one that gets invited.
-    assert _run(body["code"])["owner_subject"] == body["owner"]["idp_subject"]
+    assert _run(body["code"])["owner_subject"] == first
 
 
 # --- operator view, resume route and go-live guard --------------------------------------------
@@ -485,7 +495,7 @@ def test_FR_PLT_002_failed_run_is_visible_blocks_go_live_and_resumes(
     assert view["failed_step"] == "owner_invite"
     assert view["last_error"] == "unexpected_error"
     assert (view["resumable"], view["in_progress"]) == (True, False)
-    assert body["owner"]["idp_subject"] not in detail.text
+    assert _run(body["code"])["owner_subject"] not in detail.text
     assert "owner@school.example.test" not in detail.text
 
     # Keys exist, so the database would allow go-live; the control plane refuses it.

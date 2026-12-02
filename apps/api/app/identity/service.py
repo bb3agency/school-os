@@ -18,7 +18,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from importlib import resources
-from typing import Any
+from typing import Any, cast
 
 import yaml
 from sqlalchemy import Engine, event, text
@@ -64,6 +64,7 @@ from app.identity.schemas import (
     InviteIn,
     LoginChoice,
     MembershipAccess,
+    MembershipStatus,
     MeOut,
     PermissionOut,
     PrivacyContactOut,
@@ -188,7 +189,7 @@ def _record(
     )
 
 
-def _membership_for_user(session: Session, user_id: uuid.UUID) -> Membership:
+def membership_for_user(session: Session, user_id: uuid.UUID) -> Membership:
     rows = repo.list_memberships_for_user(session, user_id)
     if not rows:
         raise NotFound("User not found")
@@ -199,7 +200,7 @@ def _scope_out(scopes: Iterable[Any]) -> list[ScopeOut]:
     return [ScopeOut(type=s.scope_type, ref=s.scope_ref) for s in scopes]
 
 
-def _contact_hidden(membership: Membership, shared: bool) -> bool:
+def contact_hidden(membership: Membership, shared: bool) -> bool:
     """Audit DL-09: a school sees the email and the last sign-in time (audit 2026-10-05 A-03) of
     a person who also belongs to another school only while they are its member (active or
     suspended), i.e. after they accepted. An open or declined invitation, or a removed
@@ -229,7 +230,7 @@ def _user_out(session: Session, membership: Membership) -> UserOut:
     if user is None:  # pragma: no cover - RLS shows users with a membership here
         raise NotFound("User not found")
     shared = (repo.user_membership_count(session, user.id) or 0) > 1
-    hidden = _contact_hidden(membership, shared)
+    hidden = contact_hidden(membership, shared)
     # Audit A-18: while hidden, show the name this school typed (older invitations without one
     # keep the account's name) and do not say the profile is shared with another school.
     name = (membership.invited_display_name or user.display_name) if hidden else user.display_name
@@ -402,7 +403,7 @@ def _guard_invite_school_scope(
     _guard_grantable(session, ctx, scoped, [(s.type, s.ref) for s in data.scopes])
 
 
-def _guard_status_reach(session: Session, ctx: UserContext, membership: Membership) -> None:
+def guard_status_reach(session: Session, ctx: UserContext, membership: Membership) -> None:
     """Suspending, removing or reactivating a member takes away or gives back every role they
     hold, so it follows the invite rule (SEC-003): a member with a privileged or custom role is
     reached only with ``role.assign`` and roles whose permissions the caller holds (the owner
@@ -415,7 +416,7 @@ def _guard_status_reach(session: Session, ctx: UserContext, membership: Membersh
     )
 
 
-def _guard_not_breakglass(session: Session, membership: Membership) -> None:
+def guard_not_breakglass(session: Session, membership: Membership) -> None:
     """Temporary support memberships change only through the break-glass workflow."""
     roles = repo.list_roles_for_membership(session, membership.id)
     if any(r.key == BREAKGLASS_ROLE for r in roles):
@@ -425,7 +426,7 @@ def _guard_not_breakglass(session: Session, membership: Membership) -> None:
         )
 
 
-def _guard_not_own(ctx: UserContext, user_id: uuid.UUID) -> None:
+def guard_not_own(ctx: UserContext, user_id: uuid.UUID) -> None:
     """Nobody suspends or removes their own membership (as ``own_account`` for operators)."""
     if user_id == ctx.user_id:
         raise Conflict(
@@ -436,7 +437,10 @@ def _guard_not_own(ctx: UserContext, user_id: uuid.UUID) -> None:
 
 def _guard_profile_not_shared(session: Session, user_id: uuid.UUID) -> None:
     """ADR-0028: a profile is shared by every school the person belongs to; a school may edit
-    it only when the person belongs to that school alone."""
+    it only when the person belongs to that school alone. The person is locked first, so a school
+    adding them at this moment waits and the count stays true (a name or e-mail changed here could
+    otherwise reach their account after they joined the other school)."""
+    repo.lock_person(session, user_id)
     count = repo.user_membership_count(session, user_id)
     if count is None:  # pragma: no cover - the membership was read in this transaction
         raise NotFound("User not found")
@@ -890,6 +894,18 @@ def is_active_member(session: Session, membership_id: uuid.UUID) -> bool:
     return membership.expires_at is None or membership.expires_at > dt.datetime.now(dt.UTC)
 
 
+def member_statuses(
+    session: Session, membership_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, MembershipStatus]:
+    """Membership id -> status, of this school's members (RLS). No permission check: the staff
+    register shows whether a linked sign-in has been used."""
+    return {
+        m.id: cast(MembershipStatus, m.status)
+        for m in repo.list_memberships(session)
+        if m.id in set(membership_ids)
+    }
+
+
 def members_for_users(
     session: Session, user_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
@@ -908,7 +924,7 @@ def user_id_for_membership(session: Session, membership_id: uuid.UUID) -> uuid.U
 
 
 def get_user(session: Session, user_id: uuid.UUID) -> UserOut:
-    return _user_out(session, _membership_for_user(session, user_id))
+    return _user_out(session, membership_for_user(session, user_id))
 
 
 def unlock_sign_in(
@@ -922,7 +938,7 @@ def unlock_sign_in(
     """FR-IAM-017 (ADR-0075): an office admin clears a colleague's SchoolOS sign-in lockout.
 
     The member must belong to this school (RLS; another school's member is 404) and be within
-    the caller's reach, as for suspending them (FR-IAM-032, :func:`_guard_status_reach`: an
+    the caller's reach, as for suspending them (FR-IAM-032, :func:`guard_status_reach`: an
     office admin does not unlock an owner, a principal or another office admin; 403
     ``role_not_grantable``). Nobody unlocks themselves (409 ``own_account``), a removed member
     (409 ``invalid_state``) or a person of another school who has not accepted the invitation
@@ -936,7 +952,7 @@ def unlock_sign_in(
     ``clear_password`` does the same for the wait after wrong passwords (ADR-0080): it takes the
     partitions of the names the person signs in with (keyed hashes).
     Audit ``auth.login.unlocked`` in the same transaction, IDs only."""
-    membership = _membership_for_user(session, user_id)
+    membership = membership_for_user(session, user_id)
     user = repo.get_user(session, membership.user_id)
     if user is None:  # pragma: no cover - RLS shows users with a membership here
         raise NotFound("User not found")
@@ -944,9 +960,9 @@ def unlock_sign_in(
     kind = "support" if issuer != staff_issuer() and issuer == operator_issuer() else "user"
     if membership.status == "removed":
         raise Conflict("This user has been removed.", code="invalid_state")
-    _guard_not_own(ctx, user_id)
-    _guard_status_reach(session, ctx, membership)
-    if _contact_hidden(membership, (repo.user_membership_count(session, user.id) or 0) > 1):
+    guard_not_own(ctx, user_id)
+    guard_status_reach(session, ctx, membership)
+    if contact_hidden(membership, (repo.user_membership_count(session, user.id) or 0) > 1):
         raise Conflict(
             "This person has not accepted the invitation yet, so this school cannot unlock "
             "their sign-in.",
@@ -967,8 +983,13 @@ def unlock_sign_in(
     return SignInUnlockOut(user_id=user.id, was_locked=was_locked)
 
 
-def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
-    """US-102: create (or find) the account, an ``invited`` membership, roles and scopes.
+def invite_user(
+    session: Session, ctx: UserContext, data: InviteIn, *, notify: bool = True
+) -> UserOut:
+    """US-102: an ``invited`` membership with roles and scopes for a known account.
+
+    Internal: the office adds people through ``people.create_person``, which makes or finds
+    the account. ``notify=False`` queues no invitation e-mail.
 
     Roles must exist in this school; privileged roles need ``role.assign`` (see
     :func:`_guard_invite_roles`). Memberships with
@@ -992,7 +1013,13 @@ def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
             email=data.email,
             language=data.preferred_language,
         )
-        if repo.list_memberships_for_user(session, user_id):
+        had = repo.list_memberships_for_user(session, user_id)
+        if had and had[0].status == "removed":
+            raise Conflict(
+                "This person was removed from this school. Add them as a new person.",
+                code="was_removed",
+            )
+        if had:
             raise Conflict("This person already has access to this school.", code="duplicate")
         membership = repo.create_membership(
             session,
@@ -1031,17 +1058,35 @@ def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
         )
     _add_scopes(session, ctx, membership.id, data.scopes)
     cache.invalidate_on_commit(session, ctx.tenant_id, membership.id)
-    for hook in INVITED_HOOKS:
-        hook(session, ctx.tenant_id, user_id)
+    if notify:
+        for hook in INVITED_HOOKS:
+            hook(session, ctx.tenant_id, user_id)
     return _user_out(session, membership)
+
+
+def activate_invited(session: Session, ctx: UserContext | None, membership: Membership) -> None:
+    """Activate a new person's invitation by hand (ADR-0019), without their answer. The caller
+    checked that no other school has a say. Audit: ``membership.status_changed``."""
+    repo.set_membership_status(
+        session, membership.id, status="active", expected_version=membership.version
+    )
+    _record(
+        session,
+        ctx,
+        action="membership.status_changed",
+        resource_type="membership",
+        resource_id=membership.id,
+        summary={"user_id": membership.user_id, "from": "invited", "to": "active"},
+    )
+    cache.invalidate_on_commit(session, membership.tenant_id, membership.id)
 
 
 def set_membership_status(
     session: Session, ctx: UserContext, user_id: uuid.UUID, *, status: str, expected_version: int
 ) -> UserOut:
     """Activate, suspend or remove (FR-IAM-014). Audit: ``membership.status_changed``."""
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.version != expected_version:
         raise PreconditionFailed("This user was changed by someone else. Reload and try again.")
     previous = membership.status
@@ -1052,8 +1097,8 @@ def set_membership_status(
     _guard_consent(session, membership, previous, status)
     if previous == "active":
         _guard_last_owner(session, membership)
-    _guard_not_own(ctx, user_id)
-    _guard_status_reach(session, ctx, membership)
+    guard_not_own(ctx, user_id)
+    guard_status_reach(session, ctx, membership)
     updated = repo.set_membership_status(
         session, membership.id, status=status, expected_version=expected_version
     )
@@ -1128,8 +1173,8 @@ def update_user(
     Audit: ``user.profile_updated`` with the changed field NAMES only (never values) and
     ``membership.status_changed`` {from, to}.
     """
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.version != expected_version:
         raise PreconditionFailed("This user was changed by someone else. Reload and try again.")
     user = repo.get_user(session, user_id)
@@ -1153,13 +1198,13 @@ def update_user(
         _guard_consent(session, membership, previous, status)
         if previous == "active":
             _guard_last_owner(session, membership)
-        _guard_not_own(ctx, user_id)
-        _guard_status_reach(session, ctx, membership)
+        guard_not_own(ctx, user_id)
+        guard_status_reach(session, ctx, membership)
     if profile:
         if user_id != ctx.user_id:
             # R-07 (SEC-003): the email and name of a member outside the caller's reach
             # (owner, principal, office admin, custom roles) follow the status rule.
-            _guard_status_reach(session, ctx, membership)
+            guard_status_reach(session, ctx, membership)
         _guard_profile_not_shared(session, user_id)
         with _db_errors():
             repo.update_user_profile(
@@ -1211,8 +1256,8 @@ def set_roles(
             detail="A staff member needs at least one role. To stop their access, suspend or "
             "remove them instead.",
         )
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.status == "removed":
         raise Conflict("This user has been removed.", code="invalid_state")
     membership = repo.bump_membership_version(
@@ -1313,8 +1358,8 @@ def set_scopes(
     :func:`set_roles` rule (SEC-003): the caller must hold every permission of every role the
     member has, for every class and section the member had or gets (FR-IAM-033; the owner
     reaches everyone); otherwise 403 ``role_not_grantable``."""
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.status == "removed":
         raise Conflict("This user has been removed.", code="invalid_state")
     membership = repo.bump_membership_version(

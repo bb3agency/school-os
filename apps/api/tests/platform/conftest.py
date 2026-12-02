@@ -349,6 +349,20 @@ def billing_account_payload(state_code: str = "37", gstin: str | None = None) ->
     }
 
 
+def owner_subject(admin: Engine, tenant_id: Any) -> str:
+    """The sign-in account made for a provisioned school's owner (no answer shows it)."""
+    with admin.connect() as c:
+        return str(
+            c.execute(
+                text(
+                    "SELECT u.idp_subject FROM core.users u JOIN core.memberships m "
+                    "ON m.user_id = u.id WHERE m.tenant_id = :t ORDER BY m.created_at LIMIT 1"
+                ),
+                {"t": tenant_id},
+            ).scalar_one()
+        )
+
+
 def provision_payload(plan_id: uuid.UUID, **overrides: Any) -> dict[str, Any]:
     code = f"s-{letters(12)}"
     body: dict[str, Any] = {
@@ -360,7 +374,6 @@ def provision_payload(plan_id: uuid.UUID, **overrides: Any) -> dict[str, Any]:
         "owner": {
             "display_name": "Synthetic Owner",
             "email": "owner@school.example.test",
-            "idp_subject": f"owner-{uuid.uuid4()}",
             "language": "te",
         },
         "billing_account": billing_account_payload(),
