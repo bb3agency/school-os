@@ -239,6 +239,7 @@ def old_env(test_database: Any, make_alembic_config: Callable[[str], Config]) ->
     for kind, engine in engines.items():
         core_db.set_engine(kind, engine)
     set_kv_store(InMemoryKV())
+    ring = crypto._keyring
     try:
         out, err = io.StringIO(), io.StringIO()
         code = cli.main(
@@ -262,7 +263,7 @@ def old_env(test_database: Any, make_alembic_config: Callable[[str], Config]) ->
             tenant_id: object = c.execute(text("SELECT id FROM core.tenants")).scalar_one()
         yield Env(cfg, admin, settings, uuid.UUID(str(tenant_id)))
     finally:
-        crypto.set_key_wrapper(None)
+        crypto._keyring = ring  # the seeder replaced it; later suites set theirs only once
         set_kv_store(None)
         for kind, engine in saved.items():
             core_db.set_engine(kind, engine)
