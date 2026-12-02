@@ -115,7 +115,7 @@ function NewExamCard({ onCreated }: { onCreated: (id: string) => void }) {
         >
           {t("submit")}
         </Button>
-        <ApiErrorAlert error={error} />
+        <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
       </form>
     </Card>
@@ -636,7 +636,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             onRetry={() => void send(unreached)}
           />
         ) : null}
-        <ApiErrorAlert error={error} />
+        <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
         <SaveBar dirty={dirty}>
           <Button

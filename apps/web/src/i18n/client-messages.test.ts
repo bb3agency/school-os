@@ -78,7 +78,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   marks: 0.12, // 0.088
   messages: 0.17, // 0.137
   notices: 0.19, // 0.157
-  notifications: 0.05, // 0.020
+  notifications: 0.08, // 0.053 (wave P1-5: the shared error texts, FR-UX-ERR-001)
   privacy: 0.17, // 0.136
   "register-photos": 0.15, // 0.114
   ptm: 0.1, // F7 (FR-PTM-030)
@@ -90,7 +90,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/consent-purposes": 0.11, // 0.072
   "settings/data-export": 0.11, // 0.072
   "settings/disclosure": 0.14, // 0.103
-  "settings/fees": 0.17, // 0.136
+  "settings/fees": 0.2, // 0.173 (wave P1-5: the shared error texts, FR-UX-ERR-001)
   "settings/payments": 0.11, // 0.077
   "settings/privacy": 0.13, // 0.096
   "settings/ai-data": 0.08, // D89

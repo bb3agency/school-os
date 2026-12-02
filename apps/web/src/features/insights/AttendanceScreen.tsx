@@ -523,7 +523,7 @@ function DayForm({
           }}
         />
       ) : null}
-      <ApiErrorAlert error={error} />
+      <ApiErrorAlert error={error} fieldTexts={false} />
       <ProblemList error={error} />
       {canRecord ? (
         <SaveBar dirty={dirty}>

@@ -165,7 +165,7 @@ export function ExamLockPanel({ exam }: { exam: Exam }) {
         {lock.locked && !can(PERM.examUnlock) ? (
           <p className="text-sm text-ink-muted">{t("askPrincipal")}</p>
         ) : null}
-        <ApiErrorAlert error={error} />
+        <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
       </div>
     </Card>
