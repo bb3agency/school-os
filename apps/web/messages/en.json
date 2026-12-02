@@ -13576,11 +13576,12 @@
     "period": "Week of {from} to {to}. Counts taken on {asOf}.",
     "preview": "This week so far (counts taken on {asOf}). The first full weekly brief arrives on Monday morning.",
     "fewerThan": "fewer than {n}",
-    "footnote": "Counts of students below {n} are shown as “fewer than {n}” so that no child can be singled out. Work counts and money are shown as they are.",
+    "footnote": "Counts of students below {n} are shown as “fewer than {n}” so that no child can be singled out. Blocking problems and receipts follow the same rule; other work counts and money are shown as they are.",
     "noPermissionTitle": "Only the owner and the principal see the weekly brief",
     "noPermissionBody": "Ask the school's owner if you need it.",
     "kpi": {
       "blockers": "Problems that block a submission",
+      "blockersFew": "Fewer than {n} students",
       "warnings": "{count, plural, =0 {No warnings} one {# warning} other {# warnings}}",
       "waiting": "Corrections waiting for approval",
       "certificates": "Certificates issued in the week",
@@ -13603,6 +13604,7 @@
     "fees": {
       "title": "Fees",
       "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
       "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
     },

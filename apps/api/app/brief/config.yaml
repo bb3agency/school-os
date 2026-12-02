@@ -15,8 +15,10 @@ schedule:
 # Student counts between 1 and small_cell_min - 1 are shown as "fewer than N" (and when only one
 # count of a profile is hidden, the next smallest too, so the total cannot reveal it): the same
 # rule and minimum as the Ask count tools (app/knowledge/config/tools.yaml small_cell_min;
-# docs/06 §7). Work counts (findings, requests, certificates, deadlines) and money are not
-# counts of students and are shown as they are. Lead decision D85, PO to confirm.
+# docs/06 §7). Blocking findings and the week's receipts follow the same rule: hidden when fewer
+# than small_cell_min, and the blockers also while the students who have them are hidden (lead
+# decision D107). Other work counts (warnings, requests, certificates, deadlines) and money are
+# shown as they are. Lead decision D85, PO to confirm.
 small_cell_min: 5
 
 # Portal windows closing within this many days are listed (research FA-05: "deadlines in the

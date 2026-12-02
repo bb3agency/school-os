@@ -35,9 +35,10 @@ class ReadinessLineOut(BaseModel):
 
 
 class FindingsOut(BaseModel):
-    """Open data-check findings of the whole school (work counts, not hidden)."""
+    """Open data-check findings of the whole school. ``blockers`` is hidden with the count of
+    students it describes: null when ``students_with_blockers`` is, or when it is small itself."""
 
-    blockers: int
+    blockers: int | None
     warnings: int
     students_with_blockers: int | None
 
@@ -67,7 +68,9 @@ class FeeFollowupsOut(BaseModel):
 class FeesOut(BaseModel):
     """Fee totals (only when fees are on and the reader holds ``finance.read``)."""
 
-    receipts: int
+    receipts: int | None = Field(
+        description="Receipts of the week; null when fewer than ``small_cell_min``."
+    )
     collected: Decimal = Field(description="Net collected over the week (rupees).")
     balance: Decimal = Field(description="Balance due on the current year's accounts.")
     overdue: Decimal
