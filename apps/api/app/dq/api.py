@@ -372,7 +372,7 @@ def readiness_slips(
 # --- portal calendar (US-3101..US-3104, FR-RDY-001..010, ADR-0053) -----------------------------
 
 CalendarReader = Annotated[UserContext, Depends(require(calendar.READ))]
-CalendarManager = Annotated[UserContext, Depends(require(calendar.MANAGE))]
+CalendarManager = Annotated[UserContext, Depends(require(calendar.MANAGE, scope="school"))]
 EventKey = Annotated[
     str,
     Path(

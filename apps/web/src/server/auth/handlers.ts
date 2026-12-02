@@ -45,6 +45,8 @@ import { TRANSACTION_TTL_SECONDS } from "./transaction";
 
 /** Step-up must be a sign-in within the last 5 minutes (docs/07 §5.2). */
 const STEP_UP_MAX_AGE_SECONDS = 5 * 60;
+/** Clocks may differ a little; the API allows the same. */
+const CLOCK_SKEW_SECONDS = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SMALL_BODY = 4 * 1024;
 
@@ -414,6 +416,17 @@ async function revokeAtIdp(runtime: AuthRuntime, session: Session): Promise<void
   }
 }
 
+/**
+ * Whether a sign-in is recent enough for a step-up, by the API's own rule (`require_recent_auth`):
+ * a sign-in without auth_time is not fresh, nor one dated in the future (FR-IAM-036). Anything
+ * looser here only sends the person back to a 428.
+ */
+function isFresh(authTime: number | null, nowSeconds: number): boolean {
+  if (authTime === null) return false;
+  const age = nowSeconds - authTime;
+  return age <= STEP_UP_MAX_AGE_SECONDS && age >= -CLOCK_SKEW_SECONDS;
+}
+
 /** GET /bff/auth/callback and /bff/auth/platform/callback */
 export async function handleCallback(request: Request, runtime: AuthRuntime, kind: SessionKind) {
   const requestId = requestIdFrom(request.headers);
@@ -496,7 +509,7 @@ export async function handleCallback(request: Request, runtime: AuthRuntime, kin
   if (kind === "support" && !transaction.stepUpSessionId) {
     // A support session starts only for a grant, with a sign-in within 5 minutes (step-up).
     if (!support) return fail("support_not_allowed");
-    if (claims.authTime === null || nowSeconds - claims.authTime > STEP_UP_MAX_AGE_SECONDS) {
+    if (!isFresh(claims.apiAuthTime, nowSeconds)) {
       return fail("step_up_failed");
     }
   }
@@ -511,15 +524,16 @@ export async function handleCallback(request: Request, runtime: AuthRuntime, kin
   // person gets the whole sign-in (invitations, MFA check, school, audited login event).
   let freshSignIn = !transaction.stepUpSessionId;
   if (transaction.stepUpSessionId) {
-    if (claims.authTime !== null && nowSeconds - claims.authTime > STEP_UP_MAX_AGE_SECONDS) {
-      return fail("step_up_failed");
-    }
+    if (!isFresh(claims.apiAuthTime, nowSeconds)) return fail("step_up_failed");
     const sameSession =
       existing !== null &&
       existing.id === transaction.stepUpSessionId &&
       existing.subject === claims.subject &&
       existing.issuer === config[kind].issuer.href;
     if (sameSession) {
+      // The API's step-up needs MFA as well (ADR-0018 §5): without it every retry would ask
+      // again, so say what is missing. The session they already had goes on.
+      if (!claims.mfa) return fail("mfa_required");
       carried = {
         familyId: existing.familyId,
         handle: existing.handle,

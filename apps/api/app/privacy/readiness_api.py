@@ -56,7 +56,7 @@ def readiness(ctx: Reader, db: TenantDB) -> ReadinessOut:
 
 @router.post("/privacy/readiness/marks", response_model=ReadinessMarkOut, status_code=201)
 def record_mark(
-    ctx: Manager, db: TenantDB, body: ReadinessMarkIn, idem: IdempotencyDep
+    ctx: SchoolManager, db: TenantDB, body: ReadinessMarkIn, idem: IdempotencyDep
 ) -> Response:
     """Record a readiness step SchoolOS cannot see elsewhere (DPA signed, DPIA done, breach
     contact and phone tree, retention reviewed): the date and optionally the evidence document

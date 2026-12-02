@@ -875,6 +875,16 @@ describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
     expect(within(dialog).queryByText(copy.unlockedTitle)).toBeNull();
   });
 
+  it("FR-IAM-032: for someone with more access it says who can help instead", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user({ roles: ["owner"] }));
+    stub.routes["GET /bff/api/v1/roles"] = () =>
+      page(ROLES.map((role) => ({ ...role, grantable: role.key !== "owner" })));
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByText(/has more access than you/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: copy.button })).toBeNull();
+  });
+
   it("is not offered without user.manage, on your own account or for a removed person", async () => {
     setMe([READ_BASIC]);
     serveUser(user());

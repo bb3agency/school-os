@@ -378,8 +378,9 @@ def test_SEC_021_support_access_is_read_only_and_scope_limited(
         assert api.call(operator, method, path, json=body).status_code == 403, path
     for path in ("/api/v1/users", "/api/v1/audit/events", f"{BASE}/requests"):
         assert api.call(operator, "GET", path).status_code == 403, path
-    # Own session routes stay usable.
-    assert api.call(operator, "POST", "/api/v1/notifications/read-all").status_code == 200
+    # Nor on its own notifications (FR-IAM-034, D107).
+    res = api.call(operator, "POST", "/api/v1/notifications/read-all")
+    assert (res.status_code, res.json()["code"]) == (403, "breakglass_read_only")
 
 
 def _student_world() -> Any:

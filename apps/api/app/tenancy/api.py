@@ -41,7 +41,9 @@ router = APIRouter(prefix="/api/v1", tags=["school"])
 
 READ = "student.read_basic"
 Member = Annotated[UserContext, Depends(require(AUTHENTICATED))]
-SettingsManager = Annotated[UserContext, Depends(require("tenant.settings.manage", step_up=True))]
+SettingsManager = Annotated[
+    UserContext, Depends(require("tenant.settings.manage", scope="school", step_up=True))
+]
 Reader = Annotated[UserContext, Depends(require(READ))]
 Manager = Annotated[UserContext, Depends(require("tenant.structure.manage", scope="school"))]
 IncludeArchived = Annotated[

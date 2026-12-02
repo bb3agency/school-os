@@ -1,8 +1,9 @@
 """School-side break-glass routes (US-103, FR-OPS-004, SEC-021; docs/09 §4 Break-glass).
 
-The request and grant routes need ``breakglass.approve`` (owner, principal); every change needs
-step-up MFA. ``POST /support-session`` is for SchoolOS support itself (ADR-0023): any signed-in
-member may call it, the service accepts only a support principal on its own active grant.
+The request and grant routes need ``breakglass.approve`` school-wide (owner, principal); every
+change needs step-up MFA. ``POST /support-session`` is for SchoolOS support itself (ADR-0023):
+any signed-in member may call it, the service accepts only a support principal on its own active
+grant.
 ``{request_id}`` and ``{grant_id}`` are the same object (a row of ``ops.break_glass_grants``):
 a request becomes a grant when it is approved. Another school's ID answers 404.
 """
@@ -24,8 +25,10 @@ from app.identity.principal import Principal, get_principal
 
 router = APIRouter(prefix="/api/v1/breakglass", tags=["break-glass"])
 
-Reader = Annotated[UserContext, Depends(require("breakglass.approve"))]
-Approver = Annotated[UserContext, Depends(require("breakglass.approve", step_up=True))]
+Reader = Annotated[UserContext, Depends(require("breakglass.approve", scope="school"))]
+Approver = Annotated[
+    UserContext, Depends(require("breakglass.approve", scope="school", step_up=True))
+]
 Member = Annotated[UserContext, Depends(require(AUTHENTICATED))]
 StatusFilter = Literal["requested", "approved", "active", "expired", "revoked", "denied"]
 

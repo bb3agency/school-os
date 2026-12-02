@@ -159270,7 +159270,7 @@
     },
     "/api/v1/users/{user_id}/scopes": {
       "put": {
-        "description": "Replace a staff member's class/section scopes (permission ``role.assign``, step-up).\n``If-Match`` is optional; when sent it is checked (412 when stale).",
+        "description": "Replace a staff member's class/section scopes (permission ``role.assign``, step-up). You\ngive and take away only classes you reach with each permission (403\n``role_not_grantable``, FR-IAM-033).\n``If-Match`` is optional; when sent it is checked (412 when stale).",
         "operationId": "replace_user_scopes_api_v1_users__user_id__scopes_put",
         "parameters": [
           {
@@ -159348,7 +159348,7 @@
     },
     "/api/v1/users/{user_id}/sign-in-unlock": {
       "post": {
-        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).\nAnother school's member: 404.",
+        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).\nAnother school's member: 404. As for suspending them, a member with more access than you:\n403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409\n``invalid_state`` (FR-IAM-032).",
         "operationId": "unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post",
         "parameters": [
           {

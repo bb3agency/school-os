@@ -18827,7 +18827,9 @@ export interface paths {
         get?: never;
         /**
          * Replace User Scopes
-         * @description Replace a staff member's class/section scopes (permission ``role.assign``, step-up).
+         * @description Replace a staff member's class/section scopes (permission ``role.assign``, step-up). You
+         *     give and take away only classes you reach with each permission (403
+         *     ``role_not_grantable``, FR-IAM-033).
          *     ``If-Match`` is optional; when sent it is checked (412 when stale).
          */
         put: operations["replace_user_scopes_api_v1_users__user_id__scopes_put"];
@@ -18852,7 +18854,9 @@ export interface paths {
          * @description Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
          *     step-up). Clears their count from any address and from this office's address; audits
          *     ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
-         *     Another school's member: 404.
+         *     Another school's member: 404. As for suspending them, a member with more access than you:
+         *     403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409
+         *     ``invalid_state`` (FR-IAM-032).
          */
         post: operations["unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post"];
         delete?: never;

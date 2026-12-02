@@ -12,8 +12,10 @@ export interface FakeUser {
   sub: string;
   name?: string;
   mfa?: boolean;
-  /** Seconds since epoch; defaults to now. */
-  authTime?: number;
+  /** Seconds since epoch; defaults to now; null leaves the claim out of both tokens. */
+  authTime?: number | null;
+  /** The ID token only: the access token (which the API judges) has no auth_time. */
+  noAccessAuthTime?: boolean;
 }
 
 interface PendingCode {
@@ -66,13 +68,14 @@ export async function createFakeIdp(options: FakeIdpOptions) {
   }
 
   async function issueTokens(user: FakeUser, clientId: string, nonce: string | null) {
-    const authTime = user.authTime ?? Math.floor(Date.now() / 1000);
+    const authTime =
+      user.authTime === null ? {} : { auth_time: user.authTime ?? Math.floor(Date.now() / 1000) };
     const accessToken = await sign(
       {
         sub: user.sub,
         client_id: clientId,
         token_use: "access",
-        auth_time: authTime,
+        ...(user.noAccessAuthTime ? {} : authTime),
         "sos:mfa": user.mfa ? "true" : "false",
         jti: randomBytes(8).toString("hex"),
       },
@@ -82,7 +85,7 @@ export async function createFakeIdp(options: FakeIdpOptions) {
     const idToken = await sign(
       {
         sub: user.sub,
-        auth_time: authTime,
+        ...authTime,
         ...(nonce ? { nonce } : {}),
         ...(user.name ? { name: user.name } : {}),
       },

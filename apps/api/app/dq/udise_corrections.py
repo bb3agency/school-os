@@ -40,7 +40,7 @@ from sqlalchemy import RowMapping
 from sqlalchemy.orm import Session
 
 from app.authz.context import UserContext
-from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
+from app.core.errors import Conflict, Forbidden, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
 from app.dq import checks
@@ -488,6 +488,19 @@ def get_request(session: Session, ctx: UserContext, request_id: uuid.UUID) -> Ud
     return _detail(session, ctx, _load(session, request_id))
 
 
+def _ensure_all_in_reach(session: Session, ctx: UserContext, request_id: uuid.UUID) -> None:
+    """Recording a request as sent or closed speaks for every line in it, so a holder limited to
+    some classes does it only for a request about their own students (FR-IAM-037; 403
+    ``out_of_scope``, as for findings)."""
+    if all(ctx.scope_for(p).school_wide for p in (readiness.READ, MANAGE)):
+        return
+    reach = set(_reach(session, ctx))
+    if any(line["student_id"] not in reach for line in repo.lines_of(session, request_id)):
+        raise Forbidden(
+            "This request is also about students outside your classes.", code="out_of_scope"
+        )
+
+
 def _transition(
     session: Session,
     ctx: UserContext,
@@ -504,6 +517,7 @@ def _transition(
         raise PreconditionFailed("The request was changed meanwhile. Reload and try again.")
     if row["status"] not in allowed_from:
         raise Conflict("This request cannot change to that state now.", code="udise_request_state")
+    _ensure_all_in_reach(session, ctx, request_id)
     updated = repo.update_request(session, request_id, expected_version, values)
     if updated is None:  # pragma: no cover - locked above
         raise PreconditionFailed("The request was changed meanwhile. Reload and try again.")

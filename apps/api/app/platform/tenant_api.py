@@ -48,16 +48,22 @@ from app.platform.schemas import (
 
 router = APIRouter(prefix="/api/v1", tags=["school"])
 
-BillingReader = Annotated[UserContext, Depends(require("tenant.billing.read"))]
+BillingReader = Annotated[UserContext, Depends(require("tenant.billing.read", scope="school"))]
 Member = Annotated[UserContext, Depends(require(AUTHENTICATED))]
 TicketUser = Annotated[UserContext, Depends(require("support.ticket.create"))]
 SUPPORT_MANAGE = "support.manage"
 
 
+def _manages_tickets(ctx: UserContext) -> bool:
+    """``support.manage`` held school-wide: tickets belong to the school, not to a class, so a
+    class-limited grant reaches only the holder's own tickets (FR-IAM-037)."""
+    return ctx.scope_for(SUPPORT_MANAGE).school_wide
+
+
 def _ticket_viewer(ctx: UserContext) -> uuid.UUID | None:
     """``None`` (every ticket of the school) for ``support.manage`` holders, otherwise the
     caller: a member sees only the tickets they opened (audit 2026-10-06 R-17)."""
-    return None if ctx.has(SUPPORT_MANAGE) else ctx.user_id
+    return None if _manages_tickets(ctx) else ctx.user_id
 
 
 class UsageAgainstLimit(BaseModel):
@@ -263,7 +269,7 @@ def reply_to_ticket(
 
     def operation() -> TicketOut:
         ticket = service.reply_from_tenant(
-            ctx.tenant_id, ctx.user_id, ticket_id, body, manager=ctx.has(SUPPORT_MANAGE)
+            ctx.tenant_id, ctx.user_id, ticket_id, body, manager=_manages_tickets(ctx)
         )
         audit.record(
             db,

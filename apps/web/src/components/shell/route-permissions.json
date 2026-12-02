@@ -510,7 +510,7 @@
       "any_of": [
         "readiness.calendar.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "DELETE /api/v1/dq/udise-todo/{item_key}": {
       "any_of": [
@@ -824,19 +824,19 @@
       "any_of": [
         "audit.read"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/audit/export": {
       "any_of": [
         "audit.read"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/audit/verify": {
       "any_of": [
         "audit.read"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/board-candidates/schemes": {
       "any_of": [
@@ -866,13 +866,13 @@
       "any_of": [
         "breakglass.approve"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/breakglass/requests/{request_id}": {
       "any_of": [
         "breakglass.approve"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/brief/preferences": {
       "any_of": [
@@ -1263,7 +1263,7 @@
       "any_of": [
         "readiness.calendar.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/dq/findings": {
       "any_of": [
@@ -3624,13 +3624,13 @@
       "any_of": [
         "tenant.billing.read"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/tenant/billing/invoices": {
       "any_of": [
         "tenant.billing.read"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "GET /api/v1/users": {
       "any_of": [
@@ -3834,7 +3834,7 @@
       "any_of": [
         "tenant.settings.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "PATCH /api/v1/users/{user_id}": {
       "any_of": [
@@ -4002,7 +4002,7 @@
       "any_of": [
         "audit.read"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/behaviour-notes/{note_id}/erase": {
       "any_of": [
@@ -4014,19 +4014,19 @@
       "any_of": [
         "breakglass.approve"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/breakglass/requests/{request_id}/approve": {
       "any_of": [
         "breakglass.approve"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/breakglass/requests/{request_id}/deny": {
       "any_of": [
         "breakglass.approve"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/breakglass/support-session": {
       "any_of": [
@@ -4356,7 +4356,7 @@
       "any_of": [
         "readiness.calendar.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/dq/findings/{finding_id}/resolve": {
       "any_of": [
@@ -5701,7 +5701,7 @@
       "any_of": [
         "privacy.request.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/privacy/notices/whatsapp": {
       "any_of": [
@@ -5719,7 +5719,7 @@
       "any_of": [
         "privacy.request.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/privacy/requests": {
       "any_of": [
@@ -6112,7 +6112,7 @@
       "any_of": [
         "readiness.calendar.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "POST /api/v1/tasks/{task_id}/status": {
       "any_of": [
@@ -6274,7 +6274,7 @@
       "any_of": [
         "readiness.calendar.manage"
       ],
-      "school_wide": false
+      "school_wide": true
     },
     "PUT /api/v1/dq/udise-todo/{item_key}": {
       "any_of": [
