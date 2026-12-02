@@ -29,7 +29,6 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 
-from botocore.exceptions import ClientError
 from sqlalchemy import Engine
 
 from app.audit import repository
@@ -37,6 +36,7 @@ from app.audit.hashing import canonical_bytes, chain_hash, tenant_event_dict
 from app.audit.schemas import JsonValue
 from app.audit.signing import Signer, verify_signature
 from app.core.db import tenant_session
+from app.core.s3 import head_object
 
 logger = logging.getLogger("app.audit.archive")
 
@@ -88,21 +88,6 @@ def build_archive(rows: list[dict[str, Any]]) -> bytes:
         lines.append(canonical_bytes(record))
     payload = b"\n".join(lines) + b"\n"
     return gzip.compress(payload, compresslevel=9, mtime=0)
-
-
-def _is_not_found(exc: ClientError) -> bool:
-    code = str(exc.response.get("Error", {}).get("Code", ""))
-    return code in {"404", "NoSuchKey", "NotFound"}
-
-
-def _head(s3: Any, bucket: str, key: str) -> dict[str, Any] | None:
-    try:
-        response: dict[str, Any] = s3.head_object(Bucket=bucket, Key=key)
-    except ClientError as exc:
-        if _is_not_found(exc):
-            return None
-        raise
-    return response
 
 
 def _put(
@@ -167,7 +152,7 @@ def export_day(
         retain_until = (now or datetime.now(UTC)) + timedelta(days=object_lock_retention_days)
 
     status: Literal["written", "skipped"] = "written"
-    existing = _head(s3, bucket, key)
+    existing = head_object(s3, bucket, key)
     if existing is not None:
         if existing.get("Metadata", {}).get("sha256") != digest:
             logger.error(
@@ -186,7 +171,7 @@ def export_day(
             retain_until=retain_until,
         )
 
-    if _head(s3, bucket, sig_key) is None:
+    if head_object(s3, bucket, sig_key) is None:
         manifest: dict[str, JsonValue] = {
             "format": ARCHIVE_FORMAT,
             "tenant_id": str(tenant_id),

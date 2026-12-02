@@ -135,6 +135,37 @@ def test_BL_06_FR_PAY_003_test_keys_refused_in_production(school: Any) -> None:
         P.disconnect_if_connected(school)
 
 
+def test_NFR_PRD_001_kms_that_does_not_answer_never_looks_like_a_lost_connection(
+    school: Any, monkeypatch: pytest.MonkeyPatch, admin_engine: Engine
+) -> None:
+    """Disconnecting while KMS was slow skipped cancelling the open links at Razorpay (the keys
+    "could not be read") and marked them cancelled here: a parent could still pay one."""
+    from app.core.crypto import KeyServiceUnavailable
+    from app.students import crypto as students_crypto
+
+    conn = P.connect(school)
+
+    class _Slow:
+        key_id = "arn:aws:kms:ap-south-1:111122223333:key/synthetic"
+
+        def unwrap(self, *_: Any, **__: Any) -> bytes:
+            raise KeyServiceUnavailable("ReadTimeoutError")
+
+    class _Ring:
+        wrapper = _Slow()
+
+    with monkeypatch.context() as m:
+        m.setattr(students_crypto, "get_keyring", _Ring)
+        with pytest.raises(KeyServiceUnavailable):
+            F.call(school, "owner", online.disconnect)
+    status = P.scalar(
+        admin_engine,
+        "SELECT status FROM fin.payment_connections WHERE id = :i",
+        i=conn.connection_id,
+    )
+    assert status == "active"
+
+
 def test_FR_PAY_002_only_the_owner_configures(school: Any) -> None:
     P.connect(school)
     for role in ("principal", "accountant", "office_staff"):

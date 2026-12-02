@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import Engine, text
 
 from app.documents import service, tasks
-from app.documents.scanning import ScannerUnavailable
+from app.documents.scanning import ScannerRefused, ScannerUnavailable
 from app.documents.storage import ObjectStoreError
 from app.ops import service as ops
 
@@ -107,6 +107,47 @@ def test_FR_DOC_008_scan_task_marks_failed_after_last_retry(
         }
     ).get()
     assert result == "failed"
+    with admin_engine.connect() as c:
+        status = c.execute(
+            text("SELECT status, error FROM kb.document_versions WHERE id = :v"),
+            {"v": version_id},
+        ).one()
+    assert tuple(status) == ("failed", "scan_unavailable")
+
+
+@pytest.mark.parametrize("failure", ["refused", "store"])
+def test_NFR_PRD_002_a_scan_without_a_verdict_never_hangs(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    """A dev scanner in production, or a stored file that cannot be read: the version stayed
+    ``scanning`` for ever and nobody was told. Now it is tried again (store) and then failed."""
+    doc = S.make_document(
+        admin_engine, world.a.tenant_id, world.person("owner").user_id, status="queued"
+    )
+    attempts = 0
+
+    def no_verdict(*_: Any, **__: Any) -> str:
+        nonlocal attempts
+        attempts += 1
+        if failure == "refused":
+            raise ScannerRefused("the dev-noop scanner is not allowed in staging/prod")
+        raise ObjectStoreError("read_failed")
+
+    monkeypatch.setattr(service, "scan_version", no_verdict)
+    monkeypatch.setattr(tasks, "SCAN_MAX_RETRIES", 2)
+    with admin_engine.connect() as c:
+        version_id: Any = c.execute(
+            text("SELECT current_version_id FROM kb.documents WHERE id = :d"), {"d": doc}
+        ).scalar_one()
+    result = tasks.scan.apply(
+        kwargs={
+            "tenant_id": str(world.a.tenant_id),
+            "event_id": str(uuid.uuid4()),
+            "payload": {"document_id": str(doc), "version_id": str(version_id)},
+        }
+    ).get()
+    assert result == "failed"
+    assert attempts == (1 if failure == "refused" else 3)
     with admin_engine.connect() as c:
         status = c.execute(
             text("SELECT status, error FROM kb.document_versions WHERE id = :v"),
