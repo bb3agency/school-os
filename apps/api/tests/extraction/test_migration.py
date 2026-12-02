@@ -30,7 +30,9 @@ from app.devtools import seeder
 from app.extraction import service
 from app.extraction.schemas import BatchCreate, ItemConfirm
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 X = sys.modules["sos_test_extraction_support"]
 DB = "schoolos_extraction_migration"
 TABLES = ("sis.extraction_batches", "sis.extraction_pages", "sis.extraction_items")

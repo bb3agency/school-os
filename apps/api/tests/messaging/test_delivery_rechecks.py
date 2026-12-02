@@ -665,6 +665,13 @@ def test_FR_MSG_124_an_automatic_reminder_waits_out_a_day_without_automatic_mess
         )
     _remind(api, school, hand_account)
     _notice(api, school)
+    with admin_engine.begin() as c:  # in the evening, whenever this runs: never "too_late" below
+        c.execute(
+            text(
+                "UPDATE msg.messages SET queued_at = :at WHERE tenant_id = :t AND status = 'queued'"
+            ),
+            {"at": S.at(20), "t": school.tenant_id},
+        )
     S.settings(school, no_message_dates=[tomorrow])
     sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
     assert _outcome(admin_engine, guardian, "fee_reminder") == ("queued", None)

@@ -1488,8 +1488,12 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
     # BL-05: the cap counts sent AND claimed messages, checked and claimed under the school's
     # cap lock, so two runs at once cannot both pass it with a message in flight.
     repo.lock_cap(session)
+    midnight = rules.ist_midnight(now)
+    # Older ones were skipped (``too_late`` above); an hour more for a run that was under way.
+    queued_after = midnight - dt.timedelta(hours=cfg.max_queue_hours + 1)
     if rules.cap_reached(
-        repo.sent_since(session, rules.ist_midnight(now)) + repo.claimed_count(session, now),
+        repo.sent_since(session, midnight, queued_after=queued_after)
+        + repo.claimed_count(session, now),
         _cap(session, settings),
     ):
         repo.set_message(

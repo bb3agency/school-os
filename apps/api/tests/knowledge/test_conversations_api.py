@@ -151,9 +151,10 @@ def test_FR_KB_012_a_question_without_a_conversation_starts_one_named_after_it(
     world: Any, api: Any, admin_engine: Engine, fake: Any
 ) -> None:
     who = _person(admin_engine, world)
-    events = _ask(api, who, "When is the Zebra festival?")
+    question = "When is the Zebra festival held?"  # asked only here: never from the answer cache
+    events = _ask(api, who, question)
     meta = events[0][1]
-    assert meta["title"] == "When is the Zebra festival?"
+    assert meta["title"] == question
     assert meta["cached"] is False
     assert meta["cached_from"] is None
     assert meta["summarized"] is False
@@ -162,14 +163,14 @@ def test_FR_KB_012_a_question_without_a_conversation_starts_one_named_after_it(
     listed = api.call(who, "GET", "/api/v1/knowledge/conversations").json()
     assert [c["id"] for c in listed["data"]] == [cid]
     assert listed["data"][0]["message_count"] == 1
-    assert listed["data"][0]["title"] == "When is the Zebra festival?"
+    assert listed["data"][0]["title"] == question
     res = _detail(api, who, cid)
     assert res.status_code == 200, res.text
     assert res.headers["ETag"] == 'W/"1"'
     detail = res.json()
     [message] = detail["messages"]
     assert message["query_id"] == meta["query_id"]
-    assert message["question"] == "When is the Zebra festival?"
+    assert message["question"] == question
     assert message["status"] == "answered"
     assert message["mode"] == "full"
     assert message["language"] == "en"

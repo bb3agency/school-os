@@ -206,7 +206,7 @@ def world_exam(w: Any) -> uuid.UUID:
     """An unlocked exam of school A whose scheme tag the matrix clears each call."""
     if "ft03_exam" not in w.a.ids:
         actor = _setup_ctx(w.a.tenant_id, w.a.people["owner"])
-        day = min(academics.today_ist(), dt.date(2027, 3, 31))
+        day = min(academics.today_ist(), _sw().W.YEAR_ENDS)
         with tenant_session(w.a.tenant_id, actor.user_id) as db:
             out = academics.create_exam(
                 db, actor, ExamCreate(name=f"Synthetic FT-03 {uuid.uuid4().hex[:6]}", held_on=day)

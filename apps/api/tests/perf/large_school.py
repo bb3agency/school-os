@@ -3,21 +3,27 @@
 Loaded by path from ``tests/perf/conftest.py`` (pytest runs with ``--import-mode=importlib``).
 :func:`build` makes, once per session, a school the size the pilots expect:
 
-    3 academic years   2024-25, 2025-26, 2026-27 (current)
+    3 academic years   this one and the two before it, 1 June to 31 May (so today is always a
+                       day of the current year, whenever the suite runs)
     12 classes         I..XII, 5 sections each per year (60 sections a year)
     2,500 students     names from ``app.devtools.names``; enrolled in each year they were at
                        school (class - 1 the year before, class - 2 the year before that)
     120 staff          owner, principal, office admin, accountant, exam coordinator, one class
                        teacher per current section, subject teachers for the rest
-    attendance         every student, every Monday-Saturday from 1 June to 31 March (the
-                       current year up to yesterday): about 1.6 million marks
+    attendance         every student, every Monday-Saturday of each year (the current one up
+                       to yesterday): about 1.6 million marks
     marks              4 exams a year x 6 catalogue subjects x every enrolled student
     fees               one active plan per class of the current year applied to every student
                        (accounts and charges through ``app.fees.service``), plus cash receipts
                        through the service for the first students of the probe section
     DQ findings        one or two per student (rules DQ-002/DQ-003 shape)
     certificates       issued bonafide/study certificates (register rows) and pending requests
-    documents          circulars and register scans with one ready version each
+    documents          circulars and register scans with one ready version each, plus restricted
+                       files given to the probe section or linked to its students
+    values             40 values for every student outside the probe section (a year of use)
+    leavers            three more students who left the probe section ten days ago
+    WhatsApp           connected; a parent with a phone and an opt-in per student, two dozen
+                       sent notices to every family (history), inbound messages, a few STOPs
 
 The probe section (Class X-A of the current year) gets its students through
 ``app.students.service`` (values from two sources and a guardian), so the profile and
@@ -56,6 +62,8 @@ from app.fees.schemas import (
     PlanLineIn,
     ReceiptCreate,
 )
+from app.public import service as public
+from app.students import crypto
 from app.students import service as students
 from app.students.schemas import GuardianCreate, StudentCreate, ValueIn
 from app.students.search import translit_key
@@ -79,14 +87,22 @@ def _load(name: str, path: Path) -> ModuleType:
 W = _load("sos_test_api_world", _HERE.parents[1] / "api" / "world.py")
 SW = _load("sos_test_student_world", _HERE.parents[1] / "students" / "student_world.py")
 F = _load("sos_test_fees_support", _HERE.parents[1] / "fees" / "support.py")
+S = _load("sos_test_messaging_sends_support", _HERE.parents[1] / "messaging" / "sends_support.py")
 
 CLASSES = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 SECTION_NAMES = ("A", "B", "C", "D", "E")
-YEARS = (  # label, starts, ends, current
-    ("2024-25", dt.date(2024, 6, 1), dt.date(2025, 3, 31), False),
-    ("2025-26", dt.date(2025, 6, 1), dt.date(2026, 3, 31), False),
-    ("2026-27", dt.date(2026, 6, 1), dt.date(2027, 3, 31), True),
-)
+
+
+def _years(today: dt.date) -> tuple[tuple[str, dt.date, dt.date, bool], ...]:
+    """(label, starts, ends, current) of the academic year of ``today`` and the two before it."""
+    first = today.year if today.month >= 6 else today.year - 1
+    return tuple(
+        (f"{y}-{(y + 1) % 100:02d}", dt.date(y, 6, 1), dt.date(y + 1, 5, 31), y == first)
+        for y in range(first - 2, first + 1)
+    )
+
+
+YEARS = _years(F.today())
 SUBJECTS = (
     ("ENG", "English"),
     ("TEL", "Telugu"),
@@ -100,6 +116,10 @@ PROBE_CLASS, PROBE_SECTION = "X", "A"
 PROBE_STUDENTS = 42
 RECEIPTS = 20
 STAFF = 120
+LEAVERS = 3
+VALUES_PER_STUDENT = 40
+NOTICES_SENT = 24
+INBOUND = 6000
 
 
 @dataclass(frozen=True)
@@ -109,10 +129,11 @@ class Size:
     staff: int = STAFF
     fees: bool = True
     probe_via_service: bool = True
+    messaging: bool = True
 
 
 LARGE = Size()
-NOISE = Size(students=1200, years=1, staff=8, fees=False, probe_via_service=False)
+NOISE = Size(students=1200, years=1, staff=8, fees=False, probe_via_service=False, messaging=False)
 
 
 @dataclass
@@ -125,6 +146,11 @@ class LargeSchool:
     exams: dict[tuple[str, str], uuid.UUID] = field(default_factory=dict)
     probe_students: list[uuid.UUID] = field(default_factory=list)
     accounts: list[uuid.UUID] = field(default_factory=list)
+    leavers: list[uuid.UUID] = field(default_factory=list)
+    guardians: list[uuid.UUID] = field(default_factory=list)
+    """One parent with a phone and an opt-in per student, the probe section's first."""
+    dues_key: str = ""
+    """The parent link of the first probe account's dues page."""
     counts: dict[str, int] = field(default_factory=dict)
 
     @property
@@ -413,6 +439,8 @@ def _fees(school: LargeSchool, admin: Engine) -> None:
     acc = school.people["accountant"]
     ctx = SW.ctx_for(school.tenant_id, acc, "accountant")
     year = school.current_year
+    _, starts, ends, _ = YEARS[-1]
+    today = F.today()
     with tenant_session(school.tenant_id, acc.user_id) as db:
         tui = fees.create_head(
             db, ctx, HeadCreate(code="TUI", name="Tuition fee", kind="tuition", gst_exempt=True)
@@ -428,19 +456,19 @@ def _fees(school: LargeSchool, admin: Engine) -> None:
                 FeePlanCreate(
                     academic_year_id=year,
                     class_id=school.classes[code],
-                    name=f"Class {code} fees 2026-27",
+                    name=f"Class {code} fees",
                     lines=[PlanLineIn(head_id=h, annual_amount=a) for h, a in annual.items()],
                     instalments=[
                         InstalmentIn(
                             instalment_no=1,
                             label="Term 1",
-                            due_on=dt.date(2026, 7, 15),
+                            due_on=max(today - dt.timedelta(days=30), starts),
                             amounts={h: a / 2 for h, a in annual.items()},
                         ),
                         InstalmentIn(
                             instalment_no=2,
                             label="Term 2",
-                            due_on=dt.date(2027, 1, 15),
+                            due_on=min(today + dt.timedelta(days=30), ends),
                             amounts={h: a / 2 for h, a in annual.items()},
                         ),
                     ],
@@ -683,6 +711,258 @@ def _documents(school: LargeSchool, admin: Engine, n: int = 1500) -> None:
     school.counts["documents"] = n
 
 
+def _leavers(school: LargeSchool, admin: Engine) -> None:
+    """Students who left the probe section ten days ago; their marks of the last weeks stay in
+    its register (FR-ATT-089, FR-ATT-095)."""
+    tid, owner = school.tenant_id, school.people["owner"]
+    _, starts, _, _ = YEARS[-1]
+    last = max(starts, F.today() - dt.timedelta(days=10))
+    ctx = SW.ctx_for(tid, owner, "office_admin")
+    with tenant_session(tid, owner.user_id) as db:
+        for i in range(LEAVERS):
+            values = [
+                ValueIn(attribute_key=k, source="admission_register", value=v)
+                for k, v in (
+                    ("full_name", f"Synthetica Leaver {'ABC'[i]}"),
+                    ("dob", "2011-05-05"),
+                    ("admission_no", f"Q/{i:04d}"),
+                )
+            ]
+            out = students.create_student(
+                db, ctx, StudentCreate(values=values, section_id=school.probe_section)
+            )
+            school.leavers.append(out.id)
+    ids = {"t": tid, "s": school.leavers}
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.enrollments SET status = 'transferred', started_on = :a, "
+                "ended_on = :b WHERE tenant_id = :t AND student_id = ANY(:s)"
+            ),
+            {**ids, "a": starts, "b": last},
+        )
+        c.execute(
+            text(
+                "UPDATE sis.student_profiles SET status = 'transferred', "
+                "current_section_id = NULL WHERE tenant_id = :t AND student_id = ANY(:s)"
+            ),
+            ids,
+        )
+        c.execute(
+            text(
+                "INSERT INTO sis.attendance_marks (id, tenant_id, student_id, section_id, "
+                "on_date, status, recorded_by) SELECT gen_random_uuid(), :t, s, :sec, d::date, "
+                "'present', :u FROM unnest(CAST(:s AS uuid[])) s CROSS JOIN generate_series("
+                "CAST(:a AS date), CAST(:b AS date), interval '1 day') d "
+                "WHERE extract(isodow FROM d) < 7"
+            ),
+            {**ids, "sec": school.probe_section, "u": owner.user_id, "a": starts, "b": last},
+        )
+
+
+def _values(school: LargeSchool, admin: Engine) -> None:
+    """``sis.attribute_values`` is the largest table of a school after the registers (one value in
+    twenty is backed by a document), and decided change requests pile up; without these rows the
+    planner sees tiny tables."""
+    owner = school.people["owner"]
+    ids = {"t": school.tenant_id, "u": owner.user_id, "m": owner.membership_id}
+    a_document = (
+        "(SELECT d.id FROM kb.documents d WHERE d.tenant_id = s.tenant_id "
+        "ORDER BY d.id OFFSET (hashtext(s.id::text) & 255) LIMIT 1)"
+    )
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO sis.attribute_values (id, tenant_id, student_id, attribute_key, "
+                "source, value_text, evidence_document_id, recorded_by) SELECT gen_random_uuid(), "
+                "s.tenant_id, s.id, 'synthetic_' || n, 'manual_entry', 'Synthetic ' || n, "
+                f"CASE WHEN mod(n, 20) = 0 THEN {a_document} END, :u FROM sis.students s "
+                "CROSS JOIN generate_series(1, :n) n WHERE s.tenant_id = :t "
+                "AND NOT s.id = ANY(CAST(:probe AS uuid[]))"
+            ),
+            {
+                **ids,
+                "n": VALUES_PER_STUDENT,
+                "probe": [*school.probe_students, *school.leavers],
+            },
+        )
+        c.execute(
+            text(
+                "INSERT INTO sis.change_requests (id, tenant_id, student_id, attribute_key, "
+                "new_value_text, reason, evidence_document_id, status, requested_by, "
+                "requested_at, decided_at, expires_at) SELECT gen_random_uuid(), s.tenant_id, "
+                f"s.id, 'synthetic_1', 'Synthetic', 'Synthetic reason text', {a_document}, "
+                "'cancelled', :m, now(), now(), now() + interval '30 days' "
+                "FROM sis.students s WHERE s.tenant_id = :t LIMIT 2000"
+            ),
+            ids,
+        )
+
+
+def _restricted_documents(school: LargeSchool, admin: Engine, n: int = 120) -> None:
+    """Restricted (C3) files the probe section's class teacher sees in the documents list: all
+    given to the section, half also linked to one of its students as evidence (FR-IAM-038)."""
+    tid, owner = school.tenant_id, school.people["owner"].user_id
+    rows = []
+    for i in range(n):
+        doc = uuid.uuid4()
+        rows.append(
+            {
+                "t": tid,
+                "d": doc,
+                "v": uuid.uuid4(),
+                "u": owner,
+                "title": f"Synthetic restricted file {i:04d}",
+                "sec": str(school.probe_section),
+                "h": hashlib.sha256(str(doc).encode()).digest(),
+                "k": f"t/{tid}/docs/{doc}/v1/original.pdf",
+                "s": school.probe_students[i % len(school.probe_students)],
+                "n": i,
+            }
+        )
+    with admin.begin() as c:
+        for sql, part in (
+            (
+                "INSERT INTO kb.documents (id, tenant_id, purpose, doc_type, title, language, "
+                "sensitivity, created_by) VALUES (:d, :t, 'evidence', 'evidence', :title, 'en', "
+                "'C3', :u)",
+                rows,
+            ),
+            (
+                "INSERT INTO kb.document_versions (id, tenant_id, document_id, version_no, "
+                "object_key, sha256, mime_type, size_bytes, page_count, status, created_by) "
+                "VALUES (:v, :t, :d, 1, :k, :h, 'application/pdf', 20480, 1, 'ready', :u)",
+                rows,
+            ),
+            (
+                "UPDATE kb.documents SET current_version_id = :v WHERE tenant_id = :t AND id = :d",
+                rows,
+            ),
+            (
+                "INSERT INTO kb.document_acl (tenant_id, document_id, principal_type, "
+                "principal_ref) VALUES (:t, :d, 'section', :sec)",
+                rows,
+            ),
+            (
+                # A value that was replaced since: the link stays, the profile does not show it.
+                "INSERT INTO sis.attribute_values (id, tenant_id, student_id, attribute_key, "
+                "source, value_text, evidence_document_id, recorded_by, superseded_by) "
+                "SELECT gen_random_uuid(), :t, :s, av.attribute_key, av.source, 'Synthetic old', "
+                ":d, :u, av.id FROM sis.attribute_values av WHERE av.tenant_id = :t "
+                "AND av.student_id = :s AND av.superseded_by IS NULL "
+                "ORDER BY av.attribute_key, av.source LIMIT 1",
+                rows[::2],
+            ),
+        ):
+            c.execute(text(sql), part)
+
+
+def _messaging(school: LargeSchool, admin: Engine) -> None:
+    """WhatsApp connected, one parent per student with a phone and a notices opt-in, half a year
+    of sent notices and inbound messages. The parents' numbers go through the service's own
+    encryption; the history is rows of the shape the sender leaves."""
+    tid, owner = school.tenant_id, school.people["owner"]
+    with S.public_origin():  # templates with a parent link need the origin
+        S.M.connect(school)
+        S.settings(school)
+    with admin.connect() as c:
+        placed: list[uuid.UUID] = list(
+            c.execute(
+                text(
+                    "SELECT student_id FROM sis.enrollments WHERE tenant_id = :t "
+                    "AND academic_year_id = :y AND status = 'active' "
+                    "ORDER BY section_id <> :probe, student_id"
+                ),
+                {"t": tid, "y": school.current_year, "probe": school.probe_section},
+            ).scalars()
+        )
+    rows = []
+    with tenant_session(tid, owner.user_id) as db:
+        for n, student_id in enumerate(placed):
+            gid, phone = uuid.uuid4(), f"9{n:09d}"
+            blob, version = crypto.encrypt_value(
+                db, phone, table="sis.guardians", column="phone_ciphertext", row_id=gid
+            )
+            rows.append(
+                {
+                    "t": tid,
+                    "g": gid,
+                    "s": student_id,
+                    "o": uuid.uuid4(),
+                    "ct": blob,
+                    "bidx": students.phone_index(db, phone, key_version=version).digest,
+                    "kv": version,
+                    "u": owner.user_id,
+                    "m": owner.membership_id,
+                }
+            )
+    school.guardians = [r["g"] for r in rows]
+    with admin.begin() as c:
+        for sql in (
+            "INSERT INTO sis.guardians (id, tenant_id, full_name, full_name_norm, "
+            "phone_ciphertext, phone_blind_index, key_version) VALUES (:g, :t, "
+            "'Synthetic Parent', 'synthetic parent', :ct, :bidx, :kv)",
+            "INSERT INTO sis.student_guardians (tenant_id, student_id, guardian_id, "
+            "relationship, is_primary) VALUES (:t, :s, :g, 'mother', false)",
+            "INSERT INTO msg.optins (id, tenant_id, guardian_id, category, seq, status, method, "
+            "wording_version, decided_on, phone_bidx, phone_key_version, recorded_by, "
+            "recorded_by_membership) VALUES (:o, :t, :g, 'notices', 1, 'opted_in', 'in_person', "
+            "'synthetic-wording-v1', current_date - 60, :bidx, :kv, :u, :m)",
+            "INSERT INTO msg.optins (id, tenant_id, guardian_id, category, seq, status, method, "
+            "wording_version, decided_on, phone_bidx, phone_key_version, recorded_by, "
+            "recorded_by_membership) VALUES (gen_random_uuid(), :t, :g, 'fees', 1, 'opted_in', "
+            "'in_person', 'synthetic-wording-v1', current_date - 60, :bidx, :kv, :u, :m)",
+        ):
+            c.execute(text(sql), rows)
+        # Every notice went to every family, the newest three days ago.
+        c.execute(
+            text(
+                "INSERT INTO msg.messages (id, tenant_id, purpose, kind, template_key, "
+                "template_version, language, guardian_id, student_id, source_type, source_id, "
+                "dedupe_key, phone_bidx, phone_key_version, phone_last4, status, queued_at, "
+                "sent_at, delivered_at, created_by) SELECT gen_random_uuid(), g.tenant_id, "
+                "'school_notice', 'template', 'school_notice', 1, 'en', g.id, sg.student_id, "
+                "'parent_notice', x.id, 'notice', g.phone_blind_index, g.key_version, '0000', "
+                "'delivered', x.at, x.at + interval '5 minutes', x.at + interval '6 minutes', :u "
+                "FROM sis.guardians g JOIN sis.student_guardians sg ON sg.tenant_id = g.tenant_id "
+                "AND sg.guardian_id = g.id CROSS JOIN (SELECT gen_random_uuid() AS id, "
+                "now() - make_interval(days => 3 + 7 * n) AS at "
+                "FROM generate_series(0, :n) n) x "
+                "WHERE g.tenant_id = :t AND g.phone_ciphertext IS NOT NULL"
+            ),
+            {"t": tid, "u": owner.user_id, "n": NOTICES_SENT - 1},
+        )
+        # Parents write back; every hundredth message is a STOP from a number nobody knows.
+        c.execute(
+            text(
+                "INSERT INTO msg.inbound_events (id, tenant_id, kind, phone_bidx, "
+                "phone_key_version, received_at) SELECT gen_random_uuid(), :t, "
+                "CASE WHEN n % 100 = 0 THEN 'stop' ELSE 'other' END, "
+                "sha256(convert_to('synthetic ' || n, 'UTF8')), :kv, "
+                "now() - make_interval(mins => n * 20) FROM generate_series(1, :n) n"
+            ),
+            {"t": tid, "n": INBOUND, "kv": rows[0]["kv"]},
+        )
+        school.counts["messages"] = int(
+            c.execute(
+                text("SELECT count(*) FROM msg.messages WHERE tenant_id = :t"), {"t": tid}
+            ).scalar_one()
+        )
+        child: uuid.UUID = c.execute(
+            text("SELECT student_id FROM fin.student_fee_accounts WHERE id = :a"),
+            {"a": school.accounts[0]},
+        ).scalar_one()
+    with tenant_session(tid) as db:
+        issued = public.issue_parent_link(
+            db,
+            kind="parent_dues",
+            target_id=school.accounts[0],
+            guardian_id=next(r["g"] for r in rows if r["s"] == child),
+        )
+    assert issued.key is not None
+    school.dues_key = issued.key
+
+
 def build(admin: Engine, size: Size = LARGE) -> LargeSchool:
     SW.configure_keyring()
     F.install()
@@ -700,6 +980,12 @@ def build(admin: Engine, size: Size = LARGE) -> LargeSchool:
     _findings(school, admin)
     _certificates(school, admin)
     _documents(school, admin, 1500 if size.fees else 600)
+    if size.probe_via_service:
+        _leavers(school, admin)
+        _restricted_documents(school, admin)
+    _values(school, admin)
+    if size.messaging:
+        _messaging(school, admin)
     return school
 
 
@@ -708,7 +994,9 @@ ANALYZED = (
     "sis.student_profiles",
     "sis.enrollments",
     "sis.attribute_values",
+    "sis.change_requests",
     "sis.guardians",
+    "sis.student_guardians",
     "sis.attendance_marks",
     "sis.exams",
     "sis.exam_marks",
@@ -717,6 +1005,10 @@ ANALYZED = (
     "sis.certificates",
     "kb.documents",
     "kb.document_versions",
+    "kb.document_acl",
+    "msg.messages",
+    "msg.optins",
+    "msg.inbound_events",
     "fin.student_fee_accounts",
     "fin.ledger_entries",
     "fin.receipts",

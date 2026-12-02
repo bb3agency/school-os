@@ -50,6 +50,14 @@ or more; an index path exists on every growing tenant table).
 | Certificates: issue a bonafide certificate (FR-CERT-014; added 2026-11-22, wave F14) | `POST /students/{id}/certificates` | 57 (60) | ok | 80 | 99 |
 | Certificate issue register (print) | `GET /registers/certificates` | 13 (16) | ok | 102 | 328 |
 | Documents list | `GET /documents` | 7 (10) | ok | 24 | 26 |
+| Attendance: the month's register, with leavers (2026-12-02, wave R1) | `GET /sections/{id}/attendance/month` | 19 (22) | ok | | |
+| Documents list: restricted files of a class teacher (2026-12-02, wave R1) | `GET /documents?purpose=evidence` | 16 (19) | ok | | |
+| Parent link: what is due (2026-12-02, wave R1) | `GET /public/links/current` | 36 (39) | ok | | |
+
+Work per item (`test_job_budgets.py`, 2026-12-02): a notice to 2,500 families costs 3 statements
+per family to preview, 20 to queue and 49 to send (the sender works through 300 a minute); a
+release check of a school with nothing to do at most 12. Before wave R1 every message read the
+school's whole message history (62,500 rows here) for the daily cap.
 
 ## Findings
 

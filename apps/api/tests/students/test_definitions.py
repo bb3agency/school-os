@@ -23,6 +23,7 @@ from app.students.definitions import (
     is_full_aadhaar,
     normalize_phone,
     reject_full_aadhaar,
+    typed_digits12_keys,
     validate_value,
 )
 
@@ -150,6 +151,17 @@ def test_find_full_aadhaar_reports_every_path_including_numbers() -> None:
     }
     assert find_full_aadhaar(payload) == ["values.1.value", "phone"]
     assert find_full_aadhaar(n) == ["body"]
+
+
+def test_NFR_SEC_009_a_deeply_nested_body_is_scanned_to_the_bottom() -> None:
+    """Wave R1: the recursive scan answered 500 at a few hundred levels, and 500 again for an
+    ``attribute_key`` that is a list."""
+    n = valid_aadhaar()
+    payload: object = {"attribute_key": [], "value": n}
+    for _ in range(20_000):
+        payload = {"a": payload}
+    keys = typed_digits12_keys()
+    assert find_full_aadhaar(payload, typed_keys=keys) == ["a." * 20_000 + "value"]
 
 
 def test_reject_full_aadhaar_names_each_field() -> None:

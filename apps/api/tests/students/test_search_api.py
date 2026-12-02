@@ -200,3 +200,18 @@ def test_SEC_008_get_search_by_name_is_deprecated(world: Any, api: Any) -> None:
     listing = api.call(who, "GET", GET, params={"status": "active"})
     assert listing.status_code == 200
     assert "Deprecation" not in listing.headers
+
+
+@pytest.mark.parametrize("depth", [500, 100_000])
+def test_NFR_SEC_009_a_deeply_nested_body_is_refused_not_a_500(
+    world: Any, api: Any, depth: int
+) -> None:
+    """The Aadhaar scan of the student routes reads the raw body before FastAPI does."""
+    res = api.call(
+        world.person("owner"),
+        "POST",
+        SEARCH,
+        content=b'{"a":' * depth + b"1" + b"}" * depth,
+        headers={"Content-Type": "application/json"},
+    )
+    assert res.status_code in (400, 422), res.text[:300]

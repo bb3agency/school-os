@@ -34,7 +34,9 @@ from app.dq import calendar as portal_calendar
 from app.students import service as students
 from app.students.schemas import EnrollmentIn
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 
 S = sys.modules["sos_test_insights_support"]
 APP = Path(eligibility.__file__).resolve().parents[1]

@@ -168,8 +168,9 @@ def test_FR_CAL_006_entries_validate_and_never_overlap(own: Any, set_up: Any) ->
     with pytest.raises(Conflict) as conflict:
         _add(own, kind="holiday", starts_on=dt.date(2026, 12, 25), ends_on=dt.date(2026, 12, 25))
     assert conflict.value.code == "calendar_overlap"
+    after: dt.date = S.W.YEAR_ENDS + dt.timedelta(days=1)
     with pytest.raises(ValidationFailed) as err:
-        _add(own, kind="holiday", starts_on=dt.date(2027, 5, 1), ends_on=dt.date(2027, 5, 1))
+        _add(own, kind="holiday", starts_on=after, ends_on=after)
     assert [e["code"] for e in err.value.errors] == ["date_out_of_range"]
     with pytest.raises(ValidationFailed) as err:
         _add(own, kind="holiday", starts_on=dt.date(2027, 1, 5), ends_on=dt.date(2027, 1, 4))

@@ -485,9 +485,14 @@ def replies_since(session: Session, phone_bidx: bytes, since: dt.datetime) -> in
 
 
 def stop_key_versions(session: Session) -> list[int]:
-    """Key versions the school's inbound STOPs were indexed under."""
-    stmt = select(InboundEvent.phone_key_version).where(InboundEvent.kind == "stop").distinct()
-    return list(session.scalars(stmt.order_by(InboundEvent.phone_key_version)))
+    """Key versions the school's inbound STOPs can be indexed under: every version it ever had.
+    Not read from the STOPs: this is asked for each message, and they are a few rows among all
+    the inbound messages (NFR-PERF-036)."""
+    stmt = text(
+        "SELECT key_version FROM core.tenant_keys WHERE tenant_id = core.current_tenant() "
+        "ORDER BY key_version"
+    )
+    return list(session.scalars(stmt))
 
 
 def last_inbound_at(

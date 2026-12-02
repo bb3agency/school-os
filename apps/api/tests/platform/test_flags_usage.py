@@ -156,7 +156,7 @@ def test_FR_PLT_020_AZ_03_all_schools_usage_is_at_most_31_days(api: Api, owner: 
     """Audit 2026-11-08 AZ-03 (API4): every school's usage in one unpaged list is limited to
     31 days (422 ``range_too_long`` on ``from``); one school keeps the 401-day range. Without
     dates, the all-schools list is the last 31 days."""
-    end = dt.date(2026, 10, 31)
+    end = dt.datetime.now(dt.UTC).date() - dt.timedelta(days=30)  # one school: at most 401 days
     ok = api.call("GET", f"/usage?from={end - dt.timedelta(days=30)}&to={end}", owner)
     assert ok.status_code == 200, ok.text
     long = api.call("GET", f"/usage?from={end - dt.timedelta(days=31)}&to={end}", owner)
