@@ -421,7 +421,8 @@ something the viewer's own request did not return.
 **Axis numbers** are in K, L and Cr (`axisNumber`); readouts and tables show the exact amount.
 
 Adopters: fee reports, collections (`CollectionsSummary`), the student's timeline
-(`StudentYear`). Cost: about 4 KB gzip for the core and one chart, under 1 KB for each more.
+(`StudentYear`). Cost: about 4 KB gzip for the core and one chart, under 2 KB for each more;
+`BarList` alone is under 1 KB.
 
 ### 4.7 Data display and feedback
 
