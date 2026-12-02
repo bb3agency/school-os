@@ -302,7 +302,7 @@ jobs:
           role-session-name: gha-release-shared-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
-          role-duration-seconds: 3600
+          role-duration-seconds: 7200 # longer than this job: a long migration must not end in "expired token"
       - name: Migrate, release steps, roll every service, check (docs/10 §8.2)
         run: |
           for name in api web worker; do

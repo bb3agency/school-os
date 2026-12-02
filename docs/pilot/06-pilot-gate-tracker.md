@@ -47,6 +47,7 @@ Read and unit-tested in wave P1 (docs/03 §3.96), never run. Tick each in stagin
 - [ ] Each metric filter counts a synthetic log line, each alarm reaches the on-call e-mail, and the two "missing run" alarms clear after the first night.
 - [ ] A deployment of beat stops the old task before the new one starts.
 - [ ] A job longer than 2 minutes that is cut off by a deploy (Fargate stops a task after 120 s, jobs may run 15 minutes) runs again after the 2-hour broker time-out. If that is too long for the school, decide on Celery's soft shutdown.
+- [ ] The first release tag: `release.yml` stops when `production` has no required reviewer, and waits for an approval when it has one (FR-REL-006; required reviewers on a private repository need GitHub Enterprise, **owner decides** before the first tag).
 - [ ] `deploy-dedicated.yml`, started from a release tag, assumes the fleet role, upgrades a test host and its output appears in `/schoolos/dedicated/deploy`.
 - [ ] Parent pages answer on `public_domain`, certificate checks on `verify_domain`, and neither answers on the staff host.
 - [ ] Operators sign in on the staff host (`https://<app_domain>/platform`). `admin_domain` reaches the same app, but a sign-in started there ends on the staff host without its cookie; redirect it or drop the name.

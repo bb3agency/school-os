@@ -12,6 +12,7 @@
 # health check through Caddy -> on any failure re-link the previous release and restart it.
 # Last, with no older worker left: every other release step and its check (release.sh, docs/10 §8.2). A
 # failure there is loud but does not roll back: the new release is healthy and the steps can be repeated.
+# A host that already runs <version> does only this last part, so a second run never hides a step that is left.
 set -Eeuo pipefail
 export SOS_SCRIPT=upgrade
 here="$(dirname "$(readlink -f "$0")")"
@@ -42,8 +43,17 @@ load_host_env
 exec 9>/run/schoolos-upgrade.lock
 flock -n 9 || die "another upgrade is running"
 
+finish_release_steps() {
+  local scripts
+  scripts="$(active_release_dir)/scripts"
+  if ! { "$scripts/release.sh" apply && "$scripts/release.sh" check; }; then
+    die "$version runs, but a release step is left to do; see the lines above, then run release.sh apply again"
+  fi
+}
+
 previous="$(active_version)"
 if [[ $previous == "$version" && $force == false ]]; then
+  finish_release_steps
   info "already on $version"
   exit 0
 fi
@@ -123,7 +133,5 @@ for r in "${old[@]}"; do
 done
 docker image prune -f >/dev/null
 
-if ! { "$(active_release_dir)/scripts/release.sh" apply && "$(active_release_dir)/scripts/release.sh" check; }; then
-  die "$version runs, but a release step is left to do; see the lines above, then run release.sh apply again"
-fi
+finish_release_steps
 info "upgrade to $version complete"

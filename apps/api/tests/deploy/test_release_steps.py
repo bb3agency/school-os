@@ -278,6 +278,12 @@ def test_FR_REL_006_staging_and_production_run_the_same_script() -> None:
     assert {"images", "bundle"} <= set(job["needs"])
     assert job["environment"]["name"] == "production"
     assert job["concurrency"] == {"group": "production-shared-tier", "cancel-in-progress": False}
+    # The credentials outlive the job (the deploy role allows it): a long migration must not end in
+    # "expired token" with the services half rolled.
+    (aws,) = [s["with"] for s in job["steps"] if "role-to-assume" in s.get("with", {})]
+    assert aws["role-duration-seconds"] == 7200 > job["timeout-minutes"] * 60
+    ci = (REPO / "infra/terraform/modules/ci_oidc/main.tf").read_text(encoding="utf-8")
+    assert "max_session_duration = max(var.max_session_seconds, 7200)" in ci
 
 
 def test_FR_REL_006_the_one_off_tasks_can_run_the_release_steps() -> None:
@@ -301,13 +307,17 @@ def test_FR_REL_006_the_one_off_tasks_can_run_the_release_steps() -> None:
 def test_FR_REL_004_dedicated_upgrade_runs_the_release_steps_last() -> None:
     lines = [ln.strip() for ln in (DEDICATED / "upgrade.sh").read_text("utf-8").splitlines()]
     code = [ln for ln in lines if ln and not ln.startswith("#")]
-    step = next(i for i, ln in enumerate(code) if '/scripts/release.sh" apply' in ln)
+    body = next(i for i, ln in enumerate(code) if '$scripts/release.sh" apply' in ln)
+    assert '$scripts/release.sh" check' in code[body]
+    assert code[body + 1].startswith("die ")
+    # Twice: at the end, and for a host that already runs the version. Found in R1: the second run
+    # of the fleet workflow was green while the step that had failed was still left.
+    again, step = (i for i, ln in enumerate(code) if ln == "finish_release_steps")
+    assert code[again + 1 : again + 3] == ['info "already on $version"', "exit 0"]
     assert code.index("sos_compose run --rm migrate") < step
     # Every service runs the new release and the rollback trap is gone: a step that is left to do
     # fails loudly, it does not take a healthy release away.
     assert code.index("trap - ERR") < step
-    assert '/scripts/release.sh" check' in code[step]
-    assert code[step + 1].startswith("die ")
 
 
 @pytest.mark.parametrize("argv", [[], ["prune"], ["apply", "--prune"], ["check", "x"]])
