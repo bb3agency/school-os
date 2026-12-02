@@ -135,6 +135,16 @@ def record(
     return AuditEvent.model_validate(row)
 
 
+def has_event(session: Session, action: str, summary: Mapping[str, Any]) -> bool:
+    """Whether the current school's chain already has an ``action`` event whose summary contains
+    these keys and values: the chain is append-only, so it is the record that a once-per-school
+    step was done (``python -m app.release``). Must run inside ``tenant_session``."""
+    tenant_id = repository.current_tenant(session)
+    if tenant_id is None:
+        raise AuditContextError("audit.has_event must run inside tenant_session")
+    return repository.event_exists(session, tenant_id, action, summary)
+
+
 def record_platform(
     session: Session,
     *,

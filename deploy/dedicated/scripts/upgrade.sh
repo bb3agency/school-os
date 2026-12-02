@@ -10,6 +10,8 @@
 # (backward-compatible expand-only migrations, so the previous code keeps working) -> system-role sync
 # (sync-system-roles.sh --apply, ADR-0022; never --prune) -> rolling restart ->
 # health check through Caddy -> on any failure re-link the previous release and restart it.
+# Last, with no older worker left: every other release step and its check (release.sh, docs/10 §8.2). A
+# failure there is loud but does not roll back: the new release is healthy and the steps can be repeated.
 set -Eeuo pipefail
 export SOS_SCRIPT=upgrade
 here="$(dirname "$(readlink -f "$0")")"
@@ -120,4 +122,8 @@ for r in "${old[@]}"; do
   [[ $r != "$version" && $r != "$previous" ]] && rm -rf "${SOS_RELEASES_DIR:?}/$r"
 done
 docker image prune -f >/dev/null
+
+if ! { "$(active_release_dir)/scripts/release.sh" apply && "$(active_release_dir)/scripts/release.sh" check; }; then
+  die "$version runs, but a release step is left to do; see the lines above, then run release.sh apply again"
+fi
 info "upgrade to $version complete"

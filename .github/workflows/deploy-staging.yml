@@ -2,7 +2,8 @@
 #
 # main -> full CI (ci.yml as a reusable workflow; nothing deploys unless it passes, audit P2-08 b)
 #      -> build + SBOM + scan -> push to ECR (tag = git SHA; ECR tags are immutable)
-#      -> run the one-off migrate task (sos_migrator) -> roll ECS services -> smoke test.
+#      -> deploy/shared/release.sh: migrate task (sos_migrator) -> release steps (python -m app.release)
+#         -> roll ECS services -> the remaining release steps and their check -> smoke test.
 # The staging deploy role trusts only this file on refs/heads/main (job_workflow_ref; modules/ci_oidc),
 # so a dispatch from another branch cannot assume it.
 #
@@ -180,7 +181,7 @@ jobs:
           docker logout "$ECR_REGISTRY"
 
   deploy:
-    name: migrate + roll ECS + smoke
+    name: release + smoke
     needs: [preflight, ci, build]
     if: needs.preflight.outputs.enabled == 'true'
     runs-on: ubuntu-24.04
@@ -189,7 +190,8 @@ jobs:
       name: staging
       url: ${{ vars.STAGING_BASE_URL }}
     permissions:
-      id-token: write # GitHub OIDC -> AWS STS (no checkout needed in this job)
+      contents: read
+      id-token: write # GitHub OIDC -> AWS STS
     env:
       CLUSTER: ${{ vars.STAGING_ECS_CLUSTER }}
       SERVICES: ${{ vars.STAGING_ECS_SERVICES }}
@@ -197,6 +199,9 @@ jobs:
       BASE_URL: ${{ vars.STAGING_BASE_URL }}
       SMOKE_PATHS: ${{ vars.STAGING_SMOKE_PATHS || '/healthz' }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -205,71 +210,13 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
 
-      - name: Write task-definition helper
-        run: |
-          mkdir -p "$RUNNER_TEMP/deploy"
-          cat > "$RUNNER_TEMP/deploy/render.sh" <<'EOF'
-          #!/usr/bin/env bash
-          # render.sh <task-definition ARN or family>
-          # Registers a new revision whose containers from our ECR registry use $IMAGE_TAG and
-          # prints the new ARN. Other containers (sidecars from other registries) are untouched.
-          set -euo pipefail
-          out="$RUNNER_TEMP/deploy/td-$RANDOM.json"
-          aws ecs describe-task-definition --task-definition "$1" --output json \
-            | jq --arg reg "$ECR_REGISTRY" --arg tag "$IMAGE_TAG" '
-                .taskDefinition
-                | .containerDefinitions |= map(
-                    if (.image | startswith($reg + "/"))
-                    then .image = ((.image | sub("(@sha256:[0-9a-f]+|:[^:/]+)$"; "")) + ":" + $tag)
-                    else . end)
-                | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
-                      .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)' > "$out"
-          aws ecs register-task-definition --cli-input-json "file://$out" \
-            --query 'taskDefinition.taskDefinitionArn' --output text
-          EOF
-          chmod +x "$RUNNER_TEMP/deploy/render.sh"
-
-      - name: Run database migrations (one-off ECS task)
-        run: |
-          read -r -a svcs <<< "$SERVICES"
-          net=$(aws ecs describe-services --cluster "$CLUSTER" --services "${svcs[0]}" \
-                  --query 'services[0].networkConfiguration' --output json)
-          td=$("$RUNNER_TEMP/deploy/render.sh" "$MIGRATE_FAMILY")
-          echo "migrate task definition: $td"
-          task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$td" \
-                   --launch-type FARGATE --network-configuration "$net" \
-                   --started-by "gha-${GITHUB_RUN_ID}" \
-                   --query 'tasks[0].taskArn' --output text)
-          if [[ -z "$task" || "$task" == "None" ]]; then
-            echo "::error::Migrate task could not be started"; exit 1
-          fi
-          echo "migrate task: $task"
-          # tasks-stopped waiter polls for up to 10 minutes; retry once for long migrations.
-          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task" \
-            || aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
-          aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
-            --query 'tasks[0].{stopped:stoppedReason,containers:containers[].{name:name,exit:exitCode,reason:reason}}' \
-            --output json | tee "$RUNNER_TEMP/deploy/migrate.json"
-          bad=$(jq '[.containers[] | select(.exit != 0)] | length' "$RUNNER_TEMP/deploy/migrate.json")
-          if [[ "$bad" != "0" ]]; then
-            echo "::error::Migrations failed; services were NOT updated. See the migrate task logs in CloudWatch."
-            exit 1
-          fi
-
-      - name: Roll ECS services
-        run: |
-          read -r -a svcs <<< "$SERVICES"
-          for svc in "${svcs[@]}"; do
-            cur=$(aws ecs describe-services --cluster "$CLUSTER" --services "$svc" \
-                    --query 'services[0].taskDefinition' --output text)
-            new=$("$RUNNER_TEMP/deploy/render.sh" "$cur")
-            echo "$svc: $cur -> $new"
-            aws ecs update-service --cluster "$CLUSTER" --service "$svc" \
-              --task-definition "$new" --query 'service.serviceName' --output text
-          done
-          # Deployment circuit breaker (Terraform) rolls back failed deployments automatically.
-          aws ecs wait services-stable --cluster "$CLUSTER" --services "${svcs[@]}" \
-            || aws ecs wait services-stable --cluster "$CLUSTER" --services "${svcs[@]}"
+      - name: Migrate, release steps, roll every service, check (docs/10 §8.2)
+        env:
+          API_IMAGE: ${{ env.ECR_REGISTRY }}/${{ env.ECR_NAMESPACE }}/api:${{ github.sha }}
+          WORKER_IMAGE: ${{ env.ECR_REGISTRY }}/${{ env.ECR_NAMESPACE }}/worker:${{ github.sha }}
+          WEB_IMAGE: ${{ env.ECR_REGISTRY }}/${{ env.ECR_NAMESPACE }}/web:${{ github.sha }}
+          RELEASE: ${{ github.sha }}
+        run: ./deploy/shared/release.sh
 
       - name: Smoke test
         run: |
