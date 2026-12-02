@@ -429,7 +429,8 @@ describe("ledger links (US-1803, FR-TALLY-006)", () => {
     expect(await within(panel()).findByText("Synthetic Second Ledger")).toBeInTheDocument();
     expect(within(panel()).queryByText(en.link.linkedTitle)).toBeNull();
     await userEvent.click(within(panel()).getByRole("button", { name: en.link.close }));
-    expect(other).toHaveFocus();
+    // Focus returns on the next frame, after the panel is gone.
+    await waitFor(() => expect(other).toHaveFocus());
   });
 
   it("searches ledgers and students by name in a POST body, never in the URL (SEC-008)", async () => {
