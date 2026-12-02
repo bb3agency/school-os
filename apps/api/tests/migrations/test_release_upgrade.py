@@ -126,6 +126,9 @@ INDEXED_SINCE_OLD = {
     # none of the values has a document (partial index), so each build is a fraction of a second.
     "sis.attribute_values",
     "sis.change_requests",
+    # 0144: partial index over a column added in the same migration, so no row is in it when it is
+    # built; the scan of 30 days of events takes a fraction of a second.
+    "ops.outbox",
 }
 
 
