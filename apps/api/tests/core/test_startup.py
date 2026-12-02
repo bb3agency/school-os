@@ -177,7 +177,7 @@ def test_NFR_PRD_006_a_dedicated_host_without_its_identity_is_refused(
 ) -> None:
     env = _host_environment("worker")
     del env[name]
-    problems = start_up_problems(EC.build_settings(monkeypatch, env))
+    problems = start_up_problems(EC.build_settings(monkeypatch, env), sign_in=False)
     assert [p.split(" ", 1)[0] for p in problems] == [name]
 
 

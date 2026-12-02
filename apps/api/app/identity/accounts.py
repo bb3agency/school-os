@@ -222,7 +222,9 @@ def account_by_sign_in_name(sign_in_name: str) -> AccountInfo | None:
 
 
 def sign_in_lock_partitions(subject: str) -> list[str]:
-    """Throttle partitions of the names this person may type (an admin's unlock clears them)."""
+    """Throttle partitions of the names that sign this person in (an admin's unlock clears them, a
+    finished sign-in makes the address known for them). Never an unconfirmed address: it may be
+    someone else's."""
     account_id = subject_id(subject)
     if account_id is None:
         return []
@@ -230,7 +232,8 @@ def sign_in_lock_partitions(subject: str) -> list[str]:
         account = repo.get_account(session, account_id)
         if account is None:
             return []
-        names = [account.sign_in_name, account.email]
+        proven = account.realm == "operator" or account.email_confirmed_at is not None
+        names = [account.sign_in_name, account.email if proven else None]
         return [identifier_partition(account.realm, n) for n in names if n]
 
 

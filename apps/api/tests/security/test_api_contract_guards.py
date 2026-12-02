@@ -650,6 +650,8 @@ IDEMPOTENCY_EXEMPT = {
     },
     ("POST", "/api/v1/me/password"): "a repeat needs the password that is no longer right",
     ("POST", "/api/v1/me/mfa/setup"): "a repeat replaces the unconfirmed authenticator",
+    ("POST", "/api/v1/me/email/verify"): "a repeat replaces the link and its e-mail (3 in 15 "
+    "minutes)",
     ("POST", "/api/v1/me/mfa/recovery-codes"): "shown once and never stored for replay; a repeat "
     "replaces them",
     ("POST", "/api/v1/me/sign-out-everywhere"): "a repeat finds the session already ended (401)",

@@ -3015,7 +3015,8 @@
       "upi_one_receipt": "One UPI payment makes one receipt. Enter an amount for one student at a time.",
       "room_not_in_plan": "This room is not in the seating plan. Reload the page.",
       "weights_not_100": "The weights must add up to 100.",
-      "no_student_reference": "This row names no student. Add the admission number."
+      "no_student_reference": "This row names no student. Add the admission number.",
+      "sign_in_name_invalid": "Use 3 to 64 small letters, digits, dots and dashes. Start and end with a letter or digit."
     },
     "api": {
       "year_result_changed": {
@@ -3507,6 +3508,22 @@
       "subscription_exists": {
         "title": "This school already has a subscription",
         "body": "Reload the page to see it."
+      },
+      "account_disabled": {
+        "title": "This account is switched off",
+        "body": "Switch the account on first, then try again."
+      },
+      "account_not_found": {
+        "title": "This person has no sign-in account",
+        "body": "Reload the page. If it stays like this, ask SchoolOS support."
+      },
+      "email_taken": {
+        "title": "This e-mail address is already used",
+        "body": "Use another address, or find the person who already has it."
+      },
+      "sign_in_name_taken": {
+        "title": "This sign-in name is already used",
+        "body": "Choose another one, for example with a number at the end."
       }
     },
     "stepUp": {

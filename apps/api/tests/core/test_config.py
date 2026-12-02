@@ -328,7 +328,7 @@ def test_CP_01_staging_allows_razorpay_oauth_test_mode() -> None:
 
 # --- local ports (FR-DEMO-035) -------------------------------------------------------------------
 
-LOCAL_PORTS = {"SOS_API_PORT": "8000", "SOS_WEB_PORT": "3000", "SOS_OIDC_PORT": "8080"}
+LOCAL_PORTS = {"SOS_API_PORT": "8000", "SOS_WEB_PORT": "3000"}
 
 
 def _ports_table() -> dict[str, str]:

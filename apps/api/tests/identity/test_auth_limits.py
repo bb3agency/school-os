@@ -185,6 +185,21 @@ def test_FR_ACC_023_after_100_wrong_passwords_in_a_row_only_a_known_address_or_a
     assert make_bff().sign_in(who.sign_in_name, given.password).status_code == 200
 
 
+def test_SEC_056_signing_in_makes_no_address_known_for_someone_elses_email(
+    make_bff: Any, admin_engine: Engine
+) -> None:
+    """An account that only claims an address (unconfirmed) must not lift the limits of whoever
+    confirmed it."""
+    address = f"victim.{uuid.uuid4().hex[:8]}@example.test"
+    victim = A.person(email=address, confirmed=True)
+    attacker, browser = A.person(email=address), make_bff()
+    app, _ = browser.enrol(browser.signed_in(attacker.sign_in_name, GOOD)["access_token"])
+    ticket = browser.sign_in(attacker.sign_in_name, GOOD).json()["ticket"]
+    assert browser.post("/auth/mfa", {"ticket": ticket, "code": app.code()}).status_code == 200
+    _set(admin_engine, "UPDATE auth.accounts SET consecutive_failures = 100 WHERE id = :a", victim)
+    _refused(browser.sign_in(address, GOOD), 401, "invalid_credentials")
+
+
 def test_FR_ACC_023_after_100_wrong_codes_only_a_recovery_code_helps(
     bff: Any, admin_engine: Engine
 ) -> None:
