@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadAuthConfig } from "@/server/config";
 import { TEST_SERVICE_TOKEN_KEY, testEnv } from "@/test/server-env";
 import { callPublicApi, PUBLIC_TOKEN_HEADER, PublicPathError, type PublicRuntime } from "./client";
-import { BUSY_TEXT, exchangeParentLink } from "./exchange";
+import { busyText, exchangeParentLink } from "./exchange";
 import { loadLinkView } from "./view";
 
 /**
@@ -143,13 +143,31 @@ describe("GET /p/{token}: exchange and redirect (FR-PUB-010)", () => {
     const busy = await exchangeParentLink(browser(), runtime(), TOKEN);
     expect(busy.status).toBe(429);
     expect(busy.headers.get("retry-after")).toBe("120");
-    await expect(busy.text()).resolves.toBe(BUSY_TEXT);
+    await expect(busy.text()).resolves.toBe(busyText());
     answer = () => json({ code: "internal_error" }, 500);
     expect((await exchangeParentLink(browser(), runtime(), TOKEN)).status).toBe(503);
     answer = () => {
       throw new TypeError("network down");
     };
     expect((await exchangeParentLink(browser(), runtime(), TOKEN)).status).toBe(503);
+  });
+
+  it("is busy or unavailable in English, with Telugu only while it is switched on (ADR-0036)", async () => {
+    const telugu = /[\u0c00-\u0c7f]/;
+    const texts = async () => {
+      answer = () => json({ code: "rate_limited" }, 429);
+      const busy = await (await exchangeParentLink(browser(), runtime(), TOKEN)).text();
+      answer = () => json({ code: "internal_error" }, 500);
+      const down = await (await exchangeParentLink(browser(), runtime(), TOKEN)).text();
+      return [busy, down];
+    };
+    vi.stubEnv("SOS_TELUGU_ENABLED", "false");
+    for (const text of await texts()) {
+      expect(text).toMatch(/^(Too many tries|This page is not available)/);
+      expect(text).not.toMatch(telugu);
+    }
+    vi.stubEnv("SOS_TELUGU_ENABLED", "true");
+    for (const text of await texts()) expect(text).toMatch(telugu);
   });
 
   it("uses the plain cookie name on a local http run", async () => {

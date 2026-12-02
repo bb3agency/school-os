@@ -2,15 +2,19 @@
 lead defaults, PO to confirm).
 
 - **Who (FR-PTM-032).** Only the families already invited: guardians with a ``ptm_invitation``
-  message about one of the meeting's slots in the caller's ``ptm.read`` reach that was not
-  ``skipped`` or ``failed`` (a family that never got the invitation is not told it is
-  cancelled). A guardian whose invited children are no longer on the roll of the meeting's
-  sections is left out (``left_section``).
+  message about one of the meeting's slots in the caller's ``ptm.read`` reach that really went out
+  (``sent``, ``delivered`` or ``read``) or that the sender is handing to Meta at this moment. An
+  invitation still waiting is never sent once the meeting is cancelled (FR-PTM-039), so its family
+  is not told either. The sender checks again: a cancellation message waits while the invitation
+  is in flight and is skipped (``not_invited``) if it never went out, and is skipped
+  (``ptm_not_cancelled``) when the meeting is on again. A guardian whose invited children are no
+  longer on the roll of the meeting's sections is left out (``left_section``).
 - **Opt-in and STOP (FR-PTM-033).** The guardian must still be opted in for notices on their
   current number; an inbound STOP after the invitation is honoured (``opted_out``).
 - **Once per family (FR-PTM-034).** One message per guardian and meeting, whatever the number
   of children invited (dedupe key ``ptm_cancel``, source the meeting): a second preview shows
-  them as ``already_told`` and a second send queues nothing for them.
+  them as ``already_told`` and a second send queues nothing for them. A message that was not sent
+  (``skipped``), or after which the family was invited again, does not count.
 - **The message (FR-PTM-035).** Template ``ptm_cancelled`` (utility, notice opt-ins, never
   marketing): school name and the meeting's date. No button and no new date.
 - **Preview, then send (FR-PTM-036).** The preview counts invited families, messages, who is
@@ -37,6 +41,7 @@ from app.authz.context import UserContext
 from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
+from app.messaging.sends import recheck
 from app.messaging.sends import repository as repo
 from app.messaging.sends.ptm_cancellations_schemas import (
     PtmCancellationConfirmIn,
@@ -59,8 +64,6 @@ PURPOSE: Final = "ptm_cancelled"
 SOURCE_TYPE: Final = "ptm_event"
 DEDUPE_KEY: Final = "ptm_cancel"
 TOKEN_PREFIX: Final = "pc_"  # noqa: S105 - a preview digest prefix, not a secret
-# Invitations that never reached the family do not call for a cancellation.
-NOT_INVITED: Final = frozenset({"skipped", "failed"})
 
 
 @dataclass
@@ -70,6 +73,8 @@ class _Plan:
     items: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)  # guardian, student
     skipped: Counter[str] = field(default_factory=Counter)
     already: int = 0
+    # How many cancellation messages (of any status) each guardian already has.
+    earlier: Counter[uuid.UUID] = field(default_factory=Counter)
     last_queued_at: dt.datetime | None = None
 
     def token(self) -> str:
@@ -78,23 +83,33 @@ class _Plan:
         parts += [f"g.{k}={v}" for k, v in sorted(self.skipped.items())]
         return TOKEN_PREFIX + hashlib.sha256("|".join(parts).encode()).hexdigest()[:40]
 
+    def key(self, guardian_id: uuid.UUID) -> str:
+        earlier = self.earlier[guardian_id]
+        return f"{DEDUPE_KEY}:{earlier + 1}" if earlier else DEDUPE_KEY
+
 
 def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID) -> _Plan:
     audience = ptm.invitation_audience(session, ctx, ptm_id, None)
     plan = _Plan(audience=audience)
     student_of = {i.slot_id: i.student_id for i in audience.items}
     children: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    for slot, guardian, _key, status, _queued in repo.ptm_invitations(
-        session, audience.all_slot_ids
-    ):
-        if guardian is None or status in NOT_INVITED:
+    invited_at: dict[uuid.UUID, dt.datetime] = {}
+    for row in repo.ptm_invitations(session, audience.all_slot_ids):
+        guardian = row.guardian_id
+        if guardian is None or not (row.status in recheck.PTM_WENT_OUT or row.in_flight):
             continue
         plan.invited.add(guardian)
-        student = student_of.get(slot)
+        invited_at[guardian] = max(row.queued_at, invited_at.get(guardian, row.queued_at))
+        student = student_of.get(row.slot_id)
         if student is not None:
             children[guardian].add(student)
     told = repo.ptm_cancellations(session, audience.ptm_id)
-    told_guardians = {g for g, _, _ in told if g is not None}
+    plan.earlier.update(g for g, _, _ in told if g is not None)
+    told_guardians = {
+        g
+        for g, status, queued in told
+        if g is not None and status != "skipped" and queued >= invited_at.get(g, queued)
+    }
     plan.last_queued_at = max((q for *_, q in told), default=None)
     briefs = students.guardians_of_students(
         session, sorted({s for kids in children.values() for s in kids})
@@ -184,7 +199,7 @@ def send(
             student_id=student_id,
             source_type=SOURCE_TYPE,
             source_id=plan.audience.ptm_id,
-            dedupe_key=DEDUPE_KEY,
+            dedupe_key=plan.key(guardian_id),
             variables={"school_name": school, "date": _date(plan)},
             created_by=ctx.user_id,
         )

@@ -574,6 +574,29 @@ describe("delivery log (US-2208)", () => {
     expect(screen.queryByText(en.log.reasons.other)).not.toBeInTheDocument();
   });
 
+  it("has a plain reason for every message that was no longer true when it was due (FR-MSG-121..123, FR-PTM-039, FR-PTM-040)", () => {
+    const reasons = en.log.reasons as Record<string, string>;
+    for (const code of [
+      "guardian_unlinked",
+      "student_left",
+      "mark_changed",
+      "fee_paid",
+      "amount_changed",
+      "receipt_cancelled",
+      "closure_changed",
+      "ptm_cancelled",
+      "ptm_slot_changed",
+      "ptm_not_cancelled",
+      "not_invited",
+    ]) {
+      expect(reasons[code], code).toBeTruthy();
+    }
+  });
+
+  it("says that notices and receipts still go out on days without automatic messages (FR-MSG-124)", () => {
+    expect(en.settings.noMessageDatesHint).toMatch(/receipts .* notices, still go out/);
+  });
+
   it("filters by status in the POST body and shows the filter as a removable chip", async () => {
     signedIn([READ]);
     stub.routes["POST /bff/api/v1/messages/search"] = () =>

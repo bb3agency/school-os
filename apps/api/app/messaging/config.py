@@ -411,6 +411,16 @@ def classify(text: str | None, button_payload: str | None = None) -> tuple[Keywo
     return "other", None
 
 
+def asks_to_join(text: str | None) -> bool:
+    """Whether a typed message is a request to get messages: a join keyword alone or followed by
+    a join code ("JOIN", "join abcd2345"), not a sentence that happens to start with it
+    ("Joining tomorrow"). Such a message lifts the number's STOP (FR-MSG-120)."""
+    keyword, code = classify(text)
+    if keyword != "join":
+        return False
+    return code is not None or _fold(text or "") in {_fold(k) for k in load_config().keywords.join}
+
+
 def reply_code(button_payload: str | None) -> ReplyCode | None:
     """The absence reply a quick-reply payload stands for (FP-09, FR-MSG-068), else ``None``.
     Only the exact payloads SchoolOS sent count: a typed text never becomes a reply."""
@@ -438,6 +448,7 @@ __all__ = [
     "RateKey",
     "RejectReason",
     "ReplyCode",
+    "asks_to_join",
     "classify",
     "load_config",
     "reply_code",

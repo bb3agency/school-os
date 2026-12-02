@@ -10054,7 +10054,7 @@
       "saved": "Saved.",
       "discard": "Discard changes",
       "noMessageDates": "Days without automatic messages",
-      "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts and fee reminders are not sent on these days.",
+      "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts, late arrival alerts and automatic fee reminders are not sent on these days. Fee receipts and anything a person sends, such as notices, still go out.",
       "repliesWaiting": "Absence alerts go out without the answer buttons until Meta approves the new message for your number. Select Sync now in the message list to check."
     },
     "optins": {
@@ -10189,7 +10189,18 @@
         "appointment_changed": "The appointment was changed before the message went out",
         "report_card_withdrawn": "The report card was withdrawn",
         "reminders_paused": "Fee reminders paused by the follow-up log",
-        "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again."
+        "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again.",
+        "guardian_unlinked": "The guardian was removed from the student's record",
+        "student_left": "The student left the school",
+        "mark_changed": "The attendance mark was corrected",
+        "fee_paid": "The fee was paid before the reminder went out",
+        "amount_changed": "Part of the fee was paid, so the amount in the message was out of date",
+        "receipt_cancelled": "The receipt was cancelled",
+        "closure_changed": "The school announced an earlier reopening",
+        "ptm_cancelled": "The meeting was cancelled",
+        "ptm_slot_changed": "The family's time was changed. Send a new invitation.",
+        "ptm_not_cancelled": "The meeting is on again",
+        "not_invited": "The family never got the invitation"
       }
     },
     "slips": {
@@ -16774,7 +16785,7 @@
       "open": "Cancel meeting",
       "title": "Cancel this meeting?",
       "confirm": "Cancel meeting",
-      "consequence": "No invitations, slots or attendance can be changed afterwards. Families already invited are not told: call them."
+      "consequence": "No invitations, slots or attendance can be changed afterwards. Invitations still waiting are not sent. Families already invited are told only when you choose \"Tell invited families\" or call them."
     },
     "errors": {
       "invalid_window": "The last slot must end after the first one starts.",

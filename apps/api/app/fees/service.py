@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -627,6 +627,46 @@ def reminder_dues(session: Session, today: dt.date) -> list[ReminderDue]:
     return out
 
 
+@dataclass(frozen=True, slots=True)
+class ReminderNow:
+    """What a fee account owes now, for a reminder that waited to be sent (FR-MSG-123): collectable
+    amounts only, as in :class:`ReminderDue` and :class:`ReminderAccount`."""
+
+    account: Decimal  # overdue on this account
+    student: Decimal  # overdue on every open account of the student, earlier years included
+    instalments: Mapping[int, Decimal]  # still due per instalment, overdue or not
+
+
+def reminder_now(session: Session, account_id: uuid.UUID, today: dt.date) -> ReminderNow | None:
+    """System read for the sender of a queued fee reminder (FR-MSG-123): the account's figures at
+    the moment of sending. ``None`` while fees are off and for an account that is gone or closed
+    with nothing else open for the student."""
+    if not fees_on(session, repo.current_tenant_id(session)):
+        return None
+    account = repo.get_account(session, account_id)
+    years = arrears.years_in_view(session)
+    if account is None or years is None:
+        return None
+    every = {
+        a.id: a
+        for a in arrears.accounts_of(session, years, [account.student_id])
+        if a.status == "open"
+    }
+    if not every:
+        return None
+    dues = ledger.dues_of(session, list(every.values()), today)
+    per: dict[int, Decimal] = {}
+    if account_id in dues:
+        for _, line in dues[account_id].lines:
+            if line.collectable and line.due > 0 and line.due_on is not None:
+                per[line.instalment_no] = per.get(line.instalment_no, ZERO) + line.due
+    return ReminderNow(
+        account=dues[account_id].overdue if account_id in dues else ZERO,
+        student=sum((d.overdue for d in dues.values()), ZERO),
+        instalments=per,
+    )
+
+
 # --- full data export and offboarding ------------------------------------------------------------
 
 
@@ -924,6 +964,7 @@ __all__ = [
     "ReceiptForMessage",
     "ReminderAccount",
     "ReminderDue",
+    "ReminderNow",
     "SelfApprovalForbidden",
     "SponsorShare",
     "TallyFeed",
@@ -1017,6 +1058,7 @@ __all__ = [
     "reject_sponsorship",
     "reminder_accounts",
     "reminder_dues",
+    "reminder_now",
     "reminders_paused_on",
     "render_tax_certificate_pdf",
     "request_sibling_concession_ends",

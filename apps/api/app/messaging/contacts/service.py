@@ -42,6 +42,7 @@ from app.core.ids import new_id
 from app.core.languages import parent_language
 from app.core.logging import get_logger
 from app.identity import service as identity
+from app.messaging import number_stops
 from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import OptinCategory, RejectReason, load_config
@@ -347,12 +348,15 @@ def approve(
     decided_on = requested_at.astimezone(messaging.IST).date()
     current = mrepo.current_optins(session, [row.guardian_id])
     history = mrepo.optin_history(session, row.guardian_id)
+    # FR-MSG-120: a STOP the new number sent after asking for the change, while it belonged to
+    # no guardian yet.
+    number_stopped = number_stops.stopped_at(session, phone) is not None
     opted: list[str] = []
     skipped: list[str] = []
     for category in sorted(row.categories):
         previous = current.get((row.guardian_id, category))
         stop = messaging._binding_parent_stop(history, category)
-        if stop is not None and stop.recorded_at > requested_at:
+        if number_stopped or (stop is not None and stop.recorded_at > requested_at):
             # The parent sent STOP after asking for the change: their latest word wins.
             skipped.append(category)
             continue

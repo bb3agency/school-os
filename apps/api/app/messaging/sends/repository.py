@@ -6,7 +6,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Collection, Mapping
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import and_, delete, exists, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -154,11 +154,17 @@ def exam_wave_messages(
     return [(s, g, q) for s, g, q in session.execute(stmt)]
 
 
-def ptm_invitations(
-    session: Session, slot_ids: Collection[uuid.UUID]
-) -> list[tuple[uuid.UUID, uuid.UUID | None, str, str, dt.datetime]]:
-    """(slot, guardian, dedupe key, status, queued at) of every parent-teacher meeting
-    invitation about the given slots (FR-PTM-023, FR-PTM-025)."""
+class PtmInvitation(NamedTuple):
+    slot_id: uuid.UUID
+    guardian_id: uuid.UUID | None
+    key: str
+    status: str
+    queued_at: dt.datetime
+    in_flight: bool  # queued, and the sender is handing it to Meta now
+
+
+def ptm_invitations(session: Session, slot_ids: Collection[uuid.UUID]) -> list[PtmInvitation]:
+    """Every parent-teacher meeting invitation about the given slots (FR-PTM-023, FR-PTM-025)."""
     if not slot_ids:
         return []
     stmt = select(
@@ -167,8 +173,13 @@ def ptm_invitations(
         Message.dedupe_key,
         Message.status,
         Message.queued_at,
+        and_(
+            Message.status == "queued",
+            Message.claimed_until.is_not(None),
+            Message.claimed_until > func.now(),
+        ),
     ).where(Message.purpose == "ptm_invitation", Message.source_id.in_(list(slot_ids)))
-    return [(s, g, k, st, q) for s, g, k, st, q in session.execute(stmt)]
+    return [PtmInvitation(*row) for row in session.execute(stmt)]
 
 
 def ptm_cancellations(
