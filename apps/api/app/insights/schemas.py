@@ -317,6 +317,13 @@ class EnrolmentEvent(_Out):
     ended_on: dt.date | None
 
 
+class AttendanceDayEvent(_Out):
+    """One marked day of the student's register (FR-UI-023: the year drawn day by day)."""
+
+    on: dt.date
+    status: str
+
+
 class AttendanceMonthEvent(_Out):
     month: str
     days: int
@@ -324,6 +331,7 @@ class AttendanceMonthEvent(_Out):
     late: int
     absent: int
     leave: int
+    marks: list[AttendanceDayEvent]
 
 
 class ExamEvent(_Out):
@@ -365,6 +373,7 @@ __all__ = [
     "ActionKind",
     "ActionOut",
     "AssignIn",
+    "AttendanceDayEvent",
     "AttendanceIndicatorOut",
     "AttendanceMonthEvent",
     "BehaviourIndicatorOut",

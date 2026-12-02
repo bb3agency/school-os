@@ -407,6 +407,32 @@ def test_FR_EW_031_timeline_attendance_looks_back_by_date(
     assert {i.on.month for i in out.items if i.kind == "attendance_month"} >= {6, 11}
 
 
+def test_FR_UI_023_timeline_months_list_each_marked_day_oldest_first(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The year calendar draws the marked days of each month; unmarked days are left out and
+    nobody who may not see the attendance gets them (the month itself is withheld)."""
+    school = S.insights_school(admin_engine, S.W.FIXED_YEAR)
+    x1 = school.ids["x1"]
+    days = [dt.date(2026, 11, d) for d in (2, 3, 5)]
+    S.record(school, "section_10a", {x1: ["present", "late", "absent"]}, days)
+    monkeypatch.setattr(insights, "today_ist", lambda: dt.date(2026, 11, 30))
+    principal = S.principal_ctx(school)
+    with tenant_session(school.tenant_id, principal.user_id) as db:
+        out = insights.timeline(db, principal, x1)
+    month = next(
+        i.attendance for i in out.items if i.attendance and i.attendance.month == "2026-11"
+    )
+    assert [(m.on, m.status) for m in month.marks] == list(
+        zip(days, ["present", "late", "absent"], strict=True)
+    )
+    assert len(month.marks) == month.days
+    monkeypatch.setattr(insights, "_reaches", lambda *args: False)
+    with tenant_session(school.tenant_id, principal.user_id) as db:
+        hidden = insights.timeline(db, principal, x1)
+    assert [i for i in hidden.items if i.kind == "attendance_month"] == []
+
+
 def test_FR_EW_031_timeline_shows_the_whole_run_of_absences(
     school: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

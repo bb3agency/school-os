@@ -21318,6 +21318,19 @@ export interface components {
              */
             students: number;
         };
+        /**
+         * AttendanceDayEvent
+         * @description One marked day of the student's register (FR-UI-023: the year drawn day by day).
+         */
+        AttendanceDayEvent: {
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Status */
+            status: string;
+        };
         /** AttendanceDayOut */
         AttendanceDayOut: {
             /** @description The day in the school calendar for the section's class (FR-CAL-010); None when the year has no calendar. Attendance on a day that is not ``working`` is refused (422 ``holiday``). */
@@ -21682,6 +21695,8 @@ export interface components {
             late: number;
             /** Leave */
             leave: number;
+            /** Marks */
+            marks: components["schemas"]["AttendanceDayEvent"][];
             /** Month */
             month: string;
             /** Present */
