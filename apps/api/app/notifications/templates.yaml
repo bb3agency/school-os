@@ -695,6 +695,19 @@ templates:
       title: "{metric, select, students {విద్యార్థులు} staff_users {సిబ్బంది వినియోగదారులు} documents {పత్రాలు} storage_gb {నిల్వ} ai_tokens_month {AI వినియోగం} ai_budget_inr {AI బడ్జెట్} other {వినియోగం}}: మీ ప్లాన్ పరిమితిలో {threshold}%"
       body: "మీ పాఠశాల ప్లాన్ పరిమితిలో {threshold}% చేరింది. {metric, select, ai_budget_inr {AI బడ్జెట్ పూర్తయితే, బడ్జెట్ మళ్లీ వచ్చే వరకు Ask రాసిన సమాధానం లేకుండా వెతుకులాట ఫలితాలు మాత్రమే చూపిస్తుంది; మిగతావన్నీ పని చేస్తాయి.} other {పరిమితులు పనిని ఎప్పుడూ ఆపవు: అందరూ యథావిధిగా పని చేయవచ్చు, ఏదీ ఆపివేయబడదు.}} మీ ప్లాన్ చూడటానికి సెట్టింగ్‌లు > ప్లాన్ మరియు బిల్లింగ్ తెరవండి, లేదా పెద్ద ప్లాన్ గురించి SchoolOS సపోర్ట్‌ను అడగండి."
 
+  # FR-WALK-006: SchoolOS answered a support ticket; pulled from the control plane by
+  # app.notifications.support_sync for the person who opened it and the holders of support.manage.
+  # The ticket number only, never its subject or text.
+  support.ticket_answered:
+    params: [ticket]
+    resource_type: support_ticket
+    en:
+      title: "SchoolOS answered support ticket T-{ticket}"
+      body: "Open the ticket to read the answer and to reply."
+    te:
+      title: "సపోర్ట్ టికెట్ T-{ticket}కు SchoolOS సమాధానం ఇచ్చింది"
+      body: "సమాధానం చదవడానికి, తిరిగి రాయడానికి టికెట్‌ను తెరవండి."
+
   # FA-05 weekly management brief (FR-BRF-010..FR-BRF-012; D85). Sent on Monday mornings to the
   # holders of brief.read (owner, principal) who did not turn it off. Params are school-wide work
   # counts only (open blocker findings, corrections waiting, portal windows closing within the

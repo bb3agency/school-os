@@ -92,6 +92,8 @@ const LINKS: Record<string, (id: string, item: LinkSource) => string> = {
   // F12 (ADR-0077, FR-IAM-028): a colleague's sign-in was paused; their staff account screen
   // offers "Unlock sign-in" (the resource id is the staff member's user id).
   staff_account: (id) => `/settings/users/${id}`,
+  // FR-WALK-006: SchoolOS answered a support ticket.
+  support_ticket: (id) => `/support/${id}`,
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

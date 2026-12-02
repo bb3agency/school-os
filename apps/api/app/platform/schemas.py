@@ -317,6 +317,18 @@ class AiQuotaAlertOut(Out):
     crossed_at: dt.datetime
 
 
+class TicketReplyNotice(Out):
+    """The newest answer of a SchoolOS operator on a school's ticket, for the school's own
+    notification (FR-WALK-006): ids, the ticket number and the time, never the subject or text."""
+
+    tenant_id: uuid.UUID
+    ticket_id: uuid.UUID
+    ticket_no: int
+    opened_by_user_id: uuid.UUID | None
+    message_id: uuid.UUID
+    replied_at: dt.datetime
+
+
 class PlanLimitAlertOut(Out):
     """A school crossed 80 % or 100 % of one of its plan's limits in a billing period (docs/16
     §5.10, §19 Q16; FR-PLT-021, D57). Counts only: the metric code, the value counted when the

@@ -55,6 +55,10 @@ describe("bell polling (FR-NOT-001)", () => {
     // extraction.batch.ready / .failed (app/notifications/templates.yaml resource_type).
     expect(notificationHref({ resource_type: "export", resource_id: id })).toBe(`/exports/${id}`);
     // auth.member_sign_in_locked (F12, ADR-0077): the colleague's staff account screen.
+    // FR-WALK-006: SchoolOS answered a support ticket.
+    expect(notificationHref({ resource_type: "support_ticket", resource_id: id })).toBe(
+      `/support/${id}`,
+    );
     expect(notificationHref({ resource_type: "staff_account", resource_id: id })).toBe(
       `/settings/users/${id}`,
     );
