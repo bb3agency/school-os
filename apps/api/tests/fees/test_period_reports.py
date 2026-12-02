@@ -20,6 +20,7 @@ from sqlalchemy import Engine, text
 
 from app.core.errors import Forbidden, NotFound, StepUpRequired, ValidationFailed
 from app.fees import service as fees
+from app.fees.money import financial_year
 from app.fees.reports_config import load_config
 from app.fees.schemas import (
     AdjustmentCreate,
@@ -415,7 +416,12 @@ def test_FR_FEE_071_year_end_pack_zip(school: Any, admin_engine: Engine, api: An
             "register-cancellations.csv",
             "receipt-series.csv",
         } <= names
-        assert any(n.startswith("dcb-") for n in names)
+        # One per school year that began in the financial year: none in April and May while the
+        # synthetic year still runs from June to July.
+        began = {
+            W.year_label(d) for d in (W.YEAR_STARTS, W.OLD_YEAR_STARTS) if financial_year(d) == fy
+        }
+        assert {n for n in names if n.startswith("dcb-")} == {f"dcb-{label}.csv" for label in began}
         assert any(n.startswith("ageing-") for n in names)
         assert receipt.receipt_number in zf.read("collections-receipts.csv").decode("utf-8")
         assert f"Financial year: {fy}" in zf.read("README.txt").decode("utf-8")
