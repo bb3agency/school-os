@@ -40,11 +40,6 @@ def _run(connection: object) -> None:
     connection.execute(text("SET ROLE sos_owner"))
     connection.execute(text("SET lock_timeout = '5s'"))
     connection.execute(text("SET statement_timeout = '15min'"))
-    # End the transaction the statements above began (the settings are the session's and stay).
-    # Alembic leaves transactions alone on a connection that is already inside one: without this
-    # every migration of a release ran in one transaction, which kept each table lock until the
-    # last of them finished, and autocommit_block() (CREATE INDEX CONCURRENTLY) failed.
-    connection.commit()
     context.configure(
         connection=connection,
         version_table="alembic_version",
