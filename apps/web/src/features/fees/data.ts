@@ -125,6 +125,14 @@ export function exactAmount(value: string): string {
   return value.trim().replace(/,/g, "");
 }
 
+/**
+ * What was paid on the account's fee lines above what is charged now, in paise: a fee lowered
+ * after it was paid (FR-FYR-008). It is never set off against another line by itself.
+ */
+export function creditPaise(lines: readonly Pick<DueLine, "due">[]): number {
+  return lines.reduce((sum, line) => sum + Math.max(-(toPaise(line.due) ?? 0), 0), 0);
+}
+
 /** Oldest due first over the collectable lines with something due (FR-FEE-010 default). */
 export function defaultAllocation(
   lines: readonly DueLine[],

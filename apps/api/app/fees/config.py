@@ -110,6 +110,7 @@ class LateFees(_Frozen):
 
 class DayClose(_Frozen):
     max_days_back: int = Field(ge=0, le=366)
+    open_days_shown: int = Field(default=31, ge=1, le=366)
 
 
 class Retention(_Frozen):

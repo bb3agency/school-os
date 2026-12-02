@@ -303,6 +303,7 @@ AskClassFees = ask.AskClassFees
 AskInstalment = ask.AskInstalment
 ask_student_fees = ask.student_fees
 ask_school_fees = ask.school_fees
+earlier_years_overdue = arrears.earlier_years_overdue  # FR-FYR-007 (app.brief)
 
 
 def enabled(session: Session, tenant_id: uuid.UUID) -> bool:
@@ -347,6 +348,33 @@ def account_summary(
         )
         for a in accounts
     }
+
+
+def student_position(session: Session, student_id: uuid.UUID) -> FeeAccountSummary | None:
+    """What one student owes over the current and every earlier year together (the note beside a
+    transfer certificate, FR-FYR-006): a child who leaves after the new year began owes last
+    year's fees on last year's account. The account is the oldest one with a balance. ``None``
+    without a fee account. No permission check, as :func:`account_summary`."""
+    years = arrears.years_in_view(session)
+    if years is None:
+        return None
+    accounts = arrears.accounts_of(session, years, [student_id])
+    if not accounts:
+        return None
+    accounts.sort(key=lambda a: years.order(a.academic_year_id))
+    dues = ledger.dues_of(session, accounts, c.today(session))
+    last = repo.last_payment_dates(session, [a.id for a in accounts])
+    main = next((a for a in accounts if dues[a.id].balance > 0), accounts[-1])
+    oldest = [d for a in accounts if (d := dues[a.id].oldest_due_on) is not None]
+    return FeeAccountSummary(
+        student_id=student_id,
+        account_id=main.id,
+        academic_year_id=main.academic_year_id,
+        balance=sum((dues[a.id].balance for a in accounts), ZERO),
+        overdue=sum((dues[a.id].overdue for a in accounts), ZERO),
+        oldest_due_on=min(oldest) if oldest else None,
+        last_payment_on=max(last.values()) if last else None,
+    )
 
 
 @dataclass(frozen=True, slots=True)

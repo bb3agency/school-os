@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Table, and_, delete, func, insert, or_, select, text, update
+from sqlalchemy import Table, and_, delete, func, insert, or_, select, text, union, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -903,6 +903,31 @@ def refunds_on(session: Session, day: dt.date) -> list[Refund]:
 
 def get_day_close(session: Session, day: dt.date) -> DayClose | None:
     return session.scalars(select(DayClose).where(DayClose.close_date == day)).one_or_none()
+
+
+def open_days(session: Session, *, since: dt.date, before: dt.date, limit: int) -> list[dt.date]:
+    """Days from the first day this school ever closed (not before ``since``) and before
+    ``before`` on which a receipt, a cancellation or a refund is dated and that nobody closed,
+    newest first (FR-FYR-004). Empty for a school that does not close its days."""
+    first = session.scalar(select(func.min(DayClose.close_date)))
+    if first is None:
+        return []
+    moved = union(
+        select(Receipt.receipt_date.label("day")),
+        select(ReceiptCancellation.cancelled_on).where(ReceiptCancellation.status == "approved"),
+        select(Refund.voucher_date).where(Refund.status == "processed"),
+    ).subquery()
+    stmt = (
+        select(moved.c.day)
+        .where(
+            moved.c.day >= max(first, since),
+            moved.c.day < before,
+            moved.c.day.not_in(select(DayClose.close_date)),
+        )
+        .order_by(moved.c.day.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(stmt))
 
 
 def insert_day_close(session: Session, **values: Any) -> DayClose:

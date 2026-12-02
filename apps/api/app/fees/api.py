@@ -691,7 +691,7 @@ def fee_day_book_csv(ctx: Reporter, db: TenantDB, date: dt.date | None = None) -
 
 @router.post("/fees/day-closes", response_model=DailyReportOut)
 def close_fee_day(ctx: Manager, db: TenantDB, body: DayCloseIn) -> DailyReportOut:
-    """Close a day (``fee.manage``): nothing more can be dated that day; today or up to 31 days
+    """Close a day (``fee.manage``): nothing more can be dated that day; today or up to a year
     back. 409 ``day_closed`` when it is closed already."""
     return service.close_day(db, ctx, body.date)
 

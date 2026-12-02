@@ -141,6 +141,15 @@ function MoneyAndAsk({ brief }: { brief: WeeklyBrief }) {
               students: show(brief.fees.students_owing),
             })}
           </p>
+          {Number(brief.fees.earlier_years_due ?? 0) > 0 ? (
+            // FR-FYR-007: last year's dues stay in sight after the new year began.
+            <p className="num text-sm text-ink-muted">
+              {t("fees.earlierYears", {
+                amount: formatInr(brief.fees.earlier_years_due, locale) ?? "",
+                students: show(brief.fees.earlier_years_students ?? null),
+              })}
+            </p>
+          ) : null}
           {brief.fees.followups ? (
             // FM-09 (FR-FEE-258): follow-up log counts only.
             <p className="num text-sm text-ink-muted">

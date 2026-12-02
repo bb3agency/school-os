@@ -53,7 +53,7 @@ import {
 import { ReceiptWhatsApp } from "@/features/messaging/ReceiptWhatsApp";
 import { EarlierYearsPanel, type PlannedPart, type SplitPlan } from "./CounterYears";
 import { FamilyPanel } from "./FamilyCounter";
-import { Amount, FeesGate, NoAccess } from "./parts";
+import { Amount, CreditNote, FeesGate, NoAccess } from "./parts";
 import { UpiCounterHelp } from "./UpiCounter";
 
 const MODES: readonly CounterMode[] = ["cash", "cheque", "bank_transfer", "upi_qr"];
@@ -245,10 +245,16 @@ function StudentSearch({
               <span className="text-sm text-ink-muted">
                 {[m.admission_no, m.class_section].filter(Boolean).join(" · ")}
               </span>
+              {/* FR-FYR-005: no account this year, dues of an earlier one. */}
+              {m.earlier_year ? (
+                <span className="block text-xs text-ink-muted">
+                  {t("onlyEarlierYear", { year: m.academic_year_label ?? "" })}
+                </span>
+              ) : null}
             </span>{" "}
             <span className="text-sm whitespace-nowrap">
               {t("balance")} <Amount value={m.balance} />
-              {(toPaise(m.earlier_years_due) ?? 0) > 0 ? (
+              {!m.earlier_year && (toPaise(m.earlier_years_due) ?? 0) > 0 ? (
                 <span className="block text-end text-xs text-ink-muted">
                   {t("earlierYearsDue")} <Amount value={m.earlier_years_due} />
                 </span>
@@ -328,6 +334,7 @@ function DuesPanel({ account }: { account: Account }) {
     >
       <div className="mt-3 space-y-3">
         <DuesTable account={account} />
+        <CreditNote lines={account.lines} />
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <p className="flex flex-col">
             <span className="text-sm text-ink-muted">{t("totalDueNow")}</span>

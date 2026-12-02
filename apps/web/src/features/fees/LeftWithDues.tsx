@@ -155,7 +155,8 @@ export function LeftWithDuesScreen() {
     <div className="space-y-5">
       {header}
       <Alert tone="info" title={t("infoTitle")}>
-        {t("infoBody")}
+        <p>{t("infoBody")}</p>
+        <p className="mt-1">{t("laterTerms")}</p>
       </Alert>
       <ApiErrorAlert error={csv.error} namespace="fees" />
       {isFeesOff(report) ? (

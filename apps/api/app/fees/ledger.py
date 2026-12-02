@@ -459,7 +459,10 @@ def search_accounts(
 ) -> list[AccountSummary]:
     """Counter search (FR-FEE-010 AC1; ``fee.collect`` or ``finance.read``): students by part of
     a name or the admission number through ``students.search`` (ranked), then their fee account
-    of the year (current unless given). Students without an account are left out."""
+    of the year (current unless given). A student typed for who has no account of the current
+    year but still owes an earlier one (left, completed, or the new year's plan is not applied
+    yet) comes with the oldest account that owes (FR-FYR-005); others without an account are left
+    out."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.COLLECT, c.READ)
     year_id = data.academic_year_id
@@ -482,8 +485,16 @@ def search_accounts(
     )
     found = {s.id: s for s in page.data}
     accounts = repo.accounts_for_year(session, year_id, list(found))
-    dues = dues_of(session, accounts, c.today(session))
+    today = c.today(session)
+    dues = dues_of(session, accounts, today)
     earlier = _earlier_years_due(session, year_id, {a.student_id for a in accounts})
+    labels: dict[uuid.UUID, str] = {}
+    if data.query and data.academic_year_id is None:
+        missing = set(found) - {a.student_id for a in accounts}
+        older, labels = _oldest_owing(session, year_id, missing, today)
+        accounts += [d.account for d in older]
+        dues.update({d.account.id: d for d in older})
+        earlier.update(_earlier_years_due(session, year_id, {d.account.student_id for d in older}))
     rank = {sid: i for i, sid in enumerate(found)}
     out: list[AccountSummary] = []
     for account in sorted(accounts, key=lambda a: rank.get(a.student_id, 0)):
@@ -503,11 +514,38 @@ def search_accounts(
                 overdue=d.overdue,
                 status="closed" if account.status == "closed" else "open",
                 earlier_years_due=earlier.get(account.student_id, ZERO),
+                earlier_year=account.id in labels,
+                academic_year_label=labels.get(account.id),
             )
         )
         if len(out) >= limit:
             break
     return out
+
+
+def _oldest_owing(
+    session: Session, year_id: uuid.UUID, student_ids: Collection[uuid.UUID], today: dt.date
+) -> tuple[list[Dues], dict[uuid.UUID, str]]:
+    """Per student, the open account of the oldest year before ``year_id`` with something left to
+    collect, and the label of its year by account id."""
+    years = tenancy.list_academic_years(session)
+    start = next((y.starts_on for y in years if y.id == year_id), None)
+    if start is None or not student_ids:
+        return [], {}
+    before = {y.id: y for y in years if y.starts_on < start}
+    accounts = arepo.accounts_in_years(
+        session, list(before), current_year_id=None, student_ids=student_ids
+    )
+    accounts.sort(key=lambda a: before[a.academic_year_id].starts_on)
+    dues = dues_of(session, accounts, today)
+    picked: dict[uuid.UUID, Dues] = {}
+    for a in accounts:
+        if dues[a.id].collectable > 0:
+            picked.setdefault(a.student_id, dues[a.id])
+    return (
+        list(picked.values()),
+        {d.account.id: before[d.account.academic_year_id].label for d in picked.values()},
+    )
 
 
 def _earlier_years_due(

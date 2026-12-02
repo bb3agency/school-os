@@ -53,9 +53,12 @@ late_fees:
   # Most per-day postings one nightly run catches up for one instalment (missed nights).
   max_catch_up_days: 400
 
-# Day close (FR-FEE-019): a day can be closed up to this many days back (not in the future).
+# Day close (FR-FEE-019): a day can be closed up to this many days back (not in the future). A
+# forgotten day stays closable for a year: until it is closed the Tally file of its period is
+# refused (FR-FYR-004). open_days_shown: the most forgotten days the daily report names.
 day_close:
-  max_days_back: 31
+  max_days_back: 366
+  open_days_shown: 31
 
 # Purge and retention (docs/05 §13; owner decision D21): fee records are kept 8 years after the
 # financial year ends; no automatic deletion before that exists yet (the first deletions are due

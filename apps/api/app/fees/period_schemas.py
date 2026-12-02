@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from decimal import Decimal
 from typing import Literal
 
 from app.fees.schemas import (
@@ -177,6 +178,10 @@ class DcbOut(_Out):
     totals: DcbRow
     earlier_years: list[EarlierYearBalance]
     earlier_years_balance: Money
+    # FR-FYR-008: what families paid on a fee line above what is charged now (a fee lowered after
+    # it was paid). It lowers the balance; the dues list and the counter never set it off.
+    credit_accounts: int = 0
+    credit_total: Money = Decimal("0.00")
 
 
 # --- registers (FR-FEE-066, FR-FEE-067) ----------------------------------------------------------

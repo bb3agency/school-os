@@ -9,9 +9,11 @@ nothing is audited here (the Ask route audits the question, invariant 7).
 - :func:`student_fees`: ONE student the caller may read (``students.summaries``, 404 otherwise):
   the current year's account balance, the overdue amount SchoolOS collects, what is due per
   instalment, the oldest overdue date and the last payment date. A student without an account
-  for the year comes back with ``has_account`` false (no figure, never a guess).
+  for the year comes back with ``has_account`` false (no figure, never a guess). What is still
+  due from earlier years is given apart (FR-FYR-007).
 - :func:`school_fees`: numbers per class and for the school (no names): students owing,
-  balance and overdue over the current year's accounts with a balance above zero.
+  balance and overdue over the current year's accounts with a balance above zero; what is still
+  due from earlier years apart.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from typing import TYPE_CHECKING
 
 from app.core.errors import NotFound
 from app.fees import _common as c
-from app.fees import ledger
+from app.fees import arrears, ledger
 from app.fees import repository as repo
 from app.fees.money import ZERO
 from app.fees.schemas import DueLine
@@ -61,6 +63,7 @@ class AskStudentFees:
     last_payment_on: dt.date | None
     instalments: tuple[AskInstalment, ...]
     as_of: dt.date
+    earlier_years_due: Decimal = ZERO  # collectable on open accounts of earlier years (FR-FYR-007)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +84,8 @@ class AskSchoolFees:
     overdue: Decimal
     classes: tuple[AskClassFees, ...]
     as_of: dt.date
+    earlier_years_students: int = 0
+    earlier_years_due: Decimal = ZERO  # overdue from earlier years, apart from the totals above
 
 
 def _guard(session: Session, ctx: UserContext) -> None:
@@ -135,6 +140,11 @@ def student_fees(session: Session, ctx: UserContext, student_id: uuid.UUID) -> A
         last_payment_on=last,
         instalments=tuple(instalments),
         as_of=today,
+        earlier_years_due=(
+            arrears.earlier_years_due(session, years, [student_id]).get(student_id, ZERO)
+            if (years := arrears.years_in_view(session)) is not None
+            else ZERO
+        ),
     )
 
 
@@ -161,6 +171,7 @@ def school_fees(session: Session, ctx: UserContext) -> AskSchoolFees:
         k = classes.get(class_id) if class_id else None
         return (k.sort_order, k.display_en) if k else (10**6, "")
 
+    before = arrears.earlier_years_overdue(session)
     rows = []
     for class_id in sorted(per, key=order):
         k = classes.get(class_id) if class_id else None
@@ -180,6 +191,8 @@ def school_fees(session: Session, ctx: UserContext) -> AskSchoolFees:
         overdue=sum((dues[a.id].overdue for a in owing), ZERO),
         classes=tuple(rows),
         as_of=today,
+        earlier_years_students=before[0],
+        earlier_years_due=before[1],
     )
 
 
