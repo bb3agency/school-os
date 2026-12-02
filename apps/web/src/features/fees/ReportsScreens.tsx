@@ -272,6 +272,21 @@ export function DailyScreen() {
                       })}
                     </Alert>
                   ) : null}
+                  {r.open_days?.length ? (
+                    // FR-FYR-004: a forgotten day stays open, and its Tally file is refused.
+                    <Alert tone="warning" title={t("openDaysTitle")}>
+                      <p>{t("openDaysBody", { count: r.open_days.length })}</p>
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {r.open_days.map((d) => (
+                          <li key={d}>
+                            <Button variant="secondary" size="sm" onClick={() => setDate(d)}>
+                              {formatDate(d)}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </Alert>
+                  ) : null}
                   <dl
                     aria-label={t("totalsLabel")}
                     className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -291,6 +306,7 @@ export function DailyScreen() {
                       label={t("cash")}
                       value={formatInr(r.cash_to_hand_over, locale)}
                       unavailableLabel={tc("notAvailable")}
+                      hint={r.cash_to_hand_over.startsWith("-") ? t("cashBelowZero") : undefined}
                     />
                     <StatCard
                       label={t("cheques")}

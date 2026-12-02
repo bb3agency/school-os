@@ -139,6 +139,7 @@ const MATCH: AccountSummary = {
   balance: "6100.00",
   overdue: "3100.00",
   earlier_years_due: "0.00",
+  earlier_year: false,
   status: "open",
 };
 

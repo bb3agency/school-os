@@ -203,7 +203,7 @@ function RefundDialog({
       title={t("refundTitle")}
       description={receipt.mode === "razorpay" ? t("refundOnlineBody") : t("refundBody")}
       confirmLabel={t("requestRefund")}
-      consequence={t("refundConsequence")}
+      consequence={`${t("refundConsequence")} ${t("refundDueAgain")}`}
       schema={refundSchema(leftPaise)}
       invalidate={[KEYS.all]}
       errorNamespace="fees"

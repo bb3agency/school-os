@@ -242,6 +242,7 @@ describe("Earlier years at the counter (FR-FEE-036)", () => {
       balance: "3500.00",
       overdue: "3500.00",
       earlier_years_due: "4800.00",
+      earlier_year: false,
       status: "open",
     };
     stub.routes["POST /bff/api/v1/fees/accounts/search"] = () => Response.json([match]);
@@ -339,5 +340,67 @@ describe("Split oldest first (FR-FEE-037)", () => {
       ),
     );
     expect(screen.queryByRole("region", { name: en.years.partsTitle })).toBeNull();
+  });
+});
+
+describe("A student with dues of an earlier year only (FR-FYR-005)", () => {
+  it("names the year in the search and beside the form", async () => {
+    stub.routes["POST /bff/api/v1/fees/accounts/search"] = () =>
+      Response.json([
+        {
+          account_id: EARLIER,
+          student_id: STUDENT,
+          display_name: "Synthetica Two Years",
+          admission_no: "F-0201",
+          class_section: null,
+          academic_year_id: YEAR_OLD,
+          balance: "4800.00",
+          overdue: "4800.00",
+          earlier_years_due: "4800.00",
+          status: "open",
+          earlier_year: true,
+          academic_year_label: "2025-26",
+        } satisfies AccountSummary,
+      ]);
+    stub.routes[`GET /bff/api/v1/fees/students/${STUDENT}/years`] = () => {
+      const all = years();
+      return Response.json({
+        ...all,
+        years: all.years.slice(0, 1),
+        total_collectable: "4800.00",
+      });
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<CounterScreen />);
+    await user.type(await screen.findByRole("combobox", { name: en.searchLabel }), "F-0201");
+    const option = await screen.findByRole("option", { name: /Synthetica Two Years/ });
+    expect(option).toHaveTextContent("Dues of 2025-26");
+    expect(option).not.toHaveTextContent(en.earlierYearsDue);
+    await user.click(option);
+    expect(await screen.findByText(/These dues are from 2025-26/)).toBeInTheDocument();
+    expect(screen.getByLabelText(re(en.amount))).toHaveValue("4800.00");
+  });
+});
+
+describe("Paid more than is charged now (FR-FYR-008)", () => {
+  it("says why the balance is lower than what is left to pay", async () => {
+    const lowered = account(CURRENT, YEAR_NOW, "3500.00");
+    const [line] = lowered.lines;
+    stub.routes[`GET /bff/api/v1/fees/accounts/${CURRENT}`] = () =>
+      Response.json({
+        ...lowered,
+        lines: [...lowered.lines, { ...line, instalment_no: 2, due: "-500.00", overdue: false }],
+      });
+    stub.routes[`GET /bff/api/v1/fees/students/${STUDENT}/years`] = () =>
+      Response.json(years(null, true));
+    renderWithIntl(<CounterScreen initialAccountId={CURRENT} />);
+    expect(await screen.findByText(messages.en.fees.creditTitle)).toBeInTheDocument();
+    expect(screen.getByText(/₹500.00 was paid on a fee line/)).toBeInTheDocument();
+  });
+
+  it("is silent on an ordinary account", async () => {
+    renderWithIntl(<CounterScreen initialAccountId={CURRENT} />);
+    await panel();
+    expect(screen.queryByText(messages.en.fees.creditTitle)).toBeNull();
   });
 });

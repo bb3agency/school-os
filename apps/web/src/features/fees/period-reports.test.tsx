@@ -6,7 +6,7 @@ import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import type { FeeStatus } from "./data";
-import type { Ageing, CollectionRegister, Series } from "./period";
+import type { Ageing, CollectionRegister, Dcb, DcbRow, Series } from "./period";
 import { FeeReportsScreen } from "./PeriodReports";
 
 /**
@@ -238,6 +238,46 @@ describe("Fee reports (FR-FEE-061..074)", () => {
     await user.click(screen.getByRole("button", { name: en.downloads }));
     await user.click(await screen.findByRole("menuitem", { name: en.files.receipts.csv }));
     await waitFor(() => expect(stub.navigate).toHaveBeenCalled());
+  });
+
+  it("FR-FYR-008: the DCB row adds up on screen and says what lies in credit", async () => {
+    signedIn(["finance.read"]);
+    const row: DcbRow = {
+      class_id: "0192f3a4-0000-7000-8000-00000000f401",
+      class_label: "Class IX",
+      section_id: "0192f3a4-0000-7000-8000-00000000f402",
+      section_label: "A",
+      accounts: 20,
+      demand: "100000.00",
+      concessions: "2000.00",
+      late_fees: "105.00",
+      adjustments: "-1500.00",
+      written_off: "50.00",
+      net_demand: "96555.00",
+      collected: "60000.00",
+      refunded: "1500.00",
+      balance: "38055.00",
+    };
+    stub.routes["GET /bff/api/v1/academic-years"] = () =>
+      Response.json({ data: [], next_cursor: null });
+    stub.routes["GET /bff/api/v1/fees/reports/dcb"] = () =>
+      Response.json({
+        academic_year_id: "0192f3a4-0000-7000-8000-00000000f403",
+        academic_year_label: "2025-26",
+        as_of: "2026-03-31",
+        rows: [row],
+        totals: { ...row, class_id: null, section_id: null, section_label: null },
+        earlier_years: [],
+        earlier_years_balance: "0.00",
+        credit_accounts: 3,
+        credit_total: "1500.00",
+      } satisfies Dcb);
+    renderWithIntl(<FeeReportsScreen tab="dcb" />);
+    expect(await screen.findByText(en.creditTitle)).toBeInTheDocument();
+    expect(screen.getByText(/3 fee accounts have ₹1,500.00 paid/)).toBeInTheDocument();
+    for (const title of [en.columns.lateFeesInr, en.columns.adjustmentsInr, en.columns.refundedInr])
+      expect(screen.getByRole("columnheader", { name: title })).toBeInTheDocument();
+    expect(screen.getAllByText("-₹1,500.00").length).toBeGreaterThan(0);
   });
 
   it("shows ageing bands with earlier years in their own column", async () => {

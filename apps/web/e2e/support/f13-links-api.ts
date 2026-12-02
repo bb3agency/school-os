@@ -135,6 +135,7 @@ export function f13Answer(
           balance: "12500.00",
           overdue: "2500.00",
           earlier_years_due: "0.00",
+          earlier_year: false,
           status: "open",
         },
       ] satisfies Schemas["AccountSummary"][],

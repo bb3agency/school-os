@@ -12,7 +12,7 @@ import type { Locale } from "@/i18n/routing";
 import { RetryFailed } from "@/lib/bff/retry-failed";
 import { formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import { isFeesOff, printHref } from "./data";
+import { creditPaise, fromPaise, isFeesOff, printHref, type DueLine } from "./data";
 
 /** Loading, "fees are not switched on" (404 module_hidden), an error, or the content. */
 export function FeesGate<T>({
@@ -64,6 +64,22 @@ export function Amount({
     <span className={className ?? "num whitespace-nowrap"}>
       {formatInr(value ?? null, locale) ?? "—"}
     </span>
+  );
+}
+
+/**
+ * "Paid more than is charged now" (FR-FYR-008): why the balance is lower than what is left to
+ * pay, and what to do with the money. Nothing without such a line.
+ */
+export function CreditNote({ lines }: { lines: readonly Pick<DueLine, "due">[] }) {
+  const t = useTranslations("fees");
+  const locale = useLocale() as Locale;
+  const credit = creditPaise(lines);
+  if (credit <= 0) return null;
+  return (
+    <Alert tone="info" title={t("creditTitle")}>
+      {t("creditBody", { amount: formatInr(fromPaise(credit), locale) ?? "" })}
+    </Alert>
   );
 }
 

@@ -45,6 +45,7 @@ import { TaxCertificatePanel } from "./TaxCertificates";
 import { READ as MESSAGE_READ, type FeeReminderSelection } from "@/features/messaging/data";
 import {
   Amount,
+  CreditNote,
   DecisionNote,
   FeesGate,
   MoreActions,
@@ -676,6 +677,7 @@ export function AccountScreen({ accountId }: { accountId: string }) {
               unavailableLabel={tc("notAvailable")}
             />
           </dl>
+          <CreditNote lines={a.lines} />
           {a.pending_requests > 0 ? (
             <p>
               <Link
