@@ -120,8 +120,8 @@ export function ClassTeacherAccess({
         </Button>
         <span className="text-sm text-ink-muted">{t("hint")}</span>
       </div>
-      <ApiErrorAlert error={check.error} />
-      <ApiErrorAlert error={give.error} />
+      <ApiErrorAlert error={check.error} namespace="school.users" />
+      <ApiErrorAlert error={give.error} namespace="school.users" />
       {given > 0 && gaps.length === 0 ? (
         <Alert tone="success" live>
           {t("given", { count: given })}

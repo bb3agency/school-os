@@ -380,6 +380,7 @@ export const SCHOOL_AREAS = {
     "errors",
     "school.nav",
     "school.structure",
+    "school.users.errors",
     "school.users.roles",
     "schoolCalendar",
     "subjects",
