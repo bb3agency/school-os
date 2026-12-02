@@ -119,6 +119,51 @@ export function useDocumentList(
   return toLoadable(query);
 }
 
+/** The document a record already links to (title null when the viewer may not see it). */
+export interface LinkedDocument {
+  id: string;
+  title?: string | null;
+}
+
+/**
+ * Options for "choose a document" in a form: every document, not the first page of 25, and the
+ * one already linked from the very first render. An uncontrolled select whose option arrives
+ * later stays empty, so saving another field removed the linked document.
+ */
+export function useDocumentOptions(
+  filters: DocumentListFilters,
+  linked: LinkedDocument | null | undefined,
+  linkedFallback: string,
+): { ready: boolean; options: Array<{ value: string; label: string }> } {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: [...DOCUMENT_KEYS.all, "options", filters],
+    queryFn: () =>
+      listAll((cursor) =>
+        unwrap(
+          api.GET("/api/v1/documents", {
+            params: {
+              query: {
+                limit: 200,
+                ...(cursor ? { cursor } : {}),
+                ...(filters.purpose ? { purpose: filters.purpose } : {}),
+                ...(filters.docType ? { doc_type: filters.docType } : {}),
+                ...(filters.status ? { status: filters.status } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    retry,
+  });
+  const rows = query.data ?? [];
+  const options = rows.map((row) => ({ value: row.id, label: row.title }));
+  if (linked && !rows.some((row) => row.id === linked.id)) {
+    options.unshift({ value: linked.id, label: linked.title ?? linkedFallback });
+  }
+  return { ready: !query.isPending, options };
+}
+
 /** GET /documents/{id} with its versions; polls while a version is being checked. */
 export function useDocument(documentId: string, enabled: boolean): Loadable<DocumentDetail> {
   const api = useBffClient("staff");

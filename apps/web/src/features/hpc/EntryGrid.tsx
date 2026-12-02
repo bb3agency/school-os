@@ -45,7 +45,16 @@ type SaveState = "idle" | "saving" | "saved" | "failed";
  * was lost is replayed by the school instead of refused as changed. Any edit makes a new key.
  * Nothing is kept on the device: HPC text may describe the child.
  */
-export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean }) {
+export function EntryGrid({
+  grid,
+  canWrite,
+  onStuckChange,
+}: {
+  grid: Grid;
+  canWrite: boolean;
+  /** True while something keyed here cannot be saved by itself (see `stuck` below). */
+  onStuckChange?: (stuck: boolean) => void;
+}) {
   const t = useTranslations("hpc.grid");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -54,6 +63,8 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
   const [state, setState] = useState<SaveState>("idle");
   const [error, setError] = useState<unknown>(undefined);
   const [unreached, setUnreached] = useState(false);
+  /** Something was keyed after the running save was sent (only the next save has it). */
+  const [editedWhileSaving, setEditedWhileSaving] = useState(false);
   // The key of the typed content as it is now; null after an edit or a successful save.
   const idempotencyKey = useRef<string | null>(null);
   const refs = useRef<Map<string, HTMLElement>>(new Map());
@@ -66,6 +77,16 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
   // may describe the child, so nothing of this grid is written to the device).
   const tr = useTranslations("entryRecovery");
   useUnsavedChangesWarning(editable && pending.length > 0, tr("leaveWarning"));
+  // Another domain, term or section in this screen: a waiting autosave is sent at once (below);
+  // what cannot be sent then (a refused or lost save, typing during a save) is asked about.
+  const stuck =
+    editable &&
+    pending.length > 0 &&
+    (state === "failed" || (state === "saving" && editedWhileSaving));
+  useEffect(() => {
+    onStuckChange?.(stuck);
+  }, [onStuckChange, stuck]);
+  useEffect(() => () => onStuckChange?.(false), [onStuckChange]);
 
   const save = useCallback(async () => {
     if (saving.current) return;
@@ -73,6 +94,7 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
     if (entries.length === 0) return;
     saving.current = true;
     setState("saving");
+    setEditedWhileSaving(false);
     setError(undefined);
     setUnreached(false);
     idempotencyKey.current ??= newIdempotencyKey();
@@ -124,6 +146,16 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
     const timer = window.setTimeout(() => void save(), AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
   }, [editable, pending.length, save, state]);
+  // The grid goes away before the autosave's pause is over (the teacher picked the next
+  // domain): send the waiting cells now, they must not be dropped.
+  const flush = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    flush.current =
+      editable && pending.length > 0 && state !== "failed" && state !== "saving"
+        ? () => void save()
+        : null;
+  });
+  useEffect(() => () => flush.current?.(), []);
 
   if (grid.students.length === 0) {
     return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
@@ -138,6 +170,7 @@ export function EntryGrid({ grid, canWrite }: { grid: Grid; canWrite: boolean })
     if (state === "saved" || state === "failed") setState("idle");
     // FR-HPC-046: an edit is a new version of the typed content, so it gets a new key.
     idempotencyKey.current = null;
+    if (saving.current) setEditedWhileSaving(true);
     setUnreached(false);
     setDrafts((d) => ({ ...d, [cellKey(studentId, itemKey)]: value }));
   }

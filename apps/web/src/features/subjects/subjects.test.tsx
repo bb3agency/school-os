@@ -416,3 +416,36 @@ describe("subject teacher's marks (FR-MRK-032..034)", () => {
     ).toBeVisible();
   });
 });
+
+describe("subjects screen messages (web audit A2, FR-UX-AUD-003, FR-UX-AUD-006)", () => {
+  it("says the old name was linked although its row leaves the list", async () => {
+    signedIn(["student.read_basic", "exam.manage"]);
+    const MAP = `/bff/api/v1/academic-years/${YEAR}/subject-mapping`;
+    stub.routes[`POST ${MAP}/preview`] = () =>
+      Response.json({
+        subject: { id: MAT, code: "MAT", name: "Mathematics" },
+        papers: 12,
+        exams: 2,
+        locked_exams: 0,
+        conflicts: 0,
+      });
+    stub.routes[`POST ${MAP}`] = () => {
+      stub.routes[`GET ${MAP}`] = () => Response.json({ items: [], truncated: false });
+      return Response.json({ mapped: 12, exams: 2 });
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<SubjectsScreen />);
+    await user.click(await screen.findByRole("button", { name: t.mapping.preview }));
+    await user.click(await screen.findByRole("button", { name: "Link 12 marks" }));
+    expect(await screen.findByText(t.mapping.none)).toBeVisible();
+    expect(screen.getByText(/Linked 12 marks/)).toBeVisible();
+  });
+
+  it("a school without an academic year is told so, not left loading", async () => {
+    signedIn(["student.read_basic"]);
+    stub.routes["GET /bff/api/v1/academic-years"] = () => page([]);
+    renderWithIntl(<SubjectsScreen />);
+    expect(await screen.findByText("Add an academic year first")).toBeVisible();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+  });
+});

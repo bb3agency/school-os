@@ -626,3 +626,31 @@ describe("promotions menu entry (FR-TEN-011, US-202 AC2)", () => {
     expect(screen.queryByRole("link", { name: /Promote/ })).toBeNull();
   });
 });
+
+describe("a preview that fails (web audit A2, FR-UX-AUD-007)", () => {
+  it("leaves the old preview marked as out of date", async () => {
+    school([READ, MANAGE]);
+    stub.routes[`POST ${PROMOTIONS}:preview`] = () => Response.json(PREVIEW_OK);
+    stub.routes[`POST ${PROMOTIONS}:commit`] = () => problem(409, "promotion_plan_changed");
+    await userEvent.click(await openPlan());
+    const card = await screen.findByRole("region", { name: "Preview: 2026-27 to 2027-28" });
+    await userEvent.click(within(card).getByRole("button", { name: "Promote students" }));
+    const dialog = screen.getByRole("dialog", { name: "Promote 3 students now?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Promote students" }));
+    await within(dialog).findByText(
+      messages.en.academicStructure.errors.promotion_plan_changed.title,
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    stub.routes[`POST ${PROMOTIONS}:preview`] = () => problem(503, "unavailable");
+    await userEvent.click(
+      screen.getByRole("button", { name: messages.en.academicStructure.promotions.preview }),
+    );
+    await waitFor(() => expect(stub.callsTo(`POST ${PROMOTIONS}:preview`)).toHaveLength(2));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: messages.en.academicStructure.promotions.preview }),
+      ).toBeEnabled(),
+    );
+    expect(within(card).getByRole("button", { name: "Promote students" })).toBeDisabled();
+  });
+});

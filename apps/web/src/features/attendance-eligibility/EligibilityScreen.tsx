@@ -17,7 +17,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { KpiCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
-import { useDocumentList } from "@/features/documents/data";
+import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { useBffClient } from "@/lib/bff/query";
@@ -183,13 +183,11 @@ function RecordDialog({
   const api = useBffClient("staff");
   const [reason, setReason] = useState("");
   const sensitive = settings.reasons.find((r) => r.code === reason)?.sensitive ?? false;
-  const docs = useDocumentList(
+  const docs = useDocumentOptions(
     { purpose: "evidence", docType: null, status: "active" },
-    undefined,
-    true,
+    null,
+    "",
   );
-  const docOptions =
-    docs.status === "ready" ? docs.data.data.map((d) => ({ value: d.id, label: d.title })) : [];
   const name = student.student.full_name ?? student.student.admission_no ?? "";
   return (
     <ActionDialog
@@ -240,8 +238,8 @@ function RecordDialog({
             hint={t("documentHint")}
             name="document_id"
             defaultValue=""
-            placeholder={docs.status === "ready" ? t("noDocument") : t("loading")}
-            options={docOptions}
+            placeholder={docs.ready ? t("noDocument") : t("loading")}
+            options={docs.options}
             error={errors.document_id}
           />
           <TextField

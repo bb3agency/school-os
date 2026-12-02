@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Toggle } from "@/components/ui/Toggle";
+import { NoYearNote } from "@/features/academic-structure/NoYearNote";
 import { useStructureLists } from "@/features/academic-structure/data";
 import { LoadGate } from "@/features/insights/parts";
 import { unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
@@ -136,31 +137,35 @@ function FormatsCard() {
             <Alert tone="info" title={t("unverifiedTitle")}>
               {t("unverifiedBody")}
             </Alert>
-            <LoadGate data={classes}>
-              {(data) => (
-                <TableScroll label={t("tableLabel")}>
-                  <Table>
-                    <THead>
-                      <Tr>
-                        <Th>{t("class")}</Th>
-                        <Th>{t("format")}</Th>
-                        <Th>{t("actions")}</Th>
-                      </Tr>
-                    </THead>
-                    <TBody>
-                      {data.classes.map((row) => (
-                        <ClassRow
-                          key={`${row.class_id}-${row.version}`}
-                          yearId={data.academic_year_id}
-                          row={row}
-                          formats={catalog.formats}
-                        />
-                      ))}
-                    </TBody>
-                  </Table>
-                </TableScroll>
-              )}
-            </LoadGate>
+            {years.status === "ready" && yearId === null ? (
+              <NoYearNote />
+            ) : (
+              <LoadGate data={classes}>
+                {(data) => (
+                  <TableScroll label={t("tableLabel")}>
+                    <Table>
+                      <THead>
+                        <Tr>
+                          <Th>{t("class")}</Th>
+                          <Th>{t("format")}</Th>
+                          <Th>{t("actions")}</Th>
+                        </Tr>
+                      </THead>
+                      <TBody>
+                        {data.classes.map((row) => (
+                          <ClassRow
+                            key={`${row.class_id}-${row.version}`}
+                            yearId={data.academic_year_id}
+                            row={row}
+                            formats={catalog.formats}
+                          />
+                        ))}
+                      </TBody>
+                    </Table>
+                  </TableScroll>
+                )}
+              </LoadGate>
+            )}
           </div>
         )}
       </LoadGate>

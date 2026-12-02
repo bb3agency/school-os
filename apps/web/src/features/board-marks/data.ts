@@ -1,5 +1,5 @@
 import type { ApiClient, components } from "@schoolos/api-client";
-import { unwrap } from "@/lib/bff/query";
+import { listAll, unwrap } from "@/lib/bff/query";
 
 /**
  * Board internal-assessment pre-check and the CBSE Class X second exam list (FT-10,
@@ -73,19 +73,22 @@ export async function fetchFindings(
   profileKey: string,
   sectionId: string,
 ): Promise<Finding[]> {
-  const page = await unwrap(
-    api.GET("/api/v1/dq/findings", {
-      params: {
-        query: {
-          profile_key: profileKey,
-          section_id: sectionId,
-          rule_id: ["DQ-033", "DQ-034"],
-          limit: 200,
+  // Every page: one finding per candidate, subject and component passes 200 in one section.
+  return listAll((cursor) =>
+    unwrap(
+      api.GET("/api/v1/dq/findings", {
+        params: {
+          query: {
+            profile_key: profileKey,
+            section_id: sectionId,
+            rule_id: ["DQ-033", "DQ-034"],
+            limit: 200,
+            ...(cursor ? { cursor } : {}),
+          },
         },
-      },
-    }),
+      }),
+    ),
   );
-  return page.data;
 }
 
 export async function runChecks(

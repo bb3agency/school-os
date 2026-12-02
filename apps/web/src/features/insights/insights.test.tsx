@@ -13,7 +13,7 @@ import { ApiError } from "@/lib/bff/query";
 import { clearDeviceDrafts } from "@/lib/device-drafts";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
-import { intlErrors, messages, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { SECTION, me, structureRoutes } from "@/test/school-fixtures";
 import { AttendanceScreen, recentMonths } from "./AttendanceScreen";
 import {
@@ -1452,7 +1452,7 @@ describe("two people saving the same day or exam (YA-01, YA-05, XA-06)", () => {
     expect(await screen.findByText("Saved 1 entry.")).toBeVisible();
   });
 
-  it("a second correction after a save carries the new versions (FR-ATT-029, FR-ATT-087)", async () => {
+  it("a second correction after a save carries the new versions (FR-ATT-029, FR-UX-AUD-001)", async () => {
     signedIn(["attendance.read", "attendance.record"]);
     let version = 1;
     let anjaliNow: "present" | "late" = "present";
@@ -1629,6 +1629,33 @@ describe("exam lock and marks history (FT-01; FR-MRK-008..FR-MRK-014)", () => {
     await userEvent.click(await screen.findByRole("button", { name: en.marks.lock.lock }));
     expect(await screen.findByText(en.marks.lock.lockedDone)).toBeVisible();
     expect(stub.callsTo(`POST /bff/api/v1/exams/${EXAM}/lock`)).toHaveLength(1);
+  });
+
+  it("after locking one exam, another exam does not say it was locked (FR-UX-AUD-002)", async () => {
+    const second = { ...base, id: "0192f3a4-0000-7000-8000-00000000ea0a", name: "Synthetic FA9" };
+    signedIn(["marks.read", "marks.record", "exam.manage"]);
+    stub.routes["GET /bff/api/v1/exams"] = () => Response.json([base, second]);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`] = () => grid(base);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/exams/${second.id}/marks`] = () =>
+      grid(second);
+    stub.routes[`POST /bff/api/v1/exams/${EXAM}/lock`] = () =>
+      Response.json({ ...base, version: 2, locked: true, locked_at: "2026-11-09T05:30:00Z" });
+    const client = testQueryClient();
+    client.setDefaultOptions({ queries: { retry: false, gcTime: 60_000 } });
+    renderWithIntl(<MarksScreen />, "en", client);
+    const picker = await screen.findByLabelText(en.marks.section);
+    await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
+    await userEvent.selectOptions(picker, SECTION);
+    const exams = screen.getByLabelText(en.marks.exam);
+    await waitFor(() => expect(within(exams).getAllByRole("option").length).toBeGreaterThan(2));
+    // Both grids are read once, so both are cached.
+    await userEvent.selectOptions(exams, second.id);
+    await screen.findByRole("button", { name: en.marks.lock.lock });
+    await userEvent.selectOptions(exams, EXAM);
+    await userEvent.click(await screen.findByRole("button", { name: en.marks.lock.lock }));
+    expect(await screen.findByText(en.marks.lock.lockedDone)).toBeVisible();
+    await userEvent.selectOptions(exams, second.id);
+    await waitFor(() => expect(screen.queryByText(en.marks.lock.lockedDone)).toBeNull());
   });
 
   it("the principal unlocks with a reason; an empty reason is refused before sending", async () => {

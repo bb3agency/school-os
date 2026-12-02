@@ -767,7 +767,8 @@ export function MarksScreen() {
             <LoadGate data={grid}>
               {(value) => (
                 <>
-                  <ExamLockPanel exam={value.exam} section={value.section.id} />
+                  {/* Keyed: "locked" and a typed unlock reason belong to one exam (XA-01). */}
+                  <ExamLockPanel key={value.exam.id} exam={value.exam} />
                   {examLock(value.exam).locked ? (
                     <Alert tone="warning" title={t("lock.bannerTitle")}>
                       {t("lock.bannerBody")}

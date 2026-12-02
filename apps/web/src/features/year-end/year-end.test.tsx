@@ -256,3 +256,21 @@ describe("held-back suggestion on the promotion screen (FR-YRE-008)", () => {
     expect(onAdd).toHaveBeenCalledWith([id("4")]);
   });
 });
+
+describe("the first confirmation says it was saved (web audit A2, FR-UX-AUD-003)", () => {
+  it("keeps the message when the confirmed counts change", async () => {
+    school(["year_result.read", "year_result.confirm"]);
+    let results: YearResults = { ...RESULTS, students: [ASHA] };
+    stub.routes[`GET /bff/api/v1/sections/${SECTION.id}/year-results`] = () =>
+      Response.json(results);
+    stub.routes[`POST /bff/api/v1/sections/${SECTION.id}/year-results`] = () => {
+      results = { ...results, counts: { ...results.counts, confirmed: 1, unconfirmed: 0 } };
+      return Response.json({ written: 1, unchanged: 0, warnings: [] });
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<YearEndScreen />);
+    await user.click(await screen.findByRole("button", { name: /Confirm/ }));
+    expect(await screen.findByText(/Confirmed: 1|1 confirmed|1 of 2/i)).toBeInTheDocument();
+    expect(screen.getByText("1 saved, 0 unchanged.")).toBeInTheDocument();
+  });
+});
