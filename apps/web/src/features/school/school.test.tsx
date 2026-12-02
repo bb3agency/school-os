@@ -94,17 +94,28 @@ describe("school home (dashboard)", () => {
     expect(intlErrors).toEqual([]);
   });
 
-  it("without those permissions: no numbers and no API calls, only the getting-started steps", async () => {
+  it("without those permissions: no numbers, no API calls, and no steps they cannot do (FR-LIVE-006)", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["student.read_basic"]));
     renderWithIntl(<HomeScreen />, "te");
-    expect(
-      await screen.findByRole("list", { name: messages.te.school.home.steps.label }),
-    ).toBeVisible();
+    expect(await screen.findByText(messages.te.school.home.nothingTitle)).toBeVisible();
+    expect(screen.queryByRole("list", { name: messages.te.school.home.steps.label })).toBeNull();
     expect(screen.queryByRole("region", { name: messages.te.school.home.kpi.label })).toBeNull();
     expect(stub.callsTo("GET /bff/api/v1/dq/summary")).toHaveLength(0);
     expect(stub.callsTo("GET /bff/api/v1/change-requests")).toHaveLength(0);
     expect(stub.callsTo("GET /bff/api/v1/imports")).toHaveLength(0);
     expect(intlErrors).toEqual([]);
+  });
+
+  it("office staff who can import get the two steps of a new school (FR-LIVE-006)", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["import.run"]));
+    stub.routes["GET /bff/api/v1/imports"] = () => page([]);
+    renderWithIntl(<HomeScreen />);
+    const steps = await screen.findByRole("list", { name: sm.home.steps.label });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(steps).getByRole("link", { name: sm.home.steps.import.title })).toHaveAttribute(
+      "href",
+      "/imports",
+    );
   });
 
   it("office home: 'Add a student' is the one primary action", async () => {

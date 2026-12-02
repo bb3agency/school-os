@@ -22,6 +22,10 @@ function NoAccessBody({ signedIn }: { signedIn: boolean }) {
       <Alert tone="info" title={t("expiredTitle")}>
         {t("expiredBody")}
       </Alert>
+      {/* The owner is invited while the school is still being set up, before it goes live. */}
+      <Alert tone="info" title={t("newSchoolTitle")}>
+        {t("newSchoolBody")}
+      </Alert>
       {signedIn ? <PendingInvitations /> : null}
       {signedIn ? (
         <CheckInvitationsButton />

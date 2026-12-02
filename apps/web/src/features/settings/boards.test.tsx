@@ -3,8 +3,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
+import { FeesSwitchCard } from "./FeesSwitchCard";
 import { ParentLanguageCard } from "./ParentLanguageCard";
 import { messages, renderWithIntl } from "@/test/render";
 import { BoardsCard, boardsPatch } from "./BoardsCard";
@@ -142,5 +143,36 @@ describe("one PATCH per submit or click (XP-05, FR-TEN-020, FR-LANG-001)", () =>
     const [button] = screen.getAllByRole("button", { name: /Switch to/ });
     fireTwice(button!, "click");
     await expectOneCall(stub, "PATCH /bff/api/v1/tenant");
+  });
+});
+
+describe("the school's switch for fees (FR-FEE-001, FR-LIVE-003)", () => {
+  const feesOn = { ...TENANT, settings: { ...TENANT.settings, fees_enabled: true } };
+  const fees = messages.en.schoolSettings.feesSwitch;
+
+  it("turns fees on with one PATCH of that setting", async () => {
+    stub.routes["PATCH /bff/api/v1/tenant"] = () => Response.json({ ...feesOn, version: 8 });
+    renderWithIntl(<FeesSwitchCard tenant={TENANT} manage tenantKey={KEY} />);
+    fireTwice(screen.getByRole("button", { name: fees.turnOn }), "click");
+    await expectOneCall(stub, "PATCH /bff/api/v1/tenant");
+    const call = stub.callsTo("PATCH /bff/api/v1/tenant")[0];
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ fees_enabled: true });
+    expect(call?.headers.get("if-match")).toBe('W/"7"');
+  });
+
+  it("says SchoolOS still has to open fees while the fee routes answer 404", async () => {
+    stub.routes["GET /bff/api/v1/fees/status"] = () => problem(404, "module_hidden");
+    renderWithIntl(<FeesSwitchCard tenant={feesOn} manage tenantKey={KEY} />);
+    expect(await screen.findByText(fees.waitingTitle)).toBeInTheDocument();
+  });
+
+  it("says nothing about SchoolOS when the reader may not open fees", async () => {
+    stub.routes["GET /bff/api/v1/fees/status"] = () => problem(403, "forbidden");
+    renderWithIntl(<FeesSwitchCard tenant={feesOn} manage={false} tenantKey={KEY} />);
+    await waitFor(() =>
+      expect(stub.callsTo("GET /bff/api/v1/fees/status").length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByText(fees.waitingTitle)).toBeNull();
+    expect(screen.queryByRole("button", { name: fees.turnOff })).toBeNull();
   });
 });

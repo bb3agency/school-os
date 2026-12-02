@@ -268,7 +268,7 @@
       "changesWaiting": "Changes waiting for approval",
       "recentImports": "Recent imports",
       "gettingStartedTitle": "Getting started",
-      "gettingStartedBody": "Four steps to get your school ready. Each one opens the screen where you do it.",
+      "gettingStartedBody": "Two steps to bring your records in. Each one opens the screen where you do it.",
       "eyebrow": "Today at your school",
       "greeting": "Hello, {name}. Here is the work waiting for you.",
       "askAction": "Ask the school",
@@ -329,14 +329,6 @@
         "label": "Steps to get started",
         "startHere": "Start here:",
         "next": "Next:",
-        "structure": {
-          "title": "Set up academic years, classes and sections",
-          "body": "Records, registers and reports use this structure."
-        },
-        "users": {
-          "title": "Invite your office staff",
-          "body": "Each person signs in with their own account and gets a role."
-        },
         "import": {
           "title": "Import student records",
           "body": "Upload the admission register as an Excel or CSV file. You can undo an import for 24 hours."
@@ -515,18 +507,27 @@
           "none": "These roles give no permissions.",
           "areasLabel": "Areas and the number of permissions in each",
           "area": {
+            "admissions": "Admissions",
             "apaar": "APAAR consent",
             "attendance": "Attendance",
+            "attendance_eligibility": "Board attendance",
             "audit": "Audit log",
             "breakglass": "Support access",
+            "brief": "Weekly brief",
             "certificate": "Certificates",
             "circular": "Circulars",
+            "committees": "Committees",
+            "completeness": "Entry progress",
+            "compliance": "Compliance certificates",
+            "consent": "Parent consents",
+            "disclosure": "CBSE disclosure",
             "document": "Documents",
             "dq": "Data checks",
             "exam": "Exams",
             "export": "Exports",
             "fee": "Fees",
             "finance": "Finance",
+            "hpc": "Progress cards (HPC)",
             "import": "Imports",
             "insights": "Student insights",
             "kb": "Ask the school",
@@ -535,14 +536,23 @@
             "messaging": "WhatsApp messages",
             "notice": "Notices",
             "payments": "Online payments",
+            "privacy": "Privacy",
+            "ptm": "Parent-teacher meetings",
+            "readiness": "Portal calendar",
             "register": "Registers",
+            "report_card": "Report cards",
             "role": "Roles",
+            "session": "Own account",
+            "staff": "Staff register",
             "student": "Students",
+            "subject": "Subject teachers",
             "support": "Support tickets",
             "tally": "Tally",
             "task": "Tasks",
             "tenant": "School settings",
             "user": "Users",
+            "wellbeing": "Student wellbeing",
+            "year_result": "Year-end results",
             "other": "Other"
           }
         },
@@ -1198,7 +1208,12 @@
         "code": "Short code",
         "codeHint": "Lowercase letters, digits and hyphens, for example sri-saraswati. It cannot change later.",
         "boards": "Boards (optional)",
-        "boardsHint": "Comma-separated codes, for example CBSE, STATE_AP.",
+        "boardsHint": "Tick the boards this school prepares students for. Its board checks and protected exam windows follow them; the school can change them in its settings.",
+        "boardNames": {
+          "BSEAP": "AP State Board (SSC)",
+          "CBSE": "CBSE",
+          "CISCE": "CISCE (ICSE and ISC)"
+        },
         "deploymentMode": "Deployment",
         "sharedHint": "Runs on the shared SchoolOS platform in Mumbai. Suits most schools.",
         "dedicatedHint": "One isolated server for this school, with its own storage and keys. You get a heartbeat key for the host.",
@@ -1231,6 +1246,7 @@
       "submit": "Provision school",
       "submitting": "Provisioning…",
       "errorSummary": "{count, plural, one {# field needs attention} other {# fields need attention}}",
+      "reviewAddress": "Invoice address",
       "heartbeatTitle": "Store the heartbeat key",
       "heartbeatBody": "The dedicated host uses this key to sign its heartbeats. Put it in the host's parameter store as described in the runbook.",
       "heartbeatKey": "Heartbeat key",
@@ -1686,7 +1702,12 @@
       "turnOnTitle": "Turn on {key} for everyone?",
       "turnOffTitle": "Turn off {key} for everyone?",
       "turnOnBody": "Schools without their own override get this feature, within the rollout percentage. It applies within a minute.",
-      "turnOffBody": "Schools without their own override lose this feature. Schools forced on keep it. It applies within a minute."
+      "turnOffBody": "Schools without their own override lose this feature. Schools forced on keep it. It applies within a minute.",
+      "modules": {
+        "fees": "Fees and receipts",
+        "ask": "Written answers in Ask the school",
+        "tally": "Tally connector"
+      }
     },
     "fleet": {
       "title": "Fleet",
@@ -3253,7 +3274,7 @@
     "gstinStateMismatch": "The GSTIN must start with the state code (for Andhra Pradesh, 37).",
     "gstinPanMismatch": "Characters 3 to 12 of the GSTIN must be the PAN.",
     "invalidCode": "Use lowercase letters, digits and hyphens, starting with a letter (for example sri-saraswati).",
-    "invalidBoards": "List up to 8 board codes in capitals, separated by commas, for example CBSE, STATE_AP.",
+    "invalidBoards": "Choose from the boards listed.",
     "noSpaces": "Remove the spaces.",
     "priceNeedsReason": "A negotiated price needs a reason, and a reason needs a price.",
     "invalidSac": "Enter the six-digit SAC code, for example 998314.",
@@ -3365,6 +3386,8 @@
     "description": "You signed in, but no school has given you access.",
     "expiredTitle": "Was your invitation sent a while ago?",
     "expiredBody": "Invitations expire. Ask your school's office to send your invitation again, then choose \"Check again\".",
+    "newSchoolTitle": "Is your school new to SchoolOS?",
+    "newSchoolBody": "You can sign in once SchoolOS has switched your school on. Ask the person at SchoolOS who is setting it up, then choose \"Check again\".",
     "checkAgain": "Check again",
     "checking": "Checking…",
     "stillNone": "Still no access. Ask the office to send the invitation again.",
@@ -5528,8 +5551,8 @@
       "classField": "Class",
       "nameField": "Section name",
       "nameHint": "Up to 16 characters, for example A or Rose.",
-      "editTitle": "Rename section {name} of {className}",
-      "editDescribe": "Rename section {name} of {className}",
+      "editTitle": "Change section {name} of {className}",
+      "editDescribe": "Change section {name} of {className}",
       "needYear": "Add an academic year first. Sections are set up for each academic year.",
       "needClass": "Add classes first, then add sections to them.",
       "colTeacher": "Class teacher",
@@ -5870,6 +5893,20 @@
         "en": "English",
         "te": "Telugu"
       }
+    },
+    "feesSwitch": {
+      "title": "Fees and receipts",
+      "description": "Fee heads, plans, counter receipts, dues and day close. Off until your school turns it on.",
+      "current": "Fees are",
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn fees on",
+      "turnOff": "Turn fees off",
+      "savedOn": "Fees are turned on. Open Fees in the menu to set up fee heads and plans.",
+      "savedOff": "Fees are turned off.",
+      "offNote": "Turning fees off hides the fee screens. Every receipt and record is kept.",
+      "waitingTitle": "Waiting for SchoolOS",
+      "waitingBody": "Your school has turned fees on, but SchoolOS has not opened them for your school yet. Open a ticket in Support to ask for it."
     }
   },
   "documents": {

@@ -477,6 +477,24 @@ def test_FR_PLT_031_operators_see_a_count_of_holds_and_the_request_keeps_it(
     ]
 
 
+def test_FR_LIVE_002_opening_a_school_never_asks_the_operator_to_sign_in_again(
+    api: Api, owners: tuple[Operator, Operator], school: uuid.UUID
+) -> None:
+    """The school's page reads the count when it opens. Asking for offboarding still needs a
+    fresh sign-in."""
+    first, _ = owners
+    read = api.call("GET", f"/tenants/{school}/offboarding/legal-holds", first, fresh=False)
+    assert read.status_code == 200, read.text
+    ask = api.call(
+        "POST",
+        f"/tenants/{school}/offboarding",
+        first,
+        fresh=False,
+        json={"reason": "Synthetic school leaves"},
+    )
+    assert ask.status_code == 428
+
+
 def test_FR_PLT_032_deletion_waits_while_holds_are_in_force(
     api: Api, owners: tuple[Operator, Operator], school: uuid.UUID, admin_engine: Engine
 ) -> None:

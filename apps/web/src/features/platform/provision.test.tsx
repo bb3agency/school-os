@@ -45,7 +45,7 @@ const PLAN_DEDICATED = {
 const valid: Record<string, string> = {
   school_name: "Sample Public School",
   code: "sample-public",
-  boards: "cbse, state_ap",
+  boards: "BSEAP,CBSE",
   tier: "shared",
   custom_domain: "",
   "owner.display_name": "Test Owner",
@@ -78,7 +78,7 @@ describe("FR-PLT-001 provision schema mirrors the API's ProvisionIn", () => {
     if (!result.success) return;
     expect(result.data).toMatchObject({
       code: "sample-public",
-      boards: ["CBSE", "STATE_AP"],
+      boards: ["BSEAP", "CBSE"],
       tier: "shared",
       custom_domain: null,
       plan_id: PLAN_SHARED.id,
@@ -90,6 +90,12 @@ describe("FR-PLT-001 provision schema mirrors the API's ProvisionIn", () => {
         pan: null,
       },
     });
+  });
+
+  it("FR-LIVE-001: only the boards the school's settings know", () => {
+    const result = provisionSchema.safeParse({ ...valid, boards: "STATE_AP" });
+    expect(result.error?.issues[0]?.message).toBe("invalidBoards");
+    expect(provisionSchema.safeParse({ ...valid, boards: "" }).data?.boards).toEqual([]);
   });
 
   it("reports GST, domain, owner and price rules with message keys", () => {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { StepUpHost } from "@/components/session/StepUpHost";
 import { PlatformShell } from "@/components/shell/PlatformShell";
 import { ClientMessages } from "@/i18n/ClientMessages";
 import { uiLocale } from "@/i18n/languages";
@@ -34,6 +35,8 @@ export default async function PlatformLayout({ children }: { children: ReactNode
         account={{ displayName: session.displayName, roles: me?.data?.roles ?? null }}
         permissions={me?.data?.permissions ?? null}
       >
+        {/* A step-up keeps what the operator typed, such as the provision wizard (ADR-0018). */}
+        <StepUpHost sessionKind="operator" />
         {children}
       </PlatformShell>
     </ClientMessages>

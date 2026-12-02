@@ -7,7 +7,8 @@ import type { SessionKind } from "@/server/config";
  *
  * Only same-origin relative paths are accepted. Anything else falls back to the kind's
  * home: "/" for school staff, "/platform" for operators. Staff cannot be sent into the
- * control plane and operators cannot be sent into the school console. No URL carries a locale
+ * control plane and operators cannot be sent into the school console (only to the dataless
+ * completion page of the step-up window). No URL carries a locale
  * (ADR-0036 note, 2026-09-30): an old `/en/...` or `/te/...` return address loses its prefix.
  */
 
@@ -15,6 +16,8 @@ const MAX_NEXT_LENGTH = 2048;
 const PROBE_ORIGIN = "https://next.invalid";
 // ASCII control characters, space and backslash are never valid in our paths.
 const FORBIDDEN = /[\u0000- \u007f\\]/;
+/** The step-up window's last page (ADR-0018): no data, the same page for every session kind. */
+const STEP_UP_COMPLETE_PATH = "/step-up-complete";
 const PLATFORM_PATH = /^\/platform(\/|$|\?|#)/;
 
 export const DEFAULT_NEXT: Record<SessionKind, string> = {
@@ -43,7 +46,7 @@ export function safeNext(value: string | null | undefined, kind: SessionKind): s
   // Never bounce into the BFF itself (auth routes, API proxy).
   if (path === "/bff" || path.startsWith("/bff/")) return fallback;
   const isPlatform = PLATFORM_PATH.test(path);
-  if (kind === "operator" && !isPlatform) return fallback;
+  if (kind === "operator" && !isPlatform && path !== STEP_UP_COMPLETE_PATH) return fallback;
   // Support sessions use the school console, never the control plane (ADR-0023).
   if ((kind === "staff" || kind === "support") && isPlatform) return fallback;
   return path;

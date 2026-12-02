@@ -793,6 +793,20 @@ function FleetTableState({ state }: { state: Loadable<unknown> }) {
   );
 }
 
+/**
+ * The modules that stay off for a school until an operator opens them, with the flag each one
+ * reads (FR-LIVE-004). They are listed even when nobody created the flag yet: a new school's
+ * Flags tab was empty and the keys had to be known by heart.
+ */
+export const MODULE_FLAGS = ["fees.enabled", "kb.ask.enabled", "tally.connector.enabled"] as const;
+const MODULE_FLAG_NAMES = {
+  "fees.enabled": "fees",
+  "kb.ask.enabled": "ask",
+  "tally.connector.enabled": "tally",
+} as const satisfies Record<(typeof MODULE_FLAGS)[number], string>;
+
+type SchoolFlagRow = Pick<FeatureFlag, "key" | "enabled" | "rollout_percent">;
+
 /** Effective flags for this school: its override wins, else the global value (§5.11). */
 function FlagsTab({ school }: { school: TenantDetail }) {
   const t = useTranslations("platform.flags");
@@ -805,13 +819,30 @@ function FlagsTab({ school }: { school: TenantDetail }) {
   );
   const manage = can("platform.flags.manage");
   const invalidate = [PK.flags, PK.tenant(school.tenant_id)] as const;
-  const globals: Loadable<readonly FeatureFlag[]> =
-    flags.status === "ready" ? ready(flags.data.filter((flag) => flag.tenant_id === null)) : flags;
-  const columns: Column<FeatureFlag>[] = [
+  const globals: Loadable<readonly SchoolFlagRow[]> =
+    flags.status === "ready"
+      ? ready([
+          ...MODULE_FLAGS.filter(
+            (key) => !flags.data.some((flag) => flag.tenant_id === null && flag.key === key),
+          ).map((key) => ({ key, enabled: false, rollout_percent: null })),
+          ...flags.data.filter((flag) => flag.tenant_id === null),
+        ])
+      : flags;
+  const columns: Column<SchoolFlagRow>[] = [
     {
       key: "key",
       header: t("colKey"),
-      cell: (row) => <code className="font-mono text-xs">{row.key}</code>,
+      cell: (row) => {
+        const module = MODULE_FLAGS.find((key) => key === row.key);
+        return (
+          <span className="flex flex-col gap-0.5">
+            {module ? (
+              <span className="text-sm">{t(`modules.${MODULE_FLAG_NAMES[module]}`)}</span>
+            ) : null}
+            <code className="font-mono text-xs">{row.key}</code>
+          </span>
+        );
+      },
     },
     {
       key: "global",
@@ -842,7 +873,7 @@ function FlagsTab({ school }: { school: TenantDetail }) {
           {
             key: "actions",
             header: tc("actions"),
-            cell: (row: FeatureFlag) => {
+            cell: (row: SchoolFlagRow) => {
               const path = { key: row.key, tenant_id: school.tenant_id };
               // This school's override row, whose version goes in If-Match (AA-13).
               const existing =
