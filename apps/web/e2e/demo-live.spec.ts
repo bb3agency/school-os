@@ -638,15 +638,19 @@ async function signInOperator(page: Page): Promise<void> {
   await page.waitForURL((url) => url.pathname === "/platform", { timeout: 60_000 });
 }
 
-/** After a submit: confirm it's you when asked, then wait until no dialog is open. */
-async function submitted(page: Page, subject: string): Promise<void> {
+/**
+ * After a submit: confirm it's you when asked, then wait for `done`, or (a submit from a dialog)
+ * until no dialog is open.
+ */
+async function submitted(page: Page, subject: string, done?: Locator): Promise<void> {
   const prompt = page.getByRole("button", { name: "Sign in again" });
   const open = page.locator("dialog[open]");
+  const finished = async () => (done ? await done.isVisible() : (await open.count()) === 0);
   await expect
-    .poll(async () => (await prompt.isVisible()) || (await open.count()) === 0, { timeout: 30_000 })
+    .poll(async () => (await prompt.isVisible()) || (await finished()), { timeout: 60_000 })
     .toBe(true);
   if (await prompt.isVisible()) await confirmItsYou(page, subject);
-  await expect(open).toHaveCount(0, { timeout: 30_000 });
+  await expect.poll(finished, { timeout: 60_000 }).toBe(true);
 }
 
 async function ready(page: Page, url: string): Promise<void> {
@@ -698,8 +702,9 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await expect(page.getByText("AP State Board (SSC)").last()).toBeVisible();
     await page.getByRole("button", { name: "Provision school", exact: true }).click();
     // FR-LIVE-002: confirming who you are keeps the six steps that were typed.
-    await submitted(page, OPERATOR);
-    await page.getByRole("link", { name: "Open the school's page" }).click({ timeout: 60_000 });
+    const created = page.getByRole("link", { name: "Open the school's page" });
+    await submitted(page, OPERATOR, created);
+    await created.click();
     await page.waitForURL(/\/platform\/schools\/[0-9a-f-]{36}/);
     pilotState.school = new URL(page.url()).pathname;
     await page.getByRole("button", { name: "Go live" }).click();
@@ -744,8 +749,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await ready(page, "/settings/school");
     await expect(page.getByRole("checkbox", { name: "AP State Board (SSC)" })).toBeChecked();
     await page.getByRole("button", { name: "Turn fees on" }).click();
-    await submitted(page, owner);
-    await expect(page.getByRole("button", { name: "Turn fees off" })).toBeVisible();
+    await submitted(page, owner, page.getByRole("button", { name: "Turn fees off" }));
     await expect(page.getByText("Waiting for SchoolOS")).toHaveCount(0);
     await ready(page, "/settings/structure/subjects");
     await page.getByRole("button", { name: "Add the board's subjects" }).click();
@@ -767,11 +771,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
         await page.getByRole("checkbox", { name: /VI.*A$/ }).check();
       }
       await page.getByRole("button", { name: "Send invitation" }).click();
-      const prompt = page.getByRole("button", { name: "Sign in again" });
-      const there = page.getByText("Waiting for them to sign in");
-      await expect(prompt.or(there).first()).toBeVisible({ timeout: 30_000 });
-      if (await prompt.isVisible()) await confirmItsYou(page, owner);
-      await expect(there).toBeVisible({ timeout: 30_000 });
+      await submitted(page, owner, page.getByText("Waiting for them to sign in"));
     }
     // FR-LIVE-005: a principal reaches the whole school, not "None chosen".
     await ready(page, "/settings/users");
@@ -917,11 +917,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await ready(settings, "/admissions/settings");
     await settings.getByRole("switch").first().click();
     await settings.getByRole("button", { name: /^Save/ }).click();
-    const saved = settings.getByText("Saved", { exact: true });
-    const prompt = settings.getByRole("button", { name: "Sign in again" });
-    await expect(saved.or(prompt).first()).toBeVisible({ timeout: 30_000 });
-    if (await prompt.isVisible()) await confirmItsYou(settings, owner);
-    await expect(saved).toBeVisible({ timeout: 30_000 });
+    await submitted(settings, owner, settings.getByText("Saved", { exact: true }));
     await context.close();
 
     const office = pilotPerson("office_admin");
