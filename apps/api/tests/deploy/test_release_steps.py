@@ -49,6 +49,11 @@ if call == "ecs describe-services":
     name = arg("--services")
     network = "networkConfiguration" in arg("--query")
     out({"awsvpcConfiguration": {}} if network else data["services"][name])
+elif call == "ecs describe-task-definition" and target == os.environ.get("FAKE_MISSING_FAMILY"):
+    sys.exit("ClientException: Unable to describe task definition.")
+elif call == "ecs wait tasks-stopped" and arg("--tasks") == os.environ.get("FAKE_ENDLESS_TASK"):
+    state.write_text(json.dumps(data))
+    sys.exit("Waiter TasksStopped failed: Max attempts exceeded")
 elif call == "ecs describe-task-definition":
     out({"taskDefinition": data["families"][arg("--task-definition")]})
 elif call == "ecs register-task-definition":
@@ -221,6 +226,39 @@ def test_FR_REL_006_a_service_rolled_back_by_the_circuit_breaker_fails_the_relea
     assert code == 1
     assert "rolled back to the previous release: sos-worker" in output
     assert CHECK not in _commands(state)
+
+
+def test_FR_REL_006_every_revision_is_registered_before_anything_changes(tmp_path: Path) -> None:
+    """Found in R1: the worker's definition was read after the api had been replaced, so a mistake
+    there left a new api with old workers."""
+    code, output, state = _run(tmp_path, FAKE_MISSING_FAMILY="sos-worker")
+    assert code == 1
+    assert "no new revision of sos-worker. Nothing was changed." in output
+    assert _commands(state) == []
+
+
+def test_FR_REL_006_a_release_that_replaces_no_image_is_refused(tmp_path: Path) -> None:
+    """Found in R1: with another registry address nothing matched, every service kept its old image
+    and the release was green."""
+    other = "222222222222.dkr.ecr.ap-south-1.amazonaws.com/schoolos"
+    code, output, state = _run(
+        tmp_path,
+        API_IMAGE=f"{other}/api@{DIGEST}",
+        WORKER_IMAGE=f"{other}/worker@{DIGEST}",
+        WEB_IMAGE=f"{other}/web@{DIGEST}",
+    )
+    assert code == 1
+    assert "uses none of the images of this release" in output
+    assert _commands(state) == []
+    assert state["registered"] == {}
+
+
+def test_FR_REL_006_a_migration_that_does_not_end_is_named(tmp_path: Path) -> None:
+    code, output, state = _run(tmp_path, FAKE_ENDLESS_TASK="task-1")
+    assert code == 1
+    assert "'migrations' did not end in 30 minutes and may still run (task-1)" in output
+    assert "The services were NOT updated" in output
+    assert _commands(state) == ["migrate"]
 
 
 def test_FR_REL_006_a_step_left_after_the_restart_fails_the_release(tmp_path: Path) -> None:
