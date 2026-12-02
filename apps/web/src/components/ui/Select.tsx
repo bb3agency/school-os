@@ -1,4 +1,6 @@
-import type { ComponentProps, ReactNode } from "react";
+"use client";
+
+import { useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Field, controlClasses } from "./Input";
 
@@ -17,10 +19,44 @@ export interface SelectProps extends Omit<ComponentProps<"select">, "children"> 
 /**
  * Native <select> (keyboard, screen-reader and mobile friendly without extra code), styled
  * as a filled control with a chevron drawn by CSS (`.select-chevron`, no extra markup).
+ *
+ * `defaultValue` also works when the options load later (classes, sections, profiles from the
+ * API): the browser cannot choose an option that does not exist yet and React sets the starting
+ * value on mount only, so it is chosen here once its option arrives, unless the person has
+ * already chosen something (FR-UX-OFF-002).
  */
-export function Select({ options, placeholder, className, ...props }: SelectProps) {
+export function Select({
+  options,
+  placeholder,
+  className,
+  defaultValue,
+  onChange,
+  ...props
+}: SelectProps) {
+  const element = useRef<HTMLSelectElement>(null);
+  const settled = useRef(false);
+  const start =
+    props.value === undefined && typeof defaultValue === "string" && defaultValue !== ""
+      ? defaultValue
+      : null;
+  useLayoutEffect(() => {
+    const select = element.current;
+    if (settled.current || start === null || !select) return;
+    const option = [...select.options].find((item) => item.value === start);
+    if (!option) return;
+    settled.current = true;
+    // `selected` first: changing `defaultSelected` alone would not move a box already shown.
+    option.selected = true;
+    option.defaultSelected = true;
+  }, [options, start]);
   return (
     <select
+      ref={element}
+      {...(defaultValue === undefined ? {} : { defaultValue })}
+      onChange={(event) => {
+        settled.current = true;
+        onChange?.(event);
+      }}
       className={cn(
         controlClasses,
         "select-chevron min-h-10 pr-10 pointer-coarse:min-h-11",
