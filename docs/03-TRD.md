@@ -3348,6 +3348,21 @@ One person may have two system roles, e.g. exam coordinator (student and documen
 
 *As built (wave A2-12, 2026-12-02):* `app/imports/{config.yaml,mapping,validation,service}.py` (`other_school_number_sources`, `exact_headers`), `app/students/service.py` (`withdrawn_register_values`), `app/academics/service.py` (`_past_month_rows`); web `features/imports/{types.ts,ImportDetail.tsx,ImportSheet.tsx}`, `features/insights/AttendanceScreen.tsx`. Contract (additive): `AttendanceMonthStudent.left_on`, `ImportSheetOut.source`. No migration. The admissions desk records this school's number from the admission register and only the PEN from the transfer certificate, and register photos record the admission register only, so neither had the mix-up. The web also asked for an admission number column before checking a UDISE+ list again, against FR-UDI-018; it now follows the API's rule for each source. Records created from a `tc_incoming` file before this release are unchanged: they have no number of this school until the office records one. Tests: `tests/imports/test_transfer_certificate.py`, `test_create_scope_and_restore.py`, `tests/academics/test_enrolment_start.py`, `test_calendar.py`, web `imports.test.tsx`, `insights.test.tsx`.
 
+### 3.96 The infrastructure gives the code what it needs (FR-INF-001..008) (wave P1-2; lead decision D108, PO to confirm)
+
+Nothing here has run in AWS yet. These are the mismatches between the code and `infra/`, `deploy/dedicated` and the workflows that reading both sides found; each stays fixed by a test that needs neither Terraform nor an account. What only a real account can show is in [docs/pilot/06](pilot/06-pilot-gate-tracker.md).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-INF-001 | `infra/db/bootstrap.sql` and every migration run on a brand-new database whose admin is not a superuser (the Amazon RDS master user). The script never names `SUPERUSER`, `BYPASSRLS` or `REPLICATION` unless a `sos_*` role has one; then it removes it, or stops when the admin may not | T |
+| FR-INF-002 | Every AWS call of the app has its IAM action in the calling role on both tiers; the audit archive's writes have `s3:PutObjectRetention`, and `SOS_AUDIT_ARCHIVE_RETENTION_DAYS` follows the bucket's Object Lock (30 days in staging) | T |
+| FR-INF-003 | The internet-facing api role only reads invoice PDFs and certificates of deletion; worker-pdf writes them | T |
+| FR-INF-004 | Every setting of `app/core/config.py`, and every variable the web server reads, can be set on the shared tier and on a dedicated host, or is listed with the reason why not. Feature switches reach the api and worker through the Terraform map `app_settings`, which takes no secret. *(Lead decision D108, PO to confirm.)* | T |
+| FR-INF-005 | Parent pages and certificate checks get their own host names on the shared tier (`public_domain`, `verify_domain`): certificate, DNS record, web and app origins in one place; unset = off | T |
+| FR-INF-006 | Dedicated hosts are upgraded by a role of their own that trusts only `deploy-dedicated.yml` on a release tag and may command only instances tagged as dedicated hosts. *(Lead decision D108, PO to confirm.)* | T |
+| FR-INF-007 | Containers start and count as healthy in both tiers: `/tmp` is writable for the non-root user on Fargate, beat has no worker health check, a service without a health check counts as healthy when it runs, and a deployment never runs two beats | T |
+| FR-INF-008 | A school's audit archive that could not be written raises an alarm on both tiers, and every runbook an alarm names exists | T |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

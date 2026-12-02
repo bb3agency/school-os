@@ -7,6 +7,9 @@ release_version = "2026.10.1"
 
 app_domain            = "app.<your-domain>"
 admin_domain          = "admin.<your-domain>"
+# Parent pages and certificate checks, each on a host name of its own (docs/10 §11.2). Unset = off.
+# public_domain = "my.<your-domain>"
+# verify_domain = "verify.<your-domain>"
 route53_zone_id       = null # or "Z0123456789ABCDEFGHIJ"
 cognito_domain_prefix = "<globally-unique-prefix>-prod"
 
@@ -32,6 +35,15 @@ email_provider = "off"
 # Claude safety lock (docs/10 §11): leave false unless a models.yaml role uses provider anthropic
 # AND the Anthropic Zero Data Retention agreement and DPA are signed.
 # anthropic_zdr_confirmed = false
+
+# Feature switches of the api and worker, not secrets (docs/10 §11.2). Document uploads and every
+# generated PDF need a virus scanner: staging/prod refuse the dev scanner.
+# app_settings = {
+#   SOS_AV_SCANNER  = "clamav"
+#   SOS_CLAMAV_HOST = "<clamd host name inside the VPC>"
+# }
+# Secrets: 1) add the short name to operator_secrets and apply, 2) aws secretsmanager put-secret-value,
+# 3) add the SOS_* name to operator_secret_env, apply, and deploy (docs/10 §11.2).
 
 # Public marketing pages (docs/17 §5.6; not secrets). Empty or unset = that part is hidden.
 # public_contact_email   = "hello@<your-domain>"

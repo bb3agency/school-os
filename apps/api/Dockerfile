@@ -71,6 +71,10 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     && chmod -R a+rX,go-w "$PLAYWRIGHT_BROWSERS_PATH"
 # Chromium writes its profile and crash data under $HOME; the root filesystem is read-only, /tmp is not.
 ENV HOME=/tmp
+# Fargate gives each writable path its own volume, owned by root with mode 0755 unless the image
+# declares the path as a volume: then it keeps the image's owner and mode (here 1777). Without this
+# UID 10001 could not write to /tmp under the read-only root. A tmpfs at /tmp (compose, EC2) wins.
+VOLUME ["/tmp"]
 USER 10001:10001
 HEALTHCHECK --interval=60s --timeout=20s --retries=3 --start-period=60s \
   CMD celery -A sos_worker.celery_app inspect ping -d "celery@$HOSTNAME" --timeout 10 >/dev/null || exit 1
@@ -78,6 +82,8 @@ CMD ["celery", "-A", "sos_worker.celery_app", "worker", "--loglevel=INFO", "-Q",
 
 # --- api (default target): base + the HTTP entrypoint --------------------------------------------------
 FROM base AS api
+# Writable /tmp for UID 10001 on Fargate (see the worker stage).
+VOLUME ["/tmp"]
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"

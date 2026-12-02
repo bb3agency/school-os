@@ -118,6 +118,17 @@ variable "user" {
   }
 }
 
+variable "single_instance" {
+  description = "Never two tasks at once: a deployment stops the old task before it starts the new one (Celery beat: two schedulers would queue every job twice)."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.single_instance || (var.desired_count == 1 && var.autoscaling == null)
+    error_message = "single_instance needs desired_count = 1 and no autoscaling."
+  }
+}
+
 variable "writable_paths" {
   description = "Writable scratch paths on a read-only root filesystem. Fargate has no tmpfs, so each is a task-scoped ephemeral volume (wiped when the task stops)."
   type        = list(string)
