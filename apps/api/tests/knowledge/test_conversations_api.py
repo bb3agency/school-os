@@ -11,6 +11,7 @@ suggestions in logs), 7 (audit), 8 (sources re-checked before history is shown o
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 import importlib.util
 import json
 import sys
@@ -19,20 +20,24 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
 from structlog.testing import capture_logs
 
 from app.core.db import tenant_session
-from app.knowledge import composition, conversations, service, sources
+from app.knowledge import answer_cache, composition, conversations, service, sources
 from app.knowledge import repository as repo
 from app.knowledge.config.conversations import load_conversations_config
 from app.knowledge.config.llm import load_llm_config
 from app.knowledge.config.tools import load_tools_config
+from app.knowledge.keys import QUESTION_PURPOSE, question_key
+from app.knowledge.tools.access import acl_keys
 from app.knowledge.tools.conversations import SearchMyConversationsTool
 from app.knowledge.tools.registry import offered
 from app.knowledge.visibility import SourceVisibility
+from app.students import crypto
 
 pytestmark = pytest.mark.db
 
@@ -688,6 +693,42 @@ def test_answer_cache_reuses_an_exact_repeat_for_the_same_access_only(
         admin_engine, world, "class_teacher", scopes=[("section", world.a.ids["section_9a"])]
     )
     assert _ask(api, teacher, question)[0][1]["cached"] is False
+
+
+def test_answer_cache_never_reuses_yesterdays_answer(
+    world: Any, api: Any, admin_engine: Engine, fake: Any
+) -> None:
+    """The model is told today's date, so an answer to "when is the next ...?" is right only on
+    the (IST) day it was given, also inside the 24-hour lifetime."""
+    question = f"Where is the next Quokka camp, ref {uuid.uuid4().hex[:6]}?"
+    first = _ask(api, _person(admin_engine, world), question)
+    with admin_engine.connect() as c:
+        asked_at: Any = c.execute(
+            text("SELECT created_at FROM kb.queries WHERE id = :i"), {"i": first[0][1]["query_id"]}
+        ).scalar_one()
+    ist = ZoneInfo("Asia/Kolkata")
+    day = asked_at.astimezone(ist).date()
+    midnight = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(), tzinfo=ist)
+    reader = _person(admin_engine, world)
+    ctx = K.SW.ctx_for(world.a.tenant_id, reader, "office_staff")
+    with tenant_session(world.a.tenant_id, reader.user_id) as s:
+        access = answer_cache.fingerprint(acl_keys(s, ctx))
+        assert access is not None
+        digest, _ = crypto.blind_index(s, question_key(question), purpose=QUESTION_PURPOSE)
+
+        def found(now: dt.datetime) -> bool:
+            hit = answer_cache.lookup(
+                s,
+                question_hmac=digest,
+                access=access,
+                visibility=SourceVisibility(s, ctx),
+                cfg=load_conversations_config().answer_cache,
+                now=now,
+            )
+            return hit is not None
+
+        assert found(midnight - dt.timedelta(microseconds=1))
+        assert not found(midnight)
 
 
 def test_answer_cache_is_invalidated_when_a_cited_document_changes(

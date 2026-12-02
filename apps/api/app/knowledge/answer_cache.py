@@ -16,7 +16,8 @@ Product owner decision of 2026-09-30: an earlier checked answer is reused only w
    (:meth:`SourceVisibility.current`: the current, active version of a document they can see;
    an active verified answer whose every cited document they can see), so a person whose own
    ACL entries (membership) differ can never receive content they cannot open;
-6. it is younger than ``answer_cache.ttl_hours``;
+6. it is younger than ``answer_cache.ttl_hours`` and was given on the same IST day (the model is
+   told today's date, so "the next holiday" or "tomorrow" is another answer after midnight);
 7. AI answers are on for the school (the kill switch, ``ai_features_enabled`` and the flag): a
    school that switched AI off never gets a stored AI answer either. A used-up budget does not
    stop a reuse (it costs nothing; product owner decision 2026-09-30 to confirm);
@@ -36,6 +37,7 @@ import json
 import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
+from zoneinfo import ZoneInfo
 
 from app.knowledge import repository as repo
 from app.knowledge import sources
@@ -52,6 +54,7 @@ from app.knowledge.visibility import SourceVisibility
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
+IST: Final = ZoneInfo("Asia/Kolkata")
 FINGERPRINT_VERSION: Final = 1
 CANDIDATES: Final = 5
 
@@ -111,7 +114,9 @@ def lookup(
     while Telugu was on is never shown once it is hidden)."""
     if not cfg.enabled:
         return None
-    since = (now or dt.datetime.now(dt.UTC)) - dt.timedelta(hours=cfg.ttl_hours)
+    at = now or dt.datetime.now(dt.UTC)
+    midnight = at.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0)
+    since = max(at - dt.timedelta(hours=cfg.ttl_hours), midnight)
     for row in repo.cache_candidates(
         session, question_hmac=question_hmac, fingerprint=access, since=since, limit=CANDIDATES
     ):
