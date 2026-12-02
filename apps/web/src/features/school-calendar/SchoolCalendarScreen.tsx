@@ -289,7 +289,10 @@ function RemoveEntryDialog({ yearId, entry }: { yearId: string; entry: CalendarE
   );
 }
 
-function dayLabel(t: ReturnType<typeof useTranslations>, day: CalendarDay): string {
+function dayLabel(
+  t: ReturnType<typeof useTranslations<"schoolCalendar">>,
+  day: CalendarDay,
+): string {
   return day.name ? `${t(`dayKind.${day.kind}`)}: ${day.name}` : t(`dayKind.${day.kind}`);
 }
 
