@@ -107,6 +107,12 @@ test.describe
       mimeType: "text/csv",
       buffer: Buffer.from(CSV, "utf8"),
     });
+    // The chosen file can be taken out again: that button comes first, then the next field.
+    await page.keyboard.press("Tab");
+    await expectFocusRing(
+      page.getByRole("button", { name: "Remove class-6-admissions.csv" }),
+      "take the file out",
+    );
     await page.keyboard.press("Tab");
     await expectFocusRing(page.getByLabel("Where does this list come from?"), "source select");
     await expect(page.getByLabel("Where does this list come from?")).toHaveValue(

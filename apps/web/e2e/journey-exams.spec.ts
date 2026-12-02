@@ -92,8 +92,10 @@ test.describe("wave Q4 journey: exams to parents (stand-in API)", () => {
     await expect(page.getByText("English").first()).toBeVisible();
     await go(page, "Subject teachers", "/settings/structure/subject-teachers");
     await pickSection(page);
-    await expect(page.getByLabel("Teacher of Mathematics")).toHaveValue(EXAMS_TEXT.teacher);
-    await expect(page.getByLabel("Teacher of English")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Teacher of Mathematics" })).toHaveValue(
+      EXAMS_TEXT.teacher,
+    );
+    await expect(page.getByRole("combobox", { name: "Teacher of English" })).toBeVisible();
   });
 
   test("approved report cards show Download once the workers made the PDFs; parent links stay off (FR-RC-018)", async ({

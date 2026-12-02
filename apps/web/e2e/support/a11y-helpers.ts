@@ -86,15 +86,21 @@ export async function expectNoHorizontalOverflow(page: Page, label: string) {
   expect(overflow, `${label} horizontal overflow`).toBeLessThanOrEqual(0);
 }
 
-/** The focused element shows a visible focus indicator. */
+/**
+ * The focused element shows a visible focus indicator; a radio or checkbox may show it on the
+ * card that is its label (`ChoiceCards`: the whole card is the target).
+ */
 export async function expectFocusRing(locator: Locator, label: string) {
   await expect(locator, label).toBeFocused();
   const ring = await locator.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return (
-      (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-      style.boxShadow !== "none"
-    );
+    const card = el.matches("input[type=radio], input[type=checkbox]") ? el.closest("label") : null;
+    return [el, ...(card ? [card] : [])].some((shown) => {
+      const style = getComputedStyle(shown);
+      return (
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== "none"
+      );
+    });
   });
   expect(ring, `${label}: visible focus indicator`).toBe(true);
 }

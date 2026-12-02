@@ -185,8 +185,11 @@ export function PdfJobButton({
         aria-describedby={describedBy}
         loading={pending}
       >
-        {pending ? tc("working") : label}
-        {context ? <span className="sr-only">: {context}</span> : null}
+        {/* One name, not the short label and then the long one. */}
+        <span aria-hidden={context && !pending ? true : undefined}>
+          {pending ? tc("working") : label}
+        </span>
+        {context && !pending ? <span className="sr-only">{context}</span> : null}
       </Button>
       <ApiErrorAlert error={error} namespace="exports" />
     </span>
