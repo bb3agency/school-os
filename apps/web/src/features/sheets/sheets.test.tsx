@@ -323,6 +323,7 @@ describe("SheetGrid: keyboard use (arrows, Enter, Escape)", () => {
 function importSheet(extra: Partial<Schemas["ImportSheetOut"]> = {}): Schemas["ImportSheetOut"] {
   return {
     import_id: ID.import,
+    source: "admission_register",
     status: "validated",
     version: 4,
     editable: true,

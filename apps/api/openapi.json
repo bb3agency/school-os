@@ -5613,6 +5613,19 @@
             "title": "Days",
             "type": "object"
           },
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The student's last day in this section when they are no longer in it: they are listed in the months they were in the section, and no later day is in ``days`` or ``counts`` (FR-ATT-095). None for a current student.",
+            "title": "Left On"
+          },
           "student": {
             "$ref": "#/components/schemas/RosterStudentOut"
           }
@@ -36996,6 +37009,10 @@
             ],
             "title": "Read Only Reason"
           },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "uploaded",
@@ -37023,6 +37040,7 @@
         },
         "required": [
           "import_id",
+          "source",
           "status",
           "version",
           "editable",

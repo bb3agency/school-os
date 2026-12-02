@@ -125,7 +125,8 @@ def test_FR_STU_010_post_search_cursor_pages_like_get(
     take = min(len(everything), 10)
     seen, _ = _pages(api, who, {"query": "synthetica"}, take)
     assert seen == everything[:take]
-    prefix = f"PG{uuid.uuid4().hex[:6].upper()}"
+    # The digit makes it an admission number to the search, whatever the random letters are.
+    prefix = f"PG1{uuid.uuid4().hex[:6].upper()}"
     for n in range(3):
         SW.create(
             world.a, name="Synthetica Cursor Page", section_key="section_9c",

@@ -302,3 +302,49 @@ def test_FR_ATT_089_a_student_who_left_before_an_implicit_start_keeps_marked_day
     assert _save(own, "section_10a", principal, _entry(sid, days[1], "absent", 1)).written == 1
     with pytest.raises(ValidationFailed):
         _save(own, "section_10a", principal, _entry(sid, days[2], "present"))
+
+
+# --- the month register after a student left (wave A2, D107; FR-ATT-095) --------------------------
+
+
+def _month(school: Any, section: str, day: dt.date) -> dict[uuid.UUID, Any]:
+    who = S.principal_ctx(school)
+    with tenant_session(school.tenant_id, who.user_id) as db:
+        out = academics.attendance_month(db, who, school.ids[section], day.strftime("%Y-%m"))
+    return {s.student.student_id: s for s in out.students}
+
+
+def test_FR_ATT_095_the_month_register_lists_a_student_who_left(own: Any) -> None:
+    days = S.school_days(10)
+    sid = _create(own, "MLEFT", admitted=None, onboarding=True, section="section_9a")
+    for day in days[:6]:
+        _mark(own, "section_9a", sid, day)
+    _save(own, "section_9a", S.ct_ctx(own), _entry(sid, days[1], "absent", 1))
+    _leave(own, sid, days[4])  # marked on days[5] too, before the leaving date was entered
+    shown = _month(own, "section_9a", days[1])[sid]
+    assert shown.left_on == days[4]
+    assert shown.student.full_name == "Synthetica MLEFT Rao"
+    here = [d for d in days[:5] if d.strftime("%Y-%m") == days[1].strftime("%Y-%m")]
+    assert set(shown.days) == {d.isoformat() for d in here}  # nothing after the leaving date
+    assert (shown.counts["absent"], shown.counts["present"]) == (1, len(here) - 1)
+    assert _month(own, "section_9a", days[1])[own.ids["a1"]].left_on is None
+    # A month that starts after they left does not list them.
+    assert sid not in _month(own, "section_9a", days[4] + dt.timedelta(days=62))
+
+
+def test_FR_ATT_095_a_move_shows_the_student_in_both_registers_without_overlap(own: Any) -> None:
+    days = S.school_days(10)
+    sid = _create(own, "MMOVE", admitted=None, onboarding=True, section="section_9a")
+    _mark(own, "section_9a", sid, days[1])
+    with tenant_session(own.tenant_id, own.people["owner"].user_id) as db:
+        students.enrol(
+            db,
+            SW.admin_ctx(own),
+            sid,
+            EnrollmentIn(section_id=own.ids["section_9c"], started_on=days[4]),
+        )
+    _mark(own, "section_9c", sid, days[4])
+    old, new = _month(own, "section_9a", days[1])[sid], _month(own, "section_9c", days[4])[sid]
+    assert old.left_on == days[4] - dt.timedelta(days=1)
+    assert list(old.days) == [days[1].isoformat()]
+    assert (new.left_on, list(new.days)) == (None, [days[4].isoformat()])

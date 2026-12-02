@@ -643,7 +643,15 @@ function MonthRegister({ section, month }: { section: string; month: string }) {
                         <Td>
                           <span className="font-mono">{row.student.roll_no ?? "—"}</span>
                         </Td>
-                        <Td>{row.student.full_name ?? t("unnamed")}</Td>
+                        <Td>
+                          {row.student.full_name ?? t("unnamed")}
+                          {row.left_on ? (
+                            // FR-ATT-095: printed too, so the paper register says why the row stops.
+                            <span className="block text-xs text-ink-muted">
+                              {t("leftOn", { date: formatDate(row.left_on) ?? row.left_on })}
+                            </span>
+                          ) : null}
+                        </Td>
                         {register.school_days.map((day) => {
                           const status = row.days[day];
                           return (

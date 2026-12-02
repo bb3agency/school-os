@@ -45,6 +45,9 @@ class ImportConfig:
     sheet_watermark_texts: Mapping[str, str] = field(default_factory=dict)
     # FO-04: sources whose rows may match by PEN or name + DOB + class (FR-UDI-011).
     pen_match_sources: frozenset[str] = frozenset()
+    # FR-IMP-040: sources whose admission number is another school's (never a match key).
+    other_school_number_sources: frozenset[str] = frozenset()
+    exact_headers: frozenset[str] = frozenset()  # targets never suggested on a near match
 
     @property
     def sheet_watermark(self) -> str:
@@ -87,6 +90,8 @@ def parse_config(raw: Mapping[str, Any]) -> ImportConfig:
             for k, v in ((raw.get("sheet") or {}).get("export_watermark") or {}).items()
         },
         pen_match_sources=frozenset(_strs(raw.get("pen_match_sources"))),
+        other_school_number_sources=frozenset(_strs(raw.get("other_school_number_sources"))),
+        exact_headers=frozenset(_strs(raw["mapping"].get("exact_headers"))),
     )
 
 

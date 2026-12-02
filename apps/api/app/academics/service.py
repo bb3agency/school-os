@@ -383,6 +383,44 @@ def _past_rows(
     return out
 
 
+def _past_month_rows(
+    session: Session,
+    past: Mapping[uuid.UUID, Sequence[students.PastEnrolment]],
+    days: Sequence[dt.date],
+    marks: Mapping[uuid.UUID, Mapping[str, str]],
+) -> dict[uuid.UUID, tuple[RosterStudentOut, dt.date, frozenset[dt.date]]]:
+    """FR-ATT-095: the students of ``past`` who were in the section on any of ``days``, each with
+    their last day in it and their days there. Today counts for someone who leaves today only
+    when already marked, as on the day's register."""
+    today = today_ist()
+    found: dict[uuid.UUID, tuple[students.PastEnrolment, frozenset[dt.date]]] = {}
+    for sid, rows in past.items():
+        marked = marks.get(sid, {})
+        mine: dict[dt.date, students.PastEnrolment] = {}
+        for day in days:
+            is_marked = day.isoformat() in marked
+            if not is_marked and day >= today:
+                continue
+            if (p := _past_member_on(rows, day, marked=is_marked)) is not None:
+                mine[day] = p
+        if not mine:
+            continue
+        found[sid] = (mine[max(mine)], frozenset(mine))
+    values = students.canonical_values(session, list(found), ["full_name", "admission_no"])
+    out: dict[uuid.UUID, tuple[RosterStudentOut, dt.date, frozenset[dt.date]]] = {}
+    for sid, (p, here) in found.items():
+        name = values.get(sid, {}).get("full_name")
+        adm = values.get(sid, {}).get("admission_no")
+        student = RosterStudentOut(
+            student_id=sid,
+            full_name=name.value if name else None,
+            admission_no=adm.value if adm else None,
+            roll_no=p.roll_no,
+        )
+        out[sid] = (student, p.last_day, here)
+    return out
+
+
 def _check_dates(
     errors: list[dict[str, str]], field: str, day: dt.date, year: AcademicYearOut, today: dt.date
 ) -> None:
@@ -467,7 +505,9 @@ def attendance_month(
     """A month of a section's register (``attendance.read``; FR-ATT-003; A4 print in the web).
     Without a calendar the school days are the dates with any mark; with one (FT-06,
     FR-CAL-011) they are the working days up to today plus any marked date, and each student's
-    counts add ``not_marked`` (working days up to today, from their explicit start, unmarked)."""
+    counts add ``not_marked`` (working days up to today, from their explicit start, unmarked).
+    Someone who left or moved since is listed in the months they were in the section
+    (``left_on``); no day after their last one is shown or counted (FR-ATT-095)."""
     sec = _section(session, ctx, section_id, ATTENDANCE_READ)
     roster = _roster(session, ctx, sec.section, ATTENDANCE_READ)
     first, last = _month_bounds(month)
@@ -486,10 +526,28 @@ def attendance_month(
         else {}
     )
 
+    current = {s.student_id for s in roster}
+    month_days = [first + dt.timedelta(days=i) for i in range((last - first).days + 1)]
+    past = _past_month_rows(
+        session,
+        {k: v for k, v in _past_members(session, ctx, sec).items() if k not in current},
+        month_days,
+        by_student,
+    )
+    for sid, (_, _, here) in past.items():
+        by_student[sid] = {
+            d: status
+            for d, status in by_student.get(sid, {}).items()
+            if dt.date.fromisoformat(d) in here
+        }
+
     def counts(student_id: uuid.UUID) -> dict[str, int]:
         days = by_student.get(student_id, {})
         out = _counts(days.values())
-        if cal is not None:
+        if cal is not None and student_id in past:
+            here = past[student_id][2]
+            out["not_marked"] = sum(1 for d in open_days if d in here and d.isoformat() not in days)
+        elif cal is not None:
             start = starts.get(student_id)
             out["not_marked"] = sum(
                 1 for d in open_days if d.isoformat() not in days and (start is None or d >= start)
@@ -507,8 +565,12 @@ def attendance_month(
                 student=s,
                 days=by_student.get(s.student_id, {}),
                 counts=counts(s.student_id),
+                left_on=past[s.student_id][1] if s.student_id in past else None,
             )
-            for s in roster
+            for s in sorted(
+                [*roster, *(student for student, _, _ in past.values())],
+                key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()),
+            )
         ],
     )
 

@@ -112,6 +112,12 @@ class AttendanceMonthStudent(_Out):
         description="Days per status; with a calendar also ``not_marked``: working days up to "
         "today (from the student's explicit start) without a mark (FR-CAL-011)"
     )
+    left_on: dt.date | None = Field(
+        default=None,
+        description="The student's last day in this section when they are no longer in it: they "
+        "are listed in the months they were in the section, and no later day is in ``days`` or "
+        "``counts`` (FR-ATT-095). None for a current student.",
+    )
 
 
 class AttendanceMonthOut(_Out):

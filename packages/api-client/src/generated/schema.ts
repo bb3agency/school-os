@@ -21647,6 +21647,11 @@ export interface components {
             days: {
                 [key: string]: "present" | "absent" | "late" | "leave";
             };
+            /**
+             * Left On
+             * @description The student's last day in this section when they are no longer in it: they are listed in the months they were in the section, and no later day is in ``days`` or ``counts`` (FR-ATT-095). None for a current student.
+             */
+            left_on?: string | null;
             student: components["schemas"]["RosterStudentOut"];
         };
         /**
@@ -33730,6 +33735,8 @@ export interface components {
             offset: number;
             /** Read Only Reason */
             read_only_reason: ("committed" | "reverted" | "in_progress" | "failed") | null;
+            /** Source */
+            source: string;
             /**
              * Status
              * @enum {string}

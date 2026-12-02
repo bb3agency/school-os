@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -840,6 +840,31 @@ def get_value(session: Session, value_id: uuid.UUID) -> AttributeValue | None:
         select(AttributeValue).where(AttributeValue.id == value_id),
         execution_options={"populate_existing": True},
     ).one_or_none()
+
+
+def get_values(session: Session, value_ids: Iterable[uuid.UUID]) -> list[AttributeValue]:
+    ids = list(value_ids)
+    if not ids:
+        return []
+    return list(
+        session.scalars(
+            select(AttributeValue).where(AttributeValue.id.in_(ids)),
+            execution_options={"populate_existing": True},
+        )
+    )
+
+
+def values_ever(
+    session: Session, student_ids: Collection[uuid.UUID], attribute_keys: Collection[str]
+) -> list[AttributeValue]:
+    """Every value, superseded ones included, of these students for these attributes."""
+    if not student_ids or not attribute_keys:
+        return []
+    stmt = select(AttributeValue).where(
+        AttributeValue.student_id.in_(list(student_ids)),
+        AttributeValue.attribute_key.in_(list(attribute_keys)),
+    )
+    return list(session.scalars(stmt, execution_options={"populate_existing": True}))
 
 
 def value_history(

@@ -286,3 +286,91 @@ def test_FR_IMP_038_revert_refused_when_a_confirmed_register_photo_uses_its_valu
     assert (kept.value_id, kept.verification_status) == (value_id, "unverified")
     # An import whose values the row does not use can still be undone.
     assert _revert(world.a, untouched).status == "reverted"
+
+
+# --- a withdrawn value is not the register value (FR-IMP-042) ------------------------------------
+
+
+def _mothers(number: str, name: str) -> bytes:
+    data: bytes = S.xlsx_bytes([["Adm No", "Mother Name", "Remark"], [number, name, "x"]])
+    return data
+
+
+def _record(school: Any, sid: uuid.UUID, key: str, value: str) -> Any:
+    with tenant_session(school.tenant_id, school.people["office_admin"].user_id) as s:
+        return students.record_value(s, S.ctx(school), sid, key, "admission_register", value)
+
+
+def test_FR_IMP_042_a_value_withdrawn_by_an_undo_can_be_recorded_again(
+    world: Any, admin_engine: Engine
+) -> None:
+    sid, number = _existing(admin_engine, world.a)  # the class list has no mother's name
+    batch = S.imported(admin_engine, world.a, _mothers(number, "Synthetica Wrong"))
+    _revert(world.a, batch)
+    withdrawn = _current(world.a, sid, "mother_name")["admission_register"]
+    assert withdrawn.verification_status == "rejected"
+
+    _record(world.a, sid, "mother_name", "Synthetica Right")
+    now = _current(world.a, sid, "mother_name")["admission_register"]
+    assert (now.value, now.verification_status) == ("Synthetica Right", "unverified")
+    kept = S.count(
+        admin_engine,
+        "SELECT count(*) FROM sis.attribute_values WHERE id = :i AND superseded_by = :n",
+        i=withdrawn.value_id,
+        n=now.value_id,
+    )
+    assert kept == 1  # the history keeps the withdrawn value
+    # From here on it is the register value: a change needs a request (invariant 6).
+    with pytest.raises(students.IdentityChangeRequired):
+        _record(world.a, sid, "mother_name", "Synthetica Other")
+
+
+def test_FR_IMP_042_the_corrected_file_can_be_imported_and_undone_again(
+    world: Any, admin_engine: Engine
+) -> None:
+    sid, number = _existing(admin_engine, world.a)
+    for name in ("Synthetica Wrong", "Synthetica Right", "Synthetica Right"):
+        batch = S.imported(admin_engine, world.a, _mothers(number, name))
+        now = _current(world.a, sid, "mother_name")["admission_register"]
+        assert (now.value, now.verification_status) == (name, "unverified")
+        _revert(world.a, batch)
+        gone = _current(world.a, sid, "mother_name")["admission_register"]
+        assert gone.verification_status == "rejected"
+
+
+def test_FR_IMP_042_a_value_that_ever_stood_keeps_the_change_request(
+    world: Any, admin_engine: Engine
+) -> None:
+    """A withdrawn row lifts nothing when any other register value was ever recorded there, and
+    a value nobody withdrew is untouched."""
+    sid, number = _existing(admin_engine, world.a)
+    with pytest.raises(students.IdentityChangeRequired):
+        _record(world.a, sid, "full_name", "Synthetica Other Name")
+    batch = S.imported(admin_engine, world.a, _mothers(number, "Synthetica Wrong"))
+    _revert(world.a, batch)
+    current = _current(world.a, sid, "mother_name")["admission_register"]
+    # A confirmed value in the history beside the withdrawn one.
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO sis.attribute_values (id, tenant_id, student_id, attribute_key, "
+                "source, value_text, value_norm, verification_status, verified_by, verified_at, "
+                "recorded_by, superseded_by) VALUES (:i, :t, :s, 'mother_name', "
+                "'admission_register', 'Synthetica Stood', 'synthetica stood', 'verified', :u, "
+                "now(), :u, :by)"
+            ),
+            {
+                "i": uuid.uuid4(),
+                "t": world.a.tenant_id,
+                "s": sid,
+                "u": world.a.people["owner"].user_id,
+                "by": current.value_id,
+            },
+        )
+    with pytest.raises(students.IdentityChangeRequired):
+        _record(world.a, sid, "mother_name", "Synthetica Right")
+    again = S.start(admin_engine, world.a, _mothers(number, "Synthetica Right"))
+    (row,) = S.rows(admin_engine, again)
+    assert [(e["field"], e["code"]) for e in row["errors"]] == [
+        ("mother_name", "identity_change_required")
+    ]
