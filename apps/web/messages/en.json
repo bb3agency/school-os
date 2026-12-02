@@ -9840,7 +9840,7 @@
   "insights": {
     "nav": "Students to follow up",
     "title": "Students to follow up",
-    "description": "Flags from fixed rules on attendance, behaviour notes and marks. Each flag needs a person to act; nothing here is decided by AI.",
+    "description": "Raised by fixed rules on attendance, behaviour notes and marks. Each one needs a person to act.",
     "purpose": "Use this only to support the student's learning and safety. Do not share it outside the school or use it for anything else.",
     "noAccessTitle": "You can't see these flags",
     "noAccessBody": "Only the class teacher of the student's section and the principal can see follow-up flags.",
@@ -9852,7 +9852,7 @@
     },
     "statusLabel": "Status",
     "filter": {
-      "active": "Open and in progress",
+      "active": "Not closed",
       "open": "Open",
       "in_progress": "In progress",
       "closed": "Closed",
@@ -9903,7 +9903,8 @@
       "onTime": "Acted on in time",
       "onTimeHint": "{count, plural, =0 {No flag acted on by its due date} one {# flag acted on by its due date} other {# flags acted on by their due date}}",
       "overdue": "Overdue now",
-      "open": "Not closed"
+      "open": "Not closed",
+      "label": "Follow-up so far"
     },
     "rules": {
       "title": "How flags are raised",
@@ -10221,7 +10222,8 @@
       "exam": "Exam",
       "overall": "Overall",
       "noMarks": "No marks"
-    }
+    },
+    "filterLabel": "Filter the flags"
   },
   "tally": {
     "nav": {
@@ -16706,7 +16708,10 @@
     "reviewDue": "Reviews due",
     "open": "Still open",
     "outcomes": "{count} closed, by outcome",
-    "footnote": "Counts only. They are for supporting students, never for judging a student or a teacher."
+    "footnote": "Counts only. They are for supporting students, never for judging a student or a teacher.",
+    "label": "Follow-up counts",
+    "outcome": "How it ended",
+    "flags": "Flags"
   },
   "complianceChecks": {
     "nav": "Safety checks",
@@ -17566,7 +17571,10 @@
       "toSubjects": "Open subjects",
       "save": "Save teachers",
       "discard": "Undo changes",
-      "saved": "Saved. Teachers see their subjects the next time they open Marks."
+      "saved": "Saved. Teachers see their subjects the next time they open Marks.",
+      "without": "{count, plural, one {# subject without a teacher} other {# subjects without a teacher}}",
+      "allGiven": "Every subject has a teacher",
+      "nextSection": "Next: {section}"
     },
     "errors": {
       "subject_in_use": {
@@ -17590,7 +17598,9 @@
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
     },
-    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them."
+    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them.",
+    "countOf": "{count, plural, =0 {No subjects yet} one {# subject} other {# subjects}}",
+    "toCheck": "{count, number} to check"
   },
   "policyTemplates": {
     "title": "Policy templates",
@@ -19766,7 +19776,6 @@
     "noPermissionBody": "Ask the principal or the exam coordinator if you need it.",
     "colExam": "Exam",
     "colHeldOn": "Starts",
-    "scopeTitle": "Exams only, not the timetable",
     "scopeBody": "Plan the papers of each exam here. The weekly class timetable is not part of SchoolOS.",
     "examsTitle": "Exams this year",
     "examsEmpty": "No exams yet. Add one on the marks page first.",
@@ -19817,7 +19826,11 @@
       "startsOf": "Start time of {paper}",
       "endsOf": "End time of {paper}",
       "save": "Save date sheet",
-      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}"
+      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}",
+      "copy": "Use these dates for the other classes",
+      "copied": "{count, plural, one {# date of {from} copied. Check it, then save.} other {# dates of {from} copied. Check them, then save.}}",
+      "unreadable": "One of the dates cannot be read, so nothing was saved. Fix the date marked in red, or empty it.",
+      "papers": "{count, plural, =0 {No papers yet} one {# paper} other {# papers}}"
     },
     "rooms": {
       "title": "Exam rooms",
@@ -19874,13 +19887,17 @@
       "front": "Front of the room (board)",
       "mapCaption": "Seats in {room}",
       "seatWith": "Seat {seat}: {name}, {section}",
-      "seatEmpty": "Seat {seat}: empty"
+      "seatEmpty": "Seat {seat}: empty",
+      "find": "Find a student",
+      "findHint": "Name, section or roll number",
+      "foundIn": "{section}, roll {roll} · {room}, seat {seat}"
     },
     "duties": {
       "title": "Invigilators",
       "description": "One room per person in a session.",
       "save": "Save invigilators",
-      "notAvailable": "no longer available, untick"
+      "notAvailable": "no longer available, untick",
+      "nobody": "Nobody yet"
     },
     "tickets": {
       "title": "Hall tickets",
@@ -19953,7 +19970,9 @@
         "title": "Too many students",
         "body": "Print a smaller group, or ask SchoolOS support."
       }
-    }
+    },
+    "addExam": "Add an exam on the Marks page",
+    "onThisPage": "On this page"
   },
   "entryRecovery": {
     "offlineTitle": "You are offline",

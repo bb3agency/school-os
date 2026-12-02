@@ -316,7 +316,9 @@ describe("flags list (US-1705, US-1706, US-1708; FR-EW-009, FR-EW-015)", () => {
     expect(call?.url.searchParams.get("view")).toBe("mine");
     expect(call?.url.searchParams.get("status")).toBeNull();
     // Only the principal changes rules.
-    expect(await screen.findByText(en.insights.rules.names.attendance_rate)).toBeVisible();
+    // The rules are read once a term: folded under the list.
+    await userEvent.click(await screen.findByText(en.insights.rules.title));
+    expect(screen.getByText(en.insights.rules.names.attendance_rate)).toBeVisible();
     expect(screen.queryByRole("button", { name: en.insights.rules.save })).toBeNull();
   });
 
@@ -417,7 +419,8 @@ describe("flags list (US-1705, US-1706, US-1708; FR-EW-009, FR-EW-015)", () => {
     stub.routes["PUT /bff/api/v1/insights/settings"] = () =>
       Response.json({ ...settings(), version: 1 });
     renderWithIntl(<FlagsScreen />);
-    const input = await screen.findByLabelText(
+    await userEvent.click(await screen.findByText(en.insights.rules.title));
+    const input = screen.getByLabelText(
       `Threshold for ${en.insights.rules.names.attendance_rate} (60 to 90)`,
     );
     await userEvent.clear(input);

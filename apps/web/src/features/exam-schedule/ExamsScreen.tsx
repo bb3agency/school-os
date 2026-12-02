@@ -109,12 +109,38 @@ export function ExamsScreen() {
     },
   ];
   const duties: MyDuty[] = mine.data?.items ?? [];
+  const myDuties = (
+    <Card key="duties" title={t("myDutiesTitle")} description={t("myDutiesDescription")}>
+      {mine.isError ? (
+        <ApiErrorAlert error={mine.error} namespace="examSchedule" />
+      ) : mine.isPending ? (
+        <LoadingState label={tc("loading")} />
+      ) : duties.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t("myDutiesEmpty")}</p>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border">
+          {duties.map((d) => (
+            <li
+              key={`${d.plan_id}:${d.room_id}`}
+              className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-2.5"
+            >
+              {/* When and where first: that is what is looked up on the morning. */}
+              <span className="font-semibold text-ink">
+                <span className="num">{formatDate(d.sits_on)}</span>, {t(`session.${d.session}`)}
+              </span>
+              <span className="font-semibold text-ink">{d.room_name}</span>
+              <span className="text-sm text-ink-muted">{d.exam_name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
   return (
     <div className="space-y-5">
       {header}
-      <Alert tone="info" title={t("scopeTitle")}>
-        {t("scopeBody")}
-      </Alert>
+      {/* A teacher comes for their duty, the coordinator for the exams. */}
+      {manage ? null : myDuties}
       {exams.isError ? (
         <ApiErrorAlert error={exams.error} namespace="examSchedule" />
       ) : (
@@ -128,30 +154,18 @@ export function ExamsScreen() {
           }
           rowKey={(e) => e.id}
           emptyTitle={t("examsEmpty")}
+          emptyAction={
+            manage ? (
+              <ButtonLink href="/marks" variant="secondary">
+                {t("addExam")}
+              </ButtonLink>
+            ) : undefined
+          }
           onRetry={() => void exams.refetch()}
         />
       )}
-      <Card title={t("myDutiesTitle")} description={t("myDutiesDescription")}>
-        {mine.isError ? (
-          <ApiErrorAlert error={mine.error} namespace="examSchedule" />
-        ) : mine.isPending ? (
-          <LoadingState label={tc("loading")} />
-        ) : duties.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t("myDutiesEmpty")}</p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {duties.map((d) => (
-              <li key={`${d.plan_id}:${d.room_id}`}>
-                <span className="font-semibold">{d.exam_name}</span>
-                {" · "}
-                <span className="num">{formatDate(d.sits_on)}</span> {t(`session.${d.session}`)}
-                {" · "}
-                {d.room_name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {manage ? myDuties : null}
+      <p className="text-sm text-ink-muted">{t("scopeBody")}</p>
     </div>
   );
 }

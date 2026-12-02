@@ -8,7 +8,9 @@ import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { NumberField } from "@/components/form/NumberField";
 import { Card } from "@/components/ui/Card";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -152,10 +154,12 @@ function AddSubjectDialog({
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <NumberField
               name="max_marks"
               label={t("fields.maxMarks")}
-              inputMode="decimal"
+              min={1}
+              max={1000}
+              decimals={2}
               defaultValue="100"
               error={errors.max_marks}
             />
@@ -234,10 +238,12 @@ function EditSubjectDialog({ subject }: { subject: Subject }) {
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <NumberField
               name="max_marks"
               label={t("fields.maxMarks")}
-              inputMode="decimal"
+              min={1}
+              max={1000}
+              decimals={2}
               defaultValue={String(Number(subject.max_marks))}
               error={errors.max_marks}
             />
@@ -273,7 +279,7 @@ function EditSubjectDialog({ subject }: { subject: Subject }) {
 }
 
 /** Add the board's unverified default subjects (FR-MRK-027). Never overwrites. */
-function DefaultsCard({ yearId }: { yearId: string }) {
+function DefaultsCard({ yearId, open }: { yearId: string; open: boolean }) {
   const t = useTranslations("subjects.defaults");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -298,7 +304,8 @@ function DefaultsCard({ yearId }: { yearId: string }) {
   }
 
   return (
-    <Card title={t("title")} description={t("description")}>
+    // Done once a year: in the way only while a class still has no subjects.
+    <FoldCard title={t("title")} description={t("description")} defaultOpen={open}>
       <div className="flex flex-wrap items-end gap-3">
         <SelectField
           label={t("board")}
@@ -328,19 +335,31 @@ function DefaultsCard({ yearId }: { yearId: string }) {
         </Alert>
       ) : null}
       <ApiErrorAlert error={error} namespace="subjects" className="mt-3" />
-    </Card>
+    </FoldCard>
   );
 }
 
-function ClassCard({ klass, manage }: { klass: ClassSubjects; manage: boolean }) {
+function ClassCard({
+  klass,
+  manage,
+  open,
+}: {
+  klass: ClassSubjects;
+  manage: boolean;
+  open: boolean;
+}) {
   const t = useTranslations("subjects");
   const tl = useTranslations("subjects.language");
+  const toCheck = klass.subjects.filter((s) => s.source === "default" && !s.retired).length;
   return (
-    <Card
+    <FoldCard
       title={klass.label}
-      description={
-        klass.board ? t("boardOf", { board: t(`defaults.boards.${klass.board}`) }) : undefined
-      }
+      defaultOpen={open}
+      description={[
+        t("countOf", { count: klass.subjects.filter((s) => !s.retired).length }),
+        ...(toCheck > 0 ? [t("toCheck", { count: toCheck })] : []),
+        ...(klass.board ? [t("boardOf", { board: t(`defaults.boards.${klass.board}`) })] : []),
+      ].join(" · ")}
     >
       {klass.subjects.length === 0 ? (
         <p className="text-sm text-ink-muted">{t("noSubjects")}</p>
@@ -387,7 +406,7 @@ function ClassCard({ klass, manage }: { klass: ClassSubjects; manage: boolean })
           </Table>
         </TableScroll>
       )}
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -602,11 +621,14 @@ export function SubjectsScreen() {
       <SelectField
         name="year"
         label={t("year")}
+        className="max-w-xs"
         value={yearId ?? ""}
         onChange={(event) => setYearChoice(event.target.value)}
         options={yearList.map((y) => ({ value: y.id, label: y.label }))}
       />
-      {manage && yearId ? <DefaultsCard yearId={yearId} /> : null}
+      {manage && yearId && data ? (
+        <DefaultsCard yearId={yearId} open={data.classes.some((c) => c.subjects.length === 0)} />
+      ) : null}
       {meLoaded && !manage ? <Alert tone="info">{t("readOnlyNote")}</Alert> : null}
       {noYear ? (
         <NoYearNote />
@@ -616,9 +638,14 @@ export function SubjectsScreen() {
             value.classes.length === 0 ? (
               <EmptyState icon="layers" title={t("noClassesTitle")} body={t("noClassesBody")} />
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {value.classes.map((klass) => (
-                  <ClassCard key={klass.class_id} klass={klass} manage={manage} />
+                  <ClassCard
+                    key={klass.class_id}
+                    klass={klass}
+                    manage={manage}
+                    open={value.classes.length <= 2}
+                  />
                 ))}
               </div>
             )

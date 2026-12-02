@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { cardClasses } from "./Card";
 import { Icon } from "./Icon";
@@ -32,11 +34,13 @@ export function FoldCard({
   className?: string;
   children: ReactNode;
 }) {
+  // Read once: what the person opened or closed stays so when the page's data changes.
+  const [open] = useState(defaultOpen);
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <details
       id={id}
-      open={defaultOpen || undefined}
+      open={open || undefined}
       className={cn(cardClasses({ padding: "none" }), "group/fold", className)}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 hover:bg-surface-hover sm:px-5 [&::-webkit-details-marker]:hidden">

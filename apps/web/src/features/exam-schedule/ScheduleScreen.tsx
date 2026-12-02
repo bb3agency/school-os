@@ -2,7 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
@@ -12,7 +13,10 @@ import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SaveBar } from "@/components/ui/SaveBar";
 import { Select } from "@/components/ui/Select";
+import { useSchoolDays } from "@/features/school-calendar/days";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
 import { newIdempotencyKey, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
@@ -20,6 +24,7 @@ import { formatDate } from "@/lib/format";
 import {
   EXAM_KEYS,
   cellKey,
+  copyDates,
   dutyChartHref,
   examApi,
   gridCells,
@@ -220,6 +225,26 @@ function ScheduleGrid({
     });
   };
   const manage = schedule.can_manage;
+  const schoolDays = useSchoolDays();
+  const tr = useTranslations("entryRecovery");
+  const [copied, setCopied] = useState<{ count: number; from: string } | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
+  const stored = gridCells(schedule);
+  const dirty =
+    manage &&
+    [...cells].some(([key, cell]) => JSON.stringify(cell) !== JSON.stringify(stored.get(key)));
+  useUnsavedChangesWarning(dirty, tr("leaveWarning"));
+  const papers = [...cells.values()].filter((cell) => cell.sits_on).length;
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Text that is no date would count as "no paper" and take a saved one away.
+    const wrong = [...new FormData(event.currentTarget)].some(
+      ([name, value]) =>
+        name.startsWith("date:") && value !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(String(value)),
+    );
+    setUnreadable(wrong);
+    if (!wrong && !save.isPending) save.mutate(undefined);
+  }
   const sessionOptions = schedule.session_rules.map((r) => ({
     value: r.session,
     label: ts(r.session),
@@ -229,11 +254,33 @@ function ScheduleGrid({
       {schedule.classes.length === 0 ? (
         <p className="text-sm text-ink-muted">{t("noClasses")}</p>
       ) : (
-        <div className="space-y-6">
+        <form onSubmit={submit} noValidate className="space-y-6">
           {schedule.classes.map((klass) => (
-            <div key={klass.class_id} className="overflow-x-auto">
+            // From 1024px the table fits, so a date's calendar is not cut off by a scroll box.
+            <div key={klass.class_id} className="overflow-x-auto lg:overflow-visible">
+              {manage &&
+              schedule.classes.length > 1 &&
+              copyDates(cells, schedule, klass.class_id).copied > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="float-end"
+                  onClick={() => {
+                    const next = copyDates(cells, schedule, klass.class_id);
+                    onSaved(null);
+                    setCells(next.cells);
+                    setCopied({ count: next.copied, from: klass.class_label });
+                  }}
+                >
+                  <Icon name="copy" className="size-4" />
+                  {t("copy")}
+                  <span className="sr-only">: {klass.class_label}</span>
+                </Button>
+              ) : null}
               <table className="w-full min-w-[44rem] text-sm">
-                <caption className="pb-2 text-left font-semibold">{klass.class_label}</caption>
+                <caption className="pb-2 text-left text-base font-semibold">
+                  {klass.class_label}
+                </caption>
                 <thead>
                   <tr className="text-left text-ink-muted">
                     <th scope="col" className="py-1 pr-3">
@@ -286,12 +333,14 @@ function ScheduleGrid({
                           ) : null}
                         </th>
                         <td className="py-2 pr-3">
-                          <Input
-                            type="date"
-                            aria-label={t("dateOf", { paper: label })}
+                          <DateField
+                            label={t("dateOf", { paper: label })}
+                            className="w-40 [&_label]:sr-only"
+                            name={`date:${key}`}
                             value={cell.sits_on}
                             disabled={!manage}
-                            onChange={(e) => edit(key, { sits_on: e.target.value })}
+                            onValueChange={(day) => edit(key, { sits_on: day })}
+                            {...schoolDays}
                           />
                         </td>
                         <td className="py-2 pr-3">
@@ -325,7 +374,9 @@ function ScheduleGrid({
                           <ul className="space-y-1">
                             {warnings.map((w) => (
                               <li key={w.code}>
-                                <Pill variant="tag">{tw(w.code)}</Pill>
+                                <Pill variant={w.code === "clash" ? "negative" : "review"}>
+                                  {tw(w.code)}
+                                </Pill>
                                 {w.code === "holiday" ? (
                                   <span className="ml-1 text-xs text-ink-muted">{w.detail}</span>
                                 ) : null}
@@ -341,23 +392,38 @@ function ScheduleGrid({
             </div>
           ))}
           {manage ? (
-            <div className="space-y-2">
+            <>
+              {copied ? (
+                <p role="status" className="text-sm text-ink">
+                  {t("copied", copied)}
+                </p>
+              ) : null}
+              {unreadable ? (
+                <Alert tone="danger" live>
+                  {t("unreadable")}
+                </Alert>
+              ) : null}
               <ApiErrorAlert error={save.error} namespace="examSchedule" />
               {savedWarnings !== null ? (
                 <p role="status" className="text-sm text-ink-muted">
                   {t("saved", { warnings: savedWarnings })}
                 </p>
               ) : null}
-              <Button
-                variant="primary"
-                disabled={save.isPending}
-                onClick={() => save.mutate(undefined)}
+              <SaveBar
+                dirty={dirty}
+                summary={
+                  <span className="num font-semibold text-ink">
+                    {t("papers", { count: papers })}
+                  </span>
+                }
               >
-                {t("save")}
-              </Button>
-            </div>
+                <Button type="submit" disabled={save.isPending} loading={save.isPending}>
+                  {t("save")}
+                </Button>
+              </SaveBar>
+            </>
           ) : null}
-        </div>
+        </form>
       )}
     </Card>
   );
@@ -425,103 +491,127 @@ export function ScheduleScreen({ examId }: { examId: string }) {
   return (
     <div className="space-y-5">
       {header}
-      <Alert tone="info" title={t("feesTitle")}>
-        {t("feesBody")}
-      </Alert>
+      {/* The date sheet of ten classes is long; what comes after it is one press away. */}
+      <nav aria-label={t("onThisPage")} className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {(
+          [
+            ["date-sheet", t("grid.title")],
+            ["sessions", t("sessionsTitle")],
+            ["hall-tickets", t("tickets.title")],
+          ] as const
+        ).map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="inline-flex min-h-6 items-center font-semibold text-primary underline-offset-4 hover:underline pointer-coarse:min-h-11"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
       {/* A saved schedule remounts the grid with the saved papers and their versions. */}
-      <ScheduleGrid
-        key={papersKey(data)}
-        schedule={data}
-        savedWarnings={savedWarnings}
-        onSaved={setSavedWarnings}
-      />
-      <Card title={t("sessionsTitle")} description={t("sessionsDescription")}>
-        {data.sessions.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t("sessionsEmpty")}</p>
-        ) : (
-          <ul className="space-y-3">
-            {data.sessions.map((s) => {
-              const key = `${s.sits_on}:${s.session}`;
-              return (
-                <li
-                  key={key}
-                  className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-semibold">
-                      <span className="num">{formatDate(s.sits_on)}</span> {ts(s.session)}
-                    </span>
-                    <span className="text-sm text-ink-muted">
-                      {t("sessionClasses", { count: s.classes })}
-                    </span>
-                    {s.plan_status ? (
-                      <Pill variant={s.plan_status === "locked" ? "progress" : "tag"}>
-                        {t(`planStatus.${s.plan_status}`)}
-                      </Pill>
+      <div id="date-sheet">
+        <ScheduleGrid
+          key={papersKey(data)}
+          schedule={data}
+          savedWarnings={savedWarnings}
+          onSaved={setSavedWarnings}
+        />
+      </div>
+      <div id="sessions">
+        <Card title={t("sessionsTitle")} description={t("sessionsDescription")}>
+          {data.sessions.length === 0 ? (
+            <p className="text-sm text-ink-muted">{t("sessionsEmpty")}</p>
+          ) : (
+            <ul className="space-y-3">
+              {data.sessions.map((s) => {
+                const key = `${s.sits_on}:${s.session}`;
+                return (
+                  <li
+                    key={key}
+                    className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0"
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-semibold">
+                        <span className="num">{formatDate(s.sits_on)}</span> {ts(s.session)}
+                      </span>
+                      <span className="text-sm text-ink-muted">
+                        {t("sessionClasses", { count: s.classes })}
+                      </span>
+                      {s.plan_status ? (
+                        <Pill variant={s.plan_status === "locked" ? "progress" : "tag"}>
+                          {t(`planStatus.${s.plan_status}`)}
+                        </Pill>
+                      ) : null}
+                      {s.plan_id && data.can_manage ? (
+                        <Link
+                          href={`/exam-schedule/plans/${s.plan_id}`}
+                          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                          {t("openPlan", { seated: s.seated })}
+                        </Link>
+                      ) : null}
+                      {data.can_manage && s.plan_status !== "locked" ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          aria-expanded={planning === key}
+                          onClick={() => setPlanning(planning === key ? null : key)}
+                        >
+                          {s.plan_id ? t("plan.remake") : t("plan.make")}
+                        </Button>
+                      ) : null}
+                    </div>
+                    {planning === key ? (
+                      <PlanMaker
+                        examId={examId}
+                        session={s}
+                        onDone={(id) => router.push(`/exam-schedule/plans/${id}`)}
+                      />
                     ) : null}
-                    {s.plan_id && data.can_manage ? (
-                      <Link
-                        href={`/exam-schedule/plans/${s.plan_id}`}
-                        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                      >
-                        {t("openPlan", { seated: s.seated })}
-                      </Link>
-                    ) : null}
-                    {data.can_manage && s.plan_status !== "locked" ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        aria-expanded={planning === key}
-                        onClick={() => setPlanning(planning === key ? null : key)}
-                      >
-                        {s.plan_id ? t("plan.remake") : t("plan.make")}
-                      </Button>
-                    ) : null}
-                  </div>
-                  {planning === key ? (
-                    <PlanMaker
-                      examId={examId}
-                      session={s}
-                      onDone={(id) => router.push(`/exam-schedule/plans/${id}`)}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-      <Card title={t("tickets.title")} description={t("tickets.description")}>
-        <ul className="space-y-2">
-          {data.classes.flatMap((c) => c.sections).length === 0 ? (
-            <li className="text-sm text-ink-muted">{t("tickets.noSections")}</li>
-          ) : null}
-          {data.classes.flatMap((c) =>
-            c.sections.map((section) => (
-              <li key={section.id} className="flex flex-wrap items-center gap-3">
-                <span className="min-w-32 font-semibold">{section.label}</span>
-                <a
-                  href={hallTicketsHref(examId, section.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={printClass}
-                >
-                  <Icon name="printer" className="size-4" />
-                  {t("tickets.print")}
-                  <span className="sr-only">: {section.label}</span>
-                </a>
-                {/* Keyed by the papers: a PDF made before a date changed is not offered. */}
-                <HallTicketPdf
-                  key={papersKey(data)}
-                  examId={examId}
-                  sectionId={section.id}
-                  label={section.label}
-                />
-              </li>
-            )),
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </ul>
-      </Card>
+        </Card>
+      </div>
+      <div id="hall-tickets">
+        <Card title={t("tickets.title")} description={t("tickets.description")}>
+          <p className="mb-4 text-sm text-ink-muted">
+            <strong className="font-semibold text-ink">{t("feesTitle")}</strong> {t("feesBody")}
+          </p>
+          <ul className="grid gap-x-8 gap-y-2 xl:grid-cols-2">
+            {data.classes.flatMap((c) => c.sections).length === 0 ? (
+              <li className="text-sm text-ink-muted">{t("tickets.noSections")}</li>
+            ) : null}
+            {data.classes.flatMap((c) =>
+              c.sections.map((section) => (
+                <li key={section.id} className="flex flex-wrap items-center gap-3">
+                  <span className="min-w-32 font-semibold">{section.label}</span>
+                  <a
+                    href={hallTicketsHref(examId, section.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={printClass}
+                  >
+                    <Icon name="printer" className="size-4" />
+                    {t("tickets.print")}
+                    <span className="sr-only">: {section.label}</span>
+                  </a>
+                  {/* Keyed by the papers: a PDF made before a date changed is not offered. */}
+                  <HallTicketPdf
+                    key={papersKey(data)}
+                    examId={examId}
+                    sectionId={section.id}
+                    label={section.label}
+                  />
+                </li>
+              )),
+            )}
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }

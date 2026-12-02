@@ -320,6 +320,7 @@ function ResultsTable({ data }: { data: SectionResults }) {
         </div>
       </Card>
       {grades.length > 1 ? (
+        <Card title={t("gradesTitle")}>
         <BarList
           caption={t("gradesTitle")}
           nameHeader={t("grade")}
@@ -332,6 +333,7 @@ function ResultsTable({ data }: { data: SectionResults }) {
             text: String(count),
           }))}
         />
+</Card>
       ) : null}
     </div>
   );
