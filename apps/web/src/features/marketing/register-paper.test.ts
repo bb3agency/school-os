@@ -61,6 +61,46 @@ function publicTokens(): Map<string, [number, number, number]> {
 
 const WHITE: [number, number, number] = [1, 1, 1];
 
+describe("public type and story rules (marketing.css)", () => {
+  it("punctuation is drawn at the weight of the letters, letters stay PP Mori (FR-UI-065)", () => {
+    const face = /@font-face \{[^}]*"SOS Marks"[^}]*\}/.exec(marketingCss)?.[0] ?? "";
+    const ranges = [...face.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map((m) => [
+      parseInt(m[1]!, 16),
+      parseInt(m[2] ?? m[1]!, 16),
+    ]);
+    const covered = (char: string) =>
+      ranges.some(([from, to]) => char.codePointAt(0)! >= from! && char.codePointAt(0)! <= to!);
+    for (const mark of "+?'()-@%©“”’–!/[]\"") expect(covered(mark), mark).toBe(true);
+    for (const letter of "aZ09₹.,:") expect(covered(letter), letter).toBe(false);
+    expect(marketingCss).toMatch(/\.mk \{\s*--font-sans:\s*"SOS Marks", "SOS Rupee", "PP Mori"/);
+  });
+
+  it("stories move only transform and opacity, once, and only when motion is welcome (FR-UI-058)", () => {
+    const frames = [...marketingCss.matchAll(/@keyframes mk-[\w-]+ \{([\s\S]*?)\n\}/g)];
+    expect(frames.length).toBeGreaterThan(5);
+    for (const [, body] of frames) {
+      const properties = [...body!.matchAll(/^\s+([a-z-]+):/gm)].map((m) => m[1]);
+      expect(new Set([...properties, "opacity", "transform"])).toEqual(
+        new Set(["opacity", "transform"]),
+      );
+    }
+    expect(marketingCss).not.toContain("infinite");
+    // Nothing is held back outside the no-preference query.
+    const rules = marketingCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    const outside = rules.replace(
+      /@media[^{]*prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g,
+      "",
+    );
+    expect(outside).not.toMatch(/data-play|animation: (?!none)/);
+  });
+
+  it("the pen on the register page and on the marked row ≥ 4.5:1", () => {
+    const pen = /\.mk-pen \{\s*color: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(marketingCss)!;
+    const ink = oklchToRgb(Number(pen[1]), Number(pen[2]), Number(pen[3]));
+    expect(ratio(ink, mkTokens().get("color-surface")!)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("Register paper contrast (marketing .mk tokens)", () => {
   const t = mkTokens();
   const pairs: Array<[string, string, number]> = [

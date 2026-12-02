@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/shell/Brand";
 import { SkipLink } from "@/components/shell/SkipLink";
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { Link } from "@/i18n/navigation";
 import { MARKETING_PAGES, PAGE_HREF, SIGN_IN_HREF, mailtoHref, type MarketingPage } from "./links";
 import type { MarketingSettings } from "./settings";
@@ -34,11 +35,13 @@ export function MarketingShell({
   return (
     <div className="mk flex min-h-viewport flex-col">
       <SkipLink label={tc("skipToContent")} />
-      <SiteHeader
-        current={current}
-        contactEmail={settings.contactEmail}
-        whatsappNumber={settings.whatsappNumber}
-      />
+      <ClientMessages scope="marketingHeader">
+        <SiteHeader
+          current={current}
+          contactEmail={settings.contactEmail}
+          whatsappNumber={settings.whatsappNumber}
+        />
+      </ClientMessages>
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>

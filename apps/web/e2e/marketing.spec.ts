@@ -77,6 +77,8 @@ test.describe("public marketing pages (docs/17 §5.6)", () => {
   test("400% zoom (320 × 256 CSS px): tall revealed blocks still appear (WCAG 1.4.10)", async ({
     page,
   }) => {
+    // 128px steps down five long pages: the content is checked, not the speed.
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: 320, height: 256 });
     for (const { path } of PAGES) {
       await page.goto(path);
@@ -91,6 +93,7 @@ test.describe("public marketing pages (docs/17 §5.6)", () => {
     await page.goto("/welcome");
     const tile = page
       .getByRole("region", { name: MK.home.highlights.title })
+      .locator("[data-reveal]")
       .getByRole("link")
       .first();
     const item = tile.locator("xpath=..");
@@ -155,7 +158,7 @@ test.describe("public marketing pages (docs/17 §5.6)", () => {
   }) => {
     await page.goto("/features");
     const jump = page.getByRole("navigation", { name: "Jump to a feature" });
-    await jump.getByRole("link").nth(3).click();
+    await jump.getByRole("link", { name: MK.features.ask.nav, exact: true }).click();
     await expect(page).toHaveURL(/#ask$/);
     const header = await page
       .getByRole("banner")
@@ -168,8 +171,11 @@ test.describe("public marketing pages (docs/17 §5.6)", () => {
     await page.goto("/features#certificates");
     await expect(page.locator("section#certificates h2")).toBeInViewport();
     await settleAnimations(page);
-    const illustration = page.locator("section#certificates [data-reveal]");
-    expect(Number(await illustration.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
+    const steps = page.locator("section#certificates .mk-step");
+    expect(await steps.count()).toBeGreaterThan(0);
+    for (const step of await steps.all()) {
+      expect(Number(await step.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
+    }
     // Blocks above it reveal as the page scrolls back through them.
     await expectEverythingRevealedAfterScrolling(page, "/features#certificates");
   });
@@ -264,6 +270,92 @@ test.describe("public marketing pages (docs/17 §5.6)", () => {
       "false",
     );
     expect(violations).toEqual([]);
+  });
+
+  test("product stories play once when seen and end as the finished picture (FR-UI-058)", async ({
+    page,
+  }) => {
+    await page.goto("/welcome");
+    const scene = page.locator("#highlights [data-scene]").nth(2);
+    await expect(scene).toHaveAttribute("data-play", "wait");
+    const approved = scene.locator(".mk-step").last();
+    expect(Number(await approved.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
+    await scene.scrollIntoViewIfNeeded();
+    await expect(scene).toHaveAttribute("data-play", "run");
+    // Only transform and opacity move, nothing repeats, and the story is over within 5 seconds.
+    const timings = await scene.evaluate((el) =>
+      el.getAnimations({ subtree: true }).map((animation) => ({
+        end: Number(animation.effect?.getComputedTiming().endTime),
+        repeats: animation.effect?.getTiming().iterations,
+        properties: (animation.effect as KeyframeEffect)
+          .getKeyframes()
+          .flatMap((frame) => Object.keys(frame)),
+      })),
+    );
+    expect(timings.length).toBeGreaterThan(0);
+    for (const timing of timings) {
+      expect(timing.end).toBeLessThanOrEqual(5000);
+      expect(timing.repeats).toBe(1);
+      expect(
+        timing.properties.filter(
+          (name) =>
+            !["opacity", "transform", "offset", "computedOffset", "easing", "composite"].includes(
+              name,
+            ),
+        ),
+      ).toEqual([]);
+    }
+    await settleAnimations(page);
+    expect(Number(await approved.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
+    expect(
+      Number(
+        await scene
+          .locator(".mk-before")
+          .first()
+          .evaluate((el) => getComputedStyle(el).opacity),
+      ),
+    ).toBe(0);
+  });
+
+  test("without JavaScript every page is complete: text, finished pictures and prices (FR-UI-064)", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? "" });
+    const page = await context.newPage();
+    for (const { path, h1 } of PAGES) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }), path).toContainText(h1);
+      await expect(page.locator("[data-scene][data-play]")).toHaveCount(0);
+      for (const heading of await page.getByRole("main").getByRole("heading").all()) {
+        await expect(heading, path).toBeVisible();
+      }
+    }
+    await page.goto("/pricing");
+    await expect(page.locator("#fee-basis")).toContainText("₹23,598.82");
+    await context.close();
+  });
+
+  test("layout shift stays at zero while the home page loads and is scrolled (FR-UI-064)", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { shifts: number };
+      w.shifts = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const shift = entry as unknown as { value: number; hadRecentInput: boolean };
+          if (!shift.hadRecentInput) w.shifts += shift.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    for (const width of [1366, 375]) {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 768 });
+      await page.goto("/welcome");
+      await expectEverythingRevealedAfterScrolling(page, `/welcome ${width}`);
+      const shifts = await page.evaluate(() => (window as unknown as { shifts: number }).shifts);
+      expect(shifts, `${width}px`).toBeLessThan(0.02);
+    }
   });
 
   test("print: revealed content and dark bands print plainly", async ({ page }) => {

@@ -15,7 +15,84 @@
  * tint), white on the night band 14.9:1, its muted text 9.8:1.
  */
 
+/* SOS Marks: the PP Mori files draw + ? ' ( ) - @ % © and the quotes as hairlines in every
+   weight, so "UDISE+" and every question mark looked broken. This family maps only those marks
+   to Inter (the same file the layout already loads, as SOS Figures does in globals.css) and
+   `.mk` puts it in front of the sans. Letters stay PP Mori. */
+@font-face {
+  font-family: "SOS Marks";
+  src: url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0021-0022, U+0025, U+0027-0029, U+002B, U+002D, U+002F, U+003F, U+0040, U+005B-005D, U+00A9,
+    U+2013-2014, U+2018-2019, U+201C-201D;
+}
+
+/* While the web fonts load, the text stands in system fonts scaled to the same widths, so the
+   swap moves nothing (FR-UI-064). Measured on the home page's own sentences: Instrument Serif is
+   83% as wide as Times New Roman, PP Mori 105% of Arial (bold 98%). `local()` only. */
+@font-face {
+  font-family: "SOS Serif Wait";
+  src: local("Times New Roman"), local("Liberation Serif");
+  size-adjust: 83.4%;
+  ascent-override: 118.7%;
+  descent-override: 37.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "SOS Sans Wait";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 400;
+  size-adjust: 104.8%;
+  ascent-override: 71.6%;
+  descent-override: 19.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "SOS Sans Wait";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 600;
+  size-adjust: 98.5%;
+  ascent-override: 76.1%;
+  descent-override: 20.3%;
+  line-gap-override: 0%;
+}
+
+/* ₹ alone made every page with a price download Inter's 85 KB extended file. Windows and Android
+   have the sign; the file is only the last resort. */
+@font-face {
+  font-family: "SOS Rupee";
+  src:
+    local("Segoe UI"),
+    local("Roboto"),
+    url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
+      format("woff2");
+  font-weight: 400;
+  unicode-range: U+20B9;
+}
+
+@font-face {
+  font-family: "SOS Rupee";
+  src:
+    local("Segoe UI Semibold"),
+    local("Roboto Medium"),
+    url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
+      format("woff2");
+  font-weight: 600;
+  unicode-range: U+20B9;
+}
+
 .mk {
+  --font-sans:
+    "SOS Marks", "SOS Rupee", "PP Mori", "SOS Sans Wait", "Inter Variable", "Noto Sans Telugu",
+    system-ui, "Segoe UI", Arial, sans-serif;
+  --font-figures: "SOS Rupee", "SOS Figures", var(--font-sans);
+  --font-display: "Instrument Serif", "SOS Serif Wait", Georgia, "Times New Roman", serif;
   --mk-ease-out: var(--ease-out); /* shared motion token (docs/17 §5.5) */
   --mk-ease-in-out: var(--ease-in-out);
   --mk-header-h: 4rem;
@@ -61,6 +138,16 @@
   --radius-xl: 1.25rem; /* 20px: cards */
   --radius-2xl: 1.5rem; /* 24px: plan cards, tiles */
   --radius-3xl: 2rem; /* 32px: closing bands, large illustrations */
+
+  /* Desk tops: the flat fields the product stories lie on (the illustrations' own fills). Only
+     cards with their own background stand on them, never text. */
+  --mk-desk-mint: oklch(0.91 0.04 165);
+  --mk-desk-amber: oklch(0.91 0.06 88);
+  --mk-desk-rose: oklch(0.89 0.04 28);
+  --mk-desk-blue: oklch(0.9 0.025 235);
+  --mk-desk-sand: oklch(0.88 0.03 80);
+
+  font-family: var(--font-sans);
   background-color: var(--color-canvas);
   color: var(--color-ink);
 }
@@ -169,6 +256,77 @@
   }
 }
 
+/* The open register of the home hero: two ruled pages side by side, the red margin line of a
+   school register on the left one. Row height and rule spacing are the same 2.5rem. */
+.mk-book {
+  --mk-row: 2.5rem;
+}
+
+.mk-leaf {
+  position: relative;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.mk-leaf-margin::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4.25rem;
+  width: 1px;
+  background-color: oklch(0.72 0.11 25);
+}
+
+.mk-row {
+  height: var(--mk-row);
+  border-bottom: 1px solid oklch(0.86 0.03 235);
+}
+
+/* Blue-black fountain pen: what the school writes by hand (10:1 on the page). */
+.mk-pen {
+  color: oklch(0.36 0.1 262);
+}
+
+/* The office's rubber stamp. */
+.mk-stamp {
+  border: 2.5px solid var(--color-primary);
+  border-radius: 0.375rem;
+  outline: 1px solid var(--color-primary);
+  outline-offset: 2px;
+  color: var(--color-primary);
+  rotate: -7deg;
+}
+
+/* Desks: flat colour fields under the product stories. */
+.mk-desk {
+  background-color: var(--mk-desk-mint);
+}
+
+.mk-desk-amber {
+  background-color: var(--mk-desk-amber);
+}
+
+.mk-desk-rose {
+  background-color: var(--mk-desk-rose);
+}
+
+.mk-desk-blue {
+  background-color: var(--mk-desk-blue);
+}
+
+.mk-desk-sand {
+  background-color: var(--mk-desk-sand);
+}
+
+/* A printed receipt: the torn lower edge is cut out of the paper. */
+.mk-receipt {
+  background-color: var(--color-surface);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
+    0.75rem 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 0.75rem
+    100%;
+}
+
 /* A ruled list: register rows with a hairline between them (how it works, facts). */
 .mk-ruled > * + * {
   border-top: 1px solid var(--color-border);
@@ -183,11 +341,6 @@
 
 .mk-night-muted {
   color: var(--mk-night-muted);
-}
-
-.mk-night-card {
-  background-color: oklch(1 0 0 / 0.04);
-  border: 1px solid var(--mk-night-line);
 }
 
 /* A plain hairline (section dividers). */
@@ -288,65 +441,176 @@ html.lenis body {
   }
 }
 
-/* Hero illustration: the three layers settle in once on load (explanation, rare), 60ms apart.
-   CSS only, so it runs without JavaScript and always ends visible; the headline and the calls
-   to action never wait for it. */
+/*
+ * Product stories (Scene.tsx, docs/17 §5.6). A scene is a mock-up made of steps; the markup is
+ * the FINISHED picture, so without script, motion or an observer the story is simply told.
+ *
+ * - `data-play="load"`: the hero, in the server markup; plays once when the page opens.
+ * - `data-play="wait"`: set by Scene on a scene still below the fold; its steps are held back.
+ * - `data-play="run"`: set when it scrolls in; each step plays once, 350ms after the one before.
+ *
+ * `.mk-step` rises in; `.mk-step-mark` (ring), `.mk-step-draw` (a line drawn from its start),
+ * `.mk-step-stamp` and `.mk-step-print` (paper out of a slot) are its variants. `.mk-before` is
+ * what a later step replaces: it lies in the same grid cell (`.mk-swap`), is gone in the finished
+ * picture and is seen only while the story plays. Transform and opacity only; a whole story ends
+ * within 5 seconds (WCAG 2.2.2) and nothing loops.
+ */
+.mk-swap {
+  display: grid;
+}
+
+.mk-swap > * {
+  grid-area: 1 / 1;
+}
+
+.mk-before {
+  opacity: 0;
+}
+
+.mk-step-draw {
+  transform-origin: left;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .mk-settle {
-    animation: mk-settle 700ms var(--mk-ease-out) both;
+  [data-play="wait"] .mk-step {
+    opacity: 0;
   }
 
-  .mk-settle-2 {
-    animation-delay: 120ms;
+  [data-play="wait"] .mk-before {
+    opacity: 1;
   }
 
-  .mk-settle-3 {
-    animation-delay: 240ms;
+  :is([data-play="load"], [data-play="run"]) .mk-step {
+    animation: mk-rise 520ms var(--mk-ease-out) both;
+    animation-delay: calc(var(--mk-at, 0) * 350ms + 200ms);
   }
 
-  .mk-settle-4 {
-    animation-delay: 360ms;
+  :is([data-play="load"], [data-play="run"]) .mk-step-mark {
+    animation-name: mk-mark;
   }
 
-  /* The mismatch row draws the eye once: a soft ring that fades (state, not a loop). */
-  .mk-flag::after {
-    animation: mk-flag 1600ms var(--mk-ease-out) 700ms both;
+  :is([data-play="load"], [data-play="run"]) .mk-step-draw {
+    animation-name: mk-draw;
+  }
+
+  :is([data-play="load"], [data-play="run"]) .mk-step-stamp {
+    animation-name: mk-stamp;
+    animation-duration: 260ms;
+  }
+
+  :is([data-play="load"], [data-play="run"]) .mk-step-print {
+    animation-name: mk-print;
+    animation-duration: 1100ms;
+    animation-timing-function: var(--mk-ease-in-out);
+  }
+
+  :is([data-play="load"], [data-play="run"]) .mk-before {
+    animation: mk-leave 160ms var(--mk-ease-out) both;
+    animation-delay: calc(var(--mk-at, 0) * 350ms + 200ms);
   }
 }
 
-@keyframes mk-settle {
+.mk-at-1 {
+  --mk-at: 1;
+}
+
+.mk-at-2 {
+  --mk-at: 2;
+}
+
+.mk-at-3 {
+  --mk-at: 3;
+}
+
+.mk-at-4 {
+  --mk-at: 4;
+}
+
+.mk-at-5 {
+  --mk-at: 5;
+}
+
+.mk-at-6 {
+  --mk-at: 6;
+}
+
+.mk-at-7 {
+  --mk-at: 7;
+}
+
+.mk-at-8 {
+  --mk-at: 8;
+}
+
+.mk-at-9 {
+  --mk-at: 9;
+}
+
+@keyframes mk-rise {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(10px);
+  }
+}
+
+@keyframes mk-mark {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes mk-draw {
+  from {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+}
+
+@keyframes mk-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes mk-print {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes mk-leave {
+  from {
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* The ring is a pseudo-element whose opacity animates (GPU only). */
-.mk-flag {
-  position: relative;
-}
-
-.mk-flag::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 2px oklch(0.53 0.19 27 / 0.35);
-  opacity: 0;
-  pointer-events: none;
-}
-
-@keyframes mk-flag {
-  0%,
-  100% {
     opacity: 0;
   }
-  30% {
-    opacity: 1;
+}
+
+/* The phone menu opens from the button's corner; SiteHeader keeps it mounted for its exit. */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-menu {
+    animation: mk-menu-in var(--duration-enter) var(--mk-ease-out);
+  }
+
+  .mk-menu[data-leaving="true"] {
+    animation: mk-menu-out var(--duration-quick) var(--mk-ease-out) forwards;
+  }
+}
+
+@keyframes mk-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes mk-menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
   }
 }
 
@@ -370,7 +634,7 @@ html.lenis body {
     background-image: none;
   }
 
-  .mk-night-card,
+  .mk-leaf,
   .mk-window,
   .mk-float {
     border: 1px solid CanvasText;
@@ -383,6 +647,15 @@ html.lenis body {
   [data-reveal] > * {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .mk-step {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
+  .mk-before {
+    display: none !important;
   }
 
   .mk-header,

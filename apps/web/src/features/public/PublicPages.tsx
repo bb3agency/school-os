@@ -56,6 +56,12 @@ function TeluguFont({ language }: { language: ParentLanguage }) {
   return <link rel="stylesheet" href={PUBLIC_TELUGU_STYLESHEET_HREF} precedence="default" />;
 }
 
+/** The first letter of the school's name as a reader sees it (a Telugu letter with its signs). */
+export function schoolInitial(name: string): string {
+  const [first] = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name.trim());
+  return first?.segment.toUpperCase() ?? "";
+}
+
 function Frame({ envelope, children }: { envelope: LinkEnvelope; children: React.ReactNode }) {
   const { language } = envelope;
   const t = publicTranslator(language);
@@ -63,9 +69,14 @@ function Frame({ envelope, children }: { envelope: LinkEnvelope; children: React
     <main className="public-page" lang={language}>
       <TeluguFont language={language} />
       <title>{t("meta.title")}</title>
-      <header className="public-masthead">
-        <p className="public-school">{envelope.school_name}</p>
-        <p className="public-kicker">{t(`kind.${envelope.kind}`)}</p>
+      <header className="public-masthead public-masthead-school">
+        <span className="public-seal" aria-hidden="true">
+          {schoolInitial(envelope.school_name)}
+        </span>
+        <div>
+          <p className="public-school">{envelope.school_name}</p>
+          <p className="public-kicker">{t(`kind.${envelope.kind}`)}</p>
+        </div>
       </header>
       {children}
       <footer className="public-footer">

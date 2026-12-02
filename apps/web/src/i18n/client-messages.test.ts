@@ -31,6 +31,7 @@ const ENTRIES = {
   schoolBase: () => [srcPath(SCHOOL, "layout.tsx")],
   platform: () => filesUnder(`${L}/platform`),
   marketing: () => MARKETING.flatMap((p) => filesUnder(`${L}/${p}`)),
+  marketingHeader: () => [srcPath("features/marketing/SiteHeader.tsx")],
   dev: () => filesUnder(`${L}/dev`),
   ...Object.fromEntries(
     AREAS.map((area) => [
@@ -180,6 +181,15 @@ describe("client message namespaces per area (WP-04)", () => {
     }
     // "ui": the pricing comparison table names its scroll region (WA-03).
     expect(CLIENT_NAMESPACES.marketing).toEqual(["common", "marketing", "ui"]);
+    // FR-UI-063: the pages are server-rendered, so only the header's texts reach the browser.
+    for (const page of MARKETING) {
+      const text = fs.readFileSync(srcPath(L, page, "page.tsx"), "utf8");
+      expect(text, page).not.toContain("ClientMessages");
+    }
+    const shell = fs.readFileSync(srcPath("features/marketing/MarketingShell.tsx"), "utf8");
+    expect(shell.match(/<ClientMessages scope="[a-zA-Z]+">/g)).toEqual([
+      '<ClientMessages scope="marketingHeader">',
+    ]);
     expect(CLIENT_NAMESPACES.platform).not.toContain("fees");
     // The shell needs the menu labels of the areas, never their screens' texts.
     for (const big of ["fees", "messaging", "ask", "privacy", "school", "students", "errors"]) {

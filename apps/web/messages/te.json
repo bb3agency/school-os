@@ -7586,7 +7586,7 @@
     "sample": "Sample data",
     "planned": "Planned",
     "footer": {
-      "tagline": "Student records for Indian school offices, checked against the sources that matter.",
+      "tagline": "తనిఖీ చేసిన విద్యార్థి రికార్డులు, పాఠశాల కార్యాలయ రోజువారీ పని.",
       "product": "Product",
       "company": "Company",
       "account": "For schools",
@@ -7597,12 +7597,11 @@
     },
     "home": {
       "title": "School office records, checked",
-      "eyebrow": "For school offices in Andhra Pradesh",
-      "headlineLead": "Enter student details once.",
-      "headlineAccent": "Catch mismatches before the portal does.",
-      "body": "SchoolOS keeps one checked record for every student, compares it with the admission register, Aadhaar as printed, UDISE+ and board registration, and answers questions from your school's own records, with sources.",
+      "headlineLead": "తప్పు స్పెల్లింగ్‌ను పట్టుకోండి,",
+      "headlineAccent": "పోర్టల్ పట్టుకోకముందే.",
+      "body": "ప్రతి విద్యార్థి వివరాలు ఒక్కసారి నమోదు చేయండి. SchoolOS ఆ రికార్డును అడ్మిషన్ రిజిస్టర్, ఆధార్‌లో ముద్రించిన వివరాలు, UDISE+, బోర్డు జాబితాతో పోల్చి, సరిదిద్దడానికి సమయం ఉండగానే తేడాలను చూపిస్తుంది.",
       "secondary": "See how it works",
-      "note": "For private schools. Your staff keep submitting on the portals as today.",
+      "note": "For private schools, starting in Andhra Pradesh. Your staff keep submitting on the portals as today.",
       "sourcesLabel": "Every record is checked against",
       "sources": {
         "register": "Admission register",
@@ -7611,26 +7610,23 @@
         "board": "Board registration"
       },
       "how": {
-        "eyebrow": "How it works",
         "title": "Three steps, using the records you already keep",
-        "step": "Step {number}",
         "import": {
           "title": "Bring in what you have",
-          "body": "Import the Excel or Google Sheets lists you keep today, or photograph register pages. Staff confirm each row before it becomes a record."
+          "body": "Import the Excel or Google Sheets lists you keep today. Staff confirm each row before it becomes a record."
         },
         "check": {
           "title": "See every mismatch",
-          "body": "Each student's details are compared across the four sources. Differences and missing fields become findings, with the record that likely needs fixing."
+          "body": "Each student's details are compared across the four sources. What differs or is missing is listed, with the record that likely needs fixing."
         },
         "submit": {
           "title": "Submit with confidence",
-          "body": "Fix findings through approved corrections, then download pre-check sheets in the portal's field order. Your staff submit as they do now."
+          "body": "Fix differences through approved corrections, then download sheets in the portal's field order. Your staff submit as they do now."
         }
       },
       "highlights": {
-        "eyebrow": "What it does",
-        "title": "Built around the work the office already does",
-        "intro": "Less typing, fewer corrections, and an answer when someone asks what the records say.",
+        "title": "One school day, from first bell to closing",
+        "intro": "Six moments when someone usually reaches for a register, a phone or a calculator.",
         "records": {
           "title": "Enter once, import the rest",
           "body": "Excel and Google Sheets imports with a preview. Changed your mind? Undo a whole import within 24 hours."
@@ -7640,12 +7636,16 @@
           "body": "Four sources compared field by field, before a board or UDISE+ deadline finds them for you."
         },
         "corrections": {
-          "title": "A second pair of eyes",
-          "body": "Changes to a name or date of birth need evidence and approval by another person. Nothing is corrected on its own."
+          "title": "A wrong spelling, fixed with evidence",
+          "body": "The clerk asks for the change and attaches the birth certificate. The principal compares old and new, and approves. Nobody approves their own request.",
+          "when": "ఉదయం 11:40",
+          "who": "క్లర్క్, ప్రిన్సిపాల్"
         },
         "ask": {
-          "title": "Ask the school",
-          "body": "Questions answered from your own records and documents, with the sources shown, or a plain \"not found\"."
+          "title": "An answer, with the page it came from",
+          "body": "Ask the school reads your own records and documents, shows its sources, and says \"not found\" when the answer is not there.",
+          "when": "మధ్యాహ్నం 2:30",
+          "who": "ప్రిన్సిపాల్"
         },
         "audit": {
           "title": "Every change on record",
@@ -7654,24 +7654,88 @@
         "certificates": {
           "title": "Certificates and registers",
           "body": "Transfer, bonafide, study and conduct certificates, and the registers that go with them."
+        },
+        "alsoTitle": "వీటన్నిటి కింద, అసలు రికార్డులు",
+        "attendance": {
+          "when": "ఉదయం 8:50",
+          "who": "తరగతి ఉపాధ్యాయురాలు",
+          "title": "హాజరు, ఉపాధ్యాయురాలి ఫోన్‌లోనే",
+          "body": "అందరూ హాజరుగా మొదలవుతారు. రానివారిని, ఆలస్యంగా వచ్చినవారిని మాత్రమే గుర్తించి సేవ్ చేస్తారు."
+        },
+        "brief": {
+          "when": "సోమవారం, ఉదయం 7:45",
+          "who": "యజమాని",
+          "title": "వారమంతా ఒకే పేజీలో",
+          "body": "వసూలైన ఫీజులు, వేచి ఉన్న సవరణలు, రాబోయే పోర్టల్ తేదీలు. సంఖ్యలు మాత్రమే, పిల్లల పేర్లు ఎప్పుడూ ఉండవు."
+        },
+        "fees": {
+          "when": "ఉదయం 10:15",
+          "who": "అకౌంటెంట్",
+          "title": "తల్లిదండ్రులు వెళ్లేలోపే రసీదు సిద్ధం",
+          "body": "మొత్తం నమోదు చేసి ప్రింట్ చేయండి. బకాయిలు వెంటనే మారతాయి, రసీదు నంబర్లు ఎప్పుడూ తప్పవు."
+        },
+        "messages": {
+          "when": "సాయంత్రం 4:10",
+          "who": "పాఠశాల కార్యాలయం",
+          "title": "నోటీసు WhatsApp‌లో తల్లిదండ్రులకు చేరుతుంది",
+          "body": "సందేశాలకు అంగీకరించిన తల్లిదండ్రులకు, పాఠశాల సొంత నంబర్ నుండి వెళ్తుంది. ఏవి చేరాయో కార్యాలయం చూస్తుంది."
         }
       },
       "security": {
-        "eyebrow": "Security and privacy",
         "title": "Children's records deserve more than a password",
-        "intro": "SchoolOS is built for student data from the first line of code.",
-        "india": "Stored in India: AWS Mumbai, encrypted backups in Hyderabad",
-        "isolation": "Each school separated in the database itself",
-        "aadhaar": "No Aadhaar numbers stored, only the last 4 digits",
-        "ai": "AI sees only what the person asking may see",
-        "support": "No standing access for SchoolOS staff",
-        "audit": "Every change and every question recorded",
-        "link": "How SchoolOS protects your data"
+        "intro": "A school holds the name, birth date and marks of every child it teaches. Here is who can open them.",
+        "link": "How SchoolOS protects your data",
+        "accessTitle": "ఈ రికార్డును ఎవరు తెరవగలరు?",
+        "accessWho": "ఎవరు",
+        "accessAnswer": "తెరవగలరా?",
+        "access": {
+          "teacher": {
+            "who": "ఆమె తరగతి ఉపాధ్యాయురాలు",
+            "answer": "అవును, ఆ సెక్షన్‌లోని అందరిలాగే"
+          },
+          "otherTeacher": {
+            "who": "ఆమె తరగతికి బోధించని ఉపాధ్యాయులు",
+            "answer": "లేదు"
+          },
+          "otherSchool": {
+            "who": "మరో పాఠశాల",
+            "answer": "లేదు. పాఠశాలలు డేటాబేస్‌లోనే వేరుగా ఉంటాయి"
+          },
+          "ai": {
+            "who": "Ask the school (AI)",
+            "answer": "అడిగే వ్యక్తి చూడగలిగినవి మాత్రమే"
+          },
+          "staff": {
+            "who": "SchoolOS సిబ్బంది",
+            "answer": "మీ పాఠశాల ఆమోదంతో మాత్రమే; చట్టపరమైన లేదా భద్రతా అత్యవసరం మినహా"
+          },
+          "school": {
+            "who": "ప్రిన్సిపాల్, కార్యాలయం",
+            "answer": "అవును, వారి పాత్ర అనుమతించినంత వరకు"
+          }
+        },
+        "facts": {
+          "india": {
+            "title": "భారతదేశంలోనే నిల్వ",
+            "body": "AWS ముంబై, గుప్తీకరించిన బ్యాకప్‌లు హైదరాబాద్‌లో."
+          },
+          "aadhaar": {
+            "title": "ఆధార్ నంబర్లు ఉండవు",
+            "body": "చివరి 4 అంకెలు మాత్రమే. అప్‌లోడ్‌లో పూర్తి నంబర్ కనిపిస్తే దాన్ని దాచేస్తాం."
+          },
+          "audit": {
+            "title": "ఎవరూ మార్చలేని లాగ్",
+            "body": "ప్రతి మార్పు, ప్రతి ప్రశ్న అందులో నమోదవుతాయి."
+          },
+          "purpose": {
+            "title": "పాఠశాల పనికి మాత్రమే",
+            "body": "పిల్లల డేటాతో ప్రకటనలు, అమ్మకం, మార్కెటింగ్ ఉండవు."
+          }
+        }
       },
       "plans": {
-        "eyebrow": "Plans",
         "title": "One product, two ways to run it",
-        "intro": "The same features and the same security on both. Prices are agreed with each school before it starts.",
+        "intro": "The same features and the same security on both. Starting prices, before GST.",
         "link": "Compare the plans"
       },
       "faq": {
@@ -7698,16 +7762,39 @@
         }
       },
       "closing": {
-        "title": "See your own records, checked",
+        "title": "See it with your own questions",
         "body": "Tell us about your school and we will show you SchoolOS on sample data.",
         "bodyNoContact": "If your school already uses SchoolOS, sign in with your school account."
+      },
+      "roles": {
+        "title": "మీ బల్ల నుండే మొదలుపెట్టండి",
+        "intro": "ఐదుగురు వ్యక్తులు, ఐదు రకాల ఉదయాలు. మీ పని చేసే భాగానికి నేరుగా వెళ్లండి.",
+        "owner": {
+          "name": "యజమాని",
+          "body": "ఎవరినీ నివేదిక అడగకుండానే వారం వసూళ్లు, వేచి ఉన్న సవరణలు, రాబోయే పోర్టల్ తేదీలు చూడండి."
+        },
+        "principal": {
+          "name": "ప్రిన్సిపాల్",
+          "body": "ఆధారం ఎదురుగా ఉండగా సవరణలను ఆమోదించండి, తల్లిదండ్రులు వచ్చేలోపే రికార్డుల్లో చూసుకోండి."
+        },
+        "office": {
+          "name": "కార్యాలయం",
+          "body": "విద్యార్థి వివరాలు ఒక్కసారి టైప్ చేసి, తేడాలను ముందే సరిదిద్ది, తనిఖీ చేసిన రికార్డు నుండి సర్టిఫికెట్లు ముద్రించండి."
+        },
+        "accountant": {
+          "name": "అకౌంటెంట్",
+          "body": "చెల్లింపు తీసుకోండి, రసీదు ముద్రించండి, నగదు లెక్కించండి, రోజును ముగించండి."
+        },
+        "teacher": {
+          "name": "ఉపాధ్యాయురాలు",
+          "body": "మీ సెక్షన్లకు మాత్రమే, మీ ఫోన్ నుండే హాజరు వేసి తరగతికి వెళ్లండి."
+        }
       }
     },
     "features": {
       "title": "Features",
-      "eyebrow": "Features",
-      "headline": "Everything the office needs to keep student records right",
-      "intro": "From the first import to the portal deadline: records you can trust, corrections you can trace and answers you can check.",
+      "headline": "What your office can do with SchoolOS",
+      "intro": "From the first import to the Monday brief: records you can trust, work you can finish and answers you can check.",
       "jumpLabel": "Jump to a feature",
       "records": {
         "nav": "Records and imports",
@@ -7768,13 +7855,57 @@
           "two": "Transfer certificates approved by a second person",
           "three": "Register print views in familiar formats"
         }
+      },
+      "groups": {
+        "records": "రికార్డులను సరిగ్గా ఉంచండి",
+        "day": "పాఠశాల రోజును నడపండి",
+        "oversight": "ఎక్కడ ఉన్నారో తెలుసుకోండి"
+      },
+      "attendance": {
+        "nav": "హాజరు",
+        "title": "పేర్లు పిలిచేంత సమయంలో హాజరు",
+        "body": "The class teacher opens the section on a phone or a PC, marks the exceptions and saves. If the connection drops first, the unsaved marks stay on that device and can be restored.",
+        "points": {
+          "one": "అందరూ హాజరుగా మొదలవుతారు: రానివారు, ఆలస్యం, సెలవు మాత్రమే గుర్తించండి",
+          "two": "ఉపాధ్యాయులు తమ సెక్షన్లనే చూస్తారు",
+          "three": "A month register to print, or to fill from the sheet you keep today"
+        }
+      },
+      "fees": {
+        "nav": "ఫీజులు, రసీదులు",
+        "title": "తన లెక్కలు తానే రాసుకునే ఫీజు కౌంటర్",
+        "body": "Look up the student, enter the amount and print. Cash, UPI and cheques are recorded against the right dues, and the day closes with a total you can count against the drawer.",
+        "points": {
+          "one": "Receipt numbers without gaps: a cancelled receipt keeps its number",
+          "two": "Concessions, cancellations and refunds need a second person",
+          "three": "డబ్బు ఎప్పుడూ పాఠశాలకే చేరుతుంది: SchoolOS దాన్ని ఉంచుకోదు"
+        }
+      },
+      "messages": {
+        "nav": "తల్లిదండ్రులకు సందేశాలు",
+        "title": "పాఠశాల సొంత నంబర్ నుండే సందేశాలు",
+        "body": "Once your school connects its WhatsApp number, notices, absence alerts, fee reminders and receipts go out from it, to parents who agreed to get them. A parent can reply STOP at any time.",
+        "points": {
+          "one": "పంపినవి, చేరినవి, చదివినవి చూడండి",
+          "two": "Parents can be told the same morning when a child is absent",
+          "three": "Your school pays Meta directly for its messages"
+        }
+      },
+      "brief": {
+        "nav": "వారపు సారాంశం",
+        "title": "ప్రతి సోమవారం, వారమంతా ఒకే పేజీలో",
+        "body": "Each Monday morning the owner and the principal get one page: fees collected, corrections waiting, students ready for each portal and the dates coming up.",
+        "points": {
+          "one": "సంఖ్యలు మాత్రమే: పేర్లు, విద్యార్థి వివరాలు ఉండవు",
+          "two": "Very small groups are hidden, so no child can be singled out",
+          "three": "Built from fixed counts, not written by AI"
+        }
       }
     },
     "security": {
       "title": "Security and privacy",
-      "eyebrow": "Security and privacy",
-      "headline": "Built for children's data from the first line of code",
-      "intro": "Student records are some of the most sensitive data a school holds. Here is how SchoolOS keeps them safe, private and in India.",
+      "headline": "Who can see a child's record, and who cannot",
+      "intro": "Student records are some of the most sensitive data a school holds. This page says plainly how SchoolOS keeps them private, safe and in India.",
       "where": {
         "title": "Where your data lives",
         "body": "Your school's records and files are stored in Amazon Web Services in Mumbai. Encrypted backups are copied to Hyderabad. Data is stored in India on both plans.",
@@ -7851,11 +7982,9 @@
     },
     "pricing": {
       "title": "Pricing",
-      "eyebrow": "Pricing",
-      "headline": "How SchoolOS is priced",
-      "intro": "Published starting prices, before GST. Your written quote shows the subscription, the one-time implementation and data verification fee and the AI answer bundle, each on its own line, with GST added.",
+      "headline": "Every price, on one page",
+      "intro": "Published starting prices, before GST. Your written quote shows the subscription, the one-time fee and the AI answer bundle, each on its own line, with GST added.",
       "forLabel": "Who it is for",
-      "includedLabel": "What is included",
       "shared": {
         "name": "Shared",
         "summary": "Your school runs as a separate, isolated school on the managed SchoolOS platform in AWS Mumbai.",
@@ -7894,7 +8023,9 @@
         "domain": "Web address",
         "domainShared": "SchoolOS domain",
         "domainDedicated": "SchoolOS domain or your own",
-        "yes": "Included"
+        "yes": "Included",
+        "monthly": "ప్రతి నెల, GST కాకుండా",
+        "once": "ఒకసారి ఫీజు, GST కాకుండా"
       },
       "faq": {
         "title": "Pricing questions",
@@ -7921,9 +8052,8 @@
       },
       "plansLabel": "The two ways to run SchoolOS",
       "basis": {
-        "eyebrow": "Your fee",
         "title": "What you pay for",
-        "intro": "Four parts, each shown on its own line in your quote and on your tax invoices.",
+        "intro": "Four parts, each on its own line in your quote and on your tax invoices. Choose a plan and see them added up.",
         "tier": {
           "title": "Shared or Dedicated",
           "body": "The monthly subscription: {shared} a month for Shared, {dedicated} a month for Dedicated."
@@ -7954,7 +8084,6 @@
         }
       },
       "implementation": {
-        "eyebrow": "One-time fee",
         "title": "Implementation and data verification",
         "intro": "{shared} on Shared and {dedicated} on Dedicated, before GST, invoiced once with the first invoice. It is how we get your records right before you rely on them.",
         "coversLabel": "What it covers",
@@ -7969,7 +8098,6 @@
         }
       },
       "ai": {
-        "eyebrow": "Ask the school",
         "title": "AI answers as monthly bundles",
         "intro": "Answers from your own records and documents, with sources, come in a monthly bundle with a set number of answers. A bundle is optional, needs monthly billing and can be changed from the next invoice.",
         "bundle": "{answers} answers a month",
@@ -8025,12 +8153,24 @@
         "label": "Price before GST",
         "monthly": "{amount} a month",
         "oneTime": "plus {amount} once, for implementation and data verification"
+      },
+      "quote": {
+        "planLabel": "ప్లాన్",
+        "bundleLabel": "AI సమాధానాలు",
+        "none": "వద్దు",
+        "title": "మీ మొదటి ఇన్‌వాయిస్ లెక్క",
+        "subscription": "{plan}, ఒక నెల",
+        "oneTime": "అమలు, డేటా తనిఖీ",
+        "bundle": "AI సమాధానాలు, {bundle}, ఒక నెల",
+        "gst": "GST {rate}",
+        "first": "మొదటి ఇన్‌వాయిస్",
+        "later": "ఆ తర్వాత ప్రతి నెల",
+        "note": "Worked out from the published starting prices on this page. Your written quote is what counts."
       }
     },
     "about": {
       "title": "About",
-      "eyebrow": "About SchoolOS",
-      "headline": "Software for the school office, built with the office",
+      "headline": "Software that starts from the admission register",
       "intro": "SchoolOS is a managed service for private schools in India, starting in Andhra Pradesh. We run it, keep it secure and keep it up to date, so your office can get on with the work.",
       "who": {
         "title": "Who it is for",
@@ -8071,23 +8211,6 @@
     },
     "mock": {
       "label": "Illustration with sample data",
-      "window": "SchoolOS · Findings",
-      "hero": "Illustration with made-up data: a date of birth that differs between the admission register and Aadhaar as printed, an import waiting for confirmation, and an answer from school records that shows its sources.",
-      "finding": {
-        "badge": "Mismatch",
-        "title": "Date of birth differs",
-        "student": "Sample student A · Class 7-B",
-        "register": "Admission register",
-        "aadhaar": "Aadhaar as printed",
-        "udise": "UDISE+",
-        "board": "Board registration",
-        "matches": "Matches",
-        "differs": "Differs",
-        "route": "Register is the legal record. Fix it with a change request and evidence.",
-        "missing": "Missing field",
-        "missingTitle": "Board registration number",
-        "missingStudent": "Sample student C · Class 7-B"
-      },
       "import": {
         "title": "Class 7 list.xlsx",
         "steps": {
@@ -8100,30 +8223,21 @@
       },
       "ask": {
         "label": "Ask the school",
-        "question": "When did Sample student B join the school?",
-        "answer": "Sample student B joined Class 1 on 12 June 2019.",
+        "question": "When did Lakshmi Prasanna join the school?",
+        "answer": "She joined Class 1 on 12 June 2016.",
         "sources": "Sources",
         "sourceRegister": "Admission register, page 18",
         "sourceRecord": "Student record",
-        "notFound": "Not found in school records"
-      },
-      "change": {
-        "title": "Change request",
-        "field": "Date of birth",
-        "old": "Old",
-        "new": "New",
-        "evidence": "Evidence: Birth certificate.pdf",
-        "requested": "Requested by Office clerk",
-        "approve": "Waiting for the principal",
-        "rule": "The requester cannot approve"
+        "notFound": "Not found in school records",
+        "question2": "How tall was she in Class 3?"
       },
       "audit": {
         "title": "Audit log",
         "check": "Chain checked · no changes found",
-        "e1": "Change request approved",
         "e2": "Export created",
         "e3": "Question asked",
-        "e4": "Signed in"
+        "e4": "Signed in",
+        "e1": "Change request approved"
       },
       "certificate": {
         "title": "Transfer certificate",
@@ -8139,6 +8253,88 @@
         "time": "Up to 8 hours",
         "approve": "Approve",
         "decline": "Decline"
+      },
+      "book": {
+        "register": "అడ్మిషన్ రిజిస్టర్",
+        "registerNote": "పేజీ 18",
+        "board": "బోర్డు జాబితా, 10వ తరగతి",
+        "boardNote": "పోర్టల్ కోసం టైప్ చేసినట్టు",
+        "differs": "స్పెల్లింగ్ తేడా",
+        "fixedWith": "జనన ధృవీకరణ పత్రం జత చేశారు",
+        "waiting": "ప్రిన్సిపాల్ కోసం వేచి ఉంది",
+        "approved": "ప్రిన్సిపాల్ ఆమోదించారు",
+        "stamp": "తనిఖీ అయింది"
+      },
+      "sheet": {
+        "title": "UDISE+ pre-check",
+        "name": "Student name",
+        "birth": "Date of birth",
+        "mother": "Mother's name",
+        "ready": "Ready to submit"
+      },
+      "attendance": {
+        "title": "హాజరు",
+        "present": "హాజరు",
+        "absent": "గైర్హాజరు",
+        "late": "ఆలస్యం",
+        "save": "హాజరు సేవ్ చేయండి",
+        "saved": "హాజరు సేవ్ అయింది"
+      },
+      "fees": {
+        "counter": "ఫీజు వసూలు",
+        "amount": "మొత్తం",
+        "mode": "Paid by UPI",
+        "receipt": "ఫీజు రసీదు",
+        "number": "రసీదు",
+        "date": "తేదీ",
+        "student": "విద్యార్థి",
+        "head": "Tuition, Term 2",
+        "total": "అందినది",
+        "words": "Twelve thousand five hundred rupees only",
+        "balance": "ఇంకా బాకీ"
+      },
+      "message": {
+        "title": "Notice: sports day",
+        "to": "Parents of Classes 6 to 10",
+        "sent": "పంపినవి",
+        "delivered": "చేరినవి",
+        "read": "చదివినవి",
+        "from": "Sample School",
+        "body": "New notice from Sample School: Sports day on 14 December. Tap the button below to read the full notice.",
+        "button": "Read notice"
+      },
+      "brief": {
+        "title": "వారపు సారాంశం",
+        "collected": "వసూలైన ఫీజులు",
+        "waiting": "వేచి ఉన్న సవరణలు",
+        "certificates": "ఇచ్చిన సర్టిఫికెట్లు",
+        "ready": "Ready for the portal",
+        "board": "Board registration",
+        "udise": "UDISE+",
+        "closes": "UDISE+ closes on 12 December"
+      },
+      "record": "విద్యార్థి రికార్డు",
+      "hero": "Illustration with made-up data: the admission register says Lakshmi Prasanna, the list typed for the board says Laxmi Prasanna. SchoolOS marks the difference, the school corrects it with the birth certificate and the principal's approval, and the list is stamped as checked.",
+      "finding": {
+        "badge": "Mismatch",
+        "title": "Date of birth differs",
+        "register": "Admission register",
+        "aadhaar": "Aadhaar as printed",
+        "udise": "UDISE+",
+        "board": "Board registration",
+        "matches": "Matches",
+        "differs": "Differs",
+        "route": "Register is the legal record. Fix it with a change request and evidence."
+      },
+      "change": {
+        "title": "Change request",
+        "field": "Student name",
+        "old": "Old",
+        "new": "New",
+        "evidence": "Birth certificate.pdf",
+        "requested": "Asked for by the office clerk",
+        "waiting": "Waiting for the principal",
+        "approved": "Approved by the principal"
       }
     }
   },

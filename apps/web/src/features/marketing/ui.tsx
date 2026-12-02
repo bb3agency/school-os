@@ -34,7 +34,7 @@ export function Section({
       id={id}
       aria-labelledby={labelledBy}
       className={cn(
-        "py-20 md:py-28 print:py-6",
+        "py-16 md:py-28 print:py-6",
         tone === "white" && "border-y border-border bg-surface",
         tone === "night" && "mk-night",
         className,
@@ -45,48 +45,42 @@ export function Section({
   );
 }
 
-/** Mono eyebrow, the section's h2 and an optional intro, left or centred. */
+/** The section's h2 and an optional intro. No label above it: the heading says it. */
 export function SectionIntro({
   id,
-  eyebrow,
   title,
   intro,
-  align = "left",
   night = false,
-  level = 2,
+  below = "section",
 }: {
   id: string;
-  eyebrow?: string;
   title: string;
   intro?: string | undefined;
-  align?: "left" | "center";
   night?: boolean;
-  level?: 1 | 2;
+  /** The space below it: `tight` before a list in the same column, `none` in a two-column row. */
+  below?: "section" | "tight" | "none";
 }) {
-  const Heading = level === 1 ? "h1" : "h2";
   return (
-    <div className={cn("mb-12 max-w-3xl md:mb-16", align === "center" && "mx-auto text-center")}>
-      {eyebrow ? (
-        <p className={cn("eyebrow mb-4", night ? "mk-night-muted" : "text-primary")}>{eyebrow}</p>
-      ) : null}
-      <Heading
+    <div
+      className={cn(
+        "max-w-3xl",
+        below === "section" ? "mb-10 md:mb-14" : below === "tight" ? "mb-8" : null,
+      )}
+    >
+      <h2
         id={id}
         className={cn(
-          "mk-title font-normal",
-          level === 1
-            ? "text-4xl md:text-5xl lg:text-6xl"
-            : "text-3xl md:text-4xl lg:text-[2.75rem]",
+          "mk-title text-4xl font-normal md:text-5xl lg:text-[3.5rem]",
           night ? "text-white" : "text-ink",
         )}
       >
         {title}
-      </Heading>
+      </h2>
       {intro ? (
         <p
           className={cn(
             "mk-lede mt-5 text-lg md:text-xl",
             night ? "mk-night-muted" : "text-ink-muted",
-            align === "center" && "mx-auto max-w-2xl",
           )}
         >
           {intro}
@@ -103,14 +97,12 @@ export function SectionIntro({
  */
 export function PageHero({
   id,
-  eyebrow,
   title,
   intro,
   illustration,
   children,
 }: {
   id: string;
-  eyebrow: string;
   title: string;
   intro: string;
   illustration?: IllustrationName;
@@ -121,15 +113,14 @@ export function PageHero({
       <div aria-hidden="true" className="mk-grid pointer-events-none absolute inset-0" />
       <Container
         className={cn(
-          "relative pt-12 pb-16 md:pt-20 md:pb-24",
+          "relative pt-10 pb-14 md:pt-16 md:pb-20",
           illustration && "lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-12",
         )}
       >
         <div>
-          <p className="eyebrow border-b border-border pb-3 text-ink-muted">{eyebrow}</p>
           <h1
             id={id}
-            className="mk-display mt-6 max-w-4xl text-[2.75rem] text-ink sm:text-[3.5rem] lg:text-[4rem]"
+            className="mk-display max-w-4xl text-[2.75rem] text-ink sm:text-[3.5rem] lg:text-[4.5rem]"
           >
             {title}
           </h1>
@@ -158,7 +149,7 @@ export function SampleTag({ label, className }: { label: string; className?: str
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-warning-border/40 bg-warning-soft px-2 py-0.5 font-mono text-[0.6875rem] tracking-wide text-warning-ink uppercase",
+        "inline-flex shrink-0 items-center rounded-full border border-border-soft bg-surface px-2 py-0.5 text-xs whitespace-nowrap text-ink-muted",
         className,
       )}
     >
@@ -184,6 +175,23 @@ export function CheckList({ items, night = false }: { items: string[]; night?: b
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Native disclosures: keyboard, find-in-page and no-JS all work; closed by default. */
+export function Faq({ items }: { items: { q: string; a: string }[] }) {
+  return (
+    <div className="divide-y divide-border border-y border-border">
+      {items.map((item) => (
+        <details key={item.q} className="mk-faq group">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-md py-5 text-lg font-semibold text-ink hover:text-primary">
+            {item.q}
+            <Icon name="chevronDown" className="mk-chevron size-5 shrink-0 print:hidden" />
+          </summary>
+          <p className="max-w-2xl pb-6 text-ink-muted">{item.a}</p>
+        </details>
+      ))}
+    </div>
   );
 }
 

@@ -3656,6 +3656,27 @@ A clerk types all day on a shared 1366×768 PC and a teacher on a cheap phone. T
 | FR-UI-016 | The local component reference (`/dev/ui`) MUST show each of these under worst-case data: 5,000 options, none, names of 80 characters, ₹99,99,99,999, errors and disabled. | T |
 | FR-UI-017 | A date's calendar MUST be able to show the school's own holidays, vacations and weekly closed days from the school calendar, asked for only when the calendar is opened and only for people who may read it; a closed day can still be chosen. | T |
 
+### 3.122 Public site visual experience (FR-UI-055..069) (wave U1-4; lead decision D113)
+
+The public pages were correct but looked like any other product page: icon tiles, a label over every heading, one job shown (records) of the ten a school gets, and a home page that still said prices are "agreed with each school" after the price list was published. The owner asked for a richer visual experience (2026-12-03). The pages now explain the product with small live mock-ups made of the real interface parts. Every rule of §3.77 (FR-MKT-001..005) still holds.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-055 | The home page's first screen MUST show SchoolOS catching a wrong spelling before the portal does: the admission register beside the list typed for the board, the difference marked, the correction made with evidence and another person's approval (never by SchoolOS on its own, invariant 6), and the list checked. At 1366×768 the headline, the calls to action and the picture MUST be on the first screen. | T |
+| FR-UI-056 | Product pictures MUST be HTML built from the app's own components and tokens, with made-up people and numbers, each labelled "Sample data", hidden from screen readers behind a one-sentence caption, and with nothing focusable inside. No customers, quotes, logos or results may be invented. | T |
+| FR-UI-057 | The home page MUST show the product as one school day by the clock (attendance, the fee counter, a correction, a question, a notice to parents, the owner's weekly brief), each with who does it, then the records underneath; together the two lists MUST name every section of /features exactly once. | T |
+| FR-UI-058 | A product story MUST play at most once, when it scrolls into view, with transform and opacity only, end within 5 seconds and end as the finished picture. It MUST NOT hide anything under reduced motion (also when switched on while the page is open), without JavaScript, without IntersectionObserver, when already on screen, or in print, and MUST NOT write a style attribute (SEC-010). | T |
+| FR-UI-059 | The home page MUST give the owner, the principal, the office, the accountant and the teacher each their own entry with links to the sections that do their job. | T |
+| FR-UI-060 | The home and security pages MUST say in a real table who can open a child's record (the school's staff by role, teachers of other classes, other schools, Ask the school, SchoolOS staff), including the one emergency exception, and that Aadhaar numbers are not stored and children's data is used for school work only. | T |
+| FR-UI-061 | /features MUST show ten sections in three groups (records, the school day, where the school stands) with a jump list in page order; the added sections (attendance, fees, messages, weekly brief) carry a status with evidence like the others (FR-MKT-001, FR-MKT-003). Existing section ids stay. | T |
+| FR-UI-062 | /pricing MUST show each plan's price first, compare the prices in the plan table, and work out the first invoice and each later month for a chosen plan and AI bundle (subscription, one-time fee, bundle, GST on its own line) from `catalogue.ts` only, as a calculation from the published starting prices that the written quote replaces. Every price stays readable without JavaScript. | T |
+| FR-UI-063 | The public pages MUST NOT load an animation library on first paint and MUST send the browser only the texts their header needs. | T |
+| FR-UI-064 | Every public page MUST be complete without JavaScript, and the home page MUST NOT shift its layout while it loads or is scrolled (cumulative shift under 0.02). | T |
+| FR-UI-065 | Punctuation in the public pages' text (+ ? ' ( ) - @ % © and quotes) MUST be drawn at the weight of the letters around it: the PP Mori files draw these marks as hairlines in every weight, so "UDISE+" and questions were hard to read. | T |
+| FR-UI-066 | A parent page MUST name the school first, with a seal of its initial drawn in text (no image, no extra download, hidden from screen readers), and MUST show the amount paid or due as its largest figure. | T |
+
+*As built (wave U1-4, 2026-12-03):* `features/marketing/{mockups,Scene,QuoteCalculator}.tsx`, the story rules in `marketing.css`; tests in `app/marketing.test.tsx`, `features/marketing/*.test.ts(x)`, `i18n/client-messages.test.ts`, `e2e/{welcome,marketing}.spec.ts`. The idea of product stories made of real interface parts comes from Calevate's marketing pages (the owner's own code); nothing was copied, and no dependency was added. FR-UI-067..069 are unused. Open: the same hairline marks show in the whole app (a fix in `globals.css` like FR-UI-065, or complete PP Mori files from the owner); the new Telugu texts are drafts or still English (dormant, ADR-0036).
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
