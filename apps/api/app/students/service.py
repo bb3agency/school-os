@@ -1454,6 +1454,36 @@ def update_student_status(
     return _student_out(session, ctx, updated, structure, defs)
 
 
+def attended_enrolments(rows: Sequence[EnrollmentOut], as_of: dt.date) -> list[EnrollmentOut]:
+    """The enrolments a student has been in by ``as_of`` (FR-YEAR-007), in the order given. After a
+    promotion the next year's enrolment exists for weeks before the child sits in that class, and
+    one who leaves in the holidays never does: it is not where they last studied. All of them when
+    nothing else is left (a child who has not started school yet)."""
+    seen = [
+        e
+        for e in rows
+        if (e.started_on is None or e.started_on <= as_of)
+        and (e.status == "active" or e.ended_on is None or e.ended_on != e.started_on)
+    ]
+    return seen or list(rows)
+
+
+def left_before_joining(rows: Sequence[EnrollmentOut], left_on: dt.date, *, today: dt.date) -> bool:
+    """Whether ``left_on`` is before the student joined a class they are in: a typing mistake, not
+    a leaving date (FR-WALK-001). Not when that enrolment has not begun, nor when nobody gave its
+    start and the child was already in an earlier class by then: the promotion opened it, and the
+    family left in the holidays and asks for the certificate in June (FR-YEAR-007)."""
+    for e in rows:
+        if e.status != "active" or e.started_on is None or not left_on < e.started_on <= today:
+            continue
+        earlier = any(
+            o.id != e.id and o.started_on is not None and o.started_on <= left_on for o in rows
+        )
+        if e.started_on_explicit or not earlier:
+            return True
+    return False
+
+
 def _end_open_enrolments(
     session: Session,
     student_id: uuid.UUID,
@@ -1465,15 +1495,12 @@ def _end_open_enrolments(
     """End every active enrolment of a student (its row locked by the caller) on ``left_on``: the
     one rule of the record status and of a transfer certificate (FR-WALK-001). 422
     ``leaving_date_before_enrolment`` when the student joined a class after that day. An
-    enrolment that has not begun (next year's, after a promotion) ends on its own first day."""
-    active = [e for e in repo.enrollments_of(session, student_id) if e.status == "active"]
-    today = _today()
-    ends: list[tuple[uuid.UUID, int, dt.date]] = []
-    for enrollment in active:
-        start = enrollment.started_on
-        if start is not None and left_on < start <= today:
-            raise ValidationFailed([error(date_field, "leaving_date_before_enrolment")])
-        ends.append((enrollment.id, enrollment.version, max(left_on, start or left_on)))
+    enrolment they never began (next year's, after a promotion) ends on its own first day."""
+    rows = [EnrollmentOut.model_validate(e) for e in repo.enrollments_of(session, student_id)]
+    if left_before_joining(rows, left_on, today=_today()):
+        raise ValidationFailed([error(date_field, "leaving_date_before_enrolment")])
+    active = [e for e in rows if e.status == "active"]
+    ends = [(e.id, e.version, max(left_on, e.started_on or left_on)) for e in active]
     for enrollment_id, version, ended_on in ends:
         with _db_errors():
             done = repo.update_enrollment(
@@ -1536,7 +1563,12 @@ def _enrol(
     existing = repo.active_enrollment(session, student.id, section.academic_year_id, lock=True)
     if existing is not None and existing.section_id == section.id:
         raise Conflict("The student is already in this section.", code="already_enrolled")
-    start = started_on or _today()
+    if started_on is None:
+        # In the holidays before the new year a child joins or changes class from its first day:
+        # today would end the enrolment they have there before it began (FR-YEAR-003).
+        year = tenancy.get_academic_year(session, section.academic_year_id)
+        started_on = max(_today(), year.starts_on)
+    start = started_on
     # A move between sections keeps its real date (FR-ATT-011): the new enrolment starts on it.
     explicit = explicit or existing is not None
     with _db_errors():
@@ -2175,13 +2207,36 @@ def active_enrolments(
 
 
 def enrolled_in_sections(
-    session: Session, *, academic_year_id: uuid.UUID, section_ids: Collection[uuid.UUID]
+    session: Session,
+    *,
+    academic_year_id: uuid.UUID,
+    section_ids: Collection[uuid.UUID],
+    promoted: bool = False,
 ) -> list[ActiveEnrolment]:
     """Active enrolments of one academic year in the given sections, with their start dates
     (system read for fee plans applied to a class, FR-FEE-005; the caller authorised the class).
-    IDs, sections, roll numbers and dates only."""
+    IDs, sections, roll numbers and dates only.
+
+    ``promoted``: also the students a promotion moved on from these sections (FR-YEAR-004), for
+    the marks and report cards of the year they finished. For whole-school holders only: a class
+    teacher reaches students through a current enrolment (SEC-015, owner decision 2026-10-09)."""
     if not section_ids:
         return []
+    if promoted:
+        return [
+            ActiveEnrolment(
+                enrollment_id=row.id,
+                student_id=row.student_id,
+                section_id=row.section_id,
+                academic_year_id=row.academic_year_id,
+                roll_no=row.roll_no,
+                started_on=row.started_on,
+                started_on_explicit=row.started_on_explicit,
+            )
+            for row in repo.class_list_enrollments(
+                session, academic_year_id=academic_year_id, section_ids=section_ids
+            )
+        ]
     ids = repo.student_ids_in_sections(
         session, academic_year_id=academic_year_id, section_ids=section_ids
     )
@@ -3347,11 +3402,11 @@ def leaving_dates(session: Session, student_ids: Collection[uuid.UUID]) -> dict[
     the caller's own scoped reads. Ids and dates only."""
     ids = list(student_ids)
     ended: dict[uuid.UUID, dt.date] = {}
-    for row in repo.enrollments_of_many(session, ids):
-        if row.ended_on is not None and (
-            row.student_id not in ended or row.ended_on > ended[row.student_id]
-        ):
-            ended[row.student_id] = row.ended_on
+    for sid, rows in enrolment_histories(session, ids).items():
+        # Not the first day of a class they never began (they left in the holidays).
+        days = [e.ended_on for e in attended_enrolments(rows, _today()) if e.ended_on is not None]
+        if days:
+            ended[sid] = max(days)
     changed = repo.last_changed_on(session, [sid for sid in ids if sid not in ended])
     for sid, when in changed.items():
         ended[sid] = when.astimezone(IST).date()
@@ -3574,7 +3629,9 @@ def _promotion_plan(
     considered; a student whose record status is ``left`` or ``graduated`` is skipped (nothing
     changes); a student already actively enrolled in the target year is skipped; a held-back
     student goes to the same class again; the others go to the next class by ``sort_order``, and
-    students of the last class graduate (no new enrolment). The target section is the
+    students of the last class the school runs graduate (no new enrolment): a class list usually
+    holds more classes than the school has (the default one ends at XII), so a class counts only
+    up to the highest one with a section in either year (FR-YEAR-002). The target section is the
     ``section_map`` entry for (source section, target class), else the target year's section of
     that class with the same name; without one the student cannot be placed (problem
     ``no_target_section``).
@@ -3591,6 +3648,10 @@ def _promotion_plan(
         s.id: s
         for s in tenancy.list_sections(session, academic_year_id=to_year.id, include_archived=False)
     }
+    with_sections = {s.class_id for s in (*sources.values(), *targets.values())}
+    run_here = [c.id for c in classes if c.id in with_sections]
+    if run_here:
+        next_class.pop(run_here[-1], None)
     by_name = {(s.class_id, s.name.casefold()): s.id for s in targets.values()}
     labels = {
         s.id: f"{class_code.get(s.class_id, '?')}-{s.name}"
@@ -3762,7 +3823,11 @@ def _run_names(session: Session, runs: Sequence[Any]) -> dict[uuid.UUID, str]:
 
 
 def _run_out(
-    run: Any, now: dt.datetime, names: Mapping[uuid.UUID, str] | None = None
+    run: Any,
+    now: dt.datetime,
+    names: Mapping[uuid.UUID, str] | None = None,
+    *,
+    changed: Collection[uuid.UUID] = (),
 ) -> PromotionRunOut:
     names = names or {}
     undo_until = run.committed_at + UNDO_WINDOW
@@ -3786,6 +3851,7 @@ def _run_out(
         undone_by=run.undone_by,
         undone_by_name=names.get(run.undone_by) if run.undone_by else None,
         undone_at=run.undone_at,
+        changed_student_ids=sorted(changed, key=str),
         version=run.version,
     )
 
@@ -3793,12 +3859,19 @@ def _run_out(
 def list_promotions(
     session: Session, ctx: UserContext, year_id: uuid.UUID
 ) -> list[PromotionRunOut]:
-    """Promotions out of ``year_id``, newest first, with whether each can still be undone."""
+    """Promotions out of ``year_id``, newest first, with whether each can still be undone and,
+    then, the students an undo would leave as they are (FR-YEAR-001)."""
     year = tenancy.get_academic_year(session, year_id)
     now = repo.now(session)
     runs = repo.promotions_from(session, year.id)
     names = _run_names(session, runs)
-    return [_run_out(r, now, names) for r in runs]
+    out: list[PromotionRunOut] = []
+    for r in runs:
+        changed: frozenset[uuid.UUID] = frozenset()
+        if r.status == "committed" and now < r.committed_at + UNDO_WINDOW:
+            changed = _changed_since(session, year.id, repo.promotion_items(session, r.id))
+        out.append(_run_out(r, now, names, changed=changed))
+    return out
 
 
 def commit_promotion(
@@ -3934,21 +4007,73 @@ def commit_promotion(
 
 def _promotion_has_dependents() -> Conflict:
     return Conflict(
-        "Some enrolments from this promotion were changed after it was committed, so it cannot "
-        "be undone. Correct those students one by one instead.",
+        "Every student of this promotion was changed after it, so there is nothing left to undo. "
+        "Correct those students one by one instead.",
         code="promotion_has_dependents",
     )
 
 
+# Students who hold an issued transfer certificate. ``app.certificates.service`` is built on this
+# module, so it cannot be imported here; it registers the answer when it is loaded.
+_leaver_checks: list[Callable[[Session, Sequence[uuid.UUID]], Collection[uuid.UUID]]] = []
+
+
+def register_leaver_check(
+    check: Callable[[Session, Sequence[uuid.UUID]], Collection[uuid.UUID]],
+) -> None:
+    """How :func:`undo_promotion` learns that a student left with a transfer certificate."""
+    if check not in _leaver_checks:
+        _leaver_checks.append(check)
+
+
+def _changed_since(
+    session: Session, year_id: uuid.UUID, items: Sequence[Any], *, lock: bool = False
+) -> frozenset[uuid.UUID]:
+    """FR-YEAR-001: the students of a promotion whom somebody dealt with after it, so an undo
+    leaves them as they are: the enrolment it opened was ended (the child left, or was moved to
+    another class by hand), the one it closed was opened again, the child was enrolled in the old
+    year again, or a graduate's status changed, they got a transfer certificate, or a live record
+    holds their PEN or APAAR ID (FR-STU-018). A corrected roll number or another section of the
+    same class is no reason: the undo takes that back with the enrolment."""
+    ids = [i.student_id for i in items]
+    new_ids = [i.to_enrollment_id for i in items if i.to_enrollment_id is not None]
+    states = repo.enrollment_states(
+        session, [*(i.from_enrollment_id for i in items), *new_ids], lock=lock
+    )
+    statuses = repo.student_statuses(session, ids, lock=lock)
+    changed = set(repo.students_active_in_year(session, ids, year_id))
+    graduates = {i.student_id for i in items if i.outcome == "graduated"}
+    for item in items:
+        old = states.get(item.from_enrollment_id, ("", 0))[0]
+        status = statuses.get(item.student_id)
+        if item.outcome == "graduated":
+            same = status == "graduated"
+        else:
+            new = states.get(item.to_enrollment_id, ("", 0))[0]
+            same = new == "active" and status in repo.LIVE_STATUSES
+        if old != "completed" or not same:
+            changed.add(item.student_id)
+    for check in _leaver_checks:
+        changed.update(check(session, sorted(graduates - changed, key=str)))
+    reviving = [
+        i.student_id
+        for i in items
+        if i.student_id in graduates - changed and i.previous_student_status in repo.LIVE_STATUSES
+    ]
+    if reviving and _national_ids_taken(session, reviving):
+        # A graduate freed its PEN / APAAR ID and a live record holds it now (audit L-02).
+        changed.update(sid for sid in reviving if _national_ids_taken(session, [sid]))
+    return frozenset(changed)
+
+
 def undo_promotion(session: Session, ctx: UserContext, year_id: uuid.UUID) -> PromotionRunOut:
-    """Undo the committed promotion of ``year_id`` within 24 hours (FR-TEN-011).
+    """Undo the committed promotion of ``year_id`` within 24 hours (FR-TEN-011, FR-YEAR-001).
 
     Refused with 409 ``no_promotion`` when there is none, 409 ``promotion_undo_expired`` after
-    24 hours, and 409 ``promotion_has_dependents`` when anything was recorded on top of it: an
-    enrolment it closed or opened changed since (version or status), or a graduate's record
-    status changed or another live record took its PEN or APAAR ID (FR-STU-018), and 409
-    ``structure_archived`` when an enrolment it would reopen is in
-    archived structure. Otherwise, in the caller's transaction: the enrolments it opened are
+    24 hours, and 409 ``structure_archived`` when an enrolment it would reopen is in archived
+    structure. Students somebody dealt with since (:func:`_changed_since`) stay as they are and
+    come back in ``changed_student_ids``; 409 ``promotion_has_dependents`` only when that is
+    everybody. For all others, in the caller's transaction: the enrolments it opened are
     removed, the ones it closed are active again, graduates get their previous status back.
 
     Audit: ``promotion.undone`` (run id and counts). Outbox: ``student.values.changed`` for
@@ -3963,31 +4088,13 @@ def undo_promotion(session: Session, ctx: UserContext, year_id: uuid.UUID) -> Pr
             "Promotions can be undone only within 24 hours. Correct students one by one instead.",
             code="promotion_undo_expired",
         )
-    items = repo.promotion_items(session, run.id)
+    everyone = repo.promotion_items(session, run.id)
+    changed = _changed_since(session, year.id, everyone, lock=True)
+    items = [i for i in everyone if i.student_id not in changed]
+    if not items:
+        raise _promotion_has_dependents()
     old_ids = [i.from_enrollment_id for i in items]
     new_ids = [i.to_enrollment_id for i in items if i.to_enrollment_id is not None]
-    states = repo.enrollment_states(session, [*old_ids, *new_ids], lock=True)
-    statuses = repo.student_statuses(session, [i.student_id for i in items], lock=True)
-    for item in items:
-        if states.get(item.from_enrollment_id) != ("completed", item.from_enrollment_version):
-            raise _promotion_has_dependents()
-        if item.to_enrollment_version is not None and (
-            item.to_enrollment_id is None
-            or states.get(item.to_enrollment_id) != ("active", item.to_enrollment_version)
-        ):
-            raise _promotion_has_dependents()
-        if item.outcome == "graduated" and statuses.get(item.student_id) != "graduated":
-            raise _promotion_has_dependents()
-    if repo.students_active_in_year(session, [i.student_id for i in items], year.id):
-        raise _promotion_has_dependents()  # re-enrolled in the old year since the commit
-    reviving = [
-        i.student_id
-        for i in items
-        if i.outcome == "graduated" and i.previous_student_status in repo.LIVE_STATUSES
-    ]
-    if reviving and _national_ids_taken(session, reviving):
-        # A graduate freed its PEN / APAAR ID and a live record holds it now (audit L-02).
-        raise _promotion_has_dependents()
     # The reopened enrolments must not land in archived structure (409 structure_archived);
     # their sections stay locked against a concurrent archive (FR-TEN-010).
     tenancy.lock_enrolment_targets(session, repo.enrollment_section_ids(session, old_ids))
@@ -4016,10 +4123,11 @@ def undo_promotion(session: Session, ctx: UserContext, year_id: uuid.UUID) -> Pr
             "enrollments_removed": removed,
             "enrollments_reopened": reopened,
             "graduations_reverted": sum(len(v) for v in by_status.values()),
+            "students_left_unchanged": len(changed),
         },
     )
     log.info("promotion.undone", resource_type="promotion", resource_id=run.id)
-    return _run_out(run, repo.now(session), _run_names(session, [run]))
+    return _run_out(run, repo.now(session), _run_names(session, [run]), changed=changed)
 
 
 # --- full data export (app.admin; FR-ADM-001, US-1201) -----------------------------------------
