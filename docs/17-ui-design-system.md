@@ -917,7 +917,9 @@ green (latin italic file loaded by `MarketingShell` only). Under `:lang(te)` hea
 the sans, semibold, normal spacing and line height 1.5, and nothing is slanted. Body is PP Mori with
 **SOS Marks** in front (FR-UI-065): the PP Mori files draw + ? ' ( ) - @ % © and quotes as
 hairlines in every weight, so `.mk` takes only those marks from Inter, the file the layout already
-loads. No small label above a heading: the heading says it (the eyebrows went in wave U1-4).
+loads. `SOS Rupee` takes ₹ from the device first (the Inter file for that one sign is 85 KB), and
+`SOS Serif Wait` / `SOS Sans Wait` are system fonts scaled to the web fonts' widths, so the swap
+moves nothing (FR-UI-064). No small label above a heading: the heading says it (the eyebrows went in wave U1-4).
 
 **Calls to action (owner decisions).** "Talk to us" is a plain `mailto:` link, shown only when
 `SOS_PUBLIC_CONTACT_EMAIL` is set; there is no form and no lead data. "Sign in" goes to

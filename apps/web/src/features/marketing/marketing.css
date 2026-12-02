@@ -31,9 +31,68 @@
     U+2013-2014, U+2018-2019, U+201C-201D;
 }
 
+/* While the web fonts load, the text stands in system fonts scaled to the same widths, so the
+   swap moves nothing (FR-UI-064). Measured on the home page's own sentences: Instrument Serif is
+   83% as wide as Times New Roman, PP Mori 105% of Arial (bold 98%). `local()` only. */
+@font-face {
+  font-family: "SOS Serif Wait";
+  src: local("Times New Roman"), local("Liberation Serif");
+  size-adjust: 83.4%;
+  ascent-override: 118.7%;
+  descent-override: 37.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "SOS Sans Wait";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 400;
+  size-adjust: 104.8%;
+  ascent-override: 71.6%;
+  descent-override: 19.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "SOS Sans Wait";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 600;
+  size-adjust: 98.5%;
+  ascent-override: 76.1%;
+  descent-override: 20.3%;
+  line-gap-override: 0%;
+}
+
+/* ₹ alone made every page with a price download Inter's 85 KB extended file. Windows and Android
+   have the sign; the file is only the last resort. */
+@font-face {
+  font-family: "SOS Rupee";
+  src:
+    local("Segoe UI"),
+    local("Roboto"),
+    url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
+      format("woff2");
+  font-weight: 400;
+  unicode-range: U+20B9;
+}
+
+@font-face {
+  font-family: "SOS Rupee";
+  src:
+    local("Segoe UI Semibold"),
+    local("Roboto Medium"),
+    url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
+      format("woff2");
+  font-weight: 600;
+  unicode-range: U+20B9;
+}
+
 .mk {
-  --font-sans: "SOS Marks", "PP Mori", "Inter Variable", system-ui, "Segoe UI", Arial, sans-serif;
-  --font-figures: "SOS Figures", var(--font-sans);
+  --font-sans:
+    "SOS Marks", "SOS Rupee", "PP Mori", "SOS Sans Wait", "Inter Variable", "Noto Sans Telugu",
+    system-ui, "Segoe UI", Arial, sans-serif;
+  --font-figures: "SOS Rupee", "SOS Figures", var(--font-sans);
+  --font-display: "Instrument Serif", "SOS Serif Wait", Georgia, "Times New Roman", serif;
   --mk-ease-out: var(--ease-out); /* shared motion token (docs/17 §5.5) */
   --mk-ease-in-out: var(--ease-in-out);
   --mk-header-h: 4rem;

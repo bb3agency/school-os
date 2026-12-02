@@ -137,7 +137,7 @@ export function OpenRegister() {
                 <span className="num w-[3.25rem] shrink-0 text-end text-sm text-ink-muted">
                   {row.no}
                 </span>
-                <span className="ps-2 mk-pen font-display text-[1.4rem] whitespace-nowrap italic">
+                <span className="ps-2 mk-pen font-display text-[1.4rem] whitespace-nowrap italic lg:max-xl:text-[1.15rem]">
                   {row.name}
                 </span>
               </div>
@@ -146,7 +146,7 @@ export function OpenRegister() {
           <div className="mk-leaf mk-float pb-6 max-sm:rounded-b-lg sm:rounded-r-lg sm:border-s-0 sm:pb-24">
             <div className="flex h-20 items-center justify-between gap-2 border-b border-border px-4">
               <div className="min-w-0">
-                <p className="truncate font-semibold text-ink">{t("book.board")}</p>
+                <p className="leading-tight font-semibold text-ink">{t("book.board")}</p>
                 <p className="truncate text-xs text-ink-muted">{t("book.boardNote")}</p>
               </div>
               <SampleTag label={ts("sample")} />
@@ -211,7 +211,10 @@ export function OpenRegister() {
             <span className="text-xs text-ink-muted">{SAMPLE.className}</span>
           </div>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-ink">
-            <span className="text-ink-muted line-through decoration-danger">{SAMPLE.wrong}</span>
+            <span className="relative text-ink-muted">
+              {SAMPLE.wrong}
+              <span className="mk-step mk-step-draw mk-at-7 absolute inset-x-0 top-1/2 h-0.5 bg-danger" />
+            </span>
             <span className="mk-step mk-at-7 font-semibold">{SAMPLE.student}</span>
           </p>
           <div className="mt-3 space-y-2 border-t border-border pt-3">
@@ -222,7 +225,7 @@ export function OpenRegister() {
             </div>
           </div>
         </div>
-        <span className="mk-stamp mk-step mk-step-stamp mk-at-9 absolute top-4 right-5 bg-surface px-3 py-1 text-center font-semibold sm:top-auto sm:right-auto sm:bottom-24 sm:left-24 sm:px-4 sm:py-1.5">
+        <span className="mk-stamp mk-step mk-step-stamp mk-at-9 absolute top-4 right-5 bg-surface px-3 py-1 text-center font-semibold sm:top-auto sm:right-auto sm:bottom-24 sm:left-24 sm:px-4 lg:max-xl:left-3 sm:py-1.5">
           <span className="block text-lg leading-tight">{t("book.stamp")}</span>
           <span className="num block text-xs">{SAMPLE.receiptDate}</span>
         </span>

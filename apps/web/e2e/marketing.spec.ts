@@ -77,6 +77,8 @@ test.describe("public marketing pages (docs/17 §5.6)", () => {
   test("400% zoom (320 × 256 CSS px): tall revealed blocks still appear (WCAG 1.4.10)", async ({
     page,
   }) => {
+    // 128px steps down five long pages: the content is checked, not the speed.
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: 320, height: 256 });
     for (const { path } of PAGES) {
       await page.goto(path);

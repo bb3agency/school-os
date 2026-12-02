@@ -72,7 +72,7 @@ describe("public type and story rules (marketing.css)", () => {
       ranges.some(([from, to]) => char.codePointAt(0)! >= from! && char.codePointAt(0)! <= to!);
     for (const mark of "+?'()-@%©“”’–!/[]\"") expect(covered(mark), mark).toBe(true);
     for (const letter of "aZ09₹.,:") expect(covered(letter), letter).toBe(false);
-    expect(marketingCss).toMatch(/\.mk \{\s*--font-sans: "SOS Marks", "PP Mori"/);
+    expect(marketingCss).toMatch(/\.mk \{\s*--font-sans:\s*"SOS Marks", "SOS Rupee", "PP Mori"/);
   });
 
   it("stories move only transform and opacity, once, and only when motion is welcome (FR-UI-058)", () => {

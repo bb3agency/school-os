@@ -25,8 +25,8 @@
       "budget": 177878
     },
     "/[locale]/about": {
-      "measured": 216406,
-      "budget": 238047
+      "measured": 180571,
+      "budget": 198629
     },
     "/[locale]/admissions": {
       "measured": 299720,
@@ -281,8 +281,8 @@
       "budget": 346630
     },
     "/[locale]/features": {
-      "measured": 216406,
-      "budget": 238047
+      "measured": 181017,
+      "budget": 199119
     },
     "/[locale]/fees": {
       "measured": 292149,
@@ -629,8 +629,8 @@
       "budget": 281537
     },
     "/[locale]/pricing": {
-      "measured": 217197,
-      "budget": 238917
+      "measured": 182376,
+      "budget": 200614
     },
     "/[locale]/privacy/breaches": {
       "measured": 256012,
@@ -717,8 +717,8 @@
       "budget": 327220
     },
     "/[locale]/security": {
-      "measured": 216406,
-      "budget": 238047
+      "measured": 182018,
+      "budget": 200220
     },
     "/[locale]/settings/ai-data": {
       "measured": 250081,
@@ -901,8 +901,8 @@
       "budget": 328529
     },
     "/[locale]/welcome": {
-      "measured": 217197,
-      "budget": 238917
+      "measured": 182018,
+      "budget": 200220
     },
     "/[locale]/year-end": {
       "measured": 294060,
